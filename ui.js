@@ -2897,7 +2897,7 @@ function howWasItDue(plan,meal){
  if(!meal||meal.temporaryMeal||meal._scheduledEditorDraft||!meals.includes(meal))return false;
  if(meal.tryingV1)return true;if(meal.triedFeedbackV1)return false;
  if(meal.aiRecipe===true){const last=recipeLastCookedTime(meal),start=mealPlanWeekStart(plan);return last===null||!start||last>=new Date(start).setHours(0,0,0,0)}
- return recipeStatus(meal)!=='rotation'&&(!meal.cat||groupUsesRotation(meal.cat));
+ return recipeStatus(meal)!=='rotation';
 }
 function appendHowWasItLine(body,plan,entry,date){
  if(!howWasItOn()||rotationWeekOffset!==0||!date)return;const today=new Date();today.setHours(0,0,0,0);if(new Date(date).setHours(0,0,0,0)>=today.getTime())return;
@@ -2907,6 +2907,7 @@ function appendHowWasItLine(body,plan,entry,date){
  for(const event of ['pointerdown','pointerup','touchstart','touchend','click','dblclick'])line.addEventListener(event,e=>e.stopPropagation());
  line.addEventListener('click',()=>openHowWasItDialog(meal));body.append(line);
 }
+function appendHowWasItSideLine(host,target,meal){const plan=mealPlans.find(p=>p.id===target?.planId);if(!plan||!meal||target.week)return;appendHowWasItLine(host,plan,{meal},cookingDateInWeek(target.day,mealPlanWeekStart(plan)))}
 function howWasItPlace(meal){return meal.cat?meal.cat+' · '+recipeStatusLabel(recipeStatus(meal)):meal.aiRecipe?'AI recipes':'Unassigned'}
 function openHowWasItDialog(meal){
  const id=String(meal.id),d=recipeBulkDialog('How was '+(meal.name||'it')+'?',null,true);d.overlay.classList.add('how-was-it-dialog');
@@ -2921,7 +2922,7 @@ function openHowWasItDialog(meal){
  const needsGroup=()=>!meal.cat&&(answer==='loved'||answer==='keep'||answer==='adjust'&&place==='up-next');
  const draw=()=>{extra.replaceChildren();error.textContent='';
   if(answer==='adjust'){noteText.textContent='What would you change? (optional)';note.placeholder='e.g. too salty, needs more sauce';extra.append(noteWrap);places.replaceChildren();
-   for(const [value,text]of [['stay','Leave it where it is ('+howWasItPlace(meal)+')'],['up-next','Move to Not in rotation']]){if(value==='up-next'&&meal.cat&&recipeStatus(meal)!=='rotation')continue;const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-place';r.checked=place===value;r.onchange=()=>{place=value;draw()};l.append(r,document.createTextNode(text));places.append(l)}
+   for(const [value,text]of [['stay','Leave it where it is ('+howWasItPlace(meal)+')'],['up-next','Move to Not in rotation']]){if(value==='up-next'&&meal.cat&&(recipeStatus(meal)!=='rotation'||!groupUsesRotation(meal.cat)))continue;const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-place';r.checked=place===value;r.onchange=()=>{place=value;draw()};l.append(r,document.createTextNode(text));places.append(l)}
    if(places.children.length>1)extra.append(places);if(typeof aiFeaturesOn==='function'&&aiFeaturesOn())extra.append(adjust)}
   if(answer==='no'){noteText.textContent='What didn’t you like? (optional)';note.placeholder='e.g. too spicy, the kids skipped it';extra.append(noteWrap);const p=document.createElement('p');p.className='muted';p.textContent='It moves to Settings › Deleted recipes for 30 days.';extra.append(p)}
   if(needsGroup())extra.append(groupWrap)};
@@ -2934,7 +2935,7 @@ function openHowWasItDialog(meal){
   if(answer==='no'){if(deleteRecipesToBin({ids:[id],reason:'disliked',note:text})===false)throw Error('The recipe could not be deleted.');renderList();return null}
   const toRotation=answer==='loved'||answer==='keep',toIdeas=answer==='adjust'&&place==='up-next';
   if(!current.cat&&(toRotation||toIdeas))applyRecipeBulk([id],{category:group.value,status:toRotation?'rotation':'up-next',...(toIdeas?{upNextStar:true}:{})});
-  else if(toRotation&&recipeStatus(current)!=='rotation')promoteMealToRotation(current);
+  else if(toRotation&&recipeStatus(current)!=='rotation'&&groupUsesRotation(current.cat))promoteMealToRotation(current);
   else if(toIdeas)applyRecipeBulk([id],{status:'up-next',upNextStar:true});
   else snapshot();
   const record=meals.find(m=>String(m.id)===id);if(!record)return null;

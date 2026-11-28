@@ -2834,3 +2834,5 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .how-was-it-group{display:flex;flex-direction:column;gap:4px;font-size:14px}.how-was-it-group select{padding:8px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit}
 .how-was-it-ai{align-self:flex-start}
 .plan-meal-card.past-day-collapsed:not(.plan-card-expanded) .plan-card-content > .how-was-it-line{display:block!important}
+
+.inline-side-row>.how-was-it-line{margin:0 0 6px 40px;padding:2px 0;font-size:13px}

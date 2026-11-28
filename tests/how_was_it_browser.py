@@ -7,6 +7,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 
 sb.fixture.HOOK += r'''window.hwi={
+ tab:()=>{aiTabActive=false;showTop=true;groceryTabActive=false;allMealsActive=false;editId=null;render()},
+ noRot:g=>{const v=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');v[groupIdentity(g,true)]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v))},
+ side:(parent,child)=>{const m=meals.find(m=>m.id===parent);m.serveWithEntriesV1=[{id:'hs'+child,type:'fixed',mealId:String(child),recipeId:String(child),always:true}];m.linkedMealIds=[child];saveActiveMealPlan();persist();follow126.home()},
  on:()=>{localStorage.setItem('mealRotationHowWasItV1','on')},
  add:(o)=>{const m={id:id++,name:o.name,cat:o.cat||'',rotation:!!o.rotation,recipeStatus:o.rotation?'rotation':'up-next',ingredients:['1 thing'],instructions:[{type:'step',text:'Cook.'}],...o};meals.push(m);persist();return m.id},
  get:i=>JSON.parse(JSON.stringify(meals.find(m=>m.id===i)||null)),
@@ -88,12 +91,34 @@ def run(browser, name):
     third = p.evaluate('o=>hwi.add(o)', {'name': 'Bland Stew', 'cat': g})
     answer(p, third, 'Not for us', note='bland')
     assert p.evaluate('i=>hwi.get(i)', third) is None and 'Bland Stew' in p.evaluate('hwi.dislikes()')
+    # Groups that don't use rotation are asked too; Keep it leaves the recipe where it is
+    p.evaluate('x=>hwi.noRot(x)', g)
+    nr = p.evaluate('o=>hwi.add(o)', {'name': 'Plain Naan', 'cat': g})
+    assert p.evaluate('i=>hwi.due(i)', nr) is True
+    answer(p, nr, 'Keep it')
+    r = p.evaluate('i=>hwi.get(i)', nr)
+    assert not r['rotation'] and r['triedFeedbackV1']['answer'] == 'keep', r
+    # A side that is still being tried gets the line under its name on a past day (fresh page, clock after the card's day)
+    c2, p2, errors2, _ = sb.open_page(browser, name)
+    from datetime import datetime, timezone
+    p2.evaluate('hwi.on()')
+    g2 = p2.evaluate('hwi.cats()')[-1]
+    side = p2.evaluate('o=>hwi.add(o)', {'name': 'Spinach Dip', 'cat': g2})
+    p2.clock.set_fixed_time(datetime(2026, 11, 19, 20, tzinfo=timezone.utc))
+    p2.evaluate('follow126.home()')
+    parent = int(p2.evaluate("document.querySelector('.plan-meal-card[data-meal-id]').dataset.mealId"))
+    p2.evaluate('([a,b])=>hwi.side(a,b)', [parent, side])
+    p2.locator('.plan-meal-card[data-meal-id="%d"] .meal-actions-toggle' % parent).click(timeout=3000)
+    p2.wait_for_timeout(500)
+    assert p2.locator('.inline-side-row .how-was-it-line').count() == 1, p2.locator('.inline-side-row').count()
+    assert not errors2, errors2
+    c2.close()
     # Switch off hides the line
     p.evaluate("localStorage.setItem('mealRotationHowWasItV1','off')")
     assert p.evaluate('i=>hwi.line(i)', reg) == 0
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v459 How was it?', flush=True)
+    print('PASS', name, 'v461 How was it?', flush=True)
 
 
 if __name__ == '__main__':
