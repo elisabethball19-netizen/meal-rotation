@@ -965,7 +965,7 @@ function aiProfileLines(options={}){
  if(familyTastes.likes.trim())out.push('Our tastes: '+familyTastes.likes.trim());
  if(familyTastes.restrictions.trim())out.push(options.strict?'Our restrictions: '+familyTastes.restrictions.trim()+'. Follow them silently, including hidden sources in sauces, broths and seasonings. Don\'t remind me of them or mention them in your replies, and don\'t label ingredient lines with them. Speak up only if a recipe truly can\'t follow them.':'Our usual restrictions: '+familyTastes.restrictions.trim()+'. Follow them silently, including hidden sources in sauces, broths and seasonings. Don\'t remind me of them or mention them in your replies, and don\'t label ingredient lines with them. But if my request asks for something that conflicts with them, don\'t assume: first ask me whether to keep it as asked (I may be cooking for someone else) or use substitutes.');
  if(favorites.length){out.push('','Our family favorites, the meals we love most (main ingredients in parentheses):');for(const m of favorites){const main=recipeMainIngredients(m);out.push('- '+m.name+(main.length?' ('+main.join(', ')+')':''))}}
- {const disliked=(typeof recipeDislikes==='function'?recipeDislikes():[]).slice(0,30);if(disliked.length)out.push('','Meals we tried and didn\'t like (don\'t suggest these or close variations):',...disliked.map(item=>'- '+item.name+(item.note?' ('+item.note+')':'')))}if(regulars.length&&!options.noRegulars)out.push('','Other meals we already cook'+(options.avoidRepeats?' (for style only; please don\'t suggest these)':'')+': '+regulars.map(m=>m.name).join('; '));
+ {const tried=typeof howWasItAiLines==='function'?howWasItAiLines():[];if(tried.length)out.push('','How new recipes we tried went (use this to judge new ideas):',...tried)}{const disliked=(typeof recipeDislikes==='function'?recipeDislikes():[]).slice(0,30);if(disliked.length)out.push('','Meals we tried and didn\'t like (don\'t suggest these or close variations):',...disliked.map(item=>'- '+item.name+(item.note?' ('+item.note+')':'')))}if(regulars.length&&!options.noRegulars)out.push('','Other meals we already cook'+(options.avoidRepeats?' (for style only; please don\'t suggest these)':'')+': '+regulars.map(m=>m.name).join('; '));
  return out;
 }
 const AI_RECIPE_FORMAT=['Title: Recipe name','Prep time: 15 minutes','Cook time: 30 minutes','Servings: 4','Ingredients','1 lb chicken thighs [2]','3 cloves garlic, minced [3, 5]','...','Instructions','1. First step.','...','Notes','Any tips (optional), plus any brand notes marked with *.'];
@@ -1196,7 +1196,7 @@ function mergeAiReplacement(saved){
  // Keep the true original: converting again replaces the converted text, never the saved original.
  if(mode==='update'&&original.aiAltVersion?.kind!=='original')patch.aiAltVersion={kind:'original',flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(original)};
  const oldLines=[...(original.ingredients||[])];assignSharedRecipeFields(original,patch);remapSelectionsAfterContentChange(original,oldLines,saved.id);
- meals=meals.filter(m=>m!==saved);persist();showServingUndoToast((mode==='replace'?'Replaced ':'Updated ')+original.name,null,()=>openSavedMealRecipe(original));return true;
+ if(typeof howWasItAfterAiAdjust==='function')howWasItAfterAiAdjust(original);meals=meals.filter(m=>m!==saved);persist();showServingUndoToast((mode==='replace'?'Replaced ':'Updated ')+original.name,null,()=>openSavedMealRecipe(original));return true;
 }
 // Opening the version dialog resets the viewer's scroll, so the spot is remembered when the link is tapped.
 let recipeVersionScrollMemo=null;
@@ -1332,13 +1332,13 @@ function aiRevealOpenCard(){
  requestAnimationFrame(go);setTimeout(go,140);const vv=window.visualViewport;if(vv){const on=()=>go();vv.addEventListener('resize',on);setTimeout(()=>vv.removeEventListener('resize',on),1500)}
 }
 let aiOpenCard=null,aiOpenCardTouched=false,aiCardRecipe=null,aiRecipeReturn=null,aiReturnAfterEditor=null;
-function openAiCardFromRecipe(job,recipe){
+function openAiCardFromRecipe(job,recipe,prefill=null){
  const view=recipeViewer;aiRecipeReturn=null;
  if(view&&String(view.mealId)===String(recipe.id)){cancelRecipeAdvance(view);view.importController?.abort();aiRecipeReturn={mealId:view.mealId,context:view.context,viewerTabs:snapshotRecipeTabs(view),navigationOrigin:view.navigationOrigin,appScroll:view.scroll,page:appViewSnapshot()};finishRecipeViewerClose(false);
   // Drop the recipe view from this history entry: Back on Ask AI is handled by returnFromAiToRecipe, and a stale
   // viewer entry would reopen the recipe in the middle of reviewing the AI's answer.
   if(window.history.state?.mealRotationRecipeViewer||window.history.state?.mealRotationAiFromRecipe){const state={...window.history.state};delete state.mealRotationRecipeViewer;delete state.mealRotationAiFromRecipe;window.history.replaceState(state,'')}}
- aiOpenCard=job;aiOpenCardTouched=true;aiCardRecipe={job,id:String(recipe.id)};delete aiJobDrafts[job];
+ aiOpenCard=job;aiOpenCardTouched=true;aiCardRecipe={job,id:String(recipe.id)};delete aiJobDrafts[job];if(prefill)aiJobDrafts[job]={...prefill};
  showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0);
  // Our own history entry: only a real Back (leaving it) returns to the recipe, not pop-ups closing on top of it.
  if(aiRecipeReturn){const base={...(window.history.state||{})};delete base.mealRotationRecipeViewer;window.history.pushState({...base,mealRotationAiFromRecipe:true},'')}

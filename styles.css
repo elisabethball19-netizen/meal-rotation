@@ -2825,3 +2825,12 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 
 /* v458: weekday pills are tappable (opens the weekday picker). */
 .master-category-count.master-category-count-days{cursor:pointer;padding:6px 4px;margin:-6px -4px;}
+
+/* v459: How was it? */
+.how-was-it-line{display:block;margin:6px 0 0;padding:4px 0;border:0;background:transparent;color:#315ba8;font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px;}
+.how-was-it-adjusted{color:#5c6670;text-decoration:none;font-size:12px}
+.how-was-it-extra{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.how-was-it-places{display:flex;flex-direction:column;gap:2px}
+.how-was-it-group{display:flex;flex-direction:column;gap:4px;font-size:14px}.how-was-it-group select{padding:8px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit}
+.how-was-it-ai{align-self:flex-start}
+.plan-meal-card.past-day-collapsed:not(.plan-card-expanded) .plan-card-content > .how-was-it-line{display:block!important}
