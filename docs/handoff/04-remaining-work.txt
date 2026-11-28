@@ -444,3 +444,4 @@ v462 2026-11-28: How was it? entry point is an outlined blue star in the card/si
 PHONE-TEST FAILURE LIST, v459-v462 How was it? (fix ALL together after the checklist, her instruction 2026-11-28 15:17 - no one-at-a-time fixes):
 - Item 2 (answer dialog): double horizontal line under the last answer (Not for us). Remove the last answer row border so only the action-row line shows (.how-was-it-answers .recipe-bulk-choice:last-child{border-bottom:0}).
 v462 deploy confirmed live (Pages run completed success).
+- Editor (found 2026-11-28 15:20 while checking Naan, may predate How was it?): a recipe in an OTHER group that does not use rotation (Bread, Sauces & Dips) still shows the In rotation / Not in rotation radios in its editor. They should be hidden (only groups that use rotation, e.g. weekly groups, offer them). Check recipe editor + Meal Groups move menus for the same.
