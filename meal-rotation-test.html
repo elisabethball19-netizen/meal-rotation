@@ -2667,6 +2667,11 @@ input[type="radio"]:checked::after{transform:scale(1)}
 input[type="radio"]:disabled{opacity:.45;cursor:default}
 input[type="radio"]:focus-visible{outline:2px solid #315ba8;outline-offset:2px}
 :where(select){min-height:44px;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background-color:#fff;color:inherit;font:inherit}
+
+/* v456: one-column Meal Groups - weekday pills sit inline after the group name (two columns keep them below). */
+.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title{grid-template-columns:minmax(0,auto) minmax(0,1fr)!important;align-items:center;}
+.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>strong{grid-column:1!important;grid-row:1!important;}
+.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count{grid-column:2!important;grid-row:1!important;}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
