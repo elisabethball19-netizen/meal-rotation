@@ -21,7 +21,10 @@ sb.fixture.HOOK += r'''window.hwi={
  adjusted:i=>{howWasItAfterAiAdjust(meals.find(m=>m.id===i));return hwi.get(i)},
  draft:()=>JSON.parse(JSON.stringify(aiJobDrafts.convert||null)),
  dislikes:()=>recipeDislikes().map(x=>x.name),
- cats:()=>cats
+ cats:()=>cats,
+ needs:i=>openNeedsTweaking(meals.find(m=>m.id===i)),
+ pending:()=>JSON.parse(localStorage.getItem('mealRotationAskAiPendingV1')||'null'),
+ statusHidden:i=>{editId=i;render();const g=document.getElementById('recipeStatus');return !g||g.hidden||g.style.display==='none'}
 };'''
 
 
@@ -81,12 +84,18 @@ def run(browser, name):
     assert not r.get('needsTweaking') and r['tryingV1']['reason'] == 'adjusted', r
     assert p.evaluate('i=>hwi.line(i)', promo) == 1
     p.locator('#hwiHost .how-was-it-line').click(); assert 'Adjusted with AI' in p.locator('.how-was-it-dialog').inner_text(); p.locator('.how-was-it-dialog').get_by_label('Cancel').click()
+    p.evaluate('window.open=u=>{window.__opened=String(u);return null}')
     # Good, but -> Not in rotation, then Adjust with AI opens Change a recipe with the note
     answer(p, promo, 'Good, but…', note='still salty', place='Move to Not in rotation', ai=True)
     r = p.evaluate('i=>hwi.get(i)', promo)
     assert not r['rotation'] and r['needsTweaking'] is True, r
-    assert p.evaluate('hwi.draft()')['extra'] == 'still salty'
-    assert p.locator('[data-ai-card="convert"]').count() == 1
+    # One tap: the request was sent straight away and is waiting for the answer
+    pend = p.evaluate('hwi.pending()')
+    assert pend and pend['job'] == 'convert' and pend['recipeId'] == str(promo), pend
+    assert 'salty' in (p.evaluate('window.__opened') or ''), p.evaluate('window.__opened')
+    assert p.locator('.how-was-it-dialog').count() == 0
+    # Last answer row has no bottom border (no double line above the note box)
+    p.evaluate('localStorage.removeItem("mealRotationAskAiPendingV1")')
     # Not for us: deleted as Didn't like it
     sb_home = p.evaluate('follow126.home()')
     third = p.evaluate('o=>hwi.add(o)', {'name': 'Bland Stew', 'cat': g})

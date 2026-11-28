@@ -1338,10 +1338,12 @@ function openAiCardFromRecipe(job,recipe,prefill=null){
   // Drop the recipe view from this history entry: Back on Ask AI is handled by returnFromAiToRecipe, and a stale
   // viewer entry would reopen the recipe in the middle of reviewing the AI's answer.
   if(window.history.state?.mealRotationRecipeViewer||window.history.state?.mealRotationAiFromRecipe){const state={...window.history.state};delete state.mealRotationRecipeViewer;delete state.mealRotationAiFromRecipe;window.history.replaceState(state,'')}}
- aiOpenCard=job;aiOpenCardTouched=true;aiCardRecipe={job,id:String(recipe.id)};delete aiJobDrafts[job];if(prefill)aiJobDrafts[job]={...prefill};
+ aiOpenCard=job;aiOpenCardTouched=true;aiCardRecipe={job,id:String(recipe.id)};delete aiJobDrafts[job];if(prefill){aiJobDrafts[job]={...prefill};delete aiJobDrafts[job].autoSend}
  showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0);
  // Our own history entry: only a real Back (leaving it) returns to the recipe, not pop-ups closing on top of it.
  if(aiRecipeReturn){const base={...(window.history.state||{})};delete base.mealRotationRecipeViewer;window.history.pushState({...base,mealRotationAiFromRecipe:true},'')}
+ // One tap: Adjust with AI sends the request straight away; the waiting-answer card is there when you come back.
+ if(prefill?.autoSend){const go=document.querySelector('[data-ai-card="'+job+'"] .ai-send-actions .ai-primary')||document.querySelector('[data-ai-card="'+job+'"] .ai-send-actions button');if(go){go.click();return}}
  requestAnimationFrame(()=>document.querySelector('[data-ai-card="'+job+'"]')?.scrollIntoView({block:'nearest'}));
 }
 function returnFromAiToRecipe(){

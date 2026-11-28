@@ -2840,3 +2840,9 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 /* v462: How was it? is an outlined blue star in the title row (replaces the text link). */
 .how-was-it-line.how-was-it-star{order:10;flex:0 0 auto;display:grid!important;place-items:center;width:32px;height:32px;min-width:32px;margin:0 2px!important;padding:0!important;border:0;background:transparent;color:#315ba8;text-decoration:none;}
 .how-was-it-star svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round;}
+
+/* v463 */
+.how-was-it-dialog .how-was-it-answers .recipe-bulk-choice:last-child{border-bottom:0!important}
+.how-was-it-ai-row,.needs-adjusting-ai-row{display:flex;gap:8px;margin:4px 0 10px}
+.how-was-it-ai-row .smallbtn,.needs-adjusting-ai-row .smallbtn{flex:1 1 0;min-height:44px;align-self:stretch}
+.side-always-toggle .side-always-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
