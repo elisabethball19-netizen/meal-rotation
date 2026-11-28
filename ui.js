@@ -2891,7 +2891,7 @@ function howWasItOn(){try{const v=localStorage.getItem(HOW_WAS_IT_KEY);if(v==='o
 function populateHowWasItSetting(parent){
  const label=document.createElement('label');label.className='settings-display-option how-was-it-setting';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=howWasItOn();
  check.onchange=()=>{try{localStorage.setItem(HOW_WAS_IT_KEY,check.checked?'on':'off')}catch(e){}renderList()};
- const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Ask how new recipes went';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='After you cook a recipe you’re trying, its meal card asks “How was it?”';copy.append(text,help);label.append(check,copy);parent.append(label);
+ const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Ask how new recipes went';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='After you cook a recipe you’re trying, its meal card asks “How was it?”';copy.append(text,help);label.append(check,copy);parent.append(label);decoratePreferenceSwitches(label);
 }
 function howWasItDue(plan,meal){
  if(!meal||meal.temporaryMeal||meal._scheduledEditorDraft||!meals.includes(meal))return false;

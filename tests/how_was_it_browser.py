@@ -45,6 +45,9 @@ def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('hwi.on()')
     g = p.evaluate('hwi.cats()')[0]
+    p.locator('#settings').click();p.wait_for_timeout(400)
+    assert p.evaluate("(()=>{const i=document.querySelector('.how-was-it-setting input.preference-switch');return !!i&&i.parentElement.classList.contains('preference-switch-control')&&!!i.parentElement.querySelector('.preference-switch-thumb')})()"), 'switch not decorated'
+    p.evaluate('follow126.home()')
     # Due rules
     reg = p.evaluate('o=>hwi.add(o)', {'name': 'Old Regular', 'cat': g, 'rotation': True})
     idea = p.evaluate('o=>hwi.add(o)', {'name': 'Idea Dish', 'cat': g})
