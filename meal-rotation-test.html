@@ -988,7 +988,7 @@ button.recipe-tweaking-edit{display:inline-flex;align-items:center;gap:5px;}
 #recipeViewer .recipe-divider::after{content:'';position:relative;width:44px;height:3px;border-radius:4px;background:#929ca8;}
 #recipeViewer .recipe-divider:focus-visible{outline:2px solid #5876ad;outline-offset:-2px;}
 
-#recipeViewer .recipe-sync-relevant{background:#edf3fb;}
+#recipeViewer .recipe-sync-relevant{background:#edf3fb;}#recipeViewer .recipe-viewer-ingredients.recipe-sync-grouped{display:flex;flex-direction:column;}#recipeViewer .recipe-viewer-ingredients.recipe-sync-grouped>*{flex:none;}
 #recipeViewer .recipe-pane:focus-visible{outline:2px solid #5876ad;outline-offset:-2px;}
 #recipeIngredientLinks{margin:12px 0;padding:10px;border:1px solid #ddd;border-radius:9px;}
 /* Compact touch-screen landscape uses pane widths; desktop/portrait stay stacked. */
@@ -2407,7 +2407,7 @@ body:has([role=dialog]) .settings-footer,body:has(.editor) .settings-footer{bott
 .master-categories[data-groups-layout="two"] .master-group-section[data-group-section="weekly"]>.master-group-section-body,.master-categories[data-groups-layout="two"] .master-group-section[data-group-section="other"]>.master-group-section-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
 .master-categories[data-groups-layout="two"] .master-group-section-body>.master-category-card{margin:0}
 .master-categories[data-groups-layout="two"] .master-group-section-body>.master-category-card.master-category-open{grid-column:1/-1}
-.master-categories[data-groups-layout="two"] .master-category-card:not(.master-category-open)>.master-category-header>.iconbtn{display:none!important}
+.master-categories .master-category-card:not(.master-category-open)>.master-category-header>.iconbtn{display:none!important}
 .master-categories[data-groups-layout="two"] .master-category-card:not(.master-category-open) .master-category-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Batch 1: Last cooked date is editable from the full recipe editor. */
@@ -3614,7 +3614,7 @@ function configureRecipeIngredientSync(v,meal,ingredientsPane,instructionsPane){
  if(v.linkEdit){v.syncToInstruction=null;v.cancelIngredientSync=null;return}
  const state=v.ingredientSyncState||(v.ingredientSyncState={suspended:false,lastStep:null,tokens:[]});
  const ingredientButtons=[...ingredientsPane.querySelectorAll('[data-cooking-token]')];
- const highlight=()=>ingredientButtons.forEach(b=>b.classList.toggle('recipe-sync-relevant',enabled&&state.tokens.includes(b.dataset.cookingToken)));
+ const highlight=()=>{ingredientButtons.forEach(b=>b.classList.toggle('recipe-sync-relevant',enabled&&state.tokens.includes(b.dataset.cookingToken)));const grouped=enabled&&ingredientButtons.some(b=>state.tokens.includes(b.dataset.cookingToken));for(const list of new Set(ingredientButtons.map(b=>b.closest('ul,ol')).filter(Boolean))){list.classList.toggle('recipe-sync-grouped',grouped);[...list.children].forEach((k,i)=>{const t=k.dataset.cookingToken||k.querySelector('[data-cooking-token]')?.dataset.cookingToken;k.style.order=grouped?String(state.tokens.includes(t)?i-100000:i):''})}};
  highlight();v.syncToInstruction=null;if(!enabled){v.syncPinnedStep=null;state.tokens=[];state.lastStep=null;v.syncWasEnabled=false;return}
  const signature=JSON.stringify([meal.ingredients,meal.instructions,meal.ingredientStepLinks]);
  const matchesChanged=v.syncMatchSignature!==signature;if(matchesChanged){v.syncMatches=recipeIngredientMatches(meal);v.syncMatchSignature=signature;state.lastStep=null;state.tokens=[];highlight()}
@@ -4936,7 +4936,7 @@ function prepProteinName(line){
 
 function automaticPrepSources(meal){
  const signature=JSON.stringify([meal.ingredients,meal.marinate,meal.instructions]);const key=meal.id===undefined?meal:String(meal.id),cached=automaticPrepCache.get(key);if(cached?.signature===signature)return cached.sources;
- const meats=(meal.ingredients||[]).map(line=>removeIngredientListMarker(String(line).trim())).filter(line=>!/^##/.test(line)&&(!/:\s*$/.test(line))&&(/\b(chicken|beef|pork|lamb|turkey|duck|veal|venison|goat|rabbit|bison|salmon|tuna|shrimp|prawns?|cod|haddock|tilapia|trout|fish)\b/i.test(line)||(/\b(chuck|roasts?|brisket|steaks?|short\s+ribs?|ribs|shanks?|sirloin|tenderloins?|loin|tri-?tip|flank|skirt|shoulder|butt|drumsticks?|thighs?|breasts?|wings?|ground\s+(?:meat|mince)|mince|fillets?|ribeye|rump|oxtail)\b/i.test(line)&&!/\b(celery|milk|cabbage|lettuce|romaine|rice|potato(?:es)?|onion|cheese|egg|butter)\b/i.test(line)))&&!/\b(stock|broth|bouillon|soup|sauce|gravy|seasoning|rub|powder|paste|extract|fat|lard|suet|gelatin|eggs?|noodles|flavou?r|tofu|seitan|flavou?red?|cooked|canned|tinned|rotisserie|smoked|deli|jerky|bacon|ham|sausage|vegan|vegetarian|plant[- ]based|substitute|imitation)\b/i.test(line)&&!/\b(?:or|optional)\b/i.test(line.replace(/\(\s*or\b[^()]*\)/gi,'')));
+ const meats=(meal.ingredients||[]).map(line=>removeIngredientListMarker(String(line).trim())).filter(line=>!/^##/.test(line)&&(!/:\s*$/.test(line))&&(/\b(chicken|beef|pork|lamb|turkey|duck|veal|venison|goat|rabbit|bison|bacon|sausages?|salmon|tuna|shrimp|prawns?|cod|haddock|tilapia|trout|fish)\b/i.test(line)||(/\b(chuck|roasts?|brisket|steaks?|short\s+ribs?|ribs|shanks?|sirloin|tenderloins?|loin|tri-?tip|flank|skirt|shoulder|butt|drumsticks?|thighs?|breasts?|wings?|ground\s+(?:meat|mince)|mince|fillets?|ribeye|rump|oxtail)\b/i.test(line)&&!/\b(celery|milk|cabbage|lettuce|romaine|rice|potato(?:es)?|onion|cheese|egg|butter)\b/i.test(line)))&&!/\b(stock|broth|bouillon|soup|sauce|gravy|seasoning|rub|powder|paste|extract|fat|lard|suet|gelatin|eggs?|noodles|flavou?r|tofu|seitan|flavou?red?|cooked|canned|tinned|rotisserie|smoked|deli|jerky|ham|vegan|bacon\s+(?:grease|fat|bits|bit|drippings?)|bacon-?flavou?red|grease|drippings?|vegetarian|plant[- ]based|substitute|imitation)\b/i.test(line)&&!/\b(?:or|optional)\b/i.test(line.replace(/\(\s*or\b[^()]*\)/gi,'')));
  let marinade=explicitMarinadeLead(meal.marinate);if(!marinade){const text=normalizeMarinadeDurationWords(instructionBlocks(meal.instructions).map(block=>block.text).join('\n'));const match=text.match(/\bmarinat(?:e|es|ed|ing|ion)\b([^.!?\n]{0,150}?)\b(overnight|\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*(?:days?|hours?|hrs?|minutes?|mins?)\b(?:\s+\d+\s*(?:minutes?|mins?))?)/i);marinade=explicitMarinadeLead(match&&!/\b(cook|bake|roast|fry|simmer|rest|serve|then)\b/i.test(match[1])?match[2]:'')}
  const sourdough=/\bsourdough\s+bread\b/i.test([meal.name,meal.title,...(meal.ingredients||[]),instructionBlocks(meal.instructions).map(block=>block.text).join('\n'),meal.notes].filter(Boolean).join('\n')),sources={meats,sourdough,names:meats.map(prepProteinName).filter((name,i,all)=>name&&all.indexOf(name)===i),marinade};automaticPrepCache.set(key,{signature,sources});return sources;
 }

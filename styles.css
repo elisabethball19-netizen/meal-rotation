@@ -1122,7 +1122,7 @@ button.recipe-tweaking-edit{display:inline-flex;align-items:center;gap:5px;}
 #recipeViewer .recipe-divider::after{content:'';position:relative;width:44px;height:3px;border-radius:4px;background:#929ca8;}
 #recipeViewer .recipe-divider:focus-visible{outline:2px solid #5876ad;outline-offset:-2px;}
 
-#recipeViewer .recipe-sync-relevant{background:#edf3fb;}
+#recipeViewer .recipe-sync-relevant{background:#edf3fb;}#recipeViewer .recipe-viewer-ingredients.recipe-sync-grouped{display:flex;flex-direction:column;}#recipeViewer .recipe-viewer-ingredients.recipe-sync-grouped>*{flex:none;}
 #recipeViewer .recipe-pane:focus-visible{outline:2px solid #5876ad;outline-offset:-2px;}
 #recipeIngredientLinks{margin:12px 0;padding:10px;border:1px solid #ddd;border-radius:9px;}
 /* Compact touch-screen landscape uses pane widths; desktop/portrait stay stacked. */
@@ -2555,7 +2555,7 @@ body:has([role=dialog]) .settings-footer,body:has(.editor) .settings-footer{bott
 .master-categories[data-groups-layout="two"] .master-group-section[data-group-section="weekly"]>.master-group-section-body,.master-categories[data-groups-layout="two"] .master-group-section[data-group-section="other"]>.master-group-section-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
 .master-categories[data-groups-layout="two"] .master-group-section-body>.master-category-card{margin:0}
 .master-categories[data-groups-layout="two"] .master-group-section-body>.master-category-card.master-category-open{grid-column:1/-1}
-.master-categories[data-groups-layout="two"] .master-category-card:not(.master-category-open)>.master-category-header>.iconbtn{display:none!important}
+.master-categories .master-category-card:not(.master-category-open)>.master-category-header>.iconbtn{display:none!important}
 .master-categories[data-groups-layout="two"] .master-category-card:not(.master-category-open) .master-category-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Batch 1: Last cooked date is editable from the full recipe editor. */
