@@ -17,14 +17,14 @@ def run(browser, name):
     m = p.evaluate('o=>hwi.add(o)', {'name': 'Salty Soup', 'cat': g, 'rotation': True})
     p.evaluate('i=>hwi.needs(i)', m); p.wait_for_timeout(200)
     d = p.locator('#needsTweakingDialog')
-    assert d.get_by_role('button', name='Save note').count() == 1 and d.get_by_role('button', name='Adjust with AI').count() == 1
+    assert d.get_by_label('Save Needs Adjusting').count() == 1 and d.get_by_label('Adjust with AI').count() == 1 and d.get_by_role('button', name='Save note').count() == 0
     d.locator('textarea').fill('less salt')
-    d.get_by_role('button', name='Save note').click(); p.wait_for_timeout(200)
+    d.get_by_label('Save Needs Adjusting').click(); p.wait_for_timeout(200)
     r = p.evaluate('i=>hwi.get(i)', m); assert r['needsTweaking'] is True and r['needsTweakingNote'] == 'less salt', r
     assert p.evaluate('hwi.pending()') is None
     p.evaluate('i=>hwi.needs(i)', m); p.wait_for_timeout(200)
     d = p.locator('#needsTweakingDialog'); d.locator('textarea').fill('much less salt')
-    d.get_by_role('button', name='Adjust with AI').click(); p.wait_for_timeout(500)
+    d.get_by_label('Adjust with AI').click(); p.wait_for_timeout(500)
     pend = p.evaluate('hwi.pending()'); assert pend and pend['job'] == 'convert' and pend['recipeId'] == str(m), pend
     assert 'much' in (p.evaluate('window.__opened') or ''), p.evaluate('window.__opened')
     assert p.evaluate('i=>hwi.get(i)', m)['needsTweakingNote'] == 'much less salt'
