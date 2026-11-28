@@ -79,7 +79,8 @@ def run(browser, name):
     # AI adjust saved -> flag cleared, asked again with note
     r = p.evaluate('i=>hwi.adjusted(i)', promo)
     assert not r.get('needsTweaking') and r['tryingV1']['reason'] == 'adjusted', r
-    assert p.evaluate('i=>hwi.line(i)', promo) == 1 and 'Adjusted with AI' in p.locator('#hwiHost').inner_text()
+    assert p.evaluate('i=>hwi.line(i)', promo) == 1
+    p.locator('#hwiHost .how-was-it-line').click(); assert 'Adjusted with AI' in p.locator('.how-was-it-dialog').inner_text(); p.locator('.how-was-it-dialog').get_by_label('Cancel').click()
     # Good, but -> Not in rotation, then Adjust with AI opens Change a recipe with the note
     answer(p, promo, 'Good, but…', note='still salty', place='Move to Not in rotation', ai=True)
     r = p.evaluate('i=>hwi.get(i)', promo)
@@ -118,7 +119,7 @@ def run(browser, name):
     assert p.evaluate('i=>hwi.line(i)', reg) == 0
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v461 How was it?', flush=True)
+    print('PASS', name, 'v462 How was it?', flush=True)
 
 
 if __name__ == '__main__':

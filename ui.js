@@ -2902,10 +2902,10 @@ function howWasItDue(plan,meal){
 function appendHowWasItLine(body,plan,entry,date){
  if(!howWasItOn()||rotationWeekOffset!==0||!date)return;const today=new Date();today.setHours(0,0,0,0);if(new Date(date).setHours(0,0,0,0)>=today.getTime())return;
  const meal=meals.find(m=>String(m.id)===String(entry.meal?.id));if(!howWasItDue(plan,meal))return;
- const line=document.createElement('button');line.type='button';line.className='how-was-it-line';line.textContent='How was it?';
- if(meal.tryingV1?.reason==='adjusted'){const note=document.createElement('span');note.className='how-was-it-adjusted';note.textContent=' · Adjusted with AI';line.append(note)}
+ const line=document.createElement('button');line.type='button';line.className='how-was-it-line how-was-it-star';line.setAttribute('aria-label','How was '+(meal.name||'it')+'?');line.title='How was it?';
+ line.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
  for(const event of ['pointerdown','pointerup','touchstart','touchend','click','dblclick'])line.addEventListener(event,e=>e.stopPropagation());
- line.addEventListener('click',()=>openHowWasItDialog(meal));body.append(line);
+ line.addEventListener('click',()=>openHowWasItDialog(meal));(body.querySelector('.plan-card-recipe,.inline-side-heading')||body).append(line);
 }
 function appendHowWasItSideLine(host,target,meal){const plan=mealPlans.find(p=>p.id===target?.planId);if(!plan||!meal||target.week)return;appendHowWasItLine(host,plan,{meal},cookingDateInWeek(target.day,mealPlanWeekStart(plan)))}
 function howWasItPlace(meal){return meal.cat?meal.cat+' · '+recipeStatusLabel(recipeStatus(meal)):meal.aiRecipe?'AI recipes':'Unassigned'}
