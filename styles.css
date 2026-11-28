@@ -2821,4 +2821,4 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 /* v456: one-column Meal Groups - weekday pills sit inline after the group name (two columns keep them below). */
 .master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title{grid-template-columns:minmax(0,auto) minmax(0,1fr)!important;align-items:center;}
 .master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>strong{grid-column:1!important;grid-row:1!important;}
-.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count{grid-column:2!important;grid-row:1!important;}
+.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count{grid-column:2!important;grid-row:1!important;justify-self:end;}
