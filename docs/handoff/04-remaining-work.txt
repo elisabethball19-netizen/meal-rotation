@@ -437,3 +437,4 @@ BUILT v455 2026-11-28 (Sonnet, AWAITING PHONE TEST): (1) Meal Groups one-column 
 CONFIRMED 2026-11-28 13:33 (phone): v455 items 1-3 all passed. IDEA (not built, awaiting go): Meal Groups one-column view - show weekday pills inline after the group name (wrap below if too long); keep them below the name in two-column view.
 CONFIRMED 2026-11-28 13:38 (phone): v456 inline weekday pills in one-column Meal Groups passed (two-column keeps pills below).
 DECIDED + CONFIRMED 2026-11-28 13:59: v457 right-aligned weekday pills (beside chevron) kept for one-column Meal Groups; inline v456 version dropped. Two-column keeps pills below the name.
+BUILT + CONFIRMED v458 2026-11-28 14:11 (phone pass): tapping a Meal Groups weekday pill opens a weekday picker (Mon-Sun checkboxes, check/X, Undo-able via applyDayGroupSequence). Test: tests/group_weekday_picker_browser.py.
