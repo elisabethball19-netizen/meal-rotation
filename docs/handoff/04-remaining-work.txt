@@ -479,3 +479,4 @@ v473 phone: merge WORKED (17:43) but the merge selector is confusing: two identi
 
 v474 (awaiting phone testing): Tidy up recipes redesign. Each recipe has radio choices (Keep default, Delete; duplicate sets also Original / Updated version = merge). "Not duplicates" is a set-level choice saved on apply. Bottom row: check (shows summary, e.g. "Delete 4, merge 1 pair") and X (asks "Discard your choices?" only if something changed). One Undo for the whole batch. Separate merge dialog removed. Choices survive opening a recipe. Tidy Part 2 (AI) still to be discussed.
 v474 phone test item 1 FAILED: she saw the new radio layout and found it "really confusing". Expected a clear, simple page. Continue the checklist, then revisit the design with her (discuss before rebuilding).
+v474 phone test item 2 and 3 passed. Change request (collect for the revisit pass): tapping the check (apply) should also close the Tidy up recipes dialog, not leave it open.
