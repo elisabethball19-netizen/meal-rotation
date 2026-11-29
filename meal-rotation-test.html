@@ -2719,6 +2719,16 @@ input[type="radio"]:focus-visible{outline:2px solid #315ba8;outline-offset:2px}
 .tidy-section-body[hidden]{display:none}
 
 .tidy-set-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.tidy-set-actions .tidy-not-dup{margin-top:0}
+
+/* v474 Tidy redesign: radio choices, check + X */
+.tidy-row{display:block!important;padding:8px 0}
+.tidy-choices{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px}
+.tidy-choice{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:15px}
+.tidy-choice input{width:20px;height:20px;margin:0}
+.tidy-bulk{display:flex;gap:8px;margin:2px 0 6px}
+.tidy-set-note{margin:4px 0 0;font-size:14px;color:#315ba8}
+.tidy-notdup{margin-top:2px}
+.tidy-summary{margin:6px 0;padding-left:22px}.tidy-summary li{margin:4px 0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -11061,60 +11071,83 @@ function mergeRecipesAsVersions(originalId,updatedId){
  if(history.at(-1)!==top)history[history.length-1]=before;else snapshot(before);
  persist();
 }
-function openTidyMerge(set,done){
- const d=recipeBulkDialog('Merge into one recipe',null,true);
- const p=document.createElement('p');p.className='muted';p.textContent='You get one recipe with your updated version, and the original saved as its other version. The other recipe goes to Deleted recipes for 30 days.';
- let orig='',upd='';const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
- const radios={orig:[],upd:[]};
- const group=(label,key)=>{const wrap=document.createElement('div');wrap.className='recipe-delete-reasons tidy-merge-group';wrap.setAttribute('role','radiogroup');wrap.setAttribute('aria-label',label);const h=document.createElement('strong');h.textContent=label;wrap.append(h);
-  for(const m of set){const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='tidy-merge-'+key;r.value=String(m.id);radios[key].push(r);
-   r.onchange=()=>{if(key==='orig')orig=r.value;else upd=r.value;if(set.length===2){const other=String(set.find(x=>String(x.id)!==r.value).id);if(key==='orig'){upd=other;radios.upd.forEach(x=>{x.checked=x.value===other})}else{orig=other;radios.orig.forEach(x=>{x.checked=x.value===other})}}error.textContent=''};
-   const t=document.createElement('span');t.textContent=(m.name||'Untitled meal')+' · '+tidyMeta(m);l.append(r,t);wrap.append(l)}
-  return wrap};
- const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save','Merge recipes');setIconButton(no,'cancel','Cancel');no.onclick=d.close;
- ok.onclick=()=>{if(!orig||!upd){error.textContent='Choose the original and your updated version.';return}if(orig===upd){error.textContent='Choose two different recipes.';return}
-  try{mergeRecipesAsVersions(orig,upd)}catch(e){error.textContent=e.message;return}d.close();renderList({readOnly:true});done()};
- actions.append(ok,no);d.panel.append(p,group('Which is the original?','orig'),group('Which is your updated version?','upd'),error,actions);
-}
 function openTidyRecipes(state={}){
- const selection=new Set(state.selection||[]),d=recipeBulkDialog('Tidy up recipes',null,true);d.overlay.classList.add('tidy-recipes-dialog');
- const intro=document.createElement('p');intro.className='muted tidy-intro';intro.textContent='Nothing changes unless you delete it. Deleted recipes stay in Settings › Deleted recipes for 30 days.';d.panel.append(intro);
- const body=document.createElement('div');body.className='tidy-body';d.panel.append(body);
- const bar=document.createElement('div');bar.className='unassigned-bulk-bar unassigned-float tidy-bar';const count=document.createElement('span');count.className='unassigned-bulk-count';count.setAttribute('role','status');
- const remove=document.createElement('button');remove.type='button';remove.className='recipe-bulk-labeled-action unassigned-delete';setIconButton(remove,'delete','Delete');const removeText=document.createElement('span');removeText.textContent='Delete';remove.append(removeText);
- const actions=document.createElement('div');actions.className='unassigned-bulk-actions';actions.append(remove);bar.append(count,actions);
- const refresh=()=>{count.textContent=selection.size+' selected';remove.disabled=!selection.size;bar.hidden=!selection.size};
- const reopen=()=>{const scroll=body.scrollTop;draw();requestAnimationFrame(()=>{body.scrollTop=scroll})};
- const allCopies=ids=>{const keys=new Set(meals.filter(m=>ids.includes(String(m.id))).map(sharedRecipeIdentity));return meals.filter(m=>keys.has(sharedRecipeIdentity(m))).map(m=>String(m.id))};
- remove.onclick=async()=>{const picked=[...selection].filter(id=>meals.some(m=>String(m.id)===id));if(!picked.length)return;const choice=await confirmDeleteRecipes(allCopies(picked));if(!choice)return;try{deleteRecipesToBin(choice);selection.clear();renderList({readOnly:true});reopen()}catch(e){await showAppMessage('Delete could not be completed: '+e.message)}};
- // Opening a recipe closes this page (a hidden page would still block taps on the recipe editor); it reopens
- // as it was (ticks, open sections, scroll) once the recipe and any editor opened from it are closed.
- const openRecipe=async m=>{const keep={selection:[...selection],scroll:body.scrollTop,opened:state.opened};d.close();await groupHistorySettled;openSavedMealRecipe(m,null,captureMealEditorOrigin());
-  const tick=()=>{if(editId!==null||recipeViewer||document.getElementById('recipeViewer')||document.querySelector('.tidy-recipes-dialog')){setTimeout(tick,250);return}if(showTop||groceryTabActive||aiTabActive||allMealsActive)return;openTidyRecipes(keep)};setTimeout(tick,450)};
- const row=m=>{const r=document.createElement('div');r.className='unassigned-row tidy-row';r.dataset.mealId=String(m.id);
-  const label=document.createElement('label');label.className='unassigned-check';const check=document.createElement('input');check.type='checkbox';check.className='check';check.setAttribute('aria-label','Select '+(m.name||'Untitled meal'));check.checked=selection.has(String(m.id));check.onchange=()=>{if(check.checked)selection.add(String(m.id));else selection.delete(String(m.id));refresh()};label.append(check);
-  const text=document.createElement('div');text.className='tidy-row-text';const name=document.createElement('button');name.type='button';name.className='master-category-meal-name tidy-name';name.textContent=m.name||'Untitled meal';name.onclick=()=>openRecipe(m);
-  const meta=document.createElement('small');meta.className='tidy-meta';meta.textContent=tidyMeta(m);text.append(name,meta);r.append(label,text);return r};
- const opened=state.opened||(state.opened=new Set());
- const section=(title,help,list,withTicks)=>{const sec=document.createElement('section');sec.className='tidy-section';const open=opened.has(title);
+ const choices=state.choices||(state.choices=new Map()),notDup=state.notDup||(state.notDup=new Set()),opened=state.opened||(state.opened=new Set());
+ const d=recipeBulkDialog('Tidy up recipes',null,true);d.overlay.classList.add('tidy-recipes-dialog');
+ const intro=document.createElement('p');intro.className='muted tidy-intro';intro.textContent='Choose what to do with each recipe, then tap the check. Nothing changes until then. Deleted recipes stay in Settings › Deleted recipes for 30 days.';
+ const body=document.createElement('div');body.className='tidy-body';d.panel.append(intro,body);
+ const choiceOf=m=>choices.get(String(m.id))||'keep';
+ const dirty=()=>[...choices.values()].some(v=>v!=='keep')||notDup.size>0;
+ const setKey=set=>sharedRecipeIdentity(set[0]);
+ let painters=[];
+ const openRecipe=async m=>{state.scroll=body.scrollTop;d.close();await groupHistorySettled;openSavedMealRecipe(m,null,captureMealEditorOrigin());
+  // Opening a recipe closes this page (a hidden page would block the recipe editor); it comes back as it was.
+  const tick=()=>{if(editId!==null||recipeViewer||document.getElementById('recipeViewer')||document.querySelector('.tidy-recipes-dialog')){setTimeout(tick,250);return}if(showTop||groceryTabActive||aiTabActive||allMealsActive)return;openTidyRecipes(state)};setTimeout(tick,450)};
+ // One row: name (opens the recipe), details, then radio choices.
+ const row=(m,options,set)=>{const r=document.createElement('div');r.className='tidy-row';r.dataset.mealId=String(m.id);
+  const name=document.createElement('button');name.type='button';name.className='master-category-meal-name tidy-name';name.textContent=m.name||'Untitled meal';name.onclick=()=>openRecipe(m);
+  const meta=document.createElement('small');meta.className='tidy-meta';meta.textContent=tidyMeta(m);
+  const group=document.createElement('div');group.className='tidy-choices';group.setAttribute('role','radiogroup');group.setAttribute('aria-label','What to do with '+(m.name||'this recipe'));const radios={};
+  for(const [value,text]of options){const l=document.createElement('label');l.className='tidy-choice';const rd=document.createElement('input');rd.type='radio';rd.name='tidy-'+m.id;rd.value=value;rd.onchange=()=>{if(!rd.checked)return;setChoice(m,value,set);paintAll()};radios[value]=rd;l.append(rd,document.createTextNode(text));group.append(l)}
+  r.append(name,meta,group);return {el:r,m,radios}};
+ const setChoice=(m,value,set)=>{
+  if(set&&(value==='orig'||value==='upd')){for(const o of set)if(o!==m&&choiceOf(o)===value)choices.set(String(o.id),'keep');
+   if(set.length===2){const other=set.find(o=>o!==m);choices.set(String(other.id),value==='orig'?'upd':'orig')}}
+  if(value==='keep')choices.delete(String(m.id));else choices.set(String(m.id),value)};
+ const paintAll=()=>{for(const paint of painters)paint()};
+ const opened_=(title,help,list)=>{const sec=document.createElement('section');sec.className='tidy-section';const open=opened.has(title);
   const head=document.createElement('button');head.type='button';head.className='tidy-section-head';head.setAttribute('aria-expanded',String(open));const label=document.createElement('span');label.textContent=title+' ('+list.length+')';const chev=document.createElement('span');chev.className='tidy-chevron';chev.setAttribute('aria-hidden','true');chev.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';head.append(label,chev);
   const s=document.createElement('div');s.className='tidy-section-body';s.hidden=!open;head.onclick=()=>{const now=s.hidden;s.hidden=!now;head.setAttribute('aria-expanded',String(now));if(now)opened.add(title);else opened.delete(title)};sec.append(head,s);
   if(help){const p=document.createElement('p');p.className='muted tidy-help';p.textContent=help;s.append(p)}
-  if(withTicks){const tick=document.createElement('div');tick.className='unassigned-bulk-tick';for(const checked of [true,false]){const b=document.createElement('button');b.type='button';b.className='iconbtn unassigned-tick-all';b.innerHTML=grocerySelectionIcon(checked);b.title=b.ariaLabel=(checked?'Select all ':'Deselect all ')+title;b.onclick=()=>{for(const m of list){if(checked)selection.add(String(m.id));else selection.delete(String(m.id))}s.querySelectorAll('input.check').forEach(box=>{box.checked=checked});refresh()};tick.append(b)}s.append(tick)}
   body.append(sec);return s};
- const draw=()=>{body.replaceChildren();for(const id of [...selection])if(!meals.some(m=>String(m.id)===id))selection.delete(id);
- const f=tidyFindings();
- if(f.empty.length){const s=section('Empty','No ingredients and no steps.',f.empty,true);const rows=document.createElement('div');rows.className='unassigned-checklist';f.empty.forEach(m=>rows.append(row(m)));s.append(rows)}
- if(f.noSteps.length){const s=section('No steps yet','Ingredients, but no steps.',f.noSteps,true);const rows=document.createElement('div');rows.className='unassigned-checklist';f.noSteps.forEach(m=>rows.append(row(m)));s.append(rows)}
- if(f.duplicates.length){const s=section('Possible duplicates','Similar names or mostly the same ingredients. Tick the ones to delete.',f.duplicates,false);
-  for(const set of f.duplicates){const box=document.createElement('div');box.className='tidy-dup-set';const rows=document.createElement('div');rows.className='unassigned-checklist';set.forEach(m=>rows.append(row(m)));
-   const merge=document.createElement('button');merge.type='button';merge.className='smallbtn tidy-merge';merge.textContent='Merge into one recipe';merge.onclick=()=>openTidyMerge(set,reopen);const setActions=document.createElement('div');setActions.className='tidy-set-actions';
-   const not=document.createElement('button');not.type='button';not.className='smallbtn tidy-not-dup';not.textContent='Not duplicates';not.onclick=()=>{const v=tidyNotDuplicates(),keys=set.map(sharedRecipeIdentity);for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)v.add(tidyPairKey(keys[i],keys[j]));try{localStorage.setItem(TIDY_NOT_DUP_KEY,JSON.stringify([...v]))}catch(e){}for(const m of set)selection.delete(String(m.id));reopen()};
-   setActions.append(merge,not);box.append(rows,setActions);s.append(box)}}
- if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}
- refresh()};
- const close=document.createElement('div');close.className='meal-unified-actions';const x=document.createElement('button');x.type='button';setIconButton(x,'cancel','Close Tidy up recipes');x.onclick=d.close;close.append(x);
- d.panel.append(bar,close);draw();if(state.scroll)requestAnimationFrame(()=>{body.scrollTop=state.scroll});
+ const simpleSection=(title,help,list)=>{const s=opened_(title,help,list);const rows=[];
+  const bulk=document.createElement('div');bulk.className='tidy-bulk';for(const [value,text]of [['delete','Delete all'],['keep','Keep all']]){const b=document.createElement('button');b.type='button';b.className='smallbtn tidy-bulk-btn';b.textContent=text;b.onclick=()=>{for(const m of list)setChoice(m,value,null);paintAll()};bulk.append(b)}s.append(bulk);
+  for(const m of list){const x=row(m,[['keep','Keep'],['delete','Delete']],null);rows.push(x);s.append(x.el)}
+  painters.push(()=>{for(const x of rows){const v=choiceOf(x.m);for(const [k,rd]of Object.entries(x.radios))rd.checked=k===v}})};
+ const draw=()=>{body.replaceChildren();painters=[];for(const id of [...choices.keys()])if(!meals.some(m=>String(m.id)===id))choices.delete(id);
+  const f=tidyFindings();
+  if(f.empty.length)simpleSection('Empty','No ingredients and no steps.',f.empty);
+  if(f.noSteps.length)simpleSection('No steps yet','Ingredients, but no steps.',f.noSteps);
+  if(f.duplicates.length){const s=opened_('Possible duplicates','Similar names or mostly the same ingredients. For a set, choose Original and Updated version to merge them, or Delete the extras.',f.duplicates);
+   for(const set of f.duplicates){const key=setKey(set),box=document.createElement('div');box.className='tidy-dup-set';const rows=[];
+    for(const m of set){const x=row(m,[['keep','Keep'],['delete','Delete'],['orig','Original'],['upd','Updated version']],set);rows.push(x);box.append(x.el)}
+    const note=document.createElement('p');note.className='tidy-set-note';note.setAttribute('role','status');
+    const nl=document.createElement('label');nl.className='tidy-choice tidy-notdup';const nc=document.createElement('input');nc.type='checkbox';nc.checked=notDup.has(key);
+    nc.onchange=()=>{if(nc.checked){notDup.add(key);for(const m of set)choices.delete(String(m.id))}else notDup.delete(key);paintAll()};nl.append(nc,document.createTextNode('Not duplicates'));
+    painters.push(()=>{const off=notDup.has(key);nc.checked=off;for(const x of rows){const v=choiceOf(x.m);for(const [k,rd]of Object.entries(x.radios)){rd.checked=!off&&k===v||off&&k==='keep';rd.disabled=off}}
+     const o=set.find(m=>choiceOf(m)==='orig'),u=set.find(m=>choiceOf(m)==='upd');
+     note.textContent=off?'Marked as not duplicates.':o&&u?'Merge: “'+(o.name||'Untitled meal')+'” is saved as the original version of “'+(u.name||'Untitled meal')+'”.':o||u?'Choose both Original and Updated version to merge.':'';note.hidden=!note.textContent});
+    box.append(note,nl);s.append(box)}}
+  if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}
+  paintAll()};
+ // Check: validate, show a summary, then apply everything with ONE Undo.
+ const plan=()=>{const f=tidyFindings(),deletes=[],merges=[],sets=[];
+  for(const [id,v]of choices)if(v==='delete'&&meals.some(m=>String(m.id)===id))deletes.push(id);
+  for(const set of f.duplicates){const key=setKey(set);if(notDup.has(key)){sets.push(set);continue}
+   const o=set.find(m=>choiceOf(m)==='orig'),u=set.find(m=>choiceOf(m)==='upd');if(!!o!==!!u)throw Error('Choose both Original and Updated version for “'+(set[0].name||'Untitled meal')+'”, or clear one.');if(o&&u)merges.push([o,u])}
+  return {deletes,merges,sets}};
+ const apply=async()=>{
+  let p;try{p=plan()}catch(e){await showAppMessage(e.message);return}
+  if(!p.deletes.length&&!p.merges.length&&!p.sets.length){d.close();return}
+  const lines=[];if(p.deletes.length)lines.push('Delete '+p.deletes.length+(p.deletes.length===1?' recipe':' recipes'));if(p.merges.length)lines.push('Merge '+p.merges.length+(p.merges.length===1?' pair':' pairs')+' into one recipe each');if(p.sets.length)lines.push('Mark '+p.sets.length+(p.sets.length===1?' set':' sets')+' as not duplicates');
+  const ok=await new Promise(resolve=>{const c=recipeBulkDialog('Apply these changes?');const ul=document.createElement('ul');ul.className='tidy-summary';for(const t of lines){const li=document.createElement('li');li.textContent=t;ul.append(li)}
+   const note=document.createElement('p');note.className='muted';note.textContent='Undo brings everything back at once.';const a=document.createElement('div');a.className='meal-unified-actions';const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';setIconButton(yes,'save','Apply changes');setIconButton(no,'cancel','Cancel');
+   let done=false;const fin=v=>{if(done)return;done=true;resolve(v)};yes.onclick=()=>{fin(true);c.close()};no.onclick=()=>{fin(false);c.close()};a.append(yes,no);c.panel.append(ul,note,a)});
+  if(!ok)return;await groupHistorySettled;
+  const before=captureState(),start=history.length;
+  try{for(const [o,u]of p.merges)mergeRecipesAsVersions(o.id,u.id);
+   if(p.deletes.length&&deleteRecipesToBin({ids:selectedSharedRecipeIds(p.deletes),reason:'cleanup'})===false)throw Error('Some recipes could not be deleted.')}
+  catch(e){restoreState(JSON.parse(before));history.length=start;persist();renderList({readOnly:true});await showAppMessage('Nothing was changed: '+e.message);return}
+  history.length=start;snapshot(before);
+  if(p.sets.length){const v=tidyNotDuplicates();for(const set of p.sets){const keys=set.map(sharedRecipeIdentity);for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)v.add(tidyPairKey(keys[i],keys[j]))}try{localStorage.setItem(TIDY_NOT_DUP_KEY,JSON.stringify([...v]))}catch(e){}}
+  choices.clear();notDup.clear();persist();renderList({readOnly:true});const scroll=body.scrollTop;draw();body.scrollTop=scroll};
+ const cancel=async()=>{if(!dirty()){d.close();return}
+  const discard=await new Promise(resolve=>{const c=recipeBulkDialog('Discard your choices?');const t=document.createElement('p');t.textContent='Nothing has been changed yet.';const a=document.createElement('div');a.className='meal-unified-actions';const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';setIconButton(yes,'save','Discard choices');setIconButton(no,'cancel','Keep choosing');
+   let done=false;const fin=v=>{if(done)return;done=true;resolve(v)};yes.onclick=()=>{fin(true);c.close()};no.onclick=()=>{fin(false);c.close()};a.append(yes,no);c.panel.append(t,a)});
+  if(discard){await groupHistorySettled;d.close()}};
+ d.overlay.onclick=e=>{if(e.target===d.overlay)cancel()};const keys=d.overlay.onkeydown;d.overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel()}else keys(e)};
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),x=document.createElement('button');ok.type=x.type='button';setIconButton(ok,'save','Apply changes');setIconButton(x,'cancel','Close Tidy up recipes');ok.onclick=apply;x.onclick=cancel;actions.append(ok,x);
+ d.panel.append(actions);draw();if(state.scroll)requestAnimationFrame(()=>{body.scrollTop=state.scroll});
 }
 let groupReorderState=null;
 function beginGroupReorder(category,draft){

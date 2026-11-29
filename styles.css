@@ -2868,3 +2868,13 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .tidy-chevron{display:inline-flex;transition:transform .15s}.tidy-section-head[aria-expanded=true] .tidy-chevron{transform:rotate(180deg)}
 .tidy-section-body[hidden]{display:none}
 .tidy-set-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.tidy-set-actions .tidy-not-dup{margin-top:0}
+
+/* v474 Tidy redesign: radio choices, check + X */
+.tidy-row{display:block!important;padding:8px 0}
+.tidy-choices{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px}
+.tidy-choice{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:15px}
+.tidy-choice input{width:20px;height:20px;margin:0}
+.tidy-bulk{display:flex;gap:8px;margin:2px 0 6px}
+.tidy-set-note{margin:4px 0 0;font-size:14px;color:#315ba8}
+.tidy-notdup{margin-top:2px}
+.tidy-summary{margin:6px 0;padding-left:22px}.tidy-summary li{margin:4px 0}
