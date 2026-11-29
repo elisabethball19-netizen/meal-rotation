@@ -490,3 +490,4 @@ v475 phone test items 1-3 passed (item 4, Undo after merge, not yet run). COLLEC
  4. (earlier) The old v474 radio layout and check/X are gone; nothing else pending for Tidy Part 1. Tidy Part 2 (AI) still to be discussed.
 
 v475 phone test item 4 passed (Undo after merge). v475 checklist complete, all items pass. Decision: default wording ("Which one do you want as your default?") applies to merged recipes only for now. LATER: revisit renaming original/changed to default/other-version everywhere (viewer "Original · Show changed", "Original recipe" dialog, AI-adjust flow). Discuss before building.
+ 5. (collected, build only on her go) Tidy bottom action bar is too tall (Delete / Merge / Not duplicates wrap to three lines in the pill). Make it one slim row: drop the "N selected" text from the bar, tighter padding and smaller text, shorten "Not duplicates" only if it will not fit on a phone.
