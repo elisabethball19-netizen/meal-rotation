@@ -2863,3 +2863,7 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .tidy-footer{margin:18px 0 6px;text-align:center}
 .tidy-hide{background:transparent;border:0;color:#315ba8;text-decoration:underline;font:inherit;font-size:14px;padding:10px;min-height:44px}
 .tidy-bar.unassigned-float{bottom:8px}
+
+.tidy-section-head{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;padding:10px 0;min-height:44px;font:inherit;font-size:17px;font-weight:700;color:inherit;text-align:left;cursor:pointer}
+.tidy-chevron{display:inline-flex;transition:transform .15s}.tidy-section-head[aria-expanded=true] .tidy-chevron{transform:rotate(180deg)}
+.tidy-section-body[hidden]{display:none}

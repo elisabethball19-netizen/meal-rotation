@@ -1,4 +1,4 @@
-"""v468 Tidy up recipes: sections, duplicates (linked copies excluded), Not duplicates, delete + Undo, hide + Settings switch.
+"""v470 Tidy up recipes: sections, duplicates (linked copies excluded), Not duplicates, delete + Undo, hide + Settings switch.
 Run: python3 tests/tidy_recipes_browser.py"""
 import sys
 from pathlib import Path
@@ -29,7 +29,15 @@ def run(browser, name):
     add({'name': 'Pinchos de Pollo a la Moi', 'ingredients': ['2 lb pork'], 'instructions': step})
     # linked copies of one recipe are not duplicates
     p.evaluate('tidyT.linked()')
+    sd = ['500 g bread flour', '350 g water', '100 g starter', '10 g salt', '1 tsp honey']
+    for n in ['Easy Sourdough Bread', 'Overnight Sourdough Bread Recipe', 'Sourdough sandwich bread', 'Chocolate Sourdough Bread']:
+        add({'name': n, 'ingredients': sd[:4] + ['2 tbsp cocoa'] if 'Choc' in n else sd, 'instructions': step})
+    for n, ing in [('Cheesy Chicken Casserole', ['chicken', 'cheddar', 'cream of chicken soup', 'rice', 'broccoli']), ('Stuffing chicken casserole', ['chicken', 'stuffing mix', 'sour cream', 'celery', 'peas']), ('Chicken Casserole (Chicken Gloria)', ['chicken', 'mushrooms', 'swiss cheese', 'wine', 'cream'])]:
+        add({'name': n, 'ingredients': ing, 'instructions': step})
     f = p.evaluate('tidyT.f()')
+    assert not any(len(x) > 2 for x in f['dups']), f['dups']
+    assert not any(any('Casserole' in n for n in x) for x in f['dups']), f['dups']
+    assert not any(sum('Sourdough' in n for n in x) > 1 and any('Easy' in n for n in x) and any('Overnight' in n for n in x) for x in f['dups']), f['dups']
     assert 'Tidy Placeholder' in f['empty'] and 'Tidy Only Ingredients' in f['noSteps'], f
     assert ['Korean Chix', 'Korean Roast Chicken Thighs'] in f['dups'], f['dups']
     assert ['Pinchos de Pollo a la Moi', 'Pinchos de Pollo ala Moi'] in f['dups'], f['dups']
@@ -40,11 +48,15 @@ def run(browser, name):
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
     assert d.count() == 1 and 'Possible duplicates' in d.inner_text()
+    heads = d.locator('.tidy-section-head')
+    assert heads.count() == 3 and all(heads.nth(i).get_attribute('aria-expanded') == 'false' for i in range(3))
+    assert d.locator('.tidy-row:visible').count() == 0, 'all sections start closed'
+    heads.nth(2).click(); assert heads.nth(2).get_attribute('aria-expanded') == 'true' and d.locator('.tidy-dup-set').first.is_visible()
+    heads.nth(0).click(); assert d.locator('.tidy-row:visible').count() > 0
     # The list scrolls inside the page (phone-sized window, many rows)
     p.set_viewport_size({'width': 390, 'height': 760})
     for i in range(25):
         add({'name': 'Tidy Blank %02d' % i})
-    p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-hide')"); p.locator('.tidy-recipes-dialog .tidy-name').first.hover()
     d = p.locator('.tidy-recipes-dialog')
     sc = p.evaluate("(()=>{const b=document.querySelector('.tidy-recipes-dialog .tidy-body');return [b.scrollHeight,b.clientHeight,getComputedStyle(b).overflowY]})()")
     assert sc[0] > sc[1] and sc[2] == 'auto', sc
@@ -73,25 +85,14 @@ def run(browser, name):
     assert p.locator('#recipeViewer').count() == 0, 'viewer closed'
     assert p.locator('.tidy-recipes-dialog').is_visible(), 'tidy page back'
     assert p.locator('.master-categories').count() == 1
-    # Hide: confirm, row gone; Settings switch brings it back
-    p.locator('.tidy-recipes-dialog').get_by_role('button', name='Hide Tidy up recipes').click(); p.wait_for_timeout(200)
-    conf = p.get_by_role('dialog', name='Hide Tidy up recipes?')
-    assert 'Settings' in conf.inner_text()
-    conf.get_by_label('Hide Tidy up recipes').click(); p.wait_for_timeout(300)
-    assert p.locator('.tidy-recipes-dialog').count() == 0
+    # Always in the menu; no Hide link and no Settings switch
+    p.locator('.tidy-recipes-dialog').get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
     p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    assert p.get_by_role('button', name='Tidy up recipes').count() == 0
+    assert p.get_by_role('button', name='Tidy up recipes').count() == 1
     p.keyboard.press('Escape'); p.wait_for_timeout(200)
-    p.evaluate("()=>{const s=document.querySelector('.meal-options-compact');s?.closest('[role=dialog]')?.querySelector('button')?.click()}")
-    assert p.evaluate("localStorage.getItem('mealRotationTidyShownV1')") == 'off'
-    p.locator('#settings').click(); p.wait_for_timeout(400)
-    sw = p.locator('.tidy-setting input.preference-switch')
-    assert sw.count() == 1, (sw.count(), p.evaluate("document.querySelectorAll('[role=dialog]').length"))
-    assert not sw.is_checked()
-    assert p.evaluate("(()=>{const i=document.querySelector('.tidy-setting input');return i.parentElement.classList.contains('preference-switch-control')})()")
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v468 Tidy up recipes', flush=True)
+    print('PASS', name, 'v470 Tidy up recipes', flush=True)
 
 
 if __name__ == '__main__':
