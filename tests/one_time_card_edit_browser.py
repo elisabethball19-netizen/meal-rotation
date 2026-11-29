@@ -16,9 +16,18 @@ def run(browser, name):
     p.evaluate("()=>{const b=[...document.querySelectorAll('.shared-meal-action-grid button')].find(x=>/Edit recipe/.test(x.getAttribute('aria-label')||x.textContent));b.click()}"); p.wait_for_timeout(500)
     dlg = p.get_by_role('dialog')
     assert p.get_by_role('dialog', name='Edit one-time meal').count() == 1, 'one-time editor dialog expected'
+    c.close()
+    c, p, errors, prefix = sb.open_page(browser, name)
+    p.evaluate('hwi.on()'); p.evaluate('hwi.makeTemp()')
+    # Edit groceries: groceries-only dialog, saves the ingredient lines to the one-time meal
+    p.evaluate("()=>{const b=[...document.querySelectorAll('.shared-meal-action-grid button')].find(x=>/Edit groceries/.test(x.getAttribute('aria-label')||x.textContent));b.click()}"); p.wait_for_timeout(500)
+    assert p.locator('.recipe-bulk-dialog, [role=dialog]').filter(has_text='one ingredient per line').count() >= 1
+    ta = p.get_by_label('Ingredients'); ta.fill('2 cups rice\n1 lb pork\n\n  salt  ')
+    p.get_by_label('Save groceries').click(); p.wait_for_timeout(500)
+    assert p.evaluate('hwi.tempIngredients()') == ['2 cups rice', '1 lb pork', 'salt'], p.evaluate('hwi.tempIngredients()')
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v465 one-time card Edit recipe', flush=True)
+    print('PASS', name, 'v465/v466 one-time card Edit recipe + groceries only', flush=True)
 
 
 if __name__ == '__main__':

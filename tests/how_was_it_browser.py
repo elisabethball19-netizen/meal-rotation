@@ -23,6 +23,7 @@ sb.fixture.HOOK += r'''window.hwi={
  dislikes:()=>recipeDislikes().map(x=>x.name),
  cats:()=>cats,
  needs:i=>openNeedsTweaking(meals.find(m=>m.id===i)),
+ tempIngredients:()=>{const e=getDisplayedWeekdayMeals().find(x=>x.meal&&x.meal.temporaryMeal);return e?e.meal.ingredients:null},
  makeTemp:()=>{const e=getDisplayedWeekdayMeals().find(x=>x.meal&&!x.linkedTo);const m=meals.find(r=>String(r.id)===String(e.meal.id));m.temporaryMeal=true;render()},
  pending:()=>JSON.parse(localStorage.getItem('mealRotationAskAiPendingV1')||'null'),
  statusHidden:i=>{editId=i;render();const g=document.getElementById('recipeStatus');return !g||g.hidden||g.style.display==='none'}

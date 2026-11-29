@@ -1290,6 +1290,15 @@ function fitOneTimeMealViewport(shade,box){
  const observer=new MutationObserver(()=>{if(!shade.isConnected){view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);box.removeEventListener('focusin',fit);window.removeEventListener('scroll',keepPage);cancelAnimationFrame(frame);document.documentElement.style.overflow=rootOverflow;document.body.style.overflow=bodyOverflow;window.scrollTo({left:pageX,top:pageY,behavior:'instant'});observer.disconnect()}});
  view.addEventListener('resize',fit);view.addEventListener('scroll',fit);box.addEventListener('focusin',fit);observer.observe(document.body,{childList:true});fit();
 }
+// v466: Edit groceries on a one-time meal is groceries only: one ingredient per line, nothing else.
+function openOneTimeGroceriesDialog(day,cat,meal){
+ const d=recipeBulkDialog('Edit groceries',null,true);const note=document.createElement('p');note.className='muted';note.textContent=(meal.name||'One-time meal')+' · one ingredient per line';
+ const field=document.createElement('textarea');field.rows=10;field.setAttribute('aria-label','Ingredients');field.value=(Array.isArray(meal.ingredients)?meal.ingredients:[]).filter(line=>typeof line==='string').join('\n');field.style.cssText='width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:160px';
+ const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save groceries');setIconButton(cancel,'cancel','Cancel');cancel.onclick=d.close;
+ save.onclick=()=>{const lines=field.value.split('\n').map(line=>line.trim()).filter(Boolean);let saved=false;try{withSchedulingPlan(activePlanId,()=>{saved=saveOneTimeMeal(day,cat==='@day'?null:cat,meal.name,lines,meal.id,{...meal,ingredients:lines})})}catch(e){error.textContent=e.message;return}if(!saved){error.textContent='Could not save the groceries.';return}d.close();renderList()};
+ actions.append(save,cancel);d.panel.append(note,field,error,actions);setTimeout(()=>field.focus({preventScroll:true}),60);
+}
 function openOneTimeMealEditor(day,cat,current=null){return openCreateScheduledRecipe({planId:activePlanId,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,current)}
 function slotEmptyLabel(day,cat){return 'Leave '+day+(getDayCategories(day).length>1&&cat&&cat!=='@day'?' '+cat.toLocaleLowerCase():'')+' empty'}
 function shieldMealDialog(shade,box=null){
@@ -4135,7 +4144,7 @@ function populateAiTargetSetting(parent){
 }
 function populateAutoIngredientSelectorSetting(parent){const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=autoIngredientSelectorOn();check.onchange=()=>{try{localStorage.setItem(AUTO_INGREDIENT_SELECTOR_KEY,check.checked?'on':'off')}catch(e){}};label.append(check,document.createTextNode('Auto open ingredient selector when a recipe is put in rotation'));parent.append(label)}
 function openTopIngredientChooser(meal,options={}){
- if(meal.temporaryMeal){const entry=getDisplayedWeekdayMeals().find(item=>String(item.meal.id)===String(meal.id));if(entry)openOneTimeMealEditor(entry.day,entry.cat,meal);return}
+ if(meal.temporaryMeal){const entry=getDisplayedWeekdayMeals().find(item=>String(item.meal.id)===String(meal.id));if(entry)openOneTimeGroceriesDialog(entry.day,entry.cat,meal);return}
   meal={...meal,ingredients:Array.isArray(meal.ingredients)?[...meal.ingredients]:[]};
   const groceryBefore=captureGroceryCheckStates();
   let selectedByMeal={};try{selectedByMeal=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){}
