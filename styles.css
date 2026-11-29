@@ -2848,7 +2848,10 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .side-always-toggle .side-always-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 
 /* v468 Tidy up recipes */
-.tidy-recipes-dialog>div{max-height:88dvh;overflow-y:auto;max-width:560px}
+.tidy-recipes-dialog>div{max-height:calc(100dvh - 36px);max-width:560px}
+.tidy-recipes-dialog .tidy-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
+.tidy-recipes-dialog .tidy-intro,.tidy-recipes-dialog .tidy-bar,.tidy-recipes-dialog>div>.meal-unified-actions{flex:none}
+.tidy-recipes-dialog .tidy-bar.unassigned-float{position:static!important;margin:8px auto 0!important}
 .tidy-section{margin:14px 0 6px}.tidy-section h3{margin:0 0 2px;font-size:17px}.tidy-help{margin:0 0 6px;font-size:14px}
 .tidy-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e3e6ea}
 .tidy-row-text{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}

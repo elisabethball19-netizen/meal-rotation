@@ -40,6 +40,18 @@ def run(browser, name):
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
     assert d.count() == 1 and 'Possible duplicates' in d.inner_text()
+    # The list scrolls inside the page (phone-sized window, many rows)
+    p.set_viewport_size({'width': 390, 'height': 760})
+    for i in range(25):
+        add({'name': 'Tidy Blank %02d' % i})
+    p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-hide')"); p.locator('.tidy-recipes-dialog .tidy-name').first.hover()
+    d = p.locator('.tidy-recipes-dialog')
+    sc = p.evaluate("(()=>{const b=document.querySelector('.tidy-recipes-dialog .tidy-body');return [b.scrollHeight,b.clientHeight,getComputedStyle(b).overflowY]})()")
+    assert sc[0] > sc[1] and sc[2] == 'auto', sc
+    p.mouse.wheel(0, 3000); p.wait_for_timeout(300)
+    assert p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-body').scrollTop") > 0
+    d.locator('.tidy-dup-set').first.scroll_into_view_if_needed(); assert d.locator('.tidy-dup-set').first.is_visible()
+    assert d.get_by_label('Close Tidy up recipes').is_visible()
     # Not duplicates removes the Pinchos set
     dup = d.locator('.tidy-dup-set').filter(has_text='Pinchos de Pollo ala Moi')
     dup.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(400)
