@@ -2846,3 +2846,17 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .how-was-it-ai-row,.needs-adjusting-ai-row{display:flex;gap:8px;margin:4px 0 10px}
 .how-was-it-ai-row .smallbtn,.needs-adjusting-ai-row .smallbtn{flex:1 1 0;min-height:44px;align-self:stretch}
 .side-always-toggle .side-always-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+
+/* v468 Tidy up recipes */
+.tidy-recipes-dialog>div{max-height:88dvh;overflow-y:auto;max-width:560px}
+.tidy-section{margin:14px 0 6px}.tidy-section h3{margin:0 0 2px;font-size:17px}.tidy-help{margin:0 0 6px;font-size:14px}
+.tidy-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e3e6ea}
+.tidy-row-text{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+.tidy-name{text-align:left;background:transparent;border:0;padding:4px 0;font:inherit;color:#1f3f7a;overflow-wrap:anywhere;cursor:pointer}
+.tidy-meta{color:#707782;font-size:13px}
+.tidy-dup-set{border:1px solid #d7dbe0;border-radius:12px;padding:4px 12px 10px;margin:10px 0}
+.tidy-dup-set .tidy-row:last-of-type{border-bottom:0}
+.tidy-not-dup{margin-top:6px}
+.tidy-footer{margin:18px 0 6px;text-align:center}
+.tidy-hide{background:transparent;border:0;color:#315ba8;text-decoration:underline;font:inherit;font-size:14px;padding:10px;min-height:44px}
+.tidy-bar.unassigned-float{bottom:8px}

@@ -683,7 +683,7 @@ const sizeWrap=document.createElement('div');sizeWrap.className='meal-text-size-
 const sizeLabel=document.createElement('span');sizeLabel.className='meal-text-size-label';sizeLabel.textContent='Text Size';
 const sizeSet=document.createElement('fieldset');sizeSet.className='text-size-options';sizeSet.setAttribute('aria-label','Text Size');
 for(const [value,label] of [['normal','Normal'],['large','Large'],['extra','Extra Large']]){const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='mealTextSize';radio.value=value;radio.checked=mealTextSize===value;radio.onchange=()=>{if(!radio.checked)return;mealTextSize=value;localStorage.setItem(mealTextSizeKey,mealTextSize);applyMealTextSize()};row.append(radio,document.createTextNode(label));sizeSet.append(row)}
-sizeWrap.append(sizeLabel,sizeSet);subs.general.content.prepend(sizeWrap);
+sizeWrap.append(sizeLabel,sizeSet);subs.general.content.prepend(sizeWrap);populateTidySetting(subs.general.content);
 subs.refresh();panel.append(displayGroup.details);
 recipeBulkBackupAPI={capture:captureBackupStorage,validate:validateBackupStorage,restore:restoreBackupStorage};
 let exportBtn=document.createElement('button');exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
@@ -2454,8 +2454,91 @@ function openGroupsPageMenu(){
  row('<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/>','Search meals',()=>openMealSearch());
  row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column':'Two columns',()=>{try{localStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
  row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
+ if(tidyShown())row('<path d="M4 20h16"/><path d="M14 4l6 6-8 8H6v-6z"/>','Tidy up recipes',()=>openTidyRecipes());
  if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
  centerMoreRows(dialog.box);
+}
+// v468: Tidy up recipes (Meal Groups ⋯): Empty, No steps yet and Possible duplicates, with a Delete pill.
+// Nothing changes on its own. Hiding it only removes the menu row; Settings › General brings it back.
+const TIDY_SHOWN_KEY='mealRotationTidyShownV1',TIDY_NOT_DUP_KEY='mealRotationTidyNotDuplicatesV1';
+function tidyShown(){try{return localStorage.getItem(TIDY_SHOWN_KEY)!=='off'}catch(e){return true}}
+function tidyNotDuplicates(){try{const v=JSON.parse(localStorage.getItem(TIDY_NOT_DUP_KEY)||'[]');return new Set(Array.isArray(v)?v:[])}catch(e){return new Set()}}
+function tidyPairKey(a,b){return [a,b].sort().join('|')}
+function tidyHas(v){return Array.isArray(v)?v.some(x=>String(x||'').trim()):String(v||'').trim()!==''}
+function tidyStepCount(meal){try{return instructionBlocks(meal.instructions).filter(b=>b.type!=='heading'&&String(b.text||'').trim()).length}catch(e){return tidyHas(meal.instructions)?1:0}}
+function tidyIngredientCount(meal){return (Array.isArray(meal.ingredients)?meal.ingredients:[]).filter(x=>String(x||'').trim()).length}
+const TIDY_NAME_STOP=new Set(['recipe','recipes','the','a','an','with','and','best','easy','simple','homemade','classic','quick','of','in','for','my','our','to']);
+const TIDY_INGREDIENT_STOP=new Set(['cup','cups','c','tbsp','tablespoon','tablespoons','tsp','teaspoon','teaspoons','oz','ounce','ounces','lb','lbs','pound','pounds','g','gram','grams','kg','ml','l','liter','pinch','dash','can','cans','package','pkg','clove','cloves','large','medium','small','fresh','freshly','chopped','diced','minced','sliced','grated','shredded','ground','to','taste','and','or','of','the','a','for','divided','optional','plus','more','about','into','cut','pieces','piece','finely','roughly','thinly','peeled','whole','cooked','raw','extra','virgin','juice','zest','packed','softened','melted','room','temperature','inch','inches','each','x']);
+function tidyWord(w){return w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w}
+function tidyWords(text,stop){return String(text||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/\ba\s+la\b/g,'ala').replace(/\([^)]*\)/g,' ').replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w&&!stop.has(w)).map(tidyWord).filter(w=>!stop.has(w))}
+function tidyJaccard(a,b){if(!a.size||!b.size)return 0;let shared=0;for(const x of a)if(b.has(x))shared++;return shared/(a.size+b.size-shared)}
+function tidyFindings(){
+ const seen=new Set(),reps=[];
+ for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);reps.push(m)}
+ const empty=[],noSteps=[],full=[];
+ for(const m of reps){const ing=tidyIngredientCount(m),steps=tidyStepCount(m);if(!ing&&!steps)empty.push(m);else{if(ing&&!steps)noSteps.push(m);full.push(m)}}
+ const dismissed=tidyNotDuplicates(),info=full.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP)),ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
+ const parent=info.map((_,i)=>i),find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+ for(let i=0;i<info.length;i++)for(let j=i+1;j<info.length;j++){
+  const a=info[i],b=info[j];if(dismissed.has(tidyPairKey(a.key,b.key)))continue;
+  const names=a.name.size&&b.name.size&&(tidyJaccard(a.name,b.name)===1||Math.min(a.name.size,b.name.size)>=2&&tidyJaccard(a.name,b.name)>=0.66),food=a.lines>=4&&b.lines>=4&&tidyJaccard(a.ing,b.ing)>=0.6;
+  if(names||food)parent[find(i)]=find(j)}
+ const sets=new Map();info.forEach((x,i)=>{const r=find(i);if(!sets.has(r))sets.set(r,[]);sets.get(r).push(x.m)});
+ const duplicates=[...sets.values()].filter(s=>s.length>1).sort((a,b)=>String(a[0].name||'').localeCompare(String(b[0].name||'')));
+ const byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''));
+ return {empty:empty.sort(byName),noSteps:noSteps.sort(byName),duplicates};
+}
+function tidyMeta(m){
+ const group=m.cat||(m.aiRecipe?'AI recipes':'Unassigned'),ing=tidyIngredientCount(m),steps=tidyStepCount(m),parts=[group];
+ if(ing||steps)parts.push(ing+(ing===1?' ingredient':' ingredients'),steps+(steps===1?' step':' steps'));
+ if(!ing&&!steps&&tidyHas(m.url))parts.push('has a link');
+ const cooked=typeof lastCookedLabel==='function'?lastCookedLabel(m):'';if(cooked)parts.push(cooked);return parts.join(' · ');
+}
+function openTidyRecipes(state={}){
+ const selection=new Set(state.selection||[]),d=recipeBulkDialog('Tidy up recipes',null,true);d.overlay.classList.add('tidy-recipes-dialog');
+ const intro=document.createElement('p');intro.className='muted tidy-intro';intro.textContent='Nothing changes unless you delete it. Deleted recipes stay in Settings › Deleted recipes for 30 days.';d.panel.append(intro);
+ const body=document.createElement('div');body.className='tidy-body';d.panel.append(body);
+ const bar=document.createElement('div');bar.className='unassigned-bulk-bar unassigned-float tidy-bar';const count=document.createElement('span');count.className='unassigned-bulk-count';count.setAttribute('role','status');
+ const remove=document.createElement('button');remove.type='button';remove.className='recipe-bulk-labeled-action unassigned-delete';setIconButton(remove,'delete','Delete');const removeText=document.createElement('span');removeText.textContent='Delete';remove.append(removeText);
+ const actions=document.createElement('div');actions.className='unassigned-bulk-actions';actions.append(remove);bar.append(count,actions);
+ const refresh=()=>{count.textContent=selection.size+' selected';remove.disabled=!selection.size;bar.hidden=!selection.size};
+ const reopen=()=>{const scroll=d.panel.scrollTop;draw();requestAnimationFrame(()=>{d.panel.scrollTop=scroll})};
+ const allCopies=ids=>{const keys=new Set(meals.filter(m=>ids.includes(String(m.id))).map(sharedRecipeIdentity));return meals.filter(m=>keys.has(sharedRecipeIdentity(m))).map(m=>String(m.id))};
+ remove.onclick=async()=>{const picked=[...selection].filter(id=>meals.some(m=>String(m.id)===id));if(!picked.length)return;const choice=await confirmDeleteRecipes(allCopies(picked));if(!choice)return;try{deleteRecipesToBin(choice);selection.clear();renderList({readOnly:true});reopen()}catch(e){await showAppMessage('Delete could not be completed: '+e.message)}};
+ // The recipe opens over this page (hidden meanwhile) and the page comes back, redrawn, when the recipe closes.
+ const openRecipe=m=>{const scroll=d.panel.scrollTop;d.overlay.style.display='none';openSavedMealRecipe(m,null,captureMealEditorOrigin());
+  const back=()=>{if(!d.overlay.isConnected)return;d.overlay.style.display='';draw();requestAnimationFrame(()=>{d.panel.scrollTop=scroll})};
+  if(!document.getElementById('recipeViewer')){back();return}const watch=new MutationObserver(()=>{if(!document.getElementById('recipeViewer')){watch.disconnect();setTimeout(back,0)}});watch.observe(document.body,{childList:true})};
+ const row=m=>{const r=document.createElement('div');r.className='unassigned-row tidy-row';r.dataset.mealId=String(m.id);
+  const label=document.createElement('label');label.className='unassigned-check';const check=document.createElement('input');check.type='checkbox';check.className='check';check.setAttribute('aria-label','Select '+(m.name||'Untitled meal'));check.checked=selection.has(String(m.id));check.onchange=()=>{if(check.checked)selection.add(String(m.id));else selection.delete(String(m.id));refresh()};label.append(check);
+  const text=document.createElement('div');text.className='tidy-row-text';const name=document.createElement('button');name.type='button';name.className='master-category-meal-name tidy-name';name.textContent=m.name||'Untitled meal';name.onclick=()=>openRecipe(m);
+  const meta=document.createElement('small');meta.className='tidy-meta';meta.textContent=tidyMeta(m);text.append(name,meta);r.append(label,text);return r};
+ const section=(title,help,list,withTicks)=>{const s=document.createElement('section');s.className='tidy-section';const h=document.createElement('h3');h.textContent=title+' ('+list.length+')';s.append(h);
+  if(help){const p=document.createElement('p');p.className='muted tidy-help';p.textContent=help;s.append(p)}
+  if(withTicks){const tick=document.createElement('div');tick.className='unassigned-bulk-tick';for(const checked of [true,false]){const b=document.createElement('button');b.type='button';b.className='iconbtn unassigned-tick-all';b.innerHTML=grocerySelectionIcon(checked);b.title=b.ariaLabel=(checked?'Select all ':'Deselect all ')+title;b.onclick=()=>{for(const m of list){if(checked)selection.add(String(m.id));else selection.delete(String(m.id))}s.querySelectorAll('input.check').forEach(box=>{box.checked=checked});refresh()};tick.append(b)}s.append(tick)}
+  body.append(s);return s};
+ const draw=()=>{body.replaceChildren();for(const id of [...selection])if(!meals.some(m=>String(m.id)===id))selection.delete(id);
+ const f=tidyFindings();
+ if(f.empty.length){const s=section('Empty','No ingredients and no steps.',f.empty,true);const rows=document.createElement('div');rows.className='unassigned-checklist';f.empty.forEach(m=>rows.append(row(m)));s.append(rows)}
+ if(f.noSteps.length){const s=section('No steps yet','Ingredients, but no steps.',f.noSteps,true);const rows=document.createElement('div');rows.className='unassigned-checklist';f.noSteps.forEach(m=>rows.append(row(m)));s.append(rows)}
+ if(f.duplicates.length){const s=section('Possible duplicates','Similar names or mostly the same ingredients. Tick the ones to delete.',f.duplicates,false);
+  for(const set of f.duplicates){const box=document.createElement('div');box.className='tidy-dup-set';const rows=document.createElement('div');rows.className='unassigned-checklist';set.forEach(m=>rows.append(row(m)));
+   const not=document.createElement('button');not.type='button';not.className='smallbtn tidy-not-dup';not.textContent='Not duplicates';not.onclick=()=>{const v=tidyNotDuplicates(),keys=set.map(sharedRecipeIdentity);for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)v.add(tidyPairKey(keys[i],keys[j]));try{localStorage.setItem(TIDY_NOT_DUP_KEY,JSON.stringify([...v]))}catch(e){}for(const m of set)selection.delete(String(m.id));reopen()};
+   box.append(rows,not);s.append(box)}}
+ if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}
+ refresh()};
+ const hide=document.createElement('button');hide.type='button';hide.className='tidy-hide';hide.textContent='Hide Tidy up recipes';
+ hide.onclick=()=>{const c=recipeBulkDialog('Hide Tidy up recipes?');const p=document.createElement('p');p.textContent='It will no longer show in the Meal Groups menu. You can turn it back on in Settings › General.';const a=document.createElement('div');a.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save','Hide Tidy up recipes');setIconButton(no,'cancel','Cancel');no.onclick=c.close;ok.onclick=async()=>{try{localStorage.setItem(TIDY_SHOWN_KEY,'off')}catch(e){}c.close();await groupHistorySettled;d.close()};a.append(ok,no);c.panel.append(p,a)};
+ const footer=document.createElement('div');footer.className='tidy-footer';footer.append(hide);
+ const close=document.createElement('div');close.className='meal-unified-actions';const x=document.createElement('button');x.type='button';setIconButton(x,'cancel','Close Tidy up recipes');x.onclick=d.close;close.append(x);
+ d.panel.append(footer,bar,close);draw();
+}
+function populateTidySetting(parent){
+ const label=document.createElement('label');label.className='settings-display-option tidy-setting';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=tidyShown();
+ check.onchange=()=>{try{localStorage.setItem(TIDY_SHOWN_KEY,check.checked?'on':'off')}catch(e){}};
+ const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Show Tidy up recipes';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='In the Meal Groups ⋯ menu: find empty recipes, recipes without steps and possible duplicates.';copy.append(text,help);label.append(check,copy);parent.append(label);decoratePreferenceSwitches(label);
+ // Settings are built once; Hide on the Tidy page changes the value later, so read it again when Settings opens.
+ document.addEventListener('click',e=>{if(e.target.closest?.('#settings'))check.checked=tidyShown()},true);
 }
 let groupReorderState=null;
 function beginGroupReorder(category,draft){
