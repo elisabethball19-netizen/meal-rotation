@@ -21,10 +21,16 @@ def run(browser, name):
     p.evaluate('hwi.on()'); p.evaluate('hwi.makeTemp()')
     # Edit groceries: groceries-only dialog, saves the ingredient lines to the one-time meal
     p.evaluate("()=>{const b=[...document.querySelectorAll('.shared-meal-action-grid button')].find(x=>/Edit groceries/.test(x.getAttribute('aria-label')||x.textContent));b.click()}"); p.wait_for_timeout(500)
-    assert p.locator('.recipe-bulk-dialog, [role=dialog]').filter(has_text='one ingredient per line').count() >= 1
-    ta = p.get_by_label('Ingredients'); ta.fill('2 cups rice\n1 lb pork\n\n  salt  ')
-    p.get_by_label('Save groceries').click(); p.wait_for_timeout(500)
-    assert p.evaluate('hwi.tempIngredients()') == ['2 cups rice', '1 lb pork', 'salt'], p.evaluate('hwi.tempIngredients()')
+    dlg = p.get_by_role('dialog', name='Edit groceries')
+    assert dlg.count() == 1 and 'Choose which ingredients' in dlg.inner_text()
+    before = p.evaluate('hwi.tempIngredients()'); assert before and len(before) >= 2, before
+    assert p.evaluate('hwi.tempSel()') == before
+    dlg.get_by_placeholder('Add an ingredient').fill('fresh basil'); dlg.get_by_role('button', name='Add', exact=True).click(); p.wait_for_timeout(200)
+    before = before + ['fresh basil']
+    first = dlg.locator('input.grocery-include-switch').first
+    first.click(); dlg.get_by_label('Save', exact=True).click(); p.wait_for_timeout(600)
+    assert p.evaluate('hwi.tempIngredients()') == before, 'ingredient list unchanged'
+    sel = p.evaluate('hwi.tempSel()'); assert sel is not None and 'fresh basil' in sel and len(sel) == len(before) - 1, (sel, before)
     assert not errors, errors
     c.close()
     print('PASS', name, 'v465/v466 one-time card Edit recipe + groceries only', flush=True)
