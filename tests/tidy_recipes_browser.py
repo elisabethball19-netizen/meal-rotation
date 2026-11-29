@@ -1,4 +1,4 @@
-"""v470 Tidy up recipes: sections, duplicates (linked copies excluded), Not duplicates, delete + Undo, hide + Settings switch.
+"""v471 Tidy up recipes + merge: sections, duplicates (linked copies excluded), Not duplicates, delete + Undo, hide + Settings switch.
 Run: python3 tests/tidy_recipes_browser.py"""
 import sys
 from pathlib import Path
@@ -10,8 +10,11 @@ import how_was_it_browser  # noqa: E402,F401
 sb.fixture.HOOK += r'''window.tidyT={
  add:o=>{const m={id:id++,cat:o.cat||cats[0],rotation:false,recipeStatus:'up-next',ingredients:[],instructions:[],...o};meals.push(m);persist();return m.id},
  f:()=>{const f=tidyFindings();return {empty:f.empty.map(m=>m.name),noSteps:f.noSteps.map(m=>m.name),dups:f.duplicates.map(s=>s.map(m=>m.name).sort())}},
+ refresh:()=>{},
  groups:()=>{showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()},
  has:n=>meals.some(m=>m.name===n),
+ get:n=>JSON.parse(JSON.stringify(meals.find(m=>m.name===n)||null)),
+ count:n=>meals.filter(m=>m.name===n).length,
  linked:()=>{const a={id:id++,cat:cats[0],name:'Company Lasagna',linkGroup:'lg-t',ingredients:['noodles','cheese','sauce','beef'],instructions:[{type:'step',text:'Bake.'}]};meals.push(a,{...a,id:id++,cat:cats[1]||cats[0]});persist()}
 };'''
 ING = ['2 lb chicken thighs', '1 cup soy sauce', '3 cloves garlic', '1 tbsp ginger', '2 tbsp honey', '1 tsp sesame oil']
@@ -34,6 +37,8 @@ def run(browser, name):
         add({'name': n, 'ingredients': sd[:4] + ['2 tbsp cocoa'] if 'Choc' in n else sd, 'instructions': step})
     for n, ing in [('Cheesy Chicken Casserole', ['chicken', 'cheddar', 'cream of chicken soup', 'rice', 'broccoli']), ('Stuffing chicken casserole', ['chicken', 'stuffing mix', 'sour cream', 'celery', 'peas']), ('Chicken Casserole (Chicken Gloria)', ['chicken', 'mushrooms', 'swiss cheese', 'wine', 'cream'])]:
         add({'name': n, 'ingredients': ing, 'instructions': step})
+    add({'name': 'Lemon Chicken Bake', 'ingredients': ['2 chicken breasts', '1 lemon', 'thyme', 'capers', 'white wine'], 'instructions': [{'type': 'step', 'text': 'Bake original.'}]})
+    add({'name': 'Lemon Chicken Bake (dairy free)', 'ingredients': ['2 chicken breasts', '1 lemon', 'thyme', 'capers', 'olive oil'], 'instructions': [{'type': 'step', 'text': 'Bake updated.'}]})
     f = p.evaluate('tidyT.f()')
     assert not any(len(x) > 2 for x in f['dups']), f['dups']
     assert not any(any('Casserole' in n for n in x) for x in f['dups']), f['dups']
@@ -78,6 +83,21 @@ def run(browser, name):
     assert not p.evaluate("tidyT.has('Tidy Placeholder')")
     assert p.locator('.tidy-recipes-dialog').count() == 1
     assert 'Tidy Placeholder' not in p.locator('.tidy-recipes-dialog').inner_text()
+    # Merge two recipes into one with original + updated versions
+    d = p.locator('.tidy-recipes-dialog')
+    ms = d.locator('.tidy-dup-set').filter(has_text='Lemon Chicken Bake')
+    assert ms.count() == 1
+    ms.get_by_role('button', name='Merge into one recipe').click(); p.wait_for_timeout(300)
+    md = p.get_by_role('dialog', name='Merge into one recipe')
+    md.get_by_label('Merge recipes').click(); assert 'Choose' in md.inner_text()
+    md.get_by_role('radiogroup', name='Which is the original?').get_by_label('Lemon Chicken Bake ·', exact=False).first.check()
+    md.get_by_label('Merge recipes').click(); p.wait_for_timeout(600)
+    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 0 and p.evaluate("tidyT.count('Lemon Chicken Bake (dairy free)')") == 1
+    merged = p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')")
+    assert merged['aiAltVersion']['kind'] == 'original' and 'white wine' in merged['aiAltVersion']['ingredients'][-1], merged.get('aiAltVersion')
+    assert 'olive oil' in merged['ingredients'][-1]
+    p.evaluate('hwi.undo()'); p.wait_for_timeout(400)
+    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 1 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion') is None, 'one Undo restores both'
     # Tap a name: recipe opens over the page; Back returns to the page
     p.locator('.tidy-recipes-dialog .tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(500)
     assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-recipes-dialog').is_hidden()
@@ -92,7 +112,7 @@ def run(browser, name):
     p.keyboard.press('Escape'); p.wait_for_timeout(200)
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v470 Tidy up recipes', flush=True)
+    print('PASS', name, 'v471 Tidy up recipes + merge', flush=True)
 
 
 if __name__ == '__main__':
