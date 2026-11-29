@@ -2535,12 +2535,10 @@ function openTidyRecipes(state={}){
  const reopen=()=>{const scroll=body.scrollTop;draw();requestAnimationFrame(()=>{body.scrollTop=scroll})};
  const allCopies=ids=>{const keys=new Set(meals.filter(m=>ids.includes(String(m.id))).map(sharedRecipeIdentity));return meals.filter(m=>keys.has(sharedRecipeIdentity(m))).map(m=>String(m.id))};
  remove.onclick=async()=>{const picked=[...selection].filter(id=>meals.some(m=>String(m.id)===id));if(!picked.length)return;const choice=await confirmDeleteRecipes(allCopies(picked));if(!choice)return;try{deleteRecipesToBin(choice);selection.clear();renderList({readOnly:true});reopen()}catch(e){await showAppMessage('Delete could not be completed: '+e.message)}};
- // The recipe opens over this page (hidden meanwhile) and the page comes back, redrawn, when the recipe closes.
- const openRecipe=m=>{const scroll=body.scrollTop;d.overlay.style.display='none';openSavedMealRecipe(m,null,captureMealEditorOrigin());
-  const back=()=>{if(!d.overlay.isConnected)return;d.overlay.style.display='';draw();requestAnimationFrame(()=>{body.scrollTop=scroll})};
-  // Editing from the recipe closes the viewer and opens the editor (the viewer returns after it): come back only when both are gone.
-  const settle=()=>{const tick=()=>{if(!d.overlay.isConnected)return;if(editId!==null||recipeViewer||document.getElementById('recipeViewer')){setTimeout(tick,250);return}back()};setTimeout(tick,450)};
-  if(!document.getElementById('recipeViewer')){back();return}const watch=new MutationObserver(()=>{if(!document.getElementById('recipeViewer')){watch.disconnect();settle()}});watch.observe(document.body,{childList:true})};
+ // Opening a recipe closes this page (a hidden page would still block taps on the recipe editor); it reopens
+ // as it was (ticks, open sections, scroll) once the recipe and any editor opened from it are closed.
+ const openRecipe=async m=>{const keep={selection:[...selection],scroll:body.scrollTop,opened:state.opened};d.close();await groupHistorySettled;openSavedMealRecipe(m,null,captureMealEditorOrigin());
+  const tick=()=>{if(editId!==null||recipeViewer||document.getElementById('recipeViewer')||document.querySelector('.tidy-recipes-dialog')){setTimeout(tick,250);return}if(showTop||groceryTabActive||aiTabActive||allMealsActive)return;openTidyRecipes(keep)};setTimeout(tick,450)};
  const row=m=>{const r=document.createElement('div');r.className='unassigned-row tidy-row';r.dataset.mealId=String(m.id);
   const label=document.createElement('label');label.className='unassigned-check';const check=document.createElement('input');check.type='checkbox';check.className='check';check.setAttribute('aria-label','Select '+(m.name||'Untitled meal'));check.checked=selection.has(String(m.id));check.onchange=()=>{if(check.checked)selection.add(String(m.id));else selection.delete(String(m.id));refresh()};label.append(check);
   const text=document.createElement('div');text.className='tidy-row-text';const name=document.createElement('button');name.type='button';name.className='master-category-meal-name tidy-name';name.textContent=m.name||'Untitled meal';name.onclick=()=>openRecipe(m);
@@ -2564,7 +2562,7 @@ function openTidyRecipes(state={}){
  if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}
  refresh()};
  const close=document.createElement('div');close.className='meal-unified-actions';const x=document.createElement('button');x.type='button';setIconButton(x,'cancel','Close Tidy up recipes');x.onclick=d.close;close.append(x);
- d.panel.append(bar,close);draw();
+ d.panel.append(bar,close);draw();if(state.scroll)requestAnimationFrame(()=>{body.scrollTop=state.scroll});
 }
 let groupReorderState=null;
 function beginGroupReorder(category,draft){
