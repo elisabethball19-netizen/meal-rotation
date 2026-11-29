@@ -1,4 +1,4 @@
-"""v471 Tidy up recipes + merge: sections, duplicates (linked copies excluded), Not duplicates, delete + Undo, hide + Settings switch.
+"""v472 Tidy up recipes + merge: sections, duplicates (linked copies excluded), Not duplicates, delete + Undo, hide + Settings switch.
 Run: python3 tests/tidy_recipes_browser.py"""
 import sys
 from pathlib import Path
@@ -101,6 +101,13 @@ def run(browser, name):
     # Tap a name: recipe opens over the page; Back returns to the page
     p.locator('.tidy-recipes-dialog .tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(500)
     assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-recipes-dialog').is_hidden()
+    # Edit pencil in the recipe: the editor opens, the Tidy page does NOT pop up over it
+    p.get_by_label('Edit Recipe', exact=True).first.click(); p.wait_for_timeout(1200)
+    assert p.locator('.tidy-recipes-dialog').is_hidden(), 'tidy page must stay hidden while editing'
+    assert p.locator('#editor .editor').count() == 1, 'editor open'
+    p.evaluate("document.getElementById('cancel').click()"); p.wait_for_timeout(900)
+    assert p.locator('#recipeViewer').count() == 1, 'recipe returns after editing'
+    assert p.locator('.tidy-recipes-dialog').is_hidden()
     p.go_back(); p.wait_for_timeout(700)
     assert p.locator('#recipeViewer').count() == 0, 'viewer closed'
     assert p.locator('.tidy-recipes-dialog').is_visible(), 'tidy page back'
@@ -112,7 +119,7 @@ def run(browser, name):
     p.keyboard.press('Escape'); p.wait_for_timeout(200)
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v471 Tidy up recipes + merge', flush=True)
+    print('PASS', name, 'v472 Tidy up recipes + merge', flush=True)
 
 
 if __name__ == '__main__':

@@ -11090,7 +11090,9 @@ function openTidyRecipes(state={}){
  // The recipe opens over this page (hidden meanwhile) and the page comes back, redrawn, when the recipe closes.
  const openRecipe=m=>{const scroll=body.scrollTop;d.overlay.style.display='none';openSavedMealRecipe(m,null,captureMealEditorOrigin());
   const back=()=>{if(!d.overlay.isConnected)return;d.overlay.style.display='';draw();requestAnimationFrame(()=>{body.scrollTop=scroll})};
-  if(!document.getElementById('recipeViewer')){back();return}const watch=new MutationObserver(()=>{if(!document.getElementById('recipeViewer')){watch.disconnect();setTimeout(back,0)}});watch.observe(document.body,{childList:true})};
+  // Editing from the recipe closes the viewer and opens the editor (the viewer returns after it): come back only when both are gone.
+  const settle=()=>{const tick=()=>{if(!d.overlay.isConnected)return;if(editId!==null||recipeViewer||document.getElementById('recipeViewer')){setTimeout(tick,250);return}back()};setTimeout(tick,450)};
+  if(!document.getElementById('recipeViewer')){back();return}const watch=new MutationObserver(()=>{if(!document.getElementById('recipeViewer')){watch.disconnect();settle()}});watch.observe(document.body,{childList:true})};
  const row=m=>{const r=document.createElement('div');r.className='unassigned-row tidy-row';r.dataset.mealId=String(m.id);
   const label=document.createElement('label');label.className='unassigned-check';const check=document.createElement('input');check.type='checkbox';check.className='check';check.setAttribute('aria-label','Select '+(m.name||'Untitled meal'));check.checked=selection.has(String(m.id));check.onchange=()=>{if(check.checked)selection.add(String(m.id));else selection.delete(String(m.id));refresh()};label.append(check);
   const text=document.createElement('div');text.className='tidy-row-text';const name=document.createElement('button');name.type='button';name.className='master-category-meal-name tidy-name';name.textContent=m.name||'Untitled meal';name.onclick=()=>openRecipe(m);
