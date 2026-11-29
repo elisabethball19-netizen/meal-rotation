@@ -482,3 +482,9 @@ v474 phone test item 1 FAILED: she saw the new radio layout and found it "really
 v474 phone test item 2 and 3 passed. Change request (collect for the revisit pass): tapping the check (apply) should also close the Tidy up recipes dialog, not leave it open.
 
 v475 (awaiting phone testing): Tidy up recipes back to checkboxes (v474 radio/check layout rejected as confusing). Empty / No steps yet / Possible duplicates all use tick rows with Select all. Bottom bar: Delete for any ticks (confirm + Undo as v473); Merge and Not duplicates appear only when exactly two recipes in the same duplicate set are ticked. Merge opens one question: "Which one is the original?" (other becomes the updated version, stated in words). Each action applies at once with its own Undo; no check/discard prompt; only X closes. Fixed name/category run-together from v474 CSS.
+
+v475 phone test items 1-3 passed (item 4, Undo after merge, not yet run). COLLECTED CHANGES for Tidy merge (build ONLY when she says go):
+ 1. Merge dialog: remove "goes to Deleted recipes for 30 days" wording, and stop sending the merged-away recipe to the Deleted recipes bin (she expects the separate meal to simply disappear).
+ 2. Add Unmerge to the "Original recipe" dialog in the viewer: "Make the original its own recipe again" rebuilds a standalone recipe from the saved version (same category as the kept recipe; name, ingredients, steps from the version) and removes the saved version. One Undo reverses it.
+ 3. Reword the merge question from "Which one is the original?" to default wording: "Which one do you want as your default?" The picked recipe stays; the other is saved inside it as another version. Use default wording for merged recipes only at first (AI-adjust keeps original/changed). Revisit unifying later.
+ 4. (earlier) The old v474 radio layout and check/X are gone; nothing else pending for Tidy Part 1. Tidy Part 2 (AI) still to be discussed.
