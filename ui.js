@@ -5229,9 +5229,11 @@ function installMealEditorLayout(root,fields){
   if(Math.abs(innerWidth-width)>80){baseline=Math.max(height,innerHeight,document.documentElement.clientHeight);width=innerWidth;keyboardOpen=false}else baseline=Math.max(baseline,height,innerHeight,document.documentElement.clientHeight);
   const active=document.activeElement,editing=fields.contains(active)&&active.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),[contenteditable=true]');
   const reduced=(viewport?.scale||1)===1&&baseline-height>=Math.max(120,baseline*.2);
-  keyboardOpen=(vk?.boundingRect?.height||0)>0||reduced&&(editing||keyboardOpen);root.classList.toggle('meal-editor-keyboard-open',keyboardOpen);
+  const wasOpen=root.classList.contains('meal-editor-keyboard-open');keyboardOpen=(vk?.boundingRect?.height||0)>0||reduced&&(editing||keyboardOpen);
+  // Keyboard open: the whole editor scrolls (check/trash/X are its last row); carry the scroll position across the switch.
+  if(keyboardOpen!==wasOpen){const inner=wasOpen?root.scrollTop:fields.scrollTop;root.classList.toggle('meal-editor-keyboard-open',keyboardOpen);if(keyboardOpen){fields.scrollTop=0;root.scrollTop=inner}else{root.scrollTop=0;fields.scrollTop=inner}}
   const top=root.closest('[role=dialog]')?130:Math.max(0,root.getBoundingClientRect().top-offset)+16;root.style.setProperty('--meal-editor-height',Math.max(140,height-top)+'px');
-  if(fields.contains(active)){const field=active.getBoundingClientRect(),box=fields.getBoundingClientRect();if(field.height>box.height-16)fields.scrollTop+=field.top-box.top-8;else if(field.bottom>box.bottom-8)fields.scrollTop+=field.bottom-box.bottom+8;else if(field.top<box.top+8)fields.scrollTop-=box.top+8-field.top}
+  if(fields.contains(active)){const sc=keyboardOpen?root:fields,field=active.getBoundingClientRect(),box=sc.getBoundingClientRect();if(field.height>box.height-16)sc.scrollTop+=field.top-box.top-8;else if(field.bottom>box.bottom-8)sc.scrollTop+=field.bottom-box.bottom+8;else if(field.top<box.top+8)sc.scrollTop-=box.top+8-field.top}
  })};
  viewport?.addEventListener('resize',fit,{signal:events.signal});viewport?.addEventListener('scroll',fit,{signal:events.signal});vk?.addEventListener('geometrychange',fit,{signal:events.signal});window.addEventListener('resize',fit,{signal:events.signal});fields.addEventListener('focusin',fit,{signal:events.signal});window.addEventListener('scroll',fit,{passive:true,signal:events.signal});
  const resize=new ResizeObserver(fit);resize.observe(root);const observer=new MutationObserver(()=>{if(!root.isConnected){events.abort();cancelAnimationFrame(frame);resize.disconnect();observer.disconnect()}});observer.observe(document.body,{childList:true,subtree:true});fit();

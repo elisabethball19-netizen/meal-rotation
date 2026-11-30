@@ -2928,3 +2928,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .step-chip-picker{max-height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:0}
 #editor .meal-editor-fields .step-chip-picker{max-height:max(200px,min(520px,calc(var(--meal-editor-height,70vh) - 112px)))}
 .step-chip-picker .step-chip-actions{padding-bottom:8px;margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
+
+/* 2026-11-30 15:02: with the keyboard open the whole editor scrolls and check/trash/X are its last row (reachable by scrolling, not pinned) */
+#editor .editor.meal-editor-keyboard-open{overflow-y:auto;overscroll-behavior:contain}
+#editor .editor.meal-editor-keyboard-open>.meal-editor-fields{overflow:visible;flex:none}
+#editor .editor.meal-editor-keyboard-open>.actions{position:static}
