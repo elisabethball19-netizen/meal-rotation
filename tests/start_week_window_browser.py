@@ -38,8 +38,8 @@ def at(p, y, m, d):
 
 
 def blocked(p):
-    started = p.locator('.rotation-week-controls .start-week-started')
-    return started.count() == 1 and started.inner_text().strip() == 'Next week started' and \
+    # v477: the "Next week started" label is gone; blocked just means no Start next week button is offered.
+    return p.locator('.rotation-week-controls .start-week-started').count() == 0 and \
         p.locator('.rotation-week-controls button.start-week-text').count() == 0
 
 
@@ -62,7 +62,7 @@ def run(browser, name):
     # 1) Mid-week (Thu): quiet, non-interactive label; direct calls cannot stack a week either.
     at(p, 2026, 11, 19)
     assert blocked(p), p.locator('.rotation-week-controls').inner_html()
-    assert p.locator('.start-week-started').evaluate('e=>getComputedStyle(e).pointerEvents') == 'none'
+    assert p.locator('.start-week-started').count() == 0, 'v477: no Next week started label'
     p.evaluate('sw130.open()')
     assert not p.get_by_role('dialog', name='Start next week', exact=True).count()
     p.evaluate('sw130.rotate()')

@@ -218,7 +218,7 @@ function rotationWeekControls(){
  const controls=weekSelector(rotationWeekOffset,async value=>{if(!await confirmServingLeave()){renderList({readOnly:true});return}rotationWeekOffset=value;renderList({readOnly:true})});controls.classList.add('rotation-week-controls');
  const start=document.createElement('button');start.type='button';start.className='start-week-text';start.textContent='Start next week →';start.setAttribute('aria-label','Start next week');start.onclick=async()=>{if(await confirmServingLeave())openStartNextWeek()};if(startNextWeekDue())start.classList.add('start-week-due');
  // Issue #130: outside the due window (or once next week is started) show a quiet, non-interactive label instead.
- if(!startWeekPlanIds().length){const done=document.createElement('span');done.className='start-week-text start-week-started';done.textContent='Next week started';done.setAttribute('aria-disabled','true');controls.append(done);return controls}
+ if(!startWeekPlanIds().length){return controls}
  controls.append(start);return controls;
 }
 function appendWeekdayDate(heading,date){

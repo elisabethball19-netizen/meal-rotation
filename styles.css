@@ -2875,3 +2875,10 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 
 /* v476 step-link picker: Save/Cancel always reachable */
 .step-chip-picker .step-chip-actions{position:sticky;bottom:0;background:#fff;padding:6px 0 2px;margin-top:6px;border-top:1px solid #e1e5ea;z-index:1}
+
+/* v477 group drag ghost: just the name and count, vertically centered (no icons) */
+.master-category-card.master-group-drag-ghost>.master-category-header{align-items:center;min-height:0;height:100%;position:relative;top:auto}
+.master-category-card.master-group-drag-ghost>.master-category-header>.iconbtn,
+.master-category-card.master-group-drag-ghost .master-category-title>svg,
+.master-category-card.master-group-drag-ghost .master-category-count{display:none!important}
+.master-category-card.master-group-drag-ghost .master-category-title{align-items:center;height:100%}

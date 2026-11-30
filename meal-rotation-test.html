@@ -2727,6 +2727,13 @@ input[type="radio"]:focus-visible{outline:2px solid #315ba8;outline-offset:2px}
 
 /* v476 step-link picker: Save/Cancel always reachable */
 .step-chip-picker .step-chip-actions{position:sticky;bottom:0;background:#fff;padding:6px 0 2px;margin-top:6px;border-top:1px solid #e1e5ea;z-index:1}
+
+/* v477 group drag ghost: just the name and count, vertically centered (no icons) */
+.master-category-card.master-group-drag-ghost>.master-category-header{align-items:center;min-height:0;height:100%;position:relative;top:auto}
+.master-category-card.master-group-drag-ghost>.master-category-header>.iconbtn,
+.master-category-card.master-group-drag-ghost .master-category-title>svg,
+.master-category-card.master-group-drag-ghost .master-category-count{display:none!important}
+.master-category-card.master-group-drag-ghost .master-category-title{align-items:center;height:100%}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -8764,7 +8771,7 @@ function rotationWeekControls(){
  const controls=weekSelector(rotationWeekOffset,async value=>{if(!await confirmServingLeave()){renderList({readOnly:true});return}rotationWeekOffset=value;renderList({readOnly:true})});controls.classList.add('rotation-week-controls');
  const start=document.createElement('button');start.type='button';start.className='start-week-text';start.textContent='Start next week →';start.setAttribute('aria-label','Start next week');start.onclick=async()=>{if(await confirmServingLeave())openStartNextWeek()};if(startNextWeekDue())start.classList.add('start-week-due');
  // Issue #130: outside the due window (or once next week is started) show a quiet, non-interactive label instead.
- if(!startWeekPlanIds().length){const done=document.createElement('span');done.className='start-week-text start-week-started';done.textContent='Next week started';done.setAttribute('aria-disabled','true');controls.append(done);return controls}
+ if(!startWeekPlanIds().length){return controls}
  controls.append(start);return controls;
 }
 function appendWeekdayDate(heading,date){
