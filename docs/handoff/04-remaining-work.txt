@@ -556,3 +556,4 @@ v478-v480 (2026-11-30, code-complete, AWAITING PHONE TEST; one combined checklis
  v485 (2026-11-30 13:47 her request, AWAITING PHONE TEST): Start next week dialog: cleared days (pinned or not) read just "Cleared this week" (no meal name). Behavior unchanged.
  v486 (13:50 her request, AWAITING PHONE TEST): cleared (unpinned) days start TICKED in Start next week; only pinned meals start unticked. Ticked cleared day = group moves on (Shrimp Tacos skipped); untick to carry the cleared meal.
  v487 (13:55 her rule, AWAITING PHONE TEST): cleared (unpinned) day in Start next week: TICKED (default) = its meal comes back next week (Fri Dec 4 Shrimp Tacos on her data); UNTICKED = next week that day starts cleared again (meal held, not marked cooked). Pinned cleared days unchanged.
+ v487 PHONE-CONFIRMED 2026-11-30 14:01 (cleared Friday ticked by default, Shrimp Tacos on Fri Dec 4). Unticked path verified in tests only.
