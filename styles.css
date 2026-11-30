@@ -2907,7 +2907,9 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 /* item 20: Would my family like it? waiting card choices */
 .ai-like-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.ai-like-choices button{flex:1 1 140px;min-height:44px}
 
-/* item 21 (2026-11-30): section headers (Weekly groups / Other groups / ...) stay pinned while scrolling their section; an open group's header sticks just below */
-.master-group-section>.master-group-section-toggle{position:sticky;top:var(--page-heading-sticky-top,0px);z-index:9;background:var(--section-head-bg,#fff);min-height:40px}
-.master-group-section .master-category-card>.master-category-header{top:calc(var(--page-heading-sticky-top,0px) + 41px)}
+/* item 21 (2026-11-30, revised 14:11): the Meal Groups heading stays pinned; section headers pin just below it; an open group's header below that */
+#list .master-categories-heading{position:sticky!important;top:var(--page-heading-sticky-top,0px)!important;z-index:36!important;background:#fff}
+.master-group-section>.master-group-section-toggle{position:sticky;top:calc(var(--page-heading-sticky-top,0px) + var(--groups-heading-h,0px));z-index:9;background:#fff;min-height:40px}
+.master-group-section .master-category-card>.master-category-header{top:calc(var(--page-heading-sticky-top,0px) + var(--groups-heading-h,0px) + var(--groups-section-h,41px) - 1px)}
 body.recipe-bulk-select .master-group-section>.master-group-section-toggle,body.group-reorder-active .master-group-section>.master-group-section-toggle{position:static}
+body.recipe-bulk-select .master-group-section .master-category-card>.master-category-header,body.group-reorder-active .master-group-section .master-category-card>.master-category-header{top:calc(var(--page-heading-sticky-top,0px) + var(--groups-heading-h,0px))}

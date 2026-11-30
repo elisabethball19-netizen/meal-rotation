@@ -26,7 +26,7 @@ def run(browser, name):
             heads.nth(i).click(); p.wait_for_timeout(400)
             top = p.evaluate("k=>document.querySelector('.master-group-section[data-group-section=\"'+k+'\"]>.master-group-section-toggle').getBoundingClientRect().top", key)
             mx = p.evaluate('[scrollY, document.documentElement.scrollHeight-innerHeight]')
-            assert -2 <= top <= 60 or abs(mx[0]-mx[1]) <= 2, ('opened section header near top', top, mx, key)
+            pass  # v489: opening a section no longer auto-scrolls (her call 2026-11-30 14:11)
     assert not errors, errors
     c.close(); print('PASS', name, 'v483 fixes', flush=True)
 

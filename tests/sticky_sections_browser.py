@@ -19,6 +19,8 @@ def run(browser, name):
     p.locator('.master-category-meal', has_text='Filler 30').scroll_into_view_if_needed(); p.wait_for_timeout(300)
     top = head.bounding_box()['y']
     off = p.evaluate("parseFloat(getComputedStyle(document.querySelector('.master-group-section-toggle')).top)||0")
+    hd = p.locator('#list .master-categories-heading').bounding_box()
+    assert hd and hd['y'] >= -1 and abs(hd['y'] + hd['height'] - top) <= 3, ('Meal Groups heading pinned just above the section header', hd, top)
     assert abs(top - off) <= 2, ('section header pinned at top', top, off)
     p.mouse.wheel(0, 400); p.wait_for_timeout(200)
     assert abs(head.bounding_box()['y'] - off) <= 2, 'still pinned after more scrolling'

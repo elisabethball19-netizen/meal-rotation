@@ -3611,7 +3611,7 @@ function renderMasterCategories(list){
  const sectionOf=category=>category===''?'unassigned':weeklyGroups.has(category)?'weekly':'other';
  if(masterExpandedCategories.has('')&&flatUnassigned)setGroupPageSectionOpen('unassigned',true);
  const forced=new Set([recipeBulkMode&&recipeBulkSourceGroup!==null?sectionOf(recipeBulkSourceGroup):null,newRecipeDraftId!==null?(draft=>draft?.cat===''&&draft?.aiRecipe?'ai':sectionOf(draft?.cat??''))(meals.find(m=>m.id===newRecipeDraftId)):null,...[...masterExpandedCategories].filter(cat=>cat!==''&&displayedGroups.includes(cat)).map(sectionOf)].filter(Boolean));
- const groupSections=new Map();
+ const groupSections=new Map();requestAnimationFrame(()=>{const h=document.querySelector('#list .master-categories-heading');if(h)document.documentElement.style.setProperty('--groups-heading-h',Math.round(h.getBoundingClientRect().height)+'px');const t=document.querySelector('#list .master-group-section-toggle');if(t)document.documentElement.style.setProperty('--groups-section-h',Math.round(t.getBoundingClientRect().height)+'px')});
  if(sectioned)for(const [key,label]of [['weekly','Weekly groups'],['other','Other groups'],['ai','AI recipes'],['unassigned','Unassigned']]){
   const members=displayedGroups.filter(cat=>sectionOf(cat)===key);if(key==='unassigned'&&!hasUnassigned||key!=='ai'&&!members.length)continue;
   const open=forced.has(key)||groupPageSectionOpen(key),box=document.createElement('section');box.className='master-group-section';box.dataset.groupSection=key;
@@ -3621,9 +3621,7 @@ function renderMasterCategories(list){
   const count=document.createElement('span');count.className='master-group-section-count';const n=key==='unassigned'?meals.filter(m=>m.cat===''&&!m.aiRecipe).length:key==='ai'?meals.filter(m=>m.cat===''&&m.aiRecipe).length:members.length;count.textContent=key==='unassigned'||key==='ai'?n+' '+(n===1?'meal':'meals'):n+' '+(n===1?'group':'groups');
   toggle.append(name,count);toggle.onclick=()=>{masterExpansionInitialized=true;if(open)for(const cat of members)masterExpandedCategories.delete(cat);else for(const other of ['weekly','other','ai','unassigned'])if(other!==key){setGroupPageSectionOpen(other,false);for(const cat of displayedGroups)if(sectionOf(cat)===other)masterExpandedCategories.delete(cat)}const wasStuck=open&&box.getBoundingClientRect().top<0;setGroupPageSectionOpen(key,!open);renderList({readOnly:true});
    // Item 21: closing from the pinned header (scrolled inside the section) scrolls back to that header.
-   if(wasStuck)requestAnimationFrame(()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-8),behavior:'instant'})});
-   // Opening a section brings its header to the top of the page (F5, 2026-11-30); other sections closing above it would otherwise leave her at its bottom.
-   if(!open)requestAnimationFrame(()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-8),behavior:'instant'})})};
+   if(wasStuck)requestAnimationFrame(()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-8),behavior:'instant'})});};
   const body=document.createElement('div');body.className='master-group-section-body';body.hidden=!open;box.append(toggle,body);wrap.append(box);groupSections.set(key,body);
   if(key==='ai'&&!hasAiRecipes){const empty=document.createElement('p');empty.className='muted ai-recipes-empty';empty.textContent='No AI recipes yet. Recipes you save from Ask AI appear here.';body.append(empty)}
  }
