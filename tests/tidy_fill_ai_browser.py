@@ -1,0 +1,61 @@
+"""Tidy Part 2 (v492): placeholder rows (no steps) have Fill in with AI; the request names the recipe and keeps
+listed ingredients; the pasted answer fills THAT recipe (same name and group, no extra copy, no empty 'original'
+version). Run: python3 tests/tidy_fill_ai_browser.py"""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+import tidy_recipes_browser  # noqa: E402,F401  (tidyT hook)
+import how_was_it_browser  # noqa: E402,F401
+sb.fixture.HOOK += r'''window.fillT={pending:()=>aiPending(),req:()=>buildAiJobRequest('fill',{recipe:{name:'Garlic Knots',ingredients:['1 lb pizza dough','garlic']}})};'''
+
+ANSWER = """Title: Thai Tom Yum
+Prep time: 10 minutes
+Cook time: 20 minutes
+Servings: 4
+Ingredients
+- 4 cups chicken broth [1]
+- 1 stalk lemongrass [1]
+- 8 oz shrimp [2]
+Instructions
+1. Simmer the broth with the lemongrass.
+2. Add the shrimp and cook until pink.
+"""
+
+
+def run(browser, name):
+    c, p, errors, prefix = sb.open_page(browser, name)
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Thai Tom Yum'})
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Garlic Knots', 'ingredients': ['1 lb pizza dough', 'garlic']})
+    req = p.evaluate('fillT.req()')
+    assert 'Write the full recipe for "Garlic Knots"' in req and '- 1 lb pizza dough' in req and 'Keep the title exactly' in req, req[:400]
+    p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
+    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
+    d = p.locator('.tidy-recipes-dialog')
+    d.locator('.tidy-section-head', has_text='Empty').click()
+    d.locator('.tidy-section-head', has_text='No steps yet').click()
+    assert d.get_by_label('Fill in Garlic Knots with AI').count() == 1, 'no-steps rows get Fill in'
+    d.get_by_label('Fill in Thai Tom Yum with AI').click(); p.wait_for_timeout(900)
+    pending = p.evaluate('fillT.pending()')
+    assert pending and pending['job'] == 'fill' and pending['recipeName'] == 'Thai Tom Yum', pending
+    assert p.locator('.tidy-recipes-dialog').count() == 0
+    card = p.locator('.ai-paste-card')
+    assert 'Fill in a recipe' in card.inner_text(), card.inner_text()
+    card.locator('textarea').fill(ANSWER)
+    card.get_by_role('button', name='Review recipe').click(); p.wait_for_timeout(1200)
+    p.locator('#save').click(); p.wait_for_timeout(1200)
+    m = p.evaluate("tidyT.get('Thai Tom Yum')")
+    assert p.evaluate("tidyT.count('Thai Tom Yum')") == 1, 'filled in place, no extra copy'
+    assert any('lemongrass' in x for x in m['ingredients']) and m.get('aiAltVersion') is None and not m.get('aiRecipe'), m
+    assert m['cat'] == p.evaluate('tidyT.get("Garlic Knots").cat'), 'group kept'
+    assert not errors, errors
+    c.close(); print('PASS', name, 'v492 Tidy Fill in with AI', flush=True)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+        for n in ['index.html', 'meal-rotation-test.html']: run(b, n)
+        b.close()

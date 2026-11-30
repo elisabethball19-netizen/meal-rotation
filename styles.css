@@ -2914,3 +2914,6 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .master-group-section .master-category-card>.master-category-header{top:calc(var(--page-heading-sticky-top,0px) + var(--groups-heading-h,0px) + var(--groups-section-h,41px) - 1px)}
 body.recipe-bulk-select .master-group-section>.master-group-section-toggle,body.group-reorder-active .master-group-section>.master-group-section-toggle{position:static}
 body.recipe-bulk-select .master-group-section .master-category-card>.master-category-header,body.group-reorder-active .master-group-section .master-category-card>.master-category-header{top:calc(var(--page-heading-sticky-top,0px) + var(--groups-heading-h,0px))}
+
+/* Tidy Part 2: Fill in with AI button beside the trash on placeholder rows */
+.tidy-row .tidy-fill{flex:none;margin-left:auto;color:#315ba8}.tidy-row .tidy-fill+.tidy-trash{margin-left:0}
