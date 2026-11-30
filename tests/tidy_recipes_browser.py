@@ -15,6 +15,7 @@ sb.fixture.HOOK += r'''window.tidyT={
  has:n=>meals.some(m=>m.name===n),
  get:n=>JSON.parse(JSON.stringify(meals.find(m=>m.name===n)||null)),
  count:n=>meals.filter(m=>m.name===n).length,
+ order:()=>masterRecipeOrder(meals.find(m=>m.name==='Lemon Chicken Bake (dairy free)').cat).map(m=>m.name),
  unmerge:n=>{const m=meals.find(x=>x.name===n);try{return unmergeRecipeVersion(m)}catch(e){return 'ERR '+e.message}},
  linked:()=>{const a={id:id++,cat:cats[0],name:'Company Lasagna',linkGroup:'lg-t',ingredients:['noodles','cheese','sauce','beef'],instructions:[{type:'step',text:'Bake.'}]};meals.push(a,{...a,id:id++,cat:cats[1]||cats[0]});persist()}
 };'''
@@ -105,6 +106,8 @@ def run(browser, name):
     # Unmerge from the viewer's version dialog; one Undo re-merges
     p.evaluate("tidyT.unmerge('Lemon Chicken Bake (dairy free)')"); p.wait_for_timeout(300)
     assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 1 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion') is None, 'unmerge makes two recipes'
+    ordr = p.evaluate('tidyT.order()'); i = ordr.index('Lemon Chicken Bake')
+    assert i < len(ordr) - 1 and ordr[i + 1] > 'Lemon Chicken Bake', ('placed before the next alphabetical recipe, not at the bottom', ordr)
     p.evaluate('hwi.undo()'); p.wait_for_timeout(300)
     assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 0 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion'), 'Undo re-merges'
     # Tap a name: recipe opens over the page; Back returns to the page

@@ -1230,8 +1230,10 @@ function unmergeRecipeVersion(meal){
  const content=aiRecipeContent(alt);Object.assign(copy,content);delete copy.aiAltVersion;
  assignSharedRecipeFields(meal,{aiAltVersion:undefined});
  const created={...copy,name:alt.mergedName||(meal.name+' (other version)'),id:id++,cat:meal.cat,rotation:meal.rotation,status:meal.status};meals.push(created);
+ // Alphabetical place among its group's other recipes (not the bottom of the list).
+ try{const order=normalizedUpNextOrder().filter(x=>x!==String(created.id)),at=order.map((x,i)=>[i,meals.find(m=>String(m.id)===x)]).filter(([,m])=>m&&m.cat===created.cat),cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{sensitivity:'base'}),next=at.find(([,m])=>cmp(m.name,created.name)>0);order.splice(next?next[0]:at.length?at.at(-1)[0]+1:order.length,0,String(created.id));localStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(order))}catch(e){}
  // One Undo puts the merged recipe back.
- snapshot(before);persist();return true;
+ snapshot(before);persist();if(typeof renderList==='function')renderList({readOnly:true});return true;
 }
 function openRecipeVersionDialog(meal,onDone){
  const showingConverted=meal.aiAltVersion?.kind==='original',d=recipeImportDialog(showingConverted?'Changed recipe':'Original recipe');d.panel.classList.add('ai-version-dialog');

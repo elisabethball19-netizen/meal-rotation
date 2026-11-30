@@ -7044,6 +7044,7 @@ const appIconSvg={more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" 
     if(word.length>3&&word.endsWith('s')&&!/(ss|us|is)$/.test(word))return word.slice(0,-1);
     return word;
   }
+function mealIngredientHit(m,query){const q=normalizeSearchText(query),queryWords=searchWords(q);if(!queryWords.length)return '';const wm=(word,c)=>c.includes(word)||singularSearchWord(c)===singularSearchWord(word);for(const line of Array.isArray(m.ingredients)?m.ingredients:[]){const text=typeof line==='string'?line:(line&&(line.name||line.text))||'',words=searchWords(normalizeSearchText(text));if(queryWords.every(w=>words.some(c=>wm(w,c))))return String(text).trim()}return ''}
 function mealMatchesSearch(m,query,withIngredients=false){
  const q=normalizeSearchText(query),queryWords=searchWords(q);
       const mealName=normalizeSearchText(m.name);
@@ -7143,6 +7144,8 @@ function openMealSearch(saved=null){
     const q=normalizeSearchText(input.value);
     if(!q&&!selectedGroups.size)return;
     const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)));
+    // Name matches first; recipes found only by an ingredient follow, showing the matching ingredient line.
+    const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));matches.sort((a,b)=>Number(byName.has(b.id))-Number(byName.has(a.id)));
     if(!matches.length){
       const empty=document.createElement('p');
       empty.textContent='No matching meals.';
@@ -7161,6 +7164,7 @@ function openMealSearch(saved=null){
       meta.textContent=(meal.cat||'Unassigned')+(' · '+recipeStatusLabel(recipeStatus(meal)));
       meta.style.cssText='display:block;font-size:13px;color:#666;margin-top:4px';
       button.append(name,meta);
+      if(q&&!byName.has(meal.id)){const hit=mealIngredientHit(meal,q);if(hit){const ing=document.createElement('span');ing.textContent='Ingredient: '+hit;ing.style.cssText='display:block;font-size:13px;color:#4a5560;margin-top:3px';button.append(ing)}}
       button.dataset.mealId=String(meal.id);
       button.onclick=()=>chooseMeal(meal.id);
       const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(meal.name||'Untitled meal')+' in Meal Groups');locate.onclick=async()=>{input.blur();closeSearch();await groupHistorySettled;const current=meals.find(m=>String(m.id)===String(meal.id));if(current)locateRecipeInGroups(current)};
@@ -7990,8 +7994,10 @@ function unmergeRecipeVersion(meal){
  const content=aiRecipeContent(alt);Object.assign(copy,content);delete copy.aiAltVersion;
  assignSharedRecipeFields(meal,{aiAltVersion:undefined});
  const created={...copy,name:alt.mergedName||(meal.name+' (other version)'),id:id++,cat:meal.cat,rotation:meal.rotation,status:meal.status};meals.push(created);
+ // Alphabetical place among its group's other recipes (not the bottom of the list).
+ try{const order=normalizedUpNextOrder().filter(x=>x!==String(created.id)),at=order.map((x,i)=>[i,meals.find(m=>String(m.id)===x)]).filter(([,m])=>m&&m.cat===created.cat),cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{sensitivity:'base'}),next=at.find(([,m])=>cmp(m.name,created.name)>0);order.splice(next?next[0]:at.length?at.at(-1)[0]+1:order.length,0,String(created.id));testStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(order))}catch(e){}
  // One Undo puts the merged recipe back.
- snapshot(before);persist();return true;
+ snapshot(before);persist();if(typeof renderList==='function')renderList({readOnly:true});return true;
 }
 function openRecipeVersionDialog(meal,onDone){
  const showingConverted=meal.aiAltVersion?.kind==='original',d=recipeImportDialog(showingConverted?'Changed recipe':'Original recipe');d.panel.classList.add('ai-version-dialog');
@@ -11067,7 +11073,7 @@ function openGroupsPageMenu(){
 // v468: Tidy up recipes (Meal Groups ⋯): Empty, No steps yet and Possible duplicates, with a Delete pill.
 // Nothing changes on its own. Hiding it only removes the menu row; Settings › General brings it back.
 const TIDY_NOT_DUP_KEY='mealRotationTidyNotDuplicatesV1';
-function tidyNotDuplicates(){try{const v=JSON.parse(localStorage.getItem(TIDY_NOT_DUP_KEY)||'[]');return new Set(Array.isArray(v)?v:[])}catch(e){return new Set()}}
+function tidyNotDuplicates(){try{const v=JSON.parse(testStorage.getItem(TIDY_NOT_DUP_KEY)||'[]');return new Set(Array.isArray(v)?v:[])}catch(e){return new Set()}}
 function tidyPairKey(a,b){return [a,b].sort().join('|')}
 function tidyHas(v){return Array.isArray(v)?v.some(x=>String(x||'').trim()):String(v||'').trim()!==''}
 function tidyStepCount(meal){try{return instructionBlocks(meal.instructions).filter(b=>b.type!=='heading'&&String(b.text||'').trim()).length}catch(e){return tidyHas(meal.instructions)?1:0}}
@@ -11142,7 +11148,7 @@ function openTidyRecipes(state={}){
  // One visit: every Tidy action (delete, merge, not duplicates) is counted so X / Back can offer to undo them together.
  // An edit made to a recipe opened from here starts a new baseline, so Undo changes never reverses those edits.
  const nowState=captureState();let session=state.session;
- if(!session||session.last!==nowState){session={start:nowState,notDup:localStorage.getItem(TIDY_NOT_DUP_KEY),changes:0,last:nowState}}state.session=session;
+ if(!session||session.last!==nowState){session={start:nowState,notDup:testStorage.getItem(TIDY_NOT_DUP_KEY),changes:0,last:nowState}}state.session=session;
  const noteChange=()=>{session.changes++;session.last=captureState()};
  const intro=document.createElement('p');intro.className='muted tidy-intro';intro.textContent='Deleting is immediate. Deleted recipes stay in Settings › Deleted recipes for 30 days.';d.panel.append(intro);
  const body=document.createElement('div');body.className='tidy-body';d.panel.append(body);
@@ -11153,7 +11159,7 @@ function openTidyRecipes(state={}){
  const askUndo=()=>{const c=recipeBulkDialog('Undo the changes you made here?',null,true);const p=document.createElement('p');p.textContent='This puts back everything you deleted, merged or marked in this visit.';const row=document.createElement('div');row.className='meal-unified-actions tidy-undo-actions';
   const undo=document.createElement('button'),keep=document.createElement('button');undo.type=keep.type='button';undo.className=keep.className='recipe-bulk-labeled-action';undo.textContent='Undo changes';keep.textContent='Keep changes';
   keep.onclick=()=>c.close();
-  undo.onclick=()=>{try{restoreState(JSON.parse(session.start));if(session.notDup===null)localStorage.removeItem(TIDY_NOT_DUP_KEY);else localStorage.setItem(TIDY_NOT_DUP_KEY,session.notDup);persist()}catch(e){showAppMessage('Undo could not be completed: '+e.message);return}session.changes=0;c.close();Promise.resolve(groupHistorySettled).then(()=>{closeNow();renderList({readOnly:true})})};
+  undo.onclick=()=>{try{restoreState(JSON.parse(session.start));if(session.notDup===null)testStorage.removeItem(TIDY_NOT_DUP_KEY);else testStorage.setItem(TIDY_NOT_DUP_KEY,session.notDup);persist()}catch(e){showAppMessage('Undo could not be completed: '+e.message);return}session.changes=0;c.close();Promise.resolve(groupHistorySettled).then(()=>{closeNow();renderList({readOnly:true})})};
   row.append(undo,keep);c.panel.append(p,row)};
  d.layer.guard=()=>{if(!session.changes)return true;askUndo();return false};
  const openRecipe=async m=>{const keepState={scroll:body.scrollTop,opened:state.opened,session};closeNow();await groupHistorySettled;openSavedMealRecipe(m,null,captureMealEditorOrigin());
@@ -11180,7 +11186,7 @@ function openTidyRecipes(state={}){
    const acts=document.createElement('div');acts.className='tidy-set-actions';
    if(set.length===2){const merge=document.createElement('button');merge.type='button';merge.className='tidy-set-btn tidy-merge';merge.textContent='Merge';merge.onclick=()=>openTidyMerge(set,()=>{noteChange();reopen()});acts.append(merge)}
    const not=document.createElement('button');not.type='button';not.className='tidy-set-btn tidy-not-dup';not.textContent='Not duplicates';
-   not.onclick=()=>{const v=tidyNotDuplicates(),keys=set.map(m=>sharedRecipeIdentity(m));for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)v.add(tidyPairKey(keys[i],keys[j]));try{localStorage.setItem(TIDY_NOT_DUP_KEY,JSON.stringify([...v]))}catch(e){}noteChange();reopen()};
+   not.onclick=()=>{const v=tidyNotDuplicates(),keys=set.map(m=>sharedRecipeIdentity(m));for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)v.add(tidyPairKey(keys[i],keys[j]));try{testStorage.setItem(TIDY_NOT_DUP_KEY,JSON.stringify([...v]))}catch(e){}noteChange();reopen()};
    acts.append(not);box.append(acts);s.append(box)}}
  if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}};
  const close=document.createElement('div');close.className='meal-unified-actions';const ok=document.createElement('button'),x=document.createElement('button');ok.type=x.type='button';setIconButton(ok,'save','Done tidying: keep changes');setIconButton(x,'cancel','Close Tidy up recipes');ok.onclick=closeNow;x.onclick=()=>d.close();close.append(ok,x);
@@ -14357,7 +14363,9 @@ $('save').onclick=async()=>{
 
  }finally{persistenceEditorSaving=false}
 };
-$('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEditorCategories();editId=null;if(tutorialStage==='editing')setTutorialStage('2');restoreMealEditorScroll()};$('delete').onclick=async()=>{const choice=await confirmDeleteRecipes([String(m.id)]);if(!choice)return;try{deleteRecipesToBin(choice,{render:false})}catch(e){await showAppMessage('Recipe could not be deleted: '+e.message);return}if(newRecipeDraftId===m.id)newRecipeDraftId=null;editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll()};installEditableMealCard(m);decorateScheduledMealEditor()}function installEditableMealCard(meal){
+$('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEditorCategories();editId=null;if(tutorialStage==='editing')setTutorialStage('2');restoreMealEditorScroll()};$('delete').onclick=async()=>{const choice=await confirmDeleteRecipes([String(m.id)]);if(!choice)return;try{deleteRecipesToBin(choice,{render:false})}catch(e){await showAppMessage('Recipe could not be deleted: '+e.message);return}if(newRecipeDraftId===m.id)newRecipeDraftId=null;const deletedCat=m.cat;editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
+  // The page is shorter now: if the group's remaining rows ended up scrolled above the screen, bring them back into view.
+  setTimeout(()=>{if(editId!==null)return;const card=[...document.querySelectorAll('.master-category-card')].find(el=>el.dataset.category===deletedCat);if(!card)return;const r=card.getBoundingClientRect();if(r.bottom<innerHeight*0.35)window.scrollBy({top:r.bottom-innerHeight*0.7,behavior:'instant'})},200)};installEditableMealCard(m);decorateScheduledMealEditor()}function installEditableMealCard(meal){
  const root=document.querySelector('#editor .editor'),fields=root.querySelector('.meal-editor-fields');let card=mealEditorRow();
  if(card){const anchor=document.createElement('div');anchor.dataset.mealEditorAnchor=String(meal.id);card.before(anchor)}
  else{card=document.createElement('div');card.className='master-category-meal';card.dataset.mealId=String(meal.id);const info=document.createElement('div');info.className='master-meal-info';card.append(info)}
