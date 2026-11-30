@@ -2751,6 +2751,14 @@ input[type="radio"]:focus-visible{outline:2px solid #315ba8;outline-offset:2px}
 .tidy-row .tidy-trash{flex:none;margin-left:auto}.tidy-set-tag{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0 2px}.tidy-badge{font-size:13px;color:#555}.tidy-badge.identical{color:#2a6b3c}
 .tidy-set-actions{display:flex;gap:8px;padding:6px 0 0;flex-wrap:wrap}.tidy-set-btn{min-height:36px;padding:4px 14px;border:1px solid #b9c3d3;border-radius:18px;background:#fff;color:#1f3f7a;font:inherit;font-size:14px}
 .tidy-undo-actions{gap:10px;flex-wrap:wrap}.tidy-recipes-dialog>div>.meal-unified-actions{display:flex;justify-content:center;gap:12px}
+
+/* item 13 (2026-11-30): single-line names sit centered with the pin and chevron; empty lines under the name take no space */
+.master-categories .master-category-meal>.master-meal-info{align-self:stretch;justify-content:center}
+.master-categories .master-meal-info>:empty:not(button){display:none}
+.master-categories .master-meal-info>.times:empty,.master-categories .master-meal-info>.top-inline-linked:empty{display:none}
+
+/* item 20: Would my family like it? waiting card choices */
+.ai-like-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.ai-like-choices button{flex:1 1 140px;min-height:44px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -7746,7 +7754,7 @@ function buildAiJobRequest(job,data={}){
  if(job==='fridge'){out.push('Help me plan a dinner for my family using what I have.','','What I have: '+String(data.input||'').trim(),'',...aiProfileLines({avoidRepeats:true}),'','This is a two-step conversation.','','Step 1 (your reply now): suggest 3 different meals that mainly use what I have (pantry staples are fine). For each, give only a number, the name and one line on why it fits us. Then stop and ask which ones I want. Do NOT write any full recipe yet.','','Step 2 (after I answer with a number, several numbers, or "all"): write each recipe I chose in exactly the format below, one after another, with nothing before or after. '+AI_TAG_RULE);format()}
  else if(job==='write'){out.push('I\'d like a recipe for my family: '+String(data.input||'').trim(),'',...aiProfileLines({avoidRepeats:true}),'','This is a two-step conversation.','','Step 1 (your reply now): suggest 3 different recipes that fit what I asked. For each, give only a number, the name and one line on why it fits us. Then stop and ask which ones I want. Do NOT write any full recipe yet.','','Step 2 (after I answer with a number, several numbers, or "all"): write each recipe I chose in exactly the format below, one after another, with nothing before or after. '+AI_TAG_RULE);format()}
  else if(job==='convert'){out.push('Convert this recipe so it follows our restrictions and suits our tastes. Keep it as close to the original as you can.'+(String(data.extra||'').trim()?' Also: '+String(data.extra).trim():''),'',source,'',...aiProfileLines({strict:true,noRegulars:true}),'','First list what you changed in a few short lines. Then give the full converted recipe in exactly this format. '+AI_TAG_RULE);format()}
- else if(job==='like'){out.push('Would my family like this recipe? Give an honest verdict in a few sentences, based on our tastes, restrictions and favorites below.','',source,'',...aiProfileLines({strict:true}),'','If tweaks would make it a better fit, say what they are. Then give the recipe, with your suggested tweaks, in exactly this format so I can save it. '+AI_TAG_RULE);format()}
+ else if(job==='like'){out.push('Would my family like this recipe? Give your honest opinion in a few sentences, based on our tastes, restrictions and favorites below. If tweaks would make it a better fit, say briefly what they are.','',source,'',...aiProfileLines({strict:true}),'','Do NOT write out a recipe yet. End your answer by asking: "Would you like me to tweak this recipe?" Only if I answer yes, give the tweaked recipe in exactly this format so I can save it. '+AI_TAG_RULE);format()}
  else if(job==='scale'){const x=String(data.multiplier||1).replace(/\.0+$/,'');out.push('Rewrite this recipe to make '+x+' times the amount.','','Change only the ingredient amounts. Use kitchen-friendly measures (for example round to the nearest 1/4 tsp, 1/2 tbsp, or 1/4 or 1/3 cup; 3 tsp becomes 1 tbsp; 4 tbsp becomes 1/4 cup). Keep lines like "to taste" or "a pinch" sensible. Keep each ingredient\'s wording, and keep the title, times and steps word for word. Update the servings if the recipe lists them.','',source,'','Give the full recipe in exactly this format, with nothing before or after. '+AI_TAG_RULE);format()}
  else if(job==='suggest'){
   // v438: a batch of recipe ideas for the suggestion queue (shown one at a time on the Ask AI page).
@@ -7788,7 +7796,7 @@ const AI_JOBS={suggest:'Recipe ideas',fridge:'What’s in my fridge',write:'Writ
 function aiPending(){try{const v=JSON.parse(testStorage.getItem(AI_PENDING_KEY)||'null');return v&&AI_JOBS[v.job]?v:null}catch(e){return null}}
 // Scale menu third option: send a "make N times" request for this recipe through Ask AI; the answer saves as the updated version.
 async function sendRecipeScaleToAi(meal,multiplier){const text=buildAiJobRequest('scale',{recipe:meal,multiplier});setAiPending({job:'scale',recipeId:String(meal.id),recipeName:meal.name+' ×'+multiplier,multiplier,at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{if(recipeViewer){recipeViewer.scroll=0;if(window.history.state?.mealRotationRecipeViewer)window.addEventListener('popstate',()=>setTimeout(()=>window.scrollTo(0,0),0),{once:true});closeRecipeViewer()}showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();const top=()=>window.scrollTo(0,0);top();requestAnimationFrame(()=>{top();requestAnimationFrame(top)});setTimeout(top,350)},0)}
-function setAiPending(value){try{if(value)testStorage.setItem(AI_PENDING_KEY,JSON.stringify(value));else testStorage.removeItem(AI_PENDING_KEY)}catch(e){}}
+function setAiPending(value){aiLikePasteOpen=false;try{if(value)testStorage.setItem(AI_PENDING_KEY,JSON.stringify(value));else testStorage.removeItem(AI_PENDING_KEY)}catch(e){}}
 function aiFindRecipe(id){return id==null?null:meals.find(m=>String(m.id)===String(id)&&!m._scheduledEditorDraft)||null}
 // Which AI the Ask AI flow opens (2026-11-23): Claude by default. The request is ALWAYS copied first; links that
 // prefill the question are used only when short enough, otherwise the AI's site opens and the person pastes.
@@ -8008,7 +8016,7 @@ function openRecipeVersionDialog(meal,onDone){
  if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','The saved version becomes its own recipe again.',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
  d.panel.append(list);
 }
-let aiTastesOpen=false,aiPasteOpen=false;
+let aiTastesOpen=false,aiPasteOpen=false,aiLikePasteOpen=false;
 // ---- v438: Ask AI part 2 - recipe ideas, one at a time ----
 // A refill asks the AI for ~10 recipes (one paste); they wait in a hidden queue and one is shown per period
 // (every week / 2 weeks / 4 weeks, or paused). Save -> AI recipes; Pin -> top of a group's Not in rotation;
@@ -8124,7 +8132,7 @@ function openAiCardFromRecipe(job,recipe,prefill=null){
  requestAnimationFrame(()=>document.querySelector('[data-ai-card="'+job+'"]')?.scrollIntoView({block:'nearest'}));
 }
 // Coming back from the AI app with a request waiting: scroll to the paste box and focus it (2026-11-30).
-document.addEventListener('visibilitychange',()=>{if(document.hidden||typeof aiTabActive==='undefined'||!aiTabActive||!aiPending())return;setTimeout(()=>{const box=document.querySelector('.ai-paste-card textarea');if(!box)return;box.scrollIntoView({block:'center'});box.focus({preventScroll:true})},250)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||typeof aiTabActive==='undefined'||!aiTabActive||!aiPending())return;setTimeout(()=>{const box=document.querySelector('.ai-paste-card textarea')||document.querySelector('.ai-paste-card');if(!box)return;box.scrollIntoView({block:'center'});if(box.tagName==='TEXTAREA')box.focus({preventScroll:true})},250)});
 // Ask AI inputs stay above the on-screen keyboard (item 18, 2026-11-30).
 (()=>{const lift=el=>{const vv=window.visualViewport;if(!el||!el.closest||!el.closest('[data-ai-card],.ai-paste-card'))return;const r=el.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;if(r.bottom>h-12||r.top<0)el.scrollIntoView({block:'center'})};document.addEventListener('focusin',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)){setTimeout(()=>lift(e.target),350)}});if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{const el=document.activeElement;if(el&&/^(TEXTAREA|INPUT)$/.test(el.tagName))setTimeout(()=>lift(el),100)})})();
 function returnFromAiToRecipe(){
@@ -8146,7 +8154,13 @@ function renderAskAiPage(list){
  const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action ai-review';review.textContent='Review recipe';
  review.onclick=async()=>{err.textContent='';try{splitAiAnswer(answer.value).forEach(askAiItemFromAnswer)}catch(e){err.textContent=e.message;return}await reviewAiAnswer(answer.value)};
  const pasteBody=document.createElement('div');pasteBody.className='ai-paste-body';const reviewRow=document.createElement('div');reviewRow.className='ai-review-row';reviewRow.append(review);pasteBody.append(answer,err,reviewRow);
- if(pending||aiPasteOpen){paste.append(pasteHead);if(pasteJob)paste.append(pasteJob);paste.append(pasteBody)}else{const row=document.createElement('button');row.type='button';row.className='ai-paste-open';row.textContent='Paste an answer';row.onclick=()=>{aiPasteOpen=true;renderList({readOnly:true});requestAnimationFrame(()=>document.querySelector('.ai-paste-card textarea')?.focus({preventScroll:true}))};paste.append(row)}
+ if(pending?.job==='like'&&!aiLikePasteOpen){paste.append(pasteHead);if(pasteJob)paste.append(pasteJob);
+  // Item 20 (2026-11-30): the AI gave its opinion; the app cannot know whether she asked for a tweak, so offer both.
+  const choices=document.createElement('div');choices.className='ai-like-choices';const pasteNew=document.createElement('button'),back=document.createElement('button');pasteNew.type=back.type='button';pasteNew.className='smallbtn ai-like-paste';back.className='smallbtn ai-like-back';pasteNew.textContent='Paste a new recipe';back.textContent='Back to the recipe';
+  pasteNew.onclick=()=>{aiLikePasteOpen=true;renderList({readOnly:true});requestAnimationFrame(()=>{const box=document.querySelector('.ai-paste-card textarea');if(box){box.scrollIntoView({block:'center'});box.focus({preventScroll:true})}})};
+  back.onclick=async()=>{const recipeId=pending.recipeId;setAiPending(null);aiPasteOpen=false;aiLikePasteOpen=false;if(aiRecipeReturn){returnFromAiToRecipe();return}const meal=aiFindRecipe(recipeId);if(!meal){renderList({readOnly:true});return}aiOpenCard=null;aiCardRecipe=null;aiTabActive=false;showTop=false;render();await groupHistorySettled;openSavedMealRecipe(meal,null,captureMealEditorOrigin())};
+  choices.append(pasteNew,back);paste.append(choices)}
+ else if(pending||aiPasteOpen){paste.append(pasteHead);if(pasteJob)paste.append(pasteJob);paste.append(pasteBody)}else{const row=document.createElement('button');row.type='button';row.className='ai-paste-open';row.textContent='Paste an answer';row.onclick=()=>{aiPasteOpen=true;renderList({readOnly:true});requestAnimationFrame(()=>document.querySelector('.ai-paste-card textarea')?.focus({preventScroll:true}))};paste.append(row)}
  if(pending)page.append(paste);
  // v440: every job is a card that opens in place; one open at a time. 'New recipe idea' leads New ideas and
  // opens by itself when a new idea has arrived.
