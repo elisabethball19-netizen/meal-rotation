@@ -2953,3 +2953,6 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .ai-group-review .ai-group-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ai-group-review .ai-group-heading .ai-group-ticks{margin:0;display:flex;gap:2px}
 .ai-group-row .ai-group-name{flex:1 1 140px;min-width:0;text-align:left}
+
+/* v501 saved group suggestions */
+.ai-group-again{margin:8px 0 2px;align-self:flex-start}

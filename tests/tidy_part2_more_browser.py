@@ -88,6 +88,19 @@ def run(browser, name):
     assert p.locator('.tidy-recipes-dialog').count() == 1, 'Tidy reopened'
     assert p.evaluate('t2.pending()') is None
     p.locator('.tidy-recipes-dialog').get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(400)
+    # v501: suggestions are kept for recipes still unassigned (Mystery was unticked, with her changed group)
+    d = open_tidy(p)
+    d.locator('.tidy-section-head', has_text='Unassigned').click()
+    rb = d.get_by_role('button', name='Review suggested groups (1)')
+    assert rb.count() == 1, d.inner_text()[:600]
+    rb.click(); p.wait_for_timeout(600)
+    rv = p.get_by_role('dialog', name='Suggested groups')
+    assert rv.get_by_label('Group for Unsorted Mystery').input_value() == other, 'her change was saved'
+    assert rv.get_by_role('button', name='Unsorted Lentil Soup').count() == 0, 'grouped recipe dropped off'
+    assert rv.get_by_role('button', name='Suggest different groups').count() == 1
+    rv.get_by_label('Cancel suggested groups').click(); p.wait_for_timeout(800)
+    assert p.locator('.tidy-recipes-dialog').count() == 1, 'cancel returns to Tidy'
+    p.locator('.tidy-recipes-dialog').get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(400)
     p.evaluate('hwi.undo()'); p.wait_for_timeout(400)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'one Undo reverses the move'
     assert not errors, errors

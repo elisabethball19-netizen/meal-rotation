@@ -2805,6 +2805,9 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .ai-group-review .ai-group-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ai-group-review .ai-group-heading .ai-group-ticks{margin:0;display:flex;gap:2px}
 .ai-group-row .ai-group-name{flex:1 1 140px;min-width:0;text-align:left}
+
+/* v501 saved group suggestions */
+.ai-group-again{margin:8px 0 2px;align-self:flex-start}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -11221,31 +11224,45 @@ const TIDY_KEEP_NAMES_KEY='mealRotationTidyKeepNamesV1';
 function tidyKeptNames(){try{const v=JSON.parse(testStorage.getItem(TIDY_KEEP_NAMES_KEY)||'[]');return new Set(Array.isArray(v)?v:[])}catch(e){return new Set()}}
 // Tidy Part 2 option 2 (2026-11-30): the pasted "Recipe => Group" answer becomes a checklist; Apply moves the ticked
 // recipes into their groups as ONE Undo step, then Tidy reopens where she left it.
+// v501: suggestions are SAVED (recipe id -> group, her changes included) so Tidy can bring them back later for the
+// recipes that are still unassigned; "Suggest different groups" asks the AI again and a new paste replaces them.
+const TIDY_GROUP_SUGG_KEY='mealRotationTidyGroupSuggestionsV1';
+function tidyGroupSuggestions(){try{const v=JSON.parse(testStorage.getItem(TIDY_GROUP_SUGG_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
+function saveTidyGroupSuggestions(map){try{const live=Object.fromEntries(Object.entries(map).filter(([id])=>meals.some(m=>String(m.id)===id&&m.cat==='')));if(Object.keys(live).length)testStorage.setItem(TIDY_GROUP_SUGG_KEY,JSON.stringify(live));else testStorage.removeItem(TIDY_GROUP_SUGG_KEY)}catch(e){}}
+function tidyUnassignedRecipes(){return meals.filter(m=>m.cat===''&&!m._scheduledEditorDraft&&!m.temporaryMeal)}
 function tidyReopenFromSaved(){let back=null;try{back=JSON.parse(testStorage.getItem('mealRotationTidyReturnV1')||'null');testStorage.removeItem('mealRotationTidyReturnV1')}catch(e){}if(!back)return;setTimeout(async()=>{if(showTop||groceryTabActive||aiTabActive||allMealsActive){showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()}await groupHistorySettled;openTidyRecipes({scroll:back.scroll||0,opened:new Set(back.opened||[])})},150)}
-function openAiGroupReview(text,onError,saved=null){
+function openAiGroupReview(text,onError){
  const pending=aiPending(),norm=s=>String(s||'').toLowerCase().replace(/[*_"“”`]/g,'').replace(/\s+/g,' ').trim();
  const pool=meals.filter(m=>m.cat===''&&!m._scheduledEditorDraft&&(!pending?.recipeIds||pending.recipeIds.includes(String(m.id))));
- const byName=new Map(pool.map(m=>[norm(m.name),m])),groupByName=new Map(cats.map(c=>[norm(c),c])),rows=[],seen=new Set();
- for(const line of String(text||'').split(/\r?\n/)){const hit=line.match(/^\s*(?:[-*•]|\d+[.)])?\s*(.+?)\s*(?:=>|→|->)\s*(.+?)\s*$/);if(!hit)continue;const meal=byName.get(norm(hit[1]));if(!meal||seen.has(meal.id))continue;seen.add(meal.id);const prior=saved?.get(String(meal.id));rows.push({meal,group:prior?prior.group:groupByName.get(norm(hit[2]))||'',checkedPrior:prior?prior.checked:null})}
- if(!rows.length){onError?.('No recipe => group lines matched your unassigned recipes. Paste the whole answer.');return}
+ const byName=new Map(pool.map(m=>[norm(m.name),m])),groupByName=new Map(cats.map(c=>[norm(c),c])),found={};
+ for(const line of String(text||'').split(/\r?\n/)){const hit=line.match(/^\s*(?:[-*•]|\d+[.)])?\s*(.+?)\s*(?:=>|→|->)\s*(.+?)\s*$/);if(!hit)continue;const meal=byName.get(norm(hit[1]));if(!meal||Object.hasOwn(found,String(meal.id)))continue;found[String(meal.id)]=groupByName.get(norm(hit[2]))||''}
+ if(!Object.keys(found).length){onError?.('No recipe => group lines matched your unassigned recipes. Paste the whole answer.');return}
+ // A new answer replaces the saved suggestions.
+ saveTidyGroupSuggestions(found);setAiPending(null);openSavedGroupSuggestions();
+}
+function openSavedGroupSuggestions(keep=null){
+ const saved=tidyGroupSuggestions(),unassigned=tidyUnassignedRecipes(),rows=unassigned.filter(m=>Object.hasOwn(saved,String(m.id))).map(meal=>{const prior=keep?.get(String(meal.id)),group=prior?prior.group:saved[String(meal.id)];return {meal,group:cats.includes(group)?group:'',checkedPrior:prior?prior.checked:null}}).sort((a,b)=>String(a.meal.name||'').localeCompare(String(b.meal.name||'')));
+ const missing=unassigned.length-rows.length;if(!rows.length){tidyReopenFromSaved();return}
  const d=recipeBulkDialog('Suggested groups',null,true);d.overlay.classList.add('ai-group-review');
- const help=document.createElement('p');help.className='muted';help.textContent='Untick any you want to leave unassigned, or pick a different group.';
+ const help=document.createElement('p');help.className='muted';help.textContent='Untick any you want to leave unassigned, or pick a different group.'+(missing>0?' '+missing+(missing===1?' recipe has':' recipes have')+' no suggestion yet.':'');
  const list=document.createElement('div');list.className='recipe-bulk-choice-list ai-group-review-list';
- // v499: select all / deselect all at the top (select all ticks every recipe that has a group).
  const ticks=document.createElement('div');ticks.className='unassigned-bulk-tick ai-group-ticks';for(const on of [true,false]){const bt=document.createElement('button');bt.type='button';bt.className='iconbtn unassigned-tick-all';bt.innerHTML=grocerySelectionIcon(on);bt.title=on?'Select all':'Deselect all';bt.setAttribute('aria-label',on?'Select all suggested groups':'Deselect all suggested groups');bt.onclick=()=>{for(const r of rows)if(r.check)r.check.checked=on&&!!r.group};ticks.append(bt)}
- for(const row of rows){const label=document.createElement('div');label.className='recipe-bulk-choice ai-group-row';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=row.checkedPrior===null||row.checkedPrior===undefined?!!row.group:row.checkedPrior&&!!row.group;check.setAttribute('aria-label','Move '+(row.meal.name||'recipe'));const name=document.createElement('button');name.type='button';name.className='master-category-meal-name tidy-name ai-group-name';name.textContent=row.meal.name||'Untitled meal';name.onclick=()=>viewRecipe(row.meal);const pick=document.createElement('select');pick.setAttribute('aria-label','Group for '+(row.meal.name||'recipe'));pick.append(new Option('No group',''),...cats.map(c=>new Option(c,c)));pick.value=row.group;pick.onchange=()=>{row.group=pick.value;check.checked=!!pick.value};check.onchange=()=>{if(check.checked&&!pick.value)check.checked=false};row.check=check;label.append(check,name,pick);list.append(label)}
+ const remember=()=>{const map=tidyGroupSuggestions();for(const r of rows)map[String(r.meal.id)]=r.group;saveTidyGroupSuggestions(map)};
+ for(const row of rows){const label=document.createElement('div');label.className='recipe-bulk-choice ai-group-row';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=row.checkedPrior===null||row.checkedPrior===undefined?!!row.group:row.checkedPrior&&!!row.group;check.setAttribute('aria-label','Move '+(row.meal.name||'recipe'));const name=document.createElement('button');name.type='button';name.className='master-category-meal-name tidy-name ai-group-name';name.textContent=row.meal.name||'Untitled meal';name.onclick=()=>viewRecipe(row.meal);const pick=document.createElement('select');pick.setAttribute('aria-label','Group for '+(row.meal.name||'recipe'));pick.append(new Option('No group',''),...cats.map(c=>new Option(c,c)));pick.value=row.group;pick.onchange=()=>{row.group=pick.value;check.checked=!!pick.value;remember()};check.onchange=()=>{if(check.checked&&!pick.value)check.checked=false};row.check=check;label.append(check,name,pick);list.append(label)}
+ const again=document.createElement('button');again.type='button';again.className='tidy-set-btn ai-group-again';again.textContent='Suggest different groups';
+ again.onclick=async()=>{try{if(!testStorage.getItem('mealRotationTidyReturnV1'))testStorage.setItem('mealRotationTidyReturnV1',JSON.stringify({scroll:0,opened:['Unassigned'],at:Date.now()}))}catch(e){}d.close();await groupHistorySettled;sendUnassignedGroupsToAi(tidyUnassignedRecipes())};
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save','Apply suggested groups');setIconButton(no,'cancel','Cancel suggested groups');
  no.onclick=()=>{d.close();tidyReopenFromSaved()};
  ok.onclick=()=>{const chosen=rows.filter(r=>r.check.checked&&r.group&&cats.includes(r.group));if(!chosen.length){error.textContent='Tick at least one recipe with a group.';return}
   const before=captureState(),top=history.at(-1),buckets=new Map();for(const r of chosen){if(!buckets.has(r.group))buckets.set(r.group,[]);buckets.get(r.group).push(String(r.meal.id))}
   try{for(const [group,ids]of buckets)if(applyRecipeBulk(ids,{category:group},{render:false})===false)throw Error('The move could not be completed.')}catch(e){restoreState(JSON.parse(before));error.textContent='Moving could not be completed: '+e.message;return}
-  while(history.length&&history.at(-1)!==top)history.pop();snapshot(before);persist();setAiPending(null);d.close();renderList({readOnly:true});
+  while(history.length&&history.at(-1)!==top)history.pop();snapshot(before);persist();remember();d.close();renderList({readOnly:true});
   showServingUndoToast(chosen.length+(chosen.length===1?' recipe':' recipes')+' moved to groups');tidyReopenFromSaved()};
- // v500: tap a name to view the recipe; the checklist comes back as she left it once the recipe (and any editor) closes.
- const viewRecipe=async meal=>{const keep=new Map(rows.map(r=>[String(r.meal.id),{checked:!!r.check?.checked,group:r.group}]));d.close();await groupHistorySettled;openSavedMealRecipe(meal,null,captureMealEditorOrigin());const tick=()=>{if(editId!==null||recipeViewer||document.getElementById('recipeViewer')||document.querySelector('.ai-group-review')){setTimeout(tick,250);return}openAiGroupReview(text,onError,keep)};setTimeout(tick,450)};
+ // Tap a name to view the recipe; the checklist comes back as she left it once the recipe (and any editor) closes.
+ const viewRecipe=async meal=>{remember();const kept=new Map(rows.map(r=>[String(r.meal.id),{checked:!!r.check?.checked,group:r.group}]));d.close();await groupHistorySettled;openSavedMealRecipe(meal,null,captureMealEditorOrigin());const tick=()=>{if(editId!==null||recipeViewer||document.getElementById('recipeViewer')||document.querySelector('.ai-group-review')){setTimeout(tick,250);return}openSavedGroupSuggestions(kept)};setTimeout(tick,450)};
  d.panel.firstElementChild.classList.add('ai-group-heading');d.panel.firstElementChild.append(ticks);
- actions.append(ok,no);d.panel.append(help,list,error,actions);
+ actions.append(ok,no);d.panel.append(help,list,again,error,actions);
 }
 function openTidyMerge(pair,done){
  const d=recipeBulkDialog('Merge into one recipe',null,true);
@@ -11325,8 +11342,10 @@ function openTidyRecipes(state={}){
    const buttons=document.createElement('div');buttons.className='tidy-name-actions';const ok=document.createElement('button');ok.type='button';ok.className='tidy-set-btn tidy-rename';ok.textContent='Rename';ok.setAttribute('aria-label','Rename '+m.name);ok.onclick=()=>{const name=value.replace(/\s+/g,' ').trim();if(!name||name===m.name)return;try{const before=captureState();assignSharedRecipeFields(m,{name});snapshot(before);persist();noteChange();renderList({readOnly:true});reopen()}catch(e){showAppMessage('Rename could not be completed: '+e.message)}};
    const keep=document.createElement('button');keep.type='button';keep.className='tidy-set-btn tidy-keep-name';keep.textContent='Keep';keep.setAttribute('aria-label','Keep the name '+m.name);keep.onclick=()=>{const v=tidyKeptNames();v.add(sharedRecipeIdentity(m)+'|'+m.name);try{testStorage.setItem(TIDY_KEEP_NAMES_KEY,JSON.stringify([...v]))}catch(e){}noteChange();reopen()};
    buttons.append(ok,keep);text.append(buttons);r.append(text);rows.append(r)}s.append(rows)}
- const unassigned=meals.filter(m=>m.cat===''&&!m._scheduledEditorDraft&&!m.temporaryMeal);
- if(unassigned.length&&cats.length&&typeof sendUnassignedGroupsToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const s=section('Unassigned','Recipes with no meal group. The AI suggests a group for each; you review them before anything moves.',unassigned.length);const go=document.createElement('button');go.type='button';go.className='tidy-set-btn tidy-sort-ai';go.textContent='Suggest groups with AI';go.onclick=async()=>{try{testStorage.setItem('mealRotationTidyReturnV1',JSON.stringify({scroll:body.scrollTop,opened:[...opened],at:Date.now()}))}catch(e){}closeNow();await groupHistorySettled;sendUnassignedGroupsToAi(unassigned)};s.append(go)}
+ const unassigned=tidyUnassignedRecipes();
+ if(unassigned.length&&cats.length&&typeof sendUnassignedGroupsToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const s=section('Unassigned','Recipes with no meal group. The AI suggests a group for each; you review them before anything moves.',unassigned.length);const saved=tidyGroupSuggestions(),ready=unassigned.filter(m=>Object.hasOwn(saved,String(m.id))).length,store=()=>{try{testStorage.setItem('mealRotationTidyReturnV1',JSON.stringify({scroll:body.scrollTop,opened:[...opened],at:Date.now()}))}catch(e){}};
+  if(ready){const review=document.createElement('button');review.type='button';review.className='tidy-set-btn tidy-sort-ai';review.textContent='Review suggested groups ('+ready+')';review.onclick=async()=>{store();closeNow();await groupHistorySettled;openSavedGroupSuggestions()};s.append(review);if(unassigned.length>ready){const note=document.createElement('p');note.className='muted tidy-help';note.textContent=(unassigned.length-ready)+(unassigned.length-ready===1?' recipe has':' recipes have')+' no suggestion yet.';s.append(note)}}
+  else{const go=document.createElement('button');go.type='button';go.className='tidy-set-btn tidy-sort-ai';go.textContent='Suggest groups with AI';go.onclick=async()=>{store();closeNow();await groupHistorySettled;sendUnassignedGroupsToAi(unassigned)};s.append(go)}}
  if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length&&!renames.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}};
  const close=document.createElement('div');close.className='meal-unified-actions';const ok=document.createElement('button'),x=document.createElement('button');ok.type=x.type='button';setIconButton(ok,'save','Done tidying: keep changes');setIconButton(x,'cancel','Close Tidy up recipes');ok.onclick=closeNow;x.onclick=()=>d.close();close.append(ok,x);
  d.panel.append(close);draw();if(state.scroll)requestAnimationFrame(()=>{body.scrollTop=state.scroll});
