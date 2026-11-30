@@ -56,9 +56,14 @@ def run(browser, name):
     assert 'Fill in a recipe' in card.inner_text(), card.inner_text()
     card.locator('textarea').fill(ANSWER)
     card.get_by_role('button', name='Review recipe').click(); p.wait_for_timeout(1200)
+    p.evaluate("window.__flash=0;new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&/flash|locate|highlight/i.test(n.className||''))window.__flash++}).observe(document.body,{subtree:true,childList:true,attributes:false});window.__locScroll=0;addEventListener('scroll',()=>{if(!document.querySelector('.tidy-recipes-dialog'))window.__locScroll++})")
+    if name == 'index.html':
+        p.evaluate("()=>{window.__loc=0;const o=window.locateRecipeInGroups;window.locateRecipeInGroups=function(){window.__loc++;return o.apply(this,arguments)}}")
     p.locator('#save').click(); p.wait_for_timeout(1200)
     p.wait_for_timeout(2500)
     back = p.locator('.tidy-recipes-dialog')
+    if name == 'index.html':
+        assert p.evaluate('window.__loc') == 0, 'no scroll-and-highlight before Tidy reopens'
     assert back.count() == 1, 'returned to Tidy after saving'
     assert all(h.get_attribute('aria-expanded') == 'true' for h in [back.locator('.tidy-section-head', has_text='Empty'), back.locator('.tidy-section-head', has_text='No steps yet')]), 'sections kept open'
     s1 = p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-body').scrollTop")

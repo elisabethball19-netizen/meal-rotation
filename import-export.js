@@ -1140,7 +1140,7 @@ async function reviewAiAnswer(answer){
  const tidyBack=pending?.job==='fill'?(()=>{try{return JSON.parse(localStorage.getItem('mealRotationTidyReturnV1')||'null')}catch(e){return null}})():null;
  await reviewRecipeImportItems([item],'Ask AI');setAiPending(null);
  // Tidy Part 2: once the filled recipe is saved (or the review is closed), go back to Tidy up recipes where she left it.
- if(tidyBack&&typeof openTidyRecipes==='function'){try{localStorage.removeItem('mealRotationTidyReturnV1')}catch(e){}const started=Date.now();const tick=()=>{if(Date.now()-started>600000)return;if(editId!==null||recipeViewer||document.querySelector('.tidy-recipes-dialog')){setTimeout(tick,300);return}setTimeout(async()=>{if(editId!==null)return tick();if(showTop||groceryTabActive||aiTabActive||allMealsActive){showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()}await groupHistorySettled;openTidyRecipes({scroll:tidyBack.scroll||0,opened:new Set(tidyBack.opened||[])})},350)};setTimeout(tick,600)}
+ if(tidyBack&&typeof openTidyRecipes==='function'){tidyFillReturnPending=true;try{localStorage.removeItem('mealRotationTidyReturnV1')}catch(e){}const started=Date.now();const tick=()=>{if(Date.now()-started>600000){tidyFillReturnPending=false;return}if(editId!==null||recipeViewer||document.querySelector('.tidy-recipes-dialog')){setTimeout(tick,300);return}setTimeout(async()=>{if(editId!==null)return tick();if(showTop||groceryTabActive||aiTabActive||allMealsActive){showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()}await groupHistorySettled;tidyFillReturnPending=false;openTidyRecipes({scroll:tidyBack.scroll||0,opened:new Set(tidyBack.opened||[])})},120)};setTimeout(tick,300)}
  // The review editor opens a moment later; when it closes (save or cancel) restoreMealEditorScroll returns to the recipe.
  if(aiReturn){aiReturnAfterEditor=aiReturn;setTimeout(()=>{if(aiReturnAfterEditor===aiReturn&&editId===null){aiReturnAfterEditor=null;aiRecipeReturn=aiReturn}},4000)}
  const flags=restrictionConflicts(item.ingredients);
@@ -1250,7 +1250,7 @@ function openRecipeVersionDialog(meal,onDone){
  if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','The saved version becomes its own recipe again.',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
  d.panel.append(list);
 }
-let aiTastesOpen=false,aiPasteOpen=false,aiLikePasteOpen=false;
+let aiTastesOpen=false,aiPasteOpen=false,aiLikePasteOpen=false,tidyFillReturnPending=false;
 // ---- v438: Ask AI part 2 - recipe ideas, one at a time ----
 // A refill asks the AI for ~10 recipes (one paste); they wait in a hidden queue and one is shown per period
 // (every week / 2 weeks / 4 weeks, or paused). Save -> AI recipes; Pin -> top of a group's Not in rotation;
