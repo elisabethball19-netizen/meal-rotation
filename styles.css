@@ -2872,3 +2872,6 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 /* v475 Tidy bar: hidden buttons stay hidden */
 .tidy-bar .unassigned-bulk-actions button[hidden].recipe-bulk-labeled-action{display:none!important}
 .tidy-bar .unassigned-bulk-actions{flex-wrap:wrap}
+
+/* v476 step-link picker: Save/Cancel always reachable */
+.step-chip-picker .step-chip-actions{position:sticky;bottom:0;background:#fff;padding:6px 0 2px;margin-top:6px;border-top:1px solid #e1e5ea;z-index:1}

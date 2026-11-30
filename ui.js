@@ -102,7 +102,7 @@ function beginGroupSelectionHistory(){if(!window.history.state?.mealRotationSele
 function endGroupSelectionHistory(){if(groupDialogStack.length){groupSelectionExitPending=true;return}if(window.history.state?.mealRotationSelection)stepGroupHistoryBack()}
 window.addEventListener('popstate',event=>{
  if(groupHistoryClosing){groupHistoryClosing=false;resolveGroupHistory?.();resolveGroupHistory=null;event.stopImmediatePropagation();if(groupSelectionExitPending&&event.state?.mealRotationSelection){groupSelectionExitPending=false;stepGroupHistoryBack()}return}
- const child=groupDialogStack.at(-1);if(child){event.stopImmediatePropagation();const modal=[...document.querySelectorAll('[role=dialog]')].filter(el=>el.getClientRects().length&&!el.closest('[inert]')).at(-1);if(modal&&!child.overlay.contains(modal)){window.history.pushState({...event.state,mealRotationGroupDialog:child.id},'');const cancel=modal.querySelector('button[aria-label^=Cancel],button[aria-label=No],button[aria-label^=Close]');if(cancel)cancel.click();else modal.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return}child.close(true);return}
+ const child=groupDialogStack.at(-1);if(child){event.stopImmediatePropagation();const modal=[...document.querySelectorAll('[role=dialog]')].filter(el=>el.getClientRects().length&&!el.closest('[inert]')).at(-1);if(modal&&!child.overlay.contains(modal)&&!(modal.compareDocumentPosition(child.overlay)&Node.DOCUMENT_POSITION_FOLLOWING)){window.history.pushState({...event.state,mealRotationGroupDialog:child.id},'');const cancel=modal.querySelector('button[aria-label^=Cancel],button[aria-label=No],button[aria-label^=Close]');if(cancel)cancel.click();else modal.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return}child.close(true);return}
  if(recipeBulkMode&&!showTop&&editId===null&&!recipeViewer){event.stopImmediatePropagation();const top=scrollY;endRecipeBulk(false);renderList({readOnly:true});scrollTo({top,behavior:'instant'});requestAnimationFrame(()=>scrollTo({top,behavior:'instant'}))}
 },true);
 window.addEventListener('popstate',event=>{
@@ -2719,7 +2719,7 @@ function recipeBulkDialog(title,returnFocus=null,historyScope=false){
  const overlay=document.createElement('div');overlay.className='recipe-timer-dialog recipe-bulk-dialog';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.dataset.recipeEditDraft='';const panel=document.createElement('div'),heading=document.createElement('strong');heading.textContent=title;panel.append(heading);
  const focused=document.activeElement,inert=[...document.body.children].filter(el=>!el.classList.contains('meal-action-shield')).map(el=>[el,el.inert]);for(const [el]of inert)el.inert=true;let closed=false;
  const layered=editId!==null&&mealEditorReturnView?.view==='groups'&&!recipeViewer&&!recipeEditorReturn,layer={id:'editor-dialog-'+(crypto.randomUUID?.()||Date.now()),close:null,overlay};
- const groupLayer=!layered&&(historyScope||!showTop&&editId===null&&!recipeViewer);if(groupLayer){groupDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')}
+ const groupLayer=!layered&&(historyScope||!showTop&&editId===null&&!recipeViewer||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')}
  if(layered){editorDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationEditorDialog:layer.id},'')}
  const close=(fromHistory=false)=>{if(closed||recipeBulkBusy)return;closed=true;if(groupLayer){const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationGroupDialog===layer.id)stepGroupHistoryBack()}if(layered){const index=editorDialogStack.indexOf(layer);if(index>=0)editorDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationEditorDialog===layer.id){stepEditorHistoryBack()}}overlay.remove();for(const [el,was]of inert)if(el.isConnected)el.inert=was;const target=focused?.isConnected?focused:typeof returnFocus==='function'?returnFocus():null;if(target?.isConnected&&!target.closest('[inert]'))target.focus({preventScroll:true})};
  overlay.onclick=e=>{if(e.target===overlay)close()};overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const inputs=[...panel.querySelectorAll('button:not([disabled]),input,textarea,select,summary')].filter(el=>el.getClientRects().length),first=inputs[0],last=inputs.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};overlay.append(panel);document.body.append(overlay);fitOneTimeMealViewport(overlay,panel);layer.close=close;return {overlay,panel,close};
@@ -5580,6 +5580,7 @@ persistenceEditor.mealRecoveryDraft={ownerId:'recipe:'+m.id,kind:'recipe-editor'
 // Use a current editor handler for Retry Save. A confirmation must not commit an older draft.
 let persistenceEditorSaving=false;
 $('save').onclick=async()=>{
+  {const pending=$('recipeIngredientLinks')?.commitPendingPicker?.();if(typeof pending==='string'){await showAppMessage(pending);return}}
  if(persistenceEditorSaving)return;
  persistenceEditorSaving=true;
  try{
@@ -5731,7 +5732,7 @@ function editorHasPendingChanges(){
    JSON.stringify(byId('serveWith')?.readDraft?.()||[])!==JSON.stringify(meal.serveWith||[])||
    JSON.stringify(byId('serveWith')?.readSimpleSides?.()||[])!==JSON.stringify(meal.simpleSides||[])||
    JSON.stringify(byId('editLinkedMeals')?.readDraft?.()||[])!==JSON.stringify(meal.linkedMealIds||[])||
-   !!byId('recipeIngredientLinks')?.hasChanges?.()||
+   !!byId('recipeIngredientLinks')?.hasChanges?.()||!!byId('recipeIngredientLinks')?.hasPendingPicker?.()||
    byId('recipeStatus')?.dataset.status!==recipeStatus(meal)||
    JSON.stringify((byId('ingredients')?.value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean))!==JSON.stringify((meal.ingredients||[]).map(removeIngredientListMarker).map(x=>String(x).trim()).filter(Boolean))||
    JSON.stringify(oldCats)!==JSON.stringify(newCats);

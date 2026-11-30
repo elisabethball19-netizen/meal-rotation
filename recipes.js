@@ -271,7 +271,7 @@ function installRecipeIngredientLinkEditor(meal){
  }
  function renderPicker(host,group,lines,items,matches,tok){
   const base=lines[group[0]],steps=new Set(group.flatMap(i=>stepsFor(matches,items,tok[i]?.token))),quantity=!!parseRecipeQuantity(base);
-  if(!picker.chosen){picker.chosen=new Set(steps);picker.amounts=new Map();picker.expanded=new Set();for(const i of group){const s=stepsFor(matches,items,tok[i]?.token);if(group.length>1&&s.length===1)picker.amounts.set(s[0],ingredientAmountText(lines[i]))}}
+  if(!picker.chosen){picker.chosen=new Set(steps);picker.group=group;picker.initial=JSON.stringify([...steps].sort((a,b)=>a-b));picker.amounts=new Map();picker.expanded=new Set();for(const i of group){const s=stepsFor(matches,items,tok[i]?.token);if(group.length>1&&s.length===1)picker.amounts.set(s[0],ingredientAmountText(lines[i]))}}
   const box=document.createElement('div');box.className='step-chip-picker';box.setAttribute('role','group');box.setAttribute('aria-label','Steps for '+ingredientNameOnly(base));
   const title=document.createElement('p');title.className='step-chip-picker-title';title.textContent=ingredientNameOnly(base).replace(/^./,c=>c.toUpperCase())+' is used in:';box.append(title);
   const prefill=()=>{const chosen=[...picker.chosen].sort((a,b)=>a-b);if(chosen.length<2||!quantity)return;const auto=splitIngredientForSteps(base,chosen.map(i=>cleanInstructionBlock(items.steps[i]).text));chosen.forEach((s,k)=>{if(!picker.amounts.get(s))picker.amounts.set(s,auto?ingredientAmountText(auto[k]):k===0?ingredientAmountText(base):'')})};
@@ -317,6 +317,8 @@ function installRecipeIngredientLinkEditor(meal){
   }
  }
  for(const id of ['ingredients','recipeInstructions'])$(id).addEventListener('change',()=>{if(!picker)render()});
+ root.hasPendingPicker=()=>!!(picker&&picker.chosen&&picker.initial!==undefined&&JSON.stringify([...picker.chosen].sort((a,b)=>a-b))!==picker.initial);
+ root.commitPendingPicker=()=>root.hasPendingPicker()?apply(picker.group,picker.chosen,picker.amounts):null;
  root.showIngredientText=()=>{textMode=true;picker=null;section.open=true;render()};
  render();
 }
@@ -1068,6 +1070,8 @@ function closeRecipeViewer(){
  if(state){recipeViewerHistoryClosing=true;window.history.back()}
 }
 window.addEventListener('popstate',e=>{
+ // v476: a dialog opened over the viewer/editor owns this Back press; the group-dialog handler closes it.
+ if(typeof groupDialogStack!=='undefined'&&groupDialogStack.length)return;
  if(recipeViewer?.cover.querySelector('#recipeScaleMenu:not([hidden])')){window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:recipeViewer.mealId,context:recipeViewer.context}},'');recipeViewer.cancelScaleDraft?.();e.stopImmediatePropagation();return}
  if(recipeViewer?.contentEdit){const view=recipeViewer;window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');e.stopImmediatePropagation();return}
  if(recipeViewer?.linkEdit){const view=recipeViewer;window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');recipeLinkMessage(view,'Save or cancel the current ingredient links before leaving the recipe.');e.stopImmediatePropagation();return}
