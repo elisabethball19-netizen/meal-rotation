@@ -58,7 +58,7 @@ def run(browser, name):
     d = p.locator('.tidy-recipes-dialog')
     assert d.count() == 1 and 'Possible duplicates' in d.inner_text()
     heads = d.locator('.tidy-section-head')
-    assert heads.count() == 3 and all(heads.nth(i).get_attribute('aria-expanded') == 'false' for i in range(3))
+    assert heads.count() >= 3 and all(heads.nth(i).get_attribute('aria-expanded') == 'false' for i in range(heads.count()))
     assert d.locator('.tidy-row:visible').count() == 0, 'all sections start closed'
     heads.nth(2).click(); assert heads.nth(2).get_attribute('aria-expanded') == 'true' and d.locator('.tidy-dup-set').first.is_visible()
     heads.nth(0).click(); assert d.locator('.tidy-row:visible').count() > 0

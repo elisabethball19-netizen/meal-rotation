@@ -2933,3 +2933,12 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 #editor .editor.meal-editor-keyboard-open{overflow-y:auto;overscroll-behavior:contain}
 #editor .editor.meal-editor-keyboard-open>.meal-editor-fields{overflow:visible;flex:none}
 #editor .editor.meal-editor-keyboard-open>.actions{position:static}
+
+/* Tidy Part 2 option 3: name tidy rows */
+.tidy-name-row .tidy-old-name{text-decoration:line-through;color:#8a929b}
+.tidy-name-field{width:100%;min-height:40px;margin-top:3px;padding:6px 8px;border:1px solid #cfd5dd;border-radius:7px;font:inherit;font-size:15px;background:#fff;color:inherit}
+.tidy-name-row .tidy-rename{margin-left:6px}.tidy-name-row .tidy-keep-name{margin-left:-6px}
+
+/* Tidy Part 2 option 2: AI group review */
+.ai-group-row{flex-wrap:wrap}.ai-group-row>span{flex:1 1 140px;min-width:0}.ai-group-row select{flex:0 1 46%;min-height:40px;border:1px solid #cfd5dd;border-radius:7px;background:#fff;font:inherit;font-size:14px;padding:4px 6px}
+.tidy-sort-ai{margin:2px 0 8px}

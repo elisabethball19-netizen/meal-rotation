@@ -1,0 +1,81 @@
+"""Tidy Part 2 options 2 and 3 (v497): Names to tidy (local suggestions, rename / keep, Undo changes) and
+Unassigned -> Suggest groups with AI (request lists groups + recipes; pasted 'Recipe => Group' lines become a
+checklist; Apply moves ticked recipes as ONE Undo step; Tidy reopens). Run: python3 tests/tidy_part2_more_browser.py"""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+import tidy_recipes_browser  # noqa: E402,F401
+import how_was_it_browser  # noqa: E402,F401
+sb.fixture.HOOK += r'''window.t2={sug:n=>tidyNameSuggestion(n),pending:()=>aiPending(),req:()=>buildAiJobRequest('groups',{groups:['Rice','Soup'],names:['Moist Banana Bread']}),cats:()=>cats.slice()};'''
+STEP = [{'type': 'step', 'text': 'Cook.'}]
+
+
+def open_tidy(p):
+    p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
+    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
+    return p.locator('.tidy-recipes-dialog')
+
+
+def run(browser, name):
+    c, p, errors, prefix = sb.open_page(browser, name)
+    s = lambda n: p.evaluate('n=>t2.sug(n)', n)
+    assert s('Moist Banana Bread Recipe') == 'Moist Banana Bread'
+    assert s('Fluffy Dutch Oven Sourdough Bread (Step-by-Step Photos!)') == 'Fluffy Dutch Oven Sourdough Bread'
+    assert s('Crock Pot Lemon Garlic Butter Chicken – Tnextrecipes') == 'Crock Pot Lemon Garlic Butter Chicken'
+    assert s('SLOW COOKER CROCK POT TATER TOT CASSEROLE RECIPE') == 'Slow Cooker Crock Pot Tater Tot Casserole'
+    assert s('Pinto Beans (Instant Pot)') == '' and s('Chicken Casserole (Chicken Gloria)') == '' and s('Roasted Pernil - 2') == ''
+    cat0 = p.evaluate('t2.cats()[0]')
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Moist Banana Bread Recipe', 'ingredients': ['flour'], 'instructions': STEP})
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Tzatziki Sauce Recipe', 'ingredients': ['yogurt'], 'instructions': STEP})
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Unsorted Lentil Soup', 'cat': '', 'ingredients': ['lentils'], 'instructions': STEP})
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Unsorted Mystery', 'cat': '', 'ingredients': ['x'], 'instructions': STEP})
+    d = open_tidy(p)
+    d.locator('.tidy-section-head', has_text='Names to tidy').click()
+    row = d.locator('.tidy-name-row', has_text='Moist Banana Bread Recipe')
+    assert row.locator('input.tidy-name-field').input_value() == 'Moist Banana Bread'
+    row.get_by_label('Rename Moist Banana Bread Recipe').click(); p.wait_for_timeout(400)
+    assert p.evaluate("tidyT.count('Moist Banana Bread')") == 1 and p.evaluate("tidyT.count('Moist Banana Bread Recipe')") == 0
+    d = p.locator('.tidy-recipes-dialog')
+    d.get_by_label('Keep the name Tzatziki Sauce Recipe').click(); p.wait_for_timeout(300)
+    assert d.locator('.tidy-name-row', has_text='Tzatziki').count() == 0 and p.evaluate("tidyT.count('Tzatziki Sauce Recipe')") == 1
+    # X -> Undo changes reverses the rename and the keep
+    d.get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='Undo changes').click(); p.wait_for_timeout(700)
+    assert p.evaluate("tidyT.count('Moist Banana Bread Recipe')") == 1
+    d = open_tidy(p)
+    d.locator('.tidy-section-head', has_text='Names to tidy').click()
+    assert d.locator('.tidy-name-row', has_text='Tzatziki').count() == 1, 'keep undone too'
+    # Unassigned -> AI groups
+    req = p.evaluate('t2.req()')
+    assert '- Rice' in req and '- Moist Banana Bread' in req and 'Recipe name => Group name' in req
+    d.locator('.tidy-section-head', has_text='Unassigned').click()
+    d.get_by_role('button', name='Suggest groups with AI').click(); p.wait_for_timeout(900)
+    pend = p.evaluate('t2.pending()')
+    assert pend and pend['job'] == 'groups' and len(pend['recipeIds']) >= 2, pend
+    card = p.locator('.ai-paste-card')
+    card.locator('textarea').fill('Here you go:\n- Unsorted Lentil Soup => %s\n- Unsorted Mystery => none\n' % cat0)
+    card.get_by_role('button', name='Review recipe').click(); p.wait_for_timeout(500)
+    rv = p.get_by_role('dialog', name='Suggested groups')
+    assert rv.count() == 1
+    assert rv.get_by_label('Group for Unsorted Lentil Soup').input_value() == cat0
+    assert not rv.get_by_label('Move Unsorted Mystery').is_checked()
+    depth = p.evaluate('hwi.depth ? hwi.depth() : 0') if False else None
+    rv.get_by_label('Apply suggested groups').click(); p.wait_for_timeout(1200)
+    assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == cat0 and p.evaluate("tidyT.get('Unsorted Mystery').cat") == ''
+    assert p.locator('.tidy-recipes-dialog').count() == 1, 'Tidy reopened'
+    assert p.evaluate('t2.pending()') is None
+    p.locator('.tidy-recipes-dialog').get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(400)
+    p.evaluate('hwi.undo()'); p.wait_for_timeout(400)
+    assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'one Undo reverses the move'
+    assert not errors, errors
+    c.close(); print('PASS', name, 'v497 Tidy names + AI groups', flush=True)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+        for n in ['index.html', 'meal-rotation-test.html']: run(b, n)
+        b.close()
