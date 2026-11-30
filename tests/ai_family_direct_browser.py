@@ -13,13 +13,13 @@ def run(browser, name):
     pend = p.evaluate('afT.pending()')
     assert '"job":"like"' in pend, ('request sent straight away', pend)
     card = p.locator('.ai-paste-card')
-    assert card.get_by_role('button', name='Paste a new recipe').count() == 1 and card.get_by_role('button', name='Back to the recipe').count() == 1, card.inner_text()
+    assert card.get_by_role('button', name='Paste the new recipe').count() == 1 and card.get_by_role('button', name='Back to my recipe').count() == 1, card.inner_text()
     assert card.locator('textarea').count() == 0, 'paste box hidden until chosen'
-    card.get_by_role('button', name='Paste a new recipe').click(); p.wait_for_timeout(300)
+    card.get_by_role('button', name='Paste the new recipe').click(); p.wait_for_timeout(300)
     assert p.locator('.ai-paste-card textarea').count() == 1
     p.evaluate('afT.menu()'); p.wait_for_timeout(300)
     p.locator('.ai-recipe-menu').get_by_role('button', name='Would my family like it?').click(); p.wait_for_timeout(600)
-    p.locator('.ai-paste-card').get_by_role('button', name='Back to the recipe').click(); p.wait_for_timeout(900)
+    p.locator('.ai-paste-card').get_by_role('button', name='Back to my recipe').click(); p.wait_for_timeout(900)
     assert p.evaluate('afT.pending()') == 'null', 'request cleared'
     assert p.evaluate('afT.viewer()'), 'back on the recipe'
     assert not errors, errors

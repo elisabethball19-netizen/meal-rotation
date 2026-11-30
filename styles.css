@@ -2900,10 +2900,9 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .tidy-set-actions{display:flex;gap:8px;padding:6px 0 0;flex-wrap:wrap}.tidy-set-btn{min-height:36px;padding:4px 14px;border:1px solid #b9c3d3;border-radius:18px;background:#fff;color:#1f3f7a;font:inherit;font-size:14px}
 .tidy-undo-actions{gap:10px;flex-wrap:wrap}.tidy-recipes-dialog>div>.meal-unified-actions{display:flex;justify-content:center;gap:12px}
 
-/* item 13 (2026-11-30): single-line names sit centered with the pin and chevron; empty lines under the name take no space */
-.master-categories .master-category-meal>.master-meal-info{align-self:stretch;justify-content:center}
-.master-categories .master-meal-info>:empty:not(button){display:none}
-.master-categories .master-meal-info>.times:empty,.master-categories .master-meal-info>.top-inline-linked:empty{display:none}
+/* item 13 (2026-11-30): in groups without rotation ("all" section) the pin and name were pinned to the top of the row; center them in collapsed rows */
+.master-categories .master-recipe-section[data-recipe-section="all"] .master-category-meal:not(.group-recipe-expanded)>.recipe-up-next-star{align-self:center!important;margin-top:0!important}
+.master-categories .master-recipe-section[data-recipe-section="all"] .master-category-meal:not(.group-recipe-expanded)>.master-meal-info{align-self:center!important}
 
 /* item 20: Would my family like it? waiting card choices */
 .ai-like-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.ai-like-choices button{flex:1 1 140px;min-height:44px}
