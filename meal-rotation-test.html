@@ -2743,6 +2743,9 @@ input[type="radio"]:focus-visible{outline:2px solid #315ba8;outline-offset:2px}
 .bulk-group-section-head svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .bulk-group-section-head[aria-expanded=true] svg{transform:rotate(180deg)}
 .bulk-group-section-body[hidden]{display:none}
+
+/* v479 ingredient search switch */
+.search-ingredients-row{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;flex-shrink:0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -7036,12 +7039,14 @@ const appIconSvg={more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" 
     if(word.length>3&&word.endsWith('s')&&!/(ss|us|is)$/.test(word))return word.slice(0,-1);
     return word;
   }
-function mealMatchesSearch(m,query){
+function mealMatchesSearch(m,query,withIngredients=false){
  const q=normalizeSearchText(query),queryWords=searchWords(q);
       const mealName=normalizeSearchText(m.name);
       const mealWords=searchWords(mealName);
       const wordMatches=(word,candidate)=>candidate.includes(word)||singularSearchWord(candidate)===singularSearchWord(word);
-      return queryWords.length>0&&queryWords.every(word=>mealWords.some(candidate=>wordMatches(word,candidate)));
+      if(queryWords.length>0&&queryWords.every(word=>mealWords.some(candidate=>wordMatches(word,candidate))))return true;
+      if(!withIngredients||!queryWords.length)return false;
+      return (Array.isArray(m.ingredients)?m.ingredients:[]).some(line=>{const words=searchWords(normalizeSearchText(typeof line==='string'?line:(line&&(line.name||line.text))||''));return queryWords.every(word=>words.some(candidate=>wordMatches(word,candidate)))});
 }
 // Search -> "Show in Meal Groups" (2026-11-19): open the recipe's section, group and Regulars/Off menu list,
 // scroll it to the middle of the screen and flash it. Shared copies go to the first one in a Weekly group.
@@ -7099,6 +7104,7 @@ function openMealSearch(saved=null){
   const filterButton=document.createElement('button');filterButton.type='button';filterButton.className='iconbtn search-filter-toggle';filterButton.setAttribute('aria-label','Meal group filters');filterButton.setAttribute('aria-expanded','false');
   filterButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>';
   groupFilter.hidden=true;filterButton.onclick=()=>{groupFilter.hidden=!groupFilter.hidden;filterButton.setAttribute('aria-expanded',String(!groupFilter.hidden))};searchRow.append(input,filterButton);
+  let searchIngredients=saved?.ingredients===true;const ingRow=document.createElement('label');ingRow.className='search-ingredients-row';const ingWrap=document.createElement('span');ingWrap.className='preference-switch-control';const ingSwitch=document.createElement('input');ingSwitch.type='checkbox';ingSwitch.setAttribute('role','switch');ingSwitch.className='preference-switch';ingSwitch.checked=searchIngredients;const ingTrack=document.createElement('span');ingTrack.className='preference-switch-track';ingTrack.setAttribute('aria-hidden','true');const ingThumb=document.createElement('span');ingThumb.className='preference-switch-thumb';ingTrack.append(ingThumb);ingWrap.append(ingSwitch,ingTrack);ingSwitch.onchange=()=>{searchIngredients=ingSwitch.checked;updateResults()};ingRow.append(ingWrap,document.createTextNode('Search ingredients too'));
   const results=document.createElement('div');
   results.setAttribute('aria-live','polite');
   results.style.cssText='overflow-y:auto;min-height:100px;flex:1;overscroll-behavior:contain';
@@ -7123,7 +7129,7 @@ function openMealSearch(saved=null){
   async function chooseMeal(mealId){
     const fromGroups=!showTop;input.blur();closeSearch();if(fromGroups)await groupHistorySettled;
     const meal=meals.find(m=>String(m.id)===String(mealId));
-    if(meal){const search={query:input.value,groups:[...selectedGroups],scroll:results.scrollTop};fromGroups?openSavedMealRecipe(meal,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)}):openTopMealActionMenu(null,meal.cat,meal,false,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)})}
+    if(meal){const search={query:input.value,groups:[...selectedGroups],ingredients:searchIngredients,scroll:results.scrollTop};fromGroups?openSavedMealRecipe(meal,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)}):openTopMealActionMenu(null,meal.cat,meal,false,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)})}
   }
   function updateResults(){if(typeof setSelectAllDisabled==='function')setSelectAllDisabled(clearGroups,!selectedGroups.size);
     clearGroups.hidden=!selectedGroups.size;
@@ -7131,7 +7137,7 @@ function openMealSearch(saved=null){
     results.replaceChildren();
     const q=normalizeSearchText(input.value);
     if(!q&&!selectedGroups.size)return;
-    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q)));
+    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)));
     if(!matches.length){
       const empty=document.createElement('p');
       empty.textContent='No matching meals.';
@@ -7168,7 +7174,7 @@ function openMealSearch(saved=null){
     }
   };
   header.append(title,closeButton);
-  panel.append(header,searchRow,groupFilter,results,bulk);
+  panel.append(header,searchRow,ingRow,groupFilter,results,bulk);
   shade.append(panel);
   document.body.append(shade);finishSearchHistory=trackGroupPopup(shade,closeSearch);
   document.addEventListener('keydown',onKeyDown);
@@ -7861,7 +7867,7 @@ function openAskAiDialog(){openAiJobDialog('fridge')}
 // From a recipe page: the three recipe jobs, with the recipe already chosen.
 function openAiRecipeMenu(recipe){
  const d=recipeImportDialog('Ask AI about '+recipe.name);d.panel.classList.add('ai-recipe-menu');const list=document.createElement('div');list.className='ai-choice-list';
- for(const job of ['convert','like','out']){const b=document.createElement('button');b.type='button';b.className='ai-choice';const [choiceLabel,choiceLine]={convert:['Change this recipe','Less spicy, dairy-free, quicker…'],like:['Would my family like it?','A quick check against our tastes'],out:['I’m out of an ingredient','Get a swap for what’s missing']}[job],choiceTitle=document.createElement('span');choiceTitle.className='ai-choice-title';choiceTitle.textContent=choiceLabel;b.append(choiceTitle);{const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=choiceLine;b.append(sub)}b.setAttribute('aria-label',choiceLabel);b.onclick=()=>{d.navigate=true;d.close();setTimeout(()=>openAiCardFromRecipe(job,recipe),0)};list.append(b)}
+ for(const job of ['convert','like','out']){const b=document.createElement('button');b.type='button';b.className='ai-choice';const [choiceLabel,choiceLine]={convert:['Change this recipe','Less spicy, dairy-free, quicker…'],like:['Would my family like it?','A quick check against our tastes'],out:['I’m out of an ingredient','Get a swap for what’s missing']}[job],choiceTitle=document.createElement('span');choiceTitle.className='ai-choice-title';choiceTitle.textContent=choiceLabel;b.append(choiceTitle);{const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=choiceLine;b.append(sub)}b.setAttribute('aria-label',choiceLabel);b.onclick=()=>{d.navigate=true;d.close();setTimeout(()=>openAiCardFromRecipe(job,recipe,job==='like'?{autoSend:true}:undefined),0)};list.append(b)}
  d.panel.append(list);
 }
 // One record per pasted recipe, built like the import review, Off menu, with step tags as links.
@@ -8095,6 +8101,10 @@ function openAiCardFromRecipe(job,recipe,prefill=null){
  if(prefill?.autoSend){const go=document.querySelector('[data-ai-card="'+job+'"] .ai-send-actions .ai-primary')||document.querySelector('[data-ai-card="'+job+'"] .ai-send-actions button');if(go){go.click();return}}
  requestAnimationFrame(()=>document.querySelector('[data-ai-card="'+job+'"]')?.scrollIntoView({block:'nearest'}));
 }
+// Coming back from the AI app with a request waiting: scroll to the paste box and focus it (2026-11-30).
+document.addEventListener('visibilitychange',()=>{if(document.hidden||typeof aiTabActive==='undefined'||!aiTabActive||!aiPending())return;setTimeout(()=>{const box=document.querySelector('.ai-paste-card textarea');if(!box)return;box.scrollIntoView({block:'center'});box.focus({preventScroll:true})},250)});
+// Ask AI inputs stay above the on-screen keyboard (item 18, 2026-11-30).
+(()=>{const lift=el=>{const vv=window.visualViewport;if(!el||!el.closest||!el.closest('[data-ai-card],.ai-paste-card'))return;const r=el.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;if(r.bottom>h-12||r.top<0)el.scrollIntoView({block:'center'})};document.addEventListener('focusin',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)){setTimeout(()=>lift(e.target),350)}});if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{const el=document.activeElement;if(el&&/^(TEXTAREA|INPUT)$/.test(el.tagName))setTimeout(()=>lift(el),100)})})();
 function returnFromAiToRecipe(){
  const saved=aiRecipeReturn;if(!saved)return false;aiRecipeReturn=null;aiOpenCard=null;aiCardRecipe=null;
  if(window.history.state?.mealRotationAiFromRecipe){const state={...window.history.state};delete state.mealRotationAiFromRecipe;window.history.replaceState(state,'')}

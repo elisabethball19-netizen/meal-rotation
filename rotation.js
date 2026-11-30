@@ -1222,12 +1222,14 @@ const appIconSvg={pin:'<path d="M16 9V4l1-1H7l1 1v5l-3 3v2h14v-2Z"/><path d="M12
     if(word.length>3&&word.endsWith('s')&&!/(ss|us|is)$/.test(word))return word.slice(0,-1);
     return word;
   }
-function mealMatchesSearch(m,query){
+function mealMatchesSearch(m,query,withIngredients=false){
  const q=normalizeSearchText(query),queryWords=searchWords(q);
       const mealName=normalizeSearchText(m.name);
       const mealWords=searchWords(mealName);
       const wordMatches=(word,candidate)=>candidate.includes(word)||singularSearchWord(candidate)===singularSearchWord(word);
-      return queryWords.length>0&&queryWords.every(word=>mealWords.some(candidate=>wordMatches(word,candidate)));
+      if(queryWords.length>0&&queryWords.every(word=>mealWords.some(candidate=>wordMatches(word,candidate))))return true;
+      if(!withIngredients||!queryWords.length)return false;
+      return (Array.isArray(m.ingredients)?m.ingredients:[]).some(line=>{const words=searchWords(normalizeSearchText(typeof line==='string'?line:(line&&(line.name||line.text))||''));return queryWords.every(word=>words.some(candidate=>wordMatches(word,candidate)))});
 }
 // Search -> "Show in Meal Groups" (2026-11-19): open the recipe's section, group and Regulars/Off menu list,
 // scroll it to the middle of the screen and flash it. Shared copies go to the first one in a Weekly group.
@@ -1285,6 +1287,7 @@ function openMealSearch(saved=null){
   const filterButton=document.createElement('button');filterButton.type='button';filterButton.className='iconbtn search-filter-toggle';filterButton.setAttribute('aria-label','Meal group filters');filterButton.setAttribute('aria-expanded','false');
   filterButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>';
   groupFilter.hidden=true;filterButton.onclick=()=>{groupFilter.hidden=!groupFilter.hidden;filterButton.setAttribute('aria-expanded',String(!groupFilter.hidden))};searchRow.append(input,filterButton);
+  let searchIngredients=saved?.ingredients===true;const ingRow=document.createElement('label');ingRow.className='search-ingredients-row';const ingWrap=document.createElement('span');ingWrap.className='preference-switch-control';const ingSwitch=document.createElement('input');ingSwitch.type='checkbox';ingSwitch.setAttribute('role','switch');ingSwitch.className='preference-switch';ingSwitch.checked=searchIngredients;const ingTrack=document.createElement('span');ingTrack.className='preference-switch-track';ingTrack.setAttribute('aria-hidden','true');const ingThumb=document.createElement('span');ingThumb.className='preference-switch-thumb';ingTrack.append(ingThumb);ingWrap.append(ingSwitch,ingTrack);ingSwitch.onchange=()=>{searchIngredients=ingSwitch.checked;updateResults()};ingRow.append(ingWrap,document.createTextNode('Search ingredients too'));
   const results=document.createElement('div');
   results.setAttribute('aria-live','polite');
   results.style.cssText='overflow-y:auto;min-height:100px;flex:1;overscroll-behavior:contain';
@@ -1309,7 +1312,7 @@ function openMealSearch(saved=null){
   async function chooseMeal(mealId){
     const fromGroups=!showTop;input.blur();closeSearch();if(fromGroups)await groupHistorySettled;
     const meal=meals.find(m=>String(m.id)===String(mealId));
-    if(meal){const search={query:input.value,groups:[...selectedGroups],scroll:results.scrollTop};fromGroups?openSavedMealRecipe(meal,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)}):openTopMealActionMenu(null,meal.cat,meal,false,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)})}
+    if(meal){const search={query:input.value,groups:[...selectedGroups],ingredients:searchIngredients,scroll:results.scrollTop};fromGroups?openSavedMealRecipe(meal,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)}):openTopMealActionMenu(null,meal.cat,meal,false,null,{...navigationOrigin,resumeDialog:()=>openMealSearch(search)})}
   }
   function updateResults(){if(typeof setSelectAllDisabled==='function')setSelectAllDisabled(clearGroups,!selectedGroups.size);
     clearGroups.hidden=!selectedGroups.size;
@@ -1317,7 +1320,7 @@ function openMealSearch(saved=null){
     results.replaceChildren();
     const q=normalizeSearchText(input.value);
     if(!q&&!selectedGroups.size)return;
-    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q)));
+    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)));
     if(!matches.length){
       const empty=document.createElement('p');
       empty.textContent='No matching meals.';
@@ -1354,7 +1357,7 @@ function openMealSearch(saved=null){
     }
   };
   header.append(title,closeButton);
-  panel.append(header,searchRow,groupFilter,results,bulk);
+  panel.append(header,searchRow,ingRow,groupFilter,results,bulk);
   shade.append(panel);
   document.body.append(shade);finishSearchHistory=trackGroupPopup(shade,closeSearch);
   document.addEventListener('keydown',onKeyDown);

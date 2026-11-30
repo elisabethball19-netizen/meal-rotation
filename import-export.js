@@ -1110,7 +1110,7 @@ function openAskAiDialog(){openAiJobDialog('fridge')}
 // From a recipe page: the three recipe jobs, with the recipe already chosen.
 function openAiRecipeMenu(recipe){
  const d=recipeImportDialog('Ask AI about '+recipe.name);d.panel.classList.add('ai-recipe-menu');const list=document.createElement('div');list.className='ai-choice-list';
- for(const job of ['convert','like','out']){const b=document.createElement('button');b.type='button';b.className='ai-choice';const [choiceLabel,choiceLine]={convert:['Change this recipe','Less spicy, dairy-free, quicker…'],like:['Would my family like it?','A quick check against our tastes'],out:['I’m out of an ingredient','Get a swap for what’s missing']}[job],choiceTitle=document.createElement('span');choiceTitle.className='ai-choice-title';choiceTitle.textContent=choiceLabel;b.append(choiceTitle);{const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=choiceLine;b.append(sub)}b.setAttribute('aria-label',choiceLabel);b.onclick=()=>{d.navigate=true;d.close();setTimeout(()=>openAiCardFromRecipe(job,recipe),0)};list.append(b)}
+ for(const job of ['convert','like','out']){const b=document.createElement('button');b.type='button';b.className='ai-choice';const [choiceLabel,choiceLine]={convert:['Change this recipe','Less spicy, dairy-free, quicker…'],like:['Would my family like it?','A quick check against our tastes'],out:['I’m out of an ingredient','Get a swap for what’s missing']}[job],choiceTitle=document.createElement('span');choiceTitle.className='ai-choice-title';choiceTitle.textContent=choiceLabel;b.append(choiceTitle);{const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=choiceLine;b.append(sub)}b.setAttribute('aria-label',choiceLabel);b.onclick=()=>{d.navigate=true;d.close();setTimeout(()=>openAiCardFromRecipe(job,recipe,job==='like'?{autoSend:true}:undefined),0)};list.append(b)}
  d.panel.append(list);
 }
 // One record per pasted recipe, built like the import review, Off menu, with step tags as links.
@@ -1346,6 +1346,10 @@ function openAiCardFromRecipe(job,recipe,prefill=null){
  if(prefill?.autoSend){const go=document.querySelector('[data-ai-card="'+job+'"] .ai-send-actions .ai-primary')||document.querySelector('[data-ai-card="'+job+'"] .ai-send-actions button');if(go){go.click();return}}
  requestAnimationFrame(()=>document.querySelector('[data-ai-card="'+job+'"]')?.scrollIntoView({block:'nearest'}));
 }
+// Coming back from the AI app with a request waiting: scroll to the paste box and focus it (2026-11-30).
+document.addEventListener('visibilitychange',()=>{if(document.hidden||typeof aiTabActive==='undefined'||!aiTabActive||!aiPending())return;setTimeout(()=>{const box=document.querySelector('.ai-paste-card textarea');if(!box)return;box.scrollIntoView({block:'center'});box.focus({preventScroll:true})},250)});
+// Ask AI inputs stay above the on-screen keyboard (item 18, 2026-11-30).
+(()=>{const lift=el=>{const vv=window.visualViewport;if(!el||!el.closest||!el.closest('[data-ai-card],.ai-paste-card'))return;const r=el.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;if(r.bottom>h-12||r.top<0)el.scrollIntoView({block:'center'})};document.addEventListener('focusin',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)){setTimeout(()=>lift(e.target),350)}});if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{const el=document.activeElement;if(el&&/^(TEXTAREA|INPUT)$/.test(el.tagName))setTimeout(()=>lift(el),100)})})();
 function returnFromAiToRecipe(){
  const saved=aiRecipeReturn;if(!saved)return false;aiRecipeReturn=null;aiOpenCard=null;aiCardRecipe=null;
  if(window.history.state?.mealRotationAiFromRecipe){const state={...window.history.state};delete state.mealRotationAiFromRecipe;window.history.replaceState(state,'')}

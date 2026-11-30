@@ -2891,3 +2891,6 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .bulk-group-section-head svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .bulk-group-section-head[aria-expanded=true] svg{transform:rotate(180deg)}
 .bulk-group-section-body[hidden]{display:none}
+
+/* v479 ingredient search switch */
+.search-ingredients-row{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;flex-shrink:0}
