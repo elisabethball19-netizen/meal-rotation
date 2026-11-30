@@ -1137,7 +1137,10 @@ async function reviewAiAnswer(answer){
  await groupHistorySettled;await editorHistorySettled;
  // v440: the request came from a recipe page - saving or cancelling this review returns to that recipe view.
  const aiReturn=aiRecipeReturn&&original&&String(original.id)===String(aiRecipeReturn.mealId)?aiRecipeReturn:null;if(aiReturn){aiRecipeReturn=null;aiOpenCard=null}
+ const tidyBack=pending?.job==='fill'?(()=>{try{return JSON.parse(localStorage.getItem('mealRotationTidyReturnV1')||'null')}catch(e){return null}})():null;
  await reviewRecipeImportItems([item],'Ask AI');setAiPending(null);
+ // Tidy Part 2: once the filled recipe is saved (or the review is closed), go back to Tidy up recipes where she left it.
+ if(tidyBack&&typeof openTidyRecipes==='function'){try{localStorage.removeItem('mealRotationTidyReturnV1')}catch(e){}const started=Date.now();const tick=()=>{if(Date.now()-started>600000)return;if(editId!==null||recipeViewer||document.querySelector('.tidy-recipes-dialog')){setTimeout(tick,300);return}setTimeout(async()=>{if(editId!==null)return tick();if(showTop||groceryTabActive||aiTabActive||allMealsActive){showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()}await groupHistorySettled;openTidyRecipes({scroll:tidyBack.scroll||0,opened:new Set(tidyBack.opened||[])})},350)};setTimeout(tick,600)}
  // The review editor opens a moment later; when it closes (save or cancel) restoreMealEditorScroll returns to the recipe.
  if(aiReturn){aiReturnAfterEditor=aiReturn;setTimeout(()=>{if(aiReturnAfterEditor===aiReturn&&editId===null){aiReturnAfterEditor=null;aiRecipeReturn=aiReturn}},4000)}
  const flags=restrictionConflicts(item.ingredients);

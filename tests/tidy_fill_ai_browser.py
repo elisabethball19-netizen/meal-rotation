@@ -37,6 +37,17 @@ def run(browser, name):
     d.locator('.tidy-section-head', has_text='Empty').click()
     d.locator('.tidy-section-head', has_text='No steps yet').click()
     assert d.get_by_label('Fill in Garlic Knots with AI').count() == 1, 'no-steps rows get Fill in'
+    p.set_viewport_size({'width': 390, 'height': 560})
+    for i in range(12):
+        p.evaluate('o=>tidyT.add(o)', {'name': 'Blank %02d' % i})
+    p.locator('.tidy-recipes-dialog').get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
+    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
+    d = p.locator('.tidy-recipes-dialog')
+    d.locator('.tidy-section-head', has_text='Empty').click()
+    d.locator('.tidy-section-head', has_text='No steps yet').click()
+    d.get_by_label('Fill in Thai Tom Yum with AI').scroll_into_view_if_needed(); p.wait_for_timeout(200)
+    scroll0 = p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-body').scrollTop")
     d.get_by_label('Fill in Thai Tom Yum with AI').click(); p.wait_for_timeout(900)
     pending = p.evaluate('fillT.pending()')
     assert pending and pending['job'] == 'fill' and pending['recipeName'] == 'Thai Tom Yum', pending
@@ -46,6 +57,12 @@ def run(browser, name):
     card.locator('textarea').fill(ANSWER)
     card.get_by_role('button', name='Review recipe').click(); p.wait_for_timeout(1200)
     p.locator('#save').click(); p.wait_for_timeout(1200)
+    p.wait_for_timeout(2500)
+    back = p.locator('.tidy-recipes-dialog')
+    assert back.count() == 1, 'returned to Tidy after saving'
+    assert all(h.get_attribute('aria-expanded') == 'true' for h in [back.locator('.tidy-section-head', has_text='Empty'), back.locator('.tidy-section-head', has_text='No steps yet')]), 'sections kept open'
+    s1 = p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-body').scrollTop")
+    assert scroll0 == 0 or abs(s1 - scroll0) <= 60, ('same spot', scroll0, s1)
     m = p.evaluate("tidyT.get('Thai Tom Yum')")
     assert p.evaluate("tidyT.count('Thai Tom Yum')") == 1, 'filled in place, no extra copy'
     assert any('lemongrass' in x for x in m['ingredients']) and m.get('aiAltVersion') is None and not m.get('aiRecipe'), m
