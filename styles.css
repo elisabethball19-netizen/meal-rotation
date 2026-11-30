@@ -2942,3 +2942,9 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* Tidy Part 2 option 2: AI group review */
 .ai-group-row{flex-wrap:wrap}.ai-group-row>span{flex:1 1 140px;min-width:0}.ai-group-row select{flex:0 1 46%;min-height:40px;border:1px solid #cfd5dd;border-radius:7px;background:#fff;font:inherit;font-size:14px;padding:4px 6px}
 .tidy-sort-ai{margin:2px 0 8px}
+
+/* v498 Names to tidy: full new name, pencil to edit, labeled Rename / Keep */
+.tidy-new-line{display:flex;align-items:center;gap:2px;margin-top:2px}.tidy-new-name{font-size:16px;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.tidy-new-line .tidy-edit-name{flex:none}
+.tidy-name-field{resize:vertical;line-height:1.35}
+.tidy-name-actions{display:flex;gap:8px;margin:6px 0 2px}

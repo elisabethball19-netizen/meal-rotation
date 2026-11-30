@@ -35,11 +35,14 @@ def run(browser, name):
     d = open_tidy(p)
     d.locator('.tidy-section-head', has_text='Names to tidy').click()
     row = d.locator('.tidy-name-row', has_text='Moist Banana Bread Recipe')
-    assert row.locator('input.tidy-name-field').input_value() == 'Moist Banana Bread'
-    row.get_by_label('Rename Moist Banana Bread Recipe').click(); p.wait_for_timeout(400)
+    assert row.locator('.tidy-new-name').inner_text() == 'Moist Banana Bread' and row.locator('.tidy-name-field').is_hidden()
+    row.get_by_label('Edit new name for Moist Banana Bread Recipe').click()
+    row.locator('.tidy-name-field').fill('Moist Banana Bread')
+    assert row.get_by_role('button', name='Rename Moist Banana Bread Recipe').inner_text() == 'Rename'
+    row.get_by_role('button', name='Rename Moist Banana Bread Recipe').click(); p.wait_for_timeout(400)
     assert p.evaluate("tidyT.count('Moist Banana Bread')") == 1 and p.evaluate("tidyT.count('Moist Banana Bread Recipe')") == 0
     d = p.locator('.tidy-recipes-dialog')
-    d.get_by_label('Keep the name Tzatziki Sauce Recipe').click(); p.wait_for_timeout(300)
+    d.get_by_role('button', name='Keep the name Tzatziki Sauce Recipe').click(); p.wait_for_timeout(300)
     assert d.locator('.tidy-name-row', has_text='Tzatziki').count() == 0 and p.evaluate("tidyT.count('Tzatziki Sauce Recipe')") == 1
     # X -> Undo changes reverses the rename and the keep
     d.get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
