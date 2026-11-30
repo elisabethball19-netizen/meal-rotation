@@ -15,6 +15,7 @@ sb.fixture.HOOK += r'''window.tidyT={
  has:n=>meals.some(m=>m.name===n),
  get:n=>JSON.parse(JSON.stringify(meals.find(m=>m.name===n)||null)),
  count:n=>meals.filter(m=>m.name===n).length,
+ unmerge:n=>{const m=meals.find(x=>x.name===n);try{return unmergeRecipeVersion(m)}catch(e){return 'ERR '+e.message}},
  linked:()=>{const a={id:id++,cat:cats[0],name:'Company Lasagna',linkGroup:'lg-t',ingredients:['noodles','cheese','sauce','beef'],instructions:[{type:'step',text:'Bake.'}]};meals.push(a,{...a,id:id++,cat:cats[1]||cats[0]});persist()}
 };'''
 ING = ['2 lb chicken thighs', '1 cup soy sauce', '3 cloves garlic', '1 tbsp ginger', '2 tbsp honey', '1 tsp sesame oil']
@@ -47,6 +48,8 @@ def run(browser, name):
     assert ['Korean Chix', 'Korean Roast Chicken Thighs'] in f['dups'], f['dups']
     assert ['Pinchos de Pollo a la Moi', 'Pinchos de Pollo ala Moi'] in f['dups'], f['dups']
     assert not any('Company Lasagna' in s and s.count('Company Lasagna') > 1 for s in f['dups'])
+    for _ in range(2):
+        add({'name': 'Twin Soup', 'ingredients': ['1 cup lentils', '2 carrots', '1 onion', '2 cups broth', '1 tsp salt'], 'instructions': step})
     # Menu row -> page
     p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
     p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
@@ -69,43 +72,41 @@ def run(browser, name):
     assert p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-body').scrollTop") > 0
     d.locator('.tidy-dup-set').first.scroll_into_view_if_needed(); assert d.locator('.tidy-dup-set').first.is_visible()
     assert d.get_by_label('Close Tidy up recipes').is_visible()
+    # Identical vs Similar labels, identical first
+    sets = d.locator('.tidy-dup-set')
+    assert sets.first.locator('.tidy-badge').inner_text() == 'Identical', sets.first.inner_text()
+    assert 'Similar' in d.inner_text()
     # Not duplicates removes the Pinchos set
     dup = d.locator('.tidy-dup-set').filter(has_text='Pinchos de Pollo ala Moi')
-    bar = d.locator('.tidy-bar')
-    dup.get_by_label('Select Pinchos de Pollo ala Moi').check()
-    assert bar.get_by_role('button', name='Merge').is_hidden() and bar.get_by_role('button', name='Not duplicates').is_hidden(), 'one tick: only Delete'
-    dup.get_by_label('Select Pinchos de Pollo a la Moi').check()
-    assert bar.get_by_role('button', name='Merge').is_visible()
-    bar.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(400)
+    dup.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
     assert d.locator('.tidy-dup-set').filter(has_text='Pinchos de Pollo ala Moi').count() == 0
-    # Delete one, Undo brings it back
-    assert d.locator('.tidy-bar').is_hidden()
-    d.get_by_label('Select Tidy Placeholder').check()
-    assert d.locator('.tidy-bar').is_visible()
-    d.locator('.tidy-bar').get_by_role('button', name='Delete').click(); p.wait_for_timeout(300)
-    dlg = p.locator('.recipe-delete-dialog'); dlg.get_by_label('Just cleaning up').check(); dlg.get_by_label('Confirm deletion').click(); p.wait_for_timeout(500)
+    # Trash deletes immediately (no checkbox, no bar, no confirmation)
+    assert d.locator('.tidy-bar').count() == 0 and d.locator('input.check').count() == 0
+    d.get_by_label('Delete Tidy Placeholder').click(); p.wait_for_timeout(500)
     assert not p.evaluate("tidyT.has('Tidy Placeholder')")
-    assert p.locator('.tidy-recipes-dialog').count() == 1
-    assert 'Tidy Placeholder' not in p.locator('.tidy-recipes-dialog').inner_text()
-    # Merge two recipes into one with original + updated versions
+    assert p.locator('.tidy-recipes-dialog').count() == 1 and 'Tidy Placeholder' not in p.locator('.tidy-recipes-dialog').inner_text()
+    # Merge: default question only after tapping Merge; no bin entry for the merged-away recipe
     d = p.locator('.tidy-recipes-dialog')
     ms = d.locator('.tidy-dup-set').filter(has_text='Lemon Chicken Bake')
-    assert ms.count() == 1
-    for n in ['Lemon Chicken Bake', 'Lemon Chicken Bake (dairy free)']:
-        ms.get_by_label('Select ' + n, exact=True).check()
-    d.locator('.tidy-bar').get_by_role('button', name='Merge').click(); p.wait_for_timeout(300)
+    assert ms.count() == 1 and 'default' not in ms.inner_text().lower()
+    bin_before = p.evaluate("(JSON.parse(localStorage.getItem('mealRotationDeletedRecipesV1')||'[]')).length")
+    ms.get_by_role('button', name='Merge').click(); p.wait_for_timeout(300)
     md = p.get_by_role('dialog', name='Merge into one recipe')
-    assert md.get_by_role('radio').count() == 2 and 'Updated' not in md.inner_text() and 'Which one is the original?' in md.inner_text()
-    md.get_by_label('Lemon Chicken Bake ·', exact=False).first.check()
-    assert 'saved as its original version' in md.inner_text()
+    assert md.get_by_role('radio').count() == 2 and 'Which one do you want as your default?' in md.inner_text() and '30 days' not in md.inner_text()
+    md.get_by_label('Lemon Chicken Bake (dairy free) ·', exact=False).first.check()
     md.get_by_label('Merge recipes').click(); p.wait_for_timeout(600)
     assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 0 and p.evaluate("tidyT.count('Lemon Chicken Bake (dairy free)')") == 1
     merged = p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')")
-    assert merged['aiAltVersion']['kind'] == 'original' and 'white wine' in merged['aiAltVersion']['ingredients'][-1], merged.get('aiAltVersion')
+    assert merged['aiAltVersion']['kind'] == 'original' and merged['aiAltVersion'].get('merged') is True and 'white wine' in merged['aiAltVersion']['ingredients'][-1], merged.get('aiAltVersion')
     assert 'olive oil' in merged['ingredients'][-1]
-    p.evaluate('hwi.undo()'); p.wait_for_timeout(400)
-    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 1 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion') is None, 'one Undo restores both'
+    bin_after = p.evaluate("(JSON.parse(localStorage.getItem('mealRotationDeletedRecipesV1')||'[]')).length")
+    assert bin_after == bin_before, ('merge adds nothing to the bin', bin_before, bin_after)
+    # Unmerge from the viewer's version dialog; one Undo re-merges
+    p.evaluate("tidyT.unmerge('Lemon Chicken Bake (dairy free)')"); p.wait_for_timeout(300)
+    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 1 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion') is None, 'unmerge makes two recipes'
+    p.evaluate('hwi.undo()'); p.wait_for_timeout(300)
+    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 0 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion'), 'Undo re-merges'
     # Tap a name: recipe opens over the page; Back returns to the page
     p.locator('.tidy-recipes-dialog .tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(500)
     assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-recipes-dialog').is_hidden()
@@ -122,14 +123,29 @@ def run(browser, name):
     assert p.locator('.tidy-recipes-dialog').is_visible(), 'tidy page back'
     assert p.locator('.tidy-recipes-dialog .tidy-dup-set').first.is_visible(), 'open sections kept'
     assert p.locator('.master-categories').count() == 1
-    # Always in the menu; no Hide link and no Settings switch
-    p.locator('.tidy-recipes-dialog').get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
+    # X after changes asks first: Keep returns; Undo changes puts Tidy's own changes back; check closes without a prompt
+    t = p.locator('.tidy-recipes-dialog')
+    # (the unmerge/Undo above acted like an outside edit, so Tidy's baseline restarted; do one new Tidy action)
+    t.get_by_label('Delete Tidy Blank 00').click(); p.wait_for_timeout(500)
+    assert not p.evaluate("tidyT.has('Tidy Blank 00')")
+    t.get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
+    q = p.get_by_role('dialog', name='Undo the changes you made here?'); assert q.count() == 1
+    q.get_by_role('button', name='Keep changes').click(); p.wait_for_timeout(300)
+    assert p.locator('.tidy-recipes-dialog').is_visible(), 'Keep returns to Tidy'
+    p.go_back(); p.wait_for_timeout(400)
+    assert p.get_by_role('dialog', name='Undo the changes you made here?').count() == 1, 'Back asks too'
+    p.get_by_role('button', name='Undo changes').click(); p.wait_for_timeout(700)
+    assert p.locator('.tidy-recipes-dialog').count() == 0
+    assert p.evaluate("tidyT.has('Tidy Blank 00')"), 'deleted recipe is back'
+    assert not p.evaluate("tidyT.has('Tidy Placeholder')"), 'changes before an outside edit are not undone'
+    # Always in the menu; no changes -> check closes silently
     p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    assert p.get_by_role('button', name='Tidy up recipes').count() == 1
-    p.keyboard.press('Escape'); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
+    p.get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(300)
+    assert p.locator('.tidy-recipes-dialog').count() == 0 and p.get_by_role('dialog', name='Undo the changes you made here?').count() == 0
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v475 Tidy up recipes', flush=True)
+    print('PASS', name, 'v480 Tidy up recipes', flush=True)
 
 
 if __name__ == '__main__':

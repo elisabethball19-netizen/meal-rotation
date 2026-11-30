@@ -2894,3 +2894,8 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 
 /* v479 ingredient search switch */
 .search-ingredients-row{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;flex-shrink:0}
+
+/* v480 Tidy rebuild */
+.tidy-row .tidy-trash{flex:none;margin-left:auto}.tidy-set-tag{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 0 2px}.tidy-badge{font-size:13px;color:#555}.tidy-badge.identical{color:#2a6b3c}
+.tidy-set-actions{display:flex;gap:8px;padding:6px 0 0;flex-wrap:wrap}.tidy-set-btn{min-height:36px;padding:4px 14px;border:1px solid #b9c3d3;border-radius:18px;background:#fff;color:#1f3f7a;font:inherit;font-size:14px}
+.tidy-undo-actions{gap:10px;flex-wrap:wrap}.tidy-recipes-dialog>div>.meal-unified-actions{display:flex;justify-content:center;gap:12px}
