@@ -33,6 +33,17 @@ def run(browser, name):
     mx = p.evaluate('[scrollY, document.documentElement.scrollHeight-innerHeight]')
     assert t is not None and (-2 <= t <= 60 or abs(mx[0]-mx[1]) <= 2), ('closed section header scrolled back near top', t, mx)
     assert t < 760, 'header visible after closing'
+    # v490: opening another section keeps its tapped header where it was on screen
+    p.evaluate('ss.go()'); p.wait_for_timeout(400)
+    other = p.locator('.master-group-section-toggle[aria-expanded=false]').first
+    if other.count():
+        other.scroll_into_view_if_needed(); p.mouse.wheel(0, -200); p.wait_for_timeout(200)
+        y0 = other.bounding_box()['y']; label = other.inner_text().split('\n')[0]
+        other.click(); p.wait_for_timeout(500)
+        nh = p.locator('.master-group-section-toggle', has_text=label).first
+        y1 = nh.bounding_box()['y']; mx = p.evaluate('[scrollY, document.documentElement.scrollHeight-innerHeight]')
+        assert nh.get_attribute('aria-expanded') == 'true'
+        assert abs(y1 - y0) <= 3 or abs(mx[0]-mx[1]) <= 2 or y1 < y0, ('tapped header stays in place', y0, y1, mx)
     assert not errors, errors
     c.close(); print('PASS', name, 'v488 sticky section headers', flush=True)
 

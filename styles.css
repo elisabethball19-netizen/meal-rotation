@@ -2909,6 +2909,7 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 
 /* item 21 (2026-11-30, revised 14:11): the Meal Groups heading stays pinned; section headers pin just below it; an open group's header below that */
 #list .master-categories-heading{position:sticky!important;top:var(--page-heading-sticky-top,0px)!important;z-index:36!important;background:#fff}
+#list .master-categories-heading{box-shadow:-14px 0 #fff,14px 0 #fff;}
 .master-group-section>.master-group-section-toggle{position:sticky;top:calc(var(--page-heading-sticky-top,0px) + var(--groups-heading-h,0px));z-index:9;background:#fff;min-height:40px}
 .master-group-section .master-category-card>.master-category-header{top:calc(var(--page-heading-sticky-top,0px) + var(--groups-heading-h,0px) + var(--groups-section-h,41px) - 1px)}
 body.recipe-bulk-select .master-group-section>.master-group-section-toggle,body.group-reorder-active .master-group-section>.master-group-section-toggle{position:static}
