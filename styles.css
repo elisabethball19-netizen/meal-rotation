@@ -2948,3 +2948,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .tidy-new-line .tidy-edit-name{flex:none}
 .tidy-name-field{resize:vertical;line-height:1.35}
 .tidy-name-actions{display:flex;gap:8px;margin:6px 0 2px}
+
+/* v500 Suggested groups: tick icons on the title line; names open the recipe */
+.ai-group-review .ai-group-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ai-group-review .ai-group-heading .ai-group-ticks{margin:0;display:flex;gap:2px}
+.ai-group-row .ai-group-name{flex:1 1 140px;min-width:0;text-align:left}

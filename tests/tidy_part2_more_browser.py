@@ -70,6 +70,19 @@ def run(browser, name):
     rv.get_by_label('Select all suggested groups', exact=True).click()
     assert rv.get_by_label('Move Unsorted Lentil Soup').is_checked() and not rv.get_by_label('Move Unsorted Mystery').is_checked(), 'select all ticks only rows with a group'
     depth = p.evaluate('hwi.depth ? hwi.depth() : 0') if False else None
+    # ticks sit on the title line
+    hb = rv.locator('.ai-group-heading').bounding_box(); tb = rv.get_by_label('Select all suggested groups', exact=True).bounding_box()
+    assert tb['y'] >= hb['y'] - 2 and tb['y'] + tb['height'] <= hb['y'] + hb['height'] + 2, (hb, tb)
+    # change a group, view the recipe, come back: change kept
+    other = [x for x in p.evaluate('t2.cats()') if x != cat0][0]
+    rv.get_by_label('Group for Unsorted Mystery').select_option(other)
+    rv.get_by_role('button', name='Unsorted Lentil Soup').click(); p.wait_for_timeout(800)
+    assert p.locator('#recipeViewer').count() == 1 and p.get_by_role('dialog', name='Suggested groups').count() == 0
+    p.go_back(); p.wait_for_timeout(1200)
+    rv = p.get_by_role('dialog', name='Suggested groups')
+    assert rv.count() == 1, 'checklist back after closing the recipe'
+    assert rv.get_by_label('Group for Unsorted Mystery').input_value() == other and rv.get_by_label('Move Unsorted Mystery').is_checked(), 'changes kept'
+    rv.get_by_label('Move Unsorted Mystery').uncheck()
     rv.get_by_label('Apply suggested groups').click(); p.wait_for_timeout(1200)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == cat0 and p.evaluate("tidyT.get('Unsorted Mystery').cat") == ''
     assert p.locator('.tidy-recipes-dialog').count() == 1, 'Tidy reopened'
