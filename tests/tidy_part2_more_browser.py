@@ -63,7 +63,7 @@ def run(browser, name):
     card.get_by_role('button', name='Review recipe').click(); p.wait_for_timeout(500)
     rv = p.get_by_role('dialog', name='Suggested groups')
     assert rv.count() == 1
-    assert rv.get_by_label('Group for Unsorted Lentil Soup').input_value() == cat0
+    assert rv.get_by_label('Group for Unsorted Lentil Soup').inner_text() == cat0
     assert not rv.get_by_label('Move Unsorted Mystery').is_checked()
     rv.get_by_label('Deselect all suggested groups', exact=True).click()
     assert not rv.get_by_label('Move Unsorted Lentil Soup').is_checked()
@@ -75,13 +75,14 @@ def run(browser, name):
     assert tb['y'] >= hb['y'] - 2 and tb['y'] + tb['height'] <= hb['y'] + hb['height'] + 2, (hb, tb)
     # change a group, view the recipe, come back: change kept
     other = [x for x in p.evaluate('t2.cats()') if x != cat0][0]
-    rv.get_by_label('Group for Unsorted Mystery').select_option(other)
-    rv.get_by_role('button', name='Unsorted Lentil Soup').click(); p.wait_for_timeout(800)
+    rv.get_by_label('Group for Unsorted Mystery').click(); p.wait_for_timeout(300)
+    gp = p.get_by_role('dialog', name='Meal group'); gp.get_by_label(other, exact=True).check(); gp.get_by_label('Confirm meal group').click(); p.wait_for_timeout(300)
+    rv.get_by_role('button', name='Unsorted Lentil Soup', exact=True).click(); p.wait_for_timeout(800)
     assert p.locator('#recipeViewer').count() == 1 and p.get_by_role('dialog', name='Suggested groups').count() == 0
     p.go_back(); p.wait_for_timeout(1200)
     rv = p.get_by_role('dialog', name='Suggested groups')
     assert rv.count() == 1, 'checklist back after closing the recipe'
-    assert rv.get_by_label('Group for Unsorted Mystery').input_value() == other and rv.get_by_label('Move Unsorted Mystery').is_checked(), 'changes kept'
+    assert rv.get_by_label('Group for Unsorted Mystery').inner_text() == other and rv.get_by_label('Move Unsorted Mystery').is_checked(), 'changes kept'
     rv.get_by_label('Move Unsorted Mystery').uncheck()
     rv.get_by_label('Apply suggested groups').click(); p.wait_for_timeout(1200)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == cat0 and p.evaluate("tidyT.get('Unsorted Mystery').cat") == ''
@@ -95,8 +96,8 @@ def run(browser, name):
     assert rb.count() == 1, d.inner_text()[:600]
     rb.click(); p.wait_for_timeout(600)
     rv = p.get_by_role('dialog', name='Suggested groups')
-    assert rv.get_by_label('Group for Unsorted Mystery').input_value() == other, 'her change was saved'
-    assert rv.get_by_role('button', name='Unsorted Lentil Soup').count() == 0, 'grouped recipe dropped off'
+    assert rv.get_by_label('Group for Unsorted Mystery').inner_text() == other, 'her change was saved'
+    assert rv.get_by_role('button', name='Unsorted Lentil Soup', exact=True).count() == 0, 'grouped recipe dropped off'
     assert rv.get_by_role('button', name='Suggest different groups').count() == 1
     rv.get_by_label('Cancel suggested groups').click(); p.wait_for_timeout(800)
     assert p.locator('.tidy-recipes-dialog').count() == 1, 'cancel returns to Tidy'

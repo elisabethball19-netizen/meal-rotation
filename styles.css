@@ -2956,3 +2956,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v501 saved group suggestions */
 .ai-group-again{margin:8px 0 2px;align-self:flex-start}
+
+/* v502 Suggested groups: small 'Suggest different groups' link in the help line; app-style group picker button */
+.ai-group-review .ai-group-again{display:inline;margin:0;padding:0;border:0;background:none;color:#315ba8;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ai-group-row .ai-group-pick{flex:0 1 46%;width:auto;min-height:40px;font-size:14px}
