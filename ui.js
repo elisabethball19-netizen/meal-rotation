@@ -2550,6 +2550,8 @@ function openAiGroupReview(text,onError){
  const d=recipeBulkDialog('Suggested groups',null,true);d.overlay.classList.add('ai-group-review');
  const help=document.createElement('p');help.className='muted';help.textContent='Untick any you want to leave unassigned, or pick a different group.';
  const list=document.createElement('div');list.className='recipe-bulk-choice-list ai-group-review-list';
+ // v499: select all / deselect all at the top (select all ticks every recipe that has a group).
+ const ticks=document.createElement('div');ticks.className='unassigned-bulk-tick ai-group-ticks';for(const on of [true,false]){const bt=document.createElement('button');bt.type='button';bt.className='iconbtn unassigned-tick-all';bt.innerHTML=grocerySelectionIcon(on);bt.title=on?'Select all':'Deselect all';bt.setAttribute('aria-label',on?'Select all suggested groups':'Deselect all suggested groups');bt.onclick=()=>{for(const r of rows)if(r.check)r.check.checked=on&&!!r.group};ticks.append(bt)}
  for(const row of rows){const label=document.createElement('div');label.className='recipe-bulk-choice ai-group-row';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=!!row.group;check.setAttribute('aria-label','Move '+(row.meal.name||'recipe'));const name=document.createElement('span');name.textContent=row.meal.name||'Untitled meal';const pick=document.createElement('select');pick.setAttribute('aria-label','Group for '+(row.meal.name||'recipe'));pick.append(new Option('No group',''),...cats.map(c=>new Option(c,c)));pick.value=row.group;pick.onchange=()=>{row.group=pick.value;check.checked=!!pick.value};check.onchange=()=>{if(check.checked&&!pick.value)check.checked=false};row.check=check;label.append(check,name,pick);list.append(label)}
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save','Apply suggested groups');setIconButton(no,'cancel','Cancel suggested groups');
@@ -2559,7 +2561,7 @@ function openAiGroupReview(text,onError){
   try{for(const [group,ids]of buckets)if(applyRecipeBulk(ids,{category:group},{render:false})===false)throw Error('The move could not be completed.')}catch(e){restoreState(JSON.parse(before));error.textContent='Moving could not be completed: '+e.message;return}
   while(history.length&&history.at(-1)!==top)history.pop();snapshot(before);persist();setAiPending(null);d.close();renderList({readOnly:true});
   showServingUndoToast(chosen.length+(chosen.length===1?' recipe':' recipes')+' moved to groups');tidyReopenFromSaved()};
- actions.append(ok,no);d.panel.append(help,list,error,actions);
+ actions.append(ok,no);d.panel.append(help,ticks,list,error,actions);
 }
 function openTidyMerge(pair,done){
  const d=recipeBulkDialog('Merge into one recipe',null,true);

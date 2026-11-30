@@ -65,6 +65,10 @@ def run(browser, name):
     assert rv.count() == 1
     assert rv.get_by_label('Group for Unsorted Lentil Soup').input_value() == cat0
     assert not rv.get_by_label('Move Unsorted Mystery').is_checked()
+    rv.get_by_label('Deselect all suggested groups', exact=True).click()
+    assert not rv.get_by_label('Move Unsorted Lentil Soup').is_checked()
+    rv.get_by_label('Select all suggested groups', exact=True).click()
+    assert rv.get_by_label('Move Unsorted Lentil Soup').is_checked() and not rv.get_by_label('Move Unsorted Mystery').is_checked(), 'select all ticks only rows with a group'
     depth = p.evaluate('hwi.depth ? hwi.depth() : 0') if False else None
     rv.get_by_label('Apply suggested groups').click(); p.wait_for_timeout(1200)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == cat0 and p.evaluate("tidyT.get('Unsorted Mystery').cat") == ''
