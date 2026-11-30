@@ -32,10 +32,10 @@ def run(browser, name):
     tog = lambda k: sec(k).locator('.master-group-section-toggle').click() or p.wait_for_timeout(300)
     weekly = sec('weekly').inner_text()
     assert off not in weekly, (off, weekly[:200])
-    tog('other')  # accordion: opening Other closes Weekly
+    tog('other')  # v491: opening Other leaves Weekly open (no accordion)
     assert off in sec('other').inner_text()
-    assert [k for k, n, h in p.evaluate('p2a.sections()') if not h] == ['other'], p.evaluate('p2a.sections()')
-    tog('weekly')
+    assert {k for k, n, h in p.evaluate('p2a.sections()') if not h} >= {'weekly', 'other'}, p.evaluate('p2a.sections()')
+    tog('other')  # close Other; Weekly stays open
     assert [k for k, n, h in p.evaluate('p2a.sections()') if not h] == ['weekly'], p.evaluate('p2a.sections()')
     # Weekday picker lists only groups used for weekly meals.
     p.evaluate('p2a.picker()')
