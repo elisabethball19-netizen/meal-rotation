@@ -1220,7 +1220,7 @@ body.recipe-bulk-select{--recipe-bulk-space:96px;}body.recipe-bulk-select .unifi
 #editor .make-ahead-lead>.meal-editor-inline-icon{width:44px;min-width:44px;}
 #editor .meal-editor-segmented button[aria-pressed="true"]{background:#53613e;color:#fff;}
 #editor .make-ahead-timing-hint{grid-column:1/-1;overflow-wrap:anywhere;}
-#editor .editor.meal-editor-keyboard-open>.actions{display:none;}
+/* editor check/X stay visible above the keyboard (her request 2026-11-30) */
 
 /* Batch 5: a single card-backed draft, with neutral editor chrome. */
 #editor .meal-editor-fields{padding-inline:0;}
@@ -2769,6 +2769,17 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* Tidy Part 2: Fill in with AI button beside the trash on placeholder rows */
 .tidy-row .tidy-fill{flex:none;margin-left:auto;color:#315ba8}.tidy-row .tidy-fill+.tidy-trash{margin-left:0}
+
+/* 2026-11-30 14:46: 'show me where it was saved' flash uses the app's soft blue (was yellow) */
+@keyframes searchLocateFlash{0%,35%{box-shadow:0 0 0 2px #8caaca inset;background-color:#e7f0fa}100%{box-shadow:0 0 0 2px transparent inset}}
+@media (prefers-reduced-motion:reduce){.search-locate-flash{animation:none;box-shadow:0 0 0 2px #8caaca inset}}
+/* Tidy: sparkle and trash sit closer together */
+.tidy-row .tidy-fill{margin-right:-10px}
+
+/* 2026-11-30 14:49: the step-link picker scrolls inside itself, so its check/X bar sits at the picker's bottom edge with nothing showing beneath it */
+.step-chip-picker{max-height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:0}
+#editor .meal-editor-fields .step-chip-picker{max-height:max(200px,min(520px,calc(var(--meal-editor-height,70vh) - 112px)))}
+.step-chip-picker .step-chip-actions{padding-bottom:8px;margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -3810,7 +3821,7 @@ function installRecipeIngredientLinkEditor(meal){
  function renderPicker(host,group,lines,items,matches,tok){
   const base=lines[group[0]],steps=new Set(group.flatMap(i=>stepsFor(matches,items,tok[i]?.token))),quantity=!!parseRecipeQuantity(base);
   if(!picker.chosen){picker.chosen=new Set(steps);picker.group=group;picker.initial=JSON.stringify([...steps].sort((a,b)=>a-b));picker.amounts=new Map();picker.expanded=new Set();for(const i of group){const s=stepsFor(matches,items,tok[i]?.token);if(group.length>1&&s.length===1)picker.amounts.set(s[0],ingredientAmountText(lines[i]))}}
-  const box=document.createElement('div');box.className='step-chip-picker';box.setAttribute('role','group');box.setAttribute('aria-label','Steps for '+ingredientNameOnly(base));
+  const box=document.createElement('div');box.className='step-chip-picker';{const prev=document.querySelector('.step-chip-picker')?.scrollTop||0;requestAnimationFrame(()=>{if(!box.isConnected)return;box.scrollTop=prev;if(!picker.revealed){picker.revealed=true;box.scrollIntoView({block:'nearest'})}})}box.setAttribute('role','group');box.setAttribute('aria-label','Steps for '+ingredientNameOnly(base));
   const title=document.createElement('p');title.className='step-chip-picker-title';title.textContent=ingredientNameOnly(base).replace(/^./,c=>c.toUpperCase())+' is used in:';box.append(title);
   const prefill=()=>{const chosen=[...picker.chosen].sort((a,b)=>a-b);if(chosen.length<2||!quantity)return;const auto=splitIngredientForSteps(base,chosen.map(i=>cleanInstructionBlock(items.steps[i]).text));chosen.forEach((s,k)=>{if(!picker.amounts.get(s))picker.amounts.set(s,auto?ingredientAmountText(auto[k]):k===0?ingredientAmountText(base):'')})};
   prefill();

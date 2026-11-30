@@ -1354,7 +1354,7 @@ body.recipe-bulk-select{--recipe-bulk-space:96px;}body.recipe-bulk-select .unifi
 #editor .make-ahead-lead>.meal-editor-inline-icon{width:44px;min-width:44px;}
 #editor .meal-editor-segmented button[aria-pressed="true"]{background:#53613e;color:#fff;}
 #editor .make-ahead-timing-hint{grid-column:1/-1;overflow-wrap:anywhere;}
-#editor .editor.meal-editor-keyboard-open>.actions{display:none;}
+/* editor check/X stay visible above the keyboard (her request 2026-11-30) */
 
 /* Batch 5: a single card-backed draft, with neutral editor chrome. */
 #editor .meal-editor-fields{padding-inline:0;}
@@ -2917,3 +2917,14 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* Tidy Part 2: Fill in with AI button beside the trash on placeholder rows */
 .tidy-row .tidy-fill{flex:none;margin-left:auto;color:#315ba8}.tidy-row .tidy-fill+.tidy-trash{margin-left:0}
+
+/* 2026-11-30 14:46: 'show me where it was saved' flash uses the app's soft blue (was yellow) */
+@keyframes searchLocateFlash{0%,35%{box-shadow:0 0 0 2px #8caaca inset;background-color:#e7f0fa}100%{box-shadow:0 0 0 2px transparent inset}}
+@media (prefers-reduced-motion:reduce){.search-locate-flash{animation:none;box-shadow:0 0 0 2px #8caaca inset}}
+/* Tidy: sparkle and trash sit closer together */
+.tidy-row .tidy-fill{margin-right:-10px}
+
+/* 2026-11-30 14:49: the step-link picker scrolls inside itself, so its check/X bar sits at the picker's bottom edge with nothing showing beneath it */
+.step-chip-picker{max-height:min(58vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:0}
+#editor .meal-editor-fields .step-chip-picker{max-height:max(200px,min(520px,calc(var(--meal-editor-height,70vh) - 112px)))}
+.step-chip-picker .step-chip-actions{padding-bottom:8px;margin-left:-10px;margin-right:-10px;padding-left:10px;padding-right:10px}
