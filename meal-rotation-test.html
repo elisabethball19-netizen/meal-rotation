@@ -10926,7 +10926,9 @@ function openRotateOptions(allTabs=false,auto=false){
   if(busy)return;busy=true;apply.disabled=true;
   // Issue #130: re-check the due window at apply time so weeks never stack (e.g. a dialog left open past a roll).
   if(advanceScopePlans(allTabs).some(plan=>!startNextWeekAllowed(plan))){d.close();renderList({readOnly:true});return}
-  const key=item=>(allTabs?item.planId+'||':'')+weekdaySlotKey(item.day,item.cat),slots=new Set(boxes.filter(x=>x.check.checked).map(x=>key(x.item))),retained=new Set(boxes.filter(x=>!x.check.checked).map(x=>key(x.item)));
+  // v487 (her rule 2026-11-30): on a cleared day, ticked = its meal comes back next week; unticked = next week stays cleared.
+  const carryRow=x=>!!x.item.carryMealId,selectedBox=x=>x.check.checked&&!carryRow(x),keptBox=x=>carryRow(x)?x.check.checked:!x.check.checked,clearAgain=boxes.filter(x=>carryRow(x)&&!x.check.checked);
+  const key=item=>(allTabs?item.planId+'||':'')+weekdaySlotKey(item.day,item.cat),slots=new Set(boxes.filter(selectedBox).map(x=>key(x.item))),retained=new Set(boxes.filter(keptBox).map(x=>key(x.item)));
   // Unchecked meals carry forward; the explicit plan-week operation still advances.
   const plans=advanceScopePlans(allTabs),conflicts=pendingCarryConflicts(plans,retained,allTabs);
   for(const plan of plans){const problem=sequenceProblem(plan);if(problem){await showAppMessage(problem+' Open the weekday assignment to replace it.');busy=false;apply.disabled=false;return}}
@@ -10934,14 +10936,17 @@ function openRotateOptions(allTabs=false,auto=false){
   const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();const previous=history.at(-1),cookingBefore=JSON.parse(JSON.stringify({sessions:cookingSessions.occurrences,scales:occurrenceScales.occurrences}));
   for(const {choice,outgoing}of conflicts){choice.mealId=String(outgoing.meal.id);choice.provenance='manual';choice.empty=false}
   // A cleared day left unchecked is un-cleared first (like Resume planned meal), so its meal is an ordinary carried meal.
-  for(const box of boxes)if(!box.check.checked&&box.item.carryMealId){const plan=mealPlans.find(p=>p.id===box.item.planId)||mealPlans.find(p=>p.id===activePlanId),key=temporarySlotKey(box.item.day,box.item.cat),slot=weekSchedule(plan).slots[key];if(slot?.kind==='empty'){restoreEmptySlotCalendar(plan,slot);delete plan.weekSchedule.slots[key];if(plan.id===activePlanId)saveActiveMealPlan(false)}}
+  for(const box of boxes)if(box.item.carryMealId){const plan=mealPlans.find(p=>p.id===box.item.planId)||mealPlans.find(p=>p.id===activePlanId),key=temporarySlotKey(box.item.day,box.item.cat),slot=weekSchedule(plan).slots[key];if(slot?.kind==='empty'){restoreEmptySlotCalendar(plan,slot);delete plan.weekSchedule.slots[key];if(plan.id===activePlanId)saveActiveMealPlan(false)}}
   // F7/F8 (2026-11-30): an unchecked day keeps its meal even when next week already holds an automatic pick for it;
   // a cleared (uncooked) day carries the meal it hid.
-  for(const plan of plans)for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{})){if(choice.provenance!=='automatic')continue;const box=boxes.find(x=>!x.check.checked&&(!allTabs||x.item.planId===plan.id)&&x.item.day===choice.day&&(x.item.cat===sequenceGroup(choice.groupId)));if(!box)continue;const id=box.item.carryMealId||(box.item.emptyWeek?null:String(box.item.meal.id));if(id){choice.mealId=id;choice.provenance='manual';choice.empty=false}}
+  for(const plan of plans)for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{})){if(choice.provenance!=='automatic')continue;const box=boxes.find(x=>keptBox(x)&&(!allTabs||x.item.planId===plan.id)&&x.item.day===choice.day&&(x.item.cat===sequenceGroup(choice.groupId)));if(!box)continue;const id=box.item.carryMealId||(box.item.emptyWeek?null:String(box.item.meal.id));if(id){choice.mealId=id;choice.provenance='manual';choice.empty=false}}
   before.autoMoveUndo=autoMoveUndoState();const autoMoved=runAutoMoveOffMenu();const autoChanged=JSON.stringify(autoMoveUndoState())!==JSON.stringify(before.autoMoveUndo);
   testStorage.setItem(ROTATE_MARK_COOKED_KEY,String(cooked.checked));d.close();
   for(const plan of plans)if(restorePinnedClears(plan)&&plan.id===activePlanId)saveActiveMealPlan(); // v442: pinned meals cleared this week come back
-  advanceMealPlanWeek(boxes.every(x=>x.check.checked)?null:slots,allTabs,cooked.checked,retained,before);
+  advanceMealPlanWeek(boxes.every(selectedBox)?null:slots,allTabs,cooked.checked,retained,before);
+  // Unticked cleared days start the new week cleared again (same Undo step: Undo restores the saved before-state).
+  for(const box of clearAgain){const plan=mealPlans.find(p=>p.id===box.item.planId)||mealPlans.find(p=>p.id===activePlanId);try{editableWeekSchedule(plan).slots[temporarySlotKey(box.item.day,box.item.cat)]=emptyWeekSlotRecord(plan,box.item.day,box.item.cat);if(plan.id===activePlanId)saveActiveMealPlan(false)}catch(e){}}
+  if(clearAgain.length){persist();renderList({readOnly:true})}
   if(history.at(-1)!==previous){
    saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));refreshRepeatingRegularItems();setTimeout(()=>applyPlannedMeals(),0);
    const undo=JSON.parse(history.at(-1)),keys=new Set();

@@ -25,13 +25,21 @@ def run(browser, name):
     d = p.get_by_role('dialog', name='Start next week', exact=True); d.wait_for(state='visible')
     row = d.locator('label.start-week-choice', has_text='Cleared this week')
     assert row.count() == 1 and row.locator('input').is_checked() and hidden not in row.inner_text(), d.inner_text()
-    row.locator('input').uncheck()
     assert d.locator('label.start-week-choice', has_text='Empty meal').count() == 0
     d.locator('button.smallbtn', has_text='Start next week').click(); p.wait_for_timeout(600)
     got = [r for r in p.evaluate('swc.info()') if r[0] == day][0][2]
     assert got == hidden, ('cleared meal carries forward', got, hidden)
+    # Unticked cleared day: next week starts cleared too
+    p.evaluate('sw130.seed()'); sw.at(p, 2026, 11, 22)
+    day = p.evaluate('swc.info()')[0][0]; p.evaluate('d=>swc.clear(d)', day)
+    p.locator('.rotation-week-controls button.start-week-text').click()
+    d = p.get_by_role('dialog', name='Start next week', exact=True); d.wait_for(state='visible')
+    d.locator('label.start-week-choice', has_text='Cleared this week').locator('input').uncheck()
+    d.locator('button.smallbtn', has_text='Start next week').click(); p.wait_for_timeout(600)
+    assert not [r for r in p.evaluate('swc.info()') if r[0] == day], ('unticked: stays cleared', p.evaluate('swc.info()'))
+    assert p.evaluate('sw130.weeks()')['original'] == '2026-11-24'
     assert not errors, errors
-    c.close(); print('PASS', name, 'v484 start week carry', flush=True)
+    c.close(); print('PASS', name, 'v487 start week cleared days', flush=True)
 
 
 if __name__ == '__main__':
