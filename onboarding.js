@@ -132,7 +132,7 @@ function renderOnboardingWelcome(){
   card.append(copy,actions,restore,status);
  }else if(obFlow.step==='nights'){
   title.textContent='Which nights do you cook?';
-  card.append(obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d));
+  {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');card.append(r)}
   obNav(card,'Next',()=>obGo('themes'),{back:()=>obGo('welcome'),disabled:!cook.length});
  }else if(obFlow.step==='themes'){
   title.textContent='Any regular nights?';

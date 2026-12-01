@@ -3084,6 +3084,11 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
   .onboarding-secondary:hover{background:#f3f7fb;border-color:#aabbd0;color:#344c68;}
   .onboarding-dismiss:hover{background:#e8eef5;color:#344c68;}
 }
+
+/* v542: day text centered in its bubble (room for the dot only on days that have one); a night you don't cook is struck through */
+.example-night-chip{padding:8px 0;line-height:1.2}
+.example-night-chip.has-group{padding:7px 0 11px}
+.onboarding-cook-days .example-night-chip[aria-pressed="false"]{color:#9aa4b1;text-decoration:line-through;border-style:dashed}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -12754,7 +12759,7 @@ function renderOnboardingWelcome(){
   card.append(copy,actions,status);
  }else if(obFlow.step==='nights'){
   title.textContent='Which nights do you cook?';
-  card.append(obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d));
+  {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');card.append(r)}
   obNav(card,'Next',()=>obGo('themes'),{back:()=>obGo('welcome'),disabled:!cook.length});
  }else if(obFlow.step==='themes'){
   title.textContent='Any regular nights?';

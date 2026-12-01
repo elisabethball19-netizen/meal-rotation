@@ -3101,3 +3101,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .setup-banner{display:flex;align-items:flex-start;gap:8px}
 .setup-banner-body{display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:1}
 .setup-banner-action{padding:0;border:0;background:none;color:#2f5b9a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* v542: day text centered in its bubble (room for the dot only on days that have one); a night you don't cook is struck through */
+.example-night-chip{padding:8px 0;line-height:1.2}
+.example-night-chip.has-group{padding:7px 0 11px}
+.onboarding-cook-days .example-night-chip[aria-pressed="false"]{color:#9aa4b1;text-decoration:line-through;border-style:dashed}
