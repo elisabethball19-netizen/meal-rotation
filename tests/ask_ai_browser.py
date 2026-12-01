@@ -193,10 +193,10 @@ def run(browser, name):
     count = p.evaluate('ai.count()')
     page_paste(p, ONE.replace('2 tbsp soy sauce [1]', '2 tbsp coconut aminos [1]').replace('1 tbsp butter [steps 1, 2]', '1 tbsp olive oil [1]'))
     choice = p.locator('.ai-save-mode')
-    assert choice.get_by_role('button', name='Update ' + target).count() == 1
+    assert choice.get_by_role('button', name='Make it the default for ' + target).count() == 1
     shot(p, tag, 'save-mode')
-    choice.get_by_role('button', name='Update ' + target).click(); p.wait_for_timeout(600)
-    assert 'Saving updates ' + target in p.locator('.ai-replace-note').text_content()
+    choice.get_by_role('button', name='Make it the default for ' + target).click(); p.wait_for_timeout(600)
+    assert 'Saving makes this the default for ' + target in p.locator('.ai-replace-note').text_content()
     shot(p, tag, 'update-review')
     p.locator('#save').click(); p.wait_for_timeout(500)
     upd = p.evaluate('n=>ai.meal(n)', target)
@@ -207,27 +207,27 @@ def run(browser, name):
     assert p.evaluate('n=>ai.alt(n)', target) == 'original'
     # Recipe page: switch to the original and back, then discard the other version.
     p.evaluate('n=>ai.viewer(n)', target); p.wait_for_timeout(400)
-    p.get_by_role('button', name='Show original').click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Show other version').click(); p.wait_for_timeout(200)
     shot(p, tag, 'versions')
-    p.get_by_role('button', name='Switch to the original recipe').click(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='Make the other version the default').click(); p.wait_for_timeout(300)
     assert '2 tbsp soy sauce' in p.evaluate('n=>ai.meal(n)', target)['ingredients']
-    assert p.get_by_role('button', name='Show changed').count() == 1 and p.locator('.recipe-version-note').text_content().startswith('Original')
-    p.get_by_role('button', name='Show changed').click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Switch to the changed recipe').click(); p.wait_for_timeout(300)
+    assert p.get_by_role('button', name='Show other version (AI changed)').count() == 1 and p.locator('.recipe-version-note').text_content().startswith('Default · ')
+    p.get_by_role('button', name='Show other version (AI changed)').click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Make the other version the default').click(); p.wait_for_timeout(300)
     assert '2 tbsp coconut aminos' in p.evaluate('n=>ai.meal(n)', target)['ingredients']
-    p.get_by_role('button', name='Show original').click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Discard the changed recipe').click(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='Show other version').click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Discard the default').click(); p.wait_for_timeout(300)
     # Discard targets the version being viewed: the saved original becomes the recipe.
-    assert p.evaluate('n=>ai.alt(n)', target) is None and p.get_by_role('button', name='Show original').count() == 0
+    assert p.evaluate('n=>ai.alt(n)', target) is None and p.get_by_role('button', name='Show other version').count() == 0
     assert '2 tbsp soy sauce' in p.evaluate('n=>ai.meal(n)', target)['ingredients']
     # The discard toast sits above the recipe view and its Undo brings the changed version back.
     assert p.locator('.serving-undo-toast').count() == 1
     p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(400)
     assert p.evaluate('n=>ai.alt(n)', target) == 'original', 'toast Undo must restore the changed version'
     assert '2 tbsp coconut aminos' in p.evaluate('n=>ai.meal(n)', target)['ingredients']
-    assert p.get_by_role('button', name='Show original').count() == 1
-    p.get_by_role('button', name='Show original').click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Discard the changed recipe').click(); p.wait_for_timeout(300)
+    assert p.get_by_role('button', name='Show other version').count() == 1
+    p.get_by_role('button', name='Show other version').click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Discard the default').click(); p.wait_for_timeout(300)
     assert p.evaluate('n=>ai.alt(n)', target) is None
     p.evaluate('ai.closeViewer()'); p.wait_for_timeout(300)
     # Replace keeps no other version.
