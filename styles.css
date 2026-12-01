@@ -3064,3 +3064,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v534: Add your own sits above the example list */
 .example-group-add{margin:4px 0 10px}
+
+/* v535: nights that already have a group show it under the day; take-turns note */
+.example-night-chip{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+.example-night-chip small{font-size:11px;opacity:.75;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.example-night-note{margin:6px 0 0;font-size:14px;color:#3d5f94}

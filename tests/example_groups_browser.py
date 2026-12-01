@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 sb.fixture.HOOK += r'''window.eg={setup:()=>{const free=orderedDays().filter(d=>!getDayCategories(d).some(c=>cats.includes(c)));if(free.length<2){for(const d of orderedDays().slice(-2)){weekdayCategories[d]=[];}saveActiveMealPlan();persist()}cats=cats.includes('Soup')?cats:[...cats,'Soup'];persist();showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render();return orderedDays().filter(d=>!getDayCategories(d).some(c=>cats.includes(c)))},
- open:()=>openExampleGroups(),cats:()=>[...cats],day:d=>getDayCategories(d),undo:()=>undo()};'''
+ open:()=>openExampleGroups(),taken:()=>orderedDays().filter(d=>getDayCategories(d).some(c=>cats.includes(c)&&groupUsesRotation(c))),seq:d=>{const p=mealPlans.find(p=>p.id===activePlanId);const q=Object.values(p.alternatingGroupsV1||{}).find(x=>x.day===d);return q?q.groups.map(sequenceGroup):null},cats:()=>[...cats],day:d=>getDayCategories(d),undo:()=>undo()};'''
 
 
 def run(browser, name):
@@ -35,11 +35,18 @@ def run(browser, name):
     n = p.locator('.example-nights-dialog')
     assert n.count() == 1
     chips = n.locator('.example-night-chip[data-group="Tacos"]')
-    assert chips.count() == len(free), (chips.count(), free)
-    n.get_by_label('Tacos on ' + free[0]).click(); p.wait_for_timeout(100)
-    assert n.get_by_label('Fish on ' + free[0]).is_disabled(), 'a night goes to one group'
+    assert chips.count() > len(free), 'v535: taken nights offered too'
+    n.locator(f'.example-night-chip[data-group="Tacos"][data-day="{free[0]}"]').click(); p.wait_for_timeout(100)
+    assert n.locator(f'.example-night-chip[data-group="Fish"][data-day="{free[0]}"]').is_disabled(), 'a night goes to one new group'
+    taken = p.evaluate('eg.taken()')[0]
+    held = p.evaluate(f"eg.day('{taken}')")
+    n.locator(f'.example-night-chip[data-group="Fish"][data-day="{taken}"]').click(); p.wait_for_timeout(100)
+    note = n.locator('.example-night-note:visible').inner_text()
+    assert 'Fish will take turns with' in note and taken in note, note
     n.get_by_label('Save nights').click(); p.wait_for_timeout(900)
     assert p.evaluate(f"eg.day('{free[0]}')") == ['Tacos'], p.evaluate(f"eg.day('{free[0]}')")
+    seq = p.evaluate(f"eg.seq('{taken}')")
+    assert seq and 'Fish' in seq and held[0] in seq, (seq, held)
     assert 'Added 3 groups' in p.locator('body').inner_text()
     assert not errors, errors
     c.close(); print('PASS', name, 'v533 example groups', flush=True)

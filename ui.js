@@ -2486,19 +2486,24 @@ function openExampleGroups(){
  actions.append(ok,no);d.panel.append(help,add,list,err,actions);sync();
 }
 function openExampleGroupNights(names){
+ // v535: every night is offered except nights that already hold two separate meals; on a night that has a group, the new group takes turns with it.
  const done=()=>{renderList({readOnly:true});aiToast('Added '+names.length+(names.length===1?' group':' groups')+'.')};
- const free=orderedDays().filter(day=>!getDayCategories(day).some(c=>cats.includes(c)));
- if(!free.length){done();return}
+ const plan=mealPlans.find(p=>p.id===activePlanId),ids=readGroupIdentities();
+ const nightInfo=day=>{const seq=Object.values(plan?.alternatingGroupsV1||{}).find(x=>x.day===day);const groups=seq?seq.groups.map(sequenceGroup).filter(Boolean):getDayCategories(day).filter(c=>cats.includes(c)&&groupUsesRotation(c));
+  const legacy=plan&&getDisplayedWeekdayMealsForPlan(plan).filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)).length>1;return {day,groups,legacy}};
+ const nights=orderedDays().map(nightInfo).filter(n=>!n.legacy);
+ if(!nights.length){done();return}
  const picks=new Map(),d=recipeBulkDialog('Pick a night',null,true);d.overlay.classList.add('example-nights-dialog');
- const help=document.createElement('p');help.className='muted';help.textContent='Give a group a night and it shows up in your week. You can skip this and do it later.';
- const list=document.createElement('div');list.className='example-night-list';const chips=[];
- const refresh=()=>{for(const c of chips){const owner=[...picks].find(([,day])=>day===c.dataset.day)?.[0];c.setAttribute('aria-pressed',String(owner===c.dataset.group));c.disabled=!!owner&&owner!==c.dataset.group}};
+ const help=document.createElement('p');help.className='muted';help.textContent='Give a group a night and it shows up in your week. On a night that already has a group, they take turns week by week. You can skip this.';
+ const list=document.createElement('div');list.className='example-night-list';const chips=[],notes=new Map();
+ const refresh=()=>{for(const c of chips){const owner=[...picks].find(([,day])=>day===c.dataset.day)?.[0];c.setAttribute('aria-pressed',String(owner===c.dataset.group));c.disabled=!!owner&&owner!==c.dataset.group}
+  for(const [name,note]of notes){const day=picks.get(name),n=day&&nights.find(x=>x.day===day);note.textContent=n&&n.groups.length?name+' will take turns with '+n.groups.join(' and ')+' on '+day+'.':'';note.hidden=!note.textContent}};
  for(const name of names){const r=document.createElement('div');r.className='example-night-row';const n=document.createElement('strong');n.textContent=name;const days=document.createElement('div');days.className='example-night-days';
-  for(const day of free){const b=document.createElement('button');b.type='button';b.className='example-night-chip';b.dataset.day=day;b.dataset.group=name;b.textContent=day.slice(0,3);b.setAttribute('aria-label',name+' on '+day);b.onclick=()=>{picks.get(name)===day?picks.delete(name):picks.set(name,day);refresh()};chips.push(b);days.append(b)}
-  r.append(n,days);list.append(r)}
+  for(const night of nights){const b=document.createElement('button');b.type='button';b.className='example-night-chip'+(night.groups.length?' has-group':'');b.dataset.day=night.day;b.dataset.group=name;const dn=document.createElement('span');dn.textContent=night.day.slice(0,3);b.append(dn);if(night.groups.length){const g=document.createElement('small');g.textContent=night.groups.join(', ');b.append(g)}b.setAttribute('aria-label',name+' on '+night.day+(night.groups.length?' (has '+night.groups.join(', ')+')':''));b.onclick=()=>{picks.get(name)===night.day?picks.delete(name):picks.set(name,night.day);refresh()};chips.push(b);days.append(b)}
+  const note=document.createElement('p');note.className='example-night-note';note.hidden=true;notes.set(name,note);r.append(n,days,note);list.append(r)}
  const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),skip=document.createElement('button');ok.type=skip.type='button';setIconButton(ok,'save','Save nights');skip.className='example-nights-skip';skip.textContent='Skip';
  skip.onclick=()=>{d.close();done()};
- ok.onclick=()=>{d.close();for(const [name,day]of picks){try{applyDayGroupSequence(day,[groupIdentity(name,true)])}catch(e){showAppMessage(e.message)}}done()};
+ ok.onclick=()=>{d.close();for(const [name,day]of picks){try{const n=nightInfo(day),seq=Object.values(plan?.alternatingGroupsV1||{}).find(x=>x.day===day),existing=seq?[...seq.groups]:n.groups.map(c=>groupIdentity(c,true));applyDayGroupSequence(day,[...existing,groupIdentity(name,true)])}catch(e){showAppMessage(e.message)}}done()};
  actions.append(ok,skip);d.panel.append(help,list,actions);refresh();
 }
 function openGroupsPageMenu(){
