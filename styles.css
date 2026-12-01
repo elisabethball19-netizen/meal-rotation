@@ -3047,3 +3047,17 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 #recipeViewer div.recipe-version-note.is-other .recipe-version-text{line-height:1.2}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-link{min-height:30px;padding-top:2px;padding-bottom:2px}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-more{height:30px}
+
+/* v533: Example groups */
+.example-groups-prompt{display:block;margin:8px 0 12px;padding:10px 16px;border:1px solid #b9c7dd;border-radius:999px;background:#eef3fb;color:#24477a;font:inherit;font-weight:600}
+.example-groups-lead,.example-groups-nudge p{margin:12px 0 0}
+.example-groups-nudge{margin:0 0 8px}
+.example-group-have{opacity:.6}
+.meal-unified-actions .example-groups-add{padding:10px 18px;border:0;border-radius:999px;background:#2f5b9a;color:#fff;font:inherit;font-weight:600}
+.meal-unified-actions .example-groups-add:disabled{background:#c9d2de}
+.example-night-list{display:flex;flex-direction:column;gap:14px;margin:8px 0}
+.example-night-days{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.example-night-chip{min-width:46px;padding:6px 8px;border:1px solid #c9d2de;border-radius:999px;background:#fff;font:inherit;font-size:14px}
+.example-night-chip[aria-pressed="true"]{background:#2f5b9a;border-color:#2f5b9a;color:#fff}
+.example-night-chip:disabled{opacity:.35}
+.meal-unified-actions .example-nights-skip{padding:10px 16px;border:0;background:transparent;font:inherit;font-weight:600;color:#3d5f94}

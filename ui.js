@@ -2459,6 +2459,47 @@ function openMasterCategoryEditMenu(category,draft=null){
 d.panel.append(field,label,autoLabel,autoHint,error,actions);decoratePreferenceSwitches(d.panel);
 }
 // Meal Groups title-bar More menu: layout, reorder groups and (only while a custom order is active) reset group order.
+// v533 (onboarding plan D, her go 2026-12-01): "Show me some examples" - example groups with NO recipes, in sections by style.
+// Tick rows (and "Add your own..."), "Add N groups" creates them empty (existing names skipped), then an optional
+// "Pick a night" step that only offers nights with no group yet.
+const EXAMPLE_GROUP_SECTIONS=[['Theme nights',['Tacos','Pasta','Soup','Slow cooker','Stir-fry','Pizza','Breakfast for dinner','Leftovers']],['By main ingredient',['Chicken','Beef','Pork','Fish','Vegetarian']],['By effort',['Quick (30 min)','Weeknight','Weekend project','Company']]];
+function openExampleGroups(){
+ const have=name=>cats.some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase()),chosen=new Set(),own=[];
+ const d=recipeBulkDialog('Example groups',null,true);d.overlay.classList.add('example-groups-dialog');
+ const help=document.createElement('p');help.className='muted';help.textContent='Pick a few to start. A recipe sits in one group, so mostly stick to one style.';
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list example-group-list';const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add';no.setAttribute('aria-label','Cancel');setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
+ const sync=()=>{const n=chosen.size;ok.textContent=n?'Add '+n+(n===1?' group':' groups'):'Add groups';ok.disabled=!n;err.textContent=''};
+ const row=(name,parent,checked)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';const t=document.createElement('span');t.textContent=name;
+  if(have(name)){check.checked=true;check.disabled=true;label.classList.add('example-group-have');const note=document.createElement('small');note.className='muted';note.textContent=' (you have this)';t.append(note)}
+  else{check.checked=!!checked;if(checked)chosen.add(name);check.onchange=()=>{check.checked?chosen.add(name):chosen.delete(name);sync()}}
+  label.append(check,t);parent.append(label);return label};
+ for(const [title,names]of EXAMPLE_GROUP_SECTIONS){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;list.append(h);for(const n of names)row(n,list,false)}
+ const ownHead=document.createElement('p');ownHead.className='group-ideas-kind';ownHead.textContent='Your own';const ownBox=document.createElement('div');ownBox.className='example-group-own';
+ const add=document.createElement('div');add.className='group-keep-add';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own group');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this group');
+ const addOwn=()=>{const name=field.value.trim();if(!name)return;if(have(name)||chosen.has(name)||[...chosen].some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase())){err.textContent=have(name)?'You already have a group called '+name+'.':name+' is already ticked.';return}own.push(name);row(name,ownBox,true);field.value='';sync();field.focus()};
+ plus.onclick=addOwn;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOwn()}};add.append(field,plus);list.append(ownHead,ownBox,add);
+ ok.onclick=async()=>{const names=[...chosen].filter(n=>!have(n));if(!names.length)return;
+  try{for(const n of names)validateNewMealGroupName(n);const before=captureState();cats=[...cats,...names];for(const n of names)groupIdentity(n,true);persist();snapshot(before)}catch(e){err.textContent=e.message;return}
+  d.close();await groupHistorySettled;openExampleGroupNights(names)};
+ actions.append(ok,no);d.panel.append(help,list,err,actions);sync();
+}
+function openExampleGroupNights(names){
+ const done=()=>{renderList({readOnly:true});aiToast('Added '+names.length+(names.length===1?' group':' groups')+'.')};
+ const free=orderedDays().filter(day=>!getDayCategories(day).some(c=>cats.includes(c)));
+ if(!free.length){done();return}
+ const picks=new Map(),d=recipeBulkDialog('Pick a night',null,true);d.overlay.classList.add('example-nights-dialog');
+ const help=document.createElement('p');help.className='muted';help.textContent='Give a group a night and it shows up in your week. You can skip this and do it later.';
+ const list=document.createElement('div');list.className='example-night-list';const chips=[];
+ const refresh=()=>{for(const c of chips){const owner=[...picks].find(([,day])=>day===c.dataset.day)?.[0];c.setAttribute('aria-pressed',String(owner===c.dataset.group));c.disabled=!!owner&&owner!==c.dataset.group}};
+ for(const name of names){const r=document.createElement('div');r.className='example-night-row';const n=document.createElement('strong');n.textContent=name;const days=document.createElement('div');days.className='example-night-days';
+  for(const day of free){const b=document.createElement('button');b.type='button';b.className='example-night-chip';b.dataset.day=day;b.dataset.group=name;b.textContent=day.slice(0,3);b.setAttribute('aria-label',name+' on '+day);b.onclick=()=>{picks.get(name)===day?picks.delete(name):picks.set(name,day);refresh()};chips.push(b);days.append(b)}
+  r.append(n,days);list.append(r)}
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),skip=document.createElement('button');ok.type=skip.type='button';setIconButton(ok,'save','Save nights');skip.className='example-nights-skip';skip.textContent='Skip';
+ skip.onclick=()=>{d.close();done()};
+ ok.onclick=()=>{d.close();for(const [name,day]of picks){try{applyDayGroupSequence(day,[groupIdentity(name,true)])}catch(e){showAppMessage(e.message)}}done()};
+ actions.append(ok,skip);d.panel.append(help,list,actions);refresh();
+}
 function openGroupsPageMenu(){
  const dialog=compactMealDialog('Meal Groups','Meal Groups options');dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal groups options');
  const row=(icon,label,action)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button)};
@@ -2467,6 +2508,7 @@ function openGroupsPageMenu(){
  row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column':'Two columns',()=>{try{localStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
  row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
  row('<path d="M4 20h16"/><path d="M14 4l6 6-8 8H6v-6z"/>','Tidy up recipes',()=>openTidyRecipes());
+ row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Example groups',()=>openExampleGroups());
  if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
  centerMoreRows(dialog.box);
 }
@@ -3623,7 +3665,8 @@ function openRotationSetup(recipe=null,groupChoice=null){
 }
 function renderEmptyMealGroups(list){
  const section=document.createElement('section');section.className='master-categories empty-meal-groups';section.setAttribute('aria-label','Meal Groups');const title=document.createElement('h2');title.textContent='Meal Groups';
- section.append(title,recipeStartActions());list.append(section);
+ const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();const lead=document.createElement('p');lead.className='muted example-groups-lead';lead.textContent='Not sure how to group your recipes?';
+ section.append(title,recipeStartActions(),lead,ex);list.append(section);
 }
 function recipeStartActions(startupDialog=null){
  const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:12px';
@@ -3723,7 +3766,7 @@ function renderMasterCategories(list){
  const controls=document.createElement('div');controls.className='master-expansion-controls';
  const addGroup=document.createElement('button');addGroup.type='button';addGroup.className='iconbtn master-add-group';addGroup.textContent='+';addGroup.title='Add group';addGroup.setAttribute('aria-label','Add group');
  addGroup.onclick=async()=>{const weekly={label:'Use for weekly meals',checked:true,hint:'Weekly groups can be assigned to days in your meal plan.'};const addMeals={label:'Add existing meals to this group',checked:false};let n=await appDialog('New group name','','prompt',[],'',[weekly,addMeals]);if(n&&n.trim()){try{n=createMealGroup(n)}catch(e){await showAppMessage(e.message);return}active=n;persist();if(weekly.input&&!weekly.input.checked){try{saveMealGroupSettings(n,n,false,false)}catch(e){await showAppMessage(e.message)}}const groupResult=addMeals.input?.checked?await chooseExistingMealsForNewGroup(n.trim()):'skip';if(groupResult==='delete'){cats=cats.filter(c=>c!==n.trim());active=cats[0]||'';persist();openMasterCategories()}else openMasterCategories(n.trim())}};
- const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Meal Groups');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();controls.append(layoutBtn,addGroup);if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState)appendRotationSetupPrompt(wrap);
+ const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Meal Groups');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();controls.append(layoutBtn,addGroup);if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState)appendRotationSetupPrompt(wrap);if(!groupReorderState&&cats.length<3){const box=document.createElement('div');box.className='example-groups-nudge';const lead=document.createElement('p');lead.className='muted';lead.textContent='Not sure how to group your recipes?';const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();box.append(lead,ex);wrap.append(box)}
 
  // With visible tabs, group headers summarize the actual recipes scheduled
  // across all tabs. With tabs hidden, retain the existing single-plan display.
