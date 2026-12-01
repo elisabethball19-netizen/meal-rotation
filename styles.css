@@ -3019,3 +3019,6 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v524: Last cooked lines up with the recipe name on Not in rotation rows (pin column shifts the panel 9px) */
 .master-categories .master-category-meal[data-up-next-star]>.group-inline-panel>.group-last-cooked{margin-left:-9px!important}
+
+/* v527: the due dot sits in line with "Start next week", just before the text */
+.week-selector .start-week-text.start-week-due::before{position:static;display:inline-block;vertical-align:middle;margin:0 6px 2px 0}

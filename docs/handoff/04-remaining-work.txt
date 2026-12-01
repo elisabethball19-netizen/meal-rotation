@@ -612,3 +612,4 @@ v525 (her 20:56 go, AWAITING PHONE TEST; DECISION: one wording for all recipe ve
 Dec 1 07:12 PHONE PASS v525 item 4 (merged recipe: no AI tag; Make default / Discard the default / Unmerge) and v526 search result opens.
 Dec 1 07:29 PHONE PASS v526 item 5 (after version dialog + Undo + Back: search result opens, locate works). v525/v526 checklist complete. Next: v341 new-week pop-up (today).
 Dec 1 07:30 v341 PHONE-CONFIRMED: new-week pop-up opened on Tuesday; Start next week moved to the new week; Undo returned to the previous week, where Start next week shows the orange due dot (intended, v385+). Pop-up will not reopen this week (shown once per plan+week); she starts the week from the button.
+v527 (her 07:31 request, AWAITING PHONE TEST): the orange due dot sits in line with "Start next week", just before the text (was floating above). CSS only.
