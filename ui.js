@@ -3921,7 +3921,7 @@ function renderMasterCategories(list){
      sectionBody.append(row);
     }
    }
-   if(category&&!recipeBulkMode&&!groupReorderState&&categoryMeals.length<5&&tidyUnassignedRecipes('unassigned').length){const find=document.createElement('button');find.type='button';find.className='find-recipes-link';find.textContent='Find recipes for '+category;find.onclick=()=>openFindRecipesForGroup(category);items.append(find)} // v537
+   if(category&&!recipeBulkMode&&!groupReorderState&&(groupUsesRotation(category)?categoryMeals.filter(m=>recipeStatus(m)==='rotation').length:categoryMeals.length)<5&&tidyUnassignedRecipes('unassigned').length){/* v538: weekly groups count In rotation recipes */const find=document.createElement('button');find.type='button';find.className='find-recipes-link';find.textContent='Find recipes for '+category;find.onclick=()=>openFindRecipesForGroup(category);items.append(find)} // v537
    card.append(items);
   }
   (sectioned&&groupSections.get(sectionOf(category))||wrap).append(card);
