@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 import tidy_recipes_browser  # noqa: E402,F401
 import how_was_it_browser  # noqa: E402,F401
-sb.fixture.HOOK += r'''window.t2={sug:n=>tidyNameSuggestion(n),pending:()=>aiPending(),req:()=>buildAiJobRequest('groups',{groups:['Rice','Soup'],names:['Moist Banana Bread']}),cats:()=>cats.slice()};'''
+sb.fixture.HOOK += r'''window.t2={sug:n=>tidyNameSuggestion(n),pending:()=>aiPending(),req:()=>buildAiJobRequest('groups',{groups:['Rice','Soup'],names:['Moist Banana Bread']}),cats:()=>cats.slice(),move:(n,c)=>{const m=meals.find(x=>x.name===n);applyRecipeBulk([String(m.id)],{category:c},{render:false});persist()}};'''
 STEP = [{'type': 'step', 'text': 'Cook.'}]
 
 
@@ -87,6 +87,12 @@ def run(browser, name):
     rv.get_by_label('Apply suggested groups').click(); p.wait_for_timeout(1200)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == cat0 and p.evaluate("tidyT.get('Unsorted Mystery').cat") == ''
     assert p.locator('.tidy-recipes-dialog').count() == 1, 'Tidy reopened'
+    # v503: the move is part of this Tidy visit: X -> Undo changes moves the recipe back; then redo it via a fresh apply
+    p.locator('.tidy-recipes-dialog').get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='Undo changes').click(); p.wait_for_timeout(800)
+    assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'Tidy Undo changes reverses the group move'
+    p.evaluate("c=>t2.move('Unsorted Lentil Soup',c)", cat0)
+    d = open_tidy(p)
     assert p.evaluate('t2.pending()') is None
     p.locator('.tidy-recipes-dialog').get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(400)
     # v501: suggestions are kept for recipes still unassigned (Mystery was unticked, with her changed group)
@@ -100,8 +106,7 @@ def run(browser, name):
     assert rv.get_by_role('button', name='Unsorted Lentil Soup', exact=True).count() == 0, 'grouped recipe dropped off'
     assert rv.get_by_role('button', name='Suggest different groups').count() == 1
     rv.get_by_label('Cancel suggested groups').click(); p.wait_for_timeout(800)
-    assert p.locator('.tidy-recipes-dialog').count() == 1, 'cancel returns to Tidy'
-    p.locator('.tidy-recipes-dialog').get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(400)
+    assert p.locator('.tidy-recipes-dialog').count() == 0 and p.get_by_role('dialog', name='Suggested groups').count() == 0, 'X closes everything'
     p.evaluate('hwi.undo()'); p.wait_for_timeout(400)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'one Undo reverses the move'
     assert not errors, errors
