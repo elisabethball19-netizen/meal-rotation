@@ -3016,3 +3016,6 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* v522: Groups for ideas */
 .ai-idea-groups-line{margin:10px 0 0;font-size:.85rem}
 .ai-idea-groups-change{padding:0;font-size:inherit}
+
+/* v524: Last cooked lines up with the recipe name on Not in rotation rows (pin column shifts the panel 9px) */
+.master-categories .master-category-meal[data-up-next-star]>.group-inline-panel>.group-last-cooked{margin-left:-9px!important}
