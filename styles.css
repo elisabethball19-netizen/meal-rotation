@@ -2991,3 +2991,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .group-ideas-kind{margin:10px 0 2px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#4a5560}
 .group-idea{display:flex;flex-direction:column;gap:1px;padding:6px 0;border-bottom:1px solid #e3e6ea}
 .group-idea-examples{font-style:italic}
+
+/* 2026-11-30 18:23: action icons spread evenly across the whole row (same spacing at both ends), not pushed right */
+.master-categories .group-inline-actions{max-width:none!important;justify-content:space-evenly!important}
+.master-categories .group-inline-panel>.group-inline-actions{margin-left:-13px}
+.master-categories .master-category-meal[data-up-next-star]>.group-inline-panel>.group-inline-actions{margin-left:-53px}
