@@ -3034,3 +3034,10 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 #recipeViewer div.recipe-version-note.is-other .recipe-version-sep{display:none}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-text{flex:1 1 auto;min-width:0;padding:6px 8px 6px 0;line-height:1.25}
 #recipeViewer div.recipe-version-note .recipe-version-link{white-space:nowrap}
+
+/* v531: ... sits right after the version link; tinted bar = status on line 1, link + ... on line 2 */
+.recipe-version-more{margin-left:2px}
+#recipeViewer div.recipe-version-note.is-other{flex-direction:column;align-items:flex-start;padding:6px 6px 2px 12px}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-text{flex:none;padding:0}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-line2{display:flex;align-items:center}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-link{padding-left:0}

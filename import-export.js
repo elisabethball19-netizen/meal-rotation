@@ -1259,14 +1259,13 @@ function setViewingOtherVersion(meal,on){const v=versionViewState(),id=String(me
 function deleteOtherRecipeVersion(meal){if(!meal?.aiAltVersion)return;snapshot();assignSharedRecipeFields(meal,{aiAltVersion:undefined});persist()}
 function openRecipeVersionDialog(meal,onDone){
  const nums=recipeVersionNumbers(meal);if(!nums)return;const d=recipeImportDialog('Recipe versions');d.panel.classList.add('ai-version-dialog');
- const intro=document.createElement('p');intro.className='muted';intro.textContent='Version '+nums.def+' is your default: the recipe opens on it, and groceries and reminders use it.';
  const list=document.createElement('div');list.className='ai-choice-list';
  const add=(label,line,action)=>{const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;d.close();setViewingOtherVersion(meal,false);action();onDone?.()};list.append(b)};
  add('Make version '+nums.other+' the default','',()=>{switchRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' is now the default',refreshViewerAfterUndo)});
- add('Delete version '+nums.other,'Version '+nums.def+' stays.',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' deleted',refreshViewerAfterUndo)});
- add('Delete version '+nums.def,'Version '+nums.other+' becomes your recipe.',()=>{discardRecipeVersion(meal);showServingUndoToast('Version '+nums.def+' deleted',refreshViewerAfterUndo)});
- if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','Version 2 becomes its own recipe again.',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
- d.panel.append(intro,list);
+ add('Delete version '+nums.other,'',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' deleted',refreshViewerAfterUndo)});
+ add('Delete version '+nums.def,'',()=>{discardRecipeVersion(meal);showServingUndoToast('Version '+nums.def+' deleted',refreshViewerAfterUndo)});
+ if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
+ d.panel.append(list);
 }
 let aiTastesOpen=false,aiPasteOpen=false,aiLikePasteOpen=false,tidyFillReturnPending=false;
 // ---- v438: Ask AI part 2 - recipe ideas, one at a time ----

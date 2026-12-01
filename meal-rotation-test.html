@@ -2886,6 +2886,13 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 #recipeViewer div.recipe-version-note.is-other .recipe-version-sep{display:none}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-text{flex:1 1 auto;min-width:0;padding:6px 8px 6px 0;line-height:1.25}
 #recipeViewer div.recipe-version-note .recipe-version-link{white-space:nowrap}
+
+/* v531: ... sits right after the version link; tinted bar = status on line 1, link + ... on line 2 */
+.recipe-version-more{margin-left:2px}
+#recipeViewer div.recipe-version-note.is-other{flex-direction:column;align-items:flex-start;padding:6px 6px 2px 12px}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-text{flex:none;padding:0}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-line2{display:flex;align-items:center}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-link{padding-left:0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4890,7 +4897,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing version '+nums.other+' (not your default)':'Version '+nums.def;
   const link=document.createElement('button');link.type='button';link.className='recipe-version-link';link.textContent=other?'Back to version '+nums.def:'View version '+nums.other;link.onclick=()=>{setViewingOtherVersion(meal,!other);if(recipeViewer)renderRecipeViewer()};
   const more=document.createElement('button');more.type='button';more.className='recipe-version-more';more.setAttribute('aria-label','Version options');more.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';more.onclick=()=>{rememberRecipeVersionScroll(meal);openRecipeVersionDialog(meal,()=>{if(recipeViewer)renderRecipeViewer()})};
-  const sep=document.createElement('span');sep.className='recipe-version-sep';sep.textContent=' · ';version.append(text,sep,link,more);view.content.append(version)}
+  const sep=document.createElement('span');sep.className='recipe-version-sep';sep.textContent=' · ';if(other){const line2=document.createElement('span');line2.className='recipe-version-line2';line2.append(link,more);version.append(text,line2)}else version.append(text,sep,link,more);view.content.append(version)}
  return {title,scale};
 }
 
@@ -8168,14 +8175,13 @@ function setViewingOtherVersion(meal,on){const v=versionViewState(),id=String(me
 function deleteOtherRecipeVersion(meal){if(!meal?.aiAltVersion)return;snapshot();assignSharedRecipeFields(meal,{aiAltVersion:undefined});persist()}
 function openRecipeVersionDialog(meal,onDone){
  const nums=recipeVersionNumbers(meal);if(!nums)return;const d=recipeImportDialog('Recipe versions');d.panel.classList.add('ai-version-dialog');
- const intro=document.createElement('p');intro.className='muted';intro.textContent='Version '+nums.def+' is your default: the recipe opens on it, and groceries and reminders use it.';
  const list=document.createElement('div');list.className='ai-choice-list';
  const add=(label,line,action)=>{const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;d.close();setViewingOtherVersion(meal,false);action();onDone?.()};list.append(b)};
  add('Make version '+nums.other+' the default','',()=>{switchRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' is now the default',refreshViewerAfterUndo)});
- add('Delete version '+nums.other,'Version '+nums.def+' stays.',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' deleted',refreshViewerAfterUndo)});
- add('Delete version '+nums.def,'Version '+nums.other+' becomes your recipe.',()=>{discardRecipeVersion(meal);showServingUndoToast('Version '+nums.def+' deleted',refreshViewerAfterUndo)});
- if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','Version 2 becomes its own recipe again.',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
- d.panel.append(intro,list);
+ add('Delete version '+nums.other,'',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' deleted',refreshViewerAfterUndo)});
+ add('Delete version '+nums.def,'',()=>{discardRecipeVersion(meal);showServingUndoToast('Version '+nums.def+' deleted',refreshViewerAfterUndo)});
+ if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
+ d.panel.append(list);
 }
 let aiTastesOpen=false,aiPasteOpen=false,aiLikePasteOpen=false,tidyFillReturnPending=false;
 // ---- v438: Ask AI part 2 - recipe ideas, one at a time ----

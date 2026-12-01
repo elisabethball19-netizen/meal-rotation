@@ -1235,7 +1235,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing version '+nums.other+' (not your default)':'Version '+nums.def;
   const link=document.createElement('button');link.type='button';link.className='recipe-version-link';link.textContent=other?'Back to version '+nums.def:'View version '+nums.other;link.onclick=()=>{setViewingOtherVersion(meal,!other);if(recipeViewer)renderRecipeViewer()};
   const more=document.createElement('button');more.type='button';more.className='recipe-version-more';more.setAttribute('aria-label','Version options');more.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';more.onclick=()=>{rememberRecipeVersionScroll(meal);openRecipeVersionDialog(meal,()=>{if(recipeViewer)renderRecipeViewer()})};
-  const sep=document.createElement('span');sep.className='recipe-version-sep';sep.textContent=' · ';version.append(text,sep,link,more);view.content.append(version)}
+  const sep=document.createElement('span');sep.className='recipe-version-sep';sep.textContent=' · ';if(other){const line2=document.createElement('span');line2.className='recipe-version-line2';line2.append(link,more);version.append(text,line2)}else version.append(text,sep,link,more);view.content.append(version)}
  return {title,scale};
 }
 
