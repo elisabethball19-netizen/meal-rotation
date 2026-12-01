@@ -25,7 +25,7 @@ Other: Breakfast | morning food | Pancakes
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     req = p.evaluate('gi.req()')
-    assert '- Rice (Tue) - 5 recipes' in req and '- Chili Bowls [Rice]' in req and '- Loose One [no group]' in req and 'Weekly: Group name |' in req, req[:600]
+    assert '- Rice (Tue) - 5 recipes' in req and 'Rice: Chili Bowls' in req and 'No group: Loose One' in req and 'Weekly: Group name |' in req, req[:600]
     # AI recipes link lists only AI recipes
     p.evaluate('o=>tidyT.add(o)', {'name': 'Robot Stew', 'cat': '', 'aiRecipe': True, 'ingredients': ['x'], 'instructions': t2m.STEP})
     p.evaluate('o=>tidyT.add(o)', {'name': 'Plain Orphan', 'cat': '', 'ingredients': ['x'], 'instructions': t2m.STEP})
@@ -44,20 +44,9 @@ def run(browser, name):
     d = t2m.open_tidy(p)
     d.locator('.tidy-section-head', has_text='Group ideas').click()
     d.get_by_role('button', name='Suggest new groups with AI').click(); p.wait_for_timeout(900)
-    assert p.evaluate('gi.pending()')['job'] == 'regroup'
-    card = p.locator('.ai-paste-card')
-    card.locator('textarea').fill(ANSWER)
-    card.get_by_role('button', name='Review group ideas').click(); p.wait_for_timeout(500)
-    v = p.get_by_role('dialog', name='Group ideas')
-    assert v.count() == 1 and 'By cooking style (3)' in v.inner_text() and 'By protein (3)' in v.inner_text()
-    assert 'Stovetop' in v.inner_text() and 'e.g. Chili Bowls, Fried Rice' in v.inner_text()
-    v.locator('.tidy-section-head', has_text='By protein').click(); p.wait_for_timeout(200)
-    assert 'Chicken' in v.inner_text()
-    v.get_by_label('Close group ideas').click(); p.wait_for_timeout(300)
-    d = t2m.open_tidy(p)
-    d.locator('.tidy-section-head', has_text='Group ideas').click()
-    d.get_by_role('button', name='View group ideas').click(); p.wait_for_timeout(500)
-    assert p.get_by_role('dialog', name='Group ideas').count() == 1, 'saved ideas can be viewed again'
+    pend = p.evaluate('gi.pending()')
+    assert pend is None or pend.get('job') != 'regroup', 'v518: no paste-back for group ideas'
+    assert p.locator('.tidy-recipes-dialog').count() == 0
     assert not errors, errors
     c.close(); print('PASS', name, 'v512 AI recipes link + Group ideas', flush=True)
 
