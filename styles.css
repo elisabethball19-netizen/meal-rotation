@@ -3079,3 +3079,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 .example-night-chip.has-group::after{top:auto;bottom:3px;right:auto;left:calc(50% - 2.5px);width:5px;height:5px}
 .example-night-chip{padding:7px 0 10px}
+
+/* v537: sort as you go */
+.find-recipes-link{display:block;margin:6px 0 10px 12px;padding:6px 0;border:0;background:none;color:#2f5b9a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.find-recipes-more{margin-top:6px}
+.find-recipes-rest{padding-left:4px}

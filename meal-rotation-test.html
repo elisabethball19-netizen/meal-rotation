@@ -2931,6 +2931,11 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 .example-night-chip.has-group::after{top:auto;bottom:3px;right:auto;left:calc(50% - 2.5px);width:5px;height:5px}
 .example-night-chip{padding:7px 0 10px}
+
+/* v537: sort as you go */
+.find-recipes-link{display:block;margin:6px 0 10px 12px;padding:6px 0;border:0;background:none;color:#2f5b9a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.find-recipes-more{margin-top:6px}
+.find-recipes-rest{padding-left:4px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -11315,6 +11320,26 @@ d.panel.append(field,label,autoLabel,autoHint,error,actions);decoratePreferenceS
 // Tick rows (and "Add your own..."), "Add N groups" creates them empty (existing names skipped), then an optional
 // "Pick a night" step that only offers nights with no group yet.
 const EXAMPLE_GROUP_SECTIONS=[['Theme nights',['Tacos','Pasta','Soup','Slow cooker','Stir-fry','Pizza','Breakfast for dinner','Leftovers']],['By main ingredient',['Chicken','Beef','Pork','Fish','Vegetarian']],['By effort',['Quick (30 min)','Weeknight','Weekend project','Company']]];
+// v537 (onboarding plan C, her go 2026-12-01): sort as you go. A group with few recipes offers "Find recipes for <group>":
+// unsorted (Unassigned) recipes, likely matches first (name words, then ingredients), tick and move. Nothing else changes.
+const GROUP_MATCH_WORDS={tacos:['taco','burrito','enchilada','quesadilla','fajita','tortilla','carnitas','birria','tostada','nacho','chimichanga'],pasta:['pasta','spaghetti','penne','lasagna','macaroni','mac and cheese','fettuccine','ziti','ravioli','gnocchi','alfredo','carbonara','linguine','rigatoni','tortellini','orzo'],soup:['soup','stew','chili','chowder','bisque','pho','ramen','gumbo','broth','minestrone'],'slow cooker':['slow cooker','crockpot','crock pot','crock-pot'],'stir-fry':['stir fry','stir-fry','stirfry','lo mein','chow mein','fried rice','teriyaki','kung pao','orange chicken'],pizza:['pizza','flatbread','calzone','stromboli'],'breakfast for dinner':['pancake','waffle','frittata','omelet','omelette','quiche','french toast','breakfast','hash','egg'],leftovers:['leftover'],chicken:['chicken'],beef:['beef','steak','burger','meatball','brisket','meatloaf','ground beef'],pork:['pork','ham','bacon','sausage','carnitas','chop'],fish:['fish','salmon','tuna','cod','shrimp','tilapia','halibut','seafood','scallop','crab'],vegetarian:['lentil','bean','tofu','veggie','vegetable','chickpea','mushroom','vegetarian','vegan','falafel']};
+function groupMatchWords(group){const key=String(group).toLowerCase().replace(/\s*\(.*?\)/g,'').trim();const own=key.split(/[^a-z0-9]+/).filter(w=>w.length>2&&!['night','nights','with','for','and','the'].includes(w)).map(w=>w.replace(/(es|s)$/,''));return [...new Set([...(GROUP_MATCH_WORDS[key]||[]),...own])]}
+function groupMatchScore(meal,words){const name=String(meal.name||'').toLowerCase(),ing=(meal.ingredients||[]).join(' ').toLowerCase();let score=0;for(const w of words){if(name.includes(w))score+=3;else if(ing.includes(w))score+=1}return score}
+function openFindRecipesForGroup(group){
+ const pool=tidyUnassignedRecipes('unassigned');if(!pool.length){showAppMessage('All your recipes already have a group.');return}
+ const words=groupMatchWords(group),scored=pool.map(m=>({m,s:groupMatchScore(m,words)})).sort((a,b)=>b.s-a.s||String(a.m.name).localeCompare(String(b.m.name)));
+ const likely=scored.filter(x=>x.s>0).slice(0,10).map(x=>x.m),rest=scored.map(x=>x.m).filter(m=>!likely.includes(m)),chosen=new Set();
+ const d=recipeBulkDialog('Recipes for '+group,null,true);d.overlay.classList.add('find-recipes-dialog');
+ const help=document.createElement('p');help.className='muted';help.textContent=likely.length?'Tick the ones that belong in '+group+'. Likely matches are first.':'No likely matches. Tick any that belong in '+group+'.';
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list find-recipes-list';
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add find-recipes-move';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
+ const sync=()=>{const n=chosen.size;ok.textContent=n?'Move '+n+' to '+group:'Move to '+group;ok.disabled=!n};
+ const row=(m,parent)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';const t=document.createElement('span');t.textContent=m.name||'Untitled meal';check.onchange=()=>{check.checked?chosen.add(String(m.id)):chosen.delete(String(m.id));sync()};label.append(check,t);parent.append(label)};
+ if(likely.length){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent='Likely matches';list.append(h);for(const m of likely)row(m,list)}
+ if(rest.length){const more=document.createElement('div');more.className='find-recipes-rest';more.hidden=!!likely.length;const t=document.createElement('button');t.type='button';t.className='group-idea-toggle find-recipes-more';t.setAttribute('aria-expanded',String(!more.hidden));t.innerHTML='<svg class="group-idea-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';const s=document.createElement('span');s.textContent=(likely.length?'Other unsorted recipes':'Unsorted recipes')+' ('+rest.length+')';t.append(s);t.onclick=()=>{more.hidden=!more.hidden;t.setAttribute('aria-expanded',String(!more.hidden))};for(const m of rest)row(m,more);list.append(t,more)}
+ ok.onclick=()=>{const ids=[...chosen].filter(id=>meals.some(m=>String(m.id)===id&&m.cat===''));if(!ids.length)return;d.close();try{applyRecipeBulk(ids,{},{bulkGroups:{sourceGroup:'',changes:{[group]:true},groups:[],add:false,remove:false,newGroups:[]}});renderList({readOnly:true});aiToast('Moved '+ids.length+(ids.length===1?' recipe':' recipes')+' to '+group+'.')}catch(e){showAppMessage(e.message)}};
+ actions.append(ok,no);d.panel.append(help,list,actions);sync();
+}
 function openExampleGroups(){
  const have=name=>cats.some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase()),chosen=new Set(),own=[];
  const d=recipeBulkDialog('Example groups',null,true);d.overlay.classList.add('example-groups-dialog');
@@ -12759,6 +12784,7 @@ function renderMasterCategories(list){
      sectionBody.append(row);
     }
    }
+   if(category&&!recipeBulkMode&&!groupReorderState&&categoryMeals.length<5&&tidyUnassignedRecipes('unassigned').length){const find=document.createElement('button');find.type='button';find.className='find-recipes-link';find.textContent='Find recipes for '+category;find.onclick=()=>openFindRecipesForGroup(category);items.append(find)} // v537
    card.append(items);
   }
   (sectioned&&groupSections.get(sectionOf(category))||wrap).append(card);
