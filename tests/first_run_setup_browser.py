@@ -1,6 +1,6 @@
 """v540: first-run setup on a fresh install (index.html; the test page has its own tutorial). Welcome -> nights ->
 regular nights (theme nights + your own) -> which night -> groups + Dinners created and assigned -> Add your recipes ->
-Meals banner -> See groceries. Also: 'No, just mix it up' path, imports default to Dinners, sample week still loads.
+Meals banner -> See groceries. Also: Choose for me + Next with nothing ticked, imports default to Dinners, sample week still loads.
 Run: python3 -m http.server 8765, then python3 tests/first_run_setup_browser.py"""
 import os
 from playwright.sync_api import sync_playwright
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Saturday', exact=True).click()
     assert p.get_by_role('button', name='Saturday', exact=True).get_attribute('aria-pressed') == 'false'
     p.get_by_role('button', name='Next').click()
-    assert p.get_by_role('button', name='No, just mix it up').count() == 1
+    assert p.get_by_role('button', name='No, just mix it up').count() == 0 and p.get_by_role('button', name='Choose for me').count() == 1
     p.locator('label', has_text='Tacos').locator('input').check(); p.locator('label', has_text='Soup').locator('input').check()
     p.get_by_label('Add your own regular night').fill('Curry'); p.get_by_label('Add this night').click()
     assert p.locator('label', has_text='Curry').locator('input').is_checked()
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='See groceries').click(); p.wait_for_timeout(600)
     assert p.evaluate('groceryTabActive') and p.evaluate('setupStage()') == 'done'
     q = page()
-    q.get_by_role('button', name='Get started').click(); q.get_by_role('button', name='Next').click(); q.get_by_role('button', name='No, just mix it up').click(); q.wait_for_timeout(800)
+    q.get_by_role('button', name='Get started').click(); q.get_by_role('button', name='Next').click(); q.get_by_role('button', name='Next').click(); q.wait_for_timeout(200); q.get_by_role('button', name='Next').click(); q.wait_for_timeout(800)
     assert q.evaluate('cats') == ['Sides', 'Dinners'] and q.evaluate("Object.values(weekdayCategories).every(v=>v[0]==='Dinners')")
     r = page()
     r.get_by_role('button', name='Try it with example recipes').click(); r.wait_for_timeout(1200)
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     t = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); t.on('pageerror', lambda e: errors.append(str(e)))
     t.goto(BASE + '/meal-rotation-test.html'); t.wait_for_timeout(1500)
     assert t.get_by_role('heading', name='Dinner, planned for you.').count() == 1
-    t.get_by_role('button', name='Get started').click(); t.get_by_role('button', name='Next').click(); t.get_by_role('button', name='No, just mix it up').click(); t.wait_for_timeout(800)
+    t.get_by_role('button', name='Get started').click(); t.get_by_role('button', name='Next').click(); t.get_by_role('button', name='Next').click(); t.wait_for_timeout(200); t.get_by_role('button', name='Next').click(); t.wait_for_timeout(800)
     assert t.locator('.setup-recipes-dialog').count() == 1
     t.get_by_role('button', name='Later').click(); t.wait_for_timeout(300)
     assert 'Add recipes to fill your week.' in t.locator('#setupBanner').inner_text()
@@ -82,10 +82,18 @@ with sync_playwright() as pw:
     # v544: closing the import picker opened straight from 'Add your recipes' must not leave the page unscrollable
     w = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); w.on('pageerror', lambda e: errors.append(str(e)))
     w.goto(BASE + '/meal-rotation-test.html'); w.wait_for_timeout(1500)
-    w.get_by_role('button', name='Get started').click(); w.get_by_role('button', name='Next').click(); w.get_by_role('button', name='No, just mix it up').click(); w.wait_for_timeout(800)
+    w.get_by_role('button', name='Get started').click(); w.get_by_role('button', name='Next').click(); w.get_by_role('button', name='Next').click(); w.wait_for_timeout(200); w.get_by_role('button', name='Next').click(); w.wait_for_timeout(800)
     w.locator('.setup-recipes-dialog').get_by_role('button', name='Import recipes').click(); w.wait_for_timeout(700)
     w.locator('[aria-modal=true] button[aria-label*=Close], [aria-modal=true] button[aria-label=Cancel]').last.click(); w.wait_for_timeout(800)
     assert w.evaluate("getComputedStyle(document.documentElement).overflowY+'/'+getComputedStyle(document.body).overflowY") == 'visible/visible'
+    # v551: Choose for me ticks a few and stays on the page
+    v = page()
+    v.get_by_role('button', name='Get started').click(); v.get_by_role('button', name='Next').click()
+    v.get_by_role('button', name='Choose for me').click(); v.wait_for_timeout(200)
+    assert v.get_by_role('heading', name='Any regular nights?').count() == 1
+    assert [x for x in ['Tacos', 'Pasta', 'Soup', 'Pizza'] if v.locator('label', has_text=x).first.locator('input').is_checked()] == ['Tacos', 'Pasta', 'Soup', 'Pizza']
+    v.get_by_role('button', name='Next').click(); v.wait_for_timeout(200)
+    assert v.locator('.setup-day-card').count() == 7
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v549 first-run setup + scroll lock')
+    print('PASS index.html + meal-rotation-test.html v540-v551 first-run setup + scroll lock')
     b.close()

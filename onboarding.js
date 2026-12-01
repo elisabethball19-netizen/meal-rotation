@@ -151,8 +151,10 @@ function renderOnboardingWelcome(){
   const row=(name,checked,onchange)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=checked;check.onchange=()=>onchange(check.checked);const t=document.createElement('span');t.textContent=name;label.append(check,t);list2.append(label)};
   for(const name of obFlow.own)row(name,true,on=>{if(!on){obFlow.own=obFlow.own.filter(x=>x!==name);obFlow.picks.delete(name);obFlow.autoSeen.delete(name);renderOnboardingWelcome()}});
   for(const name of SETUP_THEMES)row(name,obFlow.themes.has(name),on=>{on?obFlow.themes.add(name):(obFlow.themes.delete(name),obFlow.picks.delete(name),obFlow.autoSeen.delete(name));renderOnboardingWelcome()});
-  card.append(add,list2);
-  obNav(card,themes().length?'Next':'No, just mix it up',()=>themes().length?(obChooseNights(),obGo('which')):finishOnboardingSetup(),{back:()=>obGo('nights')});
+  // v551: 'Choose for me' ticks a few common nights and stays here; Next always goes on to the day cards.
+  const choose=obButton('Choose for me','onboarding-link setup-choose',()=>{const n=cook.length>=6?4:cook.length>=4?3:Math.max(1,Math.min(2,cook.length));for(const t of ['Tacos','Pasta','Soup','Pizza'].slice(0,n))obFlow.themes.add(t);renderOnboardingWelcome()});
+  card.append(choose,add,list2);
+  obNav(card,'Next',()=>{obChooseNights();obGo('which')},{back:()=>obGo('nights')});
  }else if(obFlow.step==='which'){
   // v546 (her design): the week as small day cards in the Meals page colors; tap a card to choose its group. One group per night;
   // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.

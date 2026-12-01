@@ -3138,3 +3138,6 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* v549: setup Back/Next stay pinned at the bottom; cooking nights show their day colors */
 .onboarding-setup .onboarding-nav{position:sticky;bottom:0;z-index:2;margin:16px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #e6e9ee;border-radius:0 0 16px 16px}
 .onboarding-cook-days .example-night-chip[aria-pressed="true"]{color:#2b3440;border-color:transparent;font-weight:600}
+
+/* v551: Choose for me at the top of the regular nights list */
+.onboarding-setup .setup-choose{display:inline-block;margin:-6px 0 8px;padding:6px 0;text-align:left}
