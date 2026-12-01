@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     pick(p, 'Thursday', 'Tacos')
     assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Dinners', 'a theme sits on one night'
     pick(p, 'Thursday', 'Curry')
-    assert 'Not on a night: Tacos' in p.locator('.setup-loose').inner_text()
+    assert 'Not scheduled' in p.locator('.setup-loose').inner_text() and p.locator('.setup-loose-name', has_text='Tacos').count() == 1
     p.locator('.setup-loose-name', has_text='Tacos').click(); p.wait_for_timeout(200); p.locator('[aria-modal=true] .setup-pick', has_text='Tuesday').click(); p.wait_for_timeout(300)
     assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos' and p.locator('.setup-loose').count() == 0
     p.get_by_role('button', name='Next').click(); p.wait_for_timeout(800)
@@ -87,5 +87,5 @@ with sync_playwright() as pw:
     w.locator('[aria-modal=true] button[aria-label*=Close], [aria-modal=true] button[aria-label=Cancel]').last.click(); w.wait_for_timeout(800)
     assert w.evaluate("getComputedStyle(document.documentElement).overflowY+'/'+getComputedStyle(document.body).overflowY") == 'visible/visible'
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v547 first-run setup + scroll lock')
+    print('PASS index.html + meal-rotation-test.html v540-v548 first-run setup + scroll lock')
     b.close()

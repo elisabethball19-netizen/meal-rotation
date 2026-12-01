@@ -161,11 +161,11 @@ function renderOnboardingWelcome(){
   const onDay=day=>[...obFlow.picks].find(([,d])=>d===day)?.[0]||null;
   const setDay=(day,value)=>{const cur=onDay(day);if(cur)obFlow.picks.delete(cur);if(value==='__none'){obFlow.nights.delete(day)}else{obFlow.nights.add(day);if(value!=='Dinners')obFlow.picks.set(value,day)}renderOnboardingWelcome()};
   const loose=themes().filter(t=>!obFlow.picks.has(t));
-  if(loose.length){const line=document.createElement('p');line.className='setup-loose';line.append('Not on a night: ');loose.forEach((name,i)=>{if(i)line.append(', ');const b=obButton(name,'setup-loose-name',()=>obPick(name,null,orderedDays().map(d=>[d,d]),day=>{obFlow.nights.add(day);const cur=onDay(day);if(cur)obFlow.picks.delete(cur);obFlow.picks.set(name,day);renderOnboardingWelcome()}));line.append(b)});card.append(line)}
+  if(loose.length){const line=document.createElement('div');line.className='setup-loose';line.setAttribute('role','status');const lead=document.createElement('strong');lead.textContent='Not scheduled';line.append(lead);loose.forEach((name,i)=>{const b=obButton(name,'setup-loose-name',()=>obPick(name,null,orderedDays().map(d=>[d,d]),day=>{obFlow.nights.add(day);const cur=onDay(day);if(cur)obFlow.picks.delete(cur);obFlow.picks.set(name,day);renderOnboardingWelcome()}));line.append(b)});card.append(line)}
   const week=document.createElement('div');week.className='setup-week';
   for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day)||'Dinners'):'No dinner';
    const c=document.createElement('button');c.type='button';c.className='setup-day-card'+(cooks?'':' is-off');c.style.background=colorForDay(day);c.setAttribute('aria-label',day+': '+group);
-   const dn=document.createElement('span');dn.className='setup-day-name';dn.textContent=day.slice(0,3).toUpperCase();const g=document.createElement('span');g.className='setup-day-group';g.textContent=group;c.append(dn,g);
+   const dn=document.createElement('span');dn.className='setup-day-name';dn.textContent=day.slice(0,3).toUpperCase();const g=document.createElement('span');g.className='setup-day-group';g.textContent=group;c.append(dn,g);c.insertAdjacentHTML('beforeend','<svg class="setup-day-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
    c.onclick=()=>obPick(day,cooks?(onDay(day)||'Dinners'):'__none',[...themes().map(t=>[t,t]),['Dinners','Dinners'],['__none','No dinner']],value=>setDay(day,value));
    week.append(c)}
   card.append(week);

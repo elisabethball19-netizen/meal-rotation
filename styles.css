@@ -3126,3 +3126,11 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v547: space between the setup banner and the first day */
 .setup-banner{margin-bottom:12px}
+
+/* v548: picker dots keep their size; day cards show a chevron (tap to change); 'Not scheduled' is a clear callout */
+.setup-pick>.setup-pick-dot{flex:0 0 20px;width:20px;height:20px}
+.setup-day-card .setup-day-group{flex:1}
+.setup-day-chevron{flex:none;color:#3b4550;margin-left:auto}
+.setup-loose{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fdf0d5;color:#7a4b00;font-size:15px}
+.setup-loose>strong{width:100%;font-weight:700}
+.setup-loose .setup-loose-name{padding:6px 12px;border:1px solid #d9b46a;border-radius:999px;background:#fff;color:#7a4b00;font:inherit;font-weight:600;text-decoration:none}
