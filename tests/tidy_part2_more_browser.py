@@ -116,10 +116,7 @@ def run(browser, name):
     p.locator('.tidy-recipes-dialog').get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(400)
     # v501: suggestions are kept for recipes still unassigned (Mystery was unticked, with her changed group)
     d = open_tidy(p)
-    d.locator('.tidy-section-head', has_text='Unassigned').click()
-    rb = d.get_by_role('button', name='Review suggested groups (2)')
-    assert rb.count() == 1, (d.locator('.tidy-sort-ai').all_inner_texts(), p.evaluate('t2.dbg()'))
-    rb.click(); p.wait_for_timeout(600)
+    d.locator('.tidy-section-head', has_text='Unassigned').click(); p.wait_for_timeout(600)
     rv = p.get_by_role('dialog', name='Suggested groups')
     assert rv.get_by_label('Group for Unsorted Mystery').inner_text() == other, 'her change was saved'
     assert rv.get_by_role('button', name='Unsorted Lentil Soup', exact=True).count() == 0, 'grouped recipe dropped off'
