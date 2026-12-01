@@ -109,7 +109,7 @@ function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes(
 let obFlow=null;
 function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map()}}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
-function obNav(card,nextText,next,{back=null,disabled=false}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
+function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 function obGo(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
 function obDayRow(days,isOn,toggle,isOff=()=>false,label=day=>day){const row=document.createElement('div');row.className='example-night-days onboarding-days';for(const day of days){const b=document.createElement('button');b.type='button';b.className='example-night-chip';b.textContent=day.slice(0,3);b.setAttribute('aria-label',label(day));b.setAttribute('aria-pressed',String(isOn(day)));b.disabled=isOff(day);b.onclick=()=>toggle(day);row.append(b)}return row}
 function renderOnboardingWelcome(){
@@ -153,9 +153,18 @@ function renderOnboardingWelcome(){
    const owner=day=>[...obFlow.picks].find(([,d])=>d===day)?.[0];
    r.append(n,obDayRow(cook,d=>obFlow.picks.get(name)===d,d=>{obFlow.picks.get(name)===d?obFlow.picks.delete(name):obFlow.picks.set(name,d);renderOnboardingWelcome()},d=>!!owner(d)&&owner(d)!==name,d=>name+' on '+d));box.append(r)}
   card.append(box);
-  obNav(card,'Next',finishOnboardingSetup,{back:()=>obGo('themes')});
+  obNav(card,'Next',finishOnboardingSetup,{back:()=>obGo('themes'),extra:obButton('Choose for me','onboarding-back onboarding-choose',obChooseNights)});
  }
  list.append(card);
+}
+function obChooseNights(){
+ // v543: 'Choose for me' - keep any nights already picked; Pizza on Friday and Leftovers on the last cooking night when free; spread the rest evenly.
+ const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own];
+ const used=()=>new Set(obFlow.picks.values()),give=(name,day)=>{if(day&&cook.includes(day)&&!used().has(day)&&!obFlow.picks.has(name))obFlow.picks.set(name,day)};
+ if(themes.includes('Pizza'))give('Pizza','Friday');if(themes.includes('Leftovers'))give('Leftovers',cook[cook.length-1]);
+ const rest=themes.filter(t=>!obFlow.picks.has(t)),free=cook.filter(d=>!used().has(d));
+ rest.slice(0,free.length).forEach((name,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)obFlow.picks.set(name,day)});
+ finishOnboardingSetup();
 }
 function finishOnboardingSetup(){
  const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own],picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));

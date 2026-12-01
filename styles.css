@@ -3106,3 +3106,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .example-night-chip{padding:8px 0;line-height:1.2}
 .example-night-chip.has-group{padding:7px 0 11px}
 .onboarding-cook-days .example-night-chip[aria-pressed="false"]{color:#9aa4b1;text-decoration:line-through;border-style:dashed}
+
+/* v543: Choose for me sits beside Next */
+.onboarding-nav .onboarding-choose{margin-left:auto}
+.onboarding-nav .onboarding-choose+.onboarding-next{margin-left:0;min-width:96px}

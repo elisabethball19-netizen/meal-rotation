@@ -56,6 +56,15 @@ with sync_playwright() as pw:
     assert t.locator('.setup-recipes-dialog').count() == 1
     t.get_by_role('button', name='Later').click(); t.wait_for_timeout(300)
     assert 'Add recipes to fill your week.' in t.locator('#setupBanner').inner_text()
+    # v543: Choose for me
+    u = page()
+    u.get_by_role('button', name='Get started').click(); u.get_by_role('button', name='Saturday', exact=True).click(); u.get_by_role('button', name='Next').click()
+    for th in ['Pizza', 'Leftovers', 'Tacos', 'Soup']: u.locator('label', has_text=th).locator('input').check()
+    u.get_by_role('button', name='Next').click(); u.get_by_role('button', name='Choose for me').click(); u.wait_for_timeout(800)
+    wc = u.evaluate('weekdayCategories')
+    assert wc['Friday'] == ['Pizza'] and wc['Sunday'] == ['Leftovers'] and 'Saturday' not in wc, wc
+    got = [v[0] for v in wc.values()]
+    assert got.count('Tacos') == 1 and got.count('Soup') == 1 and 'Dinners' in got, wc
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540/v541 first-run setup')
+    print('PASS index.html + meal-rotation-test.html v540-v543 first-run setup')
     b.close()
