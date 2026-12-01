@@ -1,0 +1,53 @@
+"""v540: first-run setup on a fresh install (index.html; the test page has its own tutorial). Welcome -> nights ->
+regular nights (theme nights + your own) -> which night -> groups + Dinners created and assigned -> Add your recipes ->
+Meals banner -> See groceries. Also: 'No, just mix it up' path, imports default to Dinners, sample week still loads.
+Run: python3 -m http.server 8765, then python3 tests/first_run_setup_browser.py"""
+import os
+from playwright.sync_api import sync_playwright
+BASE = os.environ.get('BASE', 'http://localhost:8765')
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    errors = []
+    def page():
+        c = b.new_context(viewport={'width': 412, 'height': 860}); p = c.new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+        p.goto(BASE + '/index.html'); p.wait_for_timeout(1500); return p
+    p = page()
+    assert p.get_by_role('heading', name='Dinner, planned for you.').count() == 1
+    p.get_by_role('button', name='Get started').click()
+    assert p.get_by_role('heading', name='Which nights do you cook?').count() == 1
+    p.get_by_role('button', name='Saturday', exact=True).click()
+    assert p.get_by_role('button', name='Saturday', exact=True).get_attribute('aria-pressed') == 'false'
+    p.get_by_role('button', name='Next').click()
+    assert p.get_by_role('button', name='No, just mix it up').count() == 1
+    p.locator('label', has_text='Tacos').locator('input').check(); p.locator('label', has_text='Soup').locator('input').check()
+    p.get_by_label('Add your own regular night').fill('Curry'); p.get_by_label('Add this night').click()
+    assert p.locator('label', has_text='Curry').locator('input').is_checked()
+    p.get_by_role('button', name='Next').click()
+    assert p.get_by_role('heading', name='Which night?').count() == 1
+    assert p.get_by_label('Tacos on Saturday').count() == 0, 'only cooking nights'
+    p.get_by_label('Tacos on Tuesday').click()
+    assert p.get_by_label('Soup on Tuesday').is_disabled()
+    p.get_by_label('Soup on Wednesday').click()
+    p.get_by_role('button', name='Next').click(); p.wait_for_timeout(800)
+    st = p.evaluate("({cats,wc:weekdayCategories,stage:setupStage(),imp:onboardingImportGroup()})")
+    assert st['cats'][-4:] == ['Tacos', 'Soup', 'Curry', 'Dinners'], st
+    assert st['wc']['Tuesday'] == ['Tacos'] and st['wc']['Wednesday'] == ['Soup'] and st['wc']['Monday'] == ['Dinners'] and 'Saturday' not in st['wc'], st
+    assert st['stage'] == 'recipes' and st['imp'] == 'Dinners'
+    d = p.locator('.setup-recipes-dialog')
+    assert d.count() == 1 and d.get_by_role('button', name='Import recipes').count() == 1
+    d.get_by_role('button', name='Later').click(); p.wait_for_timeout(400)
+    assert 'Add recipes to fill your week.' in p.locator('#setupBanner').inner_text()
+    p.evaluate("()=>{meals.push({id:id++,name:'Chicken Rice',cat:'Dinners',rotation:true,ingredients:['1 cup rice'],instructions:[{type:'step',text:'Cook.'}]});persist();render()}"); p.wait_for_timeout(600)
+    assert 'Here’s your week. Your grocery list is ready.' in p.locator('#setupBanner').inner_text()
+    p.get_by_role('button', name='See groceries').click(); p.wait_for_timeout(600)
+    assert p.evaluate('groceryTabActive') and p.evaluate('setupStage()') == 'done'
+    q = page()
+    q.get_by_role('button', name='Get started').click(); q.get_by_role('button', name='Next').click(); q.get_by_role('button', name='No, just mix it up').click(); q.wait_for_timeout(800)
+    assert q.evaluate('cats') == ['Sides', 'Dinners'] and q.evaluate("Object.values(weekdayCategories).every(v=>v[0]==='Dinners')")
+    r = page()
+    r.get_by_role('button', name='Try it with example recipes').click(); r.wait_for_timeout(1200)
+    assert r.evaluate('meals.length') > 0, 'sample week loads'
+    assert not errors, errors
+    print('PASS index.html v540 first-run setup')
+    b.close()

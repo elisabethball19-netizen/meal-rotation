@@ -3084,3 +3084,20 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .find-recipes-link{display:block;margin:6px 0 10px 12px;padding:6px 0;border:0;background:none;color:#2f5b9a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .find-recipes-more{margin-top:6px}
 .find-recipes-rest{padding-left:4px}
+
+/* v540: first-run setup */
+.onboarding-setup .onboarding-title{max-width:none;margin-bottom:16px}
+.onboarding-setup .onboarding-copy{margin-top:-6px}
+.onboarding-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+.onboarding-nav .onboarding-next{margin-left:auto;min-width:120px}
+.onboarding-back,.onboarding-link{min-height:44px;padding:8px 4px;border:0;background:none;color:#3d5f94;font:600 15px/1.3 system-ui,-apple-system,sans-serif;cursor:pointer}
+.onboarding-setup .onboarding-link{display:block;margin:10px auto 0}
+.onboarding-days{margin:4px 0 0}
+.onboarding-own{margin:0 0 8px}
+.onboarding-themes{max-height:none;overflow:visible}
+.onboarding-primary:disabled{opacity:.45;cursor:default}
+.setup-recipes-dialog .onboarding-actions{margin-top:12px}
+.setup-recipes-dialog .onboarding-link{align-self:center}
+.setup-banner{display:flex;align-items:flex-start;gap:8px}
+.setup-banner-body{display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:1}
+.setup-banner-action{padding:0;border:0;background:none;color:#2f5b9a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}

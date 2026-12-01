@@ -4031,7 +4031,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
  if(!allMealsActive&&!groceryTabActive&&rotationWeekOffset){renderRotationWeekPreview(list);addFloatingViewButtons();return;}
  if(groceryTabActive){renderGroceryViewToolbar(list);renderMasterGroceryTab(list);addFloatingViewButtons();return;}
 const topControls=document.createElement('div');topControls.className='top-controls';appendMealPlanSettingsGear(topControls);list.append(topControls);placeViewToolbar(topControls);
-if(!allMealsActive&&!groceryTabActive){appendOnboardingHint(list);if(!meals.length)appendFirstRecipePrompt(list)}
+if(!allMealsActive&&!groceryTabActive){appendOnboardingHint(list);const setup=typeof appendSetupBanner==='function'&&appendSetupBanner(list);if(!meals.length&&!setup&&!(typeof setupStage==='function'&&setupStage()))appendFirstRecipePrompt(list)}
 if(!allMealsActive&&!groceryTabActive)appendRotationSetupPrompt(list);
 appendMealPlanSettingsPanel(list);
 if(allMealsActive){renderAllMealsOverview(list);addFloatingViewButtons();return;}
