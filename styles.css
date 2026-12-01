@@ -2999,3 +2999,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .master-categories .master-category-meal[data-up-next-star]>.group-inline-panel>.group-inline-actions{margin-left:-19px}
 
 .group-ideas-raw{white-space:pre-wrap;font-size:15px;line-height:1.45;padding:4px 2px}
+
+/* v520 Groups to keep: add-a-group row and new groups */
+.group-keep-add{display:flex;gap:6px;align-items:center;margin:4px 0 6px}.group-keep-add input{flex:1;min-height:42px;padding:6px 10px;border:1px solid #cfd5dd;border-radius:8px;font:inherit;font-size:15px}
+.group-keep-new span{flex:1}.group-keep-new small{margin-right:4px}

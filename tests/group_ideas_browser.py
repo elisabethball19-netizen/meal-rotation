@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 import tidy_part2_more_browser as t2m  # noqa: E402  (tidyT, t2 hooks, open_tidy)
-sb.fixture.HOOK += r'''window.gi={req:()=>buildAiJobRequest('regroup',{groups:[{name:'Rice',days:'Tue',count:5}],recipes:[{name:'Chili Bowls',group:'Rice'},{name:'Loose One',group:''}],keep:['Rice']}),pending:()=>aiPending(),
+sb.fixture.HOOK += r'''window.gi={req:()=>buildAiJobRequest('regroup',{groups:[{name:'Rice',days:'Tue',count:5}],recipes:[{name:'Chili Bowls',group:'Rice'},{name:'Loose One',group:''}],keep:['Rice'],wanted:['Asian']}),pending:()=>aiPending(),
  openAi:()=>{setGroupPageSectionOpen('ai',true);masterExpandedCategories.add('');renderList({readOnly:true})},cats:()=>cats.slice(),aiCount:()=>tidyUnassignedRecipes('ai').length};'''
 ANSWER = """Sure! Here are three plans.
 **Plan 1: By cooking style**
@@ -25,7 +25,7 @@ Other: Breakfast | morning food | Pancakes
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     req = p.evaluate('gi.req()')
-    assert 'Keep these groups exactly as they are' in req and 'around them: Rice.' in req and '- Rice (Tue) - 5 recipes' in req and 'Rice: Chili Bowls' in req and 'No group: Loose One' in req and 'Weekly: Group name |' in req, req[:600]
+    assert 'Keep these groups exactly as they are' in req and 'around them: Rice.' in req and 'NEW groups in every plan; fill them with my recipes that fit: Asian.' in req and '- Rice (Tue) - 5 recipes' in req and 'Rice: Chili Bowls' in req and 'No group: Loose One' in req and 'Weekly: Group name |' in req, req[:600]
     # AI recipes link lists only AI recipes
     p.evaluate('o=>tidyT.add(o)', {'name': 'Robot Stew', 'cat': '', 'aiRecipe': True, 'ingredients': ['x'], 'instructions': t2m.STEP})
     p.evaluate('o=>tidyT.add(o)', {'name': 'Plain Orphan', 'cat': '', 'ingredients': ['x'], 'instructions': t2m.STEP})
@@ -46,7 +46,9 @@ def run(browser, name):
     d.get_by_role('button', name='Suggest new groups with AI').click(); p.wait_for_timeout(500)
     k = p.get_by_role('dialog', name='Groups to keep')
     assert k.count() == 1, 'groups-to-keep step first'
-    k.locator('input.check').first.check()
+    k.get_by_label('New group to include').fill('Asian'); k.get_by_label('Add group to include').click(); p.wait_for_timeout(200)
+    assert 'Asian' in k.inner_text() and 'new' in k.inner_text()
+    k.locator('label input.check').first.check()
     k.get_by_label('Send to AI').click(); p.wait_for_timeout(900)
     pend = p.evaluate('gi.pending()')
     assert pend is None or pend.get('job') != 'regroup', 'v518: no paste-back for group ideas'

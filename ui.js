@@ -2578,13 +2578,20 @@ function openGroupIdeas(){
 // v519: before asking for Group ideas, tick the groups to keep as they are (remembered).
 const GROUP_IDEAS_KEEP_KEY='mealRotationGroupIdeasKeepV1';
 function openGroupIdeasKeep(){
- let kept=[];try{kept=JSON.parse(localStorage.getItem(GROUP_IDEAS_KEEP_KEY)||'[]')}catch(e){}const chosen=new Set((Array.isArray(kept)?kept:[]).filter(c=>cats.includes(c)));
- const d=recipeBulkDialog('Groups to keep',null,true);const help=document.createElement('p');help.className='muted';help.textContent='Tick any groups you definitely want to keep. Your AI keeps them as they are and suggests the rest around them.';
- const list=document.createElement('div');list.className='recipe-bulk-choice-list';
- for(const c of masterOrderedGroups([...cats])){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=chosen.has(c);check.onchange=()=>{check.checked?chosen.add(c):chosen.delete(c)};const t=document.createElement('span');t.textContent=c;label.append(check,t);list.append(label)}
+ // v520: groups to keep (existing, ticked) plus new groups she wants the AI to include (e.g. "Asian"); not created in the app.
+ let st={};try{st=JSON.parse(localStorage.getItem(GROUP_IDEAS_KEEP_KEY)||'{}')}catch(e){}if(Array.isArray(st))st={keep:st,wanted:[]};
+ const chosen=new Set((st.keep||[]).filter(c=>cats.includes(c)));const wanted=[...new Set((st.wanted||[]).filter(x=>typeof x==='string'&&x.trim()))];
+ const d=recipeBulkDialog('Groups to keep',null,true);const help=document.createElement('p');help.className='muted';help.textContent='Tick any groups you definitely want to keep, and add any new group you want. Your AI keeps these and suggests the rest around them.';
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list group-keep-list';
+ const draw=()=>{list.replaceChildren();
+  for(const w of wanted){const row=document.createElement('div');row.className='recipe-bulk-choice group-keep-new';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=true;check.disabled=true;const t=document.createElement('span');t.textContent=w;const tag=document.createElement('small');tag.className='tidy-meta';tag.textContent='new';const rm=document.createElement('button');rm.type='button';rm.className='iconbtn';setIconButton(rm,'cancel','Remove '+w);rm.onclick=()=>{wanted.splice(wanted.indexOf(w),1);draw()};row.append(check,t,tag,rm);list.append(row)}
+  for(const c of masterOrderedGroups([...cats])){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=chosen.has(c);check.onchange=()=>{check.checked?chosen.add(c):chosen.delete(c)};const t=document.createElement('span');t.textContent=c;label.append(check,t);list.append(label)}};
+ const addRow=document.createElement('div');addRow.className='group-keep-add';const field=document.createElement('input');field.type='text';field.placeholder='Add a group, e.g. Asian';field.setAttribute('aria-label','New group to include');const add=document.createElement('button');add.type='button';add.className='iconbtn';setIconButton(add,'add','Add group to include');
+ const addIt=()=>{const name=field.value.replace(/\s+/g,' ').trim();if(!name)return;if(cats.some(c=>c.toLowerCase()===name.toLowerCase())){chosen.add(cats.find(c=>c.toLowerCase()===name.toLowerCase()))}else if(!wanted.some(w=>w.toLowerCase()===name.toLowerCase()))wanted.unshift(name);field.value='';draw()};
+ add.onclick=addIt;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addIt()}};addRow.append(field,add);
  const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save','Send to AI');setIconButton(no,'cancel','Cancel group ideas');no.onclick=()=>d.close();
- ok.onclick=async()=>{const keep=masterOrderedGroups([...cats]).filter(c=>chosen.has(c));try{localStorage.setItem(GROUP_IDEAS_KEEP_KEY,JSON.stringify(keep))}catch(e){}d.close();await groupHistorySettled;sendRegroupIdeasToAi(keep)};
- actions.append(ok,no);d.panel.append(help,list,actions);
+ ok.onclick=async()=>{addIt();const keep=masterOrderedGroups([...cats]).filter(c=>chosen.has(c));try{localStorage.setItem(GROUP_IDEAS_KEEP_KEY,JSON.stringify({keep,wanted}))}catch(e){}d.close();await groupHistorySettled;sendRegroupIdeasToAi(keep,wanted)};
+ actions.append(ok,no);d.panel.append(help,addRow,list,actions);draw();
 }
 // Tidy Part 2 option 2 (2026-11-30): the pasted "Recipe => Group" answer becomes a checklist; Apply moves the ticked
 // recipes into their groups as ONE Undo step, then Tidy reopens where she left it.
