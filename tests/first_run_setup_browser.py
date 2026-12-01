@@ -48,6 +48,14 @@ with sync_playwright() as pw:
     r = page()
     r.get_by_role('button', name='Try it with example recipes').click(); r.wait_for_timeout(1200)
     assert r.evaluate('meals.length') > 0, 'sample week loads'
+    # v541: the test app mirrors it (its untouched Chicken/Pasta/Soup seed counts as fresh; empty seed groups are dropped)
+    t = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); t.on('pageerror', lambda e: errors.append(str(e)))
+    t.goto(BASE + '/meal-rotation-test.html'); t.wait_for_timeout(1500)
+    assert t.get_by_role('heading', name='Dinner, planned for you.').count() == 1
+    t.get_by_role('button', name='Get started').click(); t.get_by_role('button', name='Next').click(); t.get_by_role('button', name='No, just mix it up').click(); t.wait_for_timeout(800)
+    assert t.locator('.setup-recipes-dialog').count() == 1
+    t.get_by_role('button', name='Later').click(); t.wait_for_timeout(300)
+    assert 'Add recipes to fill your week.' in t.locator('#setupBanner').inner_text()
     assert not errors, errors
-    print('PASS index.html v540 first-run setup')
+    print('PASS index.html + meal-rotation-test.html v540/v541 first-run setup')
     b.close()

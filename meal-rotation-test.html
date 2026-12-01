@@ -2953,6 +2953,137 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .setup-banner{display:flex;align-items:flex-start;gap:8px}
 .setup-banner-body{display:flex;flex-direction:column;align-items:flex-start;gap:6px;flex:1}
 .setup-banner-action{padding:0;border:0;background:none;color:#2f5b9a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* v541: onboarding base styles (from styles.css) for the test app setup */
+.onboarding-welcome{
+  position:relative;
+  min-width:0;
+  margin:10px 0 16px;
+  padding:22px 20px 20px;
+  border:1px solid #dce4ec;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 2px 10px rgba(42,65,91,.055);
+  color:#28323b;
+  overflow-wrap:anywhere;
+}
+.onboarding-eyebrow{
+  margin:0 0 8px;
+  color:#5876a1;
+  font-size:11px;
+  font-weight:650;
+  letter-spacing:.11em;
+  line-height:1.4;
+  text-transform:uppercase;
+}
+.onboarding-title{
+  max-width:15ch;
+  margin:0;
+  color:#283647;
+  font-size:clamp(25px,6vw,32px);
+  font-weight:650;
+  letter-spacing:-.045em;
+  line-height:1.12;
+  text-wrap:balance;
+}
+.onboarding-copy{
+  max-width:46ch;
+  margin:10px 0 18px;
+  color:#66717d;
+  font-size:15px;
+  line-height:1.55;
+}
+.onboarding-actions{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  width:100%;
+  min-width:0;
+}
+.onboarding-actions button,
+.onboarding-primary,
+.onboarding-secondary{
+  min-width:0;
+  max-width:100%;
+  min-height:46px;
+  padding:10px 15px;
+  border:1px solid transparent;
+  border-radius:11px;
+  font:600 15px/1.3 system-ui,-apple-system,sans-serif;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+.onboarding-primary{
+  background:#315ba8;
+  border-color:#315ba8;
+  color:#fff;
+  box-shadow:0 2px 5px rgba(49,91,168,.16);
+}
+.onboarding-secondary{
+  background:#fff;
+  border-color:#cbd6e2;
+  color:#42556d;
+}
+.onboarding-status{
+  margin:14px 0 0;
+  color:#58715f;
+  font-size:13px;
+  line-height:1.45;
+}
+.onboarding-hint{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  min-width:0;
+  margin-top:15px;
+  padding:11px 10px 11px 12px;
+  border:1px solid #e0e8f0;
+  border-radius:11px;
+  background:#f5f8fb;
+  color:#5c6875;
+  font-size:13px;
+  line-height:1.45;
+}
+.onboarding-hint-copy{
+  flex:1 1 auto;
+  min-width:0;
+  margin:0;
+  overflow-wrap:anywhere;
+}
+.onboarding-dismiss{
+  display:grid;
+  flex:0 0 44px;
+  place-items:center;
+  width:44px;
+  min-width:44px;
+  min-height:44px;
+  margin:-7px -5px -7px 0;
+  padding:0;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:#687687;
+  font:400 21px/1 system-ui,-apple-system,sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background-color .16s ease,color .16s ease,transform .16s ease;
+}
+.onboarding-actions button:focus-visible,
+.onboarding-primary:focus-visible,
+.onboarding-secondary:focus-visible,
+.onboarding-dismiss:focus-visible{
+  outline:3px solid rgba(76,115,174,.42);
+  outline-offset:2px;
+}
+@media (hover:hover){
+  .onboarding-primary:hover{background:#294e91;border-color:#294e91;box-shadow:0 3px 8px rgba(49,91,168,.2);}
+  .onboarding-secondary:hover{background:#f3f7fb;border-color:#aabbd0;color:#344c68;}
+  .onboarding-dismiss:hover{background:#e8eef5;color:#344c68;}
+}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -12585,6 +12716,114 @@ function recipeStartActions(startupDialog=null){
  }
  return actions;
 }
+
+// v541: test app mirror of the v540 first-run setup (isolated testStorage; welcome has Get started only).
+function onboardingHasAssignments(value){return !!value&&typeof value==='object'&&Object.values(value).some(items=>(Array.isArray(items)?items:[items]).some(item=>typeof item==='string'&&item.trim()&&item!==EMPTY_DAY_ASSIGNMENT))}
+// The test app starts with the old Chicken/Pasta/Soup seed; untouched and empty, it counts as a fresh install (the real app starts with none).
+const TEST_SEED_GROUPS=['Chicken','Pasta','Soup','Sides'];
+function isOnboardingZeroState(){return !setupStage()&&!meals.length&&cats.every(c=>TEST_SEED_GROUPS.includes(c))&&!onboardingHasAssignments(weekdayCategories)}
+// v540 (onboarding plan A/B, her go 2026-12-01): first-run setup. Welcome -> which nights -> any regular nights (theme nights)
+// -> which night -> groups are created (themes + "Dinners" for the other cooking nights) -> Add your recipes. Imports go to
+// Dinners until setup is done; a Meals banner finishes it ("Here's your week" -> See groceries).
+const SETUP_KEY='mealRotationSetupV1',SETUP_THEMES=['Tacos','Pasta','Soup','Slow cooker','Stir-fry','Pizza','Breakfast for dinner','Leftovers'];
+function setupStage(){try{return JSON.parse(testStorage.getItem(SETUP_KEY)||'{}').stage||''}catch(_){return ''}}
+function setSetupStage(stage){try{testStorage.setItem(SETUP_KEY,JSON.stringify({stage}))}catch(_){}}
+function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
+let obFlow=null;
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map()}}
+function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
+function obNav(card,nextText,next,{back=null,disabled=false}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
+function obGo(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
+function obDayRow(days,isOn,toggle,isOff=()=>false,label=day=>day){const row=document.createElement('div');row.className='example-night-days onboarding-days';for(const day of days){const b=document.createElement('button');b.type='button';b.className='example-night-chip';b.textContent=day.slice(0,3);b.setAttribute('aria-label',label(day));b.setAttribute('aria-pressed',String(isOn(day)));b.disabled=isOff(day);b.onclick=()=>toggle(day);row.append(b)}return row}
+function renderOnboardingWelcome(){
+ if(!obFlow)resetObFlow();
+ const list=document.getElementById('list');
+ list.classList.remove('top-summary');list.replaceChildren();
+ document.querySelectorAll('.add-meal-floating').forEach(button=>button.remove());
+ topPanel.classList.add('hidden');
+ const card=document.createElement('section');card.id='onboardingWelcome';card.className='onboarding-welcome onboarding-setup';
+ card.setAttribute('aria-labelledby','onboardingTitle');
+ const title=document.createElement('h1');title.id='onboardingTitle';title.className='onboarding-title';title.tabIndex=-1;card.append(title);
+ const days=orderedDays(),cook=days.filter(d=>obFlow.nights.has(d)),themes=()=>[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own];
+ if(obFlow.step==='welcome'){
+  title.textContent='Dinner, planned for you.';
+  const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Tell us about your week. The app plans your dinners and grocery list.';
+  const actions=document.createElement('div');actions.className='onboarding-actions';
+  const status=document.createElement('p');status.id='onboardingStatus';status.className='onboarding-status';status.setAttribute('role','status');
+  actions.append(obButton('Get started','onboarding-primary',()=>obGo('nights')));
+  card.append(copy,actions,status);
+ }else if(obFlow.step==='nights'){
+  title.textContent='Which nights do you cook?';
+  card.append(obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d));
+  obNav(card,'Next',()=>obGo('themes'),{back:()=>obGo('welcome'),disabled:!cook.length});
+ }else if(obFlow.step==='themes'){
+  title.textContent='Any regular nights?';
+  const add=document.createElement('div');add.className='group-keep-add onboarding-own';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own regular night');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this night');
+  const addOwn=()=>{const name=field.value.trim();if(!name||[...SETUP_THEMES,...obFlow.own,'Dinners'].some(x=>x.toLocaleLowerCase()===name.toLocaleLowerCase())){field.value='';return}obFlow.own.push(name);renderOnboardingWelcome()};
+  plus.onclick=addOwn;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOwn()}};add.append(field,plus);
+  const list2=document.createElement('div');list2.className='recipe-bulk-choice-list onboarding-themes';
+  const row=(name,checked,onchange)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=checked;check.onchange=()=>onchange(check.checked);const t=document.createElement('span');t.textContent=name;label.append(check,t);list2.append(label)};
+  for(const name of obFlow.own)row(name,true,on=>{if(!on){obFlow.own=obFlow.own.filter(x=>x!==name);obFlow.picks.delete(name);renderOnboardingWelcome()}});
+  for(const name of SETUP_THEMES)row(name,obFlow.themes.has(name),on=>{on?obFlow.themes.add(name):(obFlow.themes.delete(name),obFlow.picks.delete(name));renderOnboardingWelcome()});
+  card.append(add,list2);
+  obNav(card,themes().length?'Next':'No, just mix it up',()=>themes().length?obGo('which'):finishOnboardingSetup(),{back:()=>obGo('nights')});
+ }else if(obFlow.step==='which'){
+  title.textContent='Which night?';
+  for(const [name,day]of [...obFlow.picks])if(!cook.includes(day))obFlow.picks.delete(name);
+  const box=document.createElement('div');box.className='example-night-list';
+  for(const name of themes()){const r=document.createElement('div');r.className='example-night-row';const n=document.createElement('strong');n.textContent=name;
+   const owner=day=>[...obFlow.picks].find(([,d])=>d===day)?.[0];
+   r.append(n,obDayRow(cook,d=>obFlow.picks.get(name)===d,d=>{obFlow.picks.get(name)===d?obFlow.picks.delete(name):obFlow.picks.set(name,d);renderOnboardingWelcome()},d=>!!owner(d)&&owner(d)!==name,d=>name+' on '+d));box.append(r)}
+  card.append(box);
+  obNav(card,'Next',finishOnboardingSetup,{back:()=>obGo('themes')});
+ }
+ list.append(card);
+}
+function finishOnboardingSetup(){
+ const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own],picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));
+ const taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d)),names=[...themes,...(needDinners?['Dinners']:[])].filter((n,i,a)=>a.indexOf(n)===i);
+ try{
+  const before=captureState();cats=cats.filter(c=>c==='Sides'||names.includes(c)||meals.some(m=>m.cat===c));if(!cats.includes(active))active=names[0]||'';cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
+  for(const d of cook){const t=[...picks].find(([,day])=>day===d)?.[0];weekdayCategories[d]=[t||'Dinners']}
+  saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
+ }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
+ resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
+ requestAnimationFrame(()=>openSetupRecipes(names[names.length-1]));
+}
+function openSetupRecipes(fallbackGroup){
+ const d=recipeBulkDialog('Add your recipes',null,true);d.overlay.classList.add('setup-recipes-dialog');
+ const actions=document.createElement('div');actions.className='onboarding-actions';
+ actions.append(obButton('Import recipes','onboarding-primary',()=>{d.close();openRecipeImportSourcePicker()}),obButton('Create a recipe','onboarding-secondary',()=>{d.close();addRecipeToGroup(onboardingImportGroup()||fallbackGroup||'')}),obButton('Later','onboarding-link',()=>d.close()));
+ d.panel.append(actions);
+}
+function appendSetupBanner(parent){
+ if(setupStage()!=='recipes'||allMealsActive||groceryTabActive||!showTop)return false;
+ const hint=document.createElement('aside');hint.id='setupBanner';hint.className='onboarding-hint setup-banner';
+ const text=document.createElement('p');text.className='onboarding-hint-copy';text.setAttribute('role','status');
+ const ready=meals.some(m=>m.cat&&m.cat!=='Sides');
+ text.textContent=ready?'Here’s your week. Your grocery list is ready.':'Add recipes to fill your week.';
+ const go=obButton(ready?'See groceries':'Import recipes','setup-banner-action',()=>{if(ready){setSetupStage('done');showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;render();window.scrollTo(0,0)}else openRecipeImportSourcePicker()});
+ const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='×';close.onclick=()=>{setSetupStage('done');hint.remove()};
+ const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
+}
+function dismissOnboardingHint(){
+ if(onboardingHintDismissed)return;
+ try{if(testStorage.getItem(ONBOARDING_SAMPLE_KEY)!=='true')return}catch(_){return}
+ onboardingHintDismissed=true;
+ try{testStorage.setItem(ONBOARDING_DISMISSED_KEY,'true')}catch(_){/* Keep it dismissed in this tab if storage is unavailable. */}
+ document.getElementById('onboardingHint')?.remove();
+}
+function appendOnboardingHint(parent){
+ if(onboardingHintDismissed||!meals.length||allMealsActive||groceryTabActive)return;
+ try{
+  if(testStorage.getItem(ONBOARDING_DISMISSED_KEY)==='true'){onboardingHintDismissed=true;return}
+  if(testStorage.getItem(ONBOARDING_SAMPLE_KEY)!=='true')return;
+ }catch(_){return}
+ const hint=document.createElement('aside');hint.id='onboardingHint';hint.className='onboarding-hint';
+ const text=document.createElement('p');text.className='onboarding-hint-copy';text.setAttribute('role','status');text.textContent='Sample week loaded! Tap any day to swap meals, or customize your weekday categories anytime.';
+ const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss sample week tip');close.textContent='×';
+ close.onclick=dismissOnboardingHint;hint.append(text,close);parent.append(hint);
+}
 let firstRecipePromptShown=false;
 function appendFirstRecipePrompt(parent){
  const title='Create or import your first recipe.';
@@ -12855,6 +13094,7 @@ function bindMealSlotGestures(button,plan,bar){
 }
 
 function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();
+ if(isOnboardingZeroState()){renderOnboardingWelcome();return}
  if(lowerSettingsVisible){
   const old=document.getElementById('planSettingsPanel');
   if(old)lowerOpenGroups=new Set([...old.querySelectorAll('details[data-settings-group][open]')].map(d=>d.dataset.settingsGroup));
@@ -12910,7 +13150,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
  if(!allMealsActive&&!groceryTabActive&&rotationWeekOffset){renderRotationWeekPreview(list);addFloatingViewButtons();return;}
  if(groceryTabActive){renderGroceryViewToolbar(list);renderMasterGroceryTab(list);addFloatingViewButtons();return;}
 const topControls=document.createElement('div');topControls.className='top-controls';appendMealPlanSettingsGear(topControls);list.append(topControls);placeViewToolbar(topControls);
-if(!allMealsActive&&!groceryTabActive){if(!meals.length)appendFirstRecipePrompt(list)}
+if(!allMealsActive&&!groceryTabActive){const setup=appendSetupBanner(list);if(!meals.length&&!setup&&!setupStage())appendFirstRecipePrompt(list)}
 if(!allMealsActive&&!groceryTabActive)appendRotationSetupPrompt(list);
 appendMealPlanSettingsPanel(list);
 if(allMealsActive){renderAllMealsOverview(list);addFloatingViewButtons();return;}
