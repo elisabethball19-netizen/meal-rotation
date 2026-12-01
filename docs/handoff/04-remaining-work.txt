@@ -624,3 +624,4 @@ v530 (her 08:15 go, AWAITING PHONE TEST; DECISION 2026-12-01 REPLACES v525 Defau
 08:28 v530 PHONE-CONFIRMED (quick view + tinted pinned bar, same-day memory, ··· make default + Undo, Unmerge still offered after a swap on a merged recipe).
 v531 (her 08:34 go, AWAITING PHONE TEST): Recipe versions list has no descriptions or intro (buttons only). ··· sits right after the version link. Tinted bar: line 1 "Viewing version N (not your default)", line 2 "Back to version M ···".
 08:37 v531 PHONE PASS. v532 (her 08:38 go, AWAITING PHONE TEST): tighter spacing in the two-line viewing bar; ··· stays on line 2 after the link (her agreement, consistent with the plain line). CSS only.
+08:41 v532 PHONE PASS. Recipe versions work closed.
