@@ -1268,7 +1268,8 @@ function saveOneTimeMeal(day,cat,name,ingredients=[],existingId=null,details={})
 }
 function fitOneTimeMealViewport(shade,box){
  if(shade.dataset.viewportFitted)return;shade.dataset.viewportFitted='true';const view=window.visualViewport;if(!view)return;
- const pageY=scrollY,pageX=scrollX,rootOverflow=document.documentElement.style.overflow,bodyOverflow=document.body.style.overflow;
+ // v544: page scroll lock is counted, so overlapping dialogs can't leave the page stuck unscrollable (the last one to close restores it).
+ const pageY=scrollY,pageX=scrollX;if(!(window.__pageScrollLocks>0))window.__pageScrollSaved=[document.documentElement.style.overflow,document.body.style.overflow];window.__pageScrollLocks=(window.__pageScrollLocks||0)+1;
  document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';box.style.overscrollBehavior='contain';
  let frame=0;
  const keepPage=()=>{if(shade.isConnected&&(scrollY!==pageY||scrollX!==pageX))window.scrollTo({left:pageX,top:pageY,behavior:'instant'})};
@@ -1287,7 +1288,7 @@ function fitOneTimeMealViewport(shade,box){
   box.style.maxHeight=Math.max(80,view.height-36)+'px';box.style.overflowY='auto';
   cancelAnimationFrame(frame);frame=requestAnimationFrame(reveal);
  };
- const observer=new MutationObserver(()=>{if(!shade.isConnected){view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);box.removeEventListener('focusin',fit);window.removeEventListener('scroll',keepPage);cancelAnimationFrame(frame);document.documentElement.style.overflow=rootOverflow;document.body.style.overflow=bodyOverflow;window.scrollTo({left:pageX,top:pageY,behavior:'instant'});observer.disconnect()}});
+ const observer=new MutationObserver(()=>{if(!shade.isConnected){view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);box.removeEventListener('focusin',fit);window.removeEventListener('scroll',keepPage);cancelAnimationFrame(frame);window.__pageScrollLocks=Math.max(0,(window.__pageScrollLocks||1)-1);if(!window.__pageScrollLocks){const [r,b]=window.__pageScrollSaved||['',''];document.documentElement.style.overflow=r==='hidden'?'':r;document.body.style.overflow=b==='hidden'?'':b}window.scrollTo({left:pageX,top:pageY,behavior:'instant'});observer.disconnect()}});
  view.addEventListener('resize',fit);view.addEventListener('scroll',fit);box.addEventListener('focusin',fit);observer.observe(document.body,{childList:true});fit();
 }
 function openOneTimeMealEditor(day,cat,current=null){return openCreateScheduledRecipe({planId:activePlanId,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,current)}

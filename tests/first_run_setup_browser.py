@@ -26,9 +26,11 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Next').click()
     assert p.get_by_role('heading', name='Which night?').count() == 1
     assert p.get_by_label('Tacos on Saturday').count() == 0, 'only cooking nights'
-    p.get_by_label('Tacos on Tuesday').click()
+    for th, day in [('Tacos', 'Tuesday'), ('Soup', 'Wednesday')]:
+        for other in ['Curry', 'Tacos', 'Soup']:
+            if p.get_by_label(f'{other} on {day}').get_attribute('aria-pressed') == 'true' and other != th: p.get_by_label(f'{other} on {day}').click()
+        if p.get_by_label(f'{th} on {day}').get_attribute('aria-pressed') != 'true': p.get_by_label(f'{th} on {day}').click()
     assert p.get_by_label('Soup on Tuesday').is_disabled()
-    p.get_by_label('Soup on Wednesday').click()
     p.get_by_role('button', name='Next').click(); p.wait_for_timeout(800)
     st = p.evaluate("({cats,wc:weekdayCategories,stage:setupStage(),imp:onboardingImportGroup()})")
     assert st['cats'][-4:] == ['Tacos', 'Soup', 'Curry', 'Dinners'], st
@@ -60,11 +62,23 @@ with sync_playwright() as pw:
     u = page()
     u.get_by_role('button', name='Get started').click(); u.get_by_role('button', name='Saturday', exact=True).click(); u.get_by_role('button', name='Next').click()
     for th in ['Pizza', 'Leftovers', 'Tacos', 'Soup']: u.locator('label', has_text=th).locator('input').check()
-    u.get_by_role('button', name='Next').click(); u.get_by_role('button', name='Choose for me').click(); u.wait_for_timeout(800)
+    u.get_by_role('button', name='Next').click(); u.wait_for_timeout(300)
+    assert u.get_by_role('button', name='Choose for me').count() == 0
+    assert u.get_by_label('Pizza on Friday').get_attribute('aria-pressed') == 'true', 'v545: nights come pre-chosen'
+    u.locator('.onboarding-back').click(); u.get_by_role('button', name='Next').click(); u.wait_for_timeout(200)
+    assert u.get_by_label('Pizza on Friday').get_attribute('aria-pressed') == 'true'
+    u.get_by_role('button', name='Next').click(); u.wait_for_timeout(800)
     wc = u.evaluate('weekdayCategories')
     assert wc['Friday'] == ['Pizza'] and wc['Sunday'] == ['Leftovers'] and 'Saturday' not in wc, wc
     got = [v[0] for v in wc.values()]
     assert got.count('Tacos') == 1 and got.count('Soup') == 1 and 'Dinners' in got, wc
+    # v544: closing the import picker opened straight from 'Add your recipes' must not leave the page unscrollable
+    w = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); w.on('pageerror', lambda e: errors.append(str(e)))
+    w.goto(BASE + '/meal-rotation-test.html'); w.wait_for_timeout(1500)
+    w.get_by_role('button', name='Get started').click(); w.get_by_role('button', name='Next').click(); w.get_by_role('button', name='No, just mix it up').click(); w.wait_for_timeout(800)
+    w.locator('.setup-recipes-dialog').get_by_role('button', name='Import recipes').click(); w.wait_for_timeout(700)
+    w.locator('[aria-modal=true] button[aria-label*=Close], [aria-modal=true] button[aria-label=Cancel]').last.click(); w.wait_for_timeout(800)
+    assert w.evaluate("getComputedStyle(document.documentElement).overflowY+'/'+getComputedStyle(document.body).overflowY") == 'visible/visible'
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v543 first-run setup')
+    print('PASS index.html + meal-rotation-test.html v540-v545 first-run setup + scroll lock')
     b.close()
