@@ -2984,3 +2984,10 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* v511 Unassigned section: Suggest groups link beside the select-all icons */
 .unassigned-bulk-tick{align-items:center}
 .unassigned-suggest-groups{margin-left:auto;border:0;background:none;color:#315ba8;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:2px;padding:8px 4px;cursor:pointer}
+
+/* Group ideas viewer */
+.group-ideas-dialog>div{max-height:calc(100dvh - 36px);max-width:560px}
+.group-ideas-dialog .group-ideas-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.group-ideas-kind{margin:10px 0 2px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#4a5560}
+.group-idea{display:flex;flex-direction:column;gap:1px;padding:6px 0;border-bottom:1px solid #e3e6ea}
+.group-idea-examples{font-style:italic}
