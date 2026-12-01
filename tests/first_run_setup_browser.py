@@ -90,10 +90,10 @@ with sync_playwright() as pw:
     v = page()
     v.get_by_role('button', name='Get started').click(); v.get_by_role('button', name='Next').click()
     v.get_by_role('button', name='Choose for me').click(); v.wait_for_timeout(200)
-    assert v.get_by_role('heading', name='Any regular nights?').count() == 1
+    assert v.get_by_role('heading', name='What kinds of meals do you cook?').count() == 1
     assert [x for x in ['Tacos', 'Pasta', 'Soup', 'Pizza'] if v.locator('label', has_text=x).first.locator('input').is_checked()] == ['Tacos', 'Pasta', 'Soup', 'Pizza']
     v.get_by_role('button', name='Next').click(); v.wait_for_timeout(200)
     assert v.locator('.setup-day-card').count() == 7
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v552 first-run setup + scroll lock')
+    print('PASS index.html + meal-rotation-test.html v540-v553 first-run setup + scroll lock')
     b.close()

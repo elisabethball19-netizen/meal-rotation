@@ -143,7 +143,7 @@ function renderOnboardingWelcome(){
   {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');r.querySelectorAll('.example-night-chip').forEach((b,i)=>{if(b.getAttribute('aria-pressed')==='true')b.style.background=colorForDay(days[i])});card.append(r)}
   obNav(card,'Next',()=>obGo('themes'),{back:()=>obGo('welcome'),disabled:!cook.length});
  }else if(obFlow.step==='themes'){
-  title.textContent='Any regular nights?';
+  title.textContent='What kinds of meals do you cook?';
   const add=document.createElement('div');add.className='group-keep-add onboarding-own';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own regular night');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this night');
   const addOwn=()=>{const name=field.value.trim();const known=SETUP_THEMES.find(x=>x.toLocaleLowerCase()===name.toLocaleLowerCase());if(known){obFlow.themes.add(known);renderOnboardingWelcome();return}/* v549: typing a listed theme just ticks it */if(!name||[...obFlow.own,'Dinners'].some(x=>x.toLocaleLowerCase()===name.toLocaleLowerCase())){field.value='';return}obFlow.own.push(name);renderOnboardingWelcome()};
   plus.onclick=addOwn;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOwn()}};add.append(field,plus);
