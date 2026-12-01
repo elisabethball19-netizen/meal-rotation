@@ -2960,3 +2960,9 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* v502 Suggested groups: small 'Suggest different groups' link in the help line; app-style group picker button */
 .ai-group-review .ai-group-again{display:inline;margin:0;padding:0;border:0;background:none;color:#315ba8;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .ai-group-row .ai-group-pick{flex:0 1 46%;width:auto;min-height:40px;font-size:14px}
+
+/* v504 Suggested groups: group buttons stay on one line, sized to their text */
+.ai-group-row .ai-group-pick{flex:0 0 auto;width:auto;max-width:100%;white-space:nowrap;gap:10px}
+
+/* 2026-11-30 16:16: recipe steps a little closer together */
+#recipeViewer .recipe-viewer-steps li+li{margin-top:5px}

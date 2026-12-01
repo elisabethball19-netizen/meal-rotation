@@ -32,6 +32,8 @@ def run(browser, name):
     p.evaluate('o=>tidyT.add(o)', {'name': 'Tzatziki Sauce Recipe', 'ingredients': ['yogurt'], 'instructions': STEP})
     p.evaluate('o=>tidyT.add(o)', {'name': 'Unsorted Lentil Soup', 'cat': '', 'ingredients': ['lentils'], 'instructions': STEP})
     p.evaluate('o=>tidyT.add(o)', {'name': 'Unsorted Mystery', 'cat': '', 'ingredients': ['x'], 'instructions': STEP})
+    p.evaluate('o=>tidyT.add(o)', {'name': "Mom's Bún Chả", 'cat': '', 'ingredients': ['x'], 'instructions': STEP})
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Never Answered', 'cat': '', 'ingredients': ['x'], 'instructions': STEP})
     d = open_tidy(p)
     d.locator('.tidy-section-head', has_text='Names to tidy').click()
     row = d.locator('.tidy-name-row', has_text='Moist Banana Bread Recipe')
@@ -59,9 +61,13 @@ def run(browser, name):
     pend = p.evaluate('t2.pending()')
     assert pend and pend['job'] == 'groups' and len(pend['recipeIds']) >= 2, pend
     card = p.locator('.ai-paste-card')
-    card.locator('textarea').fill('Here you go:\n- Unsorted Lentil Soup => %s\n- Unsorted Mystery => none\n' % cat0)
-    card.get_by_role('button', name='Review recipe').click(); p.wait_for_timeout(500)
+    assert card.get_by_role('button', name='Review groups').count() == 1, 'paste button says Review groups'
+    card.locator('textarea').fill('Here you go:\n- Unsorted Lentil Soup => %s\n- Unsorted Mystery => none\n- **Mom’s Bun Cha** => %s\n' % (cat0, cat0))
+    card.get_by_role('button', name='Review groups').click(); p.wait_for_timeout(500)
     rv = p.get_by_role('dialog', name='Suggested groups')
+    assert rv.get_by_label("Group for Mom's Bún Chả").inner_text() == cat0, 'forgiving match (curly apostrophe, accents, bold)'
+    assert rv.get_by_label('Group for Never Answered').inner_text() == 'No suggestion' and not rv.get_by_label('Move Never Answered').is_checked()
+    assert 'no suggestion yet' not in rv.inner_text()
     assert rv.count() == 1
     assert rv.get_by_label('Group for Unsorted Lentil Soup').inner_text() == cat0
     assert not rv.get_by_label('Move Unsorted Mystery').is_checked()
@@ -98,8 +104,8 @@ def run(browser, name):
     # v501: suggestions are kept for recipes still unassigned (Mystery was unticked, with her changed group)
     d = open_tidy(p)
     d.locator('.tidy-section-head', has_text='Unassigned').click()
-    rb = d.get_by_role('button', name='Review suggested groups (1)')
-    assert rb.count() == 1, d.inner_text()[:600]
+    rb = d.get_by_role('button', name='Review suggested groups (2)')
+    assert rb.count() == 1, d.locator('.tidy-sort-ai').all_inner_texts()
     rb.click(); p.wait_for_timeout(600)
     rv = p.get_by_role('dialog', name='Suggested groups')
     assert rv.get_by_label('Group for Unsorted Mystery').inner_text() == other, 'her change was saved'
