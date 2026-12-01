@@ -2997,3 +2997,5 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* 18:28: the pencil lines up with the start of the recipe name; the last icon lines up with the row chevron */
 .master-categories .group-inline-panel>.group-inline-actions{margin-left:-10px}
 .master-categories .master-category-meal[data-up-next-star]>.group-inline-panel>.group-inline-actions{margin-left:-19px}
+
+.group-ideas-raw{white-space:pre-wrap;font-size:15px;line-height:1.45;padding:4px 2px}

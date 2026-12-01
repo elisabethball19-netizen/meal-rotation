@@ -2542,19 +2542,29 @@ function tidyKeptNames(){try{const v=JSON.parse(localStorage.getItem(TIDY_KEEP_N
 const GROUP_IDEAS_KEY='mealRotationGroupIdeasV1';
 function savedGroupIdeas(){try{const v=JSON.parse(localStorage.getItem(GROUP_IDEAS_KEY)||'null');return v&&v.text?v:null}catch(e){return null}}
 function parseGroupIdeas(text){
- const clean=String(text||'').replace(/\r/g,'').replace(/\*\*/g,''),plans=[];let plan=null;
- for(const raw of clean.split('\n')){const line=raw.replace(/^\s*[-*•]\s*/,'').trim();if(!line)continue;
-  let m=line.match(/^#*\s*plan\s*(\d+)\s*[:.)-]?\s*(.*)$/i);if(m){plan={title:m[2].trim()||'Plan '+m[1],idea:'',weekly:[],other:[]};plans.push(plan);continue}
-  if(!plan)continue;m=line.match(/^idea\s*:\s*(.*)$/i);if(m){plan.idea=m[1].trim();continue}
-  m=line.match(/^(weekly|other)\s*:\s*(.*)$/i);if(m){const [name,what,ex]=m[2].split('|').map(x=>(x||'').trim());if(name)plan[m[1].toLowerCase()==='weekly'?'weekly':'other'].push({name,what:what||'',examples:ex||''})}}
+ // v517: tolerant of how AIs format it: "Plan 1:", "## Option A — Title", "**Approach 2: Title**", bullets, tables.
+ const clean=String(text||'').replace(/\r/g,'').replace(/\*\*|__/g,''),plans=[];let plan=null,kind='weekly';
+ for(const raw of clean.split('\n')){let line=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,'').replace(/^#+\s*/,'').trim();if(!line||/^\|?\s*:?-{3,}/.test(line))continue;
+  let m=line.match(/^(?:plan|option|approach|idea set|grouping)\s*([0-9A-Za-z]{0,3})\s*[:.)–—-]*\s*(.*)$/i);if(m&&!/^\s*(weekly|other)\s*:/i.test(line)&&line.length<120){plan={title:(m[2]||'').replace(/[:–—-]+$/,'').trim()||('Plan '+(m[1]||plans.length+1)),idea:'',weekly:[],other:[]};plans.push(plan);kind='weekly';continue}
+  if(!plan)continue;
+  m=line.match(/^idea\s*:\s*(.*)$/i);if(m){plan.idea=m[1].trim();continue}
+  if(/^(weekly|dinner|rotation)[^:|]*:?\s*$/i.test(line)){kind='weekly';continue}
+  if(/^(other|extra|non.?dinner)[^:|]*:?\s*$/i.test(line)){kind='other';continue}
+  m=line.match(/^(weekly|other)\s*:\s*(.*)$/i);let body=m?m[2]:line;const k=m?(m[1].toLowerCase()==='weekly'?'weekly':'other'):kind;
+  let parts=body.replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+  if(parts.length<2){const d=body.match(/^([^:–—]{2,40})\s*[:–—]\s*(.+)$/);if(d)parts=[d[1].trim(),d[2].trim()];else if(m)parts=[body.trim()];else{if(!plan.idea&&body.length>30)plan.idea=body;continue}}
+  if(/^(group|name)$/i.test(parts[0]))continue;
+  const [name,what,ex]=parts;if(name&&name.length<=40)plan[k].push({name,what:what||'',examples:ex||''})}
  return plans.filter(p=>p.weekly.length||p.other.length);
 }
-function openGroupIdeasFromAnswer(text,onError){const plans=parseGroupIdeas(text);if(!plans.length){onError?.('No plans were found. Paste the whole answer.');return}try{localStorage.setItem(GROUP_IDEAS_KEY,JSON.stringify({text,at:Date.now()}))}catch(e){}setAiPending(null);openGroupIdeas()}
+function openGroupIdeasFromAnswer(text,onError){if(!String(text||'').trim()){onError?.('Paste the answer first.');return}try{localStorage.setItem(GROUP_IDEAS_KEY,JSON.stringify({text,at:Date.now()}))}catch(e){}setAiPending(null);openGroupIdeas()}
 function openGroupIdeas(){
- const saved=savedGroupIdeas(),plans=saved?parseGroupIdeas(saved.text):[];if(!plans.length)return;
+ const saved=savedGroupIdeas(),plans=saved?parseGroupIdeas(saved.text):[];if(!saved)return;
  const d=recipeBulkDialog('Group ideas',null,true);d.overlay.classList.add('group-ideas-dialog');
  const intro=document.createElement('p');intro.className='muted';const weekly=new Set(Object.values(weekdayCategories||{}).flatMap(v=>[].concat(v||[])).filter(c=>cats.includes(c)));intro.textContent='Ideas only: nothing changes. You have '+cats.length+' groups now ('+weekly.size+' on weekdays).';
  const body=document.createElement('div');body.className='tidy-body group-ideas-body';
+ // v517: if the plans can't be picked out, show the whole answer as readable text.
+ if(!plans.length){const raw=document.createElement('div');raw.className='group-ideas-raw';raw.textContent=String(saved.text).replace(/\*\*/g,'').replace(/^#+\s*/gm,'');body.append(raw)}
  plans.forEach((p,i)=>{const sec=document.createElement('section');sec.className='tidy-section';const head=document.createElement('button');head.type='button';head.className='tidy-section-head';head.setAttribute('aria-expanded',String(i===0));const label=document.createElement('span');label.textContent=p.title+' ('+(p.weekly.length+p.other.length)+')';const chev=document.createElement('span');chev.className='tidy-chevron';chev.setAttribute('aria-hidden','true');chev.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';head.append(label,chev);
   const box=document.createElement('div');box.className='tidy-section-body';box.hidden=i!==0;head.onclick=()=>{box.hidden=!box.hidden;head.setAttribute('aria-expanded',String(!box.hidden))};
   if(p.idea){const idea=document.createElement('p');idea.className='muted tidy-help';idea.textContent=p.idea;box.append(idea)}
@@ -2704,7 +2714,7 @@ function openTidyRecipes(state={}){
    const head=s.parentElement?.querySelector('.tidy-section-head');if(head){head.onclick=review.onclick;head.removeAttribute('aria-expanded');head.setAttribute('aria-label','Unassigned: review suggested groups');s.hidden=true;opened.delete('Unassigned')}}
   else{const go=document.createElement('button');go.type='button';go.className='tidy-set-btn tidy-sort-ai';go.textContent='Suggest groups with AI';go.onclick=async()=>{store();closeNow();await groupHistorySettled;sendUnassignedGroupsToAi(unassigned)};s.append(go)}}
  // Group ideas: the AI suggests simpler ways to group everything (view only).
- if(cats.length&&typeof sendRegroupIdeasToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const s=section('Group ideas','Too many groups for 7 days? The AI looks at all your recipes and suggests a few simpler ways to group them. Nothing changes; it is just ideas.',savedGroupIdeas()?parseGroupIdeas(savedGroupIdeas().text).length:0);const ask=document.createElement('button');ask.type='button';ask.className='tidy-set-btn tidy-sort-ai';ask.textContent='Suggest new groups with AI';ask.onclick=async()=>{closeNow();await groupHistorySettled;sendRegroupIdeasToAi()};s.append(ask);if(savedGroupIdeas()){const view=document.createElement('button');view.type='button';view.className='tidy-set-btn tidy-sort-ai';view.textContent='View group ideas';view.onclick=async()=>{closeNow();await groupHistorySettled;openGroupIdeas()};s.append(view)}}
+ if(cats.length&&typeof sendRegroupIdeasToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const s=section('Group ideas','Too many groups for 7 days? The AI looks at all your recipes and suggests a few simpler ways to group them. Nothing changes; it is just ideas.',savedGroupIdeas()?Math.max(1,parseGroupIdeas(savedGroupIdeas().text).length):0);const ask=document.createElement('button');ask.type='button';ask.className='tidy-set-btn tidy-sort-ai';ask.textContent='Suggest new groups with AI';ask.onclick=async()=>{closeNow();await groupHistorySettled;sendRegroupIdeasToAi()};s.append(ask);if(savedGroupIdeas()){const view=document.createElement('button');view.type='button';view.className='tidy-set-btn tidy-sort-ai';view.textContent='View group ideas';view.onclick=async()=>{closeNow();await groupHistorySettled;openGroupIdeas()};s.append(view)}}
  if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length&&!renames.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}};
  const close=document.createElement('div');close.className='meal-unified-actions';const ok=document.createElement('button'),x=document.createElement('button');ok.type=x.type='button';setIconButton(ok,'save','Done tidying: keep changes');setIconButton(x,'cancel','Close Tidy up recipes');ok.onclick=closeNow;x.onclick=()=>d.close();close.append(ok,x);
  d.panel.append(close);draw();if(state.scroll)requestAnimationFrame(()=>{body.scrollTop=state.scroll});
