@@ -2821,6 +2821,13 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* 2026-11-30 16:25: the scroll bar gets its own lane instead of overlaying the meal cards */
 .start-next-week-dialog .start-week-checklist{scrollbar-gutter:stable;padding-right:6px!important}
+
+/* v507 Suggested groups: every row has the same layout - check + name on line 1; group button under the name and trash at the far right on line 2 */
+.ai-group-review .ai-group-row{display:grid!important;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:'check name name' '. pick trash';align-items:center;column-gap:10px;row-gap:4px;flex-wrap:nowrap}
+.ai-group-review .ai-group-row>.check{grid-area:check}
+.ai-group-review .ai-group-row>.ai-group-name{grid-area:name;flex:none}
+.ai-group-review .ai-group-row>.ai-group-pick{grid-area:pick;justify-self:start;min-height:38px}
+.ai-group-review .ai-group-row>.ai-group-trash{grid-area:trash;justify-self:end}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
