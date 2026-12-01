@@ -104,7 +104,9 @@ function quickStartSampleWeek(){
 // Dinners until setup is done; a Meals banner finishes it ("Here's your week" -> See groceries).
 const SETUP_KEY='mealRotationSetupV1',SETUP_THEMES=['Tacos','Pasta','Soup','Slow cooker','Stir-fry','Pizza','Breakfast for dinner','Leftovers'];
 function setupStage(){try{return JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').stage||''}catch(_){return ''}}
-function setSetupStage(stage){try{window.localStorage.setItem(SETUP_KEY,JSON.stringify({stage}))}catch(_){}}
+function setSetupStage(stage){try{const old=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');window.localStorage.setItem(SETUP_KEY,JSON.stringify({...old,stage,...(old.at?{}:{at:cookingLocalDate(new Date())})}))}catch(_){}}
+// v547: the week setup ran in shows full cards for its earlier days (no compact past days until the second week).
+function setupWeekHas(date){let at='';try{at=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){}if(!at||!date)return false;const d=new Date(at+'T12:00:00');while(weekdays[(d.getDay()+6)%7]!==startWeekday)d.setDate(d.getDate()-1);const start=cookingLocalDate(d);d.setDate(d.getDate()+7);return date>=start&&date<cookingLocalDate(d)}
 function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
 let obFlow=null;
 function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set()}}
@@ -112,6 +114,12 @@ function obButton(text,cls,onclick,disabled=false){const b=document.createElemen
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 function obGo(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
 function obDayRow(days,isOn,toggle,isOff=()=>false,label=day=>day){const row=document.createElement('div');row.className='example-night-days onboarding-days';for(const day of days){const b=document.createElement('button');b.type='button';b.className='example-night-chip';b.textContent=day.slice(0,3);b.setAttribute('aria-label',label(day));b.setAttribute('aria-pressed',String(isOn(day)));b.disabled=isOff(day);b.onclick=()=>toggle(day);row.append(b)}return row}
+function obPick(title,value,options,onSelect){
+ // v546: one-tap picker; tapping the current choice just closes it.
+ const d=recipeBulkDialog(title,null,true),list=document.createElement('div');list.className='recipe-bulk-choice-list';
+ for(const [key,text]of options){const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(key===value?' is-current':'');b.setAttribute('aria-pressed',String(key===value));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);b.onclick=()=>{d.close();if(key!==value)onSelect(key)};list.append(b)}
+ d.panel.append(list);
+}
 function renderOnboardingWelcome(){
  if(!obFlow)resetObFlow();
  const list=document.getElementById('list');
@@ -146,13 +154,21 @@ function renderOnboardingWelcome(){
   card.append(add,list2);
   obNav(card,themes().length?'Next':'No, just mix it up',()=>themes().length?(obChooseNights(),obGo('which')):finishOnboardingSetup(),{back:()=>obGo('nights')});
  }else if(obFlow.step==='which'){
+  // v546 (her design): the week as small day cards in the Meals page colors; tap a card to choose its group. One group per night;
+  // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.
   title.textContent='Which night?';
-  for(const [name,day]of [...obFlow.picks])if(!cook.includes(day))obFlow.picks.delete(name);
-  const box=document.createElement('div');box.className='example-night-list';
-  for(const name of themes()){const r=document.createElement('div');r.className='example-night-row';const n=document.createElement('strong');n.textContent=name;
-   const owner=day=>[...obFlow.picks].find(([,d])=>d===day)?.[0];
-   r.append(n,obDayRow(cook,d=>obFlow.picks.get(name)===d,d=>{obFlow.picks.get(name)===d?obFlow.picks.delete(name):obFlow.picks.set(name,d);renderOnboardingWelcome()},d=>!!owner(d)&&owner(d)!==name,d=>name+' on '+d));box.append(r)}
-  card.append(box);
+  for(const [name,day]of [...obFlow.picks])if(!cook.includes(day)||!themes().includes(name))obFlow.picks.delete(name);
+  const onDay=day=>[...obFlow.picks].find(([,d])=>d===day)?.[0]||null;
+  const setDay=(day,value)=>{const cur=onDay(day);if(cur)obFlow.picks.delete(cur);if(value==='__none'){obFlow.nights.delete(day)}else{obFlow.nights.add(day);if(value!=='Dinners')obFlow.picks.set(value,day)}renderOnboardingWelcome()};
+  const loose=themes().filter(t=>!obFlow.picks.has(t));
+  if(loose.length){const line=document.createElement('p');line.className='setup-loose';line.append('Not on a night: ');loose.forEach((name,i)=>{if(i)line.append(', ');const b=obButton(name,'setup-loose-name',()=>obPick(name,null,orderedDays().map(d=>[d,d]),day=>{obFlow.nights.add(day);const cur=onDay(day);if(cur)obFlow.picks.delete(cur);obFlow.picks.set(name,day);renderOnboardingWelcome()}));line.append(b)});card.append(line)}
+  const week=document.createElement('div');week.className='setup-week';
+  for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day)||'Dinners'):'No dinner';
+   const c=document.createElement('button');c.type='button';c.className='setup-day-card'+(cooks?'':' is-off');c.style.background=colorForDay(day);c.setAttribute('aria-label',day+': '+group);
+   const dn=document.createElement('span');dn.className='setup-day-name';dn.textContent=day.slice(0,3).toUpperCase();const g=document.createElement('span');g.className='setup-day-group';g.textContent=group;c.append(dn,g);
+   c.onclick=()=>obPick(day,cooks?(onDay(day)||'Dinners'):'__none',[...themes().map(t=>[t,t]),['Dinners','Dinners'],['__none','No dinner']],value=>setDay(day,value));
+   week.append(c)}
+  card.append(week);
   obNav(card,'Next',finishOnboardingSetup,{back:()=>obGo('themes')});
  }
  list.append(card);

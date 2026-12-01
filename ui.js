@@ -421,7 +421,7 @@ function finishPlanCardAction(key,before){if(before!==JSON.stringify(recipePlanE
 function decoratePastAndTodayCard(card){
  const date=card.dataset.date,today=cookingLocalDate(new Date());
  if(date===today)card.classList.add('today-card');
- if(date&&date<today)card.classList.add('past-day-collapsed');
+ if(date&&date<today&&!(typeof setupWeekHas==='function'&&setupWeekHas(date)))card.classList.add('past-day-collapsed');
  return card;
 }
 function renderPlanMealCard(plan,entry,{preview=false,linked=[],tasks=null}={}){

@@ -25,21 +25,28 @@ with sync_playwright() as pw:
     assert p.locator('label', has_text='Curry').locator('input').is_checked()
     p.get_by_role('button', name='Next').click()
     assert p.get_by_role('heading', name='Which night?').count() == 1
-    assert p.get_by_label('Tacos on Saturday').count() == 0, 'only cooking nights'
-    for th, day in [('Tacos', 'Tuesday'), ('Soup', 'Wednesday')]:
-        for other in ['Curry', 'Tacos', 'Soup']:
-            if p.get_by_label(f'{other} on {day}').get_attribute('aria-pressed') == 'true' and other != th: p.get_by_label(f'{other} on {day}').click()
-        if p.get_by_label(f'{th} on {day}').get_attribute('aria-pressed') != 'true': p.get_by_label(f'{th} on {day}').click()
-    assert p.get_by_label('Soup on Tuesday').is_disabled()
+    card = lambda pg, day: pg.locator('.setup-day-card[aria-label^="%s:"]' % day)
+    assert 'No dinner' in card(p, 'Saturday').get_attribute('aria-label')
+    def pick(pg, day, group):
+        card(pg, day).click(); pg.wait_for_timeout(200); pg.locator('[aria-modal=true] .setup-pick', has_text=group).first.click(); pg.wait_for_timeout(300)
+    pick(p, 'Tuesday', 'Tacos'); pick(p, 'Wednesday', 'Soup')
+    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos' and card(p, 'Wednesday').get_attribute('aria-label') == 'Wednesday: Soup'
+    pick(p, 'Thursday', 'Tacos')
+    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Dinners', 'a theme sits on one night'
+    pick(p, 'Thursday', 'Curry')
+    assert 'Not on a night: Tacos' in p.locator('.setup-loose').inner_text()
+    p.locator('.setup-loose-name', has_text='Tacos').click(); p.wait_for_timeout(200); p.locator('[aria-modal=true] .setup-pick', has_text='Tuesday').click(); p.wait_for_timeout(300)
+    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos' and p.locator('.setup-loose').count() == 0
     p.get_by_role('button', name='Next').click(); p.wait_for_timeout(800)
     st = p.evaluate("({cats,wc:weekdayCategories,stage:setupStage(),imp:onboardingImportGroup()})")
     assert st['cats'][-4:] == ['Tacos', 'Soup', 'Curry', 'Dinners'], st
-    assert st['wc']['Tuesday'] == ['Tacos'] and st['wc']['Wednesday'] == ['Soup'] and st['wc']['Monday'] == ['Dinners'] and 'Saturday' not in st['wc'], st
+    assert st['wc']['Tuesday'] == ['Tacos'] and st['wc']['Wednesday'] == ['Soup'] and st['wc']['Thursday'] == ['Curry'] and 'Saturday' not in st['wc'], st
     assert st['stage'] == 'recipes' and st['imp'] == 'Dinners'
     d = p.locator('.setup-recipes-dialog')
     assert d.count() == 1 and d.get_by_role('button', name='Import recipes').count() == 1
     d.get_by_role('button', name='Later').click(); p.wait_for_timeout(400)
     assert 'Add recipes to fill your week.' in p.locator('#setupBanner').inner_text()
+    assert p.locator('.past-day-collapsed').count() == 0, 'v547: no compact past days in the setup week'
     p.evaluate("()=>{meals.push({id:id++,name:'Chicken Rice',cat:'Dinners',rotation:true,ingredients:['1 cup rice'],instructions:[{type:'step',text:'Cook.'}]});persist();render()}"); p.wait_for_timeout(600)
     assert 'Here’s your week. Your grocery list is ready.' in p.locator('#setupBanner').inner_text()
     p.get_by_role('button', name='See groceries').click(); p.wait_for_timeout(600)
@@ -64,9 +71,9 @@ with sync_playwright() as pw:
     for th in ['Pizza', 'Leftovers', 'Tacos', 'Soup']: u.locator('label', has_text=th).locator('input').check()
     u.get_by_role('button', name='Next').click(); u.wait_for_timeout(300)
     assert u.get_by_role('button', name='Choose for me').count() == 0
-    assert u.get_by_label('Pizza on Friday').get_attribute('aria-pressed') == 'true', 'v545: nights come pre-chosen'
+    assert u.locator('.setup-day-card[aria-label="Friday: Pizza"]').count() == 1, 'v545: nights come pre-chosen'
     u.locator('.onboarding-back').click(); u.get_by_role('button', name='Next').click(); u.wait_for_timeout(200)
-    assert u.get_by_label('Pizza on Friday').get_attribute('aria-pressed') == 'true'
+    assert u.locator('.setup-day-card[aria-label="Friday: Pizza"]').count() == 1
     u.get_by_role('button', name='Next').click(); u.wait_for_timeout(800)
     wc = u.evaluate('weekdayCategories')
     assert wc['Friday'] == ['Pizza'] and wc['Sunday'] == ['Leftovers'] and 'Saturday' not in wc, wc
@@ -80,5 +87,5 @@ with sync_playwright() as pw:
     w.locator('[aria-modal=true] button[aria-label*=Close], [aria-modal=true] button[aria-label=Cancel]').last.click(); w.wait_for_timeout(800)
     assert w.evaluate("getComputedStyle(document.documentElement).overflowY+'/'+getComputedStyle(document.body).overflowY") == 'visible/visible'
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v545 first-run setup + scroll lock')
+    print('PASS index.html + meal-rotation-test.html v540-v547 first-run setup + scroll lock')
     b.close()

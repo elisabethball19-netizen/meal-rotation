@@ -3110,3 +3110,19 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* v543: Choose for me sits beside Next */
 .onboarding-nav .onboarding-choose{margin-left:auto}
 .onboarding-nav .onboarding-choose+.onboarding-next{margin-left:0;min-width:96px}
+
+/* v546: Which night? as day cards in the Meals page colors */
+.setup-week{display:flex;flex-direction:column;gap:6px;margin:4px 0 0}
+.setup-day-card{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:6px 14px;border:0;border-radius:12px;font:inherit;text-align:left;color:#2b3440;cursor:pointer}
+.setup-day-name{flex:none;width:42px;font-weight:700;font-size:15px;letter-spacing:.02em}
+.setup-day-group{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#4f5b68}
+.setup-day-card.is-off{opacity:.45}
+.setup-loose{margin:0 0 10px;color:#66717d;font-size:15px}
+.setup-loose-name{padding:0;border:0;background:none;color:#2f5b9a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+.setup-pick{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid #e6e9ee;background:none;font:inherit;text-align:left;cursor:pointer}
+.setup-pick-dot{flex:none;width:20px;height:20px;border:2px solid #56616d;border-radius:50%;box-sizing:border-box}
+.setup-pick.is-current .setup-pick-dot{border-color:#2f5b9a;box-shadow:inset 0 0 0 4px #fff;background:#2f5b9a}
+
+/* v547: space between the setup banner and the first day */
+.setup-banner{margin-bottom:12px}
