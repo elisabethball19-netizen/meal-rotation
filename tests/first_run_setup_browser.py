@@ -87,5 +87,5 @@ with sync_playwright() as pw:
     w.locator('[aria-modal=true] button[aria-label*=Close], [aria-modal=true] button[aria-label=Cancel]').last.click(); w.wait_for_timeout(800)
     assert w.evaluate("getComputedStyle(document.documentElement).overflowY+'/'+getComputedStyle(document.body).overflowY") == 'visible/visible'
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v548 first-run setup + scroll lock')
+    print('PASS index.html + meal-rotation-test.html v540-v549 first-run setup + scroll lock')
     b.close()
