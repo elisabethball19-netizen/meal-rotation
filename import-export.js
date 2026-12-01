@@ -1136,7 +1136,7 @@ async function reviewAiAnswer(answer){
  const pending=aiPending(),original=items.length===1&&['convert','like','scale','fill'].includes(pending?.job)?aiFindRecipe(pending.recipeId):null;
  if(items.length>1){openAiMultiReview(items);return}
  let replace=false,mode='copy';if(original&&pending.job==='scale'){mode='update';replace=true}else if(original&&pending.job==='fill'){mode='replace';replace=true}else if(original){mode=await chooseAiSaveMode(original);if(!mode)return;replace=mode!=='copy'}
- const item=items[0];if(replace){item.aiReplacesRecipeId=String(original.id);item.aiReplaceMode=mode;item.name=original.name}else{item.aiTargetGroup='';item.aiRecipe=true}item.aiReturnToGroups=true;
+ const item=items[0];if(replace){item.aiReplacesRecipeId=String(original.id);item.aiReplaceMode=mode;item.name=original.name;item.aiTargetGroup=original.cat||''}else{item.aiTargetGroup='';item.aiRecipe=true}item.aiReturnToGroups=true;
  await groupHistorySettled;await editorHistorySettled;
  // v440: the request came from a recipe page - saving or cancelling this review returns to that recipe view.
  const aiReturn=aiRecipeReturn&&original&&String(original.id)===String(aiRecipeReturn.mealId)?aiRecipeReturn:null;if(aiReturn){aiRecipeReturn=null;aiOpenCard=null}
