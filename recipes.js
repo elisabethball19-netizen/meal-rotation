@@ -1229,9 +1229,13 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  window.visualViewport?.addEventListener('resize',resizeScaleMenu,{signal:events.signal});
  view.scaleCleanup=()=>events.abort();
  decoratePreferenceSwitches(menu);wrap.append(scale,menu);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
- actions.append(...[recipeFavoriteButton(meal),edit,typeof aiFeaturesOn!=='function'||aiFeaturesOn()?askAi:null,wrap].filter(Boolean));header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ const viewOther=viewingOtherVersion(meal);actions.append(...[recipeFavoriteButton(meal),viewOther?null:edit,!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,wrap].filter(Boolean));header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
- if(meal.aiAltVersion){const version=document.createElement('div');version.className='recipe-version-note';const alt=meal.aiAltVersion,fromAi=alt.merged!==true&&alt.fromMerge!==true,aiShown=fromAi&&alt.kind==='original',aiOther=fromAi&&alt.kind!=='original';version.append(document.createTextNode('Default'+(aiShown?' (AI changed)':'')+' · '));const versionLink=document.createElement('button');versionLink.type='button';versionLink.className='recipe-version-link';versionLink.textContent='Show other version'+(aiOther?' (AI changed)':'');versionLink.onclick=()=>{rememberRecipeVersionScroll(meal);openRecipeVersionDialog(meal,()=>{if(recipeViewer)renderRecipeViewer()})};version.append(versionLink);view.content.append(version)}
+ if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
+  const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing version '+nums.other+' (not your default)':'Version '+nums.def;
+  const link=document.createElement('button');link.type='button';link.className='recipe-version-link';link.textContent=other?'Back to version '+nums.def:'View version '+nums.other;link.onclick=()=>{setViewingOtherVersion(meal,!other);if(recipeViewer)renderRecipeViewer()};
+  const more=document.createElement('button');more.type='button';more.className='recipe-version-more';more.setAttribute('aria-label','Version options');more.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';more.onclick=()=>{rememberRecipeVersionScroll(meal);openRecipeVersionDialog(meal,()=>{if(recipeViewer)renderRecipeViewer()})};
+  const sep=document.createElement('span');sep.className='recipe-version-sep';sep.textContent=' · ';version.append(text,sep,link,more);view.content.append(version)}
  return {title,scale};
 }
 
@@ -1753,12 +1757,14 @@ function openNeedsTweaking(meal,updated=null,editing=false){
  document.body.append(shade);fitOneTimeMealViewport(shade,panel);cancel.focus({preventScroll:true});
 }
 function renderRecipeViewer(){
- const v=recipeViewer;if(!v)return;const meal=meals.find(m=>String(m.id)===v.mealId);if(!meal){if(v.activeTab!==v.anchorTab){closeLinkedRecipeTab(v.activeTab);return}closeRecipeViewer();return}
+ const v=recipeViewer;if(!v)return;let meal=meals.find(m=>String(m.id)===v.mealId);if(!meal){if(v.activeTab!==v.anchorTab){closeLinkedRecipeTab(v.activeTab);return}closeRecipeViewer();return}
+ // v530: viewing the other version shows its content only (nothing saved); the header keeps the real recipe.
+ const realMeal=meal;if(viewingOtherVersion(meal))meal=Object.assign({},meal,aiRecipeContent(meal.aiAltVersion));
  updateCookingTimerSoundControls();renderRecipeTabs(v);v.cover.setAttribute('aria-label','Recipe: '+(meal.name||'Untitled meal'));
  cancelRecipeAdvance(v);clearRecipeLinkGestures(v);v.guidedCleanup?.();v.syncCleanup?.();v.autoComplete.disabled=false;v.autoComplete.checked=recipeViewPrefs.autoCompleteIngredients===true;updateRecipeWakeControl(v);
  const session=v.context?cookingSession(v.context):v.previewProgress,items=cookingItemTokens(meal),scroll=v.restoreTabScroll?v.activeTab.coverScroll:v.cover.scrollTop;const active=v.restoreTabScroll?v.activeTab.focusToken:document.activeElement?.dataset.cookingToken,scaleFocused=document.activeElement?.getAttribute('aria-label')==='Scale Recipe';const paneScroll=v.restoreTabScroll?v.activeTab.paneScroll:[...v.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop);v.scaleCleanup?.();v.content.replaceChildren();v.cover.classList.toggle('recipe-split',recipeViewingMode()==='split');v.cover.classList.toggle('recipe-link-editing',!!v.linkEdit);setRecipeToolbarIcon(v.mode,recipeViewingMode()==='split'?'full':'split',recipeViewingMode()==='split'?'Full View':'Split View');v.mode.setAttribute('aria-pressed',String(recipeViewingMode()==='split'));
 
- const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeDefaultMultiplier(meal.id);const {scale}=buildRecipeTitleHeader(v,meal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,meal);
+ const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeDefaultMultiplier(meal.id);const {scale}=buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);
  if(!v.context&&v.activeTab!==v.anchorTab){const notice=document.createElement('p');notice.className='recipe-occurrence-notice';notice.textContent='No definite scheduled occurrence for this link. Cooking progress and scaling stay in this viewer session.';v.content.append(notice)}
  if(v.linkEdit)v.linkIngredientTokens=new Set(recipeAssociationItems(meal).ingredients.map(i=>i.token));
  const panes=document.createElement('div');panes.className='recipe-panes';v.content.append(panes);

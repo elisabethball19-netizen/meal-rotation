@@ -3025,3 +3025,12 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v528: Additional items search icon sits in the same column as the other grocery rows' search icons */
 .manual-grocery-item .grocery-shopping-link{margin-right:64px}
+
+/* v530: Version 1 / Version 2 line; pinned; tinted while viewing the non-default version */
+#recipeViewer div.recipe-version-note{position:sticky;top:0;z-index:2;background:#fff;gap:2px;margin:-4px 0 12px;padding:0 0 0 2px}
+#recipeViewer div.recipe-version-note.is-other{background:#fdf0d5;color:#7a4b00;border-radius:10px;padding:0 4px 0 12px}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-link{color:#7a4b00}
+.recipe-version-more{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;background:transparent;color:#56616d;border-radius:50%;flex:none}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-sep{display:none}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-text{flex:1 1 auto;min-width:0;padding:6px 8px 6px 0;line-height:1.25}
+#recipeViewer div.recipe-version-note .recipe-version-link{white-space:nowrap}

@@ -1153,14 +1153,14 @@ async function reviewAiAnswer(answer){
  const flags=restrictionConflicts(item.ingredients);
  const place=()=>{const card=document.querySelector('#editor .meal-card-edit-mode'),fields=document.querySelector('#editor .meal-editor-fields');if(!card&&!fields)return;
   let anchor=card;
-  if(replace){let note=document.querySelector('#editor .ai-replace-note');if(!note){note=document.createElement('p');note.className='ai-replace-note';note.textContent=mode==='replace'?'Saving replaces '+original.name+'. Your current recipe isn’t kept.':'Saving makes this the default for '+original.name+'. Your current recipe is kept as the other version, and you can switch back from the recipe page.';if(pending?.job==='scale')note.textContent+=' The steps weren’t rewritten, so check any amounts they mention.'}if(card){if(card.nextElementSibling!==note)card.after(note);anchor=note}else if(!note.isConnected)fields.prepend(note)}
+  if(replace){let note=document.querySelector('#editor .ai-replace-note');if(!note){note=document.createElement('p');note.className='ai-replace-note';note.textContent=mode==='replace'?'Saving replaces '+original.name+'. Your current recipe isn’t kept.':'Saving makes this version 2 of '+original.name+' and the default. Your original stays as version 1.';if(pending?.job==='scale')note.textContent+=' The steps weren’t rewritten, so check any amounts they mention.'}if(card){if(card.nextElementSibling!==note)card.after(note);anchor=note}else if(!note.isConnected)fields.prepend(note)}
   if(flags.length){let n=document.querySelector('#editor .import-restriction-flags');if(!n)n=restrictionNote(flags);if(anchor){if(anchor.nextElementSibling!==n)anchor.after(n)}else if(!n.isConnected)fields.prepend(n)}};
  place();requestAnimationFrame(()=>requestAnimationFrame(place));setTimeout(place,300);
 }
 function chooseAiSaveMode(original){return new Promise(resolve=>{
  const d=recipeImportDialog('Save the new version');d.panel.classList.add('ai-save-mode');let done=false;const finish=v=>{if(done)return;done=true;d.close();resolve(v)};
  const list=document.createElement('div');list.className='ai-choice-list';
- for(const [value,label,line]of [['update','Make it the default for '+original.name,'Your current recipe is kept as the other version. You can switch back any time.'],['replace','Replace '+original.name,'Your current recipe isn’t kept.'],['copy','Save as a new recipe','']]){const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;finish(value)};list.append(b)}
+ for(const [value,label,line]of [['update','Save as version 2 of '+original.name,'It becomes the default. Your original stays as version 1.'],['replace','Replace '+original.name,'Your current recipe isn’t kept.'],['copy','Save as a new recipe','']]){const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;finish(value)};list.append(b)}
  d.panel.append(list);const watch=new MutationObserver(()=>{if(!d.panel.isConnected){watch.disconnect();finish(null)}});watch.observe(document.body,{childList:true,subtree:true});
 })}
 function openAiMultiReview(items){
@@ -1215,7 +1215,7 @@ function mergeAiReplacement(saved){
 let recipeVersionScrollMemo=null;
 function rememberRecipeVersionScroll(meal){try{const v=recipeViewer;recipeVersionScrollMemo=v&&String(v.mealId)===String(meal.id)?{mealId:String(meal.id),cover:v.cover.scrollTop,panes:[...v.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop)}:null}catch(e){recipeVersionScrollMemo=null}}
 function switchRecipeVersion(meal){
- migrateVersionFlags(meal);const alt=meal?.aiAltVersion;if(!alt)return;snapshot();const current={kind:alt.kind==='original'?'converted':'original',flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(meal)},patch={...versionFlagPatch(alt)};if(alt.merged===true||alt.fromMerge===true)current.fromMerge=true;
+ migrateVersionFlags(meal);const alt=meal?.aiAltVersion;if(!alt)return;snapshot();const current={kind:alt.kind==='original'?'converted':'original',flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(meal)},patch={...versionFlagPatch(alt)};if(alt.merged===true){current.merged=true;if(alt.mergedName)current.mergedName=alt.mergedName}else if(alt.fromMerge===true)current.fromMerge=true;
  for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(alt,key)?alt[key]:undefined;patch.aiAltVersion=current;
  // Cooking progress belongs to a version: stash this version's progress with it, bring back the other version's.
  const mealKeys=new Set(sharedRecipeMembers(meal,meals).map(r=>String(r.id)));mealKeys.add(String(meal.id));const mine=Object.values(cookingSessions.occurrences).filter(e=>mealKeys.has(e.context.mealId)).map(e=>JSON.parse(JSON.stringify(e))),theirs=Array.isArray(alt.cookingStashV1)?alt.cookingStashV1:[];
@@ -1240,22 +1240,33 @@ function unmergeRecipeVersion(meal){
  const alt=meal?.aiAltVersion;if(!alt||alt.merged!==true)return false;
  const before=captureState(),copy=JSON.parse(JSON.stringify(meal));
  for(const key of ['linkGroup','linkedMealIds','aiAltVersion','id','_scheduledEditorDraft'])delete copy[key];
- const content=aiRecipeContent(alt);Object.assign(copy,content);delete copy.aiAltVersion;
- assignSharedRecipeFields(meal,{aiAltVersion:undefined});
+ // v530: after a swap the default is Version 2; Version 1 (the kept recipe) goes back on this recipe, Version 2 leaves as its own.
+ const swapped=alt.kind==='converted';const content=swapped?aiRecipeContent(meal):aiRecipeContent(alt);Object.assign(copy,content);delete copy.aiAltVersion;
+ if(swapped){const patch={...versionFlagPatch(alt)};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(alt,key)?alt[key]:undefined;patch.aiAltVersion=undefined;const oldLines=[...(meal.ingredients||[])];assignSharedRecipeFields(meal,patch);remapSelectionsAfterContentChange(meal,oldLines)}else assignSharedRecipeFields(meal,{aiAltVersion:undefined});
  const created={...copy,name:alt.mergedName||(meal.name+' (other version)'),id:id++,cat:meal.cat,rotation:meal.rotation,status:meal.status};meals.push(created);
  // Alphabetical place among its group's other recipes (not the bottom of the list).
  try{const order=normalizedUpNextOrder().filter(x=>x!==String(created.id)),at=order.map((x,i)=>[i,meals.find(m=>String(m.id)===x)]).filter(([,m])=>m&&m.cat===created.cat),cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{sensitivity:'base'}),next=at.find(([,m])=>cmp(m.name,created.name)>0);order.splice(next?next[0]:at.length?at.at(-1)[0]+1:order.length,0,String(created.id));localStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(order))}catch(e){}
  // One Undo puts the merged recipe back.
  snapshot(before);persist();if(typeof renderList==='function')renderList({readOnly:true});return true;
 }
+// v530 (her 2026-12-01 design): versions are Version 1 (the original; for merges the recipe merged into) and Version 2, names never change.
+// The recipe always opens on (and groceries/reminders use) the default; 'View version N' only changes the screen, remembered for the rest of the day.
+const VERSION_VIEW_KEY='mealRotationVersionViewV1';
+function recipeVersionNumbers(meal){const alt=meal?.aiAltVersion;if(!alt)return null;const merge=alt.merged===true||alt.fromMerge===true,defaultIsV1=merge?alt.kind==='original':alt.kind==='converted';return {def:defaultIsV1?1:2,other:defaultIsV1?2:1}}
+function versionViewState(){let v=null;try{v=JSON.parse(localStorage.getItem(VERSION_VIEW_KEY)||'null')}catch(e){}return v&&v.day===cookingLocalDate(new Date())&&Array.isArray(v.ids)?v:{day:cookingLocalDate(new Date()),ids:[]}}
+function viewingOtherVersion(meal){return !!meal?.aiAltVersion&&versionViewState().ids.includes(String(meal.id))}
+function setViewingOtherVersion(meal,on){const v=versionViewState(),id=String(meal.id);v.ids=v.ids.filter(x=>x!==id);if(on)v.ids.push(id);try{localStorage.setItem(VERSION_VIEW_KEY,JSON.stringify(v))}catch(e){}}
+function deleteOtherRecipeVersion(meal){if(!meal?.aiAltVersion)return;snapshot();assignSharedRecipeFields(meal,{aiAltVersion:undefined});persist()}
 function openRecipeVersionDialog(meal,onDone){
- const d=recipeImportDialog('Other version');d.panel.classList.add('ai-version-dialog');
+ const nums=recipeVersionNumbers(meal);if(!nums)return;const d=recipeImportDialog('Recipe versions');d.panel.classList.add('ai-version-dialog');
+ const intro=document.createElement('p');intro.className='muted';intro.textContent='Version '+nums.def+' is your default: the recipe opens on it, and groceries and reminders use it.';
  const list=document.createElement('div');list.className='ai-choice-list';
- const add=(label,line,action)=>{const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;d.close();action();onDone?.()};list.append(b)};
- add('Make the other version the default','The current default is kept as the other version.',()=>{switchRecipeVersion(meal);showServingUndoToast('The other version is now the default',refreshViewerAfterUndo)});
- add('Discard the default','The other version becomes your recipe.',()=>{discardRecipeVersion(meal);showServingUndoToast('Default discarded',refreshViewerAfterUndo)});
- if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','The saved version becomes its own recipe again.',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
- d.panel.append(list);
+ const add=(label,line,action)=>{const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;d.close();setViewingOtherVersion(meal,false);action();onDone?.()};list.append(b)};
+ add('Make version '+nums.other+' the default','',()=>{switchRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' is now the default',refreshViewerAfterUndo)});
+ add('Delete version '+nums.other,'Version '+nums.def+' stays.',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' deleted',refreshViewerAfterUndo)});
+ add('Delete version '+nums.def,'Version '+nums.other+' becomes your recipe.',()=>{discardRecipeVersion(meal);showServingUndoToast('Version '+nums.def+' deleted',refreshViewerAfterUndo)});
+ if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','Version 2 becomes its own recipe again.',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
+ d.panel.append(intro,list);
 }
 let aiTastesOpen=false,aiPasteOpen=false,aiLikePasteOpen=false,tidyFillReturnPending=false;
 // ---- v438: Ask AI part 2 - recipe ideas, one at a time ----

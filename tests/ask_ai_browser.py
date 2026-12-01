@@ -193,10 +193,10 @@ def run(browser, name):
     count = p.evaluate('ai.count()')
     page_paste(p, ONE.replace('2 tbsp soy sauce [1]', '2 tbsp coconut aminos [1]').replace('1 tbsp butter [steps 1, 2]', '1 tbsp olive oil [1]'))
     choice = p.locator('.ai-save-mode')
-    assert choice.get_by_role('button', name='Make it the default for ' + target).count() == 1
+    assert choice.get_by_role('button', name='Save as version 2 of ' + target).count() == 1
     shot(p, tag, 'save-mode')
-    choice.get_by_role('button', name='Make it the default for ' + target).click(); p.wait_for_timeout(600)
-    assert 'Saving makes this the default for ' + target in p.locator('.ai-replace-note').text_content()
+    choice.get_by_role('button', name='Save as version 2 of ' + target).click(); p.wait_for_timeout(600)
+    assert 'Saving makes this version 2 of ' + target in p.locator('.ai-replace-note').text_content()
     shot(p, tag, 'update-review')
     p.locator('#save').click(); p.wait_for_timeout(500)
     upd = p.evaluate('n=>ai.meal(n)', target)
