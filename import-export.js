@@ -1280,7 +1280,20 @@ function aiSuggestTick(now=Date.now()){
 // v439: an idea that was shown but not acted on goes to the back of the queue (it circles back later).
 // v521: ideas go around the weekly groups of the current plan in page order (one group after another).
 function aiWeeklyGroups(){const weekly=new Set(Object.values(weekdayCategories||{}).flatMap(v=>[].concat(v||[])));return masterOrderedGroups([...cats]).filter(c=>weekly.has(c))}
-function aiSuggestPickIndex(state){const order=aiWeeklyGroups();if(order.length){const start=order.indexOf(state.lastGroup)+1;for(let i=0;i<order.length;i++){const g=order[(start+i)%order.length],at=state.queue.findIndex(x=>x.aiGroup===g);if(at>=0)return at}}return 0}
+// v522: she picks which groups get ideas (remembered; first time = the weekly groups). Change any time.
+const AI_IDEA_GROUPS_KEY='mealRotationAiIdeaGroupsV1';
+function aiIdeaGroups(){let v=null;try{v=JSON.parse(localStorage.getItem(AI_IDEA_GROUPS_KEY)||'null')}catch(e){}if(Array.isArray(v)){const set=new Set(v);const list=masterOrderedGroups([...cats]).filter(c=>set.has(c));if(list.length)return list}return aiWeeklyGroups()}
+function openAiIdeaGroups(onSend){
+ const chosen=new Set(aiIdeaGroups()),weekly=new Set(aiWeeklyGroups()),order=masterOrderedGroups([...cats]);
+ const d=recipeBulkDialog('Groups for ideas',null,true);d.overlay.classList.add('ai-idea-groups-dialog');const help=document.createElement('p');help.className='muted';help.textContent=onSend?'Tick the groups you want ideas for. You get one idea per group, shown one group after another.':'Tick the groups you want ideas for. Ideas you already have come up for these groups first.';
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list ai-idea-group-list';const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
+ for(const [title,names]of [['Weekly groups',order.filter(c=>weekly.has(c))],['Other groups',order.filter(c=>!weekly.has(c))]]){if(!names.length)continue;const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;list.append(h);for(const c of names){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=chosen.has(c);check.onchange=()=>{check.checked?chosen.add(c):chosen.delete(c);err.textContent=''};const t=document.createElement('span');t.textContent=c;label.append(check,t);list.append(label)}}
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save',onSend?'Send to AI':'Save groups for ideas');setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
+ ok.onclick=()=>{const picked=order.filter(c=>chosen.has(c));if(!picked.length){err.textContent='Tick at least one group.';return}try{localStorage.setItem(AI_IDEA_GROUPS_KEY,JSON.stringify(picked))}catch(e){}d.close();if(onSend)onSend(picked);else renderList({readOnly:true})};
+ actions.append(ok,no);d.panel.append(help,list,err,actions);
+}
+function aiIdeaGroupsLine(){const g=aiIdeaGroups();if(!g.length)return null;const row=document.createElement('p');row.className='muted ai-idea-groups-line';row.append('Ideas for: '+g.join(', ')+' · ');const b=document.createElement('button');b.type='button';b.className='ai-suggest-link ai-idea-groups-change';b.textContent='Change';b.onclick=()=>openAiIdeaGroups(null);row.append(b);return row}
+function aiSuggestPickIndex(state){const order=aiIdeaGroups();if(order.length){const start=order.indexOf(state.lastGroup)+1;for(let i=0;i<order.length;i++){const g=order[(start+i)%order.length],at=state.queue.findIndex(x=>x.aiGroup===g);if(at>=0)return at}}return 0}
 function aiSuggestShowNext(state,now=Date.now()){if(state.current)state.queue.push(state.current);state.current=state.queue.splice(aiSuggestPickIndex(state),1)[0]||null;if(state.current?.aiGroup)state.lastGroup=state.current.aiGroup;state.shownAt=now;state.seen=!state.current;if(state.current)state.suggested=[...state.suggested.filter(n=>n!==state.current.name),state.current.name].slice(-80);saveAiSuggestState(state)}
 function aiSuggestDot(){return false} // v443: no dot on the Ask AI tab (an idea is always waiting)
 function aiSuggestDotV440(){try{if(typeof aiFeaturesOn==='function'&&!aiFeaturesOn())return false;const state=aiSuggestTick();return !!state.current&&!state.seen}catch(e){return false}}
@@ -1298,8 +1311,8 @@ function addAiSuggestionsFromAnswer(answer){
  saveAiSuggestState(state);setAiPending(null);aiPasteOpen=false;aiSuggestTick();renderList({readOnly:true});
  aiToast(added===1?'1 recipe idea added.':added+' recipe ideas added. You’ll see one at a time.');
 }
-async function refillAiSuggestions(){
- const groups=aiWeeklyGroups().map(c=>({name:c,examples:meals.filter(m=>m.cat===c&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}));const text=buildAiJobRequest('suggest',groups.length?{groups}:{count:10});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);renderList({readOnly:true});
+async function refillAiSuggestions(){if(cats.length&&!refillAiSuggestions.picked){openAiIdeaGroups(()=>{refillAiSuggestions.picked=true;refillAiSuggestions().finally(()=>{refillAiSuggestions.picked=false})});return}
+ const groups=aiIdeaGroups().map(c=>({name:c,examples:meals.filter(m=>m.cat===c&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}));const text=buildAiJobRequest('suggest',groups.length?{groups}:{count:10});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);renderList({readOnly:true});
 }
 function saveAiSuggestionMeal(item){
  snapshot();const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,rotation:false};meals.push(meal);persist();return meal;
@@ -1325,7 +1338,7 @@ function renderAiSuggestionCard(inline=false){
  const item=state.current;
  if(!item){
   const p=document.createElement('p');p.className='ai-suggest-why';p.textContent=pending?'Waiting for new ideas. Paste the AI’s answer in Paste an answer.':'No ideas waiting.';card.append(p);
-  if(!pending)card.append(refill(aiWeeklyGroups().length?'Get one idea per group':'Get 10 more ideas',true));
+  if(!pending)card.append(refill(cats.length?'Get one idea per group':'Get 10 more ideas',true));{const line=aiIdeaGroupsLine();if(line)card.append(line)}
   return card;
  }
  if(!state.seen){state.seen=true;saveAiSuggestState(state)}
@@ -1352,7 +1365,7 @@ function renderAiSuggestionCard(inline=false){
   else if(value==='later'){const s=aiSuggestState(),last=!s.queue.length;if(s.current)s.queue.push(s.current);s.current=null;saveAiSuggestState(s);aiSuggestChoice='';aiSuggestRecipeOpen=false;renderList({readOnly:true});aiToast(last?'This is your last idea, so it stays.':'It’ll come back after the others.')}
   else if(value==='no'){const s=aiSuggestState();s.rejected=[...s.rejected,item.name].slice(-80);s.current=null;saveAiSuggestState(s);closeCard();aiToast('Got it. Ideas like this won’t come again.')}};
  const cancel=document.createElement('button');cancel.type='button';cancel.className='iconbtn ai-suggest-cancel';setIconButton(cancel,'cancel','Close');cancel.onclick=closeCard;
- const row=document.createElement('div');row.className='ai-suggest-confirm meal-unified-actions';row.append(ok,cancel);card.append(row);
+ const row=document.createElement('div');row.className='ai-suggest-confirm meal-unified-actions';row.append(ok,cancel);card.append(row);{const line=aiIdeaGroupsLine();if(line)card.append(line)}
  // Last idea: one quiet line to fetch more before running out.
  if(!state.queue.length){const last=document.createElement('p');last.className='muted ai-suggest-last';if(pending)last.textContent='Last idea · Waiting for more (Paste an answer)';else{last.append('Last idea · ');last.append(refill('Get more',false))}card.append(last)}
  return card;

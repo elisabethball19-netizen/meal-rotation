@@ -51,7 +51,12 @@ async def check(page_name, browser):
     assert await card.count() == 1 and 'No ideas waiting' in await card.inner_text()
 
     # Refill: request copied/opened, pending 'suggest'
-    await pg.locator('.ai-suggest-refill', has_text='Get 10 more ideas').click(); await pg.wait_for_timeout(500)
+    await pg.locator('.ai-suggest-refill', has_text='Get one idea per group').click(); await pg.wait_for_timeout(400)
+    dlg = pg.get_by_role('dialog', name='Groups for ideas')
+    await dlg.get_by_label('Send to AI').click(); await pg.wait_for_timeout(200)
+    assert 'Tick at least one group' in await dlg.inner_text()
+    await dlg.locator('label', has_text='Mains').locator('input').check()
+    await dlg.get_by_label('Send to AI').click(); await pg.wait_for_timeout(500)
     r = await ev("()=>({job:aiPending()?.job,req:buildAiJobRequest('suggest',{count:10})})")
     assert r['job'] == 'suggest' and 'Suggest 10 new dinner recipes' in r['req'] and '"Why: "' in r['req'], r
     assert 'Waiting for new ideas' in await card.inner_text()

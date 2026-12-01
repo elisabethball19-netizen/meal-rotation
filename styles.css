@@ -3012,3 +3012,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .group-idea-more{display:flex;flex-direction:column;gap:2px;padding:0 0 6px 22px}
 .group-idea-more[hidden]{display:none}
 .group-ideas-view{margin-top:8px}
+
+/* v522: Groups for ideas */
+.ai-idea-groups-line{margin:10px 0 0;font-size:.85rem}
+.ai-idea-groups-change{padding:0;font-size:inherit}

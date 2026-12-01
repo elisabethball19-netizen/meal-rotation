@@ -48,7 +48,13 @@ async def check(page_name, browser):
         await pg.locator(f'.ai-suggest-option input[value="{value}"]').check(); await pg.wait_for_timeout(100)
         await pg.locator('.ai-suggest-ok').click(); await pg.wait_for_timeout(600)
     await open_idea()
-    await pg.locator('.ai-suggest-refill', has_text='Get one idea per group').click(); await pg.wait_for_timeout(500)
+    await pg.locator('.ai-suggest-refill', has_text='Get one idea per group').click(); await pg.wait_for_timeout(400)
+    dlg = pg.get_by_role('dialog', name='Groups for ideas')
+    t = await dlg.inner_text()
+    t = t.lower(); assert t.index('weekly groups') < t.index('mains') < t.index('other groups') < t.index('sides'), t
+    assert await dlg.locator('label', has_text='Mains').locator('input').is_checked() and not await dlg.locator('label', has_text='Sides').locator('input').is_checked()
+    await dlg.get_by_label('Send to AI').click(); await pg.wait_for_timeout(500)
+    assert await ev('()=>aiPending()?.job') == 'suggest'
     req = await ev("()=>{const g=aiWeeklyGroups().map(c=>({name:c,examples:meals.filter(m=>m.cat===c&&m.rotation).map(m=>m.name).join(', ')}));return buildAiJobRequest('suggest',{groups:g})}")
     assert 'ONE new dinner recipe for EACH' in req and '- Mains (like Thai Garlic Pork)' in req and '- Soup' in req and '"Group: "' in req and 'Sides' not in req.split('Our')[0], req[:500]
     await pg.locator('.ai-paste-card textarea').fill(ANSWER)
@@ -72,6 +78,18 @@ async def check(page_name, browser):
     assert m == {'cat': 'Mains', 'star': True}, m
     cur = await ev("()=>aiSuggestState().current")
     assert cur['aiGroup'] == 'Soup', cur
+    # v522: Change the groups any time from the card (Ideas for: ... · Change)
+    await open_idea()
+    assert 'Ideas for: Mains, Soup' in await card.inner_text()
+    await pg.locator('.ai-idea-groups-change').click(); await pg.wait_for_timeout(300)
+    dlg = pg.get_by_role('dialog', name='Groups for ideas')
+    await dlg.locator('label', has_text='Mains').locator('input').uncheck()
+    await dlg.locator('label', has_text='Sides').locator('input').check()
+    await dlg.get_by_label('Save groups for ideas').click(); await pg.wait_for_timeout(400)
+    assert await ev('()=>aiIdeaGroups()') == ['Sides', 'Soup'], await ev('()=>aiIdeaGroups()')
+    await open_idea()
+    assert 'Ideas for: Sides, Soup' in await card.inner_text()
+    await pg.reload(); await pg.wait_for_timeout(1200)
     assert not errors, errors
     await pg.close(); print('PASS', page_name, 'recipe ideas by group', flush=True)
 
