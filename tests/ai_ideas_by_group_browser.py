@@ -48,7 +48,7 @@ async def check(page_name, browser):
         await pg.locator(f'.ai-suggest-option input[value="{value}"]').check(); await pg.wait_for_timeout(100)
         await pg.locator('.ai-suggest-ok').click(); await pg.wait_for_timeout(600)
     await open_idea()
-    await pg.locator('.ai-suggest-refill', has_text='Get one idea per group').click(); await pg.wait_for_timeout(400)
+    await pg.locator('.ai-suggest-refill', has_text='Get more recipes').click(); await pg.wait_for_timeout(400)
     dlg = pg.get_by_role('dialog', name='Groups for ideas')
     t = await dlg.inner_text()
     t = t.lower(); assert t.index('weekly groups') < t.index('mains') < t.index('other groups') < t.index('sides'), t

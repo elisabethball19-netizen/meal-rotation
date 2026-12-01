@@ -8221,7 +8221,7 @@ function renderAiSuggestionCard(inline=false){
  const item=state.current;
  if(!item){
   const p=document.createElement('p');p.className='ai-suggest-why';p.textContent=pending?'Waiting for new ideas. Paste the AI’s answer in Paste an answer.':'No ideas waiting.';card.append(p);
-  if(!pending)card.append(refill(cats.length?'Get one idea per group':'Get 10 more ideas',true));{const line=aiIdeaGroupsLine();if(line)card.append(line)}
+  if(!pending)card.append(refill(cats.length?'Get more recipes':'Get 10 more ideas',true));{const line=aiIdeaGroupsLine();if(line)card.append(line)}
   return card;
  }
  if(!state.seen){state.seen=true;saveAiSuggestState(state)}

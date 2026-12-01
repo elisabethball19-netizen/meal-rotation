@@ -51,7 +51,7 @@ async def check(page_name, browser):
     assert await card.count() == 1 and 'No ideas waiting' in await card.inner_text()
 
     # Refill: request copied/opened, pending 'suggest'
-    await pg.locator('.ai-suggest-refill', has_text='Get one idea per group').click(); await pg.wait_for_timeout(400)
+    await pg.locator('.ai-suggest-refill', has_text='Get more recipes').click(); await pg.wait_for_timeout(400)
     dlg = pg.get_by_role('dialog', name='Groups for ideas')
     await dlg.get_by_label('Send to AI').click(); await pg.wait_for_timeout(200)
     assert 'Tick at least one group' in await dlg.inner_text()
