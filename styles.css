@@ -3022,3 +3022,6 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v527: the due dot sits in line with "Start next week", just before the text */
 .week-selector .start-week-text.start-week-due::before{position:static;display:inline-block;vertical-align:middle;margin:0 6px 2px 0}
+
+/* v528: Additional items search icon sits in the same column as the other grocery rows' search icons */
+.manual-grocery-item .grocery-shopping-link{margin-right:64px}
