@@ -5336,7 +5336,7 @@ function prepMealCookedOnOrAfter(item){
  if(typeof item.scheduled!=='string')return false;
  const when=item.entry?.meal?.lastCooked?new Date(item.entry.meal.lastCooked):null;return !!when&&!Number.isNaN(when.getTime())&&cookingLocalDate(when)>=item.scheduled;
 }
-function stalePrepReminder(item,today=cookingLocalDate(new Date())){if(prepMealCookedOnOrAfter(item))return true;const due=realPreparationDue(item);if(/^sourdough-/.test(item.task?.autoPrep||''))return typeof item.scheduled==='string'&&item.scheduled<today;return /^(defrost|marinating)$/.test(item.task?.autoPrep||'')&&!!due&&due<today}
+function stalePrepReminder(item,today=cookingLocalDate(new Date())){if(prepMealCookedOnOrAfter(item))return true;const due=realPreparationDue(item);if(/^sourdough-/.test(item.task?.autoPrep||''))return typeof item.scheduled==='string'&&item.scheduled<today;/* v529 (her 2026-12-01 decision, replaces 11-20): a late defrost/marinate reminder stays until its meal day has passed (or it is checked / the meal is cooked) */return /^(defrost|marinating)$/.test(item.task?.autoPrep||'')&&!!due&&due<today&&typeof item.scheduled==='string'&&item.scheduled<today}
 function defrostPrepTask(item){return item.task?.autoPrep==='defrost'||/\b(defrost|thaw)\w*\b/i.test(item.task?.description||'')}
 function makeAheadTaskVisible(item,today=cookingLocalDate(new Date())){return typeof item.scheduled==='string'&&item.scheduled>=today&&!stalePrepReminder(item,today)}
 function makeAheadCardDate(item){return item.due}
