@@ -2993,6 +2993,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .group-idea-examples{font-style:italic}
 
 /* 2026-11-30 18:23: action icons spread evenly across the whole row (same spacing at both ends), not pushed right */
-.master-categories .group-inline-actions{max-width:none!important;justify-content:space-evenly!important}
-.master-categories .group-inline-panel>.group-inline-actions{margin-left:-13px}
-.master-categories .master-category-meal[data-up-next-star]>.group-inline-panel>.group-inline-actions{margin-left:-53px}
+.master-categories .group-inline-actions{max-width:none!important;justify-content:space-between!important}
+/* 18:28: the pencil lines up with the start of the recipe name; the last icon lines up with the row chevron */
+.master-categories .group-inline-panel>.group-inline-actions{margin-left:-10px}
+.master-categories .master-category-meal[data-up-next-star]>.group-inline-panel>.group-inline-actions{margin-left:-19px}
