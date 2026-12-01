@@ -102,7 +102,7 @@ function quickStartSampleWeek(){
 // v540 (onboarding plan A/B, her go 2026-12-01): first-run setup. Welcome -> which nights -> any regular nights (theme nights)
 // -> which night -> groups are created (themes + "Dinners" for the other cooking nights) -> Add your recipes. Imports go to
 // Dinners until setup is done; a Meals banner finishes it ("Here's your week" -> See groceries).
-const SETUP_KEY='mealRotationSetupV1',SETUP_THEMES=['Tacos','Pasta','Soup','Slow cooker','Stir-fry','Pizza','Breakfast for dinner','Leftovers'];
+const SETUP_KEY='mealRotationSetupV1',SETUP_THEMES=['Tacos','Pasta','Soup','Slow cooker','Stir-fry','Pizza','Breakfast for dinner','Leftovers','Asian','Curry','Casserole','Burgers','Sandwiches','Salads','Grill','Sheet pan','Rice bowls','Fish','Meatless'];
 function setupStage(){try{return JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').stage||''}catch(_){return ''}}
 function setSetupStage(stage){try{const old=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');window.localStorage.setItem(SETUP_KEY,JSON.stringify({...old,stage,...(old.at?{}:{at:cookingLocalDate(new Date())})}))}catch(_){}}
 // v547: the week setup ran in shows full cards for its earlier days (no compact past days until the second week).
@@ -140,7 +140,7 @@ function renderOnboardingWelcome(){
   card.append(copy,actions,restore,status);
  }else if(obFlow.step==='nights'){
   title.textContent='Which nights do you cook?';
-  {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');card.append(r)}
+  {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');r.querySelectorAll('.example-night-chip').forEach((b,i)=>{if(b.getAttribute('aria-pressed')==='true')b.style.background=colorForDay(days[i])});card.append(r)}
   obNav(card,'Next',()=>obGo('themes'),{back:()=>obGo('welcome'),disabled:!cook.length});
  }else if(obFlow.step==='themes'){
   title.textContent='Any regular nights?';

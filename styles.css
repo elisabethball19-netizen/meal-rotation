@@ -3134,3 +3134,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .setup-loose{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fdf0d5;color:#7a4b00;font-size:15px}
 .setup-loose>strong{width:100%;font-weight:700}
 .setup-loose .setup-loose-name{padding:6px 12px;border:1px solid #d9b46a;border-radius:999px;background:#fff;color:#7a4b00;font:inherit;font-weight:600;text-decoration:none}
+
+/* v549: setup Back/Next stay pinned at the bottom; cooking nights show their day colors */
+.onboarding-setup .onboarding-nav{position:sticky;bottom:0;z-index:2;margin:16px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #e6e9ee;border-radius:0 0 16px 16px}
+.onboarding-cook-days .example-night-chip[aria-pressed="true"]{color:#2b3440;border-color:transparent;font-weight:600}
