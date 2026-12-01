@@ -2474,15 +2474,16 @@ function openExampleGroups(){
   if(have(name)){check.checked=true;check.disabled=true;label.classList.add('example-group-have');const note=document.createElement('small');note.className='muted';note.textContent=' (you have this)';t.append(note)}
   else{check.checked=!!checked;if(checked)chosen.add(name);check.onchange=()=>{check.checked?chosen.add(name):chosen.delete(name);sync()}}
   label.append(check,t);parent.append(label);return label};
+ // v534: 'Add your own' sits above the scrolling list (not clipped, no scrolling to the bottom); your own groups list first.
+ const ownHead=document.createElement('p');ownHead.className='group-ideas-kind';ownHead.textContent='Your own';ownHead.hidden=true;const ownBox=document.createElement('div');ownBox.className='example-group-own';list.append(ownHead,ownBox);
  for(const [title,names]of EXAMPLE_GROUP_SECTIONS){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;list.append(h);for(const n of names)row(n,list,false)}
- const ownHead=document.createElement('p');ownHead.className='group-ideas-kind';ownHead.textContent='Your own';const ownBox=document.createElement('div');ownBox.className='example-group-own';
  const add=document.createElement('div');add.className='group-keep-add';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own group');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this group');
- const addOwn=()=>{const name=field.value.trim();if(!name)return;if(have(name)||chosen.has(name)||[...chosen].some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase())){err.textContent=have(name)?'You already have a group called '+name+'.':name+' is already ticked.';return}own.push(name);row(name,ownBox,true);field.value='';sync();field.focus()};
- plus.onclick=addOwn;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOwn()}};add.append(field,plus);list.append(ownHead,ownBox,add);
+ const addOwn=()=>{const name=field.value.trim();if(!name)return;if(have(name)||chosen.has(name)||[...chosen].some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase())){err.textContent=have(name)?'You already have a group called '+name+'.':name+' is already ticked.';return}own.push(name);ownHead.hidden=false;row(name,ownBox,true);field.value='';sync();field.blur();list.scrollTop=0};
+ plus.onclick=addOwn;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOwn()}};add.append(field,plus);add.classList.add('example-group-add');
  ok.onclick=async()=>{const names=[...chosen].filter(n=>!have(n));if(!names.length)return;
   try{for(const n of names)validateNewMealGroupName(n);const before=captureState();cats=[...cats,...names];for(const n of names)groupIdentity(n,true);persist();snapshot(before)}catch(e){err.textContent=e.message;return}
   d.close();await groupHistorySettled;openExampleGroupNights(names)};
- actions.append(ok,no);d.panel.append(help,list,err,actions);sync();
+ actions.append(ok,no);d.panel.append(help,add,list,err,actions);sync();
 }
 function openExampleGroupNights(names){
  const done=()=>{renderList({readOnly:true});aiToast('Added '+names.length+(names.length===1?' group':' groups')+'.')};

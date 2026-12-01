@@ -3061,3 +3061,6 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .example-night-chip[aria-pressed="true"]{background:#2f5b9a;border-color:#2f5b9a;color:#fff}
 .example-night-chip:disabled{opacity:.35}
 .meal-unified-actions .example-nights-skip{padding:10px 16px;border:0;background:transparent;font:inherit;font-weight:600;color:#3d5f94}
+
+/* v534: Add your own sits above the example list */
+.example-group-add{margin:4px 0 10px}
