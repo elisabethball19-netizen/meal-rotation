@@ -3069,3 +3069,13 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .example-night-chip{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
 .example-night-chip small{font-size:11px;opacity:.75;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .example-night-note{margin:6px 0 0;font-size:14px;color:#3d5f94}
+
+/* v536: calmer Which night? - one row of plain day buttons, a dot on nights that have a group, Done / Skip words */
+.example-night-days{flex-wrap:nowrap;gap:4px}
+.example-night-chip{flex:1 1 0;min-width:0;padding:8px 0;position:relative;display:block;text-align:center}
+.example-night-chip.has-group::after{content:'';position:absolute;top:4px;right:6px;width:6px;height:6px;border-radius:50%;background:#8a96a8}
+.example-night-chip[aria-pressed="true"].has-group::after{background:#fff}
+.meal-unified-actions .example-nights-done{padding:10px 22px;border:0;border-radius:999px;background:#2f5b9a;color:#fff;font:inherit;font-weight:600}
+
+.example-night-chip.has-group::after{top:auto;bottom:3px;right:auto;left:calc(50% - 2.5px);width:5px;height:5px}
+.example-night-chip{padding:7px 0 10px}

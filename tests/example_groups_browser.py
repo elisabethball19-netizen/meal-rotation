@@ -43,7 +43,7 @@ def run(browser, name):
     n.locator(f'.example-night-chip[data-group="Fish"][data-day="{taken}"]').click(); p.wait_for_timeout(100)
     note = n.locator('.example-night-note:visible').inner_text()
     assert 'Fish will take turns with' in note and taken in note, note
-    n.get_by_label('Save nights').click(); p.wait_for_timeout(900)
+    n.get_by_role('button', name='Done').click(); p.wait_for_timeout(900)
     assert p.evaluate(f"eg.day('{free[0]}')") == ['Tacos'], p.evaluate(f"eg.day('{free[0]}')")
     seq = p.evaluate(f"eg.seq('{taken}')")
     assert seq and 'Fish' in seq and held[0] in seq, (seq, held)
