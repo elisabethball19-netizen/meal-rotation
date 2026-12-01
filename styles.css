@@ -3041,3 +3041,9 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 #recipeViewer div.recipe-version-note.is-other .recipe-version-text{flex:none;padding:0}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-line2{display:flex;align-items:center}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-link{padding-left:0}
+
+/* v532: tighter two-line viewing bar */
+#recipeViewer div.recipe-version-note.is-other{padding:8px 6px 4px 12px;gap:0}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-text{line-height:1.2}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-link{min-height:30px;padding-top:2px;padding-bottom:2px}
+#recipeViewer div.recipe-version-note.is-other .recipe-version-more{height:30px}
