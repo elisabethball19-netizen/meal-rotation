@@ -51,8 +51,26 @@ def run(browser, name):
     k.locator('label input.check').first.check()
     k.get_by_label('Send to AI').click(); p.wait_for_timeout(900)
     pend = p.evaluate('gi.pending()')
-    assert pend is None or pend.get('job') != 'regroup', 'v518: no paste-back for group ideas'
+    assert pend and pend.get('job') == 'regroup', 'v521: paste-back for group ideas'
     assert p.locator('.tidy-recipes-dialog').count() == 0
+    # v521: paste on Ask AI saves quietly (no recap), then Tidy shows the saved plans, all closed
+    card = p.locator('.ai-paste-card')
+    card.locator('textarea').fill('nothing useful here')
+    card.get_by_role('button', name='Save group ideas').click(); p.wait_for_timeout(300)
+    assert 'No group plans were found' in card.inner_text()
+    card.locator('textarea').fill(ANSWER)
+    card.get_by_role('button', name='Save group ideas').click(); p.wait_for_timeout(600)
+    assert p.evaluate('gi.pending()') is None and p.locator('.group-ideas-dialog').count() == 0
+    assert 'Saved 2 group plans' in p.locator('body').inner_text()
+    d = t2m.open_tidy(p)
+    d.locator('.tidy-section-head', has_text='Group ideas').click()
+    d.get_by_role('button', name='See saved ideas (2 plans)').click(); p.wait_for_timeout(500)
+    v = p.locator('.group-ideas-dialog')
+    assert v.locator('.tidy-section-body:visible').count() == 0, 'all plans closed'
+    v.locator('.tidy-section-head', has_text='By cooking style').click(); p.wait_for_timeout(200)
+    assert v.get_by_text('Stovetop', exact=True).is_visible() and not v.get_by_text('quick pan meals').is_visible()
+    v.locator('.group-idea-toggle', has_text='Stovetop').click(); p.wait_for_timeout(200)
+    assert v.get_by_text('quick pan meals').is_visible() and v.get_by_text('e.g. Chili Bowls, Fried Rice').is_visible()
     assert not errors, errors
     c.close(); print('PASS', name, 'v512 AI recipes link + Group ideas', flush=True)
 

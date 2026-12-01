@@ -987,11 +987,11 @@ function buildAiJobRequest(job,data={}){
  else if(job==='scale'){const x=String(data.multiplier||1).replace(/\.0+$/,'');out.push('Rewrite this recipe to make '+x+' times the amount.','','Change only the ingredient amounts. Use kitchen-friendly measures (for example round to the nearest 1/4 tsp, 1/2 tbsp, or 1/4 or 1/3 cup; 3 tsp becomes 1 tbsp; 4 tbsp becomes 1/4 cup). Keep lines like "to taste" or "a pinch" sensible. Keep each ingredient\'s wording, and keep the title, times and steps word for word. Update the servings if the recipe lists them.','',source,'','Give the full recipe in exactly this format, with nothing before or after. '+AI_TAG_RULE);format()}
  else if(job==='suggest'){
   // v438: a batch of recipe ideas for the suggestion queue (shown one at a time on the Ask AI page).
-  const n=Number(data.count)||10,state=aiSuggestState(),past=[...state.suggested,...state.queue.map(x=>x.name),...(state.current?[state.current.name]:[])].filter(Boolean).slice(-80);
-  out.push('Suggest '+n+' new dinner recipes for my family to try over the next few months.','',...aiProfileLines({avoidRepeats:true}));
+  const byGroup=(data.groups||[]).filter(g=>g&&g.name),n=byGroup.length||Number(data.count)||10,state=aiSuggestState(),past=[...state.suggested,...state.queue.map(x=>x.name),...(state.current?[state.current.name]:[])].filter(Boolean).slice(-80);
+  out.push(...(byGroup.length?['Suggest ONE new dinner recipe for EACH of my meal groups below ('+n+' recipes in all, in this order) for my family to try over the next few months:',...byGroup.map(g=>'- '+g.name+(g.examples?' (like '+g.examples+')':''))]:['Suggest '+n+' new dinner recipes for my family to try over the next few months.']),'',...aiProfileLines({avoidRepeats:true}));
   if(past.length)out.push('','Already suggested to us (don\'t repeat these or close variations): '+past.join('; '));
   if(state.rejected.length)out.push('','We said "not for us" to these, so avoid anything close to them: '+state.rejected.slice(-60).join('; '));
-  out.push('','Make them varied (different proteins, cuisines and cooking methods) and realistic for a weeknight unless they are clearly a weekend project. Write ALL '+n+' recipes in exactly the format below, one after another, with nothing before or after. Right under each Title line add one line starting "Why: " that says in a few words why it suits us. '+AI_TAG_RULE);format()}
+  out.push('','Make them varied (different proteins, cuisines and cooking methods) and realistic for a weeknight unless they are clearly a weekend project. Write ALL '+n+' recipes in exactly the format below, one after another, with nothing before or after. Right under each Title line add '+(byGroup.length?'one line starting "Group: " with the group name exactly as written above, then ':'')+'one line starting "Why: " that says in a few words why it suits us. '+AI_TAG_RULE);format()}
  else if(job==='out'){out.push('I\'m cooking this right now and I\'m out of '+String(data.missing||'an ingredient').trim()+'. What\'s the best substitute I\'m likely to have at home, and how much should I use? Keep it short.','',source);if(familyTastes.restrictions.trim())out.push('','Our restrictions: '+familyTastes.restrictions.trim()+'.')}
  return out.join('\n');
 }
@@ -1027,7 +1027,7 @@ function aiPending(){try{const v=JSON.parse(localStorage.getItem(AI_PENDING_KEY)
 async function sendRecipeScaleToAi(meal,multiplier){const text=buildAiJobRequest('scale',{recipe:meal,multiplier});setAiPending({job:'scale',recipeId:String(meal.id),recipeName:meal.name+' ×'+multiplier,multiplier,at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{if(recipeViewer){recipeViewer.scroll=0;if(window.history.state?.mealRotationRecipeViewer)window.addEventListener('popstate',()=>setTimeout(()=>window.scrollTo(0,0),0),{once:true});closeRecipeViewer()}showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();const top=()=>window.scrollTo(0,0);top();requestAnimationFrame(()=>{top();requestAnimationFrame(top)});setTimeout(top,350)},0)}
 // Tidy Part 2 option 2 (2026-11-30): ask the AI which group each unassigned recipe belongs in; the answer comes back as a checklist.
 // Tidy: Group ideas (2026-11-30, view only): the AI looks at every recipe and current group and suggests 3 different regroupings.
-async function sendRegroupIdeasToAi(keep=[],wanted=[]){const plan=mealPlans.find(p=>p.id===activePlanId),days={};for(const [day,v]of Object.entries(weekdayCategories||{}))for(const c of [].concat(v||[]))if(cats.includes(c))(days[c]=days[c]||[]).push(day.slice(0,3));const groups=cats.map(c=>({name:c,days:(days[c]||[]).join(', '),count:meals.filter(m=>m.cat===c&&!m.temporaryMeal).length}));const seen=new Set(),recipes=[];for(const m of meals){if(m.temporaryMeal||m._scheduledEditorDraft)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);recipes.push({name:m.name||'Untitled meal',group:m.cat||''})}const text=buildAiJobRequest('regroup',{groups,recipes,keep,wanted});const note=await sendAiRequest(text);aiToast(note||'Request sent. The ideas stay in your AI chat.')} // v518: ideas stay in the AI chat; no paste-back
+async function sendRegroupIdeasToAi(keep=[],wanted=[]){const plan=mealPlans.find(p=>p.id===activePlanId),days={};for(const [day,v]of Object.entries(weekdayCategories||{}))for(const c of [].concat(v||[]))if(cats.includes(c))(days[c]=days[c]||[]).push(day.slice(0,3));const groups=cats.map(c=>({name:c,days:(days[c]||[]).join(', '),count:meals.filter(m=>m.cat===c&&!m.temporaryMeal).length}));const seen=new Set(),recipes=[];for(const m of meals){if(m.temporaryMeal||m._scheduledEditorDraft)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);recipes.push({name:m.name||'Untitled meal',group:m.cat||''})}const text=buildAiJobRequest('regroup',{groups,recipes,keep,wanted});setAiPending({job:'regroup',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0)} // v521: paste the answer back to save the ideas
 async function sendUnassignedGroupsToAi(recipes,kind='unassigned'){const names=recipes.map(m=>m.name||'Untitled meal');const text=buildAiJobRequest('groups',{groups:[...cats],names});setAiPending({job:'groups',kind,recipeIds:recipes.map(m=>String(m.id)),recipeName:recipes.length+' recipes',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0)}
 // Tidy up recipes Part 2 (2026-11-30): ask the AI to write a placeholder recipe; the pasted answer fills that same recipe.
 async function sendRecipeFillToAi(meal){const text=buildAiJobRequest('fill',{recipe:meal});setAiPending({job:'fill',recipeId:String(meal.id),recipeName:meal.name,at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0)}
@@ -1267,7 +1267,7 @@ const AI_SUGGEST_KEY='mealRotationAiSuggestionsV1',AI_SUGGEST_PACES={week:7,'2we
 function aiSuggestState(){
  let v=null;try{v=JSON.parse(localStorage.getItem(AI_SUGGEST_KEY)||'null')}catch(e){}v=v&&typeof v==='object'?v:{};
  const names=list=>Array.isArray(list)?list.filter(x=>typeof x==='string'&&x.trim()).slice(-80):[];
- return {queue:Array.isArray(v.queue)?v.queue.filter(x=>x&&typeof x==='object'&&x.name):[],current:v.current&&typeof v.current==='object'&&v.current.name?v.current:null,shownAt:Number(v.shownAt)||0,pace:AI_SUGGEST_PACES[v.pace]?v.pace:'week',paused:v.paused===true,seen:v.seen!==false,suggested:names(v.suggested),rejected:names(v.rejected)};
+ return {queue:Array.isArray(v.queue)?v.queue.filter(x=>x&&typeof x==='object'&&x.name):[],current:v.current&&typeof v.current==='object'&&v.current.name?v.current:null,shownAt:Number(v.shownAt)||0,pace:AI_SUGGEST_PACES[v.pace]?v.pace:'week',paused:v.paused===true,seen:v.seen!==false,suggested:names(v.suggested),rejected:names(v.rejected),lastGroup:typeof v.lastGroup==='string'?v.lastGroup:''};
 }
 function saveAiSuggestState(state){try{localStorage.setItem(AI_SUGGEST_KEY,JSON.stringify(state))}catch(e){}}
 function aiSuggestNextAt(state){return state.shownAt?state.shownAt+AI_SUGGEST_PACES[state.pace]*AI_SUGGEST_DAY:0}
@@ -1278,7 +1278,10 @@ function aiSuggestTick(now=Date.now()){
  aiSuggestShowNext(state,now);return state;
 }
 // v439: an idea that was shown but not acted on goes to the back of the queue (it circles back later).
-function aiSuggestShowNext(state,now=Date.now()){if(state.current)state.queue.push(state.current);state.current=state.queue.shift()||null;state.shownAt=now;state.seen=!state.current;if(state.current)state.suggested=[...state.suggested.filter(n=>n!==state.current.name),state.current.name].slice(-80);saveAiSuggestState(state)}
+// v521: ideas go around the weekly groups of the current plan in page order (one group after another).
+function aiWeeklyGroups(){const weekly=new Set(Object.values(weekdayCategories||{}).flatMap(v=>[].concat(v||[])));return masterOrderedGroups([...cats]).filter(c=>weekly.has(c))}
+function aiSuggestPickIndex(state){const order=aiWeeklyGroups();if(order.length){const start=order.indexOf(state.lastGroup)+1;for(let i=0;i<order.length;i++){const g=order[(start+i)%order.length],at=state.queue.findIndex(x=>x.aiGroup===g);if(at>=0)return at}}return 0}
+function aiSuggestShowNext(state,now=Date.now()){if(state.current)state.queue.push(state.current);state.current=state.queue.splice(aiSuggestPickIndex(state),1)[0]||null;if(state.current?.aiGroup)state.lastGroup=state.current.aiGroup;state.shownAt=now;state.seen=!state.current;if(state.current)state.suggested=[...state.suggested.filter(n=>n!==state.current.name),state.current.name].slice(-80);saveAiSuggestState(state)}
 function aiSuggestDot(){return false} // v443: no dot on the Ask AI tab (an idea is always waiting)
 function aiSuggestDotV440(){try{if(typeof aiFeaturesOn==='function'&&!aiFeaturesOn())return false;const state=aiSuggestTick();return !!state.current&&!state.seen}catch(e){return false}}
 function addAiSuggestionsFromAnswer(answer){
@@ -1288,6 +1291,7 @@ function addAiSuggestionsFromAnswer(answer){
   let item;try{item=askAiItemFromAnswer(part)}catch(e){continue}
   const key=String(item.name||'').trim().toLowerCase();if(!key||known.has(key))continue;known.add(key);
   item.aiWhy=((part.match(/^\s*(?:\*\*)?Why(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/im)||[])[1]||'').replace(/\*\*/g,'').trim();
+  {const g=((part.match(/^\s*(?:\*\*)?Group(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$/im)||[])[1]||'').replace(/\*\*/g,'').trim().toLowerCase();const hit=g&&cats.find(c=>c.toLowerCase()===g);if(hit)item.aiGroup=hit;else delete item.aiGroup}
   state.queue.push(JSON.parse(JSON.stringify(item)));added++;
  }
  if(!added){aiToast('No new recipes were found in that answer.');return}
@@ -1295,7 +1299,7 @@ function addAiSuggestionsFromAnswer(answer){
  aiToast(added===1?'1 recipe idea added.':added+' recipe ideas added. You’ll see one at a time.');
 }
 async function refillAiSuggestions(){
- const text=buildAiJobRequest('suggest',{count:10});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);renderList({readOnly:true});
+ const groups=aiWeeklyGroups().map(c=>({name:c,examples:meals.filter(m=>m.cat===c&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}));const text=buildAiJobRequest('suggest',groups.length?{groups}:{count:10});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);renderList({readOnly:true});
 }
 function saveAiSuggestionMeal(item){
  snapshot();const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,rotation:false};meals.push(meal);persist();return meal;
@@ -1306,6 +1310,8 @@ function pinAiSuggestionMeal(meal,anchor,done){
  const saved=[recipeBulkSourceGroup,new Set(recipeBulkIds)];recipeBulkSourceGroup='';recipeBulkIds=new Set(picked);
  try{chooseBulkGroups(null,change=>{if(bulkGroupChangePending(picked,change)){applyRecipeBulk(picked,{status:'up-next',upNextStar:true},{bulkGroups:change});placeUpNextFirst(meals.find(m=>String(m.id)===picked[0]));done(true)}},anchor)}finally{[recipeBulkSourceGroup,recipeBulkIds]=saved}
 }
+// v521: an idea made for a group goes into that group's Not in rotation (pinned to the top for Pin).
+function placeAiSuggestionInGroup(meal,group,pin){applyRecipeBulk([String(meal.id)],pin?{status:'up-next',upNextStar:true}:{status:'up-next'},{bulkGroups:{sourceGroup:'',changes:{[group]:true},groups:[],add:false,remove:false,newGroups:[]}});if(pin){const m=meals.find(x=>String(x.id)===String(meal.id));if(m)placeUpNextFirst(m)}}
 function aiSuggestTimes(item){
  const parts=[];const t=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?(n>=60?Math.floor(n/60)+'h'+(n%60?' '+n%60+'m':''):n+'m'):''};
  if(t(item.prep))parts.push(t(item.prep)+' prep');if(t(item.cook))parts.push(t(item.cook)+' cook');if(Number(item.servings)>0)parts.push('serves '+item.servings);return parts.join(' · ');
@@ -1319,10 +1325,11 @@ function renderAiSuggestionCard(inline=false){
  const item=state.current;
  if(!item){
   const p=document.createElement('p');p.className='ai-suggest-why';p.textContent=pending?'Waiting for new ideas. Paste the AI’s answer in Paste an answer.':'No ideas waiting.';card.append(p);
-  if(!pending)card.append(refill('Get 10 more ideas',true));
+  if(!pending)card.append(refill(aiWeeklyGroups().length?'Get one idea per group':'Get 10 more ideas',true));
   return card;
  }
  if(!state.seen){state.seen=true;saveAiSuggestState(state)}
+ const home=item.aiGroup&&cats.includes(item.aiGroup)?item.aiGroup:'';if(home){const g=document.createElement('p');g.className='ai-suggest-group';g.textContent='For '+home;card.append(g)}
  const name=document.createElement('h3');name.className='ai-suggest-name';name.textContent=item.name;card.append(name);
  if(item.aiWhy){const why=document.createElement('p');why.className='ai-suggest-why';why.textContent=item.aiWhy;card.append(why)}
  const times=aiSuggestTimes(item);if(times){const meta=document.createElement('p');meta.className='muted ai-suggest-meta';meta.textContent=times;card.append(meta)}
@@ -1333,12 +1340,13 @@ function renderAiSuggestionCard(inline=false){
  const used=()=>{const s=aiSuggestState();s.current=null;saveAiSuggestState(s);aiSuggestChoice=''};
  const choices=document.createElement('fieldset');choices.className='ai-suggest-choices';const legend=document.createElement('legend');legend.textContent='What would you like to do?';choices.append(legend);
  const ok=document.createElement('button');ok.type='button';ok.className='iconbtn ai-suggest-ok';setIconButton(ok,'save','Do it');ok.disabled=!aiSuggestChoice;
- for(const [value,text,cls]of [['save','Save to AI recipes',''],['pin','Pin to a group',''],['try','Try this week',''],['later','Show me later',''],['no','Not for us','ai-suggest-no']]){
+ for(const [value,text,cls]of [['save',home?'Save to '+home:'Save to AI recipes',''],['pin',home?'Pin to the top of '+home:'Pin to a group',''],['try','Try this week',''],['later','Show me later',''],['no','Not for us','ai-suggest-no']]){
   const label=document.createElement('label');label.className='recipe-bulk-choice ai-suggest-option '+cls;const radio=document.createElement('input');radio.type='radio';radio.name='ai-suggest-choice';radio.value=value;radio.checked=aiSuggestChoice===value;
   radio.onchange=()=>{if(radio.checked){aiSuggestChoice=value;ok.disabled=false}};label.append(radio,document.createTextNode(text));choices.append(label)}
  card.append(choices);
  ok.onclick=()=>{const value=aiSuggestChoice;if(!value)return;
-  if(value==='save'){saveAiSuggestionMeal(item);used();closeCard();showServingUndoToast('Saved to AI recipes')}
+  if(home&&value!=='later'&&value!=='no'){const meal=saveAiSuggestionMeal(item);try{placeAiSuggestionInGroup(meal,home,value==='pin')}catch(e){}used();closeCard();if(value==='try')openScheduleMealDialog(meals.find(m=>String(m.id)===String(meal.id))||meal);else showServingUndoToast(value==='pin'?'Pinned to the top of '+home:'Saved to '+home+' (Not in rotation)')}
+  else if(value==='save'){saveAiSuggestionMeal(item);used();closeCard();showServingUndoToast('Saved to AI recipes')}
   else if(value==='pin'){const meal=saveAiSuggestionMeal(item);used();pinAiSuggestionMeal(meal,ok,done=>{closeCard();showServingUndoToast(done?'Pinned to the top of Not in rotation':'Saved to AI recipes')})}
   else if(value==='try'){const meal=saveAiSuggestionMeal(item);used();closeCard();openScheduleMealDialog(meal)}
   else if(value==='later'){const s=aiSuggestState(),last=!s.queue.length;if(s.current)s.queue.push(s.current);s.current=null;saveAiSuggestState(s);aiSuggestChoice='';aiSuggestRecipeOpen=false;renderList({readOnly:true});aiToast(last?'This is your last idea, so it stays.':'It’ll come back after the others.')}
@@ -1392,7 +1400,7 @@ function renderAskAiPage(list){
  let pasteJob=null;if(pending){const clear=document.createElement('button');clear.type='button';clear.className='iconbtn ai-paste-clear';setIconButton(clear,'cancel','Clear waiting request');clear.onclick=()=>{setAiPending(null);aiPasteOpen=false;if(aiRecipeReturn){returnFromAiToRecipe();return}renderList({readOnly:true})};pasteHead.append(clear);pasteJob=document.createElement('p');pasteJob.className='ai-paste-job';pasteJob.textContent=AI_JOBS[pending.job]+(pending.recipeName?' · '+pending.recipeName:'')}
  const answer=document.createElement('textarea');answer.rows=5;answer.placeholder='Paste the whole answer from '+aiTargetName();answer.setAttribute('aria-label','Paste the answer');
  const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
- const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action ai-review';review.textContent=aiPending()?.job==='groups'?'Review groups':aiPending()?.job==='regroup'?'Review group ideas':'Review recipe';
+ const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action ai-review';review.textContent=aiPending()?.job==='groups'?'Review groups':aiPending()?.job==='regroup'?'Save group ideas':'Review recipe';
  review.onclick=async()=>{err.textContent='';if(aiPending()?.job==='regroup'&&typeof openGroupIdeasFromAnswer==='function'){openGroupIdeasFromAnswer(answer.value,msg=>{err.textContent=msg});return}if(aiPending()?.job==='groups'&&typeof openAiGroupReview==='function'){openAiGroupReview(answer.value,msg=>{err.textContent=msg});return}try{splitAiAnswer(answer.value).forEach(askAiItemFromAnswer)}catch(e){err.textContent=e.message;return}await reviewAiAnswer(answer.value)};
  const pasteBody=document.createElement('div');pasteBody.className='ai-paste-body';const reviewRow=document.createElement('div');reviewRow.className='ai-review-row';reviewRow.append(review);pasteBody.append(answer,err,reviewRow);
  if(pending?.job==='like'&&!aiLikePasteOpen){paste.append(pasteHead);if(pasteJob)paste.append(pasteJob);

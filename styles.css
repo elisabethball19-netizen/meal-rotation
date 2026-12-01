@@ -3003,3 +3003,12 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* v520 Groups to keep: add-a-group row and new groups */
 .group-keep-add{display:flex;gap:6px;align-items:center;margin:4px 0 6px}.group-keep-add input{flex:1;min-height:42px;padding:6px 10px;border:1px solid #cfd5dd;border-radius:8px;font:inherit;font-size:15px}
 .group-keep-new span{flex:1}.group-keep-new small{margin-right:4px}
+
+/* v521: recipe idea group label; Group ideas group rows open on tap */
+.ai-suggest-group{margin:0 0 2px;font-size:.82rem;font-weight:600;color:var(--muted,#666)}
+.group-idea-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:6px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.group-idea-arrow{flex:none;transition:transform .15s}
+.group-idea-toggle[aria-expanded="true"] .group-idea-arrow{transform:rotate(90deg)}
+.group-idea-more{display:flex;flex-direction:column;gap:2px;padding:0 0 6px 22px}
+.group-idea-more[hidden]{display:none}
+.group-ideas-view{margin-top:8px}
