@@ -2473,7 +2473,7 @@ function openFindRecipesForGroup(group){
  const words=groupMatchWords(group),scored=pool.map(m=>({m,s:groupMatchScore(m,words)})).sort((a,b)=>b.s-a.s||String(a.m.name).localeCompare(String(b.m.name)));
  const likely=scored.filter(x=>x.s>0).slice(0,10).map(x=>x.m),rest=scored.map(x=>x.m).filter(m=>!likely.includes(m)),chosen=new Set();
  const d=recipeBulkDialog('Recipes for '+group,null,true);d.overlay.classList.add('find-recipes-dialog');
- const help=document.createElement('p');help.className='muted';help.textContent=likely.length?'Tick the ones that belong in '+group+'. Likely matches are first.':'No likely matches. Tick any that belong in '+group+'.';
+ const help=document.createElement('p');help.className='muted';help.textContent='No likely matches.';help.hidden=!!likely.length;/* v539: text only when there are no likely matches */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list find-recipes-list';
  const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add find-recipes-move';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
  const sync=()=>{const n=chosen.size;ok.textContent=n?'Move '+n+' to '+group:'Move to '+group;ok.disabled=!n};
