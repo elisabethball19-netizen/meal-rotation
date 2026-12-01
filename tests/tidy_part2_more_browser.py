@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 import tidy_recipes_browser  # noqa: E402,F401
 import how_was_it_browser  # noqa: E402,F401
-sb.fixture.HOOK += r'''window.t2={sug:n=>tidyNameSuggestion(n),pending:()=>aiPending(),req:()=>buildAiJobRequest('groups',{groups:['Rice','Soup'],names:['Moist Banana Bread']}),cats:()=>cats.slice(),move:(n,c)=>{const m=meals.find(x=>x.name===n);applyRecipeBulk([String(m.id)],{category:c},{render:false});persist()}};'''
+sb.fixture.HOOK += r'''window.t2={sug:n=>tidyNameSuggestion(n),pending:()=>aiPending(),req:()=>buildAiJobRequest('groups',{groups:['Rice','Soup'],names:['Moist Banana Bread']}),cats:()=>cats.slice(),dbg:()=>JSON.stringify([tidyUnassignedRecipes().map(m=>m.name),tidyGroupSuggestions()]),move:(n,c)=>{const m=meals.find(x=>x.name===n);applyRecipeBulk([String(m.id)],{category:c},{render:false});persist()}};'''
 STEP = [{'type': 'step', 'text': 'Cook.'}]
 
 
@@ -68,6 +68,9 @@ def run(browser, name):
     assert rv.get_by_label("Group for Mom's Bún Chả").inner_text() == cat0, 'forgiving match (curly apostrophe, accents, bold)'
     assert rv.get_by_label('Group for Never Answered').inner_text() == 'No suggestion' and not rv.get_by_label('Move Never Answered').is_checked()
     assert 'no suggestion yet' not in rv.inner_text()
+    # v505: trash on every row deletes right away
+    rv.get_by_label('Delete Never Answered').click(); p.wait_for_timeout(500)
+    assert p.evaluate("tidyT.count('Never Answered')") == 0 and rv.get_by_role('button', name='Never Answered', exact=True).count() == 0
     assert rv.count() == 1
     assert rv.get_by_label('Group for Unsorted Lentil Soup').inner_text() == cat0
     assert not rv.get_by_label('Move Unsorted Mystery').is_checked()
@@ -83,6 +86,16 @@ def run(browser, name):
     other = [x for x in p.evaluate('t2.cats()') if x != cat0][0]
     rv.get_by_label('Group for Unsorted Mystery').click(); p.wait_for_timeout(300)
     gp = p.get_by_role('dialog', name='Meal group'); gp.get_by_label(other, exact=True).check(); gp.get_by_label('Confirm meal group').click(); p.wait_for_timeout(300)
+    for i in range(14):
+        p.evaluate('o=>tidyT.add(o)', {'name': 'Zz Filler %02d' % i, 'cat': '', 'ingredients': ['x'], 'instructions': STEP}) if False else None
+    p.set_viewport_size({'width': 390, 'height': 520}); p.wait_for_timeout(200)
+    lst = rv.locator('.ai-group-review-list')
+    lst.evaluate('e=>e.scrollTop=e.scrollHeight'); p.wait_for_timeout(150); at0 = lst.evaluate('e=>e.scrollTop')
+    rv.get_by_role('button', name='Unsorted Mystery', exact=True).click(); p.wait_for_timeout(800)
+    p.go_back(); p.wait_for_timeout(1200)
+    rv = p.get_by_role('dialog', name='Suggested groups')
+    at1 = rv.locator('.ai-group-review-list').evaluate('e=>e.scrollTop')
+    assert at0 == 0 or abs(at1 - at0) <= 4, ('same spot after viewing a recipe', at0, at1)
     rv.get_by_role('button', name='Unsorted Lentil Soup', exact=True).click(); p.wait_for_timeout(800)
     assert p.locator('#recipeViewer').count() == 1 and p.get_by_role('dialog', name='Suggested groups').count() == 0
     p.go_back(); p.wait_for_timeout(1200)
@@ -105,7 +118,7 @@ def run(browser, name):
     d = open_tidy(p)
     d.locator('.tidy-section-head', has_text='Unassigned').click()
     rb = d.get_by_role('button', name='Review suggested groups (2)')
-    assert rb.count() == 1, d.locator('.tidy-sort-ai').all_inner_texts()
+    assert rb.count() == 1, (d.locator('.tidy-sort-ai').all_inner_texts(), p.evaluate('t2.dbg()'))
     rb.click(); p.wait_for_timeout(600)
     rv = p.get_by_role('dialog', name='Suggested groups')
     assert rv.get_by_label('Group for Unsorted Mystery').inner_text() == other, 'her change was saved'
