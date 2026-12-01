@@ -2575,6 +2575,17 @@ function openGroupIdeas(){
  const actions=document.createElement('div');actions.className='meal-unified-actions';const x=document.createElement('button');x.type='button';setIconButton(x,'cancel','Close group ideas');x.onclick=()=>d.close();actions.append(x);
  d.panel.append(intro,body,actions);
 }
+// v519: before asking for Group ideas, tick the groups to keep as they are (remembered).
+const GROUP_IDEAS_KEEP_KEY='mealRotationGroupIdeasKeepV1';
+function openGroupIdeasKeep(){
+ let kept=[];try{kept=JSON.parse(localStorage.getItem(GROUP_IDEAS_KEEP_KEY)||'[]')}catch(e){}const chosen=new Set((Array.isArray(kept)?kept:[]).filter(c=>cats.includes(c)));
+ const d=recipeBulkDialog('Groups to keep',null,true);const help=document.createElement('p');help.className='muted';help.textContent='Tick any groups you definitely want to keep. Your AI keeps them as they are and suggests the rest around them.';
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list';
+ for(const c of masterOrderedGroups([...cats])){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=chosen.has(c);check.onchange=()=>{check.checked?chosen.add(c):chosen.delete(c)};const t=document.createElement('span');t.textContent=c;label.append(check,t);list.append(label)}
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save','Send to AI');setIconButton(no,'cancel','Cancel group ideas');no.onclick=()=>d.close();
+ ok.onclick=async()=>{const keep=masterOrderedGroups([...cats]).filter(c=>chosen.has(c));try{localStorage.setItem(GROUP_IDEAS_KEEP_KEY,JSON.stringify(keep))}catch(e){}d.close();await groupHistorySettled;sendRegroupIdeasToAi(keep)};
+ actions.append(ok,no);d.panel.append(help,list,actions);
+}
 // Tidy Part 2 option 2 (2026-11-30): the pasted "Recipe => Group" answer becomes a checklist; Apply moves the ticked
 // recipes into their groups as ONE Undo step, then Tidy reopens where she left it.
 // v501: suggestions are SAVED (recipe id -> group, her changes included) so Tidy can bring them back later for the
@@ -2714,7 +2725,7 @@ function openTidyRecipes(state={}){
    const head=s.parentElement?.querySelector('.tidy-section-head');if(head){head.onclick=review.onclick;head.removeAttribute('aria-expanded');head.setAttribute('aria-label','Unassigned: review suggested groups');s.hidden=true;opened.delete('Unassigned')}}
   else{const go=document.createElement('button');go.type='button';go.className='tidy-set-btn tidy-sort-ai';go.textContent='Suggest groups with AI';go.onclick=async()=>{store();closeNow();await groupHistorySettled;sendUnassignedGroupsToAi(unassigned)};s.append(go)}}
  // Group ideas: the AI suggests simpler ways to group everything (view only).
- if(cats.length&&typeof sendRegroupIdeasToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const s=section('Group ideas','Too many groups for 7 days? Your AI looks at all your recipes and suggests simpler ways to group them. The ideas stay in your AI chat; nothing changes here.',null);const ask=document.createElement('button');ask.type='button';ask.className='tidy-set-btn tidy-sort-ai';ask.textContent='Suggest new groups with AI';ask.onclick=async()=>{closeNow();await groupHistorySettled;sendRegroupIdeasToAi()};s.append(ask);}
+ if(cats.length&&typeof sendRegroupIdeasToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const s=section('Group ideas','Too many groups for 7 days? Your AI looks at all your recipes and suggests simpler ways to group them. The ideas stay in your AI chat; nothing changes here.',null);const ask=document.createElement('button');ask.type='button';ask.className='tidy-set-btn tidy-sort-ai';ask.textContent='Suggest new groups with AI';ask.onclick=async()=>{closeNow();await groupHistorySettled;openGroupIdeasKeep()};s.append(ask);}
  if(!f.empty.length&&!f.noSteps.length&&!f.duplicates.length&&!renames.length){const p=document.createElement('p');p.className='tidy-none';p.textContent='Nothing to tidy right now.';body.append(p)}};
  const close=document.createElement('div');close.className='meal-unified-actions';const ok=document.createElement('button'),x=document.createElement('button');ok.type=x.type='button';setIconButton(ok,'save','Done tidying: keep changes');setIconButton(x,'cancel','Close Tidy up recipes');ok.onclick=closeNow;x.onclick=()=>d.close();close.append(ok,x);
  d.panel.append(close);draw();if(state.scroll)requestAnimationFrame(()=>{body.scrollTop=state.scroll});
