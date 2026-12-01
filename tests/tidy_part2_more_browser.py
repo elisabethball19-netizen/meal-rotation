@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 import tidy_recipes_browser  # noqa: E402,F401
 import how_was_it_browser  # noqa: E402,F401
-sb.fixture.HOOK += r'''window.t2={sug:n=>tidyNameSuggestion(n),pending:()=>aiPending(),req:()=>buildAiJobRequest('groups',{groups:['Rice','Soup'],names:['Moist Banana Bread']}),cats:()=>cats.slice(),dbg:()=>JSON.stringify([tidyUnassignedRecipes().map(m=>m.name),tidyGroupSuggestions()]),move:(n,c)=>{const m=meals.find(x=>x.name===n);applyRecipeBulk([String(m.id)],{category:c},{render:false});persist()}};'''
+sb.fixture.HOOK += r'''window.t2={sug:n=>tidyNameSuggestion(n),pending:()=>aiPending(),req:()=>buildAiJobRequest('groups',{groups:['Rice','Soup'],names:['Moist Banana Bread']}),cats:()=>cats.slice(),saveSugg:c=>{const m={};for(const r of tidyUnassignedRecipes())m[String(r.id)]=c;saveTidyGroupSuggestions(m)},openUnassigned:()=>{setGroupPageSectionOpen('unassigned',true);masterExpandedCategories.add('');renderList({readOnly:true})},dbg:()=>JSON.stringify([tidyUnassignedRecipes().map(m=>m.name),tidyGroupSuggestions()]),move:(n,c)=>{const m=meals.find(x=>x.name===n);applyRecipeBulk([String(m.id)],{category:c},{render:false});persist()}};'''
 STEP = [{'type': 'step', 'text': 'Cook.'}]
 
 
@@ -133,4 +133,28 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
         for n in ['index.html', 'meal-rotation-test.html']: run(b, n)
+        b.close()
+
+
+def run_link(browser, name):
+    """v511: Meal Groups > Unassigned has a Suggest groups link that opens the saved Suggested groups."""
+    c, p, errors, prefix = sb.open_page(browser, name)
+    p.evaluate('o=>tidyT.add(o)', {'name': 'Linky Stew', 'cat': '', 'ingredients': ['x'], 'instructions': STEP})
+    cat0 = p.evaluate('t2.cats()[0]')
+    p.evaluate("c=>t2.saveSugg(c)", cat0)
+    p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
+    p.evaluate('t2.openUnassigned()'); p.wait_for_timeout(400)
+    link = p.get_by_role('button', name='Suggest groups', exact=True)
+    assert link.count() == 1, 'link in the Unassigned section'
+    link.click(); p.wait_for_timeout(500)
+    rv = p.get_by_role('dialog', name='Suggested groups')
+    assert rv.count() == 1 and rv.get_by_label('Group for Linky Stew').inner_text() == cat0
+    assert not errors, errors
+    c.close(); print('PASS', name, 'v511 Unassigned Suggest groups link', flush=True)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+        for n in ['index.html', 'meal-rotation-test.html']: run_link(b, n)
         b.close()

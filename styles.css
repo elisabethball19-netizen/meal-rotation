@@ -2980,3 +2980,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* 2026-11-30 16:52: Meal Groups expanded row icons all the same dark gray */
 .group-inline-actions>button,.group-inline-actions>button svg{color:#3a424b!important}
 .group-inline-actions>button svg{stroke:currentColor}
+
+/* v511 Unassigned section: Suggest groups link beside the select-all icons */
+.unassigned-bulk-tick{align-items:center}
+.unassigned-suggest-groups{margin-left:auto;border:0;background:none;color:#315ba8;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:2px;padding:8px 4px;cursor:pointer}

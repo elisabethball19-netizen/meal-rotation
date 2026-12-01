@@ -2832,6 +2832,10 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* 2026-11-30 16:52: Meal Groups expanded row icons all the same dark gray */
 .group-inline-actions>button,.group-inline-actions>button svg{color:#3a424b!important}
 .group-inline-actions>button svg{stroke:currentColor}
+
+/* v511 Unassigned section: Suggest groups link beside the select-all icons */
+.unassigned-bulk-tick{align-items:center}
+.unassigned-suggest-groups{margin-left:auto;border:0;background:none;color:#315ba8;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:2px;padding:8px 4px;cursor:pointer}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -12354,6 +12358,8 @@ function renderUnassignedChecklist(body,list,selection=unassignedSelection,aiMod
  remove.onclick=async()=>{const picked=await confirmDeleteRecipes(chosen());if(!picked)return;try{deleteRecipesToBin(picked);picked.ids.forEach(id=>selection.delete(String(id)));renderList({readOnly:true})}catch(error){await showAppMessage('Delete could not be completed: '+error.message)}};
  const tick=document.createElement('div');tick.className='unassigned-bulk-tick';
  for(const checked of [true,false]){const button=document.createElement('button');button.type='button';button.className='iconbtn unassigned-tick-all';button.innerHTML=grocerySelectionIcon(checked);button.title=button.ariaLabel=checked?'Select all':'Deselect all';button.onclick=()=>{selection.clear();if(checked)for(const m of list)selection.add(String(m.id));rows.querySelectorAll('input.check').forEach(box=>{box.checked=checked});refresh()};tickButtons.push([button,checked]);tick.append(button)}
+ // v511: Suggest groups link (same Suggested groups checklist as Tidy; asks the AI first if nothing is saved).
+ if(list.some(m=>!m.aiRecipe)&&typeof openSavedGroupSuggestions==='function'&&typeof sendUnassignedGroupsToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const link=document.createElement('button');link.type='button';link.className='unassigned-suggest-groups';link.textContent='Suggest groups';link.onclick=async()=>{const saved=tidyGroupSuggestions(),un=tidyUnassignedRecipes();if(un.some(m=>Object.hasOwn(saved,String(m.id))))openSavedGroupSuggestions();else sendUnassignedGroupsToAi(un)};tick.append(link)}
  const actions=document.createElement('div');actions.className='unassigned-bulk-actions';actions.append(move,remove);bar.append(count,actions);body.append(tick); // v446: select icons at the top (no box); Move/Delete float at the bottom while something is selected, like a group's select mode
  bar.classList.add('unassigned-float');
  const rows=document.createElement('div');rows.className='unassigned-checklist';
