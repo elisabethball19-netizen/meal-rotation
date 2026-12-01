@@ -158,7 +158,7 @@ function renderOnboardingWelcome(){
  }else if(obFlow.step==='which'){
   // v546 (her design): the week as small day cards in the Meals page colors; tap a card to choose its group. One group per night;
   // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.
-  title.textContent='Which night?';
+  title.textContent='Schedule your groups';
   for(const [name,day]of [...obFlow.picks])if(!cook.includes(day)||!themes().includes(name))obFlow.picks.delete(name);
   const onDay=day=>[...obFlow.picks].find(([,d])=>d===day)?.[0]||null;
   const setDay=(day,value)=>{const cur=onDay(day);if(cur)obFlow.picks.delete(cur);if(value==='__none'){obFlow.nights.delete(day)}else{obFlow.nights.add(day);if(value!=='Dinners')obFlow.picks.set(value,day)}renderOnboardingWelcome()};

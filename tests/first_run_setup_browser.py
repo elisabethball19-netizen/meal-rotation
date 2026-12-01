@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     p.get_by_label('Add your own regular night').fill('Curry'); p.get_by_label('Add this night').click()
     assert p.locator('label', has_text='Curry').locator('input').is_checked()
     p.get_by_role('button', name='Next').click()
-    assert p.get_by_role('heading', name='Which night?').count() == 1
+    assert p.get_by_role('heading', name='Schedule your groups').count() == 1
     card = lambda pg, day: pg.locator('.setup-day-card[aria-label^="%s:"]' % day)
     assert 'No dinner' in card(p, 'Saturday').get_attribute('aria-label')
     def pick(pg, day, group):
@@ -95,5 +95,5 @@ with sync_playwright() as pw:
     v.get_by_role('button', name='Next').click(); v.wait_for_timeout(200)
     assert v.locator('.setup-day-card').count() == 7
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v551 first-run setup + scroll lock')
+    print('PASS index.html + meal-rotation-test.html v540-v552 first-run setup + scroll lock')
     b.close()
