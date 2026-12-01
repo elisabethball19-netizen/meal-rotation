@@ -568,7 +568,9 @@ function openScheduleMealDialog(meal){
    const decision=duplicates.length?await confirmDuplicateMealChoice(meal,duplicates,targets[0]):{replace:null};await groupHistorySettled;if(!d.overlay.isConnected)return;if(!decision)return;
    const replaceFuture=[];for(const info of futureDuplicateInfo(plan,meal).filter(info=>info.provenance!=='automatic')){const answer=await confirmDuplicateMealChoice(meal,[{...info.entry,weekLabel:'next week'}],targets[0]);if(!answer||!d.overlay.isConnected)return;if(answer.replace)replaceFuture.push(pendingChoiceKey(info.entry.day,info.entry.cat))}
    if(stamp!==signature()||requestPlan!==planId||week!==rotationWeekOffset)throw Error('The scheduled meals changed. Reopen scheduling.');
-   applyRecipeBulk([String(meal.id)],{}, {scheduleMeals:{targets,replaceFuture,replacement:decision.replace?simpleSideOccurrenceKey(plan,decision.replace):null,week}});d.close();
+   const offMenu=recipeStatus(meal)!=='rotation';applyRecipeBulk([String(meal.id)],{}, {scheduleMeals:{targets,replaceFuture,replacement:decision.replace?simpleSideOccurrenceKey(plan,decision.replace):null,week}});d.close();
+   // v514: a recipe that is not in rotation may never have had its groceries chosen, so pick them right after scheduling.
+   if(offMenu&&typeof openTopIngredientChooser==='function'){await groupHistorySettled;const current=meals.find(m=>String(m.id)===String(meal.id));if(current)openTopIngredientChooser(current)}
   }catch(problem){error.textContent=problem.message}finally{busy=false;if(d.overlay.isConnected)update()}
  };
  actions.append(save,cancel);d.panel.append(body,error,actions);draw();
