@@ -74,6 +74,7 @@ def run(browser, name):
     assert rv.count() == 1
     assert rv.get_by_label('Group for Unsorted Lentil Soup').inner_text() == cat0
     assert not rv.get_by_label('Move Unsorted Mystery').is_checked()
+    assert not rv.get_by_label('Move Unsorted Lentil Soup').is_checked(), 'v513: rows start unticked'
     rv.get_by_label('Deselect all suggested groups', exact=True).click()
     assert not rv.get_by_label('Move Unsorted Lentil Soup').is_checked()
     rv.get_by_label('Select all suggested groups', exact=True).click()
@@ -85,7 +86,9 @@ def run(browser, name):
     # change a group, view the recipe, come back: change kept
     other = [x for x in p.evaluate('t2.cats()') if x != cat0][0]
     rv.get_by_label('Group for Unsorted Mystery').click(); p.wait_for_timeout(300)
-    gp = p.get_by_role('dialog', name='Meal group'); gp.get_by_label(other, exact=True).check(); gp.get_by_label('Confirm meal group').click(); p.wait_for_timeout(300)
+    gp = p.get_by_role('dialog', name='Meal group'); gp.get_by_label(other, exact=True).click(); p.wait_for_timeout(300)
+    assert p.get_by_role('dialog', name='Meal group').count() == 0, 'picking a group applies and closes'
+    assert rv.get_by_label('Move Unsorted Mystery').is_checked(), 'picking a group ticks the row'
     for i in range(14):
         p.evaluate('o=>tidyT.add(o)', {'name': 'Zz Filler %02d' % i, 'cat': '', 'ingredients': ['x'], 'instructions': STEP}) if False else None
     p.set_viewport_size({'width': 390, 'height': 520}); p.wait_for_timeout(200)
