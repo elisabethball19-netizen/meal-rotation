@@ -650,7 +650,7 @@ function showRecipeImportSelection(items,filename){
  const notes=document.createElement('p');notes.style.cssText='font-size:13px;color:#666;margin:0';notes.textContent='Checked source tags become meal groups. Meals without a checked group or Sides selection go to Unassigned.';box.append(notes);const importRotation=document.createElement('input');importRotation.type='checkbox';importRotation.checked=true;stage2FormField(box,'Add grouped imports to rotation',importRotation);
  const footer=document.createElement('div');footer.style.cssText='display:flex;justify-content:flex-end;gap:10px;margin-top:6px';
  const cancel=document.createElement('button');cancel.type='button';cancel.className='smallbtn';cancel.textContent='Cancel';
- const apply=document.createElement('button');apply.type='button';apply.className='smallbtn';apply.textContent='Import recipes';apply.style.cssText='background:#e8eefb;border-color:#aac0df;font-weight:600';
+ const apply=document.createElement('button');apply.type='button';apply.className='smallbtn';apply.textContent='Import recipes';apply.style.cssText='background:#ecf7f2;border-color:#b6d3c4;font-weight:600';
  footer.append(cancel,apply);box.append(footer);
  overlay.classList.add('bulk-recipe-import');const viewportLimit=box.style.maxHeight;box.style.cssText='display:flex;flex-direction:column;overflow:hidden;gap:10px';box.style.maxHeight=viewportLimit||'calc(100dvh - 36px)';
  const content=document.createElement('div');content.className='bulk-import-body';for(const child of [...box.children])if(child!==title&&child!==footer)content.append(child);box.replaceChildren(title,content,footer);footer.className='bulk-import-footer';
