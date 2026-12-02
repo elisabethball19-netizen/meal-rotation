@@ -62,6 +62,11 @@ with sync_playwright() as pw:
     assert note.count() == 1 and 'Edit groceries' in note.inner_text(), note.count()
     x.screenshot(path=os.environ.get('SHOT', '/tmp/v569_note.png'))
     note.get_by_role('button', name='Dismiss').click(); x.wait_for_timeout(200)
+    # v574: grouped by meal, each section header has its day's colour and label, in day order
+    x.evaluate("()=>{localStorage.setItem('mealRotationGroceryViewV1','meal');render()}"); x.wait_for_timeout(400)
+    heads = x.evaluate("[...document.querySelectorAll('.grocery-meal-section')].map(s=>[s.dataset.sortDate,s.querySelector('.grocery-day-label')?.textContent,s.querySelector('.grocery-meal-heading').style.background])")
+    assert heads and all(h[1] and h[2] for h in heads) and [h[0] for h in heads] == sorted(h[0] for h in heads), heads
+    x.evaluate("()=>{localStorage.setItem('mealRotationGroceryViewV1','combined');render()}"); x.wait_for_timeout(300)
     x.evaluate("()=>{render()}"); x.wait_for_timeout(300)
     assert x.locator('.setup-grocery-note').count() == 0
     x.evaluate("()=>{groceryTabActive=false;render()}"); x.wait_for_timeout(300)
@@ -73,6 +78,7 @@ with sync_playwright() as pw:
     assert len(rows) == 1 and 'Chicken Main, Desserts' in rows[0], rows
     x.keyboard.press('Escape')
     assert not errs, errs
+    print('PASS index.html v574 grouped grocery sections take their day colour and label, in day order')
     print('PASS index.html v571 sesame seeds not a staple; unquantified and-lines split, salt and pepper stays whole')
     print('PASS index.html v570 staple+non-staple lines split at import; rice vinegar not a staple')
     print('PASS index.html v569 staples note on Groceries after setup import, gone after x')

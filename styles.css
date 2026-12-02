@@ -3157,3 +3157,5 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .week-selector .start-week-text.start-week-due::before{background:#3f7a5c;width:9px;height:9px}/* v565: due dot matches the recipe view's blue dot */
 #editor .meal-editor-sections-top{margin-bottom:0}#editor .meal-editor-sections-top+.meal-group-editor-heading{border-top:1px solid #e1e1de;margin-top:0;padding-top:8px}/* v566: Recipe above Meal Groups */
 .setup-grocery-note{margin-bottom:12px}/* v569 */
+
+.grocery-meal-section:has(>.grocery-meal-heading-day){padding:0;overflow:hidden}.grocery-meal-heading-day{padding:6px 6px 6px 0;gap:0!important}.grocery-meal-section:has(>.grocery-meal-heading-day)>div:not(.grocery-meal-heading){padding:2px 10px 8px}.grocery-day-label{order:-1;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 52px;align-self:stretch;margin-right:10px;border-right:1px solid #0000001f;color:#3a3f44;font-size:13px;line-height:1.2}.grocery-day-label b{font-size:14px;letter-spacing:.02em}.grocery-meal-tab{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#4d555c}/* v574 */
