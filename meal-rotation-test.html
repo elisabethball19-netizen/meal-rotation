@@ -12831,7 +12831,7 @@ function renderOnboardingWelcome(){
   for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day)||'Dinners'):'No dinner';
    const c=document.createElement('button');c.type='button';c.className='setup-day-card'+(cooks?'':' is-off');c.style.background=colorForDay(day);c.setAttribute('aria-label',day+': '+group);
    const dn=document.createElement('span');dn.className='setup-day-name';dn.textContent=day.slice(0,3).toUpperCase();const g=document.createElement('span');g.className='setup-day-group';g.textContent=group;c.append(dn,g);c.insertAdjacentHTML('beforeend','<svg class="setup-day-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
-   c.onclick=()=>obPick(day,cooks?(onDay(day)||'Dinners'):'__none',[...themes().map(t=>[t,t]),['Dinners','Dinners'],['__none','No dinner']],value=>setDay(day,value));
+   c.onclick=()=>obPick(day,cooks?(onDay(day)||'Dinners'):'__none',[...themes().map(t=>[t,t]),['Dinners','Dinners'],['__none','No dinner'],['__add','Add a group…']],value=>{if(value==='__add'){obFlow.returnDay=day;obGo('themes')}else setDay(day,value)});
    week.append(c)}
   card.append(week);
   obNav(card,'Next',finishOnboardingSetup,{back:()=>obGo('themes')});
@@ -12840,7 +12840,10 @@ function renderOnboardingWelcome(){
 }
 function obChooseNights(){
  // v545: nights come pre-chosen (her design): only themes not seen before get one; keep nights already picked; Pizza on Friday and Leftovers on the last cooking night when free; spread the rest evenly.
- const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own].filter(t=>!obFlow.autoSeen.has(t));for(const t of themes)obFlow.autoSeen.add(t);
+ const cook0=orderedDays().filter(d=>obFlow.nights.has(d)),fresh=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own].filter(t=>!obFlow.autoSeen.has(t));
+ // v554: came here from a day card's 'Add a group…': the first new group goes onto that day.
+ const back=obFlow.returnDay;obFlow.returnDay=null;if(back&&fresh.length){const cur=[...obFlow.picks].find(([,d])=>d===back)?.[0];if(cur)obFlow.picks.delete(cur);obFlow.nights.add(back);obFlow.picks.set(fresh[0],back)}
+ const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=fresh;for(const t of themes)obFlow.autoSeen.add(t);
  const used=()=>new Set(obFlow.picks.values()),give=(name,day)=>{if(day&&cook.includes(day)&&!used().has(day)&&!obFlow.picks.has(name))obFlow.picks.set(name,day)};
  if(themes.includes('Pizza'))give('Pizza','Friday');if(themes.includes('Leftovers'))give('Leftovers',cook[cook.length-1]);
  const rest=themes.filter(t=>!obFlow.picks.has(t)),free=cook.filter(d=>!used().has(d));

@@ -94,6 +94,13 @@ with sync_playwright() as pw:
     assert [x for x in ['Tacos', 'Pasta', 'Soup', 'Pizza'] if v.locator('label', has_text=x).first.locator('input').is_checked()] == ['Tacos', 'Pasta', 'Soup', 'Pizza']
     v.get_by_role('button', name='Next').click(); v.wait_for_timeout(200)
     assert v.locator('.setup-day-card').count() == 7
+    # v554: Add a group… from a day card goes back to the list; the first new group lands on that day
+    v.locator('.setup-day-card[aria-label^="Wednesday:"]').click(); v.wait_for_timeout(200)
+    v.locator('[aria-modal=true] .setup-pick', has_text='Add a group').click(); v.wait_for_timeout(300)
+    assert v.get_by_role('heading', name='What kinds of meals do you cook?').count() == 1
+    v.locator('label', has_text='Curry').locator('input').check()
+    v.get_by_role('button', name='Next').click(); v.wait_for_timeout(300)
+    assert v.locator('.setup-day-card[aria-label="Wednesday: Curry"]').count() == 1
     assert not errors, errors
-    print('PASS index.html + meal-rotation-test.html v540-v553 first-run setup + scroll lock')
+    print('PASS index.html + meal-rotation-test.html v540-v554 first-run setup + scroll lock')
     b.close()
