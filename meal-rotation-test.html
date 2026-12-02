@@ -10208,7 +10208,7 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
   for(const meal of [...ok.filter(meal=>!owners.has(String(meal.id))),...ok.filter(meal=>owners.has(String(meal.id))),...later.filter(meal=>!owners.has(String(meal.id))),...later.filter(meal=>owners.has(String(meal.id)))]){
    const id=String(meal.id),owner=owners.get(id);if(owner===slot)continue;
    const ownerReserved=owner&&String(owner.plan.id)===String(reservedPlanId)?reservedByGroup?.get(owner.cat):null;
-   if(owner&&(owner.choice?.retain||owner.choice?.parentId||ownerReserved?.has(id)||!place(owner,new Set(seenSlots),new Set([...seenIds,id]))))continue;
+   if(owner&&(owner.choice?.retain||owner.choice?.parentId||ownerReserved?.has(id)||!place(owner,seenSlots,new Set([...seenIds,id]))))continue;/* v580: slots visited once per search (copying the set made a failed search exponential and froze the app when Lunch had too few recipes and shared one with Breakfast) */
    if(slot.meal&&owners.get(String(slot.meal.id))===slot){owners.delete(String(slot.meal.id));used.delete(String(slot.meal.id))}
    slot.meal=meal;owners.set(id,slot);used.add(id);return true;
   }
