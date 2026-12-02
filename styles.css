@@ -3155,3 +3155,4 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .master-category-header .master-category-title strong{overflow-wrap:anywhere}
 .week-selector .start-week-text.start-week-due::before{background:#5876ad;width:9px;height:9px}/* v565: due dot matches the recipe view's blue dot */
 #editor .meal-editor-sections-top{margin-bottom:0}#editor .meal-editor-sections-top+.meal-group-editor-heading{border-top:1px solid #e1e1de;margin-top:0;padding-top:8px}/* v566: Recipe above Meal Groups */
+.setup-grocery-note{margin-bottom:12px}/* v569 */

@@ -280,7 +280,7 @@ function finishOnboardingSetup(){
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
  }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
  resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
- if(importedIds.length){enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+' recipes.'+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned.':''))}
+ if(importedIds.length){try{const o=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='pending';window.localStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+' recipes.'+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned.':''))}
  else requestAnimationFrame(()=>openSetupRecipes(names.includes('Dinners')?'Dinners':names[0]));
 }
 function openSetupRecipes(fallbackGroup){
@@ -288,6 +288,12 @@ function openSetupRecipes(fallbackGroup){
  const actions=document.createElement('div');actions.className='onboarding-actions';
  actions.append(obButton('Import recipes','onboarding-primary',()=>{d.close();openRecipeImportSourcePicker()}),obButton('Create a recipe','onboarding-secondary',()=>{d.close();addRecipeToGroup(onboardingImportGroup()||fallbackGroup||'')}),obButton('Later','onboarding-link',()=>d.close()));
  d.panel.append(actions);
+}
+// v569: after a setup import, Groceries explains that staples were left off, until closed with × (then never again).
+function appendSetupGroceryNote(parent){let v={};try{v=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}')}catch(_){return}if(v.groceryNote!=='pending')return;
+ const hint=document.createElement('aside');hint.className='onboarding-hint setup-grocery-note';const text=document.createElement('p');text.className='onboarding-hint-copy';text.setAttribute('role','status');text.textContent='Pantry staples like salt, oil and spices weren\u2019t added to your shopping list. To change which ingredients are added, tap a meal and choose Edit groceries.';
+ const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='\u00d7';close.onclick=()=>{try{const o=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='done';window.localStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}hint.remove()};
+ hint.append(text,close);parent.append(hint);
 }
 function appendSetupBanner(parent){
  if(setupStage()!=='recipes'||allMealsActive||groceryTabActive||!showTop)return false;

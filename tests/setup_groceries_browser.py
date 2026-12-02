@@ -54,6 +54,15 @@ with sync_playwright() as pw:
     x.evaluate("()=>{const k='mealRotationSetupV1',v=JSON.parse(localStorage.getItem(k));v.at='2026-11-01';localStorage.setItem(k,JSON.stringify(v))}")
     before = x.evaluate("[...new Set(getGroceryContributions(false,'current').map(s=>s.scheduledDate))].sort()")
     assert min(before) < '2026-12-02', ('the filter is what removed earlier days', before)
+    # v569: Groceries shows the staples note after a setup import until closed with x, then never again
+    x.evaluate("()=>{showTop=true;allMealsActive=false;groceryTabActive=true;render()}"); x.wait_for_timeout(500)
+    note = x.locator('.setup-grocery-note')
+    assert note.count() == 1 and 'Edit groceries' in note.inner_text(), note.count()
+    x.screenshot(path=os.environ.get('SHOT', '/tmp/v569_note.png'))
+    note.get_by_role('button', name='Dismiss').click(); x.wait_for_timeout(200)
+    x.evaluate("()=>{render()}"); x.wait_for_timeout(300)
+    assert x.locator('.setup-grocery-note').count() == 0
+    x.evaluate("()=>{groceryTabActive=false;render()}"); x.wait_for_timeout(300)
     # v568: a shared recipe is one search row listing all its groups
     x.evaluate("()=>{const m=meals.find(m=>m.name==='Lemon Chicken');m.linkGroup='linked-test';meals.push({...m,id:id++,cat:'Desserts',ingredients:[...m.ingredients]});persist();render()}"); x.wait_for_timeout(300)
     x.evaluate("openMealSearch()"); x.wait_for_timeout(300)
@@ -62,6 +71,7 @@ with sync_playwright() as pw:
     assert len(rows) == 1 and 'Chicken Main, Desserts' in rows[0], rows
     x.keyboard.press('Escape')
     assert not errs, errs
+    print('PASS index.html v569 staples note on Groceries after setup import, gone after x')
     print('PASS index.html v568 staple parts + sesame oil ticked; shared recipe is one search row')
     print('PASS index.html v567 setup groceries: staples unticked, price notes dropped, first list from setup day on')
     b.close()
