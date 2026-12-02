@@ -373,6 +373,11 @@ function advanceMealPlanWeekCore(selectedSlots=null,allTabs=false,markCooked=fal
  if(!preview){for(const plan of scope)for(const [key,record]of Object.entries(occurrenceScales.occurrences)){if(record.context.planId!==plan.id||!record.context.scaleDate||record.context.scaleDate<plan.mealPlanWeekStartV1)continue;const entry=getDisplayedWeekdayMealsForPlan(plan).find(e=>e.day===record.context.day&&e.cat===record.context.cat&&String(e.meal.id)===record.context.mealId);if(!entry||cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))!==record.context.scaleDate)continue;const context={...record.context};delete context.scaleDate;occurrenceScales.occurrences[scaleOccurrenceKey(context)]={context,multiplier:record.multiplier}}for(const plan of scope)for(const [key,record]of Object.entries(cookingSessions.occurrences)){const context=record.context;if(context.planId!==plan.id||!context.scaleDate||context.scaleDate<plan.mealPlanWeekStartV1)continue;if(!getDisplayedWeekdayMealsForPlan(plan).some(e=>e.day===context.day&&e.cat===context.cat&&String(e.meal.id)===context.mealId))continue;const next={...context};delete next.scaleDate;cookingSessions.occurrences[cookingOccurrenceKey(next)]={...record,context:next}}writeCookingSessions(cookingSessions);writeOccurrenceScales(occurrenceScales);carryDatedGroceryChecks(grocery,retainedKeys);saveActiveMealPlan();renderList({readOnly:true})}return retainedKeys;
 }
 function previewMealPlanAdvance(selectedSlots=null,retainedSlots=null,planId=activePlanId){
+ // v587: the plain next-week preview of a tab is worked out once per tap / page draw (it deep-copies all data each time).
+ if(selectedSlots==null&&retainedSlots==null){const key='preview|'+String(planId)+'|'+(typeof rotationWeekOffset==='undefined'?0:rotationWeekOffset);let hit=allocationMemoMap().get(key);if(!hit){allocationPreviewDepth++;try{hit=previewMealPlanAdvanceRun(null,null,planId)}finally{allocationPreviewDepth--}if(hit)allocationMemoMap().set(key,hit)}return hit?{...hit,entries:hit.entries.map(entry=>({...entry}))}:hit}
+ return previewMealPlanAdvanceRun(selectedSlots,retainedSlots,planId);
+}
+function previewMealPlanAdvanceRun(selectedSlots=null,retainedSlots=null,planId=activePlanId){
  const saved={meals,mealPlans,weekdayMealOverrides,storage:bulkRecipeStorageDraft,activePlanId,weekdayCategories,weekdayRecipeFilters,pinnedCats,autoPinTopCategories};
  try{
   meals=JSON.parse(JSON.stringify(meals));mealPlans=JSON.parse(JSON.stringify(mealPlans));const active=mealPlans.find(p=>p.id===activePlanId);Object.assign(active,{weekdayCategories:JSON.parse(JSON.stringify(weekdayCategories)),weekdayMealOverrides:{...weekdayMealOverrides},weekdayRecipeFilters:JSON.parse(JSON.stringify(weekdayRecipeFilters))});
@@ -1420,12 +1425,24 @@ function bindWeekMealGestures(row,name,day,entry,openRecipe,openEmpty=null){
  name.addEventListener('keydown',e=>{if(!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key)||!reorderable())return;e.preventDefault();const keys=rows().map(w=>w.dataset.displayKey),from=keys.indexOf(originalKey),to=from+(e.key==='ArrowUp'?-1:1);if(to<0||to>=keys.length)return;[keys[from],keys[to]]=[keys[to],keys[from]];setWeekDisplayOrder(day,keys);[...document.querySelectorAll('[data-week-row]')].find(w=>w.dataset.scheduleDay===day&&w.dataset.displayKey===originalKey)?.querySelector('.mealname')?.focus({preventScroll:true})});
 }
 
+// v587: one tap / one page draw plans each week once instead of hundreds of times (lag with three tabs). The memo lives
+// only until the current task ends and is cleared by snapshot/persist/saveActiveMealPlan/loadMealPlan; hits return copies.
+let allocationMemo=null;const allocationMemoIds=new WeakMap();let allocationMemoNext=1;
+let allocationPreviewDepth=0;
+function clearAllocationMemo(){if(allocationPreviewDepth>0)return;/* a next-week preview works on throwaway copies */allocationMemo=null}
+function allocationMemoMap(){if(!allocationMemo){allocationMemo=new Map();const memo=allocationMemo;queueMicrotask(()=>{if(allocationMemo===memo)allocationMemo=null})}return allocationMemo}
+function allocationMemoId(o){if(!o||typeof o!=='object')return String(o);if(!allocationMemoIds.has(o))allocationMemoIds.set(o,allocationMemoNext++);return allocationMemoIds.get(o)}
+function memoAllocateScheduledWeek(library,categories,plans,days,reservedPlanId,reservedByGroup){
+ let key;try{key=JSON.stringify([allocationMemoId(library),allocationMemoId(categories),categories?.length,library?.length,days,String(reservedPlanId),reservedByGroup?[...reservedByGroup].map(([k,v])=>[k,[...v]]):null,typeof rotationWeekOffset==='undefined'?0:rotationWeekOffset,plans])}catch(_){return allocateScheduledWeek(library,categories,plans,days,reservedPlanId,reservedByGroup)}
+ const memo=allocationMemoMap();let hit=memo.get(key);if(!hit){hit=allocateScheduledWeek(library,categories,plans,days,reservedPlanId,reservedByGroup);allocationMemoMap().set(key,hit)}
+ return new Map([...hit].map(([k,v])=>[k,v.map(entry=>({...entry}))]))
+}
 function getDisplayedWeekdayMealsForPlan(plan, priorUsedByGroup=null, savedSchedule=null, reservedByGroup=null, ignoreTemporary=false){
  const library=savedSchedule?savedSchedule.meals:meals,categories=savedSchedule?savedSchedule.cats:cats,plans=savedSchedule?savedSchedule.mealPlans:mealPlans,tabsVisible=savedSchedule?savedSchedule.showMealPlanTabs:showMealPlanTabs;
  const start=savedSchedule?weekdays.indexOf(savedSchedule.startWeekday):0;
  const days=savedSchedule?weekdays.slice(start<0?0:start).concat(weekdays.slice(0,start<0?0:start)):orderedDays();
  const schedulingPlans=plans.map(other=>String(other.id)===String(plan.id)?plan:!savedSchedule&&other.id===activePlanId?{...other,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:other);
- const shown=allocateScheduledWeek(library,categories,schedulingPlans,days,plan.id,reservedByGroup).get(String(plan.id))||[];
+ const shown=memoAllocateScheduledWeek(library,categories,schedulingPlans,days,plan.id,reservedByGroup).get(String(plan.id))||[];
  // Linked recipes follow the chosen main recipe, replacing an assigned group's
  // normal choice without changing the underlying rotation order.
  const result=[];
