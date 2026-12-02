@@ -4804,7 +4804,7 @@ function removeIngredientListMarker(value){
   return line.trim();
 }
 // v567: imports drop price notes such as Budget Bytes' "($0.27)".
-function stripIngredientPriceNote(line){return String(line??'').replace(/\s*\(\s*(?:about\s+|approx\.?\s+|~\s*)?[$£€]\s*\d+(?:[.,]\d+)?\s*\*?\s*(?:each|ea\.?)?\s*\)/gi,'').replace(/\s{2,}/g,' ').trim()}
+function stripIngredientPriceNote(line){return String(line??'').replace(/^[\s\u2610\u25a2\u25a1\u25fb\u25fd\u2751\u2752\u2611\u2713\u2714]+/,'')/* v575: drop checkbox characters copied from recipe sites */.replace(/\s*\(\s*(?:about\s+|approx\.?\s+|~\s*)?[$£€]\s*\d+(?:[.,]\d+)?\s*\*?\s*(?:each|ea\.?)?\s*\)/gi,'').replace(/\s{2,}/g,' ').trim()}
 function ingredientLine(value){
   if(value&&typeof value==='object'){
     if(typeof value.text==='string')value=value.text;

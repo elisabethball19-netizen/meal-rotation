@@ -172,12 +172,12 @@ def aggregates(browser,name):
  p.screenshot(path='/workspace/work/review120/'+name+'-overview.png',full_page=True)
  p.evaluate("review120.aggregate('grocery')");assert not p.locator('.meal-plan-tabs,.meal-plan-add,.grocery-week-options').count();checks=p.evaluate('review120.grocery()')
  p.get_by_role('button',name='Choose meals',exact=True).tap();d=p.get_by_role('dialog',name='Choose Meals',exact=True)
- assert d.get_by_role('checkbox',name='This week',exact=True).is_checked();d.get_by_role('checkbox',name='Next week',exact=True).check();p.get_by_role('button',name='Cancel',exact=True).tap();assert p.locator('.grocery-week-summary').inner_text()=='Both weeks'
+ assert d.get_by_role('checkbox',name='This week',exact=True).is_checked();d.get_by_role('checkbox',name='Next week',exact=True).check();p.get_by_role('button',name='Cancel',exact=True).tap();assert p.locator('.grocery-week-summary').inner_text().startswith('Shopping for this week and next')
  # Week choices preserve their previous immediate preference semantics; meal choices cancel.
  assert p.evaluate('review120.grocery()')==checks
- p.get_by_role('button',name='Choose meals',exact=True).tap();d=p.get_by_role('dialog',name='Choose Meals',exact=True);d.get_by_role('checkbox',name='This week',exact=True).uncheck();d.get_by_role('checkbox',name='Next week',exact=True).uncheck();d.get_by_role('button',name='Save meal selections',exact=True).tap();assert p.locator('.grocery-week-summary').inner_text()=='No weeks selected'
+ p.get_by_role('button',name='Choose meals',exact=True).tap();d=p.get_by_role('dialog',name='Choose Meals',exact=True);d.get_by_role('checkbox',name='This week',exact=True).uncheck();d.get_by_role('checkbox',name='Next week',exact=True).uncheck();d.get_by_role('button',name='Save meal selections',exact=True).tap();assert p.locator('.grocery-week-summary').inner_text().startswith('No week selected')
  p.get_by_role('button',name='Choose meals',exact=True).tap();d=p.get_by_role('dialog',name='Choose Meals',exact=True);d.get_by_role('checkbox',name='This week',exact=True).check();d.get_by_role('checkbox',name='Next week',exact=True).check();p.screenshot(path='/workspace/work/review120/'+name+'-grocery-filter.png');d.get_by_role('button',name='Save meal selections',exact=True).tap()
- p.reload();p.wait_for_function('window.review120!==undefined');p.evaluate("review120.aggregate('grocery')");assert p.locator('.grocery-week-summary').inner_text()=='Both weeks' and p.evaluate('review120.grocery()')==checks
+ p.reload();p.wait_for_function('window.review120!==undefined');p.evaluate("review120.aggregate('grocery')");assert p.locator('.grocery-week-summary').inner_text().startswith('Shopping for this week and next') and p.evaluate('review120.grocery()')==checks
  assert not errors,errors;c.close();print('PASS',name,'aggregate selectors removed, compact overview, grocery popup weeks/summary/none/both/reload and check preservation',flush=True)
 
 

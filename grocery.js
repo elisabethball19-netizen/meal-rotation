@@ -5,6 +5,13 @@ function readGroceryPeriod(){
  return ({current:'current','this week':'current',next:'next','next week':'next',both:'both','both weeks':'both',none:'none'})[String(value).toLowerCase().trim()]||'current';
 }
 let groceryPeriod=readGroceryPeriod();
+// v575: the week the list covers is shown as a dated banner, and a Next-week choice made in an earlier week becomes This week when that week starts.
+const GROCERY_PERIOD_WEEK_KEY='mealRotationGroceryPeriodWeekV1';
+function groceryWeekStart(){const plan=mealPlans.find(p=>p.id===activePlanId)||mealPlans[0],cal=plan?.rotationCalendar,legacy=cal?.legacyCalendar||cal;const start=parseCookingLocalDate(legacy?.weekStart)||cookingPlanningWeekStart(new Date());return cookingLocalDate(start)}
+function saveGroceryPeriod(period){localStorage.setItem(GROCERY_PERIOD_KEY,period);try{localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,groceryWeekStart())}catch(_){}}
+function applyGroceryWeekRollover(){try{const period=readGroceryPeriod(),start=groceryWeekStart(),chosen=localStorage.getItem(GROCERY_PERIOD_WEEK_KEY);if(!chosen){localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,start);return}if(chosen<start&&(period==='next'||period==='both'))localStorage.setItem(GROCERY_PERIOD_KEY,'current');if(chosen!==start)localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,start)}catch(_){}}
+function groceryWeekBannerText(period){const start=parseCookingLocalDate(groceryWeekStart()),add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},fmt=(a,b)=>{const m=d=>d.toLocaleDateString(undefined,{month:'short'});return m(a)+' '+a.getDate()+' \u2013 '+(m(a)===m(b)?'':m(b)+' ')+b.getDate()};
+ if(period==='current')return 'Shopping for this week \u00b7 '+fmt(start,add(start,6));if(period==='next')return 'Shopping for next week \u00b7 '+fmt(add(start,7),add(start,13));if(period==='both')return 'Shopping for this week and next \u00b7 '+fmt(start,add(start,13));return 'No week selected'}
 const collapsedGroceryMeals=new Set();
 function manualGroceryItems(){const items=JSON.parse(localStorage.getItem(MANUAL_GROCERIES_KEY)||'[]');validateManualGroceryItems(items);return items}
 function saveManualGroceryItems(items){validateManualGroceryItems(items);localStorage.setItem(MANUAL_GROCERIES_KEY,JSON.stringify(items))}
@@ -312,17 +319,17 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
  }
  const expandedGrocerySources=new Set();
  function renderMasterGroceryTab(list){
-  groceryPeriod=readGroceryPeriod();
+  applyGroceryWeekRollover();groceryPeriod=readGroceryPeriod();
   const panel=document.createElement('section');panel.className='meal-plan-grocery';panel.setAttribute('aria-label','Master grocery list');
   const heading=document.createElement('h2');heading.textContent='Groceries';
   const groceryHeader=document.createElement('div');groceryHeader.className='grocery-compact-header';groceryHeader.append(heading);const addManual=document.createElement('button');addManual.type='button';addManual.className='iconbtn grocery-add-manual';setIconButton(addManual,'add','Add grocery item');addManual.onclick=()=>openManualGroceryEditor(null,updateRows);panel.append(groceryHeader);if(typeof appendSetupGroceryNote==='function')appendSetupGroceryNote(panel);
-  const weekSummary=document.createElement('span');weekSummary.className='grocery-week-summary';panel.append(weekSummary);
+  const weekSummary=document.createElement('button');weekSummary.type='button';weekSummary.className='grocery-week-summary grocery-week-banner';panel.append(weekSummary);weekSummary.onclick=()=>{const next=groceryPeriod==='current'?'next':'current';try{saveGroceryPeriod(next);groceryPeriod=next;updateRows()}catch(error){showAppMessage(error.message)}};
   const viewLabel=document.createElement('label');viewLabel.className='grocery-view-control';const view=document.createElement('input');view.type='checkbox';view.setAttribute('role','switch');view.className='preference-switch';view.setAttribute('aria-label','Group by meal');view.checked=localStorage.getItem('mealRotationGroceryViewV1')==='meal';view.onchange=()=>{localStorage.setItem('mealRotationGroceryViewV1',view.checked?'meal':'combined');updateRows()};viewLabel.append(view,document.createTextNode('Group by meal')); // v449: the switch sits at the right of the icon row; ⋯ and + sit in the title row like Meal Groups
   const rows=document.createElement('div');rows.className='master-grocery-list';
   const expanded=expandedGrocerySources;
   function changeCheck(item,value){withGroceryCheckSchedules(()=>{snapshot();setGroceryItemChecked(item.baseKey,item,value);localStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));updateRows()})}
   function updateRows(){
-   rows.replaceChildren();weekSummary.textContent={current:'This week',next:'Next week',both:'Both weeks',none:'No weeks selected'}[groceryPeriod];
+   rows.replaceChildren();{const text=document.createElement('span');text.textContent=groceryWeekBannerText(groceryPeriod);const swap=document.createElement('span');swap.className='grocery-week-switch';swap.textContent=groceryPeriod==='current'?'Switch to next week':'Switch to this week';weekSummary.replaceChildren(text,swap);weekSummary.classList.toggle('grocery-week-other',groceryPeriod!=='current');weekSummary.setAttribute('aria-label',text.textContent+'. '+swap.textContent)}
    const groceries=groceryAdjacentOrder(getMasterGroceryItems());
    if(!groceries.size){
     const msg=document.createElement('p');msg.className='muted';
@@ -376,7 +383,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    const body=document.createElement('div');body.style.cssText='overflow-y:auto;min-height:0;flex:1';
    const excludedPlans=new Set(masterGroceryExcludedPlanIds),excludedMeals=new Set(masterGroceryExcludedMealKeys);
    const weeks=document.createElement('fieldset');weeks.className='grocery-filter-weeks';const legend=document.createElement('legend');legend.textContent='Weeks';weeks.append(legend);const weekChecks={};
-   for(const [value,text]of [['current','This week'],['next','Next week']]){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=groceryPeriod===value||groceryPeriod==='both';weekChecks[value]=check;label.append(check,document.createTextNode(text));weeks.append(label);check.onchange=()=>{const previous=groceryPeriod,next=weekChecks.current.checked?(weekChecks.next.checked?'both':'current'):(weekChecks.next.checked?'next':'none');try{localStorage.setItem(GROCERY_PERIOD_KEY,next);groceryPeriod=next;updateRows();renderMealChoices()}catch(error){weekChecks.current.checked=previous==='current'||previous==='both';weekChecks.next.checked=previous==='next'||previous==='both';showAppMessage(error.message)}}}
+   for(const [value,text]of [['current','This week'],['next','Next week']]){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=groceryPeriod===value||groceryPeriod==='both';weekChecks[value]=check;label.append(check,document.createTextNode(text));weeks.append(label);check.onchange=()=>{const previous=groceryPeriod,next=weekChecks.current.checked?(weekChecks.next.checked?'both':'current'):(weekChecks.next.checked?'next':'none');try{saveGroceryPeriod(next);groceryPeriod=next;updateRows();renderMealChoices()}catch(error){weekChecks.current.checked=previous==='current'||previous==='both';weekChecks.next.checked=previous==='next'||previous==='both';showAppMessage(error.message)}}}
    const mealsHeading=document.createElement('h4');mealsHeading.textContent='Meals';box.append(weeks,mealsHeading);
    function renderMealChoices(){body.replaceChildren();const schedules=groceryPeriodSchedules();
    for(const plan of (showMealPlanTabs&&mealPlans.length>1?mealPlans:mealPlans.filter(p=>p.id===activePlanId))){
