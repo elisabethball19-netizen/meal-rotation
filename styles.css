@@ -2766,6 +2766,7 @@ input[type="checkbox"]:not(.preference-switch):focus-visible{outline:2px solid #
 input[type="radio"]{-webkit-appearance:none!important;appearance:none!important;box-sizing:border-box!important;display:inline-block;position:relative;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;flex:0 0 20px;padding:0!important;border:2px solid #444!important;border-radius:50%!important;background:#fff!important;box-shadow:none!important;cursor:pointer;vertical-align:middle}
 input[type="radio"]::after{content:''!important;display:block!important;position:absolute;inset:3px;border-radius:50%;background:#444;transform:scale(0);transition:none}
 input[type="radio"]:checked::after{transform:scale(1)}
+input[type="radio"]:checked{border-color:#3f7a5c!important}input[type="radio"]:checked::after{background:#3f7a5c}/* v572: selected radios are the accent green */
 input[type="radio"]:disabled{opacity:.45;cursor:default}
 input[type="radio"]:focus-visible{outline:2px solid #327453;outline-offset:2px}
 :where(select){min-height:44px;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background-color:#fff;color:inherit;font:inherit}
