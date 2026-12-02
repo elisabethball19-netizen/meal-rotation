@@ -2629,7 +2629,7 @@ input[type="checkbox"]:not(.preference-switch):focus-visible{outline:2px solid #
 #recipeBulkToolbar .recipe-bulk-count{color:#327453}
 
 /* v421 */
-#list .meal-plan-grocery .grocery-compact-header{align-items:center!important}
+#list .meal-plan-grocery .grocery-compact-header{align-items:flex-start!important}/* v584 (was center since v421): heading at the same height as Meal Groups */#list .meal-plan-grocery .grocery-compact-header>:not(h2){margin-top:-9px!important}/* v584: icons level with the heading */
 .grocery-header-icons{justify-content:flex-start!important}
 .grocery-header-icons>button{flex:0 0 44px!important;max-width:none!important}
 .grocery-header-icons>button:nth-last-child(2){margin-left:auto!important}
@@ -3148,6 +3148,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .meal-tab-tip{margin:4px 0 10px}.meal-tab-tip-add{margin-top:8px}/* v578 */
 
 .group-day-every{background:#e3efe7!important;color:#2b4337}.master-category-title{flex-wrap:wrap;row-gap:4px}.master-category-days{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}/* v579 */
+
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
