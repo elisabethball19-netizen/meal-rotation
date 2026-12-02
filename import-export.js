@@ -584,7 +584,7 @@ async function recipeImportZip(file){
   const method=u16(cursor+10),packed=u32(cursor+20),unpacked=u32(cursor+24),nameLen=u16(cursor+28),extraLen=u16(cursor+30),commentLen=u16(cursor+32),local=u32(cursor+42);
   const name=decoder.decode(bytes.subarray(cursor+46,cursor+46+nameLen));cursor+=46+nameLen+extraLen+commentLen;
   const lower=name.toLowerCase();
-  if(name.endsWith('/')||/(^|\/)__macosx\//i.test(name)||/(^|\/)\._/.test(name)||! /\.(?:json|jsonld|melarecipe|paprikarecipe|html|htm|csv)$/.test(lower))continue;
+  if(name.endsWith('/')||/(^|\/)__macosx\//i.test(name)||/(^|\/)\._/.test(name)||! /\.(?:json|jsonld|melarecipe|paprikarecipe|html|htm|csv|xml)$/.test(lower))continue;
   if(++processed>2000||unpacked>12000000||(totalSize+=unpacked)>60000000)throw new Error('Archive is too large to import safely.');
   if(local+30>bytes.length||u32(local)!==0x04034b50)throw new Error('Damaged ZIP recipe entry.');
   const dataOffset=local+30+u16(local+26)+u16(local+28);
@@ -596,21 +596,30 @@ async function recipeImportZip(file){
    if(lower.endsWith('.paprikarecipe')&&contentBytes[0]===0x1f&&contentBytes[1]===0x8b)contentBytes=await decompress(contentBytes,'gzip');
    const content=decoder.decode(contentBytes);
    if(/\.(?:json|jsonld|melarecipe|paprikarecipe)$/.test(lower))recipes.push(...recipeImportItems(JSON.parse(content)));
+   else if(/\.xml$/.test(lower))recipes.push(...recipeImportMyCookBook(content));
    else if(/\.csv$/.test(lower))recipes.push(...recipeImportCsv(content));
    else recipes.push(...recipeImportHtml(content));
   }catch(e){if(String(e.message||'').includes('decompress'))throw e;/* Non-recipe metadata can share these extensions. */}
  }
  return recipes;
 }
+// v590: MyCookBook export (.mcb = a ZIP holding one XML file plus photos; a bare .xml works too). Photos are not imported.
+function recipeImportMyCookBook(text){
+ const doc=new DOMParser().parseFromString(String(text||'').replace(/^\uFEFF/,''),'text/xml');if(doc.getElementsByTagName('parsererror').length||!doc.getElementsByTagName('recipe').length)return [];
+ const one=(r,tag)=>(r.getElementsByTagName(tag)[0]?.textContent||'').trim(),list=(r,tag)=>{const el=r.getElementsByTagName(tag)[0];if(!el)return [];const items=[...el.getElementsByTagName('li')].map(li=>li.textContent.trim()).filter(Boolean);return items.length?items:el.textContent.split(/\n+/).map(line=>line.trim()).filter(Boolean)};
+ return [...doc.getElementsByTagName('recipe')].map(r=>{const name=one(r,'title');if(!name)return null;const source=one(r,'source'),notes=[one(r,'description'),one(r,'comments'),source?'Source: '+source:''].filter(Boolean).join('\n\n');
+  return {name,recipeIngredient:list(r,'ingredient'),recipeInstructions:list(r,'recipetext'),url:one(r,'url')||undefined,prepTime:one(r,'preptime'),cookTime:one(r,'cooktime'),totalTime:one(r,'totaltime'),recipeYield:one(r,'quantity')||undefined,recipeCategory:[...r.getElementsByTagName('category')].map(c=>c.textContent.trim()).filter(Boolean),notes:notes||undefined}}).filter(Boolean);
+}
 async function recipeImportReadFile(file){
  const name=file.name.toLowerCase();
- if(/\.(?:zip|paprikarecipes|melarecipes)$/.test(name))return recipeImportZip(file);
+ if(/\.(?:zip|paprikarecipes|melarecipes|mcb)$/.test(name))return recipeImportZip(file);
  let text;
  if(/\.paprikarecipe$/.test(name)){const bytes=new Uint8Array(await file.arrayBuffer());if(bytes[0]===0x1f&&bytes[1]===0x8b){if(typeof DecompressionStream!=='function')throw Error('This browser cannot decompress Paprika recipes.');text=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}else text=new TextDecoder().decode(bytes)}else text=await file.text();
+ if(/\.xml$/.test(name))return recipeImportMyCookBook(text);
  if(/\.csv$/.test(name))return recipeImportCsv(text);
  if(/\.html?$/.test(name))return recipeImportHtml(text);
  if(/\.(?:json|jsonld|melarecipe|paprikarecipe)$/.test(name))return recipeImportItems(JSON.parse(text));
- throw new Error('Unsupported file type. Use JSON-LD, JSON, CSV, HTML, ZIP, Paprika, or Mela export.');
+ throw new Error('Unsupported file type. Use JSON-LD, JSON, CSV, HTML, ZIP, Paprika, Mela or MyCookBook export.');
 }
 // Existing app exports retain saved status; other sources keep the importer's default.
 function recipeImportStatus(record,defaultRotation){
@@ -922,7 +931,7 @@ function openRecipeImportSourcePicker(initial='website'){
    hint('Choose a clear recipe photo. Recognized text is editable before review.');fields.text=field('Recognized recipe text',document.createElement('textarea'));fields.text.rows=6;
    for(const [label,camera]of [['Choose photo',false],['Use camera',true]]){const input=document.createElement('input');input.type='file';input.accept='image/*';if(camera)input.capture='environment';input.hidden=true;const button=document.createElement('button');button.type='button';button.className='smallbtn';button.textContent=label;button.onclick=()=>input.click();body.append(button,input);input.onchange=()=>{selectedPhoto=input.files?.[0]||null;if(selectedPhoto)readPhoto()}}
   }
-  if(next==='file'){hint('Supported exports: RecipeSage, Paprika, Mela, Trello, CSV, JSON / JSON-LD, HTML and ZIP.');fields.file=field('Recipe file',document.createElement('input'));fields.file.type='file';fields.file.accept='.jsonld,.json,.csv,.html,.htm,.zip,.paprikarecipes,.melarecipe,.melarecipes,.paprikarecipe,application/json,text/csv,application/zip,*/*'}
+  if(next==='file'){hint('Supported exports: RecipeSage, Paprika, Mela, MyCookBook, Trello, CSV, JSON / JSON-LD, HTML and ZIP.');fields.file=field('Recipe file',document.createElement('input'));fields.file.type='file';fields.file.accept='.jsonld,.json,.csv,.html,.htm,.zip,.mcb,.xml,.paprikarecipes,.melarecipe,.melarecipes,.paprikarecipe,application/json,text/csv,application/zip,*/*'}
   if(next==='trello'){fields.board=field('Trello board link',document.createElement('input'));fields.board.type='url';fields.board.placeholder='https://trello.com/b/…';hint('Public boards may be readable directly. For private or blocked boards, select Recipe file and use Trello’s JSON export.')}
  }
  async function readPhoto(){const current=++generation;controller?.abort();controller=new AbortController();review.disabled=true;status.textContent='Reading photo…';try{if(await ingredientPhotoIsBlank(selectedPhoto))throw Error('No readable text found. Choose a clearer photo.');const text=await recognizeIngredientPhoto(selectedPhoto,controller.signal);if(current!==generation||!d.overlay.isConnected)return;fields.text.value=text;status.textContent='Check the recognized text, then review your recipe.'}catch(e){if(current===generation&&d.overlay.isConnected)status.textContent=e.message}finally{if(current===generation)review.disabled=false}}
