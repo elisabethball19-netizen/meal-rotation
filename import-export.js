@@ -475,7 +475,7 @@ function recipeImportTrelloBoard(board){
  const checks=new Map();for(const cl of board.checklists||[]){if(!checks.has(cl.idCard))checks.set(cl.idCard,[]);checks.get(cl.idCard).push(...(cl.checkItems||[]).map(x=>x.name).filter(Boolean))}
  return (board.cards||[]).filter(c=>!c.closed&&c.name&&c.name.trim()).map(c=>{
   const tags=[...(c.labels||[]).map(x=>typeof x==='string'?labels.get(x):x.name).filter(Boolean),...(c.idLabels||[]).map(x=>labels.get(x)).filter(Boolean)];
-  const list=lists.get(c.idList);if(list)tags.push('Trello list: '+list);
+  const list=lists.get(c.idList);if(list&&!tags.some(t=>t.toLowerCase()===String(list).trim().toLowerCase()))tags.push(String(list).trim());/* v555: the list name is the group name as-is (no 'Trello list:' prefix) */
   const desc=String(c.desc||'');
   const descItems=[];let reading=false;
   for(const line of desc.split(/\r?\n/)){const t=line.trim();if(/^#{0,3}\s*(?:ingredients|ingredient list)\s*:?\s*$/i.test(t)){reading=true;continue}if(reading&&/^(?:#{1,3}\s*)?(?:instructions|directions|steps|method)\s*:?\s*$/i.test(t))break;
