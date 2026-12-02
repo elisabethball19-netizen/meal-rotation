@@ -7571,6 +7571,9 @@ function openMealSearch(saved=null){
     const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)||mealLabelHit(m,q)));
     // Name matches first; recipes found only by an ingredient follow, showing the matching ingredient line.
     const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));const rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2;matches.sort((a,b)=>rank(a)-rank(b));
+    // v568: a shared recipe (one recipe in several groups) is one row listing all its groups. The row stands for the selected copy, else the copy in the bulk source group, else the first.
+    const prefer=m=>selectedRecipes.has(String(m.id))?2:selectedSourceGroup!==null&&m.cat===selectedSourceGroup?1:0,shown=new Map();for(const m of matches){const key=sharedRecipeIdentity(m),cur=shown.get(key);if(!cur||prefer(m)>prefer(cur))shown.set(key,m)}
+    const rows=[...new Set(matches.map(sharedRecipeIdentity))].map(key=>shown.get(key)),groupsOf=meal=>{const key=sharedRecipeIdentity(meal);return [...new Set([meal,...meals.filter(m=>m!==meal&&sharedRecipeIdentity(m)===key)].map(m=>m.cat||'Unassigned'))].join(', ')};
     if(!matches.length){
       const empty=document.createElement('p');
       empty.textContent='No matching meals.';
@@ -7578,7 +7581,7 @@ function openMealSearch(saved=null){
       results.append(empty);
       return;
     }
-    matches.forEach(meal=>{
+    rows.forEach(meal=>{
       const button=document.createElement('button');
       button.type='button';
       button.style.cssText='display:block;width:100%;padding:12px 8px;text-align:left;border:0;border-bottom:1px solid #e3e3e3;background:#fff;color:inherit';
@@ -7586,7 +7589,7 @@ function openMealSearch(saved=null){
       name.textContent=meal.name||'Untitled meal';
       name.style.cssText='display:block;font-size:17px';
       const meta=document.createElement('span');
-      meta.textContent=(meal.cat||'Unassigned')+(' · '+recipeStatusLabel(recipeStatus(meal)));
+      meta.textContent=groupsOf(meal)+(' · '+recipeStatusLabel(recipeStatus(meal)));
       meta.style.cssText='display:block;font-size:13px;color:#666;margin-top:4px';
       button.append(name,meta);
       if(q&&!byName.has(meal.id)){const tag=mealLabelHit(meal,q),hit=tag?'Tag: '+tag:mealIngredientHit(meal,q)&&'Ingredient: '+mealIngredientHit(meal,q);if(hit){const ing=document.createElement('span');ing.textContent=hit;ing.style.cssText='display:block;font-size:13px;color:#4a5560;margin-top:3px';button.append(ing)}}
@@ -13757,17 +13760,17 @@ function grocerySelectionsForMeal(meal,selections){
 }
 // Moving a recipe Off menu -> Regulars (2026-11-19): the ingredients pop-up opens first. Saved include choices
 // are never changed; a recipe that never had any gets a suggested set. Resolves true (Save) / false (cancel).
-const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|sesame|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b(?!\s*cream)/,/\bbaking\s+(?:soda|powder)\b/,/\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|sesame seeds|vanilla)\b/,/^(?!.*\b(?:peanut|almond|apple|cashew|nut|seed|sunflower|cookie|pumpkin)\s+butter\b)(?!.*\bbutter\s+(?:beans?|lettuce|chicken|cookies?)\b).*\bbutter\b/];
+const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b(?!\s*cream)/,/\bbaking\s+(?:soda|powder)\b/,/\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|sesame seeds|vanilla)\b/,/^(?!.*\b(?:peanut|almond|apple|cashew|nut|seed|sunflower|cookie|pumpkin)\s+butter\b)(?!.*\bbutter\s+(?:beans?|lettuce|chicken|cookies?)\b).*\bbutter\b/];
 const GROCERY_CONDIMENTS=['fish sauce','soy sauce','oyster sauce','hoisin','sriracha','chili crisp','chili oil','chilli oil','sambal','gochujang','gochugaru','ketchup','dijon','mustard','mayonnaise','mayo','worcestershire','hot sauce','tamari','coconut aminos','mirin','shaoxing','rice wine','cooking wine','honey','maple syrup','miso','tahini','sweet chili sauce','black bean sauce','doubanjiang','chili paste','curry paste','tomato paste','liquid smoke'];
 // v567: imported recipes start with pantry staples unticked for groceries; she can tick one per recipe.
-function groceryStapleLine(line){const text=String(line||'').toLowerCase().replace(/\([^)]*\)/g,' ');if(/\bfresh\b|\bbunch\b|\bhandful\b|\bsprigs?\b|\bleaves\b/.test(text)&&!/\bbay lea/.test(text))return false;return GROCERY_STAPLE_PATTERNS.some(re=>re.test(text))}
+// v568: a line naming several things ('green onions and sesame seeds') is a staple only if every part is.
+function groceryStapleLine(line){const text=String(line||'').toLowerCase().replace(/\([^)]*\)/g,' ');if(/\bfresh\b|\bbunch\b|\bhandful\b|\bsprigs?\b|\bleaves\b/.test(text)&&!/\bbay lea/.test(text))return false;const parts=text.split(/\s+(?:and|or|&|\+)\s+/).map(part=>part.trim()).filter(Boolean);return parts.length>0&&parts.every(part=>GROCERY_STAPLE_PATTERNS.some(re=>re.test(part)))}
 function groceryDefaultLines(meal){const lines=Array.isArray(meal?.ingredients)?meal.ingredients:[];return meal?.groceryStaplesOff===true?lines.filter(line=>!groceryStapleLine(line)):lines}
 function suggestedGroceryLines(meal){
  const others=meals.filter(m=>recipeStatus(m)==='rotation'&&sharedRecipeIdentity(m)!==sharedRecipeIdentity(meal)),seen=new Set(),usage=word=>{let n=0;seen.clear();for(const m of others){const id=sharedRecipeIdentity(m);if(seen.has(id))continue;if((m.ingredients||[]).some(l=>String(l).toLowerCase().includes(word))){seen.add(id);n++}}return n};
  return (meal.ingredients||[]).map(l=>String(l).trim()).filter(line=>{if(!line||groceryNonIngredientLine(line)||/:\s*$/.test(line))return false;const text=line.toLowerCase().replace(/\([^)]*\)/g,' ');
   const condiment=GROCERY_CONDIMENTS.find(c=>text.includes(c));if(condiment)return usage(condiment)<3;
-  if(/\bfresh\b|\bbunch\b|\bhandful\b|\bsprigs?\b|\bleaves\b/.test(text)&&!/\bbay lea/.test(text))return true;
-  return !GROCERY_STAPLE_PATTERNS.some(re=>re.test(text));
+  return !groceryStapleLine(line);
  });
 }
 function setSelectAllDisabled(button,off){if(!button)return;button.disabled=!!off;button.setAttribute('aria-disabled',off?'true':'false');button.classList.toggle('select-all-muted',!!off)}

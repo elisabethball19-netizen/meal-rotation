@@ -1328,6 +1328,9 @@ function openMealSearch(saved=null){
     const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)||mealLabelHit(m,q)));
     // Name matches first; recipes found only by an ingredient follow, showing the matching ingredient line.
     const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));const rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2;matches.sort((a,b)=>rank(a)-rank(b));
+    // v568: a shared recipe (one recipe in several groups) is one row listing all its groups. The row stands for the selected copy, else the copy in the bulk source group, else the first.
+    const prefer=m=>selectedRecipes.has(String(m.id))?2:selectedSourceGroup!==null&&m.cat===selectedSourceGroup?1:0,shown=new Map();for(const m of matches){const key=sharedRecipeIdentity(m),cur=shown.get(key);if(!cur||prefer(m)>prefer(cur))shown.set(key,m)}
+    const rows=[...new Set(matches.map(sharedRecipeIdentity))].map(key=>shown.get(key)),groupsOf=meal=>{const key=sharedRecipeIdentity(meal);return [...new Set([meal,...meals.filter(m=>m!==meal&&sharedRecipeIdentity(m)===key)].map(m=>m.cat||'Unassigned'))].join(', ')};
     if(!matches.length){
       const empty=document.createElement('p');
       empty.textContent='No matching meals.';
@@ -1335,7 +1338,7 @@ function openMealSearch(saved=null){
       results.append(empty);
       return;
     }
-    matches.forEach(meal=>{
+    rows.forEach(meal=>{
       const button=document.createElement('button');
       button.type='button';
       button.style.cssText='display:block;width:100%;padding:12px 8px;text-align:left;border:0;border-bottom:1px solid #e3e3e3;background:#fff;color:inherit';
@@ -1343,7 +1346,7 @@ function openMealSearch(saved=null){
       name.textContent=meal.name||'Untitled meal';
       name.style.cssText='display:block;font-size:17px';
       const meta=document.createElement('span');
-      meta.textContent=(meal.cat||'Unassigned')+(' · '+recipeStatusLabel(recipeStatus(meal)));
+      meta.textContent=groupsOf(meal)+(' · '+recipeStatusLabel(recipeStatus(meal)));
       meta.style.cssText='display:block;font-size:13px;color:#666;margin-top:4px';
       button.append(name,meta);
       if(q&&!byName.has(meal.id)){const tag=mealLabelHit(meal,q),hit=tag?'Tag: '+tag:mealIngredientHit(meal,q)&&'Ingredient: '+mealIngredientHit(meal,q);if(hit){const ing=document.createElement('span');ing.textContent=hit;ing.style.cssText='display:block;font-size:13px;color:#4a5560;margin-top:3px';button.append(ing)}}

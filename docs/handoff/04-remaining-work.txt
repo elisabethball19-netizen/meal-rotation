@@ -734,6 +734,13 @@ SAVED IDEA (2026-12-01, held; not approved to build): at import, recipes that en
  v567 phone item 1 (staples unticked) mostly PASS, 2 misses (fix after the checklist):
   - 'Thinly sliced green onions and sesame seeds, optional' started unticked (sesame seeds = staple). Expected ticked: green onions are produce. Fix idea: a line naming several things (and/or/commas) is a staple only if every part is.
   - '1 tablespoon sesame oil' (and '¼ cup sesame oil') started unticked. Expected ticked: sesame oil is a specialty item, not a pantry staple. Fix: drop sesame from the staple oils.
+ v567 phone items 2 (price notes gone, Coconut Lentil Soup) and 3 (setup-day groceries) PASS.
+ v567 phone (her note): search lists a shared recipe once per group (Matzo Ball Soup: Soups + Holiday) - confusing. Approved: one row.
+2026-12-01 v568 (AWAITING PHONE TEST):
+ a. Staples: a line naming several things joined by and/or/&/+ is a staple only if every part is ('green onions and sesame seeds' -> ticked; 'salt and pepper' -> unticked). Sesame oil is no longer a staple. The Regulars suggestion uses the same rule.
+ b. Search: a shared recipe is one row; its line lists all its groups ('Soups, Holiday · In rotation'). The arrow goes to the first group listed; the checkbox selects one copy (the one in the bulk source group if a selection exists).
+ Tests: tests/setup_groceries_browser.py extended.
+ DISCUSSING (not approved): a one-time note at the top of Groceries after setup saying staples were left off and how to change a meal's grocery items.
 SAVED IDEAS (held; she is still thinking about Not in rotation):
   - Setup question right after import: 'Do you cook most of these, or just a few?' Most -> all In rotation (today's behaviour). Just a few -> all start Not in rotation, then each scheduled group shows a short 'tick the ones you make' checklist. She liked this but isn't sure it's enough.
   - After the SECOND swap-out of the same meal, an inline (not pop-up) offer: 'Stop seeing this meal in your weekly plan?' [Stop] [Keep]; after Stop a short line: 'Moved to Not in rotation. It's still saved.'

@@ -9,7 +9,7 @@ ING = {
     'Butter Chicken Bake': ['2 Tbsp butter ($0.27)', '1 lb chicken thighs ($3.50)', '1 tsp salt', '1/2 tsp black pepper', '2 Tbsp olive oil ($0.32*)', '1 tsp dried oregano', '1 cup fresh basil leaves'],
     'Chicken Satay': ['1/2 cup peanut butter ($0.60)', '1 lb chicken breast', '1 Tbsp soy sauce', '1 tsp sugar'],
     'Chicken Soup': ['1 lb chicken', '4 cups water', '2 carrots'],
-    'Lemon Chicken': ['1 lb chicken', '1 lemon', '1 tsp garlic powder'],
+    'Lemon Chicken': ['1 lb chicken', '1 lemon', '1 tsp garlic powder', '1 Tbsp sesame oil', 'Thinly sliced green onions and sesame seeds, optional', 'Salt and pepper to taste', '1 tsp salt, divided', 'olive oil or butter'],
     'Sundae Bar': ['1 pint ice cream', '1 tsp vanilla', '1 cup flour'],
     'Brownies': ['1 cup flour', '1/2 cup butter', '1 cup chocolate chips'],
     'Cookies': ['2 cups flour', '1 cup butter', '1 egg'],
@@ -43,6 +43,8 @@ with sync_playwright() as pw:
     assert sel('Chicken Satay') == ['½ cup peanut butter', '1 lb chicken breast', '1 Tbsp soy sauce'] or sel('Chicken Satay') == ['1/2 cup peanut butter', '1 lb chicken breast', '1 Tbsp soy sauce'], sel('Chicken Satay')
     assert sel('Sundae Bar') == ['1 pint ice cream'], sel('Sundae Bar')
     assert x.evaluate("(()=>{const m=meals.find(m=>m.name==='Brownies');return grocerySelectionsForMeal(m,{[m.id]:['1 cup flour']})})()") == ['1 cup flour']
+    lc = sel('Lemon Chicken')
+    assert lc == ['1 lb chicken', '1 lemon', '1 Tbsp sesame oil', 'Thinly sliced green onions and sesame seeds, optional'], ('v568', lc)
     assert x.evaluate("meals.filter(m=>m.importSourceId).every(m=>m.groceryStaplesOff===true)")
     assert x.evaluate("(()=>{const m={id:999,name:'Typed',cat:'',ingredients:['1 tsp salt'],groceryDefaultAll:true};meals.push(m);const r=grocerySelectionsForMeal(m,{});meals.pop();return r})()") == ['1 tsp salt'], 'non-imported recipes keep all lines'
     # c) only the setup week's days from the setup date (Wednesday) on
@@ -52,6 +54,14 @@ with sync_playwright() as pw:
     x.evaluate("()=>{const k='mealRotationSetupV1',v=JSON.parse(localStorage.getItem(k));v.at='2026-11-01';localStorage.setItem(k,JSON.stringify(v))}")
     before = x.evaluate("[...new Set(getGroceryContributions(false,'current').map(s=>s.scheduledDate))].sort()")
     assert min(before) < '2026-12-02', ('the filter is what removed earlier days', before)
+    # v568: a shared recipe is one search row listing all its groups
+    x.evaluate("()=>{const m=meals.find(m=>m.name==='Lemon Chicken');m.linkGroup='linked-test';meals.push({...m,id:id++,cat:'Desserts',ingredients:[...m.ingredients]});persist();render()}"); x.wait_for_timeout(300)
+    x.evaluate("openMealSearch()"); x.wait_for_timeout(300)
+    x.locator('input[type=search]').first.fill('lemon'); x.wait_for_timeout(300)
+    rows = x.locator('[aria-label="Search meals"] [data-meal-id]').all_inner_texts()
+    assert len(rows) == 1 and 'Chicken Main, Desserts' in rows[0], rows
+    x.keyboard.press('Escape')
     assert not errs, errs
+    print('PASS index.html v568 staple parts + sesame oil ticked; shared recipe is one search row')
     print('PASS index.html v567 setup groceries: staples unticked, price notes dropped, first list from setup day on')
     b.close()
