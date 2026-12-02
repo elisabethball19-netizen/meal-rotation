@@ -6168,7 +6168,8 @@ async function enrichViewedRecipe(meal){
   const changed=saveEnrichedRecipe(meal.id,details);view.importMessage=instructionBlocks(meal.instructions).some(x=>x.type==='step')?'':(changed?'Available recipe details were imported, but this source did not provide instructions. Add instructions in Edit meal or view the original recipe.':'Instructions could not be saved or were unavailable. Existing recipe content has been kept.');renderRecipeViewer();
  }catch(e){if(recipeViewer!==view||view.activeTab!==tab||controller.signal.aborted)return;const why=(String(e?.message||'').match(/\(Website:[^)]*\)/)||[])[0]||(/recently/.test(String(e?.message||''))?'(Tried a moment ago; try again in a minute.)':'');view.importMessage='Instructions could not be imported from this source. Your saved ingredients and details are still available; add instructions in Edit meal or view the original recipe.'+(why?' '+why:'');renderRecipeViewer()}/* v562: the reason is shown so a failing source can be diagnosed */
 }
-function recipeBackgroundWritesBlocked(){return editId!==null||!!document.querySelector('[data-recipe-edit-draft], [role="dialog"]:not(#recipeViewer)')}
+// v563: menus that live inside the open recipe (e.g. the hidden scaling menu) never block saving fetched steps.
+function recipeBackgroundWritesBlocked(){return editId!==null||!!document.querySelector('[data-recipe-edit-draft]')||[...document.querySelectorAll('[role="dialog"]:not(#recipeViewer)')].some(el=>!el.closest('#recipeViewer'))}
 const recipeImportJobs=new Set(),recipeImportInFlight=new Set();let recipeImportWorkersActive=false,recipeImportResumeTimer=null,recipePageLeaving=false;
 function recordRecipeImportAttempt(id,pending,retryAt=0,signature=null){
  const meal=meals.find(m=>m.id===id);if(!meal||backupRestoreReloadPending||recipePageLeaving||recipeBackgroundWritesBlocked()||(signature&&recipeImportTargetSignature(meal)!==signature))return;

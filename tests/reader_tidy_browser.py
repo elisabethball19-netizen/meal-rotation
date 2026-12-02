@@ -11,5 +11,16 @@ with sync_playwright() as pw:
     assert r == [7, 5, '2 Tbsp butter ($0.27)'], r
     plain = "Title: X\n\n## Ingredients\n- 1 cup rice\n\n## Instructions\n1. Cook."
     assert p.evaluate("t=>recipeReaderTidy(t)===t", plain), 'text with headings is left alone'
-    print('PASS index.html v563 reader checkbox-list recipes')
+    # v564: opening the recipe fetches and SAVES the steps (the viewer's hidden scale menu used to block the save)
+    p2 = b.new_page()
+    def handle(r):
+        u = r.request.url
+        if 'localhost' in u: return r.continue_()
+        if u.startswith('https://r.jina.ai/'): return r.fulfill(status=200, body=SAMPLE, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'text/plain; charset=utf-8'})
+        return r.abort()
+    p2.route('**/*', handle); p2.goto(BASE + '/index.html'); p2.wait_for_timeout(1200)
+    p2.evaluate("()=>{if(!cats.includes('Dinners'))cats.push('Dinners');meals.push({id:id++,name:'Creamed Spinach Egg Bake',cat:'Dinners',rotation:true,ingredients:['2 Tbsp butter'],instructions:[],originalRecipeUrl:'https://www.budgetbytes.com/creamed-spinach-baked-eggs/',recipeImportPending:true});persist();openSavedMealRecipe(meals.at(-1))}")
+    p2.wait_for_timeout(8000)
+    assert p2.evaluate("meals.at(-1).instructions.filter(b=>b.type==='step').length") == 5
+    print('PASS index.html v563/v564 reader checkbox-list recipes; steps saved from the open recipe')
     b.close()
