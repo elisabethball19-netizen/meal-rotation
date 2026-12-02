@@ -683,3 +683,6 @@ STYLE CHECKLIST (lasting, from her repeated micro-feedback 2026-11-30..12-01; ap
  4. Main search also matches tags: name matches first, then tag matches with a 'Tag: X' line, then ingredient matches.
  5. Light-touch tags: recipe view shows tag chips (after Notes); the editor has a Tags section (chips with x, 'Add a tag…' field). No tag manager.
  Tests: tests/first_run_setup_browser.py updated, tests/tags_light_browser.py new.
+ v558 phone: items 1-3 PASS. Approved changes to build after the checklist (with any failures):
+  a. Day picker: Dinners becomes a tickable box like other groups (it can share a night, e.g. Soups · Dinners); nothing ticked still = Dinners.
+  b. Auto-pairing with an import: the biggest groups get their own nights; the smallest pair up with each other (e.g. Ground Turkey/Beef · Meatless, Fish & Seafood · Sausage/Kielbasa). Without recipe counts, keep the current spread.
