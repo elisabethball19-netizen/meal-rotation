@@ -611,7 +611,7 @@ function recipeImportMealBase(r,sourceId,canonicalLabels,defaultRotation){
   const prep=recipeImportMinutes(r.prepTime??r.activeTime);
   const total=recipeImportMinutes(r.totalTime);
   const cook=recipeImportMinutes(r.cookTime);
-  const importedLabels=[...new Set(recipeImportTags(r).map(tag=>{const key=labelKey(tag);if(!canonicalLabels.has(key))canonicalLabels.set(key,tag.trim().replace(/\s+/g,' '));return canonicalLabels.get(key)}))];
+  const importedLabels=[...new Set(recipeImportTags(r).filter(tag=>typeof SETUP_WORKFLOW==='undefined'||!SETUP_WORKFLOW.test(String(tag).trim().replace(/\u2019/g,"'"))).map(tag=>{/* v561: planning lists (this/next week's meal plan, to try…) are not kept as tags */const key=labelKey(tag);if(!canonicalLabels.has(key))canonicalLabels.set(key,tag.trim().replace(/\s+/g,' '));return canonicalLabels.get(key)}))];
   const importedDetails=completeRecipeFields(r);
   return {recipeImportReferences:importedDetails.recipeImportReferences,recipeImportPending:!importedDetails.instructions.some(b=>b.type==='step')&&!!(recipeImportUrl(r)||importedDetails.originalRecipeUrl),instructions:importedDetails.instructions,notes:importedDetails.notes,originalRecipeUrl:importedDetails.originalRecipeUrl,name:r.name.trim(),labels:importedLabels,...recipeImportStatus(r,defaultRotation),groceryDefaultAll:true,prep,cook,total:total!==''?total:(prep!==''&&cook!==''?Number(prep)+Number(cook):''),marinate:importedDetails.marinate,...(importedDetails.servings?{servings:importedDetails.servings}:{}),url:recipeImportUrl(r),sourceUrl:recipeImportSourceUrl(r),recipeSageId:/^[0-9a-f]{8}-/.test(sourceId)?sourceId:'',importSourceId:sourceId,ingredients:importedDetails.ingredients};
 }

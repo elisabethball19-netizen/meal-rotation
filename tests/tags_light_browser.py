@@ -51,7 +51,7 @@ with sync_playwright() as pw:
 # v559: setup import merges exact duplicates; the week never repeats a recipe
 import json, tempfile
 from playwright.sync_api import sync_playwright as _spw
-lists = [('Pork/Beef Main', ['Asian Ribs', 'Pot Roast', 'Meatloaf']), ('Crock Pot', ['Asian Ribs', 'Crock Chili', 'Crock Stew']), ('Veggie Sides', ['Salad', 'Salad', 'Green Beans'])]
+lists = [("This Week's Meal Plan", ['Meatloaf']), ('Pork/Beef Main', ['Asian Ribs', 'Pot Roast', 'Meatloaf']), ('Crock Pot', ['Asian Ribs', 'Crock Chili', 'Crock Stew']), ('Veggie Sides', ['Salad', 'Salad', 'Green Beans'])]
 L, C, i = [], [], 0
 for n, (name, cards) in enumerate(lists):
     L.append({'id': 'l%d' % n, 'name': name})
@@ -61,7 +61,7 @@ for n, (name, cards) in enumerate(lists):
 K = []
 for c in C:
     if c['name'] == 'Asian Ribs':
-        c['desc'] = ''; first = c['idList'] == 'l0'
+        c['desc'] = ''; first = c['idList'] == 'l1'
         ing = {'id': 'k%s' % c['id'], 'idCard': c['id'], 'name': 'Ingredients', 'pos': 1 if first else 2, 'checkItems': [{'name': '2 lb ribs', 'pos': 1}, {'name': '1 cup hoisin', 'pos': 2}]}
         ins = {'id': 'j%s' % c['id'], 'idCard': c['id'], 'name': 'Instructions', 'pos': 2 if first else 1, 'checkItems': [{'name': 'Bake the ribs.', 'pos': 1}, {'name': 'Glaze and broil.', 'pos': 2}]}
         K += [ing, ins]
@@ -85,6 +85,7 @@ with _spw() as pw:
     assert x.evaluate("meals.filter(m=>m.name==='Salad').length") == 1
     assert x.evaluate("meals.filter(m=>m.name==='Asian Ribs').every(m=>m.ingredients.length===2&&m.instructions.filter(b=>b.type==='step').length===2)"), x.evaluate("meals.filter(m=>m.name==='Asian Ribs').map(m=>[m.ingredients,m.instructions])")
     assert x.evaluate("recipeOriginalUrl(meals.find(m=>m.name==='Pot Roast'))") == 'https://example.com/pot-roast'
+    assert x.evaluate("meals.every(m=>!(m.labels||[]).some(l=>/meal plan|to try/i.test(l)))"), 'v561: planning lists are not tags'
     wk = x.evaluate("getDisplayedWeekdayMealsForPlan(mealPlans.find(p=>p.id===activePlanId)).filter(e=>!e.dependentSide).map(e=>e.day+':'+e.cat+':'+e.meal.name)")
     assert sum('Asian Ribs' in w for w in wk) == 1, wk
     assert not errs, errs
