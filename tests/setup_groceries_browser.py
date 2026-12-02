@@ -56,6 +56,9 @@ with sync_playwright() as pw:
     x.evaluate("()=>{const k='mealRotationSetupV1',v=JSON.parse(localStorage.getItem(k));v.at='2026-11-01';localStorage.setItem(k,JSON.stringify(v))}")
     before = x.evaluate("[...new Set(getGroceryContributions(false,'current').map(s=>s.scheduledDate))].sort()")
     assert min(before) < '2026-12-02', ('the filter is what removed earlier days', before)
+    # v577: ingredients not found in any step keep their place beside the one above them
+    order = x.evaluate("(()=>{const m={id:991,name:'Ribs test',cat:'',ingredients:['6 pounds pork baby back ribs','1 cup brown sugar','1 cup reduced-sodium soy sauce','1/4 cup cornstarch','1/4 cup cold water'],instructions:[{type:'step',text:'Place ribs in cooker. Combine the brown sugar, soy sauce.'},{type:'step',text:'Combine cornstarch and water.'}]};return recipeViewerIngredientOrder(m,cookingItemTokens(m)).map(i=>i.text)})()")
+    assert order == ['6 pounds pork baby back ribs','1 cup brown sugar','1 cup reduced-sodium soy sauce','1/4 cup cornstarch','1/4 cup cold water'], order
     # v569: Groceries shows the staples note after a setup import until closed with x, then never again
     x.evaluate("()=>{showTop=true;allMealsActive=false;groceryTabActive=true;render()}"); x.wait_for_timeout(500)
     note = x.locator('.setup-grocery-note')
@@ -78,6 +81,7 @@ with sync_playwright() as pw:
     assert len(rows) == 1 and 'Chicken Main, Desserts' in rows[0], rows
     x.keyboard.press('Escape')
     assert not errs, errs
+    print('PASS index.html v577 viewer keeps unmatched ingredients beside their neighbours')
     print('PASS index.html v574 grouped grocery sections take their day colour and label, in day order')
     print('PASS index.html v571 sesame seeds not a staple; unquantified and-lines split, salt and pepper stays whole')
     print('PASS index.html v570 staple+non-staple lines split at import; rice vinegar not a staple')

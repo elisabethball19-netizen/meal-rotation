@@ -40,8 +40,10 @@ function recipeViewerIngredientOrder(meal,items){
   if(syncIngredientHeading(item.text))sections.push({heading:item,entries:[]});
   else sections[sections.length-1].entries.push(item);
  }
- const rank=section=>Math.min(Infinity,...section.entries.map(item=>firstUse.get(item.token)??Infinity));
- sections.forEach(section=>section.entries.sort((a,b)=>(firstUse.get(a.token)??Infinity)-(firstUse.get(b.token)??Infinity)));
+ // v577: an ingredient not found in any step keeps its place next to the ingredient listed above it (it used to drop below every matched one, e.g. Asian Ribs' ribs ending up 4th).
+ const effective=new Map();let last=-1;for(const section of sections)for(const item of section.entries){const use=firstUse.get(item.token);last=use??last;effective.set(item.token,last)}
+ const rank=section=>Math.min(Infinity,...section.entries.map(item=>effective.get(item.token)??Infinity));
+ sections.forEach(section=>section.entries.sort((a,b)=>(effective.get(a.token)??Infinity)-(effective.get(b.token)??Infinity)));
  sections.sort((a,b)=>rank(a)-rank(b));
  return sections.flatMap(section=>section.heading?[section.heading,...section.entries]:section.entries);
 }
