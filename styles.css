@@ -3153,3 +3153,4 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .recipe-tag-remove{border:0;background:none;color:#5c6670;font-size:18px;line-height:1;padding:0 0 0 6px;min-width:24px;min-height:24px;cursor:pointer}
 .recipe-tags-editor{padding:2px 0 6px}
 .master-category-header .master-category-title strong{overflow-wrap:anywhere}
+.week-selector .start-week-text.start-week-due::before{background:#5876ad;width:9px;height:9px}/* v565: due dot matches the recipe view's blue dot */
