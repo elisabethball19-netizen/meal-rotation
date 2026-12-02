@@ -503,8 +503,8 @@ function daysViewTasks(today){
 }
 function renderAllMealsOverview(list){
  overviewWeekOffset=0;
- const section=document.createElement('section');section.className='all-meals-overview days-view';section.setAttribute('aria-label','Days');
- const heading=document.createElement('h2');heading.textContent='Days';section.append(heading);
+ const section=document.createElement('section');section.className='all-meals-overview days-view';section.setAttribute('aria-label','Menu');/* v583: the Days page is called Menu */
+ const heading=document.createElement('h2');heading.textContent='Menu';section.append(heading);
  const scope=showMealPlanTabs?mealPlans:mealPlans.filter(p=>p.id===activePlanId),current=scope.map(p=>{const plan=p.id===activePlanId?{...p,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:p;return {plan,entries:getDisplayedWeekdayMealsForPlan(plan)}}),upcoming=scope.map(p=>previewMealPlanAdvance(null,null,p.id)).filter(Boolean);
  const today=cookingLocalDate(new Date()),dates=[];for(let i=0;i<7;i++){const d=parseCookingLocalDate(today);d.setDate(d.getDate()+i);dates.push(cookingLocalDate(d))}
  const tasks=makeAheadDisplayPrefs.showMakeAheadReminders?daysViewTasks(today):[];
@@ -4039,7 +4039,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
   tabBar.after(menu);
  }
 }
- if(!allMealsActive&&!groceryTabActive){const title=document.createElement('h2');title.className='view-page-title meal-plan-title';title.textContent=rotationWeekOffset?'Next Week’s Meals':'This Week’s Meals';{const planAhead=document.createElement('button');planAhead.type='button';planAhead.className='iconbtn plan-ahead-open';setIconButton(planAhead,'calendar','Plan ahead');planAhead.onclick=openPlanAheadDialog;title.classList.add('has-plan-ahead');title.append(planAhead)}list.prepend(title);const header=document.createElement('div');header.className='rotation-compact-header';header.append(rotationWeekControls());const sticky=document.createElement('div');sticky.className='meal-controls-sticky';const tabs=list.querySelector(':scope>.meal-plan-tabs');if(tabs&&mealPlans.length>1)sticky.append(tabs);/* v579: a single tab scrolls away with the page */sticky.append(header);list.append(sticky)}
+ if(!allMealsActive&&!groceryTabActive){const title=document.createElement('h2');title.className='view-page-title meal-plan-title';title.textContent=(rotationWeekOffset?'Next Week’s ':'This Week’s ')+mealPlanTitleNoun();{const planAhead=document.createElement('button');planAhead.type='button';planAhead.className='iconbtn plan-ahead-open';setIconButton(planAhead,'calendar','Plan ahead');planAhead.onclick=openPlanAheadDialog;title.classList.add('has-plan-ahead');title.append(planAhead)}list.prepend(title);const header=document.createElement('div');header.className='rotation-compact-header';header.append(rotationWeekControls());const sticky=document.createElement('div');sticky.className='meal-controls-sticky';const tabs=list.querySelector(':scope>.meal-plan-tabs');if(tabs&&mealPlans.length>1)sticky.append(tabs);/* v579: a single tab scrolls away with the page */sticky.append(header);list.append(sticky)}
  if(!allMealsActive&&!groceryTabActive&&rotationWeekOffset){renderRotationWeekPreview(list);addFloatingViewButtons();return;}
  if(groceryTabActive){renderGroceryViewToolbar(list);renderMasterGroceryTab(list);addFloatingViewButtons();return;}
 const topControls=document.createElement('div');topControls.className='top-controls';appendMealPlanSettingsGear(topControls);list.append(topControls);placeViewToolbar(topControls);
@@ -5994,6 +5994,8 @@ function placeEditorInline(){
  else if(editor.parentNode!==document.body)document.body.insertBefore(editor,$('list'));
 }
 
+// v583: the Meals page title names the tab: This Week's Breakfasts / Lunches / Dinners (the old default tab name 'Meal Plan' keeps Meals).
+function mealPlanTitleNoun(){const name=String(mealPlans.find(p=>p.id===activePlanId)?.name||'').trim();if(!name||/^meal plan$/i.test(name)||/^meals?$/i.test(name))return 'Meals';if(/s$/i.test(name))return name;if(/(ch|sh|x|z)$/i.test(name))return name+'es';if(/[^aeiou]y$/i.test(name))return name.slice(0,-1)+'ies';return name+'s'}
 function render(){repairImportedRecipeSageLinks();if(!showTop&&!masterCategoriesView)setMasterCategoriesView(true);if(!showTop&&!masterExpansionInitialized){masterExpansionInitialized=true;masterExpandedCategories.clear();}persist();rememberCurrentView();renderTabs();repairLegacyCurrentPlanDates();renderMenu();renderList();if(editId){renderEditor();placeEditorInline()}else{$('editor').innerHTML='';const e=$('editor');if(e.parentNode!==document.body)document.body.insertBefore(e,$('list'))}requestAnimationFrame(showTutorialHint);requestRecipeImportResume()}document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,select')){e.preventDefault();e.stopPropagation()}});document.addEventListener('selectstart',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()});document.addEventListener('pointerdown',e=>{if(menuCat&&!$('catmenu').classList.contains('hidden')&&!$('catmenu').contains(e.target)&&!$('tabs').contains(e.target)){menuCat=null;renderMenu()}});
 // Outside-tap handling for inline meal editors and both settings panels.
 // A single tap should first close the open pane, then perform the tapped action.

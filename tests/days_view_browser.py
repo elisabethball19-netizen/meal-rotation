@@ -31,8 +31,8 @@ def run(browser, name):
     c, p, errors, _ = sb.open_page(browser, name)
     p.evaluate('days.setup()')
     p.evaluate('days.open()')
-    assert p.locator('.days-view h2').text_content() == 'Days'
-    assert p.locator('#mealBottomNav button[data-destination=all] span').text_content() == 'Days'
+    assert p.locator('.days-view h2').text_content() == 'Menu'
+    assert p.locator('#mealBottomNav button[data-destination=all] span').text_content() == 'Menu'
     cards = p.locator('.days-card')
     assert cards.count() == 7, cards.count()
     dates = [cards.nth(i).get_attribute('data-date') for i in range(7)]

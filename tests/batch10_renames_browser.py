@@ -21,9 +21,9 @@ sb.fixture.HOOK += '''window.batch10={
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('batch10.home(0)')
-    assert p.locator('.meal-plan-title').text_content() == 'This Week’s Meals'
+    assert p.locator('.meal-plan-title').text_content() .startswith('This Week’s ')
     p.evaluate('batch10.home(1)')
-    assert p.locator('.meal-plan-title').text_content() == 'Next Week’s Meals'
+    assert p.locator('.meal-plan-title').text_content() .startswith('Next Week’s ')
     p.evaluate('batch10.groups()')
     text = p.locator('#list').inner_text()
     assert 'In rotation' in text and 'In Rotation' not in text and 'Ideas' not in text, text[:500]
