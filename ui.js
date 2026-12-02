@@ -1069,6 +1069,10 @@ function automaticRecipeCandidates(category,labels=[],library=meals,plan=null,de
  const credit=m=>(Number.isFinite(weighted.scores[String(m.id)])?weighted.scores[String(m.id)]:0)+(m.favorite===true?2:1);
  const result=deferPlannedRecipes(plan,ordered.sort((a,b)=>credit(b)-credit(a)));if(derived)derived.candidates.set(cacheKey,result);return [...result];
 }
+// v559 (her 2026-12-01 note): one week never shows the same recipe twice, even from two groups (a shared copy or two
+// recipes with the same name). A soft rule: a twin is used only when a group has nothing else.
+function weekTwinKeys(m){return [sharedRecipeIdentity(m),'name:'+String(m?.name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()]}
+function weekTwinTaken(slots,slot,meal){const keys=weekTwinKeys(meal);return slots.some(o=>o!==slot&&o.meal&&String(o.meal.id)!==String(meal.id)&&weekTwinKeys(o.meal).some(k=>keys.includes(k)))}
 function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null,reservedByGroup=null){
  // These derived values are valid only within this immutable allocation, never across edits.
  const derived={candidates:new Map(),matches:new Map()},slots=[],occasional=[],used=new Set(),result=new Map(plans.map(plan=>[String(plan.id),[]]));
@@ -1091,7 +1095,7 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
  for(const slot of slots.filter(slot=>slot.manual)){slot.meal=slot.preferred;used.add(String(slot.meal.id))}
  const fixed=new Set(used),owners=new Map(),dependentReservations=new Set(pendingSides.filter(slot=>slot.preferred).map(slot=>sharedRecipeIdentity(slot.preferred)));for(const slot of pendingSides)if(slot.preferred){fixed.add(String(slot.preferred.id));used.add(String(slot.preferred.id))}
  for(const slot of slots)if(!slot.manual&&slot.preferred&&slot.choice?.retain&&fixed.has(String(slot.preferred.id)))slot.meal=slot.preferred;
- for(const slot of slots.filter(slot=>!slot.meal&&slot.preferred).sort((a,b)=>(a.choice?.skipReplacement===true)-(b.choice?.skipReplacement===true)))if(!used.has(String(slot.preferred.id))){slot.meal=slot.preferred;used.add(String(slot.meal.id));owners.set(String(slot.meal.id),slot)}
+ for(const slot of slots.filter(slot=>!slot.meal&&slot.preferred).sort((a,b)=>(a.choice?.skipReplacement===true)-(b.choice?.skipReplacement===true)))if(!used.has(String(slot.preferred.id))&&!weekTwinTaken(slots,slot,slot.preferred)){slot.meal=slot.preferred;used.add(String(slot.meal.id));owners.set(String(slot.meal.id),slot)}
  function place(slot,seenSlots=new Set(),seenIds=new Set()){
   if(seenSlots.has(slot))return false;seenSlots.add(slot);
   const reserved=String(slot.plan.id)===String(reservedPlanId)?reservedByGroup?.get(slot.cat):null;
@@ -1099,7 +1103,8 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
   options.sort((a,b)=>(String(a.id)===avoid)-(String(b.id)===avoid));
   // Try unused choices before moving an established automatic meal. An augmenting
   // path handles overlapping label filters without disturbing manual/retained slots.
-  for(const meal of [...options.filter(meal=>!owners.has(String(meal.id))),...options.filter(meal=>owners.has(String(meal.id)))]){
+  const twin=new Set(options.filter(meal=>weekTwinTaken(slots,slot,meal)).map(meal=>String(meal.id))),ok=options.filter(meal=>!twin.has(String(meal.id))),later=options.filter(meal=>twin.has(String(meal.id)));
+  for(const meal of [...ok.filter(meal=>!owners.has(String(meal.id))),...ok.filter(meal=>owners.has(String(meal.id))),...later.filter(meal=>!owners.has(String(meal.id))),...later.filter(meal=>owners.has(String(meal.id)))]){
    const id=String(meal.id),owner=owners.get(id);if(owner===slot)continue;
    const ownerReserved=owner&&String(owner.plan.id)===String(reservedPlanId)?reservedByGroup?.get(owner.cat):null;
    if(owner&&(owner.choice?.retain||owner.choice?.parentId||ownerReserved?.has(id)||!place(owner,new Set(seenSlots),new Set([...seenIds,id]))))continue;
@@ -5418,13 +5423,14 @@ function organizeMealEditor(){
  const root=document.querySelector('#editor .editor'),actions=root.querySelector(':scope>.actions'),fields=document.createElement('div'),sections=document.createElement('div'),content={};
  fields.className='meal-editor-fields';sections.className='meal-editor-sections';
  const meal=meals.find(m=>m.id===editId),isNew=newRecipeDraftId===editId&&!scheduledMealEditor?.current;
- for(const [key,title]of [['serve','Serve with'],['recipe','Recipe'],['notes','Notes & Reminders']]){
+ for(const [key,title]of [['serve','Serve with'],['recipe','Recipe'],['notes','Notes & Reminders'],['tags','Tags']]){
   const group=makeSettingsGroup(key,title);delete group.details.dataset.settingsGroup;group.details.dataset.editorSection=key;group.details.classList.add('meal-editor-section');
   const summary=document.createElement('span');summary.className='meal-editor-summary';summary.dataset.editorSummary=key;
   if(key==='serve'){const names=normalizeServeWith(meal.serveWith);summary.textContent=names.length===1?names[0]:names.length?names.length+' selected':''}
   if(key==='linked'){const ids=new Set((meal.linkedMealIds||[]).map(String));const count=meals.filter(m=>ids.has(String(m.id))).length;summary.textContent=count?count+' linked':''}
   if(key==='recipe')summary.textContent=(meal.ingredients||[]).some(x=>String(x).trim())||instructionBlocks(meal.instructions).some(x=>x.text?.trim())||String(meal.url||'').trim()?'Added':'';
   if(key==='notes')summary.textContent=String(meal.notes||'').trim()||meal.needsTweaking||recipeMakeAheadTasks(meal).length?'Added':'';
+  if(key==='tags')summary.textContent=recipeLabels(meal).join(', ');
   group.details.querySelector('summary').insertBefore(summary,group.details.querySelector('.settings-chevron'));
   group.details.open=false;
   if(key==='serve'){
@@ -5438,7 +5444,7 @@ function organizeMealEditor(){
  for(const [id,title]of [['prep','Prep'],['totaltime','Total'],['marinate','Marinate']])document.querySelector('label[for="'+id+'"]').textContent=title;
  const buttons=$('serveWith').parentElement;content.serve.append($('serveWith'));const linkedBody=document.createElement('div');linkedBody.id='mealCardLinkedBody';linkedBody.className='settings-group-content';linkedBody.append($('editLinkedMeals'));root.append(linkedBody);buttons.remove();
  const url=$('url'),urlLabel=url.previousElementSibling;urlLabel.textContent='Recipe URL';urlLabel.htmlFor='url';content.recipe.append($('editorIngredientsSection'),$('editorInstructionsSection'),$('recipeIngredientLinks'),$('editorNeedsTweaking'),urlLabel,url);addRecipeEditorSourceLink(url);
- content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));
+ content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));if($('editorTagsSection'))content.tags.append($('editorTagsSection'));
  for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);actions.before(fields);installMealEditorLayout(root,fields);
 }
 // The toolbar belongs to this bounded editor, never to the surrounding page.

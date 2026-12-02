@@ -695,10 +695,10 @@ function buildRecipeNotesSection(meal){
 }
 // v558 (item 5): light-touch tags. Chips with a remove x, and an add field; saved with the recipe as meal.labels.
 function buildRecipeTagsSection(meal,after){
- let tags=recipeLabels(meal);const group=mealEditorSubsection('tags','Tags','editorTagsSection',meal);after.after(group.details);
+ let tags=recipeLabels(meal);const group={details:document.createElement('div')};group.details.id='editorTagsSection';group.details.className='recipe-tags-editor';group.content=group.details;after.after(group.details);/* v559: organizeMealEditor moves this into its own 'Tags' section */
  const chips=document.createElement('div');chips.className='recipe-tag-chips';
  const add=document.createElement('div');add.className='group-keep-add recipe-tag-add';const field=document.createElement('input');field.type='text';field.id='recipeTagInput';field.placeholder='Add a tag…';field.setAttribute('aria-label','Add a tag');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this tag');
- const draw=()=>{chips.replaceChildren();for(const tag of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.append(tag);const x=document.createElement('button');x.type='button';x.className='recipe-tag-remove';x.textContent='×';x.setAttribute('aria-label','Remove tag '+tag);x.onclick=()=>{tags=tags.filter(t=>t!==tag);draw()};c.append(x);chips.append(c)}chips.hidden=!tags.length};
+ const draw=()=>{const sum=document.querySelector('[data-editor-summary="tags"]');if(sum)sum.textContent=tags.join(', ');chips.replaceChildren();for(const tag of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.append(tag);const x=document.createElement('button');x.type='button';x.className='recipe-tag-remove';x.textContent='×';x.setAttribute('aria-label','Remove tag '+tag);x.onclick=()=>{tags=tags.filter(t=>t!==tag);draw()};c.append(x);chips.append(c)}chips.hidden=!tags.length};
  const addTag=()=>{const v=field.value.trim().replace(/\s+/g,' ');field.value='';if(!v)return;const known=allRecipeLabels().find(n=>labelKey(n)===labelKey(v))||v;if(!tags.some(t=>labelKey(t)===labelKey(known)))tags=[...tags,known];draw()};
  plus.onclick=addTag;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};add.append(field,plus);
  group.content.append(chips,add);draw();

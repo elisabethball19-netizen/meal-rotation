@@ -3134,6 +3134,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .recipe-tag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .recipe-tag-chip{display:inline-flex;align-items:center;gap:2px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:#3d4955;font-size:14px;line-height:1.3}
 .recipe-tag-remove{border:0;background:none;color:#5c6670;font-size:18px;line-height:1;padding:0 0 0 6px;min-width:24px;min-height:24px;cursor:pointer}
+.recipe-tags-editor{padding:2px 0 6px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4598,10 +4599,10 @@ function buildRecipeNotesSection(meal){
 }
 // v558 (item 5): light-touch tags. Chips with a remove x, and an add field; saved with the recipe as meal.labels.
 function buildRecipeTagsSection(meal,after){
- let tags=recipeLabels(meal);const group=mealEditorSubsection('tags','Tags','editorTagsSection',meal);after.after(group.details);
+ let tags=recipeLabels(meal);const group={details:document.createElement('div')};group.details.id='editorTagsSection';group.details.className='recipe-tags-editor';group.content=group.details;after.after(group.details);/* v559: organizeMealEditor moves this into its own 'Tags' section */
  const chips=document.createElement('div');chips.className='recipe-tag-chips';
  const add=document.createElement('div');add.className='group-keep-add recipe-tag-add';const field=document.createElement('input');field.type='text';field.id='recipeTagInput';field.placeholder='Add a tag…';field.setAttribute('aria-label','Add a tag');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this tag');
- const draw=()=>{chips.replaceChildren();for(const tag of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.append(tag);const x=document.createElement('button');x.type='button';x.className='recipe-tag-remove';x.textContent='×';x.setAttribute('aria-label','Remove tag '+tag);x.onclick=()=>{tags=tags.filter(t=>t!==tag);draw()};c.append(x);chips.append(c)}chips.hidden=!tags.length};
+ const draw=()=>{const sum=document.querySelector('[data-editor-summary="tags"]');if(sum)sum.textContent=tags.join(', ');chips.replaceChildren();for(const tag of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.append(tag);const x=document.createElement('button');x.type='button';x.className='recipe-tag-remove';x.textContent='×';x.setAttribute('aria-label','Remove tag '+tag);x.onclick=()=>{tags=tags.filter(t=>t!==tag);draw()};c.append(x);chips.append(c)}chips.hidden=!tags.length};
  const addTag=()=>{const v=field.value.trim().replace(/\s+/g,' ');field.value='';if(!v)return;const known=allRecipeLabels().find(n=>labelKey(n)===labelKey(v))||v;if(!tags.some(t=>labelKey(t)===labelKey(known)))tags=[...tags,known];draw()};
  plus.onclick=addTag;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};add.append(field,plus);
  group.content.append(chips,add);draw();
@@ -7576,7 +7577,7 @@ function openMealSearch(saved=null){
       button.dataset.mealId=String(meal.id);
       button.onclick=()=>chooseMeal(meal.id);
       const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(meal.name||'Untitled meal')+' in Meal Groups');locate.onclick=async()=>{input.blur();closeSearch();await groupHistorySettled;const current=meals.find(m=>String(m.id)===String(meal.id));if(current)locateRecipeInGroups(current)};
-      const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+      const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px';
       const check=document.createElement('input');check.type='checkbox';check.className='check';check.setAttribute('aria-label','Select '+(meal.name||'Untitled meal'));check.checked=selectedRecipes.has(String(meal.id));check.disabled=selectedSourceGroup!==null&&(meal.cat!==selectedSourceGroup||selectedSubgroup!==null&&bulkRecipeSubgroup(meal)!==selectedSubgroup);check.title=check.disabled?'Select recipes from '+(selectedSourceGroup||'Unassigned'):'';check.onchange=()=>{if(selectedSourceGroup!==null&&(meal.cat!==selectedSourceGroup||selectedSubgroup!==null&&bulkRecipeSubgroup(meal)!==selectedSubgroup)){check.checked=false;return}if(check.checked){if(!selectedRecipes.size){selectedSourceGroup=meal.cat;selectedSubgroup=bulkRecipeSubgroup(meal)}selectedRecipes.add(String(meal.id))}else selectedRecipes.delete(String(meal.id));if(!selectedRecipes.size){selectedSourceGroup=null;selectedSubgroup=null}updateSelection();updateResults()};const target=document.createElement('label');target.className='recipe-search-select';target.append(check);row.append(target,button,locate);results.append(row);
     });
   }
@@ -10126,6 +10127,10 @@ function automaticRecipeCandidates(category,labels=[],library=meals,plan=null,de
  const credit=m=>(Number.isFinite(weighted.scores[String(m.id)])?weighted.scores[String(m.id)]:0)+(m.favorite===true?2:1);
  const result=deferPlannedRecipes(plan,ordered.sort((a,b)=>credit(b)-credit(a)));if(derived)derived.candidates.set(cacheKey,result);return [...result];
 }
+// v559 (her 2026-12-01 note): one week never shows the same recipe twice, even from two groups (a shared copy or two
+// recipes with the same name). A soft rule: a twin is used only when a group has nothing else.
+function weekTwinKeys(m){return [sharedRecipeIdentity(m),'name:'+String(m?.name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()]}
+function weekTwinTaken(slots,slot,meal){const keys=weekTwinKeys(meal);return slots.some(o=>o!==slot&&o.meal&&String(o.meal.id)!==String(meal.id)&&weekTwinKeys(o.meal).some(k=>keys.includes(k)))}
 function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null,reservedByGroup=null){
  // These derived values are valid only within this immutable allocation, never across edits.
  const derived={candidates:new Map(),matches:new Map()},slots=[],occasional=[],used=new Set(),result=new Map(plans.map(plan=>[String(plan.id),[]]));
@@ -10148,7 +10153,7 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
  for(const slot of slots.filter(slot=>slot.manual)){slot.meal=slot.preferred;used.add(String(slot.meal.id))}
  const fixed=new Set(used),owners=new Map(),dependentReservations=new Set(pendingSides.filter(slot=>slot.preferred).map(slot=>sharedRecipeIdentity(slot.preferred)));for(const slot of pendingSides)if(slot.preferred){fixed.add(String(slot.preferred.id));used.add(String(slot.preferred.id))}
  for(const slot of slots)if(!slot.manual&&slot.preferred&&slot.choice?.retain&&fixed.has(String(slot.preferred.id)))slot.meal=slot.preferred;
- for(const slot of slots.filter(slot=>!slot.meal&&slot.preferred).sort((a,b)=>(a.choice?.skipReplacement===true)-(b.choice?.skipReplacement===true)))if(!used.has(String(slot.preferred.id))){slot.meal=slot.preferred;used.add(String(slot.meal.id));owners.set(String(slot.meal.id),slot)}
+ for(const slot of slots.filter(slot=>!slot.meal&&slot.preferred).sort((a,b)=>(a.choice?.skipReplacement===true)-(b.choice?.skipReplacement===true)))if(!used.has(String(slot.preferred.id))&&!weekTwinTaken(slots,slot,slot.preferred)){slot.meal=slot.preferred;used.add(String(slot.meal.id));owners.set(String(slot.meal.id),slot)}
  function place(slot,seenSlots=new Set(),seenIds=new Set()){
   if(seenSlots.has(slot))return false;seenSlots.add(slot);
   const reserved=String(slot.plan.id)===String(reservedPlanId)?reservedByGroup?.get(slot.cat):null;
@@ -10156,7 +10161,8 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
   options.sort((a,b)=>(String(a.id)===avoid)-(String(b.id)===avoid));
   // Try unused choices before moving an established automatic meal. An augmenting
   // path handles overlapping label filters without disturbing manual/retained slots.
-  for(const meal of [...options.filter(meal=>!owners.has(String(meal.id))),...options.filter(meal=>owners.has(String(meal.id)))]){
+  const twin=new Set(options.filter(meal=>weekTwinTaken(slots,slot,meal)).map(meal=>String(meal.id))),ok=options.filter(meal=>!twin.has(String(meal.id))),later=options.filter(meal=>twin.has(String(meal.id)));
+  for(const meal of [...ok.filter(meal=>!owners.has(String(meal.id))),...ok.filter(meal=>owners.has(String(meal.id))),...later.filter(meal=>!owners.has(String(meal.id))),...later.filter(meal=>owners.has(String(meal.id)))]){
    const id=String(meal.id),owner=owners.get(id);if(owner===slot)continue;
    const ownerReserved=owner&&String(owner.plan.id)===String(reservedPlanId)?reservedByGroup?.get(owner.cat):null;
    if(owner&&(owner.choice?.retain||owner.choice?.parentId||ownerReserved?.has(id)||!place(owner,new Set(seenSlots),new Set([...seenIds,id]))))continue;
@@ -12803,7 +12809,7 @@ function setSetupStage(stage){try{const old=JSON.parse(testStorage.getItem(SETUP
 function setupWeekHas(date){let at='';try{at=JSON.parse(testStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){}if(!at||!date)return false;const d=new Date(at+'T12:00:00');while(weekdays[(d.getDay()+6)%7]!==startWeekday)d.setDate(d.getDate()-1);const start=cookingLocalDate(d);d.setDate(d.getDate()+7);return date>=start&&date<cookingLocalDate(d)}
 function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
 let obFlow=null;
-function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null}}
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,withDinners:new Set()}}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 function obGo(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
@@ -12854,10 +12860,15 @@ function setupImportPlan(){
  const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
  return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||c===side||uses.has(c)),needDinners:uses.has('Dinners'),side};
 }
+function setupDupKey(m){const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return norm(m.name)+'|'+(m.ingredients||[]).map(x=>norm(typeof x==='string'?x:x?.name||x?.text)).filter(Boolean).join(';')}
 function setupCommitImport(groupFor){
- const canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
+ const dups=new Map(),canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
  for(const r of obFlow.imported||[]){const sourceId=recipeImportIdentity(r);if(sourceId&&seen.has(sourceId))continue;const base=recipeImportMealBase(r,sourceId,canonicalLabels,true),g=groupFor(r);
-  const meal={...base,id:id++,cat:g.cat,linkGroup:'',ingredients:[...base.ingredients]};if(!g.cat||g.notInRotation){meal.rotation=false;meal.keepAsIdea=true}meals.push(meal);ids.push(meal.id);if(sourceId)seen.add(sourceId)}
+  // v559: an exact duplicate (same name and ingredients) is one recipe: same group -> skipped (its tags added); another group -> a shared copy there.
+  const dupKey=setupDupKey(base),twin=dups.get(dupKey);
+  if(twin){const merge=t=>{for(const l of base.labels||[])if(!(t.labels||[]).includes(l))t.labels=[...(t.labels||[]),l]};const copies=twin.linkGroup?meals.filter(x=>x.linkGroup===twin.linkGroup):[twin];copies.forEach(merge);if(sourceId)seen.add(sourceId);
+   if(!g.cat||copies.some(x=>x.cat===g.cat))continue;const link=twin.linkGroup||'linked-'+twin.id+'-'+Date.now();copies.forEach(x=>x.linkGroup=link);const copy={...twin,id:id++,cat:g.cat,linkGroup:link,ingredients:[...twin.ingredients],labels:[...(twin.labels||[])]};if(g.notInRotation){copy.rotation=false;copy.keepAsIdea=true}else{copy.rotation=twin.rotation;delete copy.keepAsIdea}meals.push(copy);ids.push(copy.id);continue}
+  const meal={...base,id:id++,cat:g.cat,linkGroup:'',ingredients:[...base.ingredients]};if(!g.cat||g.notInRotation){meal.rotation=false;meal.keepAsIdea=true}meals.push(meal);ids.push(meal.id);if(sourceId)seen.add(sourceId);dups.set(dupKey,meal)}
  recipeLabelCatalog=[...canonicalLabels.values()];saveRecipeLabelCatalog();return ids;
 }
 function renderOnboardingWelcome(){
@@ -12909,7 +12920,7 @@ function renderOnboardingWelcome(){
   // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.
   title.textContent='Schedule your groups';
   for(const [name,day]of [...obFlow.picks])if(!cook.includes(day)||!themes().includes(name))obFlow.picks.delete(name);
-  const onDay=day=>themes().filter(t=>obFlow.picks.get(t)===day);
+  obFlow.withDinners??=new Set();const onDay=day=>{const ts=themes().filter(t=>obFlow.picks.get(t)===day);return ts.length&&obFlow.withDinners.has(day)?[...ts,'Dinners']:ts};
   const loose=themes().filter(t=>!obFlow.picks.has(t));
   if(loose.length){const line=document.createElement('div');line.className='setup-loose';line.setAttribute('role','status');const lead=document.createElement('strong');lead.textContent='Not scheduled';line.append(lead);loose.forEach((name,i)=>{const b=obButton(name,'setup-loose-name',()=>obPick(name,null,orderedDays().map(d=>[d,d]),day=>{obFlow.nights.add(day);obFlow.picks.set(name,day);renderOnboardingWelcome()}));line.append(b)});card.append(line)}
   const week=document.createElement('div');week.className='setup-week';
@@ -12929,8 +12940,10 @@ function obPickDay(day){
  const draw=()=>{list.replaceChildren();const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
   const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;list.append(b)};
   for(const name of names){const at=obFlow.picks.get(name),mine=cooks&&at===day;opt(name,mine,()=>{if(mine)obFlow.picks.delete(name);else{obFlow.nights.add(day);obFlow.picks.set(name,day)}renderOnboardingWelcome();draw()},{multi:true,trail:!mine&&at&&obFlow.nights.has(at)?at.slice(0,3):''})}
-  opt('Dinners',cooks&&!here.length,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.nights.add(day);d.close();renderOnboardingWelcome()});
-  opt('No dinner',!cooks,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
+  // v559: Dinners is a box like the others, so it can share a night (e.g. Soups · Dinners). With nothing else ticked the night is Dinners.
+  obFlow.withDinners??=new Set();if(!here.length)obFlow.withDinners.delete(day);
+  opt('Dinners',cooks&&(!here.length||obFlow.withDinners.has(day)),()=>{obFlow.nights.add(day);if(here.length){obFlow.withDinners.has(day)?obFlow.withDinners.delete(day):obFlow.withDinners.add(day)}renderOnboardingWelcome();draw()},{multi:true});
+  opt('No dinner',!cooks,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
   opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
  draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
 }
@@ -12943,7 +12956,10 @@ function obChooseNights(){
  const used=()=>new Set(obFlow.picks.values()),give=(name,day)=>{if(day&&cook.includes(day)&&!used().has(day)&&!obFlow.picks.has(name))obFlow.picks.set(name,day)};
  if(themes.includes('Pizza'))give('Pizza','Friday');if(themes.includes('Leftovers'))give('Leftovers',cook[cook.length-1]);
  const rest=themes.filter(t=>!obFlow.picks.has(t)),free=cook.filter(d=>!used().has(d));
- rest.slice(0,free.length).forEach((name,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)obFlow.picks.set(name,day)});
+  // v559 (her note): with an import, the biggest groups get their own nights and the smallest pair up with each other.
+  let units=rest.map(t=>[t]);const sizes=new Map(obFlow.imported?.length?setupTagCandidates().map(x=>[x.tag,x.count]):[]);
+  if(sizes.size&&units.length>free.length&&free.length){const by=[...rest].sort((a,b)=>(sizes.get(b)||0)-(sizes.get(a)||0)),p=Math.min(units.length-free.length,Math.floor(by.length/2)),small=by.slice(by.length-2*p).reverse(),solo=by.slice(0,by.length-2*p),pairs=[];for(let i=0;i<small.length;i+=2)pairs.push([small[i],small[i+1]]);units=[...rest.filter(t=>solo.includes(t)).map(t=>[t]),...pairs]}
+  units.slice(0,free.length).forEach((unit,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)for(const name of unit)obFlow.picks.set(name,day)});
  // v558: more groups than nights: the extras share nights (taking turns), on the nights with the fewest groups (not Leftovers night).
  const share=cook.filter(d=>obFlow.picks.get('Leftovers')!==d);
  for(const name of rest.filter(t=>!obFlow.picks.has(t))){const load=d=>[...obFlow.picks.values()].filter(x=>x===d).length,day=[...share].sort((a,b)=>load(a)-load(b))[0];if(day)obFlow.picks.set(name,day)}
@@ -12951,11 +12967,11 @@ function obChooseNights(){
 function finishOnboardingSetup(){
  const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=obSetupThemes(),picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));
  const plan=obFlow.imported?.length?setupImportPlan():null,autos=plan?plan.autoUse:['Breakfast','Lunch'];
- const taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
+ const withD=obFlow.withDinners||new Set(),taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d)||withD.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
  try{
   const before=captureState();cats=cats.filter(c=>c==='Sides'||names.includes(c)||meals.some(m=>m.cat===c));if(!cats.includes(active))active=names[0]||'';cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
   const plan0=mealPlans.find(p=>p.id===activePlanId);
-  for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
+  for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);if(ts.length&&withD.has(d))ts.push('Dinners');weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
   for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
   if(plan)importedIds=setupCommitImport(plan.groupFor);
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
@@ -14779,13 +14795,14 @@ function organizeMealEditor(){
  const root=document.querySelector('#editor .editor'),actions=root.querySelector(':scope>.actions'),fields=document.createElement('div'),sections=document.createElement('div'),content={};
  fields.className='meal-editor-fields';sections.className='meal-editor-sections';
  const meal=meals.find(m=>m.id===editId),isNew=newRecipeDraftId===editId&&!scheduledMealEditor?.current;
- for(const [key,title]of [['serve','Serve with'],['recipe','Recipe'],['notes','Notes & Reminders']]){
+ for(const [key,title]of [['serve','Serve with'],['recipe','Recipe'],['notes','Notes & Reminders'],['tags','Tags']]){
   const group=makeSettingsGroup(key,title);delete group.details.dataset.settingsGroup;group.details.dataset.editorSection=key;group.details.classList.add('meal-editor-section');
   const summary=document.createElement('span');summary.className='meal-editor-summary';summary.dataset.editorSummary=key;
   if(key==='serve'){const names=normalizeServeWith(meal.serveWith);summary.textContent=names.length===1?names[0]:names.length?names.length+' selected':''}
   if(key==='linked'){const ids=new Set((meal.linkedMealIds||[]).map(String));const count=meals.filter(m=>ids.has(String(m.id))).length;summary.textContent=count?count+' linked':''}
   if(key==='recipe')summary.textContent=(meal.ingredients||[]).some(x=>String(x).trim())||instructionBlocks(meal.instructions).some(x=>x.text?.trim())||String(meal.url||'').trim()?'Added':'';
   if(key==='notes')summary.textContent=String(meal.notes||'').trim()||meal.needsTweaking||recipeMakeAheadTasks(meal).length?'Added':'';
+  if(key==='tags')summary.textContent=recipeLabels(meal).join(', ');
   group.details.querySelector('summary').insertBefore(summary,group.details.querySelector('.settings-chevron'));
   group.details.open=false;
   if(key==='serve'){
@@ -14799,7 +14816,7 @@ function organizeMealEditor(){
  for(const [id,title]of [['prep','Prep'],['totaltime','Total'],['marinate','Marinate']])document.querySelector('label[for="'+id+'"]').textContent=title;
  const buttons=$('serveWith').parentElement;content.serve.append($('serveWith'));const linkedBody=document.createElement('div');linkedBody.id='mealCardLinkedBody';linkedBody.className='settings-group-content';linkedBody.append($('editLinkedMeals'));root.append(linkedBody);buttons.remove();
  const url=$('url'),urlLabel=url.previousElementSibling;urlLabel.textContent='Recipe URL';urlLabel.htmlFor='url';content.recipe.append($('editorIngredientsSection'),$('editorInstructionsSection'),$('recipeIngredientLinks'),$('editorNeedsTweaking'),urlLabel,url);addRecipeEditorSourceLink(url);
- content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));
+ content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));if($('editorTagsSection'))content.tags.append($('editorTagsSection'));
  for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);actions.before(fields);installMealEditorLayout(root,fields);
 }
 // The toolbar belongs to this bounded editor, never to the surrounding page.

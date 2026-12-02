@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         for g in groups: pg.locator('[aria-modal=true] .setup-pick', has_text=g).first.click(); pg.wait_for_timeout(150)
         if pg.locator('[aria-modal=true] .setup-pick-done').count(): pg.locator('[aria-modal=true] .setup-pick-done').click()
         pg.wait_for_timeout(250)
-    for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sunday']: tap(p, d, 'Dinners')
+    p.evaluate("()=>{obFlow.picks.clear();renderOnboardingWelcome()}"); p.wait_for_timeout(200)
     assert p.locator('.setup-loose-name').count() == 3
     tap(p, 'Tuesday', 'Tacos', 'Soup')
     assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos · Soup', card(p, 'Tuesday').get_attribute('aria-label')
@@ -43,12 +43,16 @@ with sync_playwright() as pw:
     assert card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Soup · Curry' or card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Curry · Soup'
     assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos', 'a group sits on one night'
     tap(p, 'Thursday', 'Soup'); tap(p, 'Tuesday', 'Soup')
+    # v559: Dinners can share a night
+    tap(p, 'Thursday', 'Dinners')
+    assert card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Curry · Dinners', card(p, 'Thursday').get_attribute('aria-label')
     p.get_by_role('button', name='Next').click(); p.wait_for_timeout(800)
     st = p.evaluate("({cats,wc:weekdayCategories,stage:setupStage(),imp:onboardingImportGroup()})")
     assert st['cats'][-6:] == ['Tacos', 'Soup', 'Curry', 'Dinners', 'Breakfast', 'Lunch'], st
     assert st['wc']['Tuesday'] == ['Tacos'] and st['wc']['Wednesday'] == ['Dinners'] and st['wc']['Thursday'] == ['Curry'] and 'Saturday' not in st['wc'], st
     seq = p.evaluate("mealPlans.find(x=>x.id===activePlanId).alternatingGroupsV1.Tuesday.groups.map(sequenceGroup)")
     assert seq == ['Tacos', 'Soup'], seq
+    assert p.evaluate("mealPlans.find(x=>x.id===activePlanId).alternatingGroupsV1.Thursday.groups.map(sequenceGroup)") == ['Curry', 'Dinners']
     assert st['stage'] == 'recipes' and st['imp'] == 'Dinners'
     d = p.locator('.setup-recipes-dialog')
     assert d.count() == 1 and d.get_by_role('button', name='Import recipes').count() == 1
@@ -135,7 +139,12 @@ with sync_playwright() as pw:
     assert 'Nothing is lost' in t2 and x.get_by_role('button', name='Choose for me').count() == 0
     ticked = [n for n in ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main', 'Allergy Friendly'] if x.locator('.onboarding-themes label', has_text=n).first.locator('input').is_checked()]
     assert ticked == ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main'], ticked
-    x.get_by_role('button', name='Next').click(); x.get_by_role('button', name='Next').click(); x.wait_for_timeout(1200)
+    # v559: more groups than nights -> the smallest pair up (themes have no recipes yet: size 0)
+    for th in ['Pizza', 'Tacos', 'Curry', 'Burgers']: x.locator('.onboarding-themes label', has_text=th).first.locator('input').check()
+    x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
+    lab = x.locator('.setup-day-card').evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))")
+    assert [l for l in lab if ' · ' in l] == [l for l in lab if 'Burgers' in l] and 'Curry' in [l for l in lab if 'Burgers' in l][0] and all(' · ' not in l for l in lab if 'Soups' in l), lab
+    x.get_by_role('button', name='Next').click(); x.wait_for_timeout(1200)
     r = x.evaluate("()=>{const by={};for(const m of meals){const k=(m.cat||'-')+(m.rotation===false?'*':'');by[k]=(by[k]||0)+1}return {by,weekly:Object.fromEntries(cats.map(c=>[c,groupUsesRotation(c)]))}}")
     by, wk = r['by'], r['weekly']
     assert by.get('Soups') == 10 and by.get('Pork/Beef Main') == 8 and by.get('Desserts') == 5 and by.get('Breakfast') == 5 and by.get('Sides') == 6 and by.get('Lunch') == 2, by

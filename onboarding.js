@@ -109,7 +109,7 @@ function setSetupStage(stage){try{const old=JSON.parse(window.localStorage.getIt
 function setupWeekHas(date){let at='';try{at=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){}if(!at||!date)return false;const d=new Date(at+'T12:00:00');while(weekdays[(d.getDay()+6)%7]!==startWeekday)d.setDate(d.getDate()-1);const start=cookingLocalDate(d);d.setDate(d.getDate()+7);return date>=start&&date<cookingLocalDate(d)}
 function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
 let obFlow=null;
-function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null}}
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,withDinners:new Set()}}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 function obGo(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
@@ -160,10 +160,15 @@ function setupImportPlan(){
  const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
  return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||c===side||uses.has(c)),needDinners:uses.has('Dinners'),side};
 }
+function setupDupKey(m){const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return norm(m.name)+'|'+(m.ingredients||[]).map(x=>norm(typeof x==='string'?x:x?.name||x?.text)).filter(Boolean).join(';')}
 function setupCommitImport(groupFor){
- const canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
+ const dups=new Map(),canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
  for(const r of obFlow.imported||[]){const sourceId=recipeImportIdentity(r);if(sourceId&&seen.has(sourceId))continue;const base=recipeImportMealBase(r,sourceId,canonicalLabels,true),g=groupFor(r);
-  const meal={...base,id:id++,cat:g.cat,linkGroup:'',ingredients:[...base.ingredients]};if(!g.cat||g.notInRotation){meal.rotation=false;meal.keepAsIdea=true}meals.push(meal);ids.push(meal.id);if(sourceId)seen.add(sourceId)}
+  // v559: an exact duplicate (same name and ingredients) is one recipe: same group -> skipped (its tags added); another group -> a shared copy there.
+  const dupKey=setupDupKey(base),twin=dups.get(dupKey);
+  if(twin){const merge=t=>{for(const l of base.labels||[])if(!(t.labels||[]).includes(l))t.labels=[...(t.labels||[]),l]};const copies=twin.linkGroup?meals.filter(x=>x.linkGroup===twin.linkGroup):[twin];copies.forEach(merge);if(sourceId)seen.add(sourceId);
+   if(!g.cat||copies.some(x=>x.cat===g.cat))continue;const link=twin.linkGroup||'linked-'+twin.id+'-'+Date.now();copies.forEach(x=>x.linkGroup=link);const copy={...twin,id:id++,cat:g.cat,linkGroup:link,ingredients:[...twin.ingredients],labels:[...(twin.labels||[])]};if(g.notInRotation){copy.rotation=false;copy.keepAsIdea=true}else{copy.rotation=twin.rotation;delete copy.keepAsIdea}meals.push(copy);ids.push(copy.id);continue}
+  const meal={...base,id:id++,cat:g.cat,linkGroup:'',ingredients:[...base.ingredients]};if(!g.cat||g.notInRotation){meal.rotation=false;meal.keepAsIdea=true}meals.push(meal);ids.push(meal.id);if(sourceId)seen.add(sourceId);dups.set(dupKey,meal)}
  recipeLabelCatalog=[...canonicalLabels.values()];saveRecipeLabelCatalog();return ids;
 }
 function renderOnboardingWelcome(){
@@ -216,7 +221,7 @@ function renderOnboardingWelcome(){
   // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.
   title.textContent='Schedule your groups';
   for(const [name,day]of [...obFlow.picks])if(!cook.includes(day)||!themes().includes(name))obFlow.picks.delete(name);
-  const onDay=day=>themes().filter(t=>obFlow.picks.get(t)===day);
+  obFlow.withDinners??=new Set();const onDay=day=>{const ts=themes().filter(t=>obFlow.picks.get(t)===day);return ts.length&&obFlow.withDinners.has(day)?[...ts,'Dinners']:ts};
   const loose=themes().filter(t=>!obFlow.picks.has(t));
   if(loose.length){const line=document.createElement('div');line.className='setup-loose';line.setAttribute('role','status');const lead=document.createElement('strong');lead.textContent='Not scheduled';line.append(lead);loose.forEach((name,i)=>{const b=obButton(name,'setup-loose-name',()=>obPick(name,null,orderedDays().map(d=>[d,d]),day=>{obFlow.nights.add(day);obFlow.picks.set(name,day);renderOnboardingWelcome()}));line.append(b)});card.append(line)}
   const week=document.createElement('div');week.className='setup-week';
@@ -236,8 +241,10 @@ function obPickDay(day){
  const draw=()=>{list.replaceChildren();const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
   const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;list.append(b)};
   for(const name of names){const at=obFlow.picks.get(name),mine=cooks&&at===day;opt(name,mine,()=>{if(mine)obFlow.picks.delete(name);else{obFlow.nights.add(day);obFlow.picks.set(name,day)}renderOnboardingWelcome();draw()},{multi:true,trail:!mine&&at&&obFlow.nights.has(at)?at.slice(0,3):''})}
-  opt('Dinners',cooks&&!here.length,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.nights.add(day);d.close();renderOnboardingWelcome()});
-  opt('No dinner',!cooks,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
+  // v559: Dinners is a box like the others, so it can share a night (e.g. Soups · Dinners). With nothing else ticked the night is Dinners.
+  obFlow.withDinners??=new Set();if(!here.length)obFlow.withDinners.delete(day);
+  opt('Dinners',cooks&&(!here.length||obFlow.withDinners.has(day)),()=>{obFlow.nights.add(day);if(here.length){obFlow.withDinners.has(day)?obFlow.withDinners.delete(day):obFlow.withDinners.add(day)}renderOnboardingWelcome();draw()},{multi:true});
+  opt('No dinner',!cooks,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
   opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
  draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
 }
@@ -250,7 +257,10 @@ function obChooseNights(){
  const used=()=>new Set(obFlow.picks.values()),give=(name,day)=>{if(day&&cook.includes(day)&&!used().has(day)&&!obFlow.picks.has(name))obFlow.picks.set(name,day)};
  if(themes.includes('Pizza'))give('Pizza','Friday');if(themes.includes('Leftovers'))give('Leftovers',cook[cook.length-1]);
  const rest=themes.filter(t=>!obFlow.picks.has(t)),free=cook.filter(d=>!used().has(d));
- rest.slice(0,free.length).forEach((name,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)obFlow.picks.set(name,day)});
+  // v559 (her note): with an import, the biggest groups get their own nights and the smallest pair up with each other.
+  let units=rest.map(t=>[t]);const sizes=new Map(obFlow.imported?.length?setupTagCandidates().map(x=>[x.tag,x.count]):[]);
+  if(sizes.size&&units.length>free.length&&free.length){const by=[...rest].sort((a,b)=>(sizes.get(b)||0)-(sizes.get(a)||0)),p=Math.min(units.length-free.length,Math.floor(by.length/2)),small=by.slice(by.length-2*p).reverse(),solo=by.slice(0,by.length-2*p),pairs=[];for(let i=0;i<small.length;i+=2)pairs.push([small[i],small[i+1]]);units=[...rest.filter(t=>solo.includes(t)).map(t=>[t]),...pairs]}
+  units.slice(0,free.length).forEach((unit,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)for(const name of unit)obFlow.picks.set(name,day)});
  // v558: more groups than nights: the extras share nights (taking turns), on the nights with the fewest groups (not Leftovers night).
  const share=cook.filter(d=>obFlow.picks.get('Leftovers')!==d);
  for(const name of rest.filter(t=>!obFlow.picks.has(t))){const load=d=>[...obFlow.picks.values()].filter(x=>x===d).length,day=[...share].sort((a,b)=>load(a)-load(b))[0];if(day)obFlow.picks.set(name,day)}
@@ -258,11 +268,11 @@ function obChooseNights(){
 function finishOnboardingSetup(){
  const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=obSetupThemes(),picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));
  const plan=obFlow.imported?.length?setupImportPlan():null,autos=plan?plan.autoUse:['Breakfast','Lunch'];
- const taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
+ const withD=obFlow.withDinners||new Set(),taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d)||withD.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
  try{
   const before=captureState();cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
   const plan0=mealPlans.find(p=>p.id===activePlanId);
-  for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
+  for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);if(ts.length&&withD.has(d))ts.push('Dinners');weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
   for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
   if(plan)importedIds=setupCommitImport(plan.groupFor);
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');

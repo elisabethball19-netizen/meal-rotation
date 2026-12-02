@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         p.evaluate("()=>{editId=%s.id;showTop=false;render()}" % meal); p.wait_for_timeout(700)
         sec = p.locator('#editorTagsSection')
         assert sec.count() == 1
-        sec.locator('summary').first.click(); p.wait_for_timeout(200)
+        tags_sec = p.locator('details[data-editor-section=tags]'); assert tags_sec.locator('[data-editor-summary=tags]').inner_text() == 'Entrees, Freezer'; tags_sec.locator('summary').first.click(); p.wait_for_timeout(200)
         sec.get_by_label('Remove tag Freezer').click()
         sec.get_by_label('Add a tag').fill('Kid favorite'); sec.get_by_label('Add this tag').click()
         chips = [t.replace('×', '').strip() for t in sec.locator('.recipe-tag-chip').all_inner_texts()]; assert chips == ['Entrees', 'Kid favorite'], chips
@@ -47,4 +47,34 @@ with sync_playwright() as pw:
     assert seqs == [2], seqs
     assert not errors, errors
     print('PASS index.html v558 tags (view, edit, search) + shared setup nights')
+    b.close()
+# v559: setup import merges exact duplicates; the week never repeats a recipe
+import json, tempfile
+from playwright.sync_api import sync_playwright as _spw
+lists = [('Pork/Beef Main', ['Asian Ribs', 'Pot Roast', 'Meatloaf']), ('Crock Pot', ['Asian Ribs', 'Crock Chili', 'Crock Stew']), ('Veggie Sides', ['Salad', 'Salad', 'Green Beans'])]
+L, C, i = [], [], 0
+for n, (name, cards) in enumerate(lists):
+    L.append({'id': 'l%d' % n, 'name': name})
+    for cn in cards:
+        i += 1; C.append({'id': 'c%d' % i, 'name': cn, 'idList': 'l%d' % n, 'desc': '## Ingredients\n- 1 cup %s\n## Instructions\n1. Cook.' % cn, 'closed': False})
+board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': L, 'labels': [], 'cards': C, 'checklists': []}, board); board.close()
+with _spw() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox']); errs = []
+    x = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); x.on('pageerror', lambda e: errs.append(str(e)))
+    x.goto(BASE + '/index.html'); x.wait_for_timeout(1500)
+    x.get_by_role('button', name='Get started').click()
+    for d in ['Thursday', 'Friday', 'Saturday', 'Sunday']: x.get_by_role('button', name=d, exact=True).click()
+    x.get_by_role('button', name='Next').click()
+    x.get_by_role('button', name='Import a file').click(); x.wait_for_timeout(500)
+    x.locator('[aria-modal=true] input[type=file]').first.set_input_files(board.name); x.locator('[aria-modal=true] button', has_text='Read recipe file').click(); x.wait_for_timeout(1500)
+    x.get_by_role('button', name='Next').click(); x.wait_for_timeout(200)
+    x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
+    x.get_by_role('button', name='Next').click(); x.wait_for_timeout(1500)
+    ribs = x.evaluate("meals.filter(m=>m.name==='Asian Ribs').map(m=>[m.cat,m.linkGroup])")
+    assert len(ribs) == 2 and ribs[0][1] and ribs[0][1] == ribs[1][1] and {c for c, _ in ribs} == {'Pork/Beef Main', 'Crock Pot'}, ribs
+    assert x.evaluate("meals.filter(m=>m.name==='Salad').length") == 1
+    wk = x.evaluate("getDisplayedWeekdayMealsForPlan(mealPlans.find(p=>p.id===activePlanId)).filter(e=>!e.dependentSide).map(e=>e.day+':'+e.cat+':'+e.meal.name)")
+    assert sum('Asian Ribs' in w for w in wk) == 1, wk
+    assert not errs, errs
+    print('PASS index.html v559 exact duplicates merged on setup import; week never repeats a recipe')
     b.close()
