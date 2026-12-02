@@ -5445,7 +5445,9 @@ function organizeMealEditor(){
  const buttons=$('serveWith').parentElement;content.serve.append($('serveWith'));const linkedBody=document.createElement('div');linkedBody.id='mealCardLinkedBody';linkedBody.className='settings-group-content';linkedBody.append($('editLinkedMeals'));root.append(linkedBody);buttons.remove();
  const url=$('url'),urlLabel=url.previousElementSibling;urlLabel.textContent='Recipe URL';urlLabel.htmlFor='url';content.recipe.append($('editorIngredientsSection'),$('editorInstructionsSection'),$('recipeIngredientLinks'),$('editorNeedsTweaking'),urlLabel,url);addRecipeEditorSourceLink(url);
  content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));if($('editorTagsSection'))content.tags.append($('editorTagsSection'));
- for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);actions.before(fields);installMealEditorLayout(root,fields);
+ for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);
+ {const rec=sections.querySelector('[data-editor-section=recipe]'),head=fields.querySelector('#categoryRows')?.previousElementSibling;if(rec&&head){const top=document.createElement('div');top.className='meal-editor-sections meal-editor-sections-top';top.append(rec);head.before(top)}}/* v566: Recipe sits right under the name card, above Meal Groups */
+ actions.before(fields);installMealEditorLayout(root,fields);
 }
 // The toolbar belongs to this bounded editor, never to the surrounding page.
 function installMealEditorLayout(root,fields){

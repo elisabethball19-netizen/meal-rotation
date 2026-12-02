@@ -3137,6 +3137,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .recipe-tags-editor{padding:2px 0 6px}
 .master-category-header .master-category-title strong{overflow-wrap:anywhere}
 .week-selector .start-week-text.start-week-due::before{background:#5876ad;width:9px;height:9px}/* v565: due dot matches the recipe view's blue dot */
+#editor .meal-editor-sections-top{margin-bottom:0}#editor .meal-editor-sections-top+.meal-group-editor-heading{border-top:1px solid #e1e1de;margin-top:0;padding-top:8px}/* v566: Recipe above Meal Groups */
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -14836,7 +14837,9 @@ function organizeMealEditor(){
  const buttons=$('serveWith').parentElement;content.serve.append($('serveWith'));const linkedBody=document.createElement('div');linkedBody.id='mealCardLinkedBody';linkedBody.className='settings-group-content';linkedBody.append($('editLinkedMeals'));root.append(linkedBody);buttons.remove();
  const url=$('url'),urlLabel=url.previousElementSibling;urlLabel.textContent='Recipe URL';urlLabel.htmlFor='url';content.recipe.append($('editorIngredientsSection'),$('editorInstructionsSection'),$('recipeIngredientLinks'),$('editorNeedsTweaking'),urlLabel,url);addRecipeEditorSourceLink(url);
  content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));if($('editorTagsSection'))content.tags.append($('editorTagsSection'));
- for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);actions.before(fields);installMealEditorLayout(root,fields);
+ for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);
+ {const rec=sections.querySelector('[data-editor-section=recipe]'),head=fields.querySelector('#categoryRows')?.previousElementSibling;if(rec&&head){const top=document.createElement('div');top.className='meal-editor-sections meal-editor-sections-top';top.append(rec);head.before(top)}}/* v566: Recipe sits right under the name card, above Meal Groups */
+ actions.before(fields);installMealEditorLayout(root,fields);
 }
 // The toolbar belongs to this bounded editor, never to the surrounding page.
 function installMealEditorLayout(root,fields){
