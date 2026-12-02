@@ -295,6 +295,14 @@ function appendSetupGroceryNote(parent){let v={};try{v=JSON.parse(window.localSt
  const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='\u00d7';close.onclick=()=>{try{const o=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='done';window.localStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}hint.remove()};
  hint.append(text,close);parent.append(hint);
 }
+// v578: a Breakfast or Lunch group with 3+ recipes and no tab of that name offers the tab once (gone after used or closed).
+function appendMealTabTip(parent,category,groupMeals){const name=String(category||'').trim(),key=name.toLowerCase();if(!/^(?:breakfast|lunch)$/.test(key)||!Array.isArray(groupMeals)||groupMeals.length<3)return;if(mealPlans.some(p=>String(p.name||'').trim().toLowerCase()===key))return;
+ let seen={};try{seen=JSON.parse(window.localStorage.getItem('mealRotationTabTipsV1')||'{}')||{}}catch(_){}if(seen[key])return;const done=()=>{try{seen[key]=true;window.localStorage.setItem('mealRotationTabTipsV1',JSON.stringify(seen))}catch(_){}};
+ const hint=document.createElement('aside');hint.className='onboarding-hint meal-tab-tip';const text=document.createElement('p');text.className='onboarding-hint-copy';text.textContent='Want these in your week? Add a '+name+' tab.';
+ const add=document.createElement('button');add.type='button';add.className='smallbtn meal-tab-tip-add';add.textContent='Add '+name+' tab';add.onclick=()=>{done();createMealPlan(name);for(const day of weekdays)weekdayCategories[day]=[category];saveActiveMealPlan();showTop=true;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()};
+ const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='\u00d7';close.onclick=()=>{done();hint.remove()};
+ text.append(document.createElement('br'),add);hint.append(text,close);parent.append(hint);
+}
 function appendSetupBanner(parent){
  if(setupStage()!=='recipes'||allMealsActive||groceryTabActive||!showTop)return false;
  const hint=document.createElement('aside');hint.id='setupBanner';hint.className='onboarding-hint setup-banner';

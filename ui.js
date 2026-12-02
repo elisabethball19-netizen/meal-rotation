@@ -3881,7 +3881,7 @@ function renderMasterCategories(list){
   if(!groupReorderState)header.append(addMeal);
   card.append(header);
   if(expanded){
-   const items=document.createElement('div');items.className='master-category-meals';
+   const items=document.createElement('div');items.className='master-category-meals';if(typeof appendMealTabTip==='function')appendMealTabTip(items,category,categoryMeals);
    for(const [label,rot] of category&&groupUsesRotation(category)?recipeStatusChoices().map(([status,label])=>[label,status]):[['Recipes','all']]){
     const groupMeals=rot==='all'?categoryMeals:categoryMeals.filter(m=>recipeStatus(m)===rot);
     const section=document.createElement('div');section.className='master-recipe-section';section.dataset.recipeSection=rot;
@@ -3987,7 +3987,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
   if(old)lowerOpenGroups=new Set([...old.querySelectorAll('details[data-settings-group][open]')].map(d=>d.dataset.settingsGroup));
  }
 
- if(allMealsActive&&!showMealPlanTabs)allMealsActive=false;// Week overview only exists with meal tabs on.
+ if(allMealsActive&&!(showMealPlanTabs&&mealPlans.length>1))allMealsActive=false;// Week overview only exists with meal tabs on and 2+ tabs (v578).
  document.body.classList.toggle('overview-without-category-pins',showTop&&(allMealsActive||groceryTabActive));if(!options.readOnly)resetGroceriesForNewTopMeals();document.querySelectorAll('.add-meal-floating').forEach(b=>b.remove());if(!options.readOnly)persist();let list=$('list');restorePlanCardScroll();const categoryRow=document.getElementById('categoryButtons');if(categoryRow&&categoryRow.parentNode!==$('tabs'))$('tabs').append(categoryRow);const editorEl=$('editor');if(editorEl&&list.contains(editorEl))document.body.insertBefore(editorEl,list);list.classList.toggle('top-summary',showTop);list.innerHTML='';if(aiTabActive&&(!showTop||groceryTabActive||allMealsActive))aiTabActive=false;if(aiTabActive&&editId===null){renderAskAiPage(list);addFloatingViewButtons();return}if(!showTop){groceryTabActive=false,aiTabActive=false;allMealsActive=false;addFloatingViewButtons()}if(showTop){if(showTop&&showMealPlanTabs&&!allMealsActive&&!groceryTabActive){
  const tabBar=document.createElement('div');tabBar.className='meal-plan-tabs';tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Meal plans');
  for(const plan of mealPlans){

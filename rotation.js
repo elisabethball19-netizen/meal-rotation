@@ -460,8 +460,7 @@ const mealPlansKey='mealRotationPlansV1';
 const isFirstMealPlanSetup=!hasValidSavedData && localStorage.getItem('mealRotationPlansV1')===null;
 const starterDinner={id:'original',name:isFirstMealPlanSetup?'Dinner':'Meal Plan',weekdayCategories:JSON.parse(JSON.stringify(weekdayCategories)),weekdayMealOverrides:{...weekdayMealOverrides},weekdayRecipeFilters:JSON.parse(JSON.stringify(weekdayRecipeFilters)),autoPinTopCategories};
 let mealPlans=isFirstMealPlanSetup?[
- {id:'starter-breakfast',name:'Breakfast',weekdayCategories:{},weekdayMealOverrides:{},weekdayRecipeFilters:{},autoPinTopCategories:false,pinnedCats:[]},
- {id:'starter-lunch',name:'Lunch',weekdayCategories:{},weekdayMealOverrides:{},weekdayRecipeFilters:{},autoPinTopCategories:false,pinnedCats:[]},
+// v578: new installations start with only the Dinner tab; Breakfast/Lunch tabs are offered later from their groups.
  starterDinner
 ]:[starterDinner];
 let activePlanId='original';
