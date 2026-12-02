@@ -160,7 +160,7 @@ function setupImportPlan(){
  const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
  return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||c===side||uses.has(c)),needDinners:uses.has('Dinners'),side};
 }
-function setupDupKey(m){const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return norm(m.name)+'|'+(m.ingredients||[]).map(x=>norm(typeof x==='string'?x:x?.name||x?.text)).filter(Boolean).join(';')}
+function setupDupKey(m){const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return norm(m.name)+'|'+(m.ingredients||[]).map(x=>norm(typeof x==='string'?x:x?.name||x?.text)).filter(Boolean).sort().join(';')}
 function setupCommitImport(groupFor){
  const dups=new Map(),canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
  for(const r of obFlow.imported||[]){const sourceId=recipeImportIdentity(r);if(sourceId&&seen.has(sourceId))continue;const base=recipeImportMealBase(r,sourceId,canonicalLabels,true),g=groupFor(r);
@@ -259,7 +259,7 @@ function obChooseNights(){
  const rest=themes.filter(t=>!obFlow.picks.has(t)),free=cook.filter(d=>!used().has(d));
   // v559 (her note): with an import, the biggest groups get their own nights and the smallest pair up with each other.
   let units=rest.map(t=>[t]);const sizes=new Map(obFlow.imported?.length?setupTagCandidates().map(x=>[x.tag,x.count]):[]);
-  if(sizes.size&&units.length>free.length&&free.length){const by=[...rest].sort((a,b)=>(sizes.get(b)||0)-(sizes.get(a)||0)),p=Math.min(units.length-free.length,Math.floor(by.length/2)),small=by.slice(by.length-2*p).reverse(),solo=by.slice(0,by.length-2*p),pairs=[];for(let i=0;i<small.length;i+=2)pairs.push([small[i],small[i+1]]);units=[...rest.filter(t=>solo.includes(t)).map(t=>[t]),...pairs]}
+  if(sizes.size&&units.length>free.length&&free.length){const by=[...rest].sort((a,b)=>(sizes.get(b)||0)-(sizes.get(a)||0)),p=Math.min(units.length-free.length,Math.floor(by.length/2)),small=by.slice(by.length-2*p).reverse(),solo=by.slice(0,by.length-2*p),pairs=[];for(let i=0,j=small.length-1;i<j;i++,j--)pairs.push([small[j],small[i]]);/* v560: outside-in (8+5, 7+6) */units=[...rest.filter(t=>solo.includes(t)).map(t=>[t]),...pairs]}
   units.slice(0,free.length).forEach((unit,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)for(const name of unit)obFlow.picks.set(name,day)});
  // v558: more groups than nights: the extras share nights (taking turns), on the nights with the fewest groups (not Leftovers night).
  const share=cook.filter(d=>obFlow.picks.get('Leftovers')!==d);

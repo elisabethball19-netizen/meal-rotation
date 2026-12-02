@@ -57,7 +57,17 @@ for n, (name, cards) in enumerate(lists):
     L.append({'id': 'l%d' % n, 'name': name})
     for cn in cards:
         i += 1; C.append({'id': 'c%d' % i, 'name': cn, 'idList': 'l%d' % n, 'desc': '## Ingredients\n- 1 cup %s\n## Instructions\n1. Cook.' % cn, 'closed': False})
-board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': L, 'labels': [], 'cards': C, 'checklists': []}, board); board.close()
+# v560: Trello checklists: 'Instructions' is the steps (copies list them in a different order); a linked recipe page is the original
+K = []
+for c in C:
+    if c['name'] == 'Asian Ribs':
+        c['desc'] = ''; first = c['idList'] == 'l0'
+        ing = {'id': 'k%s' % c['id'], 'idCard': c['id'], 'name': 'Ingredients', 'pos': 1 if first else 2, 'checkItems': [{'name': '2 lb ribs', 'pos': 1}, {'name': '1 cup hoisin', 'pos': 2}]}
+        ins = {'id': 'j%s' % c['id'], 'idCard': c['id'], 'name': 'Instructions', 'pos': 2 if first else 1, 'checkItems': [{'name': 'Bake the ribs.', 'pos': 1}, {'name': 'Glaze and broil.', 'pos': 2}]}
+        K += [ing, ins]
+    if c['name'] == 'Pot Roast':
+        c['desc'] = ''; c['attachments'] = [{'name': 'x', 'url': 'https://example.com/pot-roast', 'mimeType': ''}, {'name': 'p.jpg', 'url': 'https://trello.com/1/cards/x/attachments/y/d', 'mimeType': 'image/jpeg'}]
+board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': L, 'labels': [], 'cards': C, 'checklists': K}, board); board.close()
 with _spw() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox']); errs = []
     x = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); x.on('pageerror', lambda e: errs.append(str(e)))
@@ -73,8 +83,10 @@ with _spw() as pw:
     ribs = x.evaluate("meals.filter(m=>m.name==='Asian Ribs').map(m=>[m.cat,m.linkGroup])")
     assert len(ribs) == 2 and ribs[0][1] and ribs[0][1] == ribs[1][1] and {c for c, _ in ribs} == {'Pork/Beef Main', 'Crock Pot'}, ribs
     assert x.evaluate("meals.filter(m=>m.name==='Salad').length") == 1
+    assert x.evaluate("meals.filter(m=>m.name==='Asian Ribs').every(m=>m.ingredients.length===2&&m.instructions.filter(b=>b.type==='step').length===2)"), x.evaluate("meals.filter(m=>m.name==='Asian Ribs').map(m=>[m.ingredients,m.instructions])")
+    assert x.evaluate("recipeOriginalUrl(meals.find(m=>m.name==='Pot Roast'))") == 'https://example.com/pot-roast'
     wk = x.evaluate("getDisplayedWeekdayMealsForPlan(mealPlans.find(p=>p.id===activePlanId)).filter(e=>!e.dependentSide).map(e=>e.day+':'+e.cat+':'+e.meal.name)")
     assert sum('Asian Ribs' in w for w in wk) == 1, wk
     assert not errs, errs
-    print('PASS index.html v559 exact duplicates merged on setup import; week never repeats a recipe')
+    print('PASS index.html v559/v560 Trello steps + links, exact duplicates merged on setup import; week never repeats a recipe')
     b.close()

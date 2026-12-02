@@ -472,7 +472,9 @@ function recipeImportHtml(text){
 function recipeImportTrelloBoard(board){
  const lists=new Map((board.lists||[]).map(x=>[x.id,x.name]));
  const labels=new Map((board.labels||[]).map(x=>[x.id,x.name]));
- const checks=new Map();for(const cl of board.checklists||[]){if(!checks.has(cl.idCard))checks.set(cl.idCard,[]);checks.get(cl.idCard).push(...(cl.checkItems||[]).map(x=>x.name).filter(Boolean))}
+ // v560: a checklist named Instructions/Directions/Steps/Method holds the steps (it used to be added to the ingredients). Checklists and items keep their board order.
+ const checks=new Map(),stepChecks=new Map(),stepList=/^\s*(?:instructions?|directions?|steps?|method|preparation|how to make it)\s*:?\s*$/i,byPos=(a,b)=>(Number(a.pos)||0)-(Number(b.pos)||0);
+ for(const cl of [...(board.checklists||[])].sort(byPos)){const into=stepList.test(String(cl.name||''))?stepChecks:checks;if(!into.has(cl.idCard))into.set(cl.idCard,[]);into.get(cl.idCard).push(...[...(cl.checkItems||[])].sort(byPos).map(x=>x.name).filter(Boolean))}
  return (board.cards||[]).filter(c=>!c.closed&&c.name&&c.name.trim()).map(c=>{
   const tags=[...(c.labels||[]).map(x=>typeof x==='string'?labels.get(x):x.name).filter(Boolean),...(c.idLabels||[]).map(x=>labels.get(x)).filter(Boolean)];
   const list=lists.get(c.idList);if(list&&!tags.some(t=>t.toLowerCase()===String(list).trim().toLowerCase()))tags.push(String(list).trim());/* v555: the list name is the group name as-is (no 'Trello list:' prefix) */
@@ -481,10 +483,12 @@ function recipeImportTrelloBoard(board){
   for(const line of desc.split(/\r?\n/)){const t=line.trim();if(/^#{0,3}\s*(?:ingredients|ingredient list)\s*:?\s*$/i.test(t)){reading=true;continue}if(reading&&/^(?:#{1,3}\s*)?(?:instructions|directions|steps|method)\s*:?\s*$/i.test(t))break;
    if(reading&&/^[-*•]\s+(?:\[[ xX]\]\s*)?\S/.test(t))descItems.push(t.replace(/^[-*•]\s+(?:\[[ xX]\]\s*)?/,''));}
   const allIngredients=checks.get(c.id)||descItems;
-  const website=(desc.match(/https?:\/\/[^\s)\]>]+/i)||[])[0]||'';
+  // v560: a recipe link attached to the card (not an image, not Trello itself) is the original recipe, so its steps can be fetched.
+  const attached=(c.attachments||[]).filter(a=>!/^image\//i.test(String(a?.mimeType||''))).map(a=>String(a?.url||'')).find(u=>/^https?:\/\//i.test(u)&&!/^https?:\/\/([^/]*\.)?trello\.com\//i.test(u))||'';
+  const website=(desc.match(/https?:\/\/[^\s)\]>]+/i)||[])[0]||attached;
   const url=(c.shortUrl||c.url||website||'');
   const recipeSections=recipeTextSections(desc);
-  return {recipeImportReferences:recipeSections.recipeImportReferences,recipeInstructions:recipeSections.instructions,notes:recipeSections.notes,name:c.name,recipeCategory:[...new Set(tags)],recipeIngredient:allIngredients,identifier:'trello:'+String(c.id),url,sourceUrl:website,importSourceId:'trello:'+String(c.id)};
+  return {recipeImportReferences:recipeSections.recipeImportReferences,recipeInstructions:recipeSections.instructions.some(l=>String(l).trim())?recipeSections.instructions:(stepChecks.get(c.id)||[]),notes:recipeSections.notes,name:c.name,recipeCategory:[...new Set(tags)],recipeIngredient:allIngredients,identifier:'trello:'+String(c.id),url,sourceUrl:website,importSourceId:'trello:'+String(c.id)};
  });
 }
 function recipeImportItems(json){

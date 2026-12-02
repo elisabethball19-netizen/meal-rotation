@@ -3135,6 +3135,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .recipe-tag-chip{display:inline-flex;align-items:center;gap:2px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:#3d4955;font-size:14px;line-height:1.3}
 .recipe-tag-remove{border:0;background:none;color:#5c6670;font-size:18px;line-height:1;padding:0 0 0 6px;min-width:24px;min-height:24px;cursor:pointer}
 .recipe-tags-editor{padding:2px 0 6px}
+.master-category-header .master-category-title strong{overflow-wrap:anywhere}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -7657,7 +7658,9 @@ function recipeImportHtml(text){
 function recipeImportTrelloBoard(board){
  const lists=new Map((board.lists||[]).map(x=>[x.id,x.name]));
  const labels=new Map((board.labels||[]).map(x=>[x.id,x.name]));
- const checks=new Map();for(const cl of board.checklists||[]){if(!checks.has(cl.idCard))checks.set(cl.idCard,[]);checks.get(cl.idCard).push(...(cl.checkItems||[]).map(x=>x.name).filter(Boolean))}
+ // v560: a checklist named Instructions/Directions/Steps/Method holds the steps (it used to be added to the ingredients). Checklists and items keep their board order.
+ const checks=new Map(),stepChecks=new Map(),stepList=/^\s*(?:instructions?|directions?|steps?|method|preparation|how to make it)\s*:?\s*$/i,byPos=(a,b)=>(Number(a.pos)||0)-(Number(b.pos)||0);
+ for(const cl of [...(board.checklists||[])].sort(byPos)){const into=stepList.test(String(cl.name||''))?stepChecks:checks;if(!into.has(cl.idCard))into.set(cl.idCard,[]);into.get(cl.idCard).push(...[...(cl.checkItems||[])].sort(byPos).map(x=>x.name).filter(Boolean))}
  return (board.cards||[]).filter(c=>!c.closed&&c.name&&c.name.trim()).map(c=>{
   const tags=[...(c.labels||[]).map(x=>typeof x==='string'?labels.get(x):x.name).filter(Boolean),...(c.idLabels||[]).map(x=>labels.get(x)).filter(Boolean)];
   const list=lists.get(c.idList);if(list&&!tags.some(t=>t.toLowerCase()===String(list).trim().toLowerCase()))tags.push(String(list).trim());/* v555: the list name is the group name as-is (no 'Trello list:' prefix) */
@@ -7666,10 +7669,12 @@ function recipeImportTrelloBoard(board){
   for(const line of desc.split(/\r?\n/)){const t=line.trim();if(/^#{0,3}\s*(?:ingredients|ingredient list)\s*:?\s*$/i.test(t)){reading=true;continue}if(reading&&/^(?:#{1,3}\s*)?(?:instructions|directions|steps|method)\s*:?\s*$/i.test(t))break;
    if(reading&&/^[-*•]\s+(?:\[[ xX]\]\s*)?\S/.test(t))descItems.push(t.replace(/^[-*•]\s+(?:\[[ xX]\]\s*)?/,''));}
   const allIngredients=checks.get(c.id)||descItems;
-  const website=(desc.match(/https?:\/\/[^\s)\]>]+/i)||[])[0]||'';
+  // v560: a recipe link attached to the card (not an image, not Trello itself) is the original recipe, so its steps can be fetched.
+  const attached=(c.attachments||[]).filter(a=>!/^image\//i.test(String(a?.mimeType||''))).map(a=>String(a?.url||'')).find(u=>/^https?:\/\//i.test(u)&&!/^https?:\/\/([^/]*\.)?trello\.com\//i.test(u))||'';
+  const website=(desc.match(/https?:\/\/[^\s)\]>]+/i)||[])[0]||attached;
   const url=(c.shortUrl||c.url||website||'');
   const recipeSections=recipeTextSections(desc);
-  return {recipeImportReferences:recipeSections.recipeImportReferences,recipeInstructions:recipeSections.instructions,notes:recipeSections.notes,name:c.name,recipeCategory:[...new Set(tags)],recipeIngredient:allIngredients,identifier:'trello:'+String(c.id),url,sourceUrl:website,importSourceId:'trello:'+String(c.id)};
+  return {recipeImportReferences:recipeSections.recipeImportReferences,recipeInstructions:recipeSections.instructions.some(l=>String(l).trim())?recipeSections.instructions:(stepChecks.get(c.id)||[]),notes:recipeSections.notes,name:c.name,recipeCategory:[...new Set(tags)],recipeIngredient:allIngredients,identifier:'trello:'+String(c.id),url,sourceUrl:website,importSourceId:'trello:'+String(c.id)};
  });
 }
 function recipeImportItems(json){
@@ -12860,7 +12865,7 @@ function setupImportPlan(){
  const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
  return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||c===side||uses.has(c)),needDinners:uses.has('Dinners'),side};
 }
-function setupDupKey(m){const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return norm(m.name)+'|'+(m.ingredients||[]).map(x=>norm(typeof x==='string'?x:x?.name||x?.text)).filter(Boolean).join(';')}
+function setupDupKey(m){const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return norm(m.name)+'|'+(m.ingredients||[]).map(x=>norm(typeof x==='string'?x:x?.name||x?.text)).filter(Boolean).sort().join(';')}
 function setupCommitImport(groupFor){
  const dups=new Map(),canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
  for(const r of obFlow.imported||[]){const sourceId=recipeImportIdentity(r);if(sourceId&&seen.has(sourceId))continue;const base=recipeImportMealBase(r,sourceId,canonicalLabels,true),g=groupFor(r);
@@ -12958,7 +12963,7 @@ function obChooseNights(){
  const rest=themes.filter(t=>!obFlow.picks.has(t)),free=cook.filter(d=>!used().has(d));
   // v559 (her note): with an import, the biggest groups get their own nights and the smallest pair up with each other.
   let units=rest.map(t=>[t]);const sizes=new Map(obFlow.imported?.length?setupTagCandidates().map(x=>[x.tag,x.count]):[]);
-  if(sizes.size&&units.length>free.length&&free.length){const by=[...rest].sort((a,b)=>(sizes.get(b)||0)-(sizes.get(a)||0)),p=Math.min(units.length-free.length,Math.floor(by.length/2)),small=by.slice(by.length-2*p).reverse(),solo=by.slice(0,by.length-2*p),pairs=[];for(let i=0;i<small.length;i+=2)pairs.push([small[i],small[i+1]]);units=[...rest.filter(t=>solo.includes(t)).map(t=>[t]),...pairs]}
+  if(sizes.size&&units.length>free.length&&free.length){const by=[...rest].sort((a,b)=>(sizes.get(b)||0)-(sizes.get(a)||0)),p=Math.min(units.length-free.length,Math.floor(by.length/2)),small=by.slice(by.length-2*p).reverse(),solo=by.slice(0,by.length-2*p),pairs=[];for(let i=0,j=small.length-1;i<j;i++,j--)pairs.push([small[j],small[i]]);/* v560: outside-in (8+5, 7+6) */units=[...rest.filter(t=>solo.includes(t)).map(t=>[t]),...pairs]}
   units.slice(0,free.length).forEach((unit,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)for(const name of unit)obFlow.picks.set(name,day)});
  // v558: more groups than nights: the extras share nights (taking turns), on the nights with the fewest groups (not Leftovers night).
  const share=cook.filter(d=>obFlow.picks.get('Leftovers')!==d);
@@ -13170,7 +13175,7 @@ function renderMasterCategories(list){
   const toggle=document.createElement('button');toggle.type='button';toggle.className='master-category-title';toggle.setAttribute('aria-expanded',String(expanded));
   toggle.onclick=()=>{if(groupReorderState)return;masterExpansionInitialized=true;const opening=!masterExpandedCategories.has(category);if(opening&&recipeBulkMode&&category!==recipeBulkSourceGroup)endRecipeBulk(false);if(!opening&&recipeBulkMode&&category===recipeBulkSourceGroup){masterExpandedCategories.delete(category);endRecipeBulk();return}if(opening){if(!recipeBulkMode){masterExpandedCategories.clear();if(category&&groupUsesRotation(category)){setMasterRecipeSectionOpen(category,'rotation',true);setMasterRecipeSectionOpen(category,'up-next',false)}}masterExpandedCategories.add(category)}else masterExpandedCategories.delete(category);if(recipeBulkMode){recipeBulkFocus={cat:category,rotation:true};bulkRecipeRender()}else renderList();if(opening&&!recipeBulkMode)requestAnimationFrame(()=>{const target=[...document.querySelectorAll('.master-category-card')].find(el=>el.dataset.category===category);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});});};
   const chevron=document.createElementNS('http://www.w3.org/2000/svg','svg');chevron.setAttribute('viewBox','0 0 24 24');chevron.setAttribute('aria-hidden','true');chevron.innerHTML=expanded?'<path d="m6 15 6-6 6 6"/>':'<path d="m6 9 6 6 6-6"/>';toggle.append(chevron);
-  const name=document.createElement('strong'),nameText=document.createElement('span'),nameCount=document.createElement('span');nameText.className='group-name-text';nameText.textContent=category||'Unassigned';nameCount.className='group-name-count';nameCount.textContent=' ('+categoryMeals.length+')';name.append(nameText,nameCount);toggle.append(name);
+  const name=document.createElement('strong'),nameText=document.createElement('span'),nameCount=document.createElement('span');nameText.className='group-name-text';String(category||'Unassigned').split('/').forEach((part,i,a)=>{nameText.append(part+(i<a.length-1?'/':''));if(i<a.length-1)nameText.append(document.createElement('wbr'))});/* v560: wraps after '/' */nameCount.className='group-name-count';nameCount.textContent=' ('+categoryMeals.length+')';name.append(nameText,nameCount);toggle.append(name);
   const count=document.createElement('span');count.className='master-category-count';toggle.append(count);{const days=category?groupDayAbbreviations(category):[];if(days.length){const line=document.createElement('span');line.className='master-category-days';count.append(line);fillGroupDaysLine(line,days);count.classList.add('master-category-count-days');count.onclick=e=>{e.stopPropagation();e.preventDefault();if(!groupReorderState&&!recipeBulkMode)openGroupWeekdayPicker(category)}}}
 
   header.append(toggle);
