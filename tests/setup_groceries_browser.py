@@ -1,0 +1,57 @@
+"""v567: grocery list after setup/import. a) imported recipes start with pantry staples unticked; b) price notes like
+'($0.27)' are dropped from imported ingredients; c) the first list covers only the setup week's days from the setup date on.
+Run: python3 -m http.server 8765, then python3 tests/setup_groceries_browser.py"""
+import os, json, tempfile, datetime
+from playwright.sync_api import sync_playwright
+BASE = os.environ.get('BASE', 'http://localhost:8765')
+L = [{'id': 'l0', 'name': 'Chicken Main'}, {'id': 'l1', 'name': 'Desserts'}]
+ING = {
+    'Butter Chicken Bake': ['2 Tbsp butter ($0.27)', '1 lb chicken thighs ($3.50)', '1 tsp salt', '1/2 tsp black pepper', '2 Tbsp olive oil ($0.32*)', '1 tsp dried oregano', '1 cup fresh basil leaves'],
+    'Chicken Satay': ['1/2 cup peanut butter ($0.60)', '1 lb chicken breast', '1 Tbsp soy sauce', '1 tsp sugar'],
+    'Chicken Soup': ['1 lb chicken', '4 cups water', '2 carrots'],
+    'Lemon Chicken': ['1 lb chicken', '1 lemon', '1 tsp garlic powder'],
+    'Sundae Bar': ['1 pint ice cream', '1 tsp vanilla', '1 cup flour'],
+    'Brownies': ['1 cup flour', '1/2 cup butter', '1 cup chocolate chips'],
+    'Cookies': ['2 cups flour', '1 cup butter', '1 egg'],
+}
+C = []
+for n, (name, lines) in enumerate(ING.items()):
+    lst = 'l1' if name in ('Sundae Bar', 'Brownies', 'Cookies') else 'l0'
+    C.append({'id': 'c%d' % n, 'name': name, 'idList': lst, 'closed': False, 'desc': '## Ingredients\n' + '\n'.join('- ' + l for l in lines) + '\n## Instructions\n1. Cook.'})
+board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': L, 'labels': [], 'cards': C}, board); board.close()
+WED = datetime.datetime(2026, 12, 2, 12, 0)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/chromium'), args=['--no-sandbox']); errs = []
+    x = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); x.on('pageerror', lambda e: errs.append(str(e)))
+    x.clock.install(time=WED)
+    x.goto(BASE + '/index.html'); x.wait_for_timeout(1500)
+    x.get_by_role('button', name='Get started').click()
+    x.get_by_role('button', name='Next').click()
+    x.get_by_role('button', name='Import a file').click(); x.wait_for_timeout(500)
+    x.locator('[aria-modal=true] input[type=file]').first.set_input_files(board.name); x.locator('[aria-modal=true] button', has_text='Read recipe file').click(); x.wait_for_timeout(1500)
+    for _ in range(3):
+        x.get_by_role('button', name='Next').click(); x.wait_for_timeout(600)
+    x.wait_for_timeout(1000)
+    # b) price notes gone
+    all_lines = x.evaluate("meals.flatMap(m=>m.ingredients||[])")
+    assert all_lines and not any('$' in l for l in all_lines), all_lines
+    assert '2 Tbsp butter' in all_lines and '2 Tbsp olive oil' in all_lines, all_lines
+    # a) staples start unticked; everything else ticked; an explicit choice still wins
+    sel = lambda name: x.evaluate("(()=>{const m=meals.find(m=>m.name===%r);return grocerySelectionsForMeal(m,{})})()" % name)
+    bc = sel('Butter Chicken Bake')
+    assert bc == ['1 lb chicken thighs', '1 cup fresh basil leaves'], bc
+    assert sel('Chicken Satay') == ['½ cup peanut butter', '1 lb chicken breast', '1 Tbsp soy sauce'] or sel('Chicken Satay') == ['1/2 cup peanut butter', '1 lb chicken breast', '1 Tbsp soy sauce'], sel('Chicken Satay')
+    assert sel('Sundae Bar') == ['1 pint ice cream'], sel('Sundae Bar')
+    assert x.evaluate("(()=>{const m=meals.find(m=>m.name==='Brownies');return grocerySelectionsForMeal(m,{[m.id]:['1 cup flour']})})()") == ['1 cup flour']
+    assert x.evaluate("meals.filter(m=>m.importSourceId).every(m=>m.groceryStaplesOff===true)")
+    assert x.evaluate("(()=>{const m={id:999,name:'Typed',cat:'',ingredients:['1 tsp salt'],groceryDefaultAll:true};meals.push(m);const r=grocerySelectionsForMeal(m,{});meals.pop();return r})()") == ['1 tsp salt'], 'non-imported recipes keep all lines'
+    # c) only the setup week's days from the setup date (Wednesday) on
+    x.evaluate("()=>{for(const n of ['Tacos','Chili','Pizza','Curry','Stew','Ribs','Fish'])meals.push({id:id++,name:n,cat:'Dinners',rotation:true,groceryDefaultAll:true,ingredients:['1 lb '+n.toLowerCase()+' meat'],instructions:[{type:'step',text:'Cook.'}]});persist();render()}"); x.wait_for_timeout(500)
+    dates = x.evaluate("[...new Set(getGroceryContributions(false,'current').map(s=>s.scheduledDate))].sort()")
+    assert dates and min(dates) >= '2026-12-02', dates
+    x.evaluate("()=>{const k='mealRotationSetupV1',v=JSON.parse(localStorage.getItem(k));v.at='2026-11-01';localStorage.setItem(k,JSON.stringify(v))}")
+    before = x.evaluate("[...new Set(getGroceryContributions(false,'current').map(s=>s.scheduledDate))].sort()")
+    assert min(before) < '2026-12-02', ('the filter is what removed earlier days', before)
+    assert not errs, errs
+    print('PASS index.html v567 setup groceries: staples unticked, price notes dropped, first list from setup day on')
+    b.close()

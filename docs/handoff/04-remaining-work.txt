@@ -725,11 +725,12 @@ STYLE CHECKLIST (lasting, from her repeated micro-feedback 2026-11-30..12-01; ap
 2026-12-01 v565 (AWAITING PHONE TEST): the 'Start next week' due dot is blue (#5876ad, 9px) like the recipe view's dot, instead of orange.
 SAVED IDEA (2026-12-01, held; not approved to build): at import, recipes that end up with no steps move to Not in rotation. Data from her sister's board (setup as she ran it): 107 unique recipes have no steps and no recipe link; only 29 are in groups scheduled on a night (Pork/Beef 6, Pastas 6, Soups 5, Fish 3, Chicken 2, …); 78 sit in groups without a night (Sides 21, Desserts 15, Dinners 11, Breakfast 8, Sauces, Snacks, Lunch, Breads, Holiday). If built: only night-group recipes; decide at import only (never mid-week); a linked recipe moves only after its fetch fails for good; one line after import says how many moved. Alternative already available: Tidy up recipes > No steps yet.
 2026-12-01 v566 (AWAITING PHONE TEST): recipe editor order is now name card, Recipe, Meal Groups, Serve with, Notes & Reminders, Tags (Recipe moved up next to the name, as its own section, not inside the tinted card).
-NEXT UP (discussed 2026-12-01, she LIKES these; ask for an explicit go before building):
- Grocery list after setup/import:
-  a. Imported recipes: common pantry staples start unticked for groceries (salt, pepper, oil, flour, sugar, butter, spices, vanilla, baking soda/powder, water…); everything else ticked; she can tick a staple per recipe.
-  b. Import strips price notes from ingredient lines (Budget Bytes '2 Tbsp butter ($0.27)' -> '2 Tbsp butter').
-  c. The first grocery list after setup covers only the days left in the setup week.
+ v566 phone PASS.
+2026-12-01 v567 (AWAITING PHONE TEST): grocery list after setup/import.
+ a. Imported recipes (setup import, file/Trello/website import, related-recipe import; not AI or typed recipes) carry groceryStaplesOff: pantry staples start unticked for groceries (salt, pepper, oils, vinegar, sugar, flour, cornstarch, water, baking soda/powder, dried/ground spices, vanilla, and now butter, not peanut/apple butter); fresh herbs and everything else start ticked. Ticking a staple saves an explicit choice, which always wins. 'ice cream' no longer counts as a staple (also fixes the Regulars suggestion).
+ b. Imports drop price notes from ingredient lines ('2 Tbsp butter ($0.27)' -> '2 Tbsp butter'), including lines fetched later from a recipe link. Recipes imported before v567 keep their notes.
+ c. The grocery list leaves out days of the setup week before the setup date (uses the setup date saved in mealRotationSetupV1.at), so the first list covers only the days left.
+ Tests: tests/setup_groceries_browser.py new.
 SAVED IDEAS (held; she is still thinking about Not in rotation):
   - Setup question right after import: 'Do you cook most of these, or just a few?' Most -> all In rotation (today's behaviour). Just a few -> all start Not in rotation, then each scheduled group shows a short 'tick the ones you make' checklist. She liked this but isn't sure it's enough.
   - After the SECOND swap-out of the same meal, an inline (not pop-up) offer: 'Stop seeing this meal in your weekly plan?' [Stop] [Keep]; after Stop a short line: 'Moved to Not in rotation. It's still saved.'

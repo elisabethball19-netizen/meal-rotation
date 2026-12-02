@@ -107,6 +107,8 @@ function setupStage(){try{return JSON.parse(window.localStorage.getItem(SETUP_KE
 function setSetupStage(stage){try{const old=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');window.localStorage.setItem(SETUP_KEY,JSON.stringify({...old,stage,...(old.at?{}:{at:cookingLocalDate(new Date())})}))}catch(_){}}
 // v547: the week setup ran in shows full cards for its earlier days (no compact past days until the second week).
 function setupWeekHas(date){let at='';try{at=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){}if(!at||!date)return false;const d=new Date(at+'T12:00:00');while(weekdays[(d.getDay()+6)%7]!==startWeekday)d.setDate(d.getDate()-1);const start=cookingLocalDate(d);d.setDate(d.getDate()+7);return date>=start&&date<cookingLocalDate(d)}
+// v567: the first grocery list covers only the setup week's days from the setup date on.
+function setupGroceryFrom(){try{return JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){return ''}}
 function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
 let obFlow=null;
 function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,withDinners:new Set()}}

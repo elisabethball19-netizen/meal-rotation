@@ -5988,7 +5988,7 @@ function openRecipeImportReview(targets,previewCleanup=true){
       if(findRelatedImportedMeal({url:details.originalRecipeUrl},[target]))throw Error('The source points to the current recipe, so no self-link was added. No changes were saved.');
       // Check identifiers again against staged imports, so multiple parents reuse one recipe.
       match=findRelatedImportedMeal({name:details.name,url:choice.ref.url,sourceId:choice.ref.sourceId},next,target)||findRelatedImportedMeal({url:details.originalRecipeUrl},next,target);
-      if(!match){match={...details,id:nextId++,cat:target.cat,name:details.name||choice.ref.name,url:choice.ref.url,importSourceId:choice.ref.sourceId||undefined,recipeSageId:recipeSageUuidPattern.test(choice.ref.sourceId)?choice.ref.sourceId:'',rotation:relatedRotation.checked,groceryDefaultAll:true,keepAsIdea:!relatedRotation.checked,labels:[],recipeImportPending:false};next.push(match)}
+      if(!match){match={...details,id:nextId++,cat:target.cat,name:details.name||choice.ref.name,url:choice.ref.url,importSourceId:choice.ref.sourceId||undefined,recipeSageId:recipeSageUuidPattern.test(choice.ref.sourceId)?choice.ref.sourceId:'',rotation:relatedRotation.checked,groceryDefaultAll:true,groceryStaplesOff:true,keepAsIdea:!relatedRotation.checked,labels:[],recipeImportPending:false};next.push(match)}
      }
      linked.push(match.id);
     }
@@ -6051,7 +6051,7 @@ function completeRecipeFields(r,source=''){
  const original=r.originalRecipeUrl||r.sourceUrl||r.source_url||(typeof r.isBasedOn==='object'?r.isBasedOn?.url:r.isBasedOn)||(typeof r.url==='object'?r.url?.url:r.url)||source;
  let originalRecipeUrl='';try{if(original){const u=new URL(original,source||undefined);if(['http:','https:'].includes(u.protocol))originalRecipeUrl=u.href}}catch(e){}
  const cleanup=cleanupRecipeInstructions(recipeImportInstructionValue(r)),noteParts=cleanImportedRecipeNotes(r.recipeNotes??r.notes??r.note??r.description??'',typeof r.url==='string'?r.url:source||originalRecipeUrl);
- return {recipeImportReferences:mergeRecipeImportReferences(recipeImportLinkedReferences(r),cleanup.related,noteParts.related),name:normalizeRecipeText(r.name||r.title||''),ingredients:recipeImportIngredients(r).map(ingredientLine).filter(Boolean),instructions:cleanup.instructions.map(cleanInstructionBlock),notes:noteParts.notes,prep:recipeImportMinutes(r.prepTime??r.prep_time??r.activeTime??r.prep),cook:recipeImportMinutes(r.cookTime??r.cook_time??r.cook),total:recipeImportMinutes(r.totalTime??r.total_time??r.total),marinate,originalRecipeUrl,servings:recipeImportServings(r.recipeYield??r.yield??r.servings??r.serves)};
+ return {recipeImportReferences:mergeRecipeImportReferences(recipeImportLinkedReferences(r),cleanup.related,noteParts.related),name:normalizeRecipeText(r.name||r.title||''),ingredients:recipeImportIngredients(r).map(value=>stripIngredientPriceNote(ingredientLine(value))).filter(Boolean),instructions:cleanup.instructions.map(cleanInstructionBlock),notes:noteParts.notes,prep:recipeImportMinutes(r.prepTime??r.prep_time??r.activeTime??r.prep),cook:recipeImportMinutes(r.cookTime??r.cook_time??r.cook),total:recipeImportMinutes(r.totalTime??r.total_time??r.total),marinate,originalRecipeUrl,servings:recipeImportServings(r.recipeYield??r.yield??r.servings??r.serves)};
 }
 // Lines a reader service copies from ads, image placeholders and link-only widgets (v431).
 function recipeTextJunkLine(line){
@@ -7814,7 +7814,7 @@ function recipeImportMealBase(r,sourceId,canonicalLabels,defaultRotation){
   const cook=recipeImportMinutes(r.cookTime);
   const importedLabels=[...new Set(recipeImportTags(r).filter(tag=>typeof SETUP_WORKFLOW==='undefined'||!SETUP_WORKFLOW.test(String(tag).trim().replace(/\u2019/g,"'"))).map(tag=>{/* v561: planning lists (this/next week's meal plan, to try…) are not kept as tags */const key=labelKey(tag);if(!canonicalLabels.has(key))canonicalLabels.set(key,tag.trim().replace(/\s+/g,' '));return canonicalLabels.get(key)}))];
   const importedDetails=completeRecipeFields(r);
-  return {recipeImportReferences:importedDetails.recipeImportReferences,recipeImportPending:!importedDetails.instructions.some(b=>b.type==='step')&&!!(recipeImportUrl(r)||importedDetails.originalRecipeUrl),instructions:importedDetails.instructions,notes:importedDetails.notes,originalRecipeUrl:importedDetails.originalRecipeUrl,name:r.name.trim(),labels:importedLabels,...recipeImportStatus(r,defaultRotation),groceryDefaultAll:true,prep,cook,total:total!==''?total:(prep!==''&&cook!==''?Number(prep)+Number(cook):''),marinate:importedDetails.marinate,...(importedDetails.servings?{servings:importedDetails.servings}:{}),url:recipeImportUrl(r),sourceUrl:recipeImportSourceUrl(r),recipeSageId:/^[0-9a-f]{8}-/.test(sourceId)?sourceId:'',importSourceId:sourceId,ingredients:importedDetails.ingredients};
+  return {recipeImportReferences:importedDetails.recipeImportReferences,recipeImportPending:!importedDetails.instructions.some(b=>b.type==='step')&&!!(recipeImportUrl(r)||importedDetails.originalRecipeUrl),instructions:importedDetails.instructions,notes:importedDetails.notes,originalRecipeUrl:importedDetails.originalRecipeUrl,name:r.name.trim(),labels:importedLabels,...recipeImportStatus(r,defaultRotation),groceryDefaultAll:true,groceryStaplesOff:true,prep,cook,total:total!==''?total:(prep!==''&&cook!==''?Number(prep)+Number(cook):''),marinate:importedDetails.marinate,...(importedDetails.servings?{servings:importedDetails.servings}:{}),url:recipeImportUrl(r),sourceUrl:recipeImportSourceUrl(r),recipeSageId:/^[0-9a-f]{8}-/.test(sourceId)?sourceId:'',importSourceId:sourceId,ingredients:importedDetails.ingredients};
 }
 function showRecipeImportSelection(items,filename){
  const sideChoices=new Set(),side=builtinSidesGroup();
@@ -8070,7 +8070,7 @@ async function reviewRecipeImportItems(items,filename){
  if(typeof setupTakesImport==='function'&&setupTakesImport(items))return; // v556: first-run setup sorts the import itself
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
- const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
+ const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,groceryStaplesOff:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
  if(raw.aiStepTags){const links=askAiStepLinks(record,raw.aiStepTags);if(links)record.ingredientStepLinks=links}
  if(raw.aiReplacesRecipeId){record.aiReplacesRecipeId=raw.aiReplacesRecipeId;record.aiReplaceMode=raw.aiReplaceMode==='replace'?'replace':'update'}if(raw.aiReturnToGroups)record.aiReturnToGroups=true;if(raw.aiRecipe)record.aiRecipe=true;
  // Creation, membership changes, Save, Cancel and Undo all use the ordinary editor.
@@ -9019,7 +9019,7 @@ function groceryPeriodSchedules(period=groceryPeriod){
 }
 function getGroceryContributions(allPlans=false,period='rotation'){
  let selected={};try{selected=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){}
- const result=[],observed=new Set(),legacyOwners=new Map(),ingredientTokens=new Map();
+ const result=[],observed=new Set(),legacyOwners=new Map(),ingredientTokens=new Map(),setupFrom=typeof setupGroceryFrom==='function'?setupGroceryFrom():'';
  for(const {plan,entries,preview,retainedKeys}of groceryPeriodSchedules(period)){
   if(!allPlans&&!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;
   if(!allPlans&&showMealPlanTabs&&mealPlans.length>1&&masterGroceryExcludedPlanIds.has(String(plan.id)))continue;
@@ -9027,7 +9027,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
   for(const entry of [...entries].sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day)||groupRank(a)-groupRank(b))){const occurrence=groceryOccurrenceIdentity(plan,entry),legacy=JSON.stringify(JSON.parse(occurrence).slice(0,4));if(!legacyOwners.has(legacy))legacyOwners.set(legacy,occurrence)}
   for(const entry of entries){
    const {meal,day,linkedTo}=entry;if(!allPlans&&masterGroceryExcludedMealKeys.has(groceryMealKey(plan,meal)))continue;
-   const context=preview?pendingContext(plan,entry):cookingContext(plan.id,day,entry.cat,meal,linkedTo),occurrence=groceryOccurrenceIdentity(plan,entry),scheduledDate=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar)),dated=JSON.stringify([...JSON.parse(occurrence),scheduledDate]);if(observed.has(dated))continue;observed.add(dated);
+   const context=preview?pendingContext(plan,entry):cookingContext(plan.id,day,entry.cat,meal,linkedTo),occurrence=groceryOccurrenceIdentity(plan,entry),scheduledDate=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar)),dated=JSON.stringify([...JSON.parse(occurrence),scheduledDate]);if(observed.has(dated))continue;observed.add(dated);if(!preview&&setupFrom&&scheduledDate<setupFrom)continue;/* v567: days of the setup week before setup aren't shopped for */
    const legacyOccurrence=JSON.stringify(JSON.parse(occurrence).slice(0,4));if(!legacyOwners.has(legacyOccurrence))legacyOwners.set(legacyOccurrence,occurrence);const legacyOwner=!preview&&legacyOwners.get(legacyOccurrence)===occurrence;
    const linkedParent=linkedTo??entries.find(parent=>parent.day===day&&parent.cat!==entry.cat&&(parent.meal.linkedMealIds||[]).some(id=>String(id)===String(meal.id)))?.meal.id;
    const selectedKeys=new Set(grocerySelectionsForMeal(meal,selected).map(ingredientKey)),actualPlan=mealPlans.find(item=>item.id===plan.id),sameDate=actualPlan&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},actualPlan.rotationCalendar))===scheduledDate,multiplier=preview?projectedOccurrenceMultiplier(plan,entry,retainedKeys):occurrenceMultiplier(context),counts=new Map();
@@ -12827,6 +12827,8 @@ function setupStage(){try{return JSON.parse(testStorage.getItem(SETUP_KEY)||'{}'
 function setSetupStage(stage){try{const old=JSON.parse(testStorage.getItem(SETUP_KEY)||'{}');testStorage.setItem(SETUP_KEY,JSON.stringify({...old,stage,...(old.at?{}:{at:cookingLocalDate(new Date())})}))}catch(_){}}
 // v547: the week setup ran in shows full cards for its earlier days (no compact past days until the second week).
 function setupWeekHas(date){let at='';try{at=JSON.parse(testStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){}if(!at||!date)return false;const d=new Date(at+'T12:00:00');while(weekdays[(d.getDay()+6)%7]!==startWeekday)d.setDate(d.getDate()-1);const start=cookingLocalDate(d);d.setDate(d.getDate()+7);return date>=start&&date<cookingLocalDate(d)}
+// v567: the first grocery list covers only the setup week's days from the setup date on.
+function setupGroceryFrom(){try{return JSON.parse(testStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){return ''}}
 function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
 let obFlow=null;
 function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,withDinners:new Set()}}
@@ -13699,7 +13701,7 @@ async function editTopRecipeIngredient(meal,originalLine){
   let chosen={};
   try{chosen=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){}
   if(!chosen||typeof chosen!=='object'||Array.isArray(chosen))chosen={};
-  const originalChoices=Array.isArray(chosen[selectionKey])?chosen[selectionKey]:meal.groceryDefaultAll===true?[...meal.ingredients]:[];
+  const originalChoices=Array.isArray(chosen[selectionKey])?chosen[selectionKey]:meal.groceryDefaultAll===true?[...groceryDefaultLines(meal)]:[];
   if(response.action==='delete'){
     meal.ingredients.splice(index,1);
     chosen[selectionKey]=originalChoices.filter(x=>x!==originalLine);
@@ -13748,15 +13750,18 @@ function grocerySelectionsForMeal(meal,selections){
  const merged=new Map(),copies=mealLinkedCopies(meal),explicit=copies.some(copy=>Array.isArray(selections?.[String(copy.id)]));
  // An explicit choice (including an empty list) wins over defaults on new memberships.
  for(const copy of copies){
-  const saved=selections&&selections[String(copy.id)],entries=Array.isArray(saved)?saved:!explicit&&copy.groceryDefaultAll===true?copy.ingredients:[];
+  const saved=selections&&selections[String(copy.id)],entries=Array.isArray(saved)?saved:!explicit&&copy.groceryDefaultAll===true?groceryDefaultLines(copy):[];
   if(Array.isArray(entries))for(const entry of entries){const line=String(entry).trim();if(line)merged.set(ingredientKey(line),line)}
  }
  return [...merged.values()];
 }
 // Moving a recipe Off menu -> Regulars (2026-11-19): the ingredients pop-up opens first. Saved include choices
 // are never changed; a recipe that never had any gets a suggested set. Resolves true (Save) / false (cancel).
-const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|sesame|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b/,/\bbaking\s+(?:soda|powder)\b/,/\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|sesame seeds|vanilla)\b/];
+const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|sesame|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b(?!\s*cream)/,/\bbaking\s+(?:soda|powder)\b/,/\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|sesame seeds|vanilla)\b/,/^(?!.*\b(?:peanut|almond|apple|cashew|nut|seed|sunflower|cookie|pumpkin)\s+butter\b)(?!.*\bbutter\s+(?:beans?|lettuce|chicken|cookies?)\b).*\bbutter\b/];
 const GROCERY_CONDIMENTS=['fish sauce','soy sauce','oyster sauce','hoisin','sriracha','chili crisp','chili oil','chilli oil','sambal','gochujang','gochugaru','ketchup','dijon','mustard','mayonnaise','mayo','worcestershire','hot sauce','tamari','coconut aminos','mirin','shaoxing','rice wine','cooking wine','honey','maple syrup','miso','tahini','sweet chili sauce','black bean sauce','doubanjiang','chili paste','curry paste','tomato paste','liquid smoke'];
+// v567: imported recipes start with pantry staples unticked for groceries; she can tick one per recipe.
+function groceryStapleLine(line){const text=String(line||'').toLowerCase().replace(/\([^)]*\)/g,' ');if(/\bfresh\b|\bbunch\b|\bhandful\b|\bsprigs?\b|\bleaves\b/.test(text)&&!/\bbay lea/.test(text))return false;return GROCERY_STAPLE_PATTERNS.some(re=>re.test(text))}
+function groceryDefaultLines(meal){const lines=Array.isArray(meal?.ingredients)?meal.ingredients:[];return meal?.groceryStaplesOff===true?lines.filter(line=>!groceryStapleLine(line)):lines}
 function suggestedGroceryLines(meal){
  const others=meals.filter(m=>recipeStatus(m)==='rotation'&&sharedRecipeIdentity(m)!==sharedRecipeIdentity(meal)),seen=new Set(),usage=word=>{let n=0;seen.clear();for(const m of others){const id=sharedRecipeIdentity(m);if(seen.has(id))continue;if((m.ingredients||[]).some(l=>String(l).toLowerCase().includes(word))){seen.add(id);n++}}return n};
  return (meal.ingredients||[]).map(l=>String(l).trim()).filter(line=>{if(!line||groceryNonIngredientLine(line)||/:\s*$/.test(line))return false;const text=line.toLowerCase().replace(/\([^)]*\)/g,' ');
@@ -14121,6 +14126,8 @@ function removeIngredientListMarker(value){
   line=line.replace(/^[-*+•–—]\s+(?=\S)/u,'');
   return line.trim();
 }
+// v567: imports drop price notes such as Budget Bytes' "($0.27)".
+function stripIngredientPriceNote(line){return String(line??'').replace(/\s*\(\s*(?:about\s+|approx\.?\s+|~\s*)?[$£€]\s*\d+(?:[.,]\d+)?\s*\*?\s*(?:each|ea\.?)?\s*\)/gi,'').replace(/\s{2,}/g,' ').trim()}
 function ingredientLine(value){
   if(value&&typeof value==='object'){
     if(typeof value.text==='string')value=value.text;
@@ -14317,7 +14324,7 @@ async function importIngredientsFromWebsite(value,externalSignal,expectedName=''
   const controller=new AbortController(),abort=()=>controller.abort();if(externalSignal?.aborted)controller.abort();externalSignal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,limit);
   try{
    const response=await fetch(endpoint,{signal:controller.signal,credentials:'omit'});if(!response.ok)throw failure('The recipe website could not be read.','error '+response.status);const raw=recipeReaderTidy(await response.text());if(raw.length>2500000)throw failure('Recipe page too large.','page too large');
-   const details=extractCompleteRecipe(raw,address,expectedName),ingredients=details?.ingredients?.length?uniqueIngredientLines(details.ingredients,Infinity):extractRecipeIngredients(raw);
+   const details=extractCompleteRecipe(raw,address,expectedName);if(details?.ingredients?.length)details.ingredients=details.ingredients.map(stripIngredientPriceNote).filter(Boolean);const ingredients=details?.ingredients?.length?uniqueIngredientLines(details.ingredients,Infinity):extractRecipeIngredients(raw).map(stripIngredientPriceNote).filter(Boolean);
    if(!ingredients.length&&!details?.instructions?.some(block=>block.type==='step'))throw failure('No supported recipe details found.','no recipe found');
    ingredients.recipeDetails=details;ingredients.textOnly=!!details?.textOnly||!details&&!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000));
    ingredients.doubtful=!!details?.doubtful||!details&&ingredients.textOnly;return ingredients;
@@ -14578,7 +14585,7 @@ function cleanPhotoIngredientLine(value){
 // shopping-relevant cuts or sizes (e.g. diced, minced, thinly sliced).
 // Only automatic imports are cleaned: manually typed/reviewed wording is kept.
 function cleanImportedIngredientDescriptors(value){
-  let line=removeIngredientListMarker(ingredientLine(value));
+  let line=removeIngredientListMarker(stripIngredientPriceNote(ingredientLine(value)));
   if(!line)return '';
   const temp='(?:at\\s+|brought\\s+to\\s+)?room[\\s-]+temp(?:erature)?';
   const preparation='(?:'+temp+'|divided(?:\\s+into\\s+\\d+\\s+(?:parts?|portions?|batches?))?|softened|melted|thawed|cooled(?:\\s+slightly)?|chilled|warmed|lightly\\s+beaten|well\\s+beaten|beaten(?:\\s+lightly)?|whisked|peeled|seeded|de-?seeded|cored|stemmed|de-?veined|rinsed|well[\\s-]+drained|un-?drained|drained|washed|sifted|toasted|blanched|well\\s+shaken|shaken|stirred|scrubbed|stems?\\s+removed|spooned\\s+and\\s+leveled|patted\\s+dry|patted\\s+down|brought\\s+to\\s+a\\s+boil|separated)';

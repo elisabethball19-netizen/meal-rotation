@@ -4376,7 +4376,7 @@ async function editTopRecipeIngredient(meal,originalLine){
   let chosen={};
   try{chosen=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){}
   if(!chosen||typeof chosen!=='object'||Array.isArray(chosen))chosen={};
-  const originalChoices=Array.isArray(chosen[selectionKey])?chosen[selectionKey]:meal.groceryDefaultAll===true?[...meal.ingredients]:[];
+  const originalChoices=Array.isArray(chosen[selectionKey])?chosen[selectionKey]:meal.groceryDefaultAll===true?[...groceryDefaultLines(meal)]:[];
   if(response.action==='delete'){
     meal.ingredients.splice(index,1);
     chosen[selectionKey]=originalChoices.filter(x=>x!==originalLine);
@@ -4425,15 +4425,18 @@ function grocerySelectionsForMeal(meal,selections){
  const merged=new Map(),copies=mealLinkedCopies(meal),explicit=copies.some(copy=>Array.isArray(selections?.[String(copy.id)]));
  // An explicit choice (including an empty list) wins over defaults on new memberships.
  for(const copy of copies){
-  const saved=selections&&selections[String(copy.id)],entries=Array.isArray(saved)?saved:!explicit&&copy.groceryDefaultAll===true?copy.ingredients:[];
+  const saved=selections&&selections[String(copy.id)],entries=Array.isArray(saved)?saved:!explicit&&copy.groceryDefaultAll===true?groceryDefaultLines(copy):[];
   if(Array.isArray(entries))for(const entry of entries){const line=String(entry).trim();if(line)merged.set(ingredientKey(line),line)}
  }
  return [...merged.values()];
 }
 // Moving a recipe Off menu -> Regulars (2026-11-19): the ingredients pop-up opens first. Saved include choices
 // are never changed; a recipe that never had any gets a suggested set. Resolves true (Save) / false (cancel).
-const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|sesame|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b/,/\bbaking\s+(?:soda|powder)\b/,/\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|sesame seeds|vanilla)\b/];
+const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|sesame|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b(?!\s*cream)/,/\bbaking\s+(?:soda|powder)\b/,/\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|sesame seeds|vanilla)\b/,/^(?!.*\b(?:peanut|almond|apple|cashew|nut|seed|sunflower|cookie|pumpkin)\s+butter\b)(?!.*\bbutter\s+(?:beans?|lettuce|chicken|cookies?)\b).*\bbutter\b/];
 const GROCERY_CONDIMENTS=['fish sauce','soy sauce','oyster sauce','hoisin','sriracha','chili crisp','chili oil','chilli oil','sambal','gochujang','gochugaru','ketchup','dijon','mustard','mayonnaise','mayo','worcestershire','hot sauce','tamari','coconut aminos','mirin','shaoxing','rice wine','cooking wine','honey','maple syrup','miso','tahini','sweet chili sauce','black bean sauce','doubanjiang','chili paste','curry paste','tomato paste','liquid smoke'];
+// v567: imported recipes start with pantry staples unticked for groceries; she can tick one per recipe.
+function groceryStapleLine(line){const text=String(line||'').toLowerCase().replace(/\([^)]*\)/g,' ');if(/\bfresh\b|\bbunch\b|\bhandful\b|\bsprigs?\b|\bleaves\b/.test(text)&&!/\bbay lea/.test(text))return false;return GROCERY_STAPLE_PATTERNS.some(re=>re.test(text))}
+function groceryDefaultLines(meal){const lines=Array.isArray(meal?.ingredients)?meal.ingredients:[];return meal?.groceryStaplesOff===true?lines.filter(line=>!groceryStapleLine(line)):lines}
 function suggestedGroceryLines(meal){
  const others=meals.filter(m=>recipeStatus(m)==='rotation'&&sharedRecipeIdentity(m)!==sharedRecipeIdentity(meal)),seen=new Set(),usage=word=>{let n=0;seen.clear();for(const m of others){const id=sharedRecipeIdentity(m);if(seen.has(id))continue;if((m.ingredients||[]).some(l=>String(l).toLowerCase().includes(word))){seen.add(id);n++}}return n};
  return (meal.ingredients||[]).map(l=>String(l).trim()).filter(line=>{if(!line||groceryNonIngredientLine(line)||/:\s*$/.test(line))return false;const text=line.toLowerCase().replace(/\([^)]*\)/g,' ');
@@ -4798,6 +4801,8 @@ function removeIngredientListMarker(value){
   line=line.replace(/^[-*+•–—]\s+(?=\S)/u,'');
   return line.trim();
 }
+// v567: imports drop price notes such as Budget Bytes' "($0.27)".
+function stripIngredientPriceNote(line){return String(line??'').replace(/\s*\(\s*(?:about\s+|approx\.?\s+|~\s*)?[$£€]\s*\d+(?:[.,]\d+)?\s*\*?\s*(?:each|ea\.?)?\s*\)/gi,'').replace(/\s{2,}/g,' ').trim()}
 function ingredientLine(value){
   if(value&&typeof value==='object'){
     if(typeof value.text==='string')value=value.text;
@@ -4925,7 +4930,7 @@ async function importIngredientsFromWebsite(value,externalSignal,expectedName=''
   const controller=new AbortController(),abort=()=>controller.abort();if(externalSignal?.aborted)controller.abort();externalSignal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,limit);
   try{
    const response=await fetch(endpoint,{signal:controller.signal,credentials:'omit'});if(!response.ok)throw failure('The recipe website could not be read.','error '+response.status);const raw=recipeReaderTidy(await response.text());if(raw.length>2500000)throw failure('Recipe page too large.','page too large');
-   const details=extractCompleteRecipe(raw,address,expectedName),ingredients=details?.ingredients?.length?uniqueIngredientLines(details.ingredients,Infinity):extractRecipeIngredients(raw);
+   const details=extractCompleteRecipe(raw,address,expectedName);if(details?.ingredients?.length)details.ingredients=details.ingredients.map(stripIngredientPriceNote).filter(Boolean);const ingredients=details?.ingredients?.length?uniqueIngredientLines(details.ingredients,Infinity):extractRecipeIngredients(raw).map(stripIngredientPriceNote).filter(Boolean);
    if(!ingredients.length&&!details?.instructions?.some(block=>block.type==='step'))throw failure('No supported recipe details found.','no recipe found');
    ingredients.recipeDetails=details;ingredients.textOnly=!!details?.textOnly||!details&&!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000));
    ingredients.doubtful=!!details?.doubtful||!details&&ingredients.textOnly;return ingredients;
@@ -5186,7 +5191,7 @@ function cleanPhotoIngredientLine(value){
 // shopping-relevant cuts or sizes (e.g. diced, minced, thinly sliced).
 // Only automatic imports are cleaned: manually typed/reviewed wording is kept.
 function cleanImportedIngredientDescriptors(value){
-  let line=removeIngredientListMarker(ingredientLine(value));
+  let line=removeIngredientListMarker(stripIngredientPriceNote(ingredientLine(value)));
   if(!line)return '';
   const temp='(?:at\\s+|brought\\s+to\\s+)?room[\\s-]+temp(?:erature)?';
   const preparation='(?:'+temp+'|divided(?:\\s+into\\s+\\d+\\s+(?:parts?|portions?|batches?))?|softened|melted|thawed|cooled(?:\\s+slightly)?|chilled|warmed|lightly\\s+beaten|well\\s+beaten|beaten(?:\\s+lightly)?|whisked|peeled|seeded|de-?seeded|cored|stemmed|de-?veined|rinsed|well[\\s-]+drained|un-?drained|drained|washed|sifted|toasted|blanched|well\\s+shaken|shaken|stirred|scrubbed|stems?\\s+removed|spooned\\s+and\\s+leveled|patted\\s+dry|patted\\s+down|brought\\s+to\\s+a\\s+boil|separated)';
