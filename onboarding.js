@@ -308,8 +308,8 @@ function appendSetupBanner(parent){
  const hint=document.createElement('aside');hint.id='setupBanner';hint.className='onboarding-hint setup-banner';
  const text=document.createElement('p');text.className='onboarding-hint-copy';text.setAttribute('role','status');
  const ready=meals.some(m=>m.cat&&m.cat!=='Sides');
- text.textContent=ready?'Here’s your week. Your grocery list is ready.':'Add recipes to fill your week.';
- const go=obButton(ready?'See groceries':'Import recipes','setup-banner-action',()=>{if(ready){setSetupStage('done');showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;render();window.scrollTo(0,0)}else openRecipeImportSourcePicker()});
+ text.textContent=ready?'Here’s your week. Your shopping list is ready.':'Add recipes to fill your week.';
+ const go=obButton(ready?'See shopping list':'Import recipes','setup-banner-action',()=>{if(ready){setSetupStage('done');showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;render();window.scrollTo(0,0)}else openRecipeImportSourcePicker()});
  const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='×';close.onclick=()=>{setSetupStage('done');hint.remove()};
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }

@@ -60,8 +60,8 @@ with sync_playwright() as pw:
     assert 'Add recipes to fill your week.' in p.locator('#setupBanner').inner_text()
     assert p.locator('.past-day-collapsed').count() == 0, 'v547: no compact past days in the setup week'
     p.evaluate("()=>{meals.push({id:id++,name:'Chicken Rice',cat:'Dinners',rotation:true,ingredients:['1 cup rice'],instructions:[{type:'step',text:'Cook.'}]});persist();render()}"); p.wait_for_timeout(600)
-    assert 'Here’s your week. Your grocery list is ready.' in p.locator('#setupBanner').inner_text()
-    p.get_by_role('button', name='See groceries').click(); p.wait_for_timeout(600)
+    assert 'Here’s your week. Your shopping list is ready.' in p.locator('#setupBanner').inner_text()
+    p.get_by_role('button', name='See shopping list').click(); p.wait_for_timeout(600)
     assert p.evaluate('groceryTabActive') and p.evaluate('setupStage()') == 'done'
     q = page()
     q.get_by_role('button', name='Get started').click(); q.get_by_role('button', name='Next').click(); q.get_by_role('button', name='Skip').click(); q.get_by_role('button', name='Next').click(); q.wait_for_timeout(200); q.get_by_role('button', name='Next').click(); q.wait_for_timeout(800)
