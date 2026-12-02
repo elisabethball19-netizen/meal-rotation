@@ -9,7 +9,7 @@ ING = {
     'Butter Chicken Bake': ['2 Tbsp butter ($0.27)', '1 lb chicken thighs ($3.50)', '1 tsp salt', '1/2 tsp black pepper', '2 Tbsp olive oil ($0.32*)', '1 tsp dried oregano', '1 cup fresh basil leaves'],
     'Chicken Satay': ['1/2 cup peanut butter ($0.60)', '1 lb chicken breast', '1 Tbsp soy sauce', '1 tsp sugar'],
     'Chicken Soup': ['1 lb chicken', '4 cups water', '2 carrots'],
-    'Lemon Chicken': ['1 lb chicken', '1 lemon', '1 tsp garlic powder', '1 Tbsp sesame oil', 'Thinly sliced green onions and sesame seeds, optional', 'Salt and pepper to taste', '1 tsp salt, divided', 'olive oil or butter'],
+    'Lemon Chicken': ['1 lb chicken', '1 lemon', '1 tsp garlic powder', '1 Tbsp sesame oil', 'Thinly sliced green onions and sesame seeds, optional', 'Salt and pepper to taste', '1 tsp salt, divided', 'olive oil or butter', '1/4 cup rice vinegar', '1 cup half and half', '2 Tbsp white vinegar'],
     'Sundae Bar': ['1 pint ice cream', '1 tsp vanilla', '1 cup flour'],
     'Brownies': ['1 cup flour', '1/2 cup butter', '1 cup chocolate chips'],
     'Cookies': ['2 cups flour', '1 cup butter', '1 egg'],
@@ -44,7 +44,9 @@ with sync_playwright() as pw:
     assert sel('Sundae Bar') == ['1 pint ice cream'], sel('Sundae Bar')
     assert x.evaluate("(()=>{const m=meals.find(m=>m.name==='Brownies');return grocerySelectionsForMeal(m,{[m.id]:['1 cup flour']})})()") == ['1 cup flour']
     lc = sel('Lemon Chicken')
-    assert lc == ['1 lb chicken', '1 lemon', '1 Tbsp sesame oil', 'Thinly sliced green onions and sesame seeds, optional'], ('v568', lc)
+    assert lc == ['1 lb chicken', '1 lemon', '1 Tbsp sesame oil', 'Thinly sliced green onions', '¼ cup rice vinegar', '1 cup half and half'], ('v568/v570', lc)
+    lines = x.evaluate("meals.find(m=>m.name==='Lemon Chicken').ingredients")
+    assert 'sesame seeds, optional' in lines and 'Salt and pepper to taste' in lines and 'olive oil or butter' in lines and '1 cup half and half' in lines, ('v570 split at import', lines)
     assert x.evaluate("meals.filter(m=>m.importSourceId).every(m=>m.groceryStaplesOff===true)")
     assert x.evaluate("(()=>{const m={id:999,name:'Typed',cat:'',ingredients:['1 tsp salt'],groceryDefaultAll:true};meals.push(m);const r=grocerySelectionsForMeal(m,{});meals.pop();return r})()") == ['1 tsp salt'], 'non-imported recipes keep all lines'
     # c) only the setup week's days from the setup date (Wednesday) on
@@ -71,6 +73,7 @@ with sync_playwright() as pw:
     assert len(rows) == 1 and 'Chicken Main, Desserts' in rows[0], rows
     x.keyboard.press('Escape')
     assert not errs, errs
+    print('PASS index.html v570 staple+non-staple lines split at import; rice vinegar not a staple')
     print('PASS index.html v569 staples note on Groceries after setup import, gone after x')
     print('PASS index.html v568 staple parts + sesame oil ticked; shared recipe is one search row')
     print('PASS index.html v567 setup groceries: staples unticked, price notes dropped, first list from setup day on')

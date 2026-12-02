@@ -741,6 +741,11 @@ SAVED IDEA (2026-12-01, held; not approved to build): at import, recipes that en
  b. Search: a shared recipe is one row; its line lists all its groups ('Soups, Holiday · In rotation'). The arrow goes to the first group listed; the checkbox selects one copy (the one in the bulk source group if a selection exists).
  Tests: tests/setup_groceries_browser.py extended.
 2026-12-01 v569 (AWAITING PHONE TEST): after a setup import, Groceries shows a note under the heading (her wording): 'Pantry staples like salt, oil and spices weren't added to your shopping list. To change which ingredients are added, tap a meal and choose Edit groceries.' It stays until closed with x, then never returns (mealRotationSetupV1.groceryNote pending -> done). Note: long-press on a meal does NOT open Edit groceries on her phone; only tap a meal -> Edit groceries.
+ v568-v569 phone PASS (item 1's 'missing' lines were Asian Ribs on Tuesday, correctly left off as before the setup day; Korean Chicken's sesame oil was ticked). Search single row PASS; note PASS.
+ Her follow-ups: rice vinegar is not a staple; fresh food is never a staple; she wants 'green onions and sesame seeds' as separate items.
+2026-12-02 v570 (AWAITING PHONE TEST):
+ a. Rice vinegar (and rice wine vinegar) is no longer a staple; other vinegars still are.
+ b. Imports split a line into one line per item when an 'and'/'&' before the first comma joins a staple and a non-staple ('Thinly sliced green onions and sesame seeds, optional' -> 'Thinly sliced green onions' + 'sesame seeds, optional'). She chose split-at-import (recipe shows two lines) over a shopping-only split. Lines with parentheses, two staples ('salt and pepper') or two non-staples ('half and half', 'cilantro and lime') stay whole. On her sister's board only that one line splits.
 SAVED IDEAS (held; she is still thinking about Not in rotation):
   - Setup question right after import: 'Do you cook most of these, or just a few?' Most -> all In rotation (today's behaviour). Just a few -> all start Not in rotation, then each scheduled group shows a short 'tick the ones you make' checklist. She liked this but isn't sure it's enough.
   - After the SECOND swap-out of the same meal, an inline (not pop-up) offer: 'Stop seeing this meal in your weekly plan?' [Stop] [Keep]; after Stop a short line: 'Moved to Not in rotation. It's still saved.'
