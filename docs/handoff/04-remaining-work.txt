@@ -676,3 +676,10 @@ STYLE CHECKLIST (lasting, from her repeated micro-feedback 2026-11-30..12-01; ap
  - No pop-ups for quick actions during cooking; pop-ups only for rare options.
  - Keep lists scrollable when a field/keyboard is involved; after adding, close the keyboard and show the result.
  - Follow existing UI conventions (CLAUDE.md chevrons/arrows/switches) and reuse existing classes (recipe-bulk-choice rows, group-ideas-kind headings, example-night-chip).
+2026-12-01 v558 (her 5 feedback items on the import-first setup, built together; AWAITING PHONE TEST):
+ 1. Setup import sorts recipes by NAME when no ticked or meal-type tag places them (SETUP_NAME/setupNameGroup in onboarding.js): salads, potatoes, rice, vegetables -> Sides; pancakes, waffles, egg bake -> Breakfast; cookies, pies, cakes -> Desserts; names ending in sauce/dressing/dip -> Sauces; breads -> Breads; smoothies -> Drinks. A main-dish word (chicken, beef, soup, tacos...) keeps a would-be side a dinner; pot pie/crab cakes are not desserts. Name groups under 3 recipes fall back to Dinners.
+ 2. Built-in Sides always takes sides found by tag or name (like Breakfast/Lunch).
+ 3. With an import, 'What kinds of meals do you cook?' opens with the biggest dinner tags ticked (3+ recipes, not attribute tags; up to cooking nights - 1, max 6) plus one line: 'We picked your biggest groups. Nothing is lost: everything else goes into Dinners and keeps its tags.' 'Choose for me' removed. A night can hold several groups (they take turns: alternatingGroupsV1): day card reads 'TACOS · BURGERS'; tapping a card opens a checklist (square boxes, other night shown at right), Dinners / No dinner / Add a group… act at once, Done closes. More groups than nights -> extras share the nights with the fewest groups (never Leftovers night).
+ 4. Main search also matches tags: name matches first, then tag matches with a 'Tag: X' line, then ingredient matches.
+ 5. Light-touch tags: recipe view shows tag chips (after Notes); the editor has a Tags section (chips with x, 'Add a tag…' field). No tag manager.
+ Tests: tests/first_run_setup_browser.py updated, tests/tags_light_browser.py new.

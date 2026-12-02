@@ -691,6 +691,18 @@ function mealEditorSubsection(key,title,id,meal){
 function buildRecipeNotesSection(meal){
  const links=$('recipeIngredientLinks');links.open=false;
  const notes=$('recipeNotes'),label=notes.previousElementSibling,group=mealEditorSubsection('notes','Notes','editorNotesSection',meal);notes.value=String(meal.notes||'');links.after(group.details);group.content.id='recipeNotesPanel';label.htmlFor='recipeNotes';label.remove();notes.setAttribute('aria-label','Notes');group.content.append(notes);
+ buildRecipeTagsSection(meal,group.details);
+}
+// v558 (item 5): light-touch tags. Chips with a remove x, and an add field; saved with the recipe as meal.labels.
+function buildRecipeTagsSection(meal,after){
+ let tags=recipeLabels(meal);const group=mealEditorSubsection('tags','Tags','editorTagsSection',meal);after.after(group.details);
+ const chips=document.createElement('div');chips.className='recipe-tag-chips';
+ const add=document.createElement('div');add.className='group-keep-add recipe-tag-add';const field=document.createElement('input');field.type='text';field.id='recipeTagInput';field.placeholder='Add a tag…';field.setAttribute('aria-label','Add a tag');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this tag');
+ const draw=()=>{chips.replaceChildren();for(const tag of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.append(tag);const x=document.createElement('button');x.type='button';x.className='recipe-tag-remove';x.textContent='×';x.setAttribute('aria-label','Remove tag '+tag);x.onclick=()=>{tags=tags.filter(t=>t!==tag);draw()};c.append(x);chips.append(c)}chips.hidden=!tags.length};
+ const addTag=()=>{const v=field.value.trim().replace(/\s+/g,' ');field.value='';if(!v)return;const known=allRecipeLabels().find(n=>labelKey(n)===labelKey(v))||v;if(!tags.some(t=>labelKey(t)===labelKey(known)))tags=[...tags,known];draw()};
+ plus.onclick=addTag;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};add.append(field,plus);
+ group.content.append(chips,add);draw();
+ group.details.readTags=()=>{const v=field.value.trim().replace(/\s+/g,' ');return v&&!tags.some(t=>labelKey(t)===labelKey(v))?[...tags,v]:[...tags]};
 }
 
 // One deadline-based timer, independent of cooking progress and scheduled occurrences.
@@ -1793,6 +1805,7 @@ function renderRecipeViewer(){
  if(linked.length){section('Linked recipes');for(const child of linked){const link=document.createElement('button');link.type='button';link.className='recipe-linked-link recipe-footer-linked';link.textContent=child.name;link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');link.onclick=()=>openLinkedRecipeTab(child);destination.append(link)}}
  if(meal.recipeImportReferences?.length){const review=document.createElement('button');review.type='button';review.className='recipe-linked-link';review.textContent='Review related recipe references ('+meal.recipeImportReferences.length+')';review.onclick=()=>{if(v.linkEdit){recipeLinkMessage(v,'Save or cancel ingredient links before reviewing related recipes.');return}openRecipeImportReview([meal],false)};destination.append(review)}
  if(meal.notes){section('Notes');const p=document.createElement('div');p.className='recipe-viewer-notes';p.textContent=normalizeRecipeText(meal.notes);destination.append(p)}
+ {const tags=recipeLabels(meal);if(tags.length){section('Tags');const row=document.createElement('div');row.className='recipe-tag-chips recipe-viewer-tags';for(const t of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.textContent=t;row.append(c)}destination.append(row)}}/* v558: tags shown as chips */
 
  if(meal.needsTweaking!==true){const tweaking=recipeTweakingAction('Needs Adjusting',()=>openNeedsTweaking(meal));tweaking.classList.add('recipe-needs-tweaking');tweaking.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v1"/></svg>');destination.append(tweaking)}
  const original=recipeDisplaySourceUrl(meal);if(original){const link=document.createElement('a');link.className='recipe-original';link.href=original;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View original recipe';link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14M10 4H4v16h16v-6"/></svg>');destination.append(link)}

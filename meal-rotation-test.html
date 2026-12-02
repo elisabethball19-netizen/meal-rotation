@@ -3127,6 +3127,13 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v556: import before groups */
 .onboarding-themes .recipe-bulk-choice .setup-tag-count{flex:none;min-width:0;color:#8a939e;font-size:13px}
+.setup-pick-multi .setup-pick-dot{border-radius:4px}
+.setup-pick>.setup-pick-day{flex:none;margin-left:auto;font-size:13px;color:#5c6670}
+.setup-pick-done{display:block;width:100%;margin-top:12px}
+.setup-picked-note{margin:-4px 0 10px}
+.recipe-tag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.recipe-tag-chip{display:inline-flex;align-items:center;gap:2px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:#3d4955;font-size:14px;line-height:1.3}
+.recipe-tag-remove{border:0;background:none;color:#5c6670;font-size:18px;line-height:1;padding:0 0 0 6px;min-width:24px;min-height:24px;cursor:pointer}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4587,6 +4594,18 @@ function mealEditorSubsection(key,title,id,meal){
 function buildRecipeNotesSection(meal){
  const links=$('recipeIngredientLinks');links.open=false;
  const notes=$('recipeNotes'),label=notes.previousElementSibling,group=mealEditorSubsection('notes','Notes','editorNotesSection',meal);notes.value=String(meal.notes||'');links.after(group.details);group.content.id='recipeNotesPanel';label.htmlFor='recipeNotes';label.remove();notes.setAttribute('aria-label','Notes');group.content.append(notes);
+ buildRecipeTagsSection(meal,group.details);
+}
+// v558 (item 5): light-touch tags. Chips with a remove x, and an add field; saved with the recipe as meal.labels.
+function buildRecipeTagsSection(meal,after){
+ let tags=recipeLabels(meal);const group=mealEditorSubsection('tags','Tags','editorTagsSection',meal);after.after(group.details);
+ const chips=document.createElement('div');chips.className='recipe-tag-chips';
+ const add=document.createElement('div');add.className='group-keep-add recipe-tag-add';const field=document.createElement('input');field.type='text';field.id='recipeTagInput';field.placeholder='Add a tag…';field.setAttribute('aria-label','Add a tag');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this tag');
+ const draw=()=>{chips.replaceChildren();for(const tag of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.append(tag);const x=document.createElement('button');x.type='button';x.className='recipe-tag-remove';x.textContent='×';x.setAttribute('aria-label','Remove tag '+tag);x.onclick=()=>{tags=tags.filter(t=>t!==tag);draw()};c.append(x);chips.append(c)}chips.hidden=!tags.length};
+ const addTag=()=>{const v=field.value.trim().replace(/\s+/g,' ');field.value='';if(!v)return;const known=allRecipeLabels().find(n=>labelKey(n)===labelKey(v))||v;if(!tags.some(t=>labelKey(t)===labelKey(known)))tags=[...tags,known];draw()};
+ plus.onclick=addTag;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};add.append(field,plus);
+ group.content.append(chips,add);draw();
+ group.details.readTags=()=>{const v=field.value.trim().replace(/\s+/g,' ');return v&&!tags.some(t=>labelKey(t)===labelKey(v))?[...tags,v]:[...tags]};
 }
 
 // One deadline-based timer, independent of cooking progress and scheduled occurrences.
@@ -5689,6 +5708,7 @@ function renderRecipeViewer(){
  if(linked.length){section('Linked recipes');for(const child of linked){const link=document.createElement('button');link.type='button';link.className='recipe-linked-link recipe-footer-linked';link.textContent=child.name;link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');link.onclick=()=>openLinkedRecipeTab(child);destination.append(link)}}
  if(meal.recipeImportReferences?.length){const review=document.createElement('button');review.type='button';review.className='recipe-linked-link';review.textContent='Review related recipe references ('+meal.recipeImportReferences.length+')';review.onclick=()=>{if(v.linkEdit){recipeLinkMessage(v,'Save or cancel ingredient links before reviewing related recipes.');return}openRecipeImportReview([meal],false)};destination.append(review)}
  if(meal.notes){section('Notes');const p=document.createElement('div');p.className='recipe-viewer-notes';p.textContent=normalizeRecipeText(meal.notes);destination.append(p)}
+ {const tags=recipeLabels(meal);if(tags.length){section('Tags');const row=document.createElement('div');row.className='recipe-tag-chips recipe-viewer-tags';for(const t of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.textContent=t;row.append(c)}destination.append(row)}}/* v558: tags shown as chips */
 
  if(meal.needsTweaking!==true){const tweaking=recipeTweakingAction('Needs Adjusting',()=>openNeedsTweaking(meal));tweaking.classList.add('recipe-needs-tweaking');tweaking.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v1"/></svg>');destination.append(tweaking)}
  const original=recipeDisplaySourceUrl(meal);if(original){const link=document.createElement('a');link.className='recipe-original';link.href=original;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View original recipe';link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14M10 4H4v16h16v-6"/></svg>');destination.append(link)}
@@ -7431,6 +7451,8 @@ const appIconSvg={more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" 
     return word;
   }
 function mealIngredientHit(m,query){const q=normalizeSearchText(query),queryWords=searchWords(q);if(!queryWords.length)return '';const wm=(word,c)=>c.includes(word)||singularSearchWord(c)===singularSearchWord(word);for(const line of Array.isArray(m.ingredients)?m.ingredients:[]){const text=typeof line==='string'?line:(line&&(line.name||line.text))||'',words=searchWords(normalizeSearchText(text));if(queryWords.every(w=>words.some(c=>wm(w,c))))return String(text).trim()}return ''}
+// v558: search also finds a recipe by its tags (labels, e.g. an imported Trello list); shown as 'Tag: X'.
+function mealLabelHit(m,query){const queryWords=searchWords(normalizeSearchText(query));if(!queryWords.length)return '';const wm=(word,c)=>c.includes(word)||singularSearchWord(c)===singularSearchWord(word);for(const label of Array.isArray(m.labels)?m.labels:[]){const words=searchWords(normalizeSearchText(String(label||'')));if(words.length&&queryWords.every(w=>words.some(c=>wm(w,c))))return String(label).trim()}return ''}
 function mealMatchesSearch(m,query,withIngredients=false){
  const q=normalizeSearchText(query),queryWords=searchWords(q);
       const mealName=normalizeSearchText(m.name);
@@ -7529,9 +7551,9 @@ function openMealSearch(saved=null){
     results.replaceChildren();
     const q=normalizeSearchText(input.value);
     if(!q&&!selectedGroups.size)return;
-    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)));
+    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)||mealLabelHit(m,q)));
     // Name matches first; recipes found only by an ingredient follow, showing the matching ingredient line.
-    const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));matches.sort((a,b)=>Number(byName.has(b.id))-Number(byName.has(a.id)));
+    const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));const rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2;matches.sort((a,b)=>rank(a)-rank(b));
     if(!matches.length){
       const empty=document.createElement('p');
       empty.textContent='No matching meals.';
@@ -7550,7 +7572,7 @@ function openMealSearch(saved=null){
       meta.textContent=(meal.cat||'Unassigned')+(' · '+recipeStatusLabel(recipeStatus(meal)));
       meta.style.cssText='display:block;font-size:13px;color:#666;margin-top:4px';
       button.append(name,meta);
-      if(q&&!byName.has(meal.id)){const hit=mealIngredientHit(meal,q);if(hit){const ing=document.createElement('span');ing.textContent='Ingredient: '+hit;ing.style.cssText='display:block;font-size:13px;color:#4a5560;margin-top:3px';button.append(ing)}}
+      if(q&&!byName.has(meal.id)){const tag=mealLabelHit(meal,q),hit=tag?'Tag: '+tag:mealIngredientHit(meal,q)&&'Ingredient: '+mealIngredientHit(meal,q);if(hit){const ing=document.createElement('span');ing.textContent=hit;ing.style.cssText='display:block;font-size:13px;color:#4a5560;margin-top:3px';button.append(ing)}}
       button.dataset.mealId=String(meal.id);
       button.onclick=()=>chooseMeal(meal.id);
       const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(meal.name||'Untitled meal')+' in Meal Groups');locate.onclick=async()=>{input.blur();closeSearch();await groupHistorySettled;const current=meals.find(m=>String(m.id)===String(meal.id));if(current)locateRecipeInGroups(current)};
@@ -12800,6 +12822,16 @@ const SETUP_WORKFLOW=/(?:^|\b)(?:this|next|last)\s+week'?s?\s+meal\s*plan|^meal\
 const SETUP_TRY=/^(?:want\s+)?to\s+(?:try|make|cook)$|^try(?:\s+(?:soon|next))?$/i;
 const SETUP_AUTO=[['Breakfast',/breakfast|brunch/i],['Lunch',/lunch/i],['Holiday',/holiday|christmas|thanksgiving|easter|hanukkah|halloween/i],['Desserts',/dessert|sweets?\b|cookie|cake|treat/i],['Sauces',/sauce|dressing|condiment|\bdips?\b|marinade|seasoning|accompaniment/i],['Sides',/\bsides?\b|side dish/i],['Breads',/bread|\brolls?\b|biscuit|muffin/i],['Snacks',/snack/i],['Appetizers',/appetizer|starter/i],['Drinks',/drink|beverage|smoothie|cocktail/i]];
 const SETUP_ATTR=/allerg|friendly|quick|easy|healthy|cheat|splurge|favou?rite|kid|meatless|budget|freezer/i;
+// v558 (her 2026-12-01 note): recipes not placed by a ticked or meal-type tag are sorted by their NAME (salads and baked potatoes
+// to Sides, pancakes to Breakfast, cookies to Desserts...) before falling back to Dinners. A main-dish word keeps it a dinner.
+const SETUP_MAIN=/\b(?:chicken|beef|steak|pork|ham|sausage|turkey|shrimp|salmon|fish|tuna|tofu|meatballs?|lamb|chili|tacos?|burritos?|enchiladas?|lasagna|pasta|spaghetti|casserole|soup|stew|curry|pizza)\b/i;
+const SETUP_NAME=[['Breakfast',/\b(?:breakfast|brunch|pancakes?|waffles?|french toast|omelett?es?|frittatas?|quiche|granola|oatmeal|overnight oats|crepes?|cinnamon rolls?|scones?|hash browns?|egg (?:bake|muffins?|cups?)|scrambled eggs|biscuits and gravy)\b/i],
+ ['Desserts',/\b(?:cookies?|brownies?|blondies?|cupcakes?|cheesecakes?|cakes?|cobbler|crisp|crumble|pudding|fudge|ice cream|frosting|truffles?|pies?|tarts?|dessert)\b/i,/\b(?:crab|fish|potato|rice|pot|shepherd'?s|cottage|pizza|tamale|chicken|beef|salmon)\s+(?:cakes?|pies?)\b/i],
+ ['Sauces',/\b(?:sauce|dressing|vinaigrette|dip|salsa|gravy|pesto|marinade|seasoning|rub|aioli)s?$/i],
+ ['Breads',/\b(?:bread|rolls?|biscuits?|cornbread|focaccia|buns?)$/i],
+ ['Drinks',/\b(?:smoothies?|lemonade|punch|cocktails?|latte|iced tea|hot chocolate)\b/i],
+ ['Sides',/\b(?:salads?|slaw|coleslaw|potato(?:es)?|fries|rice|pilaf|vegetables|veggies|broccoli|green beans|asparagus|brussels sprouts|carrots|zucchini|squash|corn|cauliflower|beans|mac(?:aroni)? (?:and|&|n) cheese|side)\b/i,SETUP_MAIN]];
+function setupNameGroup(name){const n=String(name||'');for(const [cat,re,not]of SETUP_NAME)if(re.test(n)&&!(not&&not.test(n)))return cat;return ''}
 function setupAuto(tag){const hit=SETUP_AUTO.find(([,re])=>re.test(tag));return hit?hit[0]:''}
 function setupWorkTags(r){return recipeImportTags(r).map(t=>String(t).trim()).filter(t=>t&&!SETUP_WORKFLOW.test(t))}
 function setupTagCandidates(){const counts=new Map();for(const r of obFlow.imported||[])for(const t of new Set(setupWorkTags(r)))if(!setupAuto(t))counts.set(t,(counts.get(t)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([tag,count])=>({tag,count}))}
@@ -12809,16 +12841,18 @@ function setupTakesImport(items){if(!obFlow||obFlow.step!=='import'||!isOnboardi
 function setupImportPlan(){
  const items=obFlow.imported||[],ticked=new Map([...obFlow.tags].map(t=>[t.toLowerCase(),t])),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own];
  const side=typeof builtinSidesGroup==='function'&&builtinSidesGroup()||'Sides';
- const first=r=>{const work=setupWorkTags(r),tick=work.find(t=>ticked.has(t.toLowerCase()));if(tick)return {kind:'tick',cat:ticked.get(tick.toLowerCase())};const auto=work.map(setupAuto).find(Boolean);return auto?{kind:'auto',cat:auto==='Sides'?side:auto}:{kind:'none'}};
- const counts=new Map();for(const r of items){const f=first(r);if(f.kind==='auto')counts.set(f.cat,(counts.get(f.cat)||0)+1)}
- const autoUse=new Set(['Breakfast','Lunch',...[...counts].filter(([,n])=>n>=3).map(([c])=>c)]);
+ const first=r=>{const work=setupWorkTags(r),tick=work.find(t=>ticked.has(t.toLowerCase()));if(tick)return {kind:'tick',cat:ticked.get(tick.toLowerCase())};const auto=work.map(setupAuto).find(Boolean);if(auto)return {kind:'auto',cat:auto==='Sides'?side:auto};
+  const theme=themes.find(t=>groupMatchScore({name:r.name,ingredients:[]},groupMatchWords(t))>=3);if(theme)return {kind:'tick',cat:theme};const named=setupNameGroup(r.name);return named?{kind:'name',cat:named==='Sides'?side:named}:{kind:'none'}};
+ const counts=new Map();for(const r of items){const f=first(r);if(f.kind==='auto'||f.kind==='name')counts.set(f.cat,(counts.get(f.cat)||0)+1)}
+ // v558: Sides always exists (built in) and takes sides found by tag or name, like Breakfast and Lunch.
+ const autoUse=new Set(['Breakfast','Lunch',side,...[...counts].filter(([,n])=>n>=3).map(([c])=>c)]);
  const groupFor=r=>{const tags=recipeImportTags(r).map(t=>String(t).trim()).filter(Boolean),isTry=tags.some(t=>SETUP_TRY.test(t)),f=first(r);
   if(f.kind==='tick')return {cat:f.cat,notInRotation:isTry};
   if(f.kind==='auto')return {cat:autoUse.has(f.cat)?f.cat:'',notInRotation:isTry};
-  const theme=themes.find(t=>groupMatchScore({name:r.name,ingredients:[]},groupMatchWords(t))>=3);if(theme)return {cat:theme,notInRotation:isTry};
-  return {cat:tags.length?'Dinners':'',notInRotation:isTry}};
+  if(f.kind==='name'&&autoUse.has(f.cat))return {cat:f.cat,notInRotation:isTry};
+  return {cat:tags.length||f.kind==='name'?'Dinners':'',notInRotation:isTry}};
  const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
- return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||uses.has(c)),needDinners:uses.has('Dinners'),side};
+ return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||c===side||uses.has(c)),needDinners:uses.has('Dinners'),side};
 }
 function setupCommitImport(groupFor){
  const canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
@@ -12854,7 +12888,7 @@ function renderOnboardingWelcome(){
   const actions=document.createElement('div');actions.className='onboarding-actions';
   actions.append(obButton(n?'Import another file':'Import a file',n?'onboarding-secondary':'onboarding-primary',()=>openRecipeImportSourcePicker('file')));
   card.append(copy,actions);
-  obNav(card,n?'Next':'Skip',()=>obGo('themes'),{back:()=>obGo('nights')});
+  obNav(card,n?'Next':'Skip',()=>{if(n&&!obFlow.preset){obFlow.preset=true;const k=Math.min(6,Math.max(1,cook.length-1));for(const {tag}of setupTagCandidates().filter(x=>x.count>=3&&!SETUP_ATTR.test(x.tag)).slice(0,k))obFlow.tags.add(tag)}obGo('themes')},{back:()=>obGo('nights')});/* v558: with an import, the biggest dinner tags come pre-ticked */
  }else if(obFlow.step==='themes'){
   title.textContent='What kinds of meals do you cook?';
   const add=document.createElement('div');add.className='group-keep-add onboarding-own';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own regular night');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this night');
@@ -12866,40 +12900,53 @@ function renderOnboardingWelcome(){
   const cands=setupTagCandidates(),head=text=>{const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=text;list2.append(h)};
   if(cands.length){head('From your recipes');for(const {tag,count}of cands){row(tag,obFlow.tags.has(tag),on=>{on?obFlow.tags.add(tag):(obFlow.tags.delete(tag),obFlow.picks.delete(tag),obFlow.autoSeen.delete(tag));renderOnboardingWelcome()});const c=document.createElement('span');c.className='setup-tag-count';c.textContent=count;list2.lastElementChild.append(c)}head('More ideas')}
   for(const name of SETUP_THEMES.filter(t=>!cands.some(c=>c.tag.toLowerCase().startsWith(t.toLowerCase()))))row(name,obFlow.themes.has(name),on=>{on?obFlow.themes.add(name):(obFlow.themes.delete(name),obFlow.picks.delete(name),obFlow.autoSeen.delete(name));renderOnboardingWelcome()});
-  // v551: 'Choose for me' ticks a few common nights and stays here; Next always goes on to the day cards.
-  const choose=obButton('Choose for me','onboarding-link setup-choose',()=>{const n=cook.length>=6?4:cook.length>=4?3:Math.max(1,Math.min(2,cook.length));const fromTags=setupTagCandidates().filter(x=>!SETUP_ATTR.test(x.tag)).slice(0,n).map(x=>x.tag);if(fromTags.length)for(const t of fromTags)obFlow.tags.add(t);else for(const t of ['Tacos','Pasta','Soup','Pizza'].slice(0,n))obFlow.themes.add(t);renderOnboardingWelcome()});
-  card.append(choose,add,list2);
+  // v558: 'Choose for me' removed; with an import the biggest groups come ticked, with one line saying nothing is lost.
+  if(cands.length){const note=document.createElement('p');note.className='onboarding-copy setup-picked-note';note.textContent='We picked your biggest groups. Nothing is lost: everything else goes into Dinners and keeps its tags.';card.append(note)}
+  card.append(add,list2);
   obNav(card,'Next',()=>{obChooseNights();obGo('which')},{back:()=>obGo('import')});
  }else if(obFlow.step==='which'){
   // v546 (her design): the week as small day cards in the Meals page colors; tap a card to choose its group. One group per night;
   // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.
   title.textContent='Schedule your groups';
   for(const [name,day]of [...obFlow.picks])if(!cook.includes(day)||!themes().includes(name))obFlow.picks.delete(name);
-  const onDay=day=>[...obFlow.picks].find(([,d])=>d===day)?.[0]||null;
-  const setDay=(day,value)=>{const cur=onDay(day);if(cur)obFlow.picks.delete(cur);if(value==='__none'){obFlow.nights.delete(day)}else{obFlow.nights.add(day);if(value!=='Dinners')obFlow.picks.set(value,day)}renderOnboardingWelcome()};
+  const onDay=day=>themes().filter(t=>obFlow.picks.get(t)===day);
   const loose=themes().filter(t=>!obFlow.picks.has(t));
-  if(loose.length){const line=document.createElement('div');line.className='setup-loose';line.setAttribute('role','status');const lead=document.createElement('strong');lead.textContent='Not scheduled';line.append(lead);loose.forEach((name,i)=>{const b=obButton(name,'setup-loose-name',()=>obPick(name,null,orderedDays().map(d=>[d,d]),day=>{obFlow.nights.add(day);const cur=onDay(day);if(cur)obFlow.picks.delete(cur);obFlow.picks.set(name,day);renderOnboardingWelcome()}));line.append(b)});card.append(line)}
+  if(loose.length){const line=document.createElement('div');line.className='setup-loose';line.setAttribute('role','status');const lead=document.createElement('strong');lead.textContent='Not scheduled';line.append(lead);loose.forEach((name,i)=>{const b=obButton(name,'setup-loose-name',()=>obPick(name,null,orderedDays().map(d=>[d,d]),day=>{obFlow.nights.add(day);obFlow.picks.set(name,day);renderOnboardingWelcome()}));line.append(b)});card.append(line)}
   const week=document.createElement('div');week.className='setup-week';
-  for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day)||'Dinners'):'No dinner';
+  for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day).join(' · ')||'Dinners'):'No dinner';
    const c=document.createElement('button');c.type='button';c.className='setup-day-card'+(cooks?'':' is-off');c.style.background=colorForDay(day);c.setAttribute('aria-label',day+': '+group);
    const dn=document.createElement('span');dn.className='setup-day-name';dn.textContent=day.slice(0,3).toUpperCase();const g=document.createElement('span');g.className='setup-day-group';g.textContent=group;c.append(dn,g);c.insertAdjacentHTML('beforeend','<svg class="setup-day-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
-   c.onclick=()=>obPick(day,cooks?(onDay(day)||'Dinners'):'__none',[...themes().map(t=>[t,t]),['Dinners','Dinners'],['__none','No dinner'],['__add','Add a group…']],value=>{if(value==='__add'){obFlow.returnDay=day;obGo('themes')}else setDay(day,value)});
+   c.onclick=()=>obPickDay(day);
    week.append(c)}
   card.append(week);
   obNav(card,'Next',finishOnboardingSetup,{back:()=>obGo('themes')});
  }
  list.append(card);
 }
+function obPickDay(day){
+ // v558: a night can hold several groups (they take turns). Groups toggle (square boxes); Dinners, No dinner and Add a group… act and close.
+ const d=recipeBulkDialog(day,null,true),list=document.createElement('div');list.className='recipe-bulk-choice-list';
+ const draw=()=>{list.replaceChildren();const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
+  const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;list.append(b)};
+  for(const name of names){const at=obFlow.picks.get(name),mine=cooks&&at===day;opt(name,mine,()=>{if(mine)obFlow.picks.delete(name);else{obFlow.nights.add(day);obFlow.picks.set(name,day)}renderOnboardingWelcome();draw()},{multi:true,trail:!mine&&at&&obFlow.nights.has(at)?at.slice(0,3):''})}
+  opt('Dinners',cooks&&!here.length,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.nights.add(day);d.close();renderOnboardingWelcome()});
+  opt('No dinner',!cooks,()=>{for(const n of here)obFlow.picks.delete(n);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
+  opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
+ draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
+}
 function obChooseNights(){
  // v545: nights come pre-chosen (her design): only themes not seen before get one; keep nights already picked; Pizza on Friday and Leftovers on the last cooking night when free; spread the rest evenly.
  const cook0=orderedDays().filter(d=>obFlow.nights.has(d)),fresh=obSetupThemes().filter(t=>!obFlow.autoSeen.has(t));
  // v554: came here from a day card's 'Add a group…': the first new group goes onto that day.
- const back=obFlow.returnDay;obFlow.returnDay=null;if(back&&fresh.length){const cur=[...obFlow.picks].find(([,d])=>d===back)?.[0];if(cur)obFlow.picks.delete(cur);obFlow.nights.add(back);obFlow.picks.set(fresh[0],back)}
+ const back=obFlow.returnDay;obFlow.returnDay=null;if(back&&fresh.length){obFlow.nights.add(back);obFlow.picks.set(fresh[0],back)}
  const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=fresh;for(const t of themes)obFlow.autoSeen.add(t);
  const used=()=>new Set(obFlow.picks.values()),give=(name,day)=>{if(day&&cook.includes(day)&&!used().has(day)&&!obFlow.picks.has(name))obFlow.picks.set(name,day)};
  if(themes.includes('Pizza'))give('Pizza','Friday');if(themes.includes('Leftovers'))give('Leftovers',cook[cook.length-1]);
  const rest=themes.filter(t=>!obFlow.picks.has(t)),free=cook.filter(d=>!used().has(d));
  rest.slice(0,free.length).forEach((name,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)obFlow.picks.set(name,day)});
+ // v558: more groups than nights: the extras share nights (taking turns), on the nights with the fewest groups (not Leftovers night).
+ const share=cook.filter(d=>obFlow.picks.get('Leftovers')!==d);
+ for(const name of rest.filter(t=>!obFlow.picks.has(t))){const load=d=>[...obFlow.picks.values()].filter(x=>x===d).length,day=[...share].sort((a,b)=>load(a)-load(b))[0];if(day)obFlow.picks.set(name,day)}
 }
 function finishOnboardingSetup(){
  const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=obSetupThemes(),picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));
@@ -12907,7 +12954,8 @@ function finishOnboardingSetup(){
  const taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
  try{
   const before=captureState();cats=cats.filter(c=>c==='Sides'||names.includes(c)||meals.some(m=>m.cat===c));if(!cats.includes(active))active=names[0]||'';cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
-  for(const d of cook){const t=[...picks].find(([,day])=>day===d)?.[0];weekdayCategories[d]=[t||'Dinners']}
+  const plan0=mealPlans.find(p=>p.id===activePlanId);
+  for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
   for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
   if(plan)importedIds=setupCommitImport(plan.groupFor);
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
@@ -15189,7 +15237,7 @@ $('save').onclick=async()=>{
   const cookValue=prepValue===String(m.prep??'')&&totalValue===String(m.total!==undefined&&m.total!==''?m.total:(m.prep!==''||m.cook!==''?(Number(m.prep)||0)+(Number(m.cook)||0):''))?(m.cook??''):'';
 
   const nextMakeAhead=$('recipeMakeAhead').readDraft();if(!$('recipeMakeAhead').validDraft()){await showAppMessage('Enter a valid reminder time: positive hours or days, or 0 days for the same day (up to 36600 days).');revealMealEditorField($('recipeMakeAhead'));return}
-  const next={...m,name:$('name').value.trim()||'Untitled meal',prep:prepValue,total:totalValue,marinate:marinateValue,cook:cookValue,url:$('url').value.trim(),ingredientImportUrl,ingredients:nextIngredients,instructions:nextInstructions,notes:nextNotes,linkedMealIds:[...linkedMealDraft],serveWith:[...serveWithDraft]};if(simpleSidesDraft.length||Object.hasOwn(m,'simpleSides'))next.simpleSides=copySimpleSides(simpleSidesDraft);if(JSON.stringify(servingDraft.sides)!==initialServeRules){const rules=servingDraft.sides.filter(side=>side.always!==false).map(side=>side.type==='fixed'?{id:side.id,type:'fixed',recipeId:String(side.mealId||side.recipeId),always:true}:side.type==='rotating'?{id:side.id,type:'rotating',groupIds:[...side.groupIds],always:true}:{id:side.id,type:'simple',name:side.name,ingredients:copySimpleSides(side.ingredients),always:true});validateServingSides(m,rules.map(rule=>chooseServingRule(mealPlans.find(p=>p.id===activePlanId),{meal:m},rule)));if(servingDefinitionSignature(rules)!==servingDefinitionSignature(servingRules(m)))next.serveWithEntriesV1=rules}
+  const next={...m,name:$('name').value.trim()||'Untitled meal',prep:prepValue,total:totalValue,marinate:marinateValue,cook:cookValue,url:$('url').value.trim(),ingredientImportUrl,ingredients:nextIngredients,instructions:nextInstructions,notes:nextNotes,linkedMealIds:[...linkedMealDraft],serveWith:[...serveWithDraft]};{const tagSec=$('editorTagsSection'),nextTags=tagSec?.readTags?tagSec.readTags():null;if(nextTags&&JSON.stringify(nextTags)!==JSON.stringify(recipeLabels(m)))next.labels=nextTags}/* v558: tags */if(simpleSidesDraft.length||Object.hasOwn(m,'simpleSides'))next.simpleSides=copySimpleSides(simpleSidesDraft);if(JSON.stringify(servingDraft.sides)!==initialServeRules){const rules=servingDraft.sides.filter(side=>side.always!==false).map(side=>side.type==='fixed'?{id:side.id,type:'fixed',recipeId:String(side.mealId||side.recipeId),always:true}:side.type==='rotating'?{id:side.id,type:'rotating',groupIds:[...side.groupIds],always:true}:{id:side.id,type:'simple',name:side.name,ingredients:copySimpleSides(side.ingredients),always:true});validateServingSides(m,rules.map(rule=>chooseServingRule(mealPlans.find(p=>p.id===activePlanId),{meal:m},rule)));if(servingDefinitionSignature(rules)!==servingDefinitionSignature(servingRules(m)))next.serveWithEntriesV1=rules}
   if(servingsValue===null)delete next.servings;else next.servings=servingsValue;
   if(next.url!==String(m.url||'')){next.originalRecipeUrl=next.url;next.recipeSourceHidden=!next.url}
   if(nextIngredientLinks.length||Array.isArray(m.ingredientStepLinks))next.ingredientStepLinks=nextIngredientLinks;
@@ -15306,6 +15354,7 @@ function editorHasPendingChanges(){
    (byId('marinate')?.value.trim()||'')!==String(meal.marinate||'')||
    (byId('servings')?.value.trim()||'')!==String(meal.servings??'')||
    (byId('url')?.value.trim()||'')!==String(meal.url||'')||
+   (!!byId('editorTagsSection')?.readTags&&JSON.stringify(byId('editorTagsSection').readTags())!==JSON.stringify(recipeLabels(meal)))||
    (byId('recipeInstructions')?.value||'')!==instructionEditorText(meal.instructions)||
    (byId('recipeNotes')?.value||'')!==String(meal.notes||'')||
    !!byId('editNeedsTweaking')?.checked!==(meal.needsTweaking===true)||

@@ -1225,6 +1225,8 @@ const appIconSvg={pin:'<path d="M16 9V4l1-1H7l1 1v5l-3 3v2h14v-2Z"/><path d="M12
     return word;
   }
 function mealIngredientHit(m,query){const q=normalizeSearchText(query),queryWords=searchWords(q);if(!queryWords.length)return '';const wm=(word,c)=>c.includes(word)||singularSearchWord(c)===singularSearchWord(word);for(const line of Array.isArray(m.ingredients)?m.ingredients:[]){const text=typeof line==='string'?line:(line&&(line.name||line.text))||'',words=searchWords(normalizeSearchText(text));if(queryWords.every(w=>words.some(c=>wm(w,c))))return String(text).trim()}return ''}
+// v558: search also finds a recipe by its tags (labels, e.g. an imported Trello list); shown as 'Tag: X'.
+function mealLabelHit(m,query){const queryWords=searchWords(normalizeSearchText(query));if(!queryWords.length)return '';const wm=(word,c)=>c.includes(word)||singularSearchWord(c)===singularSearchWord(word);for(const label of Array.isArray(m.labels)?m.labels:[]){const words=searchWords(normalizeSearchText(String(label||'')));if(words.length&&queryWords.every(w=>words.some(c=>wm(w,c))))return String(label).trim()}return ''}
 function mealMatchesSearch(m,query,withIngredients=false){
  const q=normalizeSearchText(query),queryWords=searchWords(q);
       const mealName=normalizeSearchText(m.name);
@@ -1323,9 +1325,9 @@ function openMealSearch(saved=null){
     results.replaceChildren();
     const q=normalizeSearchText(input.value);
     if(!q&&!selectedGroups.size)return;
-    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)));
+    const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)||mealLabelHit(m,q)));
     // Name matches first; recipes found only by an ingredient follow, showing the matching ingredient line.
-    const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));matches.sort((a,b)=>Number(byName.has(b.id))-Number(byName.has(a.id)));
+    const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));const rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2;matches.sort((a,b)=>rank(a)-rank(b));
     if(!matches.length){
       const empty=document.createElement('p');
       empty.textContent='No matching meals.';
@@ -1344,7 +1346,7 @@ function openMealSearch(saved=null){
       meta.textContent=(meal.cat||'Unassigned')+(' · '+recipeStatusLabel(recipeStatus(meal)));
       meta.style.cssText='display:block;font-size:13px;color:#666;margin-top:4px';
       button.append(name,meta);
-      if(q&&!byName.has(meal.id)){const hit=mealIngredientHit(meal,q);if(hit){const ing=document.createElement('span');ing.textContent='Ingredient: '+hit;ing.style.cssText='display:block;font-size:13px;color:#4a5560;margin-top:3px';button.append(ing)}}
+      if(q&&!byName.has(meal.id)){const tag=mealLabelHit(meal,q),hit=tag?'Tag: '+tag:mealIngredientHit(meal,q)&&'Ingredient: '+mealIngredientHit(meal,q);if(hit){const ing=document.createElement('span');ing.textContent=hit;ing.style.cssText='display:block;font-size:13px;color:#4a5560;margin-top:3px';button.append(ing)}}
       button.dataset.mealId=String(meal.id);
       button.onclick=()=>chooseMeal(meal.id);
       const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(meal.name||'Untitled meal')+' in Meal Groups');locate.onclick=async()=>{input.blur();closeSearch();await groupHistorySettled;const current=meals.find(m=>String(m.id)===String(meal.id));if(current)locateRecipeInGroups(current)};

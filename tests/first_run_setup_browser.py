@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='Saturday', exact=True).click()
     assert p.get_by_role('button', name='Saturday', exact=True).get_attribute('aria-pressed') == 'false'
     p.get_by_role('button', name='Next').click(); p.get_by_role('button', name='Skip').click()
-    assert p.get_by_role('button', name='No, just mix it up').count() == 0 and p.get_by_role('button', name='Choose for me').count() == 1
+    assert p.get_by_role('button', name='No, just mix it up').count() == 0 and p.get_by_role('button', name='Choose for me').count() == 0
     p.locator('label', has_text='Tacos').locator('input').check(); p.locator('label', has_text='Soup').locator('input').check()
     p.get_by_label('Add your own regular night').fill('Curry'); p.get_by_label('Add this night').click()
     assert p.locator('label', has_text='Curry').locator('input').is_checked()
@@ -27,20 +27,28 @@ with sync_playwright() as pw:
     assert p.get_by_role('heading', name='Schedule your groups').count() == 1
     card = lambda pg, day: pg.locator('.setup-day-card[aria-label^="%s:"]' % day)
     assert 'No dinner' in card(p, 'Saturday').get_attribute('aria-label')
-    def pick(pg, day, group):
-        card(pg, day).click(); pg.wait_for_timeout(200); pg.locator('[aria-modal=true] .setup-pick', has_text=group).first.click(); pg.wait_for_timeout(300)
-    pick(p, 'Tuesday', 'Tacos'); pick(p, 'Wednesday', 'Soup')
-    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos' and card(p, 'Wednesday').get_attribute('aria-label') == 'Wednesday: Soup'
-    pick(p, 'Thursday', 'Tacos')
-    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Dinners', 'a theme sits on one night'
-    pick(p, 'Thursday', 'Curry')
-    assert 'Not scheduled' in p.locator('.setup-loose').inner_text() and p.locator('.setup-loose-name', has_text='Tacos').count() == 1
-    p.locator('.setup-loose-name', has_text='Tacos').click(); p.wait_for_timeout(200); p.locator('[aria-modal=true] .setup-pick', has_text='Tuesday').click(); p.wait_for_timeout(300)
-    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos' and p.locator('.setup-loose').count() == 0
+    # v558: a night holds several groups; group rows toggle and Done closes
+    def tap(pg, day, *groups):
+        card(pg, day).click(); pg.wait_for_timeout(200)
+        for g in groups: pg.locator('[aria-modal=true] .setup-pick', has_text=g).first.click(); pg.wait_for_timeout(150)
+        if pg.locator('[aria-modal=true] .setup-pick-done').count(): pg.locator('[aria-modal=true] .setup-pick-done').click()
+        pg.wait_for_timeout(250)
+    for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sunday']: tap(p, d, 'Dinners')
+    assert p.locator('.setup-loose-name').count() == 3
+    tap(p, 'Tuesday', 'Tacos', 'Soup')
+    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos · Soup', card(p, 'Tuesday').get_attribute('aria-label')
+    p.locator('.setup-loose-name', has_text='Curry').click(); p.wait_for_timeout(200); p.locator('[aria-modal=true] .setup-pick', has_text='Thursday').click(); p.wait_for_timeout(300)
+    assert card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Curry' and p.locator('.setup-loose').count() == 0
+    tap(p, 'Thursday', 'Soup')
+    assert card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Soup · Curry' or card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Curry · Soup'
+    assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos', 'a group sits on one night'
+    tap(p, 'Thursday', 'Soup'); tap(p, 'Tuesday', 'Soup')
     p.get_by_role('button', name='Next').click(); p.wait_for_timeout(800)
     st = p.evaluate("({cats,wc:weekdayCategories,stage:setupStage(),imp:onboardingImportGroup()})")
     assert st['cats'][-6:] == ['Tacos', 'Soup', 'Curry', 'Dinners', 'Breakfast', 'Lunch'], st
-    assert st['wc']['Tuesday'] == ['Tacos'] and st['wc']['Wednesday'] == ['Soup'] and st['wc']['Thursday'] == ['Curry'] and 'Saturday' not in st['wc'], st
+    assert st['wc']['Tuesday'] == ['Tacos'] and st['wc']['Wednesday'] == ['Dinners'] and st['wc']['Thursday'] == ['Curry'] and 'Saturday' not in st['wc'], st
+    seq = p.evaluate("mealPlans.find(x=>x.id===activePlanId).alternatingGroupsV1.Tuesday.groups.map(sequenceGroup)")
+    assert seq == ['Tacos', 'Soup'], seq
     assert st['stage'] == 'recipes' and st['imp'] == 'Dinners'
     d = p.locator('.setup-recipes-dialog')
     assert d.count() == 1 and d.get_by_role('button', name='Import recipes').count() == 1
@@ -86,12 +94,9 @@ with sync_playwright() as pw:
     w.locator('.setup-recipes-dialog').get_by_role('button', name='Import recipes').click(); w.wait_for_timeout(700)
     w.locator('[aria-modal=true] button[aria-label*=Close], [aria-modal=true] button[aria-label=Cancel]').last.click(); w.wait_for_timeout(800)
     assert w.evaluate("getComputedStyle(document.documentElement).overflowY+'/'+getComputedStyle(document.body).overflowY") == 'visible/visible'
-    # v551: Choose for me ticks a few and stays on the page
     v = page()
     v.get_by_role('button', name='Get started').click(); v.get_by_role('button', name='Next').click(); v.get_by_role('button', name='Skip').click()
-    v.get_by_role('button', name='Choose for me').click(); v.wait_for_timeout(200)
-    assert v.get_by_role('heading', name='What kinds of meals do you cook?').count() == 1
-    assert [x for x in ['Tacos', 'Pasta', 'Soup', 'Pizza'] if v.locator('label', has_text=x).first.locator('input').is_checked()] == ['Tacos', 'Pasta', 'Soup', 'Pizza']
+    for th in ['Tacos', 'Pasta', 'Soup', 'Pizza']: v.locator('label', has_text=th).first.locator('input').check()
     v.get_by_role('button', name='Next').click(); v.wait_for_timeout(200)
     assert v.locator('.setup-day-card').count() == 7
     # v554: Add a group… from a day card goes back to the list; the first new group lands on that day
@@ -100,37 +105,45 @@ with sync_playwright() as pw:
     assert v.get_by_role('heading', name='What kinds of meals do you cook?').count() == 1
     v.locator('label', has_text='Curry').locator('input').check()
     v.get_by_role('button', name='Next').click(); v.wait_for_timeout(300)
-    assert v.locator('.setup-day-card[aria-label="Wednesday: Curry"]').count() == 1
+    assert 'Curry' in v.locator('.setup-day-card[aria-label^="Wednesday:"]').get_attribute('aria-label')
+
+
     # v557: before any recipes, Meal Groups shows the groups setup made (not the empty start page)
     q.get_by_role('button', name='Later').click(); q.wait_for_timeout(300)
     q.evaluate("()=>{showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()}"); q.wait_for_timeout(500)
     assert q.locator('.master-category-card', has_text='Dinners (0)').count() == 1 and q.get_by_role('button', name='Show me some examples').count() == 0
     # v556: import before groups (Trello-style board): her lists drive the groups
     import json, tempfile
-    lists = {'Soups': 10, 'Pork/Beef Main': 8, 'Pastas': 7, 'Chicken Main': 6, 'Desserts': 5, 'Breakfasts': 4, 'Veggie Sides': 4, 'Lunches': 2, 'Holiday Dishes': 1, 'To Try': 3, "This Week's Meal Plan": 2, 'Allergy Friendly': 3}
+    lists = {'Soups': 10, 'Pork/Beef Main': 8, 'Pastas': 7, 'Chicken Main': 6, 'Desserts': 5, 'Breakfasts': 4, 'Veggie Sides': 4, 'Lunches': 2, 'Holiday Dishes': 1, 'To Try': 3, "This Week's Meal Plan": 2, 'Allergy Friendly': 3, 'Quick & Easy': 3}
     L, C, i = [], [], 0
     for n, (name, count) in enumerate(lists.items()):
         L.append({'id': 'l%d' % n, 'name': name})
         for k in range(count):
-            i += 1; C.append({'id': 'c%d' % i, 'name': '%s recipe %d' % (name.split()[0], k + 1), 'idList': 'l%d' % n, 'desc': '## Ingredients\n- 1 cup thing\n## Instructions\n1. Cook.', 'closed': False})
+            i += 1; C.append({'id': 'c%d' % i, 'name': ['Caesar Salad', 'Baked Potato', 'Buttermilk Pancakes'][k] if name == 'Quick & Easy' else '%s recipe %d' % (name.split()[0], k + 1), 'idList': 'l%d' % n, 'desc': '## Ingredients\n- 1 cup thing\n## Instructions\n1. Cook.', 'closed': False})
     board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': L, 'labels': [], 'cards': C, 'checklists': []}, board); board.close()
     x = page()
     x.get_by_role('button', name='Get started').click(); x.get_by_role('button', name='Next').click()
     assert x.get_by_role('heading', name='Bring in your recipes').count() == 1 and x.get_by_role('button', name='Skip').count() == 1
     x.get_by_role('button', name='Import a file').click(); x.wait_for_timeout(500)
     x.locator('[aria-modal=true] input[type=file]').first.set_input_files(board.name); x.locator('[aria-modal=true] button', has_text='Read recipe file').click(); x.wait_for_timeout(1500)
-    assert '55 recipes ready' in x.locator('#onboardingWelcome').inner_text()
+    assert '58 recipes ready' in x.locator('#onboardingWelcome').inner_text()
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(200)
     t2 = x.locator('#onboardingWelcome').inner_text()
     assert 'FROM YOUR RECIPES' in t2.upper() and 'Desserts' not in t2 and "Meal Plan" not in t2 and 'To Try' not in t2, t2[:400]
     assert x.locator('.onboarding-themes label', has_text='Soup').count() == 1, 'theme Soup hidden next to tag Soups'
-    x.get_by_role('button', name='Choose for me').click(); x.get_by_role('button', name='Next').click(); x.get_by_role('button', name='Next').click(); x.wait_for_timeout(1200)
+    # v558: the biggest dinner tags come pre-ticked, with one line; no Choose for me
+    assert 'Nothing is lost' in t2 and x.get_by_role('button', name='Choose for me').count() == 0
+    ticked = [n for n in ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main', 'Allergy Friendly'] if x.locator('.onboarding-themes label', has_text=n).first.locator('input').is_checked()]
+    assert ticked == ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main'], ticked
+    x.get_by_role('button', name='Next').click(); x.get_by_role('button', name='Next').click(); x.wait_for_timeout(1200)
     r = x.evaluate("()=>{const by={};for(const m of meals){const k=(m.cat||'-')+(m.rotation===false?'*':'');by[k]=(by[k]||0)+1}return {by,weekly:Object.fromEntries(cats.map(c=>[c,groupUsesRotation(c)]))}}")
     by, wk = r['by'], r['weekly']
-    assert by.get('Soups') == 10 and by.get('Pork/Beef Main') == 8 and by.get('Desserts') == 5 and by.get('Breakfast') == 4 and by.get('Sides') == 4 and by.get('Lunch') == 2, by
+    assert by.get('Soups') == 10 and by.get('Pork/Beef Main') == 8 and by.get('Desserts') == 5 and by.get('Breakfast') == 5 and by.get('Sides') == 6 and by.get('Lunch') == 2, by
     assert by.get('Dinners*') == 3 and by.get('Dinners') == 5 and by.get('-*') == 1, by
     assert wk['Desserts'] is False and wk['Breakfast'] is True and wk['Lunch'] is True and wk['Soups'] is True, wk
     assert x.evaluate("meals.find(m=>m.cat==='Dinners'&&m.name.startsWith('Allergy')).labels.includes('Allergy Friendly')"), 'tags kept as labels'
+    # v558: search finds recipes by tag
+    assert x.evaluate("mealLabelHit(meals.find(m=>m.name==='Caesar Salad'),'quick')") == 'Quick & Easy'
     assert not errors, errors
     print('PASS index.html + meal-rotation-test.html v540-v557 first-run setup + scroll lock')
     b.close()

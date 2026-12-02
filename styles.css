@@ -3144,3 +3144,10 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 /* v556: import before groups */
 .onboarding-themes .recipe-bulk-choice .setup-tag-count{flex:none;min-width:0;color:#8a939e;font-size:13px}
+.setup-pick-multi .setup-pick-dot{border-radius:4px}
+.setup-pick>.setup-pick-day{flex:none;margin-left:auto;font-size:13px;color:#5c6670}
+.setup-pick-done{display:block;width:100%;margin-top:12px}
+.setup-picked-note{margin:-4px 0 10px}
+.recipe-tag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.recipe-tag-chip{display:inline-flex;align-items:center;gap:2px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:#3d4955;font-size:14px;line-height:1.3}
+.recipe-tag-remove{border:0;background:none;color:#5c6670;font-size:18px;line-height:1;padding:0 0 0 6px;min-width:24px;min-height:24px;cursor:pointer}
