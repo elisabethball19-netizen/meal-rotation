@@ -10227,7 +10227,9 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
  }
  for(const slot of slots.filter(slot=>!slot.meal))place(slot);
  // Repeats are a bounded fallback only after all distinct assignments were tried.
- for(const slot of slots.filter(slot=>!slot.meal))slot.meal=slot.possible.find(meal=>String(meal.id)!==String(slot.choice?.avoidMealId??'')&&!sameDayOtherTab(slots,slot,meal))||slot.possible.find(meal=>String(meal.id)!==String(slot.choice?.avoidMealId??''))||slot.possible[0];
+ // v589: an unavoidable repeat goes as far as possible from the other days that recipe is on in the same tab (Beans & Avocados was on Sat and Sun).
+ const repeatGap=(slot,meal)=>{const keys=weekTwinKeys(meal),at=days.indexOf(slot.day);let gap=days.length;for(const o of slots)if(o!==slot&&o.meal&&String(o.plan.id)===String(slot.plan.id)&&(String(o.meal.id)===String(meal.id)||weekTwinKeys(o.meal).some(k=>keys.includes(k))))gap=Math.min(gap,Math.abs(days.indexOf(o.day)-at));return gap};
+ for(const slot of slots.filter(slot=>!slot.meal)){const avoid=String(slot.choice?.avoidMealId??''),pool=slot.possible.filter(meal=>String(meal.id)!==avoid),list=pool.length?pool:slot.possible;let best=null,bestScore=null;for(const meal of list){const score=[sameDayOtherTab(slots,slot,meal)?0:1,repeatGap(slot,meal)];if(!best||score[0]>bestScore[0]||(score[0]===bestScore[0]&&score[1]>bestScore[1])){best=meal;bestScore=score}}slot.meal=best||slot.possible[0]}
  // Main slots are resolved before compatible side openings; side allocation cannot reassign a main.
  for(const slot of slots)if(slot.meal)fixed.add(String(slot.meal.id));
  for(const slot of pendingSides){
