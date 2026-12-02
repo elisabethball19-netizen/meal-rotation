@@ -708,3 +708,5 @@ STYLE CHECKLIST (lasting, from her repeated micro-feedback 2026-11-30..12-01; ap
  c. Exact-duplicate check ignores ingredient order. Her board: Possible duplicates drops from 14 sets to 4 real near-duplicates (e.g. Cornbread vs gluten-free Cornbread).
  d. Setup pairing is outside-in (8+5, 7+6).
  e. Meal Groups header: a long group name wraps after '/' and never runs under the day pill.
+ v560 phone item 1 (Trello Instructions checklist -> steps) PASS.
+ v560 phone item 2 FAIL: Cottage Cheese Breakfast "Muffins" (card with a simplyrecipes.com link) shows 'Instructions could not be imported from this source…' after setup. Expected: steps fetched from the linked page. Not reproduced here (no outside network in this workspace); check the background fetch path for simplyrecipes / sites in general on her phone. Side observation: its only tag is "This Week's Meal Plan" (a workflow list that setup treats as not-a-group, but it is still kept as a tag) — ask her whether workflow lists should be dropped as tags.
