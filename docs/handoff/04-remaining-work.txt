@@ -746,6 +746,8 @@ SAVED IDEA (2026-12-01, held; not approved to build): at import, recipes that en
 2026-12-02 v570 (AWAITING PHONE TEST):
  a. Rice vinegar (and rice wine vinegar) is no longer a staple; other vinegars still are.
  b. Imports split a line into one line per item when an 'and'/'&' before the first comma joins a staple and a non-staple ('Thinly sliced green onions and sesame seeds, optional' -> 'Thinly sliced green onions' + 'sesame seeds, optional'). She chose split-at-import (recipe shows two lines) over a shopping-only split. Lines with parentheses, two staples ('salt and pepper') or two non-staples ('half and half', 'cilantro and lime') stay whole. On her sister's board only that one line splits.
+ v570 phone PASS (both items).
+ PROPOSED, awaiting her go: sesame seeds not a staple (like sesame oil); split rule becomes 'a line with no leading amount splits at an and before the first comma', never splitting half and half, mac and cheese, sweet and sour, salt and vinegar.
 SAVED IDEAS (held; she is still thinking about Not in rotation):
   - Setup question right after import: 'Do you cook most of these, or just a few?' Most -> all In rotation (today's behaviour). Just a few -> all start Not in rotation, then each scheduled group shows a short 'tick the ones you make' checklist. She liked this but isn't sure it's enough.
   - After the SECOND swap-out of the same meal, an inline (not pop-up) offer: 'Stop seeing this meal in your weekly plan?' [Stop] [Keep]; after Stop a short line: 'Moved to Not in rotation. It's still saved.'
