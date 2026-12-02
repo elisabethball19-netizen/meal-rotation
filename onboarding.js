@@ -109,7 +109,7 @@ function setSetupStage(stage){try{const old=JSON.parse(window.localStorage.getIt
 function setupWeekHas(date){let at='';try{at=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){}if(!at||!date)return false;const d=new Date(at+'T12:00:00');while(weekdays[(d.getDay()+6)%7]!==startWeekday)d.setDate(d.getDate()-1);const start=cookingLocalDate(d);d.setDate(d.getDate()+7);return date>=start&&date<cookingLocalDate(d)}
 function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
 let obFlow=null;
-function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set()}}
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null}}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 function obGo(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
@@ -120,6 +120,40 @@ function obPick(title,value,options,onSelect){
  for(const [key,text]of options){const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(key===value?' is-current':'');b.setAttribute('aria-pressed',String(key===value));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);b.onclick=()=>{d.close();if(key!==value)onSelect(key)};list.append(b)}
  d.panel.append(list);
 }
+// v556 (her 2026-12-01 design): import comes before choosing groups. Her own tags/lists drive the groups: ticked tags become
+// weekly groups; Breakfast and Lunch always exist (weekly, no night); non-dinner tags with 3+ recipes become Other groups
+// (never on a night); untagged-for-a-group dinner recipes go into Dinners (their tags stay as labels); 'To Try' -> Not in
+// rotation; meal-plan workflow lists are not groups; only recipes with no tags at all go to Unassigned.
+const SETUP_WORKFLOW=/(?:^|\b)(?:this|next|last)\s+week'?s?\s+meal\s*plan|^meal\s*plans?$|^(?:want\s+)?to\s+(?:try|make|cook)$|^try(?:\s+(?:soon|next))?$|^wish\s*list$|^someday$/i;
+const SETUP_TRY=/^(?:want\s+)?to\s+(?:try|make|cook)$|^try(?:\s+(?:soon|next))?$/i;
+const SETUP_AUTO=[['Breakfast',/breakfast|brunch/i],['Lunch',/lunch/i],['Holiday',/holiday|christmas|thanksgiving|easter|hanukkah|halloween/i],['Desserts',/dessert|sweets?\b|cookie|cake|treat/i],['Sauces',/sauce|dressing|condiment|\bdips?\b|marinade|seasoning|accompaniment/i],['Sides',/\bsides?\b|side dish/i],['Breads',/bread|\brolls?\b|biscuit|muffin/i],['Snacks',/snack/i],['Appetizers',/appetizer|starter/i],['Drinks',/drink|beverage|smoothie|cocktail/i]];
+const SETUP_ATTR=/allerg|friendly|quick|easy|healthy|cheat|splurge|favou?rite|kid|meatless|budget|freezer/i;
+function setupAuto(tag){const hit=SETUP_AUTO.find(([,re])=>re.test(tag));return hit?hit[0]:''}
+function setupWorkTags(r){return recipeImportTags(r).map(t=>String(t).trim()).filter(t=>t&&!SETUP_WORKFLOW.test(t))}
+function setupTagCandidates(){const counts=new Map();for(const r of obFlow.imported||[])for(const t of new Set(setupWorkTags(r)))if(!setupAuto(t))counts.set(t,(counts.get(t)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([tag,count])=>({tag,count}))}
+function obSetupThemes(){const order=setupTagCandidates().map(x=>x.tag);return [...order.filter(t=>obFlow.tags.has(t)),...SETUP_THEMES.filter(t=>obFlow.themes.has(t)&&!obFlow.tags.has(t)),...obFlow.own]}
+function setupSetWeekly(name,use){const v=JSON.parse(window.localStorage.getItem(GROUP_ROTATION_KEY)||'{}');v[groupIdentity(name,true)]=use;window.localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v))}
+function setupTakesImport(items){if(!obFlow||obFlow.step!=='import'||!isOnboardingZeroState())return false;obFlow.imported=[...(obFlow.imported||[]),...items];renderOnboardingWelcome();return true}
+function setupImportPlan(){
+ const items=obFlow.imported||[],ticked=new Map([...obFlow.tags].map(t=>[t.toLowerCase(),t])),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own];
+ const side=typeof builtinSidesGroup==='function'&&builtinSidesGroup()||'Sides';
+ const first=r=>{const work=setupWorkTags(r),tick=work.find(t=>ticked.has(t.toLowerCase()));if(tick)return {kind:'tick',cat:ticked.get(tick.toLowerCase())};const auto=work.map(setupAuto).find(Boolean);return auto?{kind:'auto',cat:auto==='Sides'?side:auto}:{kind:'none'}};
+ const counts=new Map();for(const r of items){const f=first(r);if(f.kind==='auto')counts.set(f.cat,(counts.get(f.cat)||0)+1)}
+ const autoUse=new Set(['Breakfast','Lunch',...[...counts].filter(([,n])=>n>=3).map(([c])=>c)]);
+ const groupFor=r=>{const tags=recipeImportTags(r).map(t=>String(t).trim()).filter(Boolean),isTry=tags.some(t=>SETUP_TRY.test(t)),f=first(r);
+  if(f.kind==='tick')return {cat:f.cat,notInRotation:isTry};
+  if(f.kind==='auto')return {cat:autoUse.has(f.cat)?f.cat:'',notInRotation:isTry};
+  const theme=themes.find(t=>groupMatchScore({name:r.name,ingredients:[]},groupMatchWords(t))>=3);if(theme)return {cat:theme,notInRotation:isTry};
+  return {cat:tags.length?'Dinners':'',notInRotation:isTry}};
+ const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
+ return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||uses.has(c)),needDinners:uses.has('Dinners'),side};
+}
+function setupCommitImport(groupFor){
+ const canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
+ for(const r of obFlow.imported||[]){const sourceId=recipeImportIdentity(r);if(sourceId&&seen.has(sourceId))continue;const base=recipeImportMealBase(r,sourceId,canonicalLabels,true),g=groupFor(r);
+  const meal={...base,id:id++,cat:g.cat,linkGroup:'',ingredients:[...base.ingredients]};if(!g.cat||g.notInRotation){meal.rotation=false;meal.keepAsIdea=true}meals.push(meal);ids.push(meal.id);if(sourceId)seen.add(sourceId)}
+ recipeLabelCatalog=[...canonicalLabels.values()];saveRecipeLabelCatalog();return ids;
+}
 function renderOnboardingWelcome(){
  if(!obFlow)resetObFlow();
  const list=document.getElementById('list');
@@ -129,7 +163,7 @@ function renderOnboardingWelcome(){
  const card=document.createElement('section');card.id='onboardingWelcome';card.className='onboarding-welcome onboarding-setup';
  card.setAttribute('aria-labelledby','onboardingTitle');
  const title=document.createElement('h1');title.id='onboardingTitle';title.className='onboarding-title';title.tabIndex=-1;card.append(title);
- const days=orderedDays(),cook=days.filter(d=>obFlow.nights.has(d)),themes=()=>[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own];
+ const days=orderedDays(),cook=days.filter(d=>obFlow.nights.has(d)),themes=obSetupThemes;
  if(obFlow.step==='welcome'){
   title.textContent='Dinner, planned for you.';
   const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Tell us about your week. The app plans your dinners and grocery list.';
@@ -141,7 +175,15 @@ function renderOnboardingWelcome(){
  }else if(obFlow.step==='nights'){
   title.textContent='Which nights do you cook?';
   {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');r.querySelectorAll('.example-night-chip').forEach((b,i)=>{if(b.getAttribute('aria-pressed')==='true')b.style.background=colorForDay(days[i])});card.append(r)}
-  obNav(card,'Next',()=>obGo('themes'),{back:()=>obGo('welcome'),disabled:!cook.length});
+  obNav(card,'Next',()=>obGo('import'),{back:()=>obGo('welcome'),disabled:!cook.length});
+ }else if(obFlow.step==='import'){
+  title.textContent='Bring in your recipes';
+  const n=(obFlow.imported||[]).length,copy=document.createElement('p');copy.className='onboarding-copy';
+  copy.textContent=n?n+(n===1?' recipe':' recipes')+' ready. Next, pick the kinds of meals you cook.':'Import a file of your recipes, like a Trello board or a recipe app export.';
+  const actions=document.createElement('div');actions.className='onboarding-actions';
+  actions.append(obButton(n?'Import another file':'Import a file',n?'onboarding-secondary':'onboarding-primary',()=>openRecipeImportSourcePicker('file')));
+  card.append(copy,actions);
+  obNav(card,n?'Next':'Skip',()=>obGo('themes'),{back:()=>obGo('nights')});
  }else if(obFlow.step==='themes'){
   title.textContent='What kinds of meals do you cook?';
   const add=document.createElement('div');add.className='group-keep-add onboarding-own';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own regular night');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this night');
@@ -150,11 +192,13 @@ function renderOnboardingWelcome(){
   const list2=document.createElement('div');list2.className='recipe-bulk-choice-list onboarding-themes';
   const row=(name,checked,onchange)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=checked;check.onchange=()=>onchange(check.checked);const t=document.createElement('span');t.textContent=name;label.append(check,t);list2.append(label)};
   for(const name of obFlow.own)row(name,true,on=>{if(!on){obFlow.own=obFlow.own.filter(x=>x!==name);obFlow.picks.delete(name);obFlow.autoSeen.delete(name);renderOnboardingWelcome()}});
-  for(const name of SETUP_THEMES)row(name,obFlow.themes.has(name),on=>{on?obFlow.themes.add(name):(obFlow.themes.delete(name),obFlow.picks.delete(name),obFlow.autoSeen.delete(name));renderOnboardingWelcome()});
+  const cands=setupTagCandidates(),head=text=>{const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=text;list2.append(h)};
+  if(cands.length){head('From your recipes');for(const {tag,count}of cands){row(tag,obFlow.tags.has(tag),on=>{on?obFlow.tags.add(tag):(obFlow.tags.delete(tag),obFlow.picks.delete(tag),obFlow.autoSeen.delete(tag));renderOnboardingWelcome()});const c=document.createElement('span');c.className='setup-tag-count';c.textContent=count;list2.lastElementChild.append(c)}head('More ideas')}
+  for(const name of SETUP_THEMES.filter(t=>!cands.some(c=>c.tag.toLowerCase().startsWith(t.toLowerCase()))))row(name,obFlow.themes.has(name),on=>{on?obFlow.themes.add(name):(obFlow.themes.delete(name),obFlow.picks.delete(name),obFlow.autoSeen.delete(name));renderOnboardingWelcome()});
   // v551: 'Choose for me' ticks a few common nights and stays here; Next always goes on to the day cards.
-  const choose=obButton('Choose for me','onboarding-link setup-choose',()=>{const n=cook.length>=6?4:cook.length>=4?3:Math.max(1,Math.min(2,cook.length));for(const t of ['Tacos','Pasta','Soup','Pizza'].slice(0,n))obFlow.themes.add(t);renderOnboardingWelcome()});
+  const choose=obButton('Choose for me','onboarding-link setup-choose',()=>{const n=cook.length>=6?4:cook.length>=4?3:Math.max(1,Math.min(2,cook.length));const fromTags=setupTagCandidates().filter(x=>!SETUP_ATTR.test(x.tag)).slice(0,n).map(x=>x.tag);if(fromTags.length)for(const t of fromTags)obFlow.tags.add(t);else for(const t of ['Tacos','Pasta','Soup','Pizza'].slice(0,n))obFlow.themes.add(t);renderOnboardingWelcome()});
   card.append(choose,add,list2);
-  obNav(card,'Next',()=>{obChooseNights();obGo('which')},{back:()=>obGo('nights')});
+  obNav(card,'Next',()=>{obChooseNights();obGo('which')},{back:()=>obGo('import')});
  }else if(obFlow.step==='which'){
   // v546 (her design): the week as small day cards in the Meals page colors; tap a card to choose its group. One group per night;
   // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.
@@ -177,7 +221,7 @@ function renderOnboardingWelcome(){
 }
 function obChooseNights(){
  // v545: nights come pre-chosen (her design): only themes not seen before get one; keep nights already picked; Pizza on Friday and Leftovers on the last cooking night when free; spread the rest evenly.
- const cook0=orderedDays().filter(d=>obFlow.nights.has(d)),fresh=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own].filter(t=>!obFlow.autoSeen.has(t));
+ const cook0=orderedDays().filter(d=>obFlow.nights.has(d)),fresh=obSetupThemes().filter(t=>!obFlow.autoSeen.has(t));
  // v554: came here from a day card's 'Add a group…': the first new group goes onto that day.
  const back=obFlow.returnDay;obFlow.returnDay=null;if(back&&fresh.length){const cur=[...obFlow.picks].find(([,d])=>d===back)?.[0];if(cur)obFlow.picks.delete(cur);obFlow.nights.add(back);obFlow.picks.set(fresh[0],back)}
  const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=fresh;for(const t of themes)obFlow.autoSeen.add(t);
@@ -187,15 +231,19 @@ function obChooseNights(){
  rest.slice(0,free.length).forEach((name,i,a)=>{const at=Math.min(free.length-1,Math.round((i+0.5)*free.length/a.length-0.5));const day=free.slice(at).find(d=>!used().has(d))||free.find(d=>!used().has(d));if(day)obFlow.picks.set(name,day)});
 }
 function finishOnboardingSetup(){
- const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own],picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));
- const taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d)),names=[...themes,...(needDinners?['Dinners']:[])].filter((n,i,a)=>a.indexOf(n)===i);
+ const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=obSetupThemes(),picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));
+ const plan=obFlow.imported?.length?setupImportPlan():null,autos=plan?plan.autoUse:['Breakfast','Lunch'];
+ const taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
  try{
   const before=captureState();cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
   for(const d of cook){const t=[...picks].find(([,day])=>day===d)?.[0];weekdayCategories[d]=[t||'Dinners']}
+  for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
+  if(plan)importedIds=setupCommitImport(plan.groupFor);
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
  }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
  resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
- requestAnimationFrame(()=>openSetupRecipes(names[names.length-1]));
+ if(importedIds.length){enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+' recipes.'+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned.':''))}
+ else requestAnimationFrame(()=>openSetupRecipes(names.includes('Dinners')?'Dinners':names[0]));
 }
 function openSetupRecipes(fallbackGroup){
  const d=recipeBulkDialog('Add your recipes',null,true);d.overlay.classList.add('setup-recipes-dialog');

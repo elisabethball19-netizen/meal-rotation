@@ -602,6 +602,15 @@ function recipeImportStatus(record,defaultRotation){
  const status=named||(typeof record.rotation==='boolean'?(record.rotation?'rotation':'back-burner'):null);
  return status?{recipeStatus:status==='rotation'?'rotation':'up-next',upNextStar:typeof record.upNextStar==='boolean'?record.upNextStar:status==='up-next',rotation:status==='rotation',keepAsIdea:status!=='rotation'}:{rotation:defaultRotation,upNextStar:false,keepAsIdea:!defaultRotation};
 }
+// v556: one place builds an imported recipe (bulk import and first-run setup).
+function recipeImportMealBase(r,sourceId,canonicalLabels,defaultRotation){
+  const prep=recipeImportMinutes(r.prepTime??r.activeTime);
+  const total=recipeImportMinutes(r.totalTime);
+  const cook=recipeImportMinutes(r.cookTime);
+  const importedLabels=[...new Set(recipeImportTags(r).map(tag=>{const key=labelKey(tag);if(!canonicalLabels.has(key))canonicalLabels.set(key,tag.trim().replace(/\s+/g,' '));return canonicalLabels.get(key)}))];
+  const importedDetails=completeRecipeFields(r);
+  return {recipeImportReferences:importedDetails.recipeImportReferences,recipeImportPending:!importedDetails.instructions.some(b=>b.type==='step')&&!!(recipeImportUrl(r)||importedDetails.originalRecipeUrl),instructions:importedDetails.instructions,notes:importedDetails.notes,originalRecipeUrl:importedDetails.originalRecipeUrl,name:r.name.trim(),labels:importedLabels,...recipeImportStatus(r,defaultRotation),groceryDefaultAll:true,prep,cook,total:total!==''?total:(prep!==''&&cook!==''?Number(prep)+Number(cook):''),marinate:importedDetails.marinate,...(importedDetails.servings?{servings:importedDetails.servings}:{}),url:recipeImportUrl(r),sourceUrl:recipeImportSourceUrl(r),recipeSageId:/^[0-9a-f]{8}-/.test(sourceId)?sourceId:'',importSourceId:sourceId,ingredients:importedDetails.ingredients};
+}
 function showRecipeImportSelection(items,filename){
  const sideChoices=new Set(),side=builtinSidesGroup();
  const tags=[...new Set(items.flatMap(recipeImportTags))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
@@ -645,12 +654,7 @@ function showRecipeImportSelection(items,filename){
    const categories=[...new Set([...matching.map(catFor),...(side&&sideChoices.has(r)?[side]:[])])];
    if(!categories.length){const setupGroup=typeof onboardingImportGroup==='function'?onboardingImportGroup():'';if(setupGroup)categories.push(setupGroup);else{categories.push('');unassigned++}}
    if(!firstCategory)firstCategory=categories[0];
-   const prep=recipeImportMinutes(r.prepTime??r.activeTime);
-   const total=recipeImportMinutes(r.totalTime);
-   const cook=recipeImportMinutes(r.cookTime);
-   const importedLabels=[...new Set(recipeImportTags(r).map(tag=>{const key=labelKey(tag);if(!canonicalLabels.has(key))canonicalLabels.set(key,tag.trim().replace(/\s+/g,' '));return canonicalLabels.get(key)}))];
-   const importedDetails=completeRecipeFields(r);
-   const base={recipeImportReferences:importedDetails.recipeImportReferences,recipeImportPending:!importedDetails.instructions.some(b=>b.type==='step')&&!!(recipeImportUrl(r)||importedDetails.originalRecipeUrl),instructions:importedDetails.instructions,notes:importedDetails.notes,originalRecipeUrl:importedDetails.originalRecipeUrl,name:r.name.trim(),labels:importedLabels,...recipeImportStatus(r,importRotation.checked),groceryDefaultAll:true,prep,cook,total:total!==''?total:(prep!==''&&cook!==''?Number(prep)+Number(cook):''),marinate:importedDetails.marinate,...(importedDetails.servings?{servings:importedDetails.servings}:{}),url:recipeImportUrl(r),sourceUrl:recipeImportSourceUrl(r),recipeSageId:/^[0-9a-f]{8}-/.test(sourceId)?sourceId:'',importSourceId:sourceId,ingredients:importedDetails.ingredients};
+   const base=recipeImportMealBase(r,sourceId,canonicalLabels,importRotation.checked);
    const group=categories.length>1?'imported-'+(sourceId||nextId):'';
    categories.forEach(cat=>{const meal={...base,id:nextId++,cat,linkGroup:group,ingredients:[...base.ingredients]};if(!cat){meal.rotation=false;meal.keepAsIdea=true}newMeals.push(meal);enrichIds.push(meal.id)});
    if(sourceId)existingIds.add(sourceId);
@@ -868,6 +872,7 @@ function recipeImportLikelySide(record){
  return /^(?:(?:easy|simple|crispy|garlic|herbed|buttery)\s+)*(?:roasted|steamed|mashed|sauteed|sautéed)\s+(?:potatoes|carrots|broccoli|asparagus|vegetables)\b/i.test(record.name||'');
 }
 async function reviewRecipeImportItems(items,filename){
+ if(typeof setupTakesImport==='function'&&setupTakesImport(items))return; // v556: first-run setup sorts the import itself
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
  const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
