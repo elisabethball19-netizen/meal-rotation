@@ -661,6 +661,7 @@ v549 (her 15:27/15:29 yes, AWAITING PHONE TEST): setup Back/Next bar is pinned t
 15:45 v551 PHONE PASS. v552 (her 15:47 option): the day-cards page title is 'Schedule your groups' (ties to the 'Not scheduled' callout and the word 'group'). v553 (her 15:50 pick): 'Any regular nights?' retitled 'What kinds of meals do you cook?'.
 17:33 v553 PHONE PASS. v554 (her 17:33 yes, AWAITING PHONE TEST): each day card's list ends with 'Add a group…' -> back to 'What kinds of meals do you cook?' (everything kept); on Next the first newly ticked group goes onto the day she came from, other new ones get nights the usual way, earlier arrangements unchanged.
 17:34 REPORTED: Trello JSON import offered every group as 'Trello list: X'. v555 (AWAITING PHONE TEST): the Trello list name is used as-is (no prefix), and skipped when a card label already has the same name.
+17:38 v554 PHONE PASS (Add a group… -> list -> Curry lands on Wednesday).
 
 STYLE CHECKLIST (lasting, from her repeated micro-feedback 2026-11-30..12-01; apply to EVERY new UI before showing her):
  - No subtext/descriptions under buttons or rows when the label is self-explanatory; no intro sentences unless they say something the controls don't (e.g. only 'No likely matches.').
