@@ -655,7 +655,7 @@ function writeMasterGroupOrder(next,recordHistory=true){
 function restoreMasterGroupOrder(next){const value=validMasterGroupOrder(next)?next:null;return JSON.stringify(value)===JSON.stringify(masterGroupOrder)||writeMasterGroupOrder(value,false)}
 function renameMasterGroupOrder(old,next){return masterGroupOrder===null||!masterGroupOrder.includes(old)||writeMasterGroupOrder(masterGroupOrder.map(c=>c===old?next:c),false)}
 function removeMasterGroupOrder(category){return masterGroupOrder===null||!masterGroupOrder.includes(category)||writeMasterGroupOrder(masterGroupOrder.filter(c=>c!==category),false)}
-function weekdayOrderedGroups(){return [...new Set(orderedDays().flatMap(day=>masterDisplayCategories(day)))].filter(group=>cats.includes(group))}
+function weekdayOrderedGroups(){return [...weekdayAssignedGroups(cats)].filter(group=>cats.includes(group))}
 function weekdayGroupOrderNeedsReset(){const assigned=weekdayOrderedGroups(),set=new Set(assigned);return JSON.stringify(masterOrderedGroups(masterDisplayOrder()).filter(group=>set.has(group)))!==JSON.stringify(assigned)}
 function resetWeekdayGroupOrder(){const assigned=weekdayOrderedGroups(),set=new Set(assigned);return writeMasterGroupOrder([...assigned,...masterOrderedGroups(masterDisplayOrder()).filter(group=>!set.has(group))])}
 function currentMasterGroupOrder(){const shown=[...document.querySelectorAll('#list .master-category-card')].map(card=>card.dataset.category).filter(category=>cats.includes(category));return shown.length===cats.length?shown:masterOrderedGroups(masterDisplayOrder())}
