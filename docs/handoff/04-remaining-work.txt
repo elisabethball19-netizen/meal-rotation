@@ -731,6 +731,9 @@ SAVED IDEA (2026-12-01, held; not approved to build): at import, recipes that en
  b. Imports drop price notes from ingredient lines ('2 Tbsp butter ($0.27)' -> '2 Tbsp butter'), including lines fetched later from a recipe link. Recipes imported before v567 keep their notes.
  c. The grocery list leaves out days of the setup week before the setup date (uses the setup date saved in mealRotationSetupV1.at), so the first list covers only the days left.
  Tests: tests/setup_groceries_browser.py new.
+ v567 phone item 1 (staples unticked) mostly PASS, 2 misses (fix after the checklist):
+  - 'Thinly sliced green onions and sesame seeds, optional' started unticked (sesame seeds = staple). Expected ticked: green onions are produce. Fix idea: a line naming several things (and/or/commas) is a staple only if every part is.
+  - '1 tablespoon sesame oil' (and '¼ cup sesame oil') started unticked. Expected ticked: sesame oil is a specialty item, not a pantry staple. Fix: drop sesame from the staple oils.
 SAVED IDEAS (held; she is still thinking about Not in rotation):
   - Setup question right after import: 'Do you cook most of these, or just a few?' Most -> all In rotation (today's behaviour). Just a few -> all start Not in rotation, then each scheduled group shows a short 'tick the ones you make' checklist. She liked this but isn't sure it's enough.
   - After the SECOND swap-out of the same meal, an inline (not pop-up) offer: 'Stop seeing this meal in your weekly plan?' [Stop] [Keep]; after Stop a short line: 'Moved to Not in rotation. It's still saved.'
