@@ -302,6 +302,18 @@ function recipeTextJunkLine(line){
  if(!value)return String(line||'').trim()!=='';
  return /^\[[^\]]*\]\([^)]*\)$/.test(value)||/^(?:report ad|advertisement|sponsored(?: content)?|ad)$/i.test(value);
 }
+// v563: some recipe cards reach the reader as a checkbox list ('* ▢ 2 Tbsp butter') followed straight by a bullet list of
+// steps, with no Ingredients/Instructions headings (e.g. Budget Bytes via r.jina.ai). Add the headings so the usual parser reads it.
+function recipeReaderTidy(raw){
+ const text=String(raw||'');if(!/[▢☐□]/.test(text)||/^\s*#{1,6}\s*\**\s*ingredients\b/im.test(text))return text;
+ const lines=text.split(/\r?\n/),box=/^\s*[*\-+•]\s+[▢☐□]\s*/,bullet=/^\s*(?:[*\-+•]|\d+[.)])\s+\S/,first=lines.findIndex(l=>box.test(l));if(first<0)return text;
+ let i=first,last=first;while(i<lines.length&&(box.test(lines[i])||!lines[i].trim()||!bullet.test(lines[i])&&lines[i].trim().length<40&&!/[.!?]$/.test(lines[i].trim())&&!/^#|^!?\[/.test(lines[i].trim()))){if(box.test(lines[i]))last=i;i++}
+ let s=last+1;while(s<lines.length&&!lines[s].trim())s++;
+ let e=-1;if(s<lines.length&&bullet.test(lines[s])&&!box.test(lines[s])){e=s;let k=s;while(k<lines.length&&(bullet.test(lines[k])||!lines[k].trim())){if(bullet.test(lines[k]))e=k;k++}}
+ const out=lines.map(l=>box.test(l)?l.replace(/[▢☐□]\s*/,''):l);
+ if(e>=0){out.splice(e+1,0,'','## Recipe end');out.splice(s,0,'## Instructions','')}
+ out.splice(first,0,'## Ingredients','');return out.join('\n');
+}
 function recipeTextSections(text,loose=false){
  const lines=String(text||'').split(/\r?\n/);let mode='',modeLevel=0,section=null,notes=[];const instructionSections=[];
  for(const line of lines){const heading=line.trim().replace(/^#{1,6}\s*/, '').replace(/\*\*/g,'').replace(/:$/,''),level=(line.trim().match(/^(#{1,6})\s/)||[,''])[1].length;

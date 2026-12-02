@@ -4924,7 +4924,7 @@ async function importIngredientsFromWebsite(value,externalSignal,expectedName=''
  async function request(endpoint,limit=25000){
   const controller=new AbortController(),abort=()=>controller.abort();if(externalSignal?.aborted)controller.abort();externalSignal?.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,limit);
   try{
-   const response=await fetch(endpoint,{signal:controller.signal,credentials:'omit'});if(!response.ok)throw failure('The recipe website could not be read.','error '+response.status);const raw=await response.text();if(raw.length>2500000)throw failure('Recipe page too large.','page too large');
+   const response=await fetch(endpoint,{signal:controller.signal,credentials:'omit'});if(!response.ok)throw failure('The recipe website could not be read.','error '+response.status);const raw=recipeReaderTidy(await response.text());if(raw.length>2500000)throw failure('Recipe page too large.','page too large');
    const details=extractCompleteRecipe(raw,address,expectedName),ingredients=details?.ingredients?.length?uniqueIngredientLines(details.ingredients,Infinity):extractRecipeIngredients(raw);
    if(!ingredients.length&&!details?.instructions?.some(block=>block.type==='step'))throw failure('No supported recipe details found.','no recipe found');
    ingredients.recipeDetails=details;ingredients.textOnly=!!details?.textOnly||!details&&!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000));
