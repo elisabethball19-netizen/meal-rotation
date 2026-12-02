@@ -3163,3 +3163,5 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .grocery-week-banner{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;width:100%;margin:6px 0 10px!important;padding:9px 12px;border:1px solid #d5e6da;border-radius:10px;background:#f3f8f4;color:#2b4337!important;font:inherit;font-size:14px!important;font-weight:600;text-align:left!important;white-space:normal;cursor:pointer}.grocery-week-switch{font-weight:500;font-size:13px;color:#327453;text-decoration:underline}.grocery-week-banner.grocery-week-other{background:#fdf0d5;border-color:#e3b75c;color:#6b4508!important}.grocery-week-banner.grocery-week-other .grocery-week-switch{color:#7a4e06}/* v575 */
 
 .meal-tab-tip{margin:4px 0 10px}.meal-tab-tip-add{margin-top:8px}/* v578 */
+
+.group-day-every{background:#e3efe7!important;color:#2b4337}.master-category-title{flex-wrap:wrap;row-gap:4px}.master-category-days{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}/* v579 */
