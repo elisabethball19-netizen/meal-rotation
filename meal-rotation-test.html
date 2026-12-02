@@ -10181,6 +10181,8 @@ function automaticRecipeCandidates(category,labels=[],library=meals,plan=null,de
 // v559 (her 2026-12-01 note): one week never shows the same recipe twice, even from two groups (a shared copy or two
 // recipes with the same name). A soft rule: a twin is used only when a group has nothing else.
 function weekTwinKeys(m){return [sharedRecipeIdentity(m),'name:'+String(m?.name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()]}
+// v588: across meal tabs the same recipe (or its shared copy / same name) is avoided on the same day; soft, like the week rule.
+function sameDayOtherTab(slots,slot,meal){const keys=weekTwinKeys(meal);return slots.some(o=>o!==slot&&o.meal&&o.day===slot.day&&String(o.plan.id)!==String(slot.plan.id)&&(String(o.meal.id)===String(meal.id)||weekTwinKeys(o.meal).some(k=>keys.includes(k))))}
 function weekTwinTaken(slots,slot,meal){const keys=weekTwinKeys(meal);return slots.some(o=>o!==slot&&o.meal&&String(o.meal.id)!==String(meal.id)&&weekTwinKeys(o.meal).some(k=>keys.includes(k)))}
 function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null,reservedByGroup=null){
  // These derived values are valid only within this immutable allocation, never across edits.
@@ -10213,7 +10215,8 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
   // Try unused choices before moving an established automatic meal. An augmenting
   // path handles overlapping label filters without disturbing manual/retained slots.
   const twin=new Set(options.filter(meal=>weekTwinTaken(slots,slot,meal)).map(meal=>String(meal.id))),ok=options.filter(meal=>!twin.has(String(meal.id))),later=options.filter(meal=>twin.has(String(meal.id)));
-  for(const meal of [...ok.filter(meal=>!owners.has(String(meal.id))),...ok.filter(meal=>owners.has(String(meal.id))),...later.filter(meal=>!owners.has(String(meal.id))),...later.filter(meal=>owners.has(String(meal.id)))]){
+  const dayLast=list=>[...list.filter(meal=>!sameDayOtherTab(slots,slot,meal)),...list.filter(meal=>sameDayOtherTab(slots,slot,meal))];
+  for(const meal of [...dayLast(ok.filter(meal=>!owners.has(String(meal.id)))),...dayLast(ok.filter(meal=>owners.has(String(meal.id)))),...dayLast(later.filter(meal=>!owners.has(String(meal.id)))),...dayLast(later.filter(meal=>owners.has(String(meal.id))))]){
    const id=String(meal.id),owner=owners.get(id);if(owner===slot)continue;
    const ownerReserved=owner&&String(owner.plan.id)===String(reservedPlanId)?reservedByGroup?.get(owner.cat):null;
    if(owner&&(owner.choice?.retain||owner.choice?.parentId||ownerReserved?.has(id)||!place(owner,seenSlots,new Set([...seenIds,id]))))continue;/* v580: slots visited once per search (copying the set made a failed search exponential and froze the app when Lunch had too few recipes and shared one with Breakfast) */
@@ -10224,7 +10227,7 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
  }
  for(const slot of slots.filter(slot=>!slot.meal))place(slot);
  // Repeats are a bounded fallback only after all distinct assignments were tried.
- for(const slot of slots.filter(slot=>!slot.meal))slot.meal=slot.possible.find(meal=>String(meal.id)!==String(slot.choice?.avoidMealId??''))||slot.possible[0];
+ for(const slot of slots.filter(slot=>!slot.meal))slot.meal=slot.possible.find(meal=>String(meal.id)!==String(slot.choice?.avoidMealId??'')&&!sameDayOtherTab(slots,slot,meal))||slot.possible.find(meal=>String(meal.id)!==String(slot.choice?.avoidMealId??''))||slot.possible[0];
  // Main slots are resolved before compatible side openings; side allocation cannot reassign a main.
  for(const slot of slots)if(slot.meal)fixed.add(String(slot.meal.id));
  for(const slot of pendingSides){

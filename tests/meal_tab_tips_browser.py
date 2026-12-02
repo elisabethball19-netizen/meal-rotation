@@ -25,5 +25,10 @@ with sync_playwright() as pw:
         assert tabs[:3]==['Breakfast','Lunch','Dinner'], tabs
         assert x.locator('#mealBottomNav button[data-destination=all]').count()==1, 'Days back with 2+ tabs'
         x.reload();x.wait_for_timeout(2500);assert len(x.inner_text('body'))>200 and not errs, errs
-        print('PASS',page,'v578-v580 meal tab tips, Breakfast/Lunch/Dinner order, no freeze after adding both')
+        if page=='index.html':
+            # v588: one 3-recipe group on every day of Breakfast and Lunch never puts the same dish on both tabs the same day
+            x.evaluate('''()=>{if(!cats.includes('Eggs'))cats.push('Eggs');for(const n of ['Scrambled','Poached','Fried'])meals.push({id:id++,name:n+' Eggs',cat:'Eggs',rotation:true,ingredients:['2 eggs'],instructions:[{type:'step',text:'Cook.'}]});for(const p of mealPlans)if(/breakfast|lunch/i.test(p.name)){const wc={};for(const d of weekdays)wc[d]=['Eggs'];if(p.id===activePlanId)weekdayCategories=wc;p.weekdayCategories=JSON.parse(JSON.stringify(wc))}saveActiveMealPlan();persist()}''')
+            clashes=x.evaluate('''(()=>{const k=m=>weekTwinKeys(m),bad=[];for(const lists of [mealPlans.map(p=>({p:p.name,e:getDisplayedWeekdayMealsForPlan(p.id===activePlanId?{...p,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:p)})),previewNextWeekPlans().map(r=>({p:String(r.plan.id),e:r.entries}))]){const by=new Map();for(const {p,e} of lists)for(const x of e)if(x.meal){(by.get(x.day)||by.set(x.day,[]).get(x.day)).push([p,x.meal])}for(const arr of by.values())for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++)if(arr[i][0]!==arr[j][0]&&k(arr[i][1]).some(q=>k(arr[j][1]).includes(q)))bad.push(arr[i][1].name)}return bad})()''')
+            assert not clashes, clashes
+        print('PASS',page,'v578-v580/v588 meal tab tips, Breakfast/Lunch/Dinner order, no freeze after adding both')
     b.close()
