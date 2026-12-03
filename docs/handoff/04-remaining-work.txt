@@ -805,3 +805,5 @@ Proposal (not built): (1) keep top Import recipe row as the main whole-recipe im
 ADDENDUM 2026-12-03 15:22: Steps section also gets a link import (inside the expanded section), so Ingredients and Steps offer the same options (link, photo, camera). Link in a section fills only that section from the page. Awaiting go.
 
 DISCUSSING 2026-12-03 15:23: Meal Groups day chips are inconsistent (one day = "Tue", several = "Tu/Su/Mo"). Proposal (not built): always three-letter chips (Mon, Tue, Wed, Thu, Fri, Sat, Sun) now that chips wrap/sit on their own line (see header-chips-on-own-line item); "Every day" label unchanged. Replaces the earlier two-letter rule. Awaiting go.
+
+DISCUSSING 2026-12-03 15:25: Opening a group scrolls too far: the "Not in rotation (N)" subgroup bar lands just above the screen (screenshot 1). Wanted (screenshot 2): group header at top with the Not in rotation bar directly beneath it. Proposal (not built): scroll target = the group header (not the first recipe row), so both are visible; no pinning, page scrolls normally afterward. Keep the existing "message in view" scroll behaviour. Awaiting go.
