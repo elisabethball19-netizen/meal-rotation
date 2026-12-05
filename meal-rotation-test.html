@@ -3158,6 +3158,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .bulk-group-summary{margin:8px 2px 4px;font-size:14px;line-height:1.35}.brief-notice{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;max-width:88vw;background:#2b3a33;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20000;box-shadow:0 4px 16px #0004}/* v592 */
 
 .weekday-start-note{margin:2px 0 8px;font-size:14px}/* v592 */
+
+.plan-meal-deleted .mealname{text-decoration:line-through;color:#8a8f94;pointer-events:none}.plan-meal-deleted .meal-actions-toggle,.plan-meal-deleted .plan-card-details,.plan-meal-deleted .expanded-meal-actions{display:none!important}/* v593: deleted recipe kept on today/past day */
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -9550,7 +9552,7 @@ function decoratePastAndTodayCard(card){
  return card;
 }
 function renderPlanMealCard(plan,entry,{preview=false,linked=[],tasks=null}={}){
- const {day,cat,meal,linkedTo}=entry,card=document.createElement('section');card.className='top-recipe-wrap plan-meal-card'+(!meal?' empty-plan-card':'')+(preview?' preview-plan-card':'');card.style.background=colorForDay(day);card.dataset.scheduleDay=day;card.dataset.cardIdentity=planCardIdentity(plan,entry);
+ const {day,cat,meal,linkedTo}=entry,card=document.createElement('section');card.className='top-recipe-wrap plan-meal-card'+(!meal?' empty-plan-card':'')+(preview?' preview-plan-card':'');card.style.background=colorForDay(day);card.dataset.scheduleDay=day;card.dataset.cardIdentity=planCardIdentity(plan,entry);if(meal?.deletedRecipe)card.classList.add('plan-meal-deleted');/* v593 */
  if(!preview){card.dataset.weekRow='true';card.dataset.displayKey=scheduleDisplayKey(entry)}
  const date=meal?scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar):entry.temporaryEmpty?parseCookingLocalDate(emptyWeekSlotContext(plan,day,cat).date):cookingDateInWeek(day,mealPlanWeekStart(plan));card.dataset.date=cookingLocalDate(date);
  const stamp=document.createElement('button');stamp.type='button';stamp.onclick=()=>openRecurringDayEditor(day);stamp.setAttribute('aria-label','Meal groups for '+day);;stamp.className='plan-date';stamp.title=date.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});const weekday=document.createElement('strong');weekday.textContent=day.slice(0,3).toUpperCase();const number=document.createElement('span');number.textContent=date.getDate();stamp.append(weekday,number);card.append(stamp);
@@ -12398,10 +12400,34 @@ function deletedRecipes(){return readRecipeBinList('mealRotationDeletedRecipesV1
 function recipeDislikes(){return readRecipeBinList('mealRotationRecipeDislikesV1')}
 function purgeDeletedRecipes(now=Date.now()){const list=deletedRecipes(),keep=list.filter(entry=>!(now-Date.parse(entry.deletedAt)>=30*864e5));if(keep.length!==list.length)writeRecipeBinList('mealRotationDeletedRecipesV1',keep)}
 try{purgeDeletedRecipes()}catch(e){}
+// v593: deleting a recipe never re-fills today or an earlier day of the shown week. Those slots keep a frozen,
+// name-only entry (a one-time 'once' slot flagged deletedRecipe; no ingredients, so nothing reaches Groceries).
+// Upcoming days are re-planned as before. Slots go away with the week like any one-time meal.
+function deletedRecipeFreezeTargets(ids){
+ const today=cookingLocalDate(new Date()),out=[];
+ for(const stored of mealPlans){const plan=stored.id===activePlanId?{...stored,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:stored,start=mealPlanWeekStart(plan);
+  for(const entry of getDisplayedWeekdayMealsForPlan(plan)){if(!entry.meal||entry.meal.temporaryMeal||entry.scheduleOnly||!ids.has(String(entry.meal.id)))continue;
+   if(cookingLocalDate(cookingDateInWeek(entry.day,start))>today)continue;
+   out.push({planId:stored.id,day:entry.day,cat:entry.cat,name:String(entry.meal.name||'Untitled meal'),mealId:String(entry.meal.id)})}}
+ return out;
+}
+function freezeDeletedRecipeSlots(targets){
+ let changed=false;
+ for(const t of targets){const plan=mealPlans.find(p=>p.id===t.planId);if(!plan)continue;const state=editableWeekSchedule(plan),key=temporarySlotKey(t.day,t.cat);if(state.slots[key])continue;
+  state.slots[key]={kind:'once',meal:{id:'once-deleted-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),name:t.name,cat:t.cat||'@day',rotation:false,temporaryMeal:true,deletedRecipe:true,deletedFromId:t.mealId,ingredients:[]}};changed=true}
+ return changed;
+}
+function unfreezeRestoredRecipeSlots(restoredIds){
+ const ids=new Set(restoredIds.map(String));let changed=false;
+ for(const plan of mealPlans){const slots=plan.weekSchedule?.slots;if(!slots)continue;for(const [key,item]of Object.entries(slots))if(item?.kind==='once'&&item.meal?.deletedRecipe&&ids.has(String(item.meal.deletedFromId))){delete slots[key];changed=true}}
+ return changed;
+}
 function deleteRecipesToBin(choice,options={}){
  const ids=new Set(choice.ids.map(String)),selections=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}'),groups=new Map();
  meals.forEach((meal,index)=>{if(!ids.has(String(meal.id))||meal._scheduledEditorDraft)return;const key=meal.linkGroup||'recipe:'+meal.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push({meal:JSON.parse(JSON.stringify(meal)),index,selection:Array.isArray(selections[String(meal.id)])?selections[String(meal.id)]:null})});
+ saveActiveMealPlan();const freeze=options.noBin?[]:deletedRecipeFreezeTargets(ids);
  const top=history.at(-1),done=applyRecipeBulk([...ids],{delete:true},options);if(done===false)return false;
+ if(freeze.length&&freezeDeletedRecipeSlots(freeze)){persist();renderList()}
  if(options.noBin)return true;
  try{
   const now=new Date().toISOString(),stamp=Date.now(),bin=deletedRecipes(),dislikes=recipeDislikes(),disliked=choice.reason==='disliked',note=String(choice.note||'').trim().slice(0,300);
@@ -12428,6 +12454,7 @@ function restoreDeletedRecipe(entryId){
   meals.splice(Math.min(Math.max(0,Number(item.index)||0),meals.length),0,meal);if(item.selection)selections[String(meal.id)]=item.selection;restored.push(meal)}
  testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
  writeRecipeBinList('mealRotationDeletedRecipesV1',bin.filter(item=>item.id!==entryId));writeRecipeBinList('mealRotationRecipeDislikesV1',recipeDislikes().filter(item=>item.id!==entryId));
+ unfreezeRestoredRecipeSlots(entry.records.map(item=>item?.meal?.id).filter(x=>x!=null));/* v593 */
  persist();renderList();return restored[0];
 }
 // "How was it?" (v459). A recipe being tried gets one quiet line on its This week card once its day has passed.

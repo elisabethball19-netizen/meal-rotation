@@ -3175,3 +3175,5 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .bulk-group-summary{margin:8px 2px 4px;font-size:14px;line-height:1.35}.brief-notice{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;max-width:88vw;background:#2b3a33;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20000;box-shadow:0 4px 16px #0004}/* v592 */
 
 .weekday-start-note{margin:2px 0 8px;font-size:14px}/* v592 */
+
+.plan-meal-deleted .mealname{text-decoration:line-through;color:#8a8f94;pointer-events:none}.plan-meal-deleted .meal-actions-toggle,.plan-meal-deleted .plan-card-details,.plan-meal-deleted .expanded-meal-actions{display:none!important}/* v593: deleted recipe kept on today/past day */
