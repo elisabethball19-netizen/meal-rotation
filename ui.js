@@ -3342,7 +3342,7 @@ function howWasItOn(){try{const v=localStorage.getItem(HOW_WAS_IT_KEY);if(v==='o
 function populateHowWasItSetting(parent){
  const label=document.createElement('label');label.className='settings-display-option how-was-it-setting';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=howWasItOn();
  check.onchange=()=>{try{localStorage.setItem(HOW_WAS_IT_KEY,check.checked?'on':'off')}catch(e){}renderList()};
- const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Ask how new recipes went';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='After you cook a recipe you’re trying, its meal card asks “How was it?”';copy.append(text,help);label.append(check,copy);parent.append(label);decoratePreferenceSwitches(label);
+ const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Ask how new recipes went';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='Your answers help Ask AI suggest recipes you’ll like.';copy.append(text,help);label.append(check,copy);parent.append(label);decoratePreferenceSwitches(label);
 }
 function howWasItDue(plan,meal){
  if(!meal||meal.temporaryMeal||meal._scheduledEditorDraft||!meals.includes(meal))return false;
@@ -3964,7 +3964,7 @@ function renderMasterCategories(list){
   toggle.onclick=()=>{if(groupReorderState)return;masterExpansionInitialized=true;const opening=!masterExpandedCategories.has(category);if(opening&&recipeBulkMode&&category!==recipeBulkSourceGroup)endRecipeBulk(false);if(!opening&&recipeBulkMode&&category===recipeBulkSourceGroup){masterExpandedCategories.delete(category);endRecipeBulk();return}if(opening){if(!recipeBulkMode){masterExpandedCategories.clear();if(category&&groupUsesRotation(category)){setMasterRecipeSectionOpen(category,'rotation',true);setMasterRecipeSectionOpen(category,'up-next',false)}}masterExpandedCategories.add(category)}else masterExpandedCategories.delete(category);if(recipeBulkMode){recipeBulkFocus={cat:category,rotation:true};bulkRecipeRender()}else renderList();if(opening&&!recipeBulkMode)requestAnimationFrame(()=>{const target=[...document.querySelectorAll('.master-category-card')].find(el=>el.dataset.category===category);if(target){/* v581: land the card where its pinned header sits, so nothing under it (like the meal-tab tip) is covered */const head=target.querySelector('.master-category-header'),stick=head?parseFloat(getComputedStyle(head).top)||0:0;scrollTo({top:Math.max(0,target.getBoundingClientRect().top+scrollY-stick),behavior:'smooth'})}});};
   const chevron=document.createElementNS('http://www.w3.org/2000/svg','svg');chevron.setAttribute('viewBox','0 0 24 24');chevron.setAttribute('aria-hidden','true');chevron.innerHTML=expanded?'<path d="m6 15 6-6 6 6"/>':'<path d="m6 9 6 6 6-6"/>';toggle.append(chevron);
   const name=document.createElement('strong'),nameText=document.createElement('span'),nameCount=document.createElement('span');nameText.className='group-name-text';String(category||'Unassigned').split('/').forEach((part,i,a)=>{nameText.append(part+(i<a.length-1?'/':''));if(i<a.length-1)nameText.append(document.createElement('wbr'))});/* v560: wraps after '/' */nameCount.className='group-name-count';nameCount.textContent=' ('+categoryMeals.length+')';name.append(nameText,nameCount);toggle.append(name);
-  const count=document.createElement('span');count.className='master-category-count';toggle.append(count);{const days=category?groupDayAbbreviations(category):[];if(days.length){const line=document.createElement('span');line.className='master-category-days';count.append(line);fillGroupDaysLine(line,days);count.classList.add('master-category-count-days');count.onclick=e=>{e.stopPropagation();e.preventDefault();if(!groupReorderState&&!recipeBulkMode){const home=groupHomePlan(category);if(home&&home.id!==activePlanId){loadMealPlan(home.id,false);showTop=false}/* v582: switching the tab keeps you on Meal Groups */openGroupWeekdayPicker(category)}}/* v581: chips edit the tab the group is used on */}}
+  const count=document.createElement('span');count.className='master-category-count';toggle.append(count);{const days=category?groupDayAbbreviations(category):[];if(days.length){const line=document.createElement('span');line.className='master-category-days';count.append(line);fillGroupDaysLine(line,days);count.classList.add('master-category-count-days');line.onclick=e=>{e.stopPropagation();e.preventDefault();if(!groupReorderState&&!recipeBulkMode){const home=groupHomePlan(category);if(home&&home.id!==activePlanId){loadMealPlan(home.id,false);showTop=false}/* v582: switching the tab keeps you on Meal Groups */openGroupWeekdayPicker(category)}}/* v581: chips edit the tab the group is used on */}}
 
   header.append(toggle);
   {
@@ -5621,12 +5621,12 @@ function addRecipeToGroup(category,imported=null,startInRotation=false){
   if(tutorialStage==='2')setTutorialStage('editing');snapshot();
   const meal={name:'',rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],...imported,id:id++,cat:category};
   if(imported)meal._scheduledEditorDraft=true;
+  if(startInRotation)meal.rotation=true;/* v598: the + on the In rotation bar starts the new recipe In rotation */
   meals.push(meal);newRecipeDraftId=meal.id;
   masterExpansionInitialized=true;masterExpandedCategories.add(category);
   if(category){setMasterRecipeSectionOpen(category,!!startInRotation,true);setMasterRecipeSectionOpen(category,!startInRotation,false)}
   openEditor(meal.id,true);
-  /* v597: the + on the In rotation bar starts the new recipe with Add to rotation already on */
-  if(startInRotation){const box=document.getElementById('rotation');if(box&&!box.checked){box.checked=true;box.dispatchEvent(new Event('change',{bubbles:true}))}}
+
  }finally{addingGroupRecipe=false}
 }
 let editorCategoryBaseline=null,editorDraftCategories=null;

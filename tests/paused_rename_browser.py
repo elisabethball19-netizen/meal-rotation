@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 
-sb.fixture.HOOK += '''window.gp={open:()=>{showTop=false;masterCategoriesView=true;render()},names:()=>meals.filter(m=>m.cat==='Rice').map(m=>[String(m.id),m.name,recipeStatus(m)]),draft:()=>{const m=meals.find(x=>x.id===newRecipeDraftId);return m&&{cat:m.cat,checked:document.getElementById('rotation')?.checked}}};'''
+sb.fixture.HOOK += '''window.gp={open:()=>{showTop=false;masterCategoriesView=true;render()},names:()=>meals.filter(m=>m.cat==='Rice').map(m=>[String(m.id),m.name,recipeStatus(m)]),draft:()=>{const m=meals.find(x=>x.id===newRecipeDraftId);return m&&{cat:m.cat,rotation:m.rotation,checked:document.getElementById('rotation')?.checked}}};'''
 
 
 def run(browser, name):
@@ -20,7 +20,7 @@ def run(browser, name):
     assert names[0] == 'In rotation' and (len(names) == 1 or names[1] == 'Paused'), names
     # + on the In rotation bar: new recipe starts with Add to rotation on
     p.locator('.master-recipe-section[data-recipe-section="rotation"] .group-section-add').click(); p.wait_for_timeout(700)
-    d = p.evaluate('gp.draft()'); assert d and d['checked'] is True, d
+    d = p.evaluate('gp.draft()'); assert d and d['checked'] is True and d['rotation'] is True, d
     c.close()
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('gp.open()'); p.wait_for_timeout(400)

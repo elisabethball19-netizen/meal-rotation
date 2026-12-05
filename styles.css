@@ -3183,3 +3183,10 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 /* v597: + on the In rotation / Paused bars sits left of the three dots. */
 .master-category-group-head>.group-section-organize.group-section-add{right:50px!important}
 .master-category-group-head>.group-section-organize.group-section-add svg{width:24px;height:24px}
+
+/* v598: chips alone open the weekday picker; select bar fits four buttons on a phone. */
+.master-category-count.master-category-count-days{cursor:auto!important;padding:0!important;margin:0!important}
+.master-category-days{cursor:pointer;padding:6px 4px;margin:-6px -4px}
+#recipeBulkToolbar{padding:4px 6px 4px 12px!important;gap:2px!important}
+#recipeBulkToolbar .recipe-bulk-actions{gap:0!important}
+#recipeBulkToolbar .recipe-bulk-actions>button.recipe-bulk-labeled-action{padding:4px 7px!important;gap:4px!important;font-size:13.5px}
