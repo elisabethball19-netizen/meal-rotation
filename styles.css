@@ -3190,3 +3190,6 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 #recipeBulkToolbar{padding:4px 6px 4px 12px!important;gap:2px!important}
 #recipeBulkToolbar .recipe-bulk-actions{gap:0!important}
 #recipeBulkToolbar .recipe-bulk-actions>button.recipe-bulk-labeled-action{padding:4px 7px!important;gap:4px!important;font-size:13.5px}
+
+/* v599: select-bar labels sit below the icons. */
+#recipeBulkToolbar .recipe-bulk-actions>button.recipe-bulk-labeled-action{flex-direction:column!important;gap:1px!important;padding:3px 8px!important;min-height:46px;font-size:12.5px;border-radius:14px}

@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 
-sb.fixture.HOOK += '''window.gp={open:()=>{showTop=false;masterCategoriesView=true;render()},names:()=>meals.filter(m=>m.cat==='Rice').map(m=>[String(m.id),m.name,recipeStatus(m)]),draft:()=>{const m=meals.find(x=>x.id===newRecipeDraftId);return m&&{cat:m.cat,rotation:m.rotation,checked:document.getElementById('rotation')?.checked}}};'''
+sb.fixture.HOOK += '''window.gp={pauseOne:()=>{const m=meals.find(x=>x.cat==='Rice'&&x.rotation);m.rotation=false;persist();render()},open:()=>{showTop=false;masterCategoriesView=true;render()},names:()=>meals.filter(m=>m.cat==='Rice').map(m=>[String(m.id),m.name,recipeStatus(m)]),draft:()=>{const m=meals.find(x=>x.id===newRecipeDraftId);return m&&{cat:m.cat,rotation:m.rotation,checked:document.getElementById('rotation')?.checked}}};'''
 
 
 def run(browser, name):
@@ -47,6 +47,24 @@ def run(browser, name):
     bar.get_by_role('button', name='Resume').click(); p.wait_for_timeout(600)
     back = p.evaluate('gp.names()')
     assert sum(1 for n in back if n[2] == 'up-next') == sum(1 for n in before if n[2] == 'up-next'), back
+    assert not errors, errors
+    c.close()
+    # v599: opening the other subgroup ends the action; checked meals ask first
+    c, p, errors, prefix = sb.open_page(browser, name)
+    p.evaluate('gp.pauseOne()'); p.evaluate('gp.open()'); p.wait_for_timeout(300)
+    p.locator('.master-category-header').first.click(); p.wait_for_timeout(500)
+    sec_r = p.locator('.master-recipe-section[data-recipe-section="rotation"]'); sec_p = p.locator('.master-recipe-section[data-recipe-section="up-next"]')
+    assert sec_p.count() == 1
+    if True:
+        p.locator('.master-recipe-section[data-recipe-section="rotation"] .group-section-organize:not(.group-section-add)').click(); p.get_by_role('button', name='Move or copy meals').click(); p.wait_for_timeout(400)
+        p.locator('.recipe-bulk-check input').nth(0).check(); p.wait_for_timeout(200)
+        p.locator('.master-recipe-section[data-recipe-section="up-next"] .master-category-group-label').first.click(); p.wait_for_timeout(400)
+        assert p.locator('[role=dialog]:has-text("Clear your selection?")').count() == 1
+        p.get_by_role('button', name='No').click(); p.wait_for_timeout(300)
+        assert p.locator('#recipeBulkToolbar').count() == 1, 'No keeps selecting'
+        p.locator('.master-recipe-section[data-recipe-section="up-next"] .master-category-group-label').first.click(); p.wait_for_timeout(400)
+        p.get_by_role('button', name='Yes').click(); p.wait_for_timeout(500)
+        assert p.locator('#recipeBulkToolbar').count() == 0, 'Yes ends the mode'
     assert not errors, errors
     c.close()
     print('PASS', name, 'v597 Paused rename, + on bars, Pause/Resume in select mode')
