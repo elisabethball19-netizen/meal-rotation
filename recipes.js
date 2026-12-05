@@ -1737,7 +1737,7 @@ function buildRecipeTweakingEditor(meal){
   state.checked=true;refresh();const dialog=recipeBulkDialog('Uncheck Needs Adjusting?',()=>state);
   const text=document.createElement('p');text.textContent='Keep the adjustment note for later, or delete it?';dialog.panel.append(text);
   const actions=document.createElement('div');actions.className='meal-unified-actions';
-  for(const [title,clear]of [['Keep note',false],['Delete note',true]]){const button=document.createElement('button');button.type='button';button.className='smallbtn';button.textContent=title;button.onclick=()=>{state.checked=false;if(clear)note.value='';expanded=false;refresh();dialog.close()};actions.append(button)}
+  for(const [title,clear]of [['Keep note',false],['Delete note',true]]){const button=document.createElement('button');button.type='button';button.className='smallbtn'+(title==='Keep note'?' recommended-choice':'');button.textContent=title;button.onclick=()=>{state.checked=false;if(clear)note.value='';expanded=false;refresh();dialog.close()};actions.append(button)}
   const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close adjustment confirmation');close.onclick=dialog.close;actions.append(close);dialog.panel.append(actions);actions.firstElementChild.focus({preventScroll:true});
  };
  row.append(label,toggle);control.append(row,note);refresh();$('rotation').closest('label').before(control);

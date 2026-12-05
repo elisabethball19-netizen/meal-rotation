@@ -1189,9 +1189,9 @@ async function reviewAiAnswer(answer){
  place();requestAnimationFrame(()=>requestAnimationFrame(place));setTimeout(place,300);
 }
 function chooseAiSaveMode(original){return new Promise(resolve=>{
- const d=recipeImportDialog('Save the new version');d.panel.classList.add('ai-save-mode');let done=false;const finish=v=>{if(done)return;done=true;d.close();resolve(v)};
+ const d=recipeImportDialog('Save the new '+(original.name||'recipe'));d.panel.classList.add('ai-save-mode');let done=false;const finish=v=>{if(done)return;done=true;d.close();resolve(v)};
  const list=document.createElement('div');list.className='ai-choice-list';
- for(const [value,label,line]of [['update','Save as version 2 of '+original.name,'It becomes the default. Your original stays as version 1.'],['replace','Replace '+original.name,'Your current recipe isn’t kept.'],['copy','Save as a new recipe','']]){const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;finish(value)};list.append(b)}
+ for(const [value,label,line]of [['update','Save as a second version (Recommended)',''],['replace','Replace the original recipe',''],['copy','Save as a new recipe','']]){const b=document.createElement('button');b.type='button';b.className='ai-choice'+(value==='update'?' ai-choice-recommended':'');const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;finish(value)};list.append(b)}
  d.panel.append(list);const watch=new MutationObserver(()=>{if(!d.panel.isConnected){watch.disconnect();finish(null)}});watch.observe(document.body,{childList:true,subtree:true});
 })}
 function openAiMultiReview(items){

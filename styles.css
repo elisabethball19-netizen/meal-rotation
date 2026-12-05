@@ -3198,3 +3198,9 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 #recipeBulkToolbar{padding:6px 12px!important;gap:4px!important}
 #recipeBulkToolbar .recipe-bulk-actions{gap:6px!important}
 #recipeBulkToolbar .recipe-bulk-actions>button.recipe-bulk-labeled-action{padding:4px 12px!important}
+
+/* v601: recipe-row day text sits centered beside the chevron. */
+.master-categories .group-row-actions>.master-meal-weekdays{align-self:center;text-align:center}
+
+/* v601: recommended choices get a green outline. */
+.recommended-choice,.ai-choice.ai-choice-recommended{outline:2px solid #327453;outline-offset:1px;border-radius:12px}

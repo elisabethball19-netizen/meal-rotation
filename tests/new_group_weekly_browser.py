@@ -48,8 +48,8 @@ def run(browser, name):
     p.evaluate("n=>ng.del(n)", full); p.wait_for_timeout(300)
     radios = p.locator('#categoryDeleteDialog input[type=radio]')
     labels = p.locator('#categoryDeleteDialog label.recipe-bulk-choice').all_inner_texts()
-    assert labels == ['Delete group and its recipes', 'Delete group, but keep recipes'], labels
-    assert radios.count() == 2 and not radios.nth(0).is_checked() and radios.nth(1).is_checked()
+    assert labels == ['Delete group, but keep recipes', 'Delete group and its recipes'], labels
+    assert radios.count() == 2 and radios.nth(0).is_checked() and not radios.nth(1).is_checked()
     btn = p.locator('#categoryDeleteDialog button[aria-label="Move recipes to group"]')
     assert btn.is_visible() and btn.inner_text().strip() == 'Unassigned'
     sb.shot(p, name, 'delete-group-radios')
