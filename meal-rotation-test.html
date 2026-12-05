@@ -14395,7 +14395,7 @@ function recipeTextTitleGuess(text){
 async function importIngredientsFromWebsite(value,externalSignal,expectedName=''){
  let parsed;try{parsed=new URL(value)}catch(e){throw Error('Enter a valid recipe URL to import ingredients.')}
  if(!['http:','https:'].includes(parsed.protocol))throw Error('Enter a valid website URL.');
- const address=parsed.href,readers=['https://api.allorigins.win/raw?url='+encodeURIComponent(address),'https://r.jina.ai/'+address];
+ const address=parsed.href,readers=['https://recipe-reader.elisabethball19.workers.dev/?url='+encodeURIComponent(address),'https://r.jina.ai/'+address];
  // v436: readers get 25 s (large pages through r.jina.ai can take longer than 14 s); failures keep a short reason.
  const failure=(message,reason)=>{const error=Error(message);error.importReason=reason;return error};
  const reasonOf=error=>externalSignal?.aborted?'cancelled':error?.importReason||(error?.name==='AbortError'?'took too long':error instanceof TypeError?'blocked or could not connect':'could not be read');
