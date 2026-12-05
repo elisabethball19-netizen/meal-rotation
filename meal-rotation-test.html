@@ -10489,8 +10489,9 @@ function emptySlotAutomaticCandidate(day,cat){
  const plan=mealPlans.find(p=>p.id===activePlanId);if(!plan||!rotationGroupScheduled(plan,day,cat)&&!underlyingSlotMeal(plan,day,cat)?.occasional)return null;
  const entries=getDisplayedWeekdayMealsForPlan(plan,null,null,null,true),choice=plan.cycleSlotChoices?.[weekdaySlotKey(day,cat)];
  const candidates=automaticSlotCandidates(plan,day,cat,meals,entries).filter(meal=>!(choice?.excludedMealIds||[]).some(id=>String(id)===String(meal.id)));
- const used=new Set(mealPlans.flatMap(other=>getDisplayedWeekdayMealsForPlan(other,null,null,null,true).filter(entry=>other.id!==plan.id||entry.day!==day||entry.cat!==cat).map(entry=>String(entry.meal.id))));
- return candidates.find(meal=>!used.has(String(meal.id)))||candidates[0]||null;
+ const others=mealPlans.flatMap(other=>getDisplayedWeekdayMealsForPlan(other,null,null,null,true).filter(entry=>other.id!==plan.id||entry.day!==day||entry.cat!==cat)),used=new Set(others.map(entry=>String(entry.meal.id))),usedShared=new Set(others.filter(entry=>entry.meal&&!entry.meal.temporaryMeal).map(entry=>sharedRecipeIdentity(entry.meal)));
+ /* v596: skip shared copies of a meal already planned this week (the week-twin rule would move it away and the slot could not be filled) */
+ return candidates.find(meal=>!used.has(String(meal.id))&&!usedShared.has(sharedRecipeIdentity(meal)))||candidates.find(meal=>!used.has(String(meal.id)))||candidates[0]||null;
 }
 function autoPopulateWeekSlot(day,cat){
  const meal=emptySlotAutomaticCandidate(day,cat);if(!meal)return false;
