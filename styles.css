@@ -3168,3 +3168,10 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 
 
 .grocery-week-banner{cursor:default}.grocery-week-switches{font-weight:500;font-size:13px}.grocery-week-switch{background:none!important;border:0!important;padding:6px 2px!important;margin:-6px 0!important;min-height:0!important;font:inherit;color:#327453;text-decoration:underline;cursor:pointer}.grocery-week-banner.grocery-week-other .grocery-week-switch{color:#7a4e06}/* v586 */
+
+/* v592: expanded merged grocery line keeps checkbox and icons level with the item name */
+.master-grocery-item:has(.grocery-recipe-source:not([hidden])){align-items:flex-start}.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-checkbox-target{margin-top:3px}.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-expand,.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-item-edit,.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-shopping-link{margin-top:-4px;margin-bottom:0}
+
+.bulk-group-summary{margin:8px 2px 4px;font-size:14px;line-height:1.35}.brief-notice{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;max-width:88vw;background:#2b3a33;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20000;box-shadow:0 4px 16px #0004}/* v592 */
+
+.weekday-start-note{margin:2px 0 8px;font-size:14px}/* v592 */
