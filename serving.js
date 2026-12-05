@@ -134,7 +134,7 @@ function cardControlUsed(key){try{return !!JSON.parse(localStorage.getItem(CARD_
 function markCardControlUsed(key){try{const used=JSON.parse(localStorage.getItem(CARD_CONTROLS_USED_KEY)||'{}');if(used[key])return;used[key]=1;localStorage.setItem(CARD_CONTROLS_USED_KEY,JSON.stringify(used))}catch(_){}}
 function appendSharedMealActions(body,card,plan,entry,preview=false){
  const meal=entry.meal,toggle=planCardDisclosure(card,'Meal actions for '+(meal?.name||'empty meal')),panel=document.createElement('div');panel.className='expanded-meal-actions shared-meal-actions';panel.hidden=true;
- const showHeart=!!meal&&(meal.favorite===true||cardControlUsed('favorite')),showFlag=!!meal&&(meal.needsTweaking===true||cardControlUsed('needs')),showScale=!!meal&&(cardControlUsed('scale')||planEntryMultiplier(plan,entry,preview)!==1);
+ const showHeart=!!meal&&!meal.deletedRecipe&&(meal.favorite===true||cardControlUsed('favorite')),showFlag=!!meal&&!meal.deletedRecipe&&(meal.needsTweaking===true||cardControlUsed('needs')),showScale=!!meal&&(cardControlUsed('scale')||planEntryMultiplier(plan,entry,preview)!==1);
  if(showHeart){const heart=recipeFavoriteButton(meal);heart.classList.add('expanded-name-heart');card.querySelector('.plan-card-recipe').append(heart)}
  if(showFlag){
   // Needs Adjusting is reachable here too: same data and same pop-up as the recipe view.
@@ -143,8 +143,7 @@ function appendSharedMealActions(body,card,plan,entry,preview=false){
   flag.onclick=e=>{e.preventDefault();e.stopPropagation();const current=meals.find(m=>String(m.id)===String(meal.id));if(current)openNeedsTweaking(current)};card.querySelector('.plan-card-recipe').append(flag)}
  const target=servingTarget(plan,entry,preview?1:0),uiKey=target.key+'|'+target.week;
  const grid=document.createElement('div');grid.className='shared-meal-action-grid';const choose=()=>openWeekdayMealChooser(entry.day,entry.cat==='@day'?null:entry.cat,meal||null,!!entry.occasional||!entry.cat||entry.cat==='@day',{...(preview?{futurePlan:plan}:{}),slotContext:!preview&&entry.temporaryEmpty?emptyWeekSlotContext(plan,entry.day,entry.cat):null,occurrenceKey:meal?simpleSideOccurrenceKey(plan,entry):null,cardIdentity:card.dataset.cardIdentity});
- if(meal?.deletedRecipe){/* v594: a deleted recipe kept on today/past day: note, Restore (puts it back on this day) and Choose meal */
-  const note=document.createElement('p');note.className='muted deleted-card-note';note.textContent='Deleted recipe';panel.append(note);
+ if(meal?.deletedRecipe){/* v594: a deleted recipe kept on today/past day: Restore (puts it back on this day) and Choose meal */
   const binEntry=typeof deletedRecipes==='function'?deletedRecipes().find(item=>(item.records||[]).some(r=>String(r?.meal?.id)===String(meal.deletedFromId))):null;
   if(!preview&&binEntry)grid.append(makeServingButton('Restore recipe','right',()=>restoreDeletedRecipeToDay(binEntry.id,plan.id,entry.day,entry.cat,card.dataset.cardIdentity)));
   grid.append(makeServingButton('Choose meal','search',choose));panel.append(grid);
