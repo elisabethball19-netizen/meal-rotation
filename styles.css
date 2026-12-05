@@ -3179,3 +3179,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .plan-meal-deleted .mealname{text-decoration:line-through;color:#8a8f94;pointer-events:none}.plan-meal-deleted .meal-actions-toggle,.plan-meal-deleted .plan-card-details,.plan-meal-deleted .expanded-meal-actions{display:none!important}/* v593: deleted recipe kept on today/past day */
 
 .plan-meal-deleted .meal-actions-toggle{display:grid!important}.plan-meal-deleted .expanded-meal-actions:not([hidden]){display:block!important}.deleted-card-note{margin:4px 0 6px;font-size:14px}/* v594 */
+
+/* v597: + on the In rotation / Paused bars sits left of the three dots. */
+.master-category-group-head>.group-section-organize.group-section-add{right:50px!important}
+.master-category-group-head>.group-section-organize.group-section-add svg{width:24px;height:24px}

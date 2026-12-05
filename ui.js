@@ -1642,7 +1642,7 @@ function demoteMealToIdeas(meal,updateRecipe=null,prepared=null){
 }
 function recipeSectionMoveButton(meal){
  const button=document.createElement('button');button.type='button';button.className='recipe-section-move';
- const rotation=recipeStatus(meal)==='rotation',label='Move '+(meal.name||'recipe')+' to '+(rotation?'Not in rotation':'In rotation');button.title=label;button.setAttribute('aria-label',label);
+ const rotation=recipeStatus(meal)==='rotation',label='Move '+(meal.name||'recipe')+' to '+(rotation?'Paused':'In rotation');button.title=label;button.setAttribute('aria-label',label);
  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(rotation?'m6 10 6 6 6-6M12 16V3':'m6 14 6-6 6 6M12 8v13')+'"/></svg>';
  button.onclick=async e=>{e.preventDefault();e.stopPropagation();if(!rotation&&!await confirmRegularsMove([meal]))return;try{const organizing=recipeBulkMode,moved=selectedSharedRecipeIds([String(meal.id)]);applyRecipeBulk([String(meal.id)],rotation?{status:'up-next',upNextStar:true}:{status:'rotation'},{...(rotation?{upNextFirst:String(meal.id)}:{promoteQueue:true}),...(organizing?{render:false}:{})});if(organizing)for(const id of moved)recipeBulkIds.delete(String(id));setMasterRecipeSectionOpen(meal.cat,rotation?'up-next':'rotation',true);if(organizing)bulkRecipeRender({readOnly:true});else renderList()}catch(error){showAppMessage('Recipe could not be moved. '+error.message)}};return button;
 }
@@ -2300,10 +2300,10 @@ function nextUpChip(){const chip=document.createElement('span');chip.className='
 function populateAutoMoveSetting(parent){
  const wrap=document.createElement('div');wrap.className='auto-move-setting';
  const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';
- const settings=autoMoveSettings();check.checked=settings.on;label.append(check,document.createTextNode('Enable auto-move for meals not in rotation'));
+ const settings=autoMoveSettings();check.checked=settings.on;label.append(check,document.createTextNode('Automatically move paused meals into rotation'));
  const set=document.createElement('fieldset');set.className='collapsed-card-options auto-move-options';set.setAttribute('aria-label','How often');set.hidden=!settings.on;
  for(const [value,text] of [[1,'Every week'],[2,'Every 2 weeks'],[4,'Every 4 weeks']]){const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='autoMoveEvery';radio.checked=settings.every===value;radio.onchange=()=>{const next=autoMoveSettings();next.every=value;next.count=0;saveAutoMoveSettings(next)};row.append(radio,document.createTextNode(text));set.append(row)}
- const hint=document.createElement('p');hint.className='muted auto-move-hint';hint.textContent='Turn auto-move on for a group in its Edit menu.';hint.hidden=!settings.on;
+ const hint=document.createElement('p');hint.className='muted auto-move-hint';hint.textContent='Moves one pinned meal at a time. Must also be turned on in a group\'s Edit menu.';hint.hidden=!settings.on;
  check.onchange=()=>{const next=autoMoveSettings();next.on=check.checked;next.count=0;saveAutoMoveSettings(next);set.hidden=hint.hidden=!check.checked;renderList()};
  wrap.append(label,set,hint);parent.append(wrap);decoratePreferenceSwitches(wrap);
 }
@@ -2915,6 +2915,13 @@ let recipeBulkMode=false,recipeBulkIds=new Set(),recipeBulkFocus=null,recipeBulk
 let recipeBulkSubgroup=null;
 function bulkRecipeSelected(){return meals.filter(m=>recipeBulkIds.has(String(m.id)))}
 function bulkRecipeRender(options){const top=window.scrollY;renderList(options);window.scrollTo({top,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({top,behavior:'instant'}))}
+// v597: Pause / Resume the selected meals (same move as each row's arrow, many at once). Paused meals are not pinned.
+async function pauseResumeBulkSelected(){
+ const picked=bulkRecipeSelected();if(!picked.length||recipeBulkBusy)return;const pausing=recipeBulkSubgroup!=='up-next',ids=picked.map(m=>String(m.id)),group=recipeBulkSourceGroup;
+ if(!pausing&&!await confirmRegularsMove(picked))return;
+ try{applyRecipeBulk(ids,{status:pausing?'up-next':'rotation'},{...(pausing?{}:{promoteQueue:true}),render:false})}catch(error){await showAppMessage('Meals could not be '+(pausing?'paused':'resumed')+'. '+error.message);return}
+ recipeBulkIds.clear();if(group)setMasterRecipeSectionOpen(group,pausing?'up-next':'rotation',true);bulkRecipeRender({readOnly:true});
+}
 async function deleteBulkSelectedRecipes(){
  const ids=bulkRecipeSelected().map(m=>String(m.id));if(!ids.length||recipeBulkBusy)return;
  const choice=await confirmDeleteRecipes(selectedSharedRecipeIds(ids));if(!choice)return;
@@ -2949,8 +2956,8 @@ function selectExpandedBulkRecipes(){for(const meal of eligibleBulkRecipes())sel
 function updateRecipeBulkUI(){
  if(!recipeBulkMode)return;if(recipeBulkSourceGroup&&!cats.includes(recipeBulkSourceGroup)){endRecipeBulk(false);return}for(const id of recipeBulkIds)if(!meals.some(m=>String(m.id)===id))recipeBulkIds.delete(id);document.body.classList.add('recipe-bulk-select');document.body.classList.toggle('recipe-organize-left',recipeOrganizeKind!=='select');for(const button of document.querySelectorAll('.master-category-header .iconbtn,.master-add-group,[aria-label="Manage recipe labels"]'))button.disabled=true;
  for(const row of document.querySelectorAll('.master-category-meal[data-meal-id]')){const meal=meals.find(m=>String(m.id)===row.dataset.mealId);if(!meal)continue;const allowed=row.closest('.master-category-card')?.dataset.category===recipeBulkSourceGroup&&(recipeBulkSubgroup===null||bulkRecipeSubgroup(meal)===recipeBulkSubgroup);row.querySelector('.recipe-bulk-check')?.remove();row.classList.toggle('recipe-bulk-other-group',!allowed);if(!allowed||recipeOrganizeKind!=='select')continue;const label=document.createElement('label');label.className='recipe-bulk-check';const check=document.createElement('input');check.type='checkbox';check.className='check';check.setAttribute('aria-label','Select '+(meal.name||'Untitled meal'));check.checked=recipeBulkIds.has(String(meal.id));check.onchange=()=>toggleRecipeBulk(meal,check.checked,row.closest('.master-category-card')?.dataset.category);label.append(check);row.prepend(label)}
- if(recipeOrganizeKind!=='select'){document.getElementById('recipeBulkToolbar')?.remove();updateRecipeBulkSelectionHeader();return}let bar=document.getElementById('recipeBulkToolbar');if(!bar){bar=document.createElement('section');bar.id='recipeBulkToolbar';bar.setAttribute('aria-label','Selected recipes');bar.dataset.recipeEditDraft='';const count=document.createElement('div');count.className='recipe-bulk-count';count.setAttribute('role','status');bar.append(count);const actions=document.createElement('div');actions.className='recipe-bulk-actions';for(const [kind,label,action]of [...(recipeOrganizeKind==='select'?[['move','Move',openRecipeBulkGroups],['delete','Delete',deleteBulkSelectedRecipes]]:[]),['cancel','Done',endRecipeBulk]]){const b=document.createElement('button');b.type='button';setIconButton(b,kind,label);const text=document.createElement('span');text.textContent=label;b.append(text);b.classList.add('recipe-bulk-labeled-action');b.dataset.needsSelection=String(label!=='Done');b.onclick=action;actions.append(b)}bar.append(actions);document.body.append(bar)}
- bar.querySelector('.recipe-bulk-count').textContent=recipeOrganizeKind!=='select'?organizeModeTitle():'';for(const b of bar.querySelectorAll('button[data-needs-selection="true"]'))b.disabled=!recipeBulkIds.size||recipeBulkBusy;updateRecipeBulkSelectionHeader();
+ if(recipeOrganizeKind!=='select'){document.getElementById('recipeBulkToolbar')?.remove();updateRecipeBulkSelectionHeader();return}let bar=document.getElementById('recipeBulkToolbar');if(!bar){bar=document.createElement('section');bar.id='recipeBulkToolbar';bar.setAttribute('aria-label','Selected recipes');bar.dataset.recipeEditDraft='';const count=document.createElement('div');count.className='recipe-bulk-count';count.setAttribute('role','status');bar.append(count);const actions=document.createElement('div');actions.className='recipe-bulk-actions';for(const [kind,label,action]of [...(recipeOrganizeKind==='select'?[['move','Move',openRecipeBulkGroups],...(recipeBulkSourceGroup&&groupUsesRotation(recipeBulkSourceGroup)?[[recipeBulkSubgroup==='up-next'?'play':'pause',recipeBulkSubgroup==='up-next'?'Resume':'Pause',pauseResumeBulkSelected]]:[]),['delete','Delete',deleteBulkSelectedRecipes]]:[]),['cancel','Done',endRecipeBulk]]){const b=document.createElement('button');b.type='button';setIconButton(b,kind,label);const text=document.createElement('span');text.textContent=label;b.append(text);b.classList.add('recipe-bulk-labeled-action');b.dataset.needsSelection=String(label!=='Done');b.onclick=action;actions.append(b)}bar.append(actions);document.body.append(bar)}
+ bar.querySelector('.recipe-bulk-count').textContent=recipeOrganizeKind!=='select'?organizeModeTitle():'';{/* v597: Pause/Resume follows the section being selected */const pr=bar.querySelector('.recipe-bulk-actions button[aria-label="Pause"],.recipe-bulk-actions button[aria-label="Resume"]');if(pr){const resume=recipeBulkSubgroup==='up-next';setIconButton(pr,resume?'play':'pause',resume?'Resume':'Pause');const t=document.createElement('span');t.textContent=resume?'Resume':'Pause';pr.append(t)}}for(const b of bar.querySelectorAll('button[data-needs-selection="true"]'))b.disabled=!recipeBulkIds.size||recipeBulkBusy;updateRecipeBulkSelectionHeader();
 }
 function groupsLayoutPref(){try{return localStorage.getItem('mealRotationGroupsLayoutV1')==='two'?'two':'compact'}catch(e){return 'compact'}}
 function bulkRecipeSubgroup(meal){return meal.cat&&groupUsesRotation(meal.cat)?recipeStatus(meal):'all'}
@@ -2971,7 +2978,7 @@ function organizeDragHandle(label,move){
 // Meal Groups "More" menu on each Regulars / Off menu row (and on groups without Regulars): four single-purpose modes.
 // Each mode shows one control per row on the left; Select meals keeps the checkbox flow, so bulk delete is gone (trash mode instead).
 function organizeModeTitle(){
- const status=recipeBulkSubgroup==='up-next'?'Put in rotation':'Take out of rotation';
+ const status=recipeBulkSubgroup==='up-next'?'Resume meals':'Pause meals';
  return {reorder:'Reorder meals',status,delete:'Delete meals'}[recipeOrganizeKind]||'';
 }
 function organizeModeBar(){
@@ -2985,11 +2992,11 @@ function organizeDeleteButton(meal){
  return button;
 }
 function openGroupMealsMenu(category,rot){
- const rotating=!!category&&groupUsesRotation(category)&&(rot==='rotation'||rot==='up-next'),sub=rotating?(rot==='rotation'?'In rotation':'Not in rotation'):'';
+ const rotating=!!category&&groupUsesRotation(category)&&(rot==='rotation'||rot==='up-next'),sub=rotating?(rot==='rotation'?'In rotation':'Paused'):'';
  const dialog=compactMealDialog((category||'Unassigned')+(sub?': '+sub:''),'Meal options');dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal options');
  const row=(icon,label,kind)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(()=>beginRecipeBulkGroup(category,null,rotating?rot:null,kind));dialog.box.append(button)};
- row('<rect x="2" y="2" width="8" height="8" rx="1"/><path d="m3.8 6 1.6 1.6 2.8-3M15 6h7"/><rect x="2" y="14" width="8" height="8" rx="1"/><path d="m3.8 18 1.6 1.6 2.8-3M15 18h7"/>','Move or copy to group','select');
- if(rotating){row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder meals','reorder');row(rot==='rotation'?appIconSvg.down:appIconSvg.up,rot==='rotation'?'Take out of rotation':'Put in rotation','status')}
+ row('<rect x="2" y="2" width="8" height="8" rx="1"/><path d="m3.8 6 1.6 1.6 2.8-3M15 6h7"/><rect x="2" y="14" width="8" height="8" rx="1"/><path d="m3.8 18 1.6 1.6 2.8-3M15 18h7"/>','Move or copy meals','select');
+ if(rotating){row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder meals','reorder');row(rot==='rotation'?appIconSvg.pause:appIconSvg.play,rot==='rotation'?'Pause meals':'Resume meals','status')}
  row(appIconSvg.delete,'Delete meals','delete');centerMoreRows(dialog.box);
 }
 // Turning meal tabs off: the person picks which meal stays on the Meals page (current one first). Cancel keeps tabs on.
@@ -3366,7 +3373,7 @@ function openHowWasItDialog(meal){
  const needsGroup=()=>!meal.cat&&(answer==='loved'||answer==='keep'||answer==='adjust'&&place==='up-next');
  const draw=()=>{extra.replaceChildren();error.textContent='';adjust.style.display=answer==='adjust'&&typeof aiFeaturesOn==='function'&&aiFeaturesOn()?adjustShown:'none';
   if(answer==='adjust'){noteText.textContent='What would you change? (optional)';note.placeholder='e.g. too salty, needs more sauce';extra.append(noteWrap);places.replaceChildren();
-   for(const [value,text]of [['stay','Leave it where it is ('+howWasItPlace(meal)+')'],['up-next','Move to Not in rotation']]){if(value==='up-next'&&meal.cat&&(recipeStatus(meal)!=='rotation'||!groupUsesRotation(meal.cat)))continue;const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-place';r.checked=place===value;r.onchange=()=>{place=value;draw()};l.append(r,document.createTextNode(text));places.append(l)}
+   for(const [value,text]of [['stay','Leave it where it is ('+howWasItPlace(meal)+')'],['up-next','Move to Paused']]){if(value==='up-next'&&meal.cat&&(recipeStatus(meal)!=='rotation'||!groupUsesRotation(meal.cat)))continue;const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-place';r.checked=place===value;r.onchange=()=>{place=value;draw()};l.append(r,document.createTextNode(text));places.append(l)}
    if(places.children.length>1)extra.append(places)}
   if(answer==='no'){noteText.textContent='What didn’t you like? (optional)';note.placeholder='e.g. too spicy, the kids skipped it';extra.append(noteWrap);const p=document.createElement('p');p.className='muted';p.textContent='It moves to Settings › Deleted recipes for 30 days.';extra.append(p)}
   if(needsGroup())extra.append(groupWrap)};
@@ -3488,7 +3495,7 @@ function reorderUpNextRecipe(meal,target,before){
  const state=captureState(),order=normalizedUpNextOrder(),ids=upNextPeerIds(meal),targets=upNextPeerIds(target),block=order.filter(id=>ids.has(id)),rest=order.filter(id=>!ids.has(id));
  const indexes=rest.map((id,i)=>targets.has(id)?i:-1).filter(i=>i>=0);if(!indexes.length)return;
  rest.splice(before?Math.min(...indexes):Math.max(...indexes)+1,0,...block);
- try{localStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(rest));snapshot(state);renderList()}catch(error){showAppMessage('Order of meals not in rotation could not be saved. '+error.message)}
+ try{localStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(rest));snapshot(state);renderList()}catch(error){showAppMessage('Order of paused meals could not be saved. '+error.message)}
 }
 function upNextStarButton(meal){
  const button=document.createElement('button');button.type='button';button.className='recipe-personal-icon recipe-up-next-star';button.dataset.upNextStar=String(meal.id);button.setAttribute('aria-pressed',String(meal.upNextStar===true));
@@ -3961,18 +3968,21 @@ function renderMasterCategories(list){
 
   header.append(toggle);
   {
-  const organize=document.createElement('button');organize.type='button';organize.className='iconbtn group-organize';setIconButton(organize,'more','More options for meals');bindGroupControlLabel(organize);organize.onclick=()=>openGroupMealsMenu(category,null);if(expanded&&!(category&&groupUsesRotation(category)))header.append(recipeBulkMode&&recipeOrganizeKind!=='select'&&category===recipeBulkSourceGroup?organizeModeBar():organize);
-  if(category&&!groupReorderState){const edit=document.createElement('button');edit.type='button';edit.className='iconbtn group-settings';setIconButton(edit,'rename','Edit group');bindGroupControlLabel(edit);edit.onclick=()=>openMasterCategoryEditMenu(category);header.append(edit)}
-  if(groupReorderState&&category)header.prepend(organizeDragHandle('Reorder group '+category,dir=>{const ids=currentMasterGroupOrder(),at=ids.indexOf(category),next=at+dir;if(next<0||next>=ids.length)return;[ids[at],ids[next]]=[ids[next],ids[at]];if(writeMasterGroupOrder(ids)){const cards=[...wrap.querySelectorAll(':scope>.master-category-card')];for(const id of ids){const card=cards.find(card=>card.dataset.category===id);if(card)wrap.append(card)}}}));
-  }
   const addMeal=document.createElement('button');addMeal.type='button';addMeal.className='iconbtn';addMeal.title='Add meal';addMeal.setAttribute('aria-label',addMeal.title);addMeal.textContent='+';addMeal.style.cssText='font-size:24px';
   bindGroupControlLabel(addMeal);addMeal.disabled=addingGroupRecipe||newRecipeDraftId!==null;addMeal.onclick=()=>addRecipeToGroup(category);
-  if(!groupReorderState)header.append(addMeal);
+  /* v597: one icon order everywhere: plus, pencil, three dots. Groups with In rotation / Paused bars get their + on those bars instead. */
+  if(!groupReorderState&&!(category&&groupUsesRotation(category)))header.append(addMeal);
+  const organize=document.createElement('button');organize.type='button';organize.className='iconbtn group-organize';setIconButton(organize,'more','More options for meals');bindGroupControlLabel(organize);organize.onclick=()=>openGroupMealsMenu(category,null);const organizeNode=expanded&&!(category&&groupUsesRotation(category))?(recipeBulkMode&&recipeOrganizeKind!=='select'&&category===recipeBulkSourceGroup?organizeModeBar():organize):null;
+  if(category&&!groupReorderState){const edit=document.createElement('button');edit.type='button';edit.className='iconbtn group-settings';setIconButton(edit,'rename','Edit group');bindGroupControlLabel(edit);edit.onclick=()=>openMasterCategoryEditMenu(category);header.append(edit)}
+  if(organizeNode)header.append(organizeNode);
+  if(groupReorderState&&category)header.prepend(organizeDragHandle('Reorder group '+category,dir=>{const ids=currentMasterGroupOrder(),at=ids.indexOf(category),next=at+dir;if(next<0||next>=ids.length)return;[ids[at],ids[next]]=[ids[next],ids[at]];if(writeMasterGroupOrder(ids)){const cards=[...wrap.querySelectorAll(':scope>.master-category-card')];for(const id of ids){const card=cards.find(card=>card.dataset.category===id);if(card)wrap.append(card)}}}));
+  }
   card.append(header);
   if(expanded){
    const items=document.createElement('div');items.className='master-category-meals';if(typeof appendMealTabTip==='function')appendMealTabTip(items,category,categoryMeals);
    for(const [label,rot] of category&&groupUsesRotation(category)?recipeStatusChoices().map(([status,label])=>[label,status]):[['Recipes','all']]){
     const groupMeals=rot==='all'?categoryMeals:categoryMeals.filter(m=>recipeStatus(m)===rot);
+    if(rot==='up-next'&&!groupMeals.length&&!recipeBulkMode&&!groupReorderState)continue;/* v597: the Paused bar only shows when it has meals */
     const section=document.createElement('div');section.className='master-recipe-section';section.dataset.recipeSection=rot;
     const open=rot==='all'||masterRecipeSectionOpen(category,rot),bodyId='master-section-'+cats.indexOf(category)+'-'+section.dataset.recipeSection;
     const group=document.createElement('button');group.type='button';group.className='master-category-group-label';group.setAttribute('aria-expanded',String(open));group.setAttribute('aria-controls',bodyId);group.setAttribute('aria-label',category+': '+label+' ('+groupMeals.length+' recipes)');
@@ -3980,7 +3990,7 @@ function renderMasterCategories(list){
     const sectionName=document.createElement('span');sectionName.className='master-recipe-section-name';sectionName.textContent=label;
     const sectionCount=document.createElement('span');sectionCount.className='master-recipe-section-count';sectionCount.textContent='('+groupMeals.length+')';group.append(chevron,sectionName,sectionCount);
     group.onclick=e=>{e.preventDefault();e.stopPropagation();const wasOpen=masterRecipeSectionOpen(category,rot);setMasterRecipeSectionOpen(category,rot,!wasOpen);if(wasOpen&&recipeBulkMode&&category===recipeBulkSourceGroup&&rot===recipeBulkSubgroup){endRecipeBulk();return}if(!wasOpen&&!recipeBulkMode){setMasterRecipeSectionOpen(category,rot==='rotation'?'up-next':'rotation',false);renderList();requestAnimationFrame(()=>{/* v592: land the GROUP header where it pins, so the opened subgroup bar sits directly beneath it (not hidden above the screen) */const card=[...document.querySelectorAll('.master-category-card')].find(el=>el.dataset.category===category);if(card){const head=card.querySelector('.master-category-header'),stick=head?parseFloat(getComputedStyle(head).top)||0:0;scrollTo({top:Math.max(0,card.getBoundingClientRect().top+scrollY-stick),behavior:'smooth'})}});return}if(recipeBulkMode){recipeBulkFocus={cat:category,rotation:rot};bulkRecipeRender()}else renderList();document.getElementById(bodyId)?.previousElementSibling?.querySelector?.('.master-category-group-label')?.focus({preventScroll:true})};
-    const sectionBody=document.createElement('div');sectionBody.className='master-recipe-section-recipes';sectionBody.id=bodyId;sectionBody.hidden=!open;if(rot!=='all'){const head=document.createElement('div');head.className='master-category-group-head';head.append(group);if(open&&!recipeBulkMode&&!groupReorderState){const pick=document.createElement('button');pick.type='button';pick.className='iconbtn group-organize group-section-organize';setIconButton(pick,'more','More options for '+label);pick.onclick=e=>{e.preventDefault();e.stopPropagation();openGroupMealsMenu(category,rot)};head.append(pick)}else if(open&&recipeBulkMode&&recipeOrganizeKind!=='select'&&category===recipeBulkSourceGroup&&rot===recipeBulkSubgroup)head.append(organizeModeBar());section.append(head)}section.append(sectionBody);items.append(section);
+    const sectionBody=document.createElement('div');sectionBody.className='master-recipe-section-recipes';sectionBody.id=bodyId;sectionBody.hidden=!open;if(rot!=='all'){const head=document.createElement('div');head.className='master-category-group-head';head.append(group);if(open&&!recipeBulkMode&&!groupReorderState){const pick=document.createElement('button');pick.type='button';pick.className='iconbtn group-organize group-section-organize';setIconButton(pick,'more','More options for '+label);pick.onclick=e=>{e.preventDefault();e.stopPropagation();openGroupMealsMenu(category,rot)};const plus=document.createElement('button');plus.type='button';plus.className='iconbtn group-organize group-section-organize group-section-add';setIconButton(plus,'add','Add meal to '+label);plus.disabled=addingGroupRecipe||newRecipeDraftId!==null;plus.onclick=e=>{e.preventDefault();e.stopPropagation();addRecipeToGroup(category,null,rot==='rotation')};head.append(plus,pick)}else if(open&&recipeBulkMode&&recipeOrganizeKind!=='select'&&category===recipeBulkSourceGroup&&rot===recipeBulkSubgroup)head.append(organizeModeBar());section.append(head)}section.append(sectionBody);items.append(section);
     for(const m of groupMeals){
      const row=document.createElement('div');row.className='master-category-meal';row.dataset.mealId=String(m.id);const manualMoves=[];if(featuredColorById.has(String(m.id))){row.style.backgroundColor=featuredColorById.get(String(m.id));row.style.borderRadius='8px';row.classList.add('featured-top-meal')}bindMealSwipe(row,m);
      if(rot==='rotation'&&manualRecipeOrdering){for(const [glyph,dir] of [['↑',-1],['↓',1]]){const btn=document.createElement('button');btn.type='button';btn.className='move';btn.textContent=glyph;btn.title=(dir<0?'Up':'Down')+': tap to move to '+(dir<0?'top':'bottom')+', hold to move one position';bindMasterCategoryMove(btn,m,dir);manualMoves.push(btn)}}
@@ -5603,7 +5613,7 @@ function installInstructionPhotoControls(meal){
 }
 
 let addingGroupRecipe=false,newRecipeDraftId=null;
-function addRecipeToGroup(category,imported=null){
+function addRecipeToGroup(category,imported=null,startInRotation=false){
  // Keep the whole create/open sequence single-flight, including detached old + controls.
  if(addingGroupRecipe||(category!==''&&!cats.includes(category))||!prepareRecipeCreation())return;
  addingGroupRecipe=true;
@@ -5613,8 +5623,10 @@ function addRecipeToGroup(category,imported=null){
   if(imported)meal._scheduledEditorDraft=true;
   meals.push(meal);newRecipeDraftId=meal.id;
   masterExpansionInitialized=true;masterExpandedCategories.add(category);
-  if(category){setMasterRecipeSectionOpen(category,false,true);setMasterRecipeSectionOpen(category,true,false)}
+  if(category){setMasterRecipeSectionOpen(category,!!startInRotation,true);setMasterRecipeSectionOpen(category,!startInRotation,false)}
   openEditor(meal.id,true);
+  /* v597: the + on the In rotation bar starts the new recipe with Add to rotation already on */
+  if(startInRotation){const box=document.getElementById('rotation');if(box&&!box.checked){box.checked=true;box.dispatchEvent(new Event('change',{bubbles:true}))}}
  }finally{addingGroupRecipe=false}
 }
 let editorCategoryBaseline=null,editorDraftCategories=null;

@@ -15,17 +15,17 @@ def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('gp.open()'); p.wait_for_timeout(400)
     p.locator('.master-category-header').first.click(); p.wait_for_timeout(500)
-    more = p.locator('.group-section-organize').first
+    more = p.locator('.group-section-organize:not(.group-section-add)').first
     assert more.get_attribute('aria-label').startswith('More options'), more.get_attribute('aria-label')
     items = lambda: p.locator('.compact-meal-dialog button.meal-option-row').all_inner_texts()
     done = lambda: p.locator('.organize-mode-done, .recipe-bulk-actions button:has-text("Done")').first.click()
     more.click(); p.wait_for_timeout(300)
-    assert items() == ['Move or copy to group', 'Reorder meals', 'Take out of rotation', 'Delete meals'], items()
-    # select mode: checkboxes, Move or copy, no Delete
-    p.get_by_role('button', name='Move or copy to group').click(); p.wait_for_timeout(400)
+    assert items() == ['Move or copy meals', 'Reorder meals', 'Pause meals', 'Delete meals'], items()
+    # select mode: checkboxes, Move, Pause (Resume in Paused), Delete
+    p.get_by_role('button', name='Move or copy meals').click(); p.wait_for_timeout(400)
     assert p.locator('.recipe-bulk-check').count() >= 2 and p.locator('.organize-drag-handle,.organize-row-status,.organize-row-delete').count() == 0
     labels = p.locator('.recipe-bulk-actions button').all_inner_texts()
-    assert [l.strip() for l in labels] == ['Move', 'Done'], labels
+    assert [l.strip() for l in labels] == ['Move', 'Pause', 'Delete', 'Done'], labels
     done(); p.wait_for_timeout(300)
     # reorder: handles only, on the left of the name
     more.click(); p.get_by_role('button', name='Reorder meals').click(); p.wait_for_timeout(400)
@@ -35,7 +35,7 @@ def run(browser, name):
     done(); p.wait_for_timeout(300)
     # move to Off menu: arrow moves one meal
     before = p.evaluate('gp.names()')
-    more.click(); p.get_by_role('button', name='Take out of rotation').click(); p.wait_for_timeout(400)
+    more.click(); p.get_by_role('button', name='Pause meals').click(); p.wait_for_timeout(400)
     assert p.locator('.organize-row-status').count() >= 2 and p.locator('.recipe-bulk-check,.organize-drag-handle,.organize-row-delete').count() == 0
     p.locator('.organize-row-status').nth(1).click(); p.wait_for_timeout(600)
     after = p.evaluate('gp.names()')
@@ -45,7 +45,7 @@ def run(browser, name):
     sec = p.locator('.master-recipe-section[data-recipe-section="up-next"]')
     if sec.locator('.master-recipe-section-recipes').first.is_hidden():
         sec.locator('.master-category-group-label').click(); p.wait_for_timeout(400)
-    sec.locator('.group-section-organize').click(); p.get_by_role('button', name='Put in rotation').click(); p.wait_for_timeout(500)
+    sec.locator('.group-section-organize:not(.group-section-add)').click(); p.get_by_role('button', name='Resume meals').click(); p.wait_for_timeout(500)
     widths = p.evaluate("[...document.querySelectorAll('.master-recipe-section[data-recipe-section=rotation] .master-category-meal')].map(r=>r.querySelector('.master-meal-info').getBoundingClientRect().width)")
     assert widths and min(widths) > 200, widths
     done(); p.wait_for_timeout(300)

@@ -1,5 +1,5 @@
 APP EXPERIENCE AND ACCEPTED BEHAVIOR
-TERMINOLOGY (2026-11-25, v429): on screen Regulars = In rotation, Off menu = Not in rotation (saved values rotation / up-next unchanged; imports still accept the old words). Linked -> Shared only where one recipe lives in several groups (a side/related recipe attached to a meal is still 'linked'). Weekday Setup = Weekly schedule; Make Ahead = Make ahead. Older entries below keep the words in use when they were written.
+TERMINOLOGY (2026-11-25, v429): on screen Regulars = In rotation, Off menu = Paused (v597, was Not in rotation; saved values rotation / up-next unchanged; imports still accept the old words). Linked -> Shared only where one recipe lives in several groups (a side/related recipe attached to a meal is still 'linked'). Weekday Setup = Weekly schedule; Make Ahead = Make ahead. Older entries below keep the words in use when they were written.
 Updated: 2026-11-17
 Scope: intended/accepted original-app behavior. Current approved follow-up below supersedes historical presentation and queue notes; implemented is distinct from phone-accepted. No comprehensive code audit.
 

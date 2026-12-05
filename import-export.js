@@ -1399,9 +1399,9 @@ function renderAiSuggestionCard(inline=false){
   radio.onchange=()=>{if(radio.checked){aiSuggestChoice=value;ok.disabled=false}};label.append(radio,document.createTextNode(text));choices.append(label)}
  card.append(choices);
  ok.onclick=()=>{const value=aiSuggestChoice;if(!value)return;
-  if(home&&value!=='later'&&value!=='no'){const meal=saveAiSuggestionMeal(item);try{placeAiSuggestionInGroup(meal,home,value==='pin')}catch(e){}used();closeCard();if(value==='try')openScheduleMealDialog(meals.find(m=>String(m.id)===String(meal.id))||meal);else showServingUndoToast(value==='pin'?'Pinned to the top of '+home:'Saved to '+home+' (Not in rotation)')}
+  if(home&&value!=='later'&&value!=='no'){const meal=saveAiSuggestionMeal(item);try{placeAiSuggestionInGroup(meal,home,value==='pin')}catch(e){}used();closeCard();if(value==='try')openScheduleMealDialog(meals.find(m=>String(m.id)===String(meal.id))||meal);else showServingUndoToast(value==='pin'?'Pinned to the top of '+home:'Saved to '+home+' (Paused)')}
   else if(value==='save'){saveAiSuggestionMeal(item);used();closeCard();showServingUndoToast('Saved to AI recipes')}
-  else if(value==='pin'){const meal=saveAiSuggestionMeal(item);used();pinAiSuggestionMeal(meal,ok,done=>{closeCard();showServingUndoToast(done?'Pinned to the top of Not in rotation':'Saved to AI recipes')})}
+  else if(value==='pin'){const meal=saveAiSuggestionMeal(item);used();pinAiSuggestionMeal(meal,ok,done=>{closeCard();showServingUndoToast(done?'Pinned to the top of Paused':'Saved to AI recipes')})}
   else if(value==='try'){const meal=saveAiSuggestionMeal(item);used();closeCard();openScheduleMealDialog(meal)}
   else if(value==='later'){const s=aiSuggestState(),last=!s.queue.length;if(s.current)s.queue.push(s.current);s.current=null;saveAiSuggestState(s);aiSuggestChoice='';aiSuggestRecipeOpen=false;renderList({readOnly:true});aiToast(last?'This is your last idea, so it stays.':'It’ll come back after the others.')}
   else if(value==='no'){const s=aiSuggestState();s.rejected=[...s.rejected,item.name].slice(-80);s.current=null;saveAiSuggestState(s);closeCard();aiToast('Got it. Ideas like this won’t come again.')}};

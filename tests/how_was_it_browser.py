@@ -89,7 +89,7 @@ def run(browser, name):
     p.locator('#hwiHost .how-was-it-line').click(); assert 'Adjusted with AI' in p.locator('.how-was-it-dialog').inner_text(); p.locator('.how-was-it-dialog').get_by_label('Cancel').click()
     p.evaluate('window.open=u=>{window.__opened=String(u);return null}')
     # Good, but -> Not in rotation, then Adjust with AI opens Change a recipe with the note
-    answer(p, promo, 'Good, but…', note='still salty', place='Move to Not in rotation', ai=True)
+    answer(p, promo, 'Good, but…', note='still salty', place='Move to Paused', ai=True)
     r = p.evaluate('i=>hwi.get(i)', promo)
     assert not r['rotation'] and r['needsTweaking'] is True, r
     # One tap: the request was sent straight away and is waiting for the answer

@@ -835,5 +835,5 @@ function normalizeRecipeStatus(meal){
  meal.recipeStatus=recipeStatus(meal);return meal;
 }
 // Display names only (approved rename); saved status values are unchanged.
-function recipeStatusLabel(status){return status==='rotation'?'In rotation':'Not in rotation'}
-function recipeStatusChoices(){return [['rotation','In rotation'],['up-next','Not in rotation']]}
+function recipeStatusLabel(status){return status==='rotation'?'In rotation':'Paused'}
+function recipeStatusChoices(){return [['rotation','In rotation'],['up-next','Paused']]}

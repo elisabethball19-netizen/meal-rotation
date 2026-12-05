@@ -31,7 +31,7 @@ def run(browser, name):
     status_before, rot_before = p.evaluate('batch10.status()'), p.evaluate('batch10.rotation()')
     p.evaluate('batch10.editor()')
     ed = p.locator('#editor')
-    assert ed.get_by_text('In rotation', exact=True).count() >= 1 and ed.get_by_text('Not in rotation', exact=True).count() >= 1, ed.inner_text()[:400]
+    assert ed.get_by_text('In rotation', exact=True).count() >= 1 and ed.get_by_text('Paused', exact=True).count() >= 1, ed.inner_text()[:400]
     assert 'In Rotation' not in ed.inner_text() and 'Ideas' not in ed.inner_text()
     sb.shot(p, name, 'batch10-editor')
     assert p.evaluate('batch10.status()') == status_before and p.evaluate('batch10.rotation()') == rot_before

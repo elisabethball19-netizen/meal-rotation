@@ -21,7 +21,7 @@ def run(browser, name):
     target = p.evaluate('bsT.cats()[1]')
     assert bar.is_visible()
     names = bar.locator('button').all_inner_texts()
-    assert [n.strip() for n in names] == ['Move', 'Delete', 'Done'], names
+    assert [n.strip() for n in names] == ['Move', 'Resume', 'Delete', 'Done'], names
     assert bar.locator('.recipe-bulk-count').inner_text().strip() == '', 'no category (count) label'
     h = bar.bounding_box()['height']
     # Delete: confirm dialog, then still in move mode, same group open, nothing selected
