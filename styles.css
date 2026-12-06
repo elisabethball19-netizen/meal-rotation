@@ -3222,27 +3222,37 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .spice-mix-dialog .spice-mix-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
 .spice-mix-dialog .spice-mix-intro,.spice-mix-dialog>div>.meal-unified-actions{flex:none}
 .spice-mix-dialog>div>.meal-unified-actions{display:flex;justify-content:center;gap:12px}
-.spice-mix-card{border-bottom:1px solid #e3e6ea;padding:10px 0}
-.spice-mix-top{display:flex;align-items:center;gap:10px;font-weight:650;min-height:36px}
-.spice-mix-top input{width:20px;height:20px;flex:none;margin:0}
-.spice-mix-name{display:block;width:100%;margin:6px 0 4px;padding:7px 9px;border:1px solid #c9ced6;border-radius:8px;font:inherit;font-size:15px}
-.spice-mix-lines-review{margin:2px 0 4px;padding-left:20px;font-size:14px;color:#3b4048}
-.spice-mix-saved-head{font-size:16px;margin:14px 0 2px}
 #recipeViewer .spice-mix-head-row{display:flex;align-items:center;gap:2px}
-#recipeViewer .spice-mix-arrow,#recipeViewer .spice-mix-open{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;min-height:31px;padding:0;border:0;background:transparent;color:#4b5563;cursor:pointer}
-#recipeViewer .spice-mix-arrow svg{transition:transform .15s}#recipeViewer .spice-mix-arrow[aria-expanded=true] svg{transform:rotate(90deg)}
-#recipeViewer .spice-mix-open{color:#327453;margin-left:auto}
-#recipeViewer .spice-mix-head{flex:1 1 auto;width:auto;min-width:0;font-weight:600}
-#recipeViewer .spice-mix-lines{padding-left:32px}
+#recipeViewer .spice-mix-head{flex:1 1 auto;width:auto;min-width:0;font-weight:400}
+#recipeViewer .spice-mix-open,#recipeViewer .spice-mix-chevron{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-height:31px;padding:0;border:0;background:transparent;color:#4b5563;cursor:pointer}
+#recipeViewer .spice-mix-open{color:#327453}
+#recipeViewer .spice-mix-chevron svg{transition:transform .15s}#recipeViewer .spice-mix-chevron[aria-expanded=true] svg{transform:rotate(180deg)}
+#recipeViewer .spice-mix-lines{padding-left:22px}
+#recipeViewer .spice-mix-lines[hidden]{display:none!important}
 #recipeViewer .spice-mix-fold:has(.spice-mix-lines[hidden] .recipe-sync-relevant)>.spice-mix-head-row{background:#f0f8f4;border-radius:7px}
-#recipeViewer .spice-mix-tip{margin:4px 0 6px;padding:8px 10px;border:1px solid #cfe3d7;border-radius:10px;background:#f5faf7;font-size:15px}
-#recipeViewer .spice-mix-tip p{margin:0 0 6px}
-#recipeViewer .spice-mix-tip-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#recipeViewer .spice-mix-tip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:4px 0 10px;padding:6px 10px;border:1px solid #cfe3d7;border-radius:10px;background:#f5faf7;font-size:15px}
+#recipeViewer .spice-mix-tip-text{flex:1 1 200px}
+#recipeViewer .spice-mix-tip-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
 #recipeViewer .spice-mix-batch{margin:0 0 8px}
-#recipeViewer .spice-mix-stepper{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px}
-#recipeViewer .spice-mix-step-btn{width:36px;height:36px;border:1px solid #b9c3d3;border-radius:18px;background:#fff;color:#22563c;font-size:20px;line-height:1;padding:0}
-#recipeViewer .spice-mix-step-btn:disabled{opacity:.4}
-#recipeViewer .spice-mix-count{min-width:24px;text-align:center;font-weight:700}
+#recipeViewer .spice-mix-stepper{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;font-size:16px;white-space:nowrap}
+#recipeViewer .spice-mix-step-btn{width:36px;height:36px;border:1.5px solid #327453;border-radius:18px;background:#f0f8f4;color:#327453;font-size:22px;font-weight:600;line-height:1;padding:0;cursor:pointer}
+#recipeViewer .spice-mix-step-btn:active{background:#dcefe4}
+#recipeViewer .spice-mix-step-btn:disabled{opacity:.35;border-color:#9aa7a0}
+#recipeViewer .spice-mix-count{min-width:24px;text-align:center;font-weight:700;font-size:20px}
 #recipeViewer .spice-mix-total{display:block;margin-top:4px}
+#recipeViewer .spice-mix-use{margin:6px 0 0;font-size:16px}
 #recipeViewer .spice-mix-source{display:inline-flex;align-items:center;gap:2px;padding:6px 0}
 #recipeViewer .spice-mix-source svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none}
+#recipeViewer.spice-mix-view .recipe-instructions-pane,#recipeViewer.spice-mix-view .recipe-divider,#recipeViewer .spice-mix-view .recipe-instructions-pane,#recipeViewer .spice-mix-view .recipe-divider{display:none!important}
+.spice-mix-card{padding:6px 0 8px;border-bottom:1px solid #e3e6ea}
+.spice-mix-top{display:flex;align-items:center;gap:8px;min-height:40px}
+.spice-mix-pick{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;font-weight:650}
+.spice-mix-pick input{width:20px;height:20px;flex:none;margin:0}
+.spice-mix-not{flex:none;color:#707782}
+.spice-mix-names{margin:0 0 0 30px;font-size:14px;line-height:1.35}
+.spice-mix-dialog .spice-mix-save:disabled{opacity:.3}
+.spice-mix-row .recipe-up-next-star,.spice-mix-row .favorite-watermark,.spice-mix-row .group-recipe-toggle,.spice-mix-row .group-last-cooked,.spice-mix-row .master-meal-weekdays{display:none!important}
+.spice-mix-row .spice-mix-row-edit{margin-left:auto}
+#editor .spice-mix-editor .meal-card-times,#editor .spice-mix-editor .time-keyboard-tools,#editor .spice-mix-editor #recipeStatus,#editor .spice-mix-editor .meal-editor-last-cooked,#editor .spice-mix-editor #editorNeedsTweaking,#editor .spice-mix-editor .recipe-source-row,#editor .spice-mix-editor .meal-group-editor-heading,#editor .spice-mix-editor #categoryRows,#editor .spice-mix-editor .meal-editor-sections:not(.meal-editor-sections-top),#editor .spice-mix-editor #ingredientLinkButton,#editor .spice-mix-editor #ingredientPhotoButton,#editor .spice-mix-editor #ingredientCameraButton,#editor .spice-mix-editor #instructionPhotoButton,#editor .spice-mix-editor #instructionCameraButton,#editor .spice-mix-editor .meal-editor-section[data-editor-section=recipe]>summary,#editor .spice-mix-editor #recipeIngredientLinks{display:none!important}
+#editor .spice-mix-editor .spice-mix-editor-source{margin:2px 12px 8px;font-size:14px}
+#editor .spice-mix-editor #instructionsPanel>.muted{display:none}

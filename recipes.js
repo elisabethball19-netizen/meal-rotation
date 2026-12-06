@@ -390,7 +390,7 @@ function configureRecipeSplit(v,divider,panes){
 let recipeViewer=null,recipeViewerHistoryClosing=false;
 // Keep content identity separate from schedule identity. A viewer deck owns its
 // temporary (unscheduled) states; persisted progress still uses the existing keys.
-function recipeViewingMode(){return recipeViewer?.activeTab?.mode||recipeViewPrefs.mode}
+function recipeViewingMode(){if(recipeViewer&&meals.some(m=>String(m.id)===String(recipeViewer.mealId)&&m.spiceMix))return 'full';/* v608: a mix has no steps to split */return recipeViewer?.activeTab?.mode||recipeViewPrefs.mode}
 function recipeSplitRatio(){return recipeViewer?.cover.classList.contains('recipe-landscape')?(recipeViewer.activeTab?.landscapeRatio??recipeViewPrefs.landscapeRatio??.5):(recipeViewer?.activeTab?.ratio??recipeViewPrefs.ratio)}
 function recipePlanEntries(planId){
  const plan=mealPlans.find(p=>String(p.id)===String(planId));if(!plan)return [];
@@ -1244,7 +1244,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  window.visualViewport?.addEventListener('resize',resizeScaleMenu,{signal:events.signal});
  view.scaleCleanup=()=>events.abort();
  decoratePreferenceSwitches(menu);wrap.append(scale,menu);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
- const viewOther=viewingOtherVersion(meal);actions.append(...[recipeFavoriteButton(meal),viewOther?null:edit,!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,wrap].filter(Boolean));header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[recipeFavoriteButton(meal),viewOther?null:edit,!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,wrap]).filter(Boolean));header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
  if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing version '+nums.other+' (not your default)':'Version '+nums.def;
@@ -1777,7 +1777,7 @@ function renderRecipeViewer(){
  const realMeal=meal;if(viewingOtherVersion(meal))meal=Object.assign({},meal,aiRecipeContent(meal.aiAltVersion));
  updateCookingTimerSoundControls();renderRecipeTabs(v);v.cover.setAttribute('aria-label','Recipe: '+(meal.name||'Untitled meal'));
  cancelRecipeAdvance(v);clearRecipeLinkGestures(v);v.guidedCleanup?.();v.syncCleanup?.();v.autoComplete.disabled=false;v.autoComplete.checked=recipeViewPrefs.autoCompleteIngredients===true;updateRecipeWakeControl(v);
- const session=v.context?cookingSession(v.context):v.previewProgress,items=cookingItemTokens(meal),scroll=v.restoreTabScroll?v.activeTab.coverScroll:v.cover.scrollTop;const active=v.restoreTabScroll?v.activeTab.focusToken:document.activeElement?.dataset.cookingToken,scaleFocused=document.activeElement?.getAttribute('aria-label')==='Scale Recipe';const paneScroll=v.restoreTabScroll?v.activeTab.paneScroll:[...v.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop);v.scaleCleanup?.();v.content.replaceChildren();v.cover.classList.toggle('recipe-split',recipeViewingMode()==='split');v.cover.classList.toggle('recipe-link-editing',!!v.linkEdit);setRecipeToolbarIcon(v.mode,recipeViewingMode()==='split'?'full':'split',recipeViewingMode()==='split'?'Full View':'Split View');v.mode.setAttribute('aria-pressed',String(recipeViewingMode()==='split'));
+ const session=v.context?cookingSession(v.context):v.previewProgress,items=cookingItemTokens(meal),scroll=v.restoreTabScroll?v.activeTab.coverScroll:v.cover.scrollTop;const active=v.restoreTabScroll?v.activeTab.focusToken:document.activeElement?.dataset.cookingToken,scaleFocused=document.activeElement?.getAttribute('aria-label')==='Scale Recipe';const paneScroll=v.restoreTabScroll?v.activeTab.paneScroll:[...v.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop);v.scaleCleanup?.();v.content.replaceChildren();v.cover.classList.toggle('recipe-split',recipeViewingMode()==='split');v.cover.classList.toggle('spice-mix-view',!!realMeal.spiceMix);v.cover.classList.toggle('recipe-link-editing',!!v.linkEdit);setRecipeToolbarIcon(v.mode,recipeViewingMode()==='split'?'full':'split',recipeViewingMode()==='split'?'Full View':'Split View');v.mode.setAttribute('aria-pressed',String(recipeViewingMode()==='split'));
 
  const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeDefaultMultiplier(meal.id);const {scale}=buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);
  if(!v.context&&v.activeTab!==v.anchorTab&&!realMeal.spiceMix&&!(typeof spiceMixesFor==='function'&&spiceMixesFor(realMeal).some(m=>String(m.id)===v.anchorTab.mealId))){const notice=document.createElement('p');notice.className='recipe-occurrence-notice';notice.textContent='No definite scheduled occurrence for this link. Cooking progress and scaling stay in this viewer session.';v.content.append(notice)}
@@ -1794,25 +1794,25 @@ function renderRecipeViewer(){
   if(kind==='steps'){el.classList.toggle('recipe-link-selected',v.linkEdit?.step===item.token||v.activeTab.sourceNavigation?.stepToken===item.token);bindRecipeStepLongPress(v,el,item.token)}
   return el;
  };
- section('Ingredients');const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';
- // v607: spice mixes (batch stepper on a mix, folded mix row or one-time tip in a source recipe; display only).
- const mixParts=!v.linkEdit&&typeof spiceMixViewerParts==='function'?spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem):null;if(mixParts?.before)destination.append(mixParts.before);
+ // v607/v608: spice mixes (the one-time tip above Ingredients, batch stepper on a mix, folded mix row in a source recipe; display only).
+ const mixParts=!v.linkEdit&&typeof spiceMixViewerParts==='function'?spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem):null;if(mixParts?.top)destination.append(mixParts.top);
+ section('Ingredients');const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';if(mixParts?.before)destination.append(mixParts.before);
  for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
- destination=instructionsPane;section('Steps');if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
+ destination=instructionsPane;if(!realMeal.spiceMix)section('Steps');if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
  for(const originalItem of items.steps){const item=cleanInstructionBlock(originalItem);if(item.type==='section'){const h=document.createElement('h3');h.textContent=item.text;destination.append(h);ol=null;continue}
   if(!ol){ol=document.createElement('ol');ol.className='recipe-viewer-steps';destination.append(ol)}
   const li=document.createElement('li');li.append(tapItem(item,'steps'));addRecipeCookingTimer(li,meal,item,stepCount+1);
   ol.append(li);stepCount++;
  }
- if(!stepCount){const p=document.createElement('p');p.className='muted recipe-import-status';p.setAttribute('role','status');p.textContent=v.importMessage||'Instructions have not been imported. You can add them in Edit meal or view the original recipe.';destination.append(p)}
+ if(!stepCount&&!realMeal.spiceMix){const p=document.createElement('p');p.className='muted recipe-import-status';p.setAttribute('role','status');p.textContent=v.importMessage||'Instructions have not been imported. You can add them in Edit meal or view the original recipe.';destination.append(p)}
  const linked=[...new Set((Array.isArray(meal.linkedMealIds)?meal.linkedMealIds:[]).map(String))].map(id=>meals.find(m=>String(m.id)===String(id))).filter(m=>m&&m.id!==meal.id);
  if(linked.length){section('Linked recipes');for(const child of linked){const link=document.createElement('button');link.type='button';link.className='recipe-linked-link recipe-footer-linked';link.textContent=child.name;link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');link.onclick=()=>openLinkedRecipeTab(child);destination.append(link)}}
  if(meal.recipeImportReferences?.length){const review=document.createElement('button');review.type='button';review.className='recipe-linked-link';review.textContent='Review related recipe references ('+meal.recipeImportReferences.length+')';review.onclick=()=>{if(v.linkEdit){recipeLinkMessage(v,'Save or cancel ingredient links before reviewing related recipes.');return}openRecipeImportReview([meal],false)};destination.append(review)}
  if(meal.notes){section('Notes');const p=document.createElement('div');p.className='recipe-viewer-notes';p.textContent=normalizeRecipeText(meal.notes);destination.append(p)}
  {const tags=recipeLabels(meal);if(tags.length){section('Tags');const row=document.createElement('div');row.className='recipe-tag-chips recipe-viewer-tags';for(const t of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.textContent=t;row.append(c)}destination.append(row)}}/* v558: tags shown as chips */
 
- if(meal.needsTweaking!==true){const tweaking=recipeTweakingAction('Needs Adjusting',()=>openNeedsTweaking(meal));tweaking.classList.add('recipe-needs-tweaking');tweaking.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v1"/></svg>');destination.append(tweaking)}
+ if(meal.needsTweaking!==true&&!realMeal.spiceMix){const tweaking=recipeTweakingAction('Needs Adjusting',()=>openNeedsTweaking(meal));tweaking.classList.add('recipe-needs-tweaking');tweaking.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3zM12 9v5M12 17v1"/></svg>');destination.append(tweaking)}
  const original=recipeDisplaySourceUrl(meal);if(original){const link=document.createElement('a');link.className='recipe-original';link.href=original;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View original recipe';link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14M10 4H4v16h16v-6"/></svg>');destination.append(link)}
  if(v.advanceSpace&&recipeViewingMode()==='split')recipeAdvanceSpacer(v,instructionsPane);
  if(v.linkIngredientTailSpace){const tail=document.createElement('div');tail.className='recipe-link-ingredient-tail';tail.setAttribute('aria-hidden','true');tail.style.height=v.linkIngredientTailSpace+'px';ingredientsPane.append(tail)}

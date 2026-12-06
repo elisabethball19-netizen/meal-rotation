@@ -2983,7 +2983,7 @@ function organizeDragHandle(label,move){
 // Each mode shows one control per row on the left; Select meals keeps the checkbox flow, so bulk delete is gone (trash mode instead).
 function organizeModeTitle(){
  const status=recipeBulkSubgroup==='up-next'?'Resume meals':'Pause meals';
- return {reorder:'Reorder meals',status,delete:'Delete meals'}[recipeOrganizeKind]||'';
+ return {reorder:'Reorder meals',status,delete:recipeBulkSourceGroup&&meals.some(m=>m.cat===recipeBulkSourceGroup&&m.spiceMix)?'Delete mixes':'Delete meals'}[recipeOrganizeKind]||'';
 }
 function organizeModeBar(){
  const bar=document.createElement('span');bar.className='organize-mode-bar';
@@ -2998,7 +2998,9 @@ function organizeDeleteButton(meal){
 function openGroupMealsMenu(category,rot){
  const rotating=!!category&&groupUsesRotation(category)&&(rot==='rotation'||rot==='up-next'),sub=rotating?(rot==='rotation'?'In rotation':'Paused'):'';
  const dialog=compactMealDialog((category||'Unassigned')+(sub?': '+sub:''),'Meal options');dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal options');
- const row=(icon,label,kind)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(()=>beginRecipeBulkGroup(category,null,rotating?rot:null,kind));dialog.box.append(button)};
+ const row=(icon,label,kind,custom)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(custom||(()=>beginRecipeBulkGroup(category,null,rotating?rot:null,kind)));dialog.box.append(button)};
+ // v608: the Mixes group menu is just Find spice mixes and Delete mixes.
+ if(category&&meals.some(m=>m.cat===category&&m.spiceMix)){row('<path d="M9 3h6v3H9z"/><path d="M8 6h8l1.5 3v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V9z"/><path d="M9.5 13.5h5"/>','Find spice mixes','',()=>openSpiceMixReview());row(appIconSvg.delete,'Delete mixes','delete');centerMoreRows(dialog.box);return}
  row('<rect x="2" y="2" width="8" height="8" rx="1"/><path d="m3.8 6 1.6 1.6 2.8-3M15 6h7"/><rect x="2" y="14" width="8" height="8" rx="1"/><path d="m3.8 18 1.6 1.6 2.8-3M15 18h7"/>','Move or copy meals','select');
  if(rotating){row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder meals','reorder');row(rot==='rotation'?appIconSvg.pause:appIconSvg.play,rot==='rotation'?'Pause meals':'Resume meals','status')}
  row(appIconSvg.delete,'Delete meals','delete');centerMoreRows(dialog.box);
@@ -3593,6 +3595,7 @@ function groupMealTimes(info,meal,expanded){
 }
 function appendGroupInlineActions(row,info,nameLine,meal,category){
  const key=groupRecipeKey(meal,category),open=!recipeBulkMode&&expandedGroupRecipe===key;row.classList.toggle('group-recipe-expanded',open);
+ if(meal.spiceMix){/* v608: a mix row is just the name and a pencil */row.classList.add('spice-mix-row');row.classList.remove('group-recipe-expanded');const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';const pen=document.createElement('button');pen.type='button';pen.className='iconbtn spice-mix-row-edit';setIconButton(pen,'rename','Edit '+(meal.name||'mix'));pen.disabled=recipeBulkMode;pen.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openEditor(meal.id,false,captureMealEditorOrigin()),key)};controls.append(pen);nameLine.append(controls);return}
  groupMealTimes(info,meal,open);
  const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+meal.name);toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode;toggle.onclick=e=>{e.preventDefault();e.stopPropagation();groupReturnScroll=scrollY;expandedGroupRecipe=open?null:key;renderList({readOnly:true})};controls.append(toggle);nameLine.append(controls);
@@ -4030,7 +4033,7 @@ function renderMasterCategories(list){
      sectionBody.append(row);
     }
    }
-   if(category&&!recipeBulkMode&&!groupReorderState&&(groupUsesRotation(category)?categoryMeals.filter(m=>recipeStatus(m)==='rotation').length:categoryMeals.length)<5&&tidyUnassignedRecipes('unassigned').length){/* v538: weekly groups count In rotation recipes */const find=document.createElement('button');find.type='button';find.className='find-recipes-link';find.textContent='Find recipes for '+category;find.onclick=()=>openFindRecipesForGroup(category);items.append(find)} // v537
+   if(category&&!recipeBulkMode&&!groupReorderState&&!meals.some(m=>m.cat===category&&m.spiceMix)&&(groupUsesRotation(category)?categoryMeals.filter(m=>recipeStatus(m)==='rotation').length:categoryMeals.length)<5&&tidyUnassignedRecipes('unassigned').length){/* v538: weekly groups count In rotation recipes */const find=document.createElement('button');find.type='button';find.className='find-recipes-link';find.textContent='Find recipes for '+category;find.onclick=()=>openFindRecipesForGroup(category);items.append(find)} // v537
    card.append(items);
   }
   (sectioned&&groupSections.get(sectionOf(category))||wrap).append(card);
@@ -5567,6 +5570,7 @@ function organizeMealEditor(){
  for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);
  {const rec=sections.querySelector('[data-editor-section=recipe]'),head=fields.querySelector('#categoryRows')?.previousElementSibling;if(rec&&head){const top=document.createElement('div');top.className='meal-editor-sections meal-editor-sections-top';top.append(rec);head.before(top)}}/* v566: Recipe sits right under the name card, above Meal Groups */
  actions.before(fields);installMealEditorLayout(root,fields);
+ {const mixMeal=typeof decorateSpiceMixEditor==='function'?meals.find(m=>String(m.id)===String(editId)):null;if(mixMeal?.spiceMix)decorateSpiceMixEditor(fields,mixMeal)}/* v608 */
 }
 // The toolbar belongs to this bounded editor, never to the surrounding page.
 function installMealEditorLayout(root,fields){
@@ -6497,6 +6501,15 @@ function openPlanAheadDialog(){
  form.append(dateRow,search,results,chosenRow,groceries,shopBox,another,error);
  d.panel.append(form,planNext,plannedBox,actions);decoratePreferenceSwitches(shopLabel);fillForm(null);fitOneTimeMealViewport(d.overlay,d.panel);
 }
+// v608: the mix edit box keeps the name, where the mix comes from, the spice lines and one How-to-use line (CSS hides the rest).
+function decorateSpiceMixEditor(fields,meal){
+ fields.classList.add('spice-mix-editor');
+ const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===meal.spiceMix?.source),name=src?.name||meal.spiceMix?.sourceName||'';
+ if(name){const line=document.createElement('p');line.className='spice-mix-editor-source muted';line.textContent='For '+name;const card=fields.querySelector('.meal-card-edit-mode');(card||fields.firstElementChild)?.after(line)}
+ for(const d of fields.querySelectorAll('details.meal-editor-section[data-editor-section=recipe], #editorIngredientsSection, #editorInstructionsSection'))d.open=true;
+ const steps=fields.querySelector('#editorInstructionsSection>summary');if(steps?.firstChild?.nodeType===3)steps.firstChild.textContent='How to use';
+ setTimeout(()=>{const t=fields.querySelector('.ingredient-text-toggle');if(t&&fields.isConnected&&fields.querySelector('#ingredientsPanel.hidden'))t.click()},0);/* spice lines open as plain text */
+}
 // v607: Find spice mixes (Meal Groups ⋯). A recipe qualifies when one step first uses 3+ measured dry pantry items
 // together, at least 2 of them real spices or dried herbs (salt, pepper and sugar alone are not a mix). Saved mixes are
 // normal recipes in a 'Mixes' group (rotation off, created with the first mix). The source recipe is never changed:
@@ -6536,6 +6549,9 @@ function spiceMixAmountText(tsp){
  if(tsp<12){const v=Math.round(tsp/3*2)/2;return v>=4?'¼ cup':formatRecipeQuantity(v)+' tbsp'}
  const v=Math.max(.25,Math.round(tsp/48*4)/4);return formatRecipeQuantity(v)+(v>1?' cups':' cup');
 }
+function spiceMixSourceLabel(name){return String(name||'').replace(/\s+recipe\s*$/i,'').replace(/\s+/g,' ').trim()||'the recipe'}
+// 'kosher salt, plus more to taste' -> 'kosher salt'
+function spiceMixShortName(line){const q=parseRecipeQuantity(String(line||''));let t=q?q.rest.replace(/^[a-z]+\.?\s+/i,''):String(line||'');return t.replace(/\([^)]*\)/g,' ').split(',')[0].replace(/\s+/g,' ').trim().toLowerCase()}
 function spiceMixDefaultName(name){
  const words=String(name||'').replace(/\([^)]*\)/g,' ').replace(/\s+recipe\s*$/i,'').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
  if(!words.length)return 'Spice Mix';const last=words.at(-1);if(last.length>3&&/s$/i.test(last)&&!/ss$/i.test(last))words[words.length-1]=last.slice(0,-1);
@@ -6573,7 +6589,7 @@ function saveSpiceMixes(chosen){
   if(!group){group=SPICE_MIX_GROUP;cats.push(group);const gid=groupIdentity(group,true);const values=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');values[gid]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(values))}
   for(const {cand,name}of chosen){const src=cand.meal,per=spiceMixAmountText(spiceMixLinesTsp(cand.lines));
    const mix={id:id++,cat:group,name:String(name||'').replace(/\s+/g,' ').trim()||cand.name,rotation:false,recipeStatus:'up-next',prep:'',cook:'',total:'',url:'',ingredients:[...cand.lines],
-    instructions:[{type:'step',text:'Mix everything together and store in an airtight jar.'+(per?' Use about '+per+' for each batch of '+String(src.name||'the recipe')+'.':'')}],
+    instructions:[{type:'step',text:'Use about '+(per||'1 tbsp')+' per batch of '+spiceMixSourceLabel(src.name)+'.'}],
     spiceMix:{version:1,source:cand.key,sourceName:String(src.name||''),lines:[...cand.lines]}};
    meals.push(mix);nextScales.defaults[String(mix.id)]=SPICE_MIX_DEFAULT_BATCHES}
   if(!writeOccurrenceScales(nextScales))throw Error('The batch sizes could not be saved.');
@@ -6582,36 +6598,39 @@ function saveSpiceMixes(chosen){
  return chosen.length;
 }
 function openSpiceMixReview(only=null,after=null){
- const single=!!only,f=single?{found:only,saved:[]}:spiceMixFindings(),title=single?'Make a spice mix':'Find spice mixes';
+ const single=!!only,title=single?'Make a spice mix':'Find spice mixes';
  const d=recipeBulkDialog(title,null,true);d.overlay.classList.add('spice-mix-dialog');
  const intro=document.createElement('p');intro.className='muted spice-mix-intro';
- intro.textContent=single?'Save these spices as a bulk mix in your Mixes group. The recipe keeps its spice list.':'Recipes that add 3 or more measured dry spices together in one step. Tick the ones to save as bulk mixes in your Mixes group. The recipes keep their spice lists.';
+ intro.textContent=single?'Save these spices as a bulk mix in your Mixes group.':'Select which recipes you’d like to create bulk mixes for.';
  const body=document.createElement('div');body.className='spice-mix-body';d.panel.append(intro,body);
  const picks=new Map(),shown=new Set();let save;
  const chosen=()=>[...picks.values()].filter(p=>p.ticked&&shown.has(p.cand.key));
- const sync=()=>{if(save)save.disabled=!chosen().length};
+ const sync=()=>{if(save){const none=!chosen().length;save.disabled=none;save.setAttribute('aria-disabled',String(none))}};
  const draw=()=>{body.replaceChildren();shown.clear();
-  const list=single?f.found:spiceMixFindings().found;
+  const list=single?only:spiceMixFindings().found;
   for(const cand of list){const pick=picks.get(cand.key)||{cand,name:cand.name,ticked:single};pick.cand=cand;picks.set(cand.key,pick);shown.add(cand.key);const label=cand.meal.name||'Untitled meal';
    const card=document.createElement('div');card.className='spice-mix-card';card.dataset.mealId=String(cand.meal.id);
-   const top=document.createElement('label');top.className='spice-mix-top';const tick=document.createElement('input');tick.type='checkbox';tick.className='spice-mix-tick';tick.checked=pick.ticked;tick.setAttribute('aria-label','Save a mix from '+label);tick.onchange=()=>{pick.ticked=tick.checked;sync()};
-   const from=document.createElement('span');from.className='spice-mix-from';from.textContent=label;top.append(tick,from);
-   const name=document.createElement('input');name.type='text';name.className='spice-mix-name';name.value=pick.name;name.setAttribute('aria-label','Mix name for '+label);name.oninput=()=>{pick.name=name.value};
-   const ul=document.createElement('ul');ul.className='spice-mix-lines-review';for(const l of cand.lines){const li=document.createElement('li');li.textContent=ingredientDisplayText(l);ul.append(li)}
-   const per=spiceMixAmountText(spiceMixLinesTsp(cand.lines)),meta=document.createElement('small');meta.className='tidy-meta';meta.textContent=per?'About '+per+' per batch · makes '+SPICE_MIX_DEFAULT_BATCHES+' batches to start':'';
-   card.append(top,name,ul,meta);
-   if(!single){const not=document.createElement('button');not.type='button';not.className='tidy-set-btn spice-mix-not';not.textContent='Not a mix';not.setAttribute('aria-label','Not a mix: '+label);
-    not.onclick=()=>{const v=spiceMixDismissed();v.add(cand.key);try{localStorage.setItem(SPICE_MIX_DISMISS_KEY,JSON.stringify([...v]))}catch(e){}const scroll=body.scrollTop;draw();body.scrollTop=scroll};
-    const acts=document.createElement('div');acts.className='tidy-set-actions';acts.append(not);card.append(acts)}
-   body.append(card)}
-  if(!list.length){const p=document.createElement('p');p.className='tidy-none spice-mix-none';p.textContent='No new spice mixes found. A recipe shows up here when one step adds 3 or more measured dry spices together.';body.append(p)}
-  if(!single){const saved=spiceMixFindings().saved;if(saved.length){const h=document.createElement('h3');h.className='spice-mix-saved-head';h.textContent='Saved';body.append(h);
-   for(const {meal,mix}of saved){const r=document.createElement('div');r.className='tidy-row spice-mix-saved';const t=document.createElement('div');t.className='tidy-row-text';const n=document.createElement('span');n.textContent=mix.name;const s=document.createElement('small');s.className='tidy-meta';s.textContent='From '+(meal.name||'Untitled meal')+' · Saved';t.append(n,s);r.append(t);body.append(r)}}}
+   const top=document.createElement('div');top.className='spice-mix-top';
+   const pickLabel=document.createElement('label');pickLabel.className='spice-mix-pick';const tick=document.createElement('input');tick.type='checkbox';tick.className='spice-mix-tick';tick.checked=pick.ticked;tick.setAttribute('aria-label','Save a mix from '+label);tick.onchange=()=>{pick.ticked=tick.checked;sync()};
+   const from=document.createElement('span');from.className='spice-mix-from';from.textContent=label;pickLabel.append(tick,from);top.append(pickLabel);
+   if(!single){const not=document.createElement('button');not.type='button';not.className='iconbtn spice-mix-not';setIconButton(not,'cancel','Not a mix: '+label);
+    not.onclick=()=>{const v=spiceMixDismissed();v.add(cand.key);try{localStorage.setItem(SPICE_MIX_DISMISS_KEY,JSON.stringify([...v]))}catch(e){}const scroll=body.scrollTop;draw();body.scrollTop=scroll};top.append(not)}
+   const names=document.createElement('div');names.className='spice-mix-names muted';names.textContent=cand.lines.map(spiceMixShortName).filter(Boolean).join(', ');
+   card.append(top,names);body.append(card)}
+  if(!list.length){const p=document.createElement('p');p.className='tidy-none spice-mix-none';p.textContent='No new spice mixes found. Your saved mixes are in the Mixes group.';body.append(p)}
   sync()};
- const actions=document.createElement('div');actions.className='meal-unified-actions';save=document.createElement('button');const x=document.createElement('button');save.type=x.type='button';setIconButton(save,'save','Save ticked mixes');setIconButton(x,'cancel','Close '+title);
+ const actions=document.createElement('div');actions.className='meal-unified-actions';save=document.createElement('button');const x=document.createElement('button');save.type=x.type='button';save.classList.add('spice-mix-save');setIconButton(save,'save','Save ticked mixes');setIconButton(x,'cancel','Close '+title);
  x.onclick=()=>d.close();
  save.onclick=()=>{const list=chosen();if(!list.length)return;let n=0;try{n=saveSpiceMixes(list)}catch(e){showAppMessage('The mixes could not be saved: '+e.message);return}
-  d.close();if(recipeViewer)renderRecipeViewer();else if(typeof renderList==='function')renderList({readOnly:true});aiToast('Saved '+n+(n===1?' mix':' mixes')+' to '+(cats.find(c=>c.trim().toLocaleLowerCase()==='mixes')||SPICE_MIX_GROUP)+'.');after?.()};
+  const group=cats.find(c=>c.trim().toLocaleLowerCase()===SPICE_MIX_GROUP.toLocaleLowerCase())||SPICE_MIX_GROUP;
+  d.close();
+  if(recipeViewer)renderRecipeViewer();
+  else if(typeof renderList==='function'){
+   // From Meal Groups: open the new Mixes group so a first-time user can see where the mixes went.
+   if(!single){masterExpandedCategories.add(group);try{setMasterRecipeSectionOpen(group,'all',true)}catch(e){}}
+   renderList({readOnly:true});
+   if(!single)requestAnimationFrame(()=>requestAnimationFrame(()=>{const card=[...document.querySelectorAll('.master-category-card')].find(c=>c.dataset.category===group);card?.scrollIntoView({block:'center'})}))}
+  aiToast('Saved '+n+(n===1?' mix':' mixes')+' to '+group+'.');after?.()};
  actions.append(save,x);d.panel.append(actions);draw();
 }
 // Recipe view parts: the folded mix row in a source recipe, the one-time tip, and the batch stepper on a mix.
@@ -6629,8 +6648,9 @@ function toggleSpiceMixIngredients(tokens){
  const completing=!tokens.every(t=>session.ingredients.includes(t));prepareIngredientChoices(session);for(const t of tokens)session.ingredientOverrides[t]=completing;materializeIngredientChoices(session);
  if(view.context){if(!writeCookingSessions(next))return}else view.previewProgress=session;renderRecipeViewer();
 }
+function spiceMixUseLine(meal){try{const step=instructionBlocks(meal.instructions).find(b=>b.type!=='section'&&String(b.text||'').trim());return String(step?.text||'').replace(/^Mix everything together and store in an airtight jar\.\s*/i,'').trim()}catch(e){return ''}}
 function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
- let before=null;
+ let before=null,top=null;
  if(realMeal.spiceMix){before=document.createElement('div');before.className='spice-mix-batch';
   const n=Math.max(1,Math.round(multiplier)),row=document.createElement('div');row.className='spice-mix-stepper';
   const lead=document.createElement('span');lead.textContent='Make enough for';const minus=document.createElement('button'),plus=document.createElement('button');minus.type=plus.type='button';minus.className=plus.className='spice-mix-step-btn';minus.textContent='−';plus.textContent='+';minus.setAttribute('aria-label','Fewer batches');plus.setAttribute('aria-label','More batches');minus.disabled=n<=1;plus.disabled=n>=99;
@@ -6638,26 +6658,28 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
   minus.onclick=()=>setViewedRecipeScale(Math.max(1,n-1),{remember:true});plus.onclick=()=>setViewedRecipeScale(Math.min(99,n+1),{remember:true});
   row.append(lead,minus,count,plus,tail);const total=spiceMixAmountText(spiceMixLinesTsp(Array.isArray(meal.ingredients)?meal.ingredients:[])*multiplier);
   const sum=document.createElement('small');sum.className='muted spice-mix-total';sum.textContent=total?'About '+total+' in all':'';before.append(row,sum);
+  const use=spiceMixUseLine(meal);if(use){const u=document.createElement('p');u.className='spice-mix-use';u.textContent=use;before.append(u)}
   const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===realMeal.spiceMix.source);
   if(src){const link=document.createElement('button');link.type='button';link.className='recipe-linked-link spice-mix-source';link.textContent='For '+(src.name||'Untitled meal');link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');link.onclick=()=>openLinkedRecipeTab(src);before.append(link)}}
  const fold=spiceMixFold(realMeal,items);
  let tip=null;
- if(!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixTipDone()&&!spiceMixDismissed().has(sharedRecipeIdentity(realMeal))){const cand=spiceMixCandidate(realMeal);if(cand)tip={cand,first:new Set(cand.tokens)}}
+ if(!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixTipDone()&&!spiceMixDismissed().has(sharedRecipeIdentity(realMeal))){const cand=spiceMixCandidate(realMeal);if(cand){tip=cand;
+  top=document.createElement('div');top.className='spice-mix-tip';const p=document.createElement('span');p.className='spice-mix-tip-text';p.textContent='Mix these spices ahead? Save them as a bulk mix.';
+  const make=document.createElement('button');make.type='button';make.className='tidy-set-btn spice-mix-make';make.textContent='Make mix';make.onclick=()=>{finishSpiceMixTip();const el=top;openSpiceMixReview([cand]);el.remove()};
+  const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close spice mix tip');x.onclick=()=>{finishSpiceMixTip();top.remove()};
+  const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(make,x);top.append(p,acts)}}
  const claim=(item,ul)=>{
   if(fold&&fold.tokens.has(item.token)){if(fold.placed)return true;fold.placed=true;const mix=fold.mix,key=sharedRecipeIdentity(realMeal),open=spiceMixOpenState()[key]===true;
    const li=document.createElement('li');li.className='spice-mix-fold';const head=document.createElement('div');head.className='spice-mix-head-row';
-   const arrow=document.createElement('button');arrow.type='button';arrow.className='spice-mix-arrow';arrow.innerHTML=spiceMixArrowSvg();arrow.setAttribute('aria-expanded',String(open));arrow.setAttribute('aria-label',(open?'Hide':'Show')+' the spices in '+mix.name);
    const tokens=fold.items.map(i=>i.token),done=tokens.every(t=>session?.ingredients?.includes(t)),per=spiceMixAmountText(spiceMixLinesTsp(fold.items.map(i=>i.text))*multiplier);
-   const main=document.createElement('button');main.type='button';main.className='cooking-item spice-mix-head';main.textContent=mix.name+(per?' — '+per:'');main.classList.toggle('cooking-complete',done);main.setAttribute('aria-pressed',String(done));main.onclick=()=>toggleSpiceMixIngredients(tokens);
+   const main=document.createElement('button');main.type='button';main.className='cooking-item spice-mix-head';main.textContent=(per?per+' ':'')+mix.name;main.classList.toggle('cooking-complete',done);main.setAttribute('aria-pressed',String(done));main.onclick=()=>toggleSpiceMixIngredients(tokens);
    const go=document.createElement('button');go.type='button';go.className='spice-mix-open';go.setAttribute('aria-label','Open '+mix.name);go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';go.onclick=()=>openLinkedRecipeTab(mix);
-   head.append(arrow,main,go);const sub=document.createElement('ul');sub.className='recipe-viewer-ingredients spice-mix-lines';sub.hidden=!open;
+   const chev=document.createElement('button');chev.type='button';chev.className='iconbtn right-chevron spice-mix-chevron';setIconButton(chev,'down','Show the spices in '+mix.name);chev.classList.add('right-chevron');chev.setAttribute('aria-expanded',String(open));
+   const sub=document.createElement('ul');sub.className='recipe-viewer-ingredients spice-mix-lines';sub.hidden=!open;
    for(const i of fold.items){const s=document.createElement('li');s.append(tapItem(i,'ingredients'));sub.append(s)}
-   arrow.onclick=()=>{const now=sub.hidden;sub.hidden=!now;arrow.setAttribute('aria-expanded',String(now));arrow.setAttribute('aria-label',(now?'Hide':'Show')+' the spices in '+mix.name);const all=spiceMixOpenState();if(now)all[key]=true;else delete all[key];try{localStorage.setItem(SPICE_MIX_OPEN_KEY,JSON.stringify(all))}catch(e){}};
-   li.append(head,sub);ul.append(li);return true}
-  if(tip&&tip.first.has(item.token)&&!tip.placed){tip.placed=true;const li=document.createElement('li');li.className='spice-mix-tip';const p=document.createElement('p');p.textContent='Mix these spices ahead? Save them as a bulk mix.';
-   const make=document.createElement('button');make.type='button';make.className='tidy-set-btn spice-mix-make';make.textContent='Make mix';make.onclick=()=>{finishSpiceMixTip();openSpiceMixReview([tip.cand]);li.remove()};
-   const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close spice mix tip');x.onclick=()=>{finishSpiceMixTip();li.remove()};
-   const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(make,x);li.append(p,acts);ul.append(li)}
+   const label=()=>chev.setAttribute('aria-label',(sub.hidden?'Show':'Hide')+' the spices in '+mix.name);label();
+   chev.onclick=()=>{const now=sub.hidden;sub.hidden=!now;chev.setAttribute('aria-expanded',String(now));label();const all=spiceMixOpenState();if(now)all[key]=true;else delete all[key];try{localStorage.setItem(SPICE_MIX_OPEN_KEY,JSON.stringify(all))}catch(e){}};
+   head.append(main,go,chev);li.append(head,sub);ul.append(li);return true}
   return false};
- return {before,claim};
+ return {before,top,claim};
 }
