@@ -2886,8 +2886,8 @@ function groupDayColors(category){return orderedDays().filter(day=>masterDisplay
 function colorForGroup(category){return groupDayColors(category)[0]||null}
 function fillGroupDaysLine(line,days){
  line.textContent='';/* v579: all 7 days read 'Every day'; 3-6 days use two letters (Mo Tu We...) */if(days.length===7){const item=document.createElement('span');item.className='group-day-abbr group-day-every';item.textContent='Every day';line.append(item);return}
- /* v605: four or more chips stagger on two right-aligned rows beside the name (4 = 2+2, 5 = 3+2, 6 = 3+3) */
- const half=Math.ceil(days.length/2),rows=days.length>=4?[days.slice(0,half),days.slice(half)]:[days];line.classList.toggle('group-days-two',rows.length===2);
+ /* v605: chips share one right-aligned row beside the name and wrap onto a second row only when they do not fit (CSS) */
+ const rows=[days];line.classList.toggle('group-days-two',rows.length===2);
  rows.forEach(rowDays=>{let target=line;if(rows.length===2){target=document.createElement('span');target.className='group-day-row';line.append(target)}
   rowDays.forEach((abbr,index)=>{const full=orderedDays().find(day=>String(day).slice(0,3)===abbr),item=document.createElement('span');item.className='group-day-abbr';item.textContent=abbr;/* v601: always three letters */if(full)item.style.background=colorForDay(full);target.append(item);if(index<rowDays.length-1)target.append(document.createTextNode(' '))})});
 }

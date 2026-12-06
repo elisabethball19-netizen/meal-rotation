@@ -3209,11 +3209,11 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .group-day-abbr{padding:0 .35em!important;margin:1px 1px 1px 0!important}
 .master-category-days{gap:3px!important}
 .master-category-days{padding:2px 2px!important;margin:-2px -2px!important}
-.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count.master-category-count-many{justify-self:end!important;margin-right:10px!important}/* v603: right-justified like the other groups' chips */
+.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count.master-category-count-many{justify-self:stretch!important;margin-right:10px!important}/* v603: right-justified like the other groups' chips */
 .master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count.master-category-count-days:not(.master-category-count-many){margin-right:10px!important}
 .master-categories .group-row-actions>.master-meal-weekdays{text-align:right!important}
 .master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count.master-category-count-many{grid-column:auto!important}
 /* v605: staggered chip rows */
-.master-category-days.group-days-two{flex-direction:column!important;align-items:flex-end!important;gap:3px!important}.group-day-row{display:flex;gap:3px;justify-content:flex-end}
+.master-categories:not([data-groups-layout="two"]) .master-category-count-many .master-category-days{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important}
 
 .group-reorder-reset{background:none;border:0;color:#327453;text-decoration:underline;font-size:14px;padding:8px 6px;margin:0 0 4px 2px;text-align:left}
