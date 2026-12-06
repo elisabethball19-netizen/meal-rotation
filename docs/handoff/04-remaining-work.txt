@@ -912,3 +912,10 @@ v608 R2 FAIL 20:58 (collected, NOT fixed yet; fix all together after the checkli
 - Breakfast "Tue" chip on Meal Groups: she confirms Breakfast is NOT on a Tuesday card on Meals; it is only scheduled Tuesday inside the Breakfast tab. Turning multiple tabs off in settings again did not remove the chip. Existing bug, not from v608; needs diagnosis (groupDayColors/fillGroupDaysLine).
 
 v608 R3 PASS 20:59 (Mixes group menu: Find spice mixes + Delete mixes).
+
+v608 R4 PASS 21:06 (mix view: single pencil, green stepper on one line, use line, For link, lines tick). Collected, NOT fixed yet:
+- Mix editor still too busy with mixed editing styles. Simplify further to one consistent style.
+- Tapping the Ingredients pencil in the mix editor shows the "+ Step" per-line view (steps linking). She does not want steps there; use the plain one-per-line text box only.
+- Mix editor should open scrolled to the top so the name field is visible (like her picture 3), for mixes only.
+- Space below Ingredients is larger than space below How to use; make equal.
+- She said "I don't see the steps down at the bottom" of the mix view (by design the viewer hides Steps; the use line sits at the top). Unclear whether she wants the How to use text shown in the viewer; asked her.
