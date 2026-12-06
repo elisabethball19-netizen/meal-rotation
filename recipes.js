@@ -192,7 +192,8 @@ function configureRecipeIngredientSync(v,meal,ingredientsPane,instructionsPane){
   const box=instructionsPane.getBoundingClientRect(),anchor=box.top+box.height*.35;let active=steps.find(b=>b.dataset.cookingToken===v.syncPinnedStep)||null,distance=active?0:Infinity;const firstStep=steps[0]?.getBoundingClientRect();if(!active&&instructionsPane.scrollTop<2&&firstStep&&firstStep.top<box.bottom&&firstStep.bottom>box.top){active=steps[0];distance=0}
   for(const button of steps){if(v.syncPinnedStep&&active)break;const b=button.getBoundingClientRect();if(b.bottom<=box.top||b.top>=box.bottom)continue;const d=anchor<b.top?b.top-anchor:anchor>b.bottom?anchor-b.bottom:0;if(d<distance){distance=d;active=button}}
   const key=active?.dataset.cookingToken||null;if(key===state.lastStep)return;state.lastStep=key;state.tokens=v.syncMatches.get(key)||[];highlight();
-  const relevant=ingredientButtons.filter(b=>state.tokens.includes(b.dataset.cookingToken));if(!relevant.length||state.suspended)return;
+  // v607: a spice hidden inside a closed mix row scrolls to that row instead.
+ const relevant=[...new Set(ingredientButtons.filter(b=>state.tokens.includes(b.dataset.cookingToken)).map(b=>b.getClientRects().length?b:b.closest('.spice-mix-fold')?.querySelector('.spice-mix-head')).filter(Boolean))];if(!relevant.length||state.suspended)return;
   const pane=ingredientsPane.getBoundingClientRect(),first=relevant[0].getBoundingClientRect(),last=relevant.at(-1).getBoundingClientRect();
   if(first.top>=pane.top+8&&last.bottom<=pane.bottom-8)return;
   ingredientsPane.scrollTo({top:Math.max(0,ingredientsPane.scrollTop+first.top-pane.top-12),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -1779,7 +1780,7 @@ function renderRecipeViewer(){
  const session=v.context?cookingSession(v.context):v.previewProgress,items=cookingItemTokens(meal),scroll=v.restoreTabScroll?v.activeTab.coverScroll:v.cover.scrollTop;const active=v.restoreTabScroll?v.activeTab.focusToken:document.activeElement?.dataset.cookingToken,scaleFocused=document.activeElement?.getAttribute('aria-label')==='Scale Recipe';const paneScroll=v.restoreTabScroll?v.activeTab.paneScroll:[...v.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop);v.scaleCleanup?.();v.content.replaceChildren();v.cover.classList.toggle('recipe-split',recipeViewingMode()==='split');v.cover.classList.toggle('recipe-link-editing',!!v.linkEdit);setRecipeToolbarIcon(v.mode,recipeViewingMode()==='split'?'full':'split',recipeViewingMode()==='split'?'Full View':'Split View');v.mode.setAttribute('aria-pressed',String(recipeViewingMode()==='split'));
 
  const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeDefaultMultiplier(meal.id);const {scale}=buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);
- if(!v.context&&v.activeTab!==v.anchorTab){const notice=document.createElement('p');notice.className='recipe-occurrence-notice';notice.textContent='No definite scheduled occurrence for this link. Cooking progress and scaling stay in this viewer session.';v.content.append(notice)}
+ if(!v.context&&v.activeTab!==v.anchorTab&&!realMeal.spiceMix&&!(typeof spiceMixesFor==='function'&&spiceMixesFor(realMeal).some(m=>String(m.id)===v.anchorTab.mealId))){const notice=document.createElement('p');notice.className='recipe-occurrence-notice';notice.textContent='No definite scheduled occurrence for this link. Cooking progress and scaling stay in this viewer session.';v.content.append(notice)}
  if(v.linkEdit)v.linkIngredientTokens=new Set(recipeAssociationItems(meal).ingredients.map(i=>i.token));
  const panes=document.createElement('div');panes.className='recipe-panes';v.content.append(panes);
  const ingredientsPane=document.createElement('section');ingredientsPane.className='recipe-pane recipe-ingredients-pane';ingredientsPane.setAttribute('aria-label','Ingredients');
@@ -1794,7 +1795,9 @@ function renderRecipeViewer(){
   return el;
  };
  section('Ingredients');const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';
- for(const item of recipeViewerIngredientOrder(meal,items)){const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
+ // v607: spice mixes (batch stepper on a mix, folded mix row or one-time tip in a source recipe; display only).
+ const mixParts=!v.linkEdit&&typeof spiceMixViewerParts==='function'?spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem):null;if(mixParts?.before)destination.append(mixParts.before);
+ for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
  destination=instructionsPane;section('Steps');if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
  for(const originalItem of items.steps){const item=cleanInstructionBlock(originalItem);if(item.type==='section'){const h=document.createElement('h3');h.textContent=item.text;destination.append(h);ol=null;continue}

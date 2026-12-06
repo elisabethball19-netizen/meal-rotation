@@ -1,0 +1,177 @@
+"""v607 Find spice mixes: detection, Meal Groups ⋯ review, Not a mix, Mixes group (rotation off), one Undo,
+batch stepper on the mix, folded mix row in the source recipe (closed by default, remembered, tap checks all),
+and the one-time tip (Make mix / close).
+Run: python3 tests/find_spice_mixes_browser.py  (screenshots in /tmp/spice_mixes)"""
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+import how_was_it_browser  # noqa: E402,F401
+
+OUT = Path(os.environ.get('SPICE_OUT', '/tmp/spice_mixes'))
+OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.mixT={
+ add:o=>{const m={id:id++,cat:o.cat||cats[0],rotation:false,recipeStatus:'up-next',ingredients:[],instructions:[],...o};meals.push(m);persist();return m.id},
+ found:()=>spiceMixFindings().found.map(c=>[c.meal.name,c.lines.length]),
+ saved:()=>spiceMixFindings().saved.map(s=>s.mix.name),
+ get:n=>JSON.parse(JSON.stringify(meals.find(m=>m.name===n)||null)),
+ count:n=>meals.filter(m=>m.name===n).length,
+ groupOn:g=>cats.includes(g)?groupUsesRotation(g):null,
+ hasGroup:g=>cats.includes(g),
+ mult:n=>recipeDefaultMultiplier(meals.find(m=>m.name===n).id),
+ open:n=>openSavedMealRecipe(meals.find(m=>m.name===n)),
+ close:()=>{if(recipeViewer)closeRecipeViewer()},
+ groups:()=>{showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()},
+ info:l=>spiceMixLineInfo(l),
+ resetTip:()=>(typeof testStorage!=='undefined'?testStorage:localStorage).removeItem('mealRotationSpiceMixTipV1')
+};'''
+STEP = lambda *t: [{'type': 'step', 'text': x} for x in t]
+
+
+def run(browser, name):
+    c, p, errors, prefix = sb.open_page(browser, name)
+    ev = p.evaluate
+    add = lambda o: ev('o=>mixT.add(o)', o)
+    add({'name': 'Shrimp Tacos', 'ingredients': ['1 lb shrimp', '1 tsp chili powder', '1 tsp ground cumin', '½ tsp garlic powder', '½ tsp smoked paprika', '½ tsp salt', '1 tbsp olive oil', '8 corn tortillas', '2 cloves garlic, minced'],
+         'instructions': STEP('Toss the shrimp with the chili powder, cumin, garlic powder, smoked paprika and salt.', 'Heat the olive oil and cook the shrimp with the garlic.', 'Serve in warm tortillas.')})
+    add({'name': 'Chicken Fajitas', 'ingredients': ['2 chicken breasts', '2 tsp chili powder', '1 tsp ground cumin', '1 tsp dried oregano', '1 tsp salt', '1 bell pepper, sliced'],
+         'instructions': STEP('Season the chicken with chili powder, cumin, oregano and salt.', 'Cook with the bell pepper.')})
+    add({'name': 'Chicken Shawarma', 'ingredients': ['2 lb chicken thighs', '2 tsp ground cumin', '1 tsp turmeric', '1 tsp ground coriander', '1 tsp salt', '2 tbsp lemon juice'],
+         'instructions': STEP('Mix the cumin, turmeric, coriander and salt and rub over the chicken.', 'Add the lemon juice and roast.')})
+    # not mixes: only salt/pepper/sugar; spices added one or two at a time; no amounts
+    add({'name': 'Plain Steak', 'ingredients': ['1 steak', '1 tsp salt', '1 tsp black pepper', '1 tsp sugar'], 'instructions': STEP('Season the steak with the salt, black pepper and sugar.')})
+    add({'name': 'Slow Chili', 'ingredients': ['1 lb beef', '1 tbsp chili powder', '1 tsp ground cumin', '1 tsp smoked paprika'], 'instructions': STEP('Brown the beef with the chili powder.', 'Add the cumin.', 'Stir in the smoked paprika.')})
+    add({'name': 'Lazy Rice', 'ingredients': ['1 cup rice', 'salt to taste', 'cumin to taste', 'paprika to taste'], 'instructions': STEP('Cook the rice with the salt, cumin and paprika.')})
+    add({'name': 'Taco Seasoning', 'ingredients': ['1 tbsp chili powder', '1 tsp ground cumin', '1 tsp paprika'], 'instructions': STEP('Mix the chili powder, cumin and paprika.')})
+    assert ev("mixT.info('1 tbsp chopped fresh oregano')") is None and ev("mixT.info('1 tsp dried oregano')")['kind'] == 'spice'
+    assert ev("mixT.info('2 tbsp olive oil')") is None and ev("mixT.info('½ tsp salt')")['kind'] == 'basic' and ev("mixT.info('1 tbsp grated ginger')") is None
+    found = dict(ev('mixT.found()'))
+    assert found.get('Shrimp Tacos') == 5 and found.get('Chicken Fajitas') == 4 and found.get('Chicken Shawarma') == 4, found
+    for n in ['Plain Steak', 'Slow Chili', 'Lazy Rice', 'Taco Seasoning']:
+        assert n not in found, (n, found)
+    assert not ev("mixT.hasGroup('Mixes')")
+    # Meal Groups ⋯ -> Find spice mixes
+    ev('mixT.groups()'); p.wait_for_timeout(300)
+    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    d = p.locator('.spice-mix-dialog')
+    assert d.count() == 1 and d.locator('.spice-mix-card').count() == 3, d.inner_text()
+    save = d.get_by_label('Save ticked mixes')
+    assert save.is_disabled(), 'nothing ticked yet'
+    card = d.locator('.spice-mix-card').filter(has_text='Shrimp Tacos')
+    assert card.locator('.spice-mix-name').input_value() == 'Shrimp Taco Mix'
+    assert card.locator('.spice-mix-lines-review li').count() == 5 and 'olive oil' not in card.inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-review.png')))
+    # Not a mix hides Fajitas and remembers it; Shrimp tick survives the redraw
+    card.locator('.spice-mix-tick').check()
+    d.get_by_label('Not a mix: Chicken Fajitas').click(); p.wait_for_timeout(200)
+    assert d.locator('.spice-mix-card').count() == 2 and 'Chicken Fajitas' not in [x[0] for x in ev('mixT.found()')]
+    assert d.locator('.spice-mix-card').filter(has_text='Shrimp Tacos').locator('.spice-mix-tick').is_checked()
+    assert save.is_enabled()
+    save.click(); p.wait_for_timeout(500)
+    assert p.locator('.spice-mix-dialog').count() == 0
+    mix = ev("mixT.get('Shrimp Taco Mix')")
+    assert mix and mix['cat'] == 'Mixes' and mix['ingredients'] == ['1 tsp chili powder', '1 tsp ground cumin', '½ tsp garlic powder', '½ tsp smoked paprika', '½ tsp salt'], mix
+    assert mix['spiceMix']['source'].startswith('recipe:') and 'Shrimp Tacos' in mix['instructions'][0]['text'], mix
+    assert ev("mixT.groupOn('Mixes')") is False, 'Mixes never goes on the plan'
+    assert ev("mixT.mult('Shrimp Taco Mix')") == 8
+    assert ev("mixT.get('Shrimp Tacos')")['ingredients'][1] == '1 tsp chili powder', 'source recipe unchanged'
+    assert ev('mixT.saved()') == ['Shrimp Taco Mix']
+    # One Undo removes the mix and the new group; then save again
+    ev('hwi.undo()'); p.wait_for_timeout(300)
+    assert ev("mixT.count('Shrimp Taco Mix')") == 0 and not ev("mixT.hasGroup('Mixes')"), 'Undo removes mix + group'
+    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    d = p.locator('.spice-mix-dialog')
+    assert d.locator('.spice-mix-card').count() == 2, 'Fajitas stays dismissed'
+    d.locator('.spice-mix-card').filter(has_text='Shrimp Tacos').locator('.spice-mix-tick').check()
+    d.get_by_label('Save ticked mixes').click(); p.wait_for_timeout(500)
+    assert ev("mixT.count('Shrimp Taco Mix')") == 1 and ev("mixT.groupOn('Mixes')") is False
+    # Saved mixes show as Saved and are not offered again
+    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    d = p.locator('.spice-mix-dialog')
+    assert d.locator('.spice-mix-card').count() == 1 and d.locator('.spice-mix-saved').filter(has_text='Shrimp Taco Mix').count() == 1
+    d.get_by_label('Close Find spice mixes').click(); p.wait_for_timeout(300)
+    assert p.locator('.spice-mix-dialog').count() == 0
+    # Source recipe: one folded row, closed by default
+    ev("mixT.open('Shrimp Tacos')"); p.wait_for_timeout(600)
+    v = p.locator('#recipeViewer')
+    fold = v.locator('.spice-mix-fold')
+    assert fold.count() == 1 and fold.locator('.spice-mix-head').inner_text().startswith('Shrimp Taco Mix — '), fold.inner_text()
+    assert fold.locator('.spice-mix-lines').is_hidden() and v.locator('.spice-mix-tip').count() == 0
+    assert 'olive oil' in v.locator('.recipe-ingredients-pane').inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-fold-closed.png')))
+    fold.locator('.spice-mix-arrow').click(); p.wait_for_timeout(150)
+    assert fold.locator('.spice-mix-lines').is_visible() and fold.locator('.spice-mix-lines .cooking-item').count() == 5
+    assert fold.locator('.spice-mix-arrow').get_attribute('aria-expanded') == 'true'
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-fold-open.png')))
+    # tap the mix row: all 5 spices checked; again: unchecked
+    fold.locator('.spice-mix-head').click(); p.wait_for_timeout(200)
+    fold = p.locator('#recipeViewer .spice-mix-fold')
+    assert fold.locator('.spice-mix-lines .cooking-complete').count() == 5 and 'cooking-complete' in fold.locator('.spice-mix-head').get_attribute('class')
+    assert fold.locator('.spice-mix-lines').is_visible(), 'open state kept after rerender'
+    fold.locator('.spice-mix-head').click(); p.wait_for_timeout(200)
+    assert p.locator('#recipeViewer .spice-mix-fold .cooking-complete').count() == 0
+    # one spice by itself still works
+    p.locator('#recipeViewer .spice-mix-lines .cooking-item').first.click(); p.wait_for_timeout(200)
+    assert p.locator('#recipeViewer .spice-mix-lines .cooking-complete').count() == 1
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    ev("mixT.open('Shrimp Tacos')"); p.wait_for_timeout(500)
+    assert p.locator('#recipeViewer .spice-mix-lines').is_visible(), 'open remembered per recipe'
+    # Open the mix from the row: batch stepper
+    p.get_by_label('Open Shrimp Taco Mix').click(); p.wait_for_timeout(500)
+    b = p.locator('#recipeViewer .spice-mix-batch')
+    assert b.count() == 1 and b.locator('.spice-mix-count').inner_text() == '8', b.inner_text() if b.count() else 'no stepper'
+    assert 'About' in b.locator('.spice-mix-total').inner_text() and 'For Shrimp Tacos' in b.inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-stepper.png')))
+    total8 = b.locator('.spice-mix-total').inner_text()
+    p.get_by_label('More batches').click(); p.wait_for_timeout(300)
+    b = p.locator('#recipeViewer .spice-mix-batch')
+    assert b.locator('.spice-mix-count').inner_text() == '9' and ev("mixT.mult('Shrimp Taco Mix')") == 9
+    p.get_by_label('Fewer batches').click(); p.wait_for_timeout(300)
+    assert p.locator('#recipeViewer .spice-mix-total').inner_text() == total8
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    # One-time tip on a recipe with a mixable step (Shawarma); Make mix saves just that one
+    ev("mixT.open('Chicken Shawarma')"); p.wait_for_timeout(500)
+    tip = p.locator('#recipeViewer .spice-mix-tip')
+    assert tip.count() == 1 and 'Mix these spices ahead?' in tip.inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-tip.png')))
+    tip.get_by_role('button', name='Make mix').click(); p.wait_for_timeout(400)
+    d = p.get_by_role('dialog', name='Make a spice mix')
+    assert d.count() == 1 and d.locator('.spice-mix-card').count() == 1 and d.locator('.spice-mix-tick').is_checked() and d.locator('.spice-mix-not').count() == 0
+    d.get_by_label('Save ticked mixes').click(); p.wait_for_timeout(500)
+    assert ev("mixT.count('Chicken Shawarma Mix')") == 1
+    assert p.locator('#recipeViewer .spice-mix-fold').count() == 1 and p.locator('#recipeViewer .spice-mix-tip').count() == 0
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    # tip never returns once used
+    add({'name': 'Cajun Salmon', 'ingredients': ['2 salmon fillets', '1 tsp smoked paprika', '1 tsp garlic powder', '½ tsp cayenne', '½ tsp salt'], 'instructions': STEP('Rub the salmon with the smoked paprika, garlic powder, cayenne and salt.', 'Bake.')})
+    ev("mixT.open('Cajun Salmon')"); p.wait_for_timeout(500)
+    assert p.locator('#recipeViewer .spice-mix-tip').count() == 0, 'tip shown only once'
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    # X closes it for good too
+    ev('mixT.resetTip()')
+    ev("mixT.open('Cajun Salmon')"); p.wait_for_timeout(500)
+    p.get_by_label('Close spice mix tip').click(); p.wait_for_timeout(200)
+    assert p.locator('#recipeViewer .spice-mix-tip').count() == 0
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    ev("mixT.open('Cajun Salmon')"); p.wait_for_timeout(500)
+    assert p.locator('#recipeViewer .spice-mix-tip').count() == 0
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    # Data survives a reload
+    p.reload(); p.wait_for_timeout(1500)
+    assert ev("mixT.count('Shrimp Taco Mix')") == 1 and ev("mixT.groupOn('Mixes')") is False and ev("mixT.mult('Shrimp Taco Mix')") == 8
+    assert not errors, errors
+    c.close()
+    print('PASS', name, 'v607 Find spice mixes', flush=True)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        exe = '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None
+        b = pw.chromium.launch(executable_path=exe, args=['--no-sandbox'])
+        for n in ['index.html', 'meal-rotation-test.html']:
+            run(b, n)
+        b.close()
