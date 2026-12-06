@@ -919,3 +919,9 @@ v608 R4 PASS 21:06 (mix view: single pencil, green stepper on one line, use line
 - Mix editor should open scrolled to the top so the name field is visible (like her picture 3), for mixes only.
 - Space below Ingredients is larger than space below How to use; make equal.
 - She said "I don't see the steps down at the bottom" of the mix view (by design the viewer hides Steps; the use line sits at the top). Unclear whether she wants the How to use text shown in the viewer; asked her.
+
+v608 R5 21:18: the folded row in the source recipe looked right (amount first, flush left, chevron, opens/closes). Collected, NOT fixed yet (need her go):
+- BUG: after adding black pepper to the mix editor, the open fold under the mix in the parent recipe did not include it, even after reopening. Cause (read-only check): spiceMixFold matches the parent's lines against mix.spiceMix.lines, a snapshot made when the mix was created; editing the mix's own ingredients never updates it. Fix idea: match against the mix's current ingredients (meal.ingredients) instead of the snapshot.
+- DESIGN (proposed by her, I agree): move the "Use about X for each batch of <recipe>" line out of the top block into the Steps area below the ingredients (shows in split view too); drop the "For <recipe> >" text link and put the open-recipe icon (box with arrow, as on the fold row) at the end of that use text; make "About X in all" the same font as the other text.
+- Split view in a mix tab currently looks the same as full (mix forces full view); she noted it. The Steps area returning would give split view something to show.
+- Earlier "I don't see the steps at the bottom" is explained: she expected the use line there.
