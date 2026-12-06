@@ -910,3 +910,5 @@ v608 R2 FAIL 20:58 (collected, NOT fixed yet; fix all together after the checkli
 - Mixes group Edit group dialog: remove "Use for weekly meals" and "Automatically move pinned meals into rotation".
 - Group "+" in the Mixes group should open the simplified mix editor, not the full recipe editor (Import recipe, Recipe, Serve with, Notes, Tags).
 - Breakfast "Tue" chip on Meal Groups: she confirms Breakfast is NOT on a Tuesday card on Meals; it is only scheduled Tuesday inside the Breakfast tab. Turning multiple tabs off in settings again did not remove the chip. Existing bug, not from v608; needs diagnosis (groupDayColors/fillGroupDaysLine).
+
+v608 R3 PASS 20:59 (Mixes group menu: Find spice mixes + Delete mixes).
