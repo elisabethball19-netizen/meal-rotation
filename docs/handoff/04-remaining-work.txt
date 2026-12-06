@@ -933,3 +933,8 @@ v608 R5 21:18: the folded row in the source recipe looked right (amount first, f
 21:30 She prefers: improve the step linker (collective words like "seasonings", "spices", "remaining ingredients" should link their ingredients) and then use links as mix-detection clues: spices all linked to one step = a flag even if the step does not name them. Discussion only; not built, not agreed as scope yet.
 
 21:32 DECISIONS: order = (1) 8-item v608 fix batch (incl. Breakfast Tue chip), then (2) separate linker issue (collective words link their ingredients; never touch manual links; mix detection reads links; no neighbour-lines stopgap; Opus). TIP AT TOP PASS (she reset the test app and checked). WAITING FOR HER "GO"; build nothing until then.
+
+21:45 NEW, agreed in discussion, NOT built (wait for her "go"):
+- Group find page: rename "Find recipes for <group>" link and page title to "Add meals to <group>"; buttons Move and Copy (a recipe can be in several groups); she likes it.
+- Idea: "Create AI recipes for <group>" link (opens Ask AI with the group prefilled); separate small issue, needs a look at how Ask AI works.
+- Section menu (the dots next to "In rotation (0)" in a group) shows Move or copy / Reorder / Pause / Delete meals even when the section is empty: grey out all four when it has no meals (she asked for this).
