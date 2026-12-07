@@ -1040,3 +1040,4 @@ v615 PHONE TEST (1 item): 1 with the eye set to hide completed, tick the last ta
 2026-12-07 15:20 v616 CODE-COMPLETE (awaiting phone test; item 20, Sonnet): magnifier icon in the Meal Groups header, left of the menu and +, opens Search meals; "Search meals" stays in the menu. tests/v616_search_icon_browser.py + screenshot checked. groups_page_menu_browser and batch4_groups_page_browser fail identically without this change (old).
 v616 PHONE TEST (1 item): the magnifier sits in the Meal Groups header and opens Search meals.
 NEXT (Sonnet-sized, awaiting her go on design): item 21/15 Add to groceries for any recipe; item 11 Create AI recipes for <group>; item 16 Mixes In rotation/Paused.
+2026-12-07 14:57 v616 1 of 1 PASS (magnifier in Meal Groups header). Discussion: she asked whether the triple dot should swap with the magnifier; not built, awaiting her answer.
