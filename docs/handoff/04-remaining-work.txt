@@ -1041,3 +1041,4 @@ v615 PHONE TEST (1 item): 1 with the eye set to hide completed, tick the last ta
 v616 PHONE TEST (1 item): the magnifier sits in the Meal Groups header and opens Search meals.
 NEXT (Sonnet-sized, awaiting her go on design): item 21/15 Add to groceries for any recipe; item 11 Create AI recipes for <group>; item 16 Mixes In rotation/Paused.
 2026-12-07 14:57 v616 1 of 1 PASS (magnifier in Meal Groups header). Discussion: she asked whether the triple dot should swap with the magnifier; not built, awaiting her answer.
+2026-12-07 15:00 DECISION: Meal Groups header order becomes magnifier, +, then triple dot (overflow last). To be built with the next batch (not separately).
