@@ -998,3 +998,4 @@ v610 11 of 14 PASS 12:41.
 12:41 BUG (item 25, not from v609, fix with the next batch): on Groceries, open the ⋯ menu (Select all / Deselect all / Expand all / Collapse all) then press the Android back arrow: the app goes back to the previous page (the group page) but the menu dialog stays open. Expected: back closes only the open menu and stays on the Groceries page. Probably the same gap for other pop-up menus/dialogs (no history entry / back handler for them); the item 18 bottom sheets must close on back too. Check all dialogs when fixing.
 
 2026-12-07 13:22 v610 12 of 14 FAIL: ticking a Days/Menu reminder ticks it, then after a short pause it disappears. Expected: stays, fades to grey with text struck through (can still untick). Fix in the post-checklist pass (on her go).
+2026-12-07 13:23 v610 13 of 14 PASS (pause/resume icons).
