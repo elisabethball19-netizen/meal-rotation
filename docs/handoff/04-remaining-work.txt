@@ -1036,3 +1036,7 @@ v614 PHONE TEST (3 items): 1 to-do box stays when all ticked; 2 X closes it for 
 2026-12-07 14:45 v615 CODE-COMPLETE (awaiting phone test): the To-Do box honours the eye when every task is ticked (eye off: heading + close X, empty body; eye on: greyed ticked list). batch7 test covers both.
 v615 PHONE TEST (1 item): 1 with the eye set to hide completed, tick the last task: the box stays with just the heading and X, nothing pops into view; tap the eye and the ticked tasks show greyed.
 2026-12-07 14:42 v615 1 of 1 PASS (To-Do box honours the eye when all ticked). v615 complete.
+
+2026-12-07 15:20 v616 CODE-COMPLETE (awaiting phone test; item 20, Sonnet): magnifier icon in the Meal Groups header, left of the menu and +, opens Search meals; "Search meals" stays in the menu. tests/v616_search_icon_browser.py + screenshot checked. groups_page_menu_browser and batch4_groups_page_browser fail identically without this change (old).
+v616 PHONE TEST (1 item): the magnifier sits in the Meal Groups header and opens Search meals.
+NEXT (Sonnet-sized, awaiting her go on design): item 21/15 Add to groceries for any recipe; item 11 Create AI recipes for <group>; item 16 Mixes In rotation/Paused.
