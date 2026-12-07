@@ -1053,3 +1053,5 @@ NEXT: item 11 Create AI recipes for <group> (few suggestions + more from AI); th
 
 2026-12-07 16:05 v618 CODE-COMPLETE (awaiting phone test): Add to groceries moved from the recipe view to (a) a cart-with-plus icon on every expanded meal card in Groups and (b) a cart-with-plus on each mix row next to the pencil; the recipe-view button is removed. The Mixes group sections no longer show a triple dot (the group menu keeps Find/Delete mixes). New icon key grocery-add in appIconSvg. Noted for her: the card now has two similar cart icons side by side (Edit groceries, Add to groceries).
 v618 PHONE TEST (3 items): 1 expanded card icon opens the checklist and Add puts items under Additional items; 2 mix row cart (spices unticked); 3 Mixes sections have no triple dot, recipe view has no cart.
+
+v619 (awaiting phone testing): v618 item 1 of 3 passed with corrections. Add-to-groceries cart icon now a cart with a down arrow (the plus read as medical). Dialog title "Add to this week's shopping list", subtext removed, Add button is a check mark, rows are toggle switches left of their label (staples/spices still start off). Remaining v618 items 2 and 3 pending.

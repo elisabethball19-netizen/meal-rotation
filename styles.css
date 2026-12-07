@@ -1557,6 +1557,7 @@ input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px
 .grocery-recipe-source .grocery-recipe-link{display:block;width:100%;border:0;background:transparent;color:inherit;text-decoration:underline;padding:2px 0;min-height:0;text-align:left;font:inherit;line-height:1.35;overflow-wrap:anywhere;}
 .recipe-bulk-other-group .recipe-bulk-check{opacity:.4;cursor:not-allowed;}
 .recipe-bulk-choice>span{min-width:0;flex:1;}
+.add-to-groceries-dialog .recipe-bulk-choice>.preference-switch-control{flex:none;min-width:44px;}.add-to-groceries-dialog .add-to-groceries-add{display:grid;place-items:center;min-height:44px;min-width:44px;}
 .recipe-bulk-dialog input[type="radio"]{appearance:auto!important;-webkit-appearance:auto!important;accent-color:#327453;width:18px;height:18px;min-width:18px;min-height:18px;flex:0 0 18px;margin:0;background:revert!important;border:revert!important;box-shadow:none!important;}
 .recipe-bulk-dialog input[type="radio"]::after{display:none!important;}
 .recipe-bulk-dialog .dialog-heading-add[hidden]{display:none!important;}
