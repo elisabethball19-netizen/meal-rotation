@@ -20,7 +20,7 @@ def run(browser, name):
     d = p.locator('.find-recipes-dialog')
     t = d.inner_text()
     assert 'Add meals to Tacos' in t and 'Likely matches' in t.title() or 'LIKELY MATCHES' in t, t[:300]
-    likely = d.locator('.find-recipes-list > label').all_inner_texts()
+    likely = d.locator('.find-recipes-list > div:first-child > label').all_inner_texts()
     assert sorted(likely[:2]) == ['Beef Burrito Bowl', 'Chicken Tacos'] and likely[2] == 'Mystery Dinner' and len(likely) == 3, likely
     assert not d.get_by_text('Lentil Soup').is_visible(), 'others hidden until opened'
     d.locator('.find-recipes-more').click(); p.wait_for_timeout(150)

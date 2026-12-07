@@ -527,7 +527,7 @@ function renderAllMealsOverview(list){
      for(const side of simpleSidesForEntry(source.plan,entry)){const simple=document.createElement('div');simple.className='days-side';simple.textContent=side.name;meals_.append(simple)}}
     row.append(tab,meals_);box.append(row);
    }
-   const due=tasks.filter(item=>(!item.complete||makeAheadDisplayPrefs.showCompletedToday)&&(date===today?(item.due<=today&&!(item.due<today&&item.complete)):item.due===date)).sort((a,b)=>Number(a.complete)-Number(b.complete)||a.due.localeCompare(b.due));
+   const due=tasks.filter(item=>(date===today?(item.due<=today&&!(item.due<today&&item.complete)):item.due===date)).sort((a,b)=>Number(a.complete)-Number(b.complete)||a.due.localeCompare(b.due));
    if(due.length){const prep=document.createElement('div');prep.className='days-prep';for(const item of due)prep.append(makeAheadReminderRow(item,true,{navigate:false}));box.append(prep)}
    return box;
   };
@@ -1333,7 +1333,10 @@ function compactMealDialog(title,label){
  };
  appendRotationCloseHeader(box,title,close,true);
  shade.append(box);shade.onclick=e=>{if(e.target===shade)close()};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
- document.body.append(shade);return {shade,box,close,run};
+ document.body.append(shade);
+ /* v611: on the Groceries, AI, Days and Menu pages the back arrow closes just this menu (it used to leave the page and strand the menu) */
+ if(showTop&&editId===null&&!recipeViewer)trackGroupPopup(shade,close,true);
+ return {shade,box,close,run};
 }
 function compactMealButton(dialog,label,action){
  const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action';button.textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button);return button;
@@ -2487,7 +2490,7 @@ function openMasterCategoryEditMenu(category,draft=null){
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';
  for(const [kind,title,action]of [['save','Save group changes',()=>{try{saveMealGroupSettings(category,field.value.trim(),use.checked,use.checked&&auto.checked);d.close()}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{d.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
-const mixesGroup=String(category||'').trim().toLocaleLowerCase()===SPICE_MIX_GROUP.toLocaleLowerCase();/* v609: the Mixes group never goes on the plan, so no weekly switches */
+const mixesGroup=isSpiceMixGroupName(category);/* v609: the Mixes group never goes on the plan, so no weekly switches */
  d.panel.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint]),error,actions);decoratePreferenceSwitches(d.panel);
 }
 // Meal Groups title-bar More menu: layout, reorder groups and (only while a custom order is active) reset group order.
@@ -2501,19 +2504,35 @@ const GROUP_MATCH_WORDS={tacos:['taco','burrito','enchilada','quesadilla','fajit
 function groupMatchWords(group){const key=String(group).toLowerCase().replace(/\s*\(.*?\)/g,'').trim();const own=key.split(/[^a-z0-9]+/).filter(w=>w.length>2&&!['night','nights','with','for','and','the'].includes(w)).map(w=>w.replace(/(es|s)$/,''));return [...new Set([...(GROUP_MATCH_WORDS[key]||[]),...own])]}
 function groupMatchScore(meal,words,group=''){const name=String(meal.name||'').toLowerCase(),ing=(meal.ingredients||[]).join(' ').toLowerCase(),labels=(meal.labels||[]).map(x=>String(x).toLowerCase());let score=0;if(group&&labels.includes(String(group).toLowerCase()))score+=5;for(const w of words)if(labels.some(l=>l.includes(w)))score+=2;for(const w of words){if(name.includes(w))score+=3;else if(ing.includes(w))score+=1}return score}
 function openFindRecipesForGroup(group){
- const pool=tidyUnassignedRecipes('unassigned');if(!pool.length){showAppMessage('All your recipes already have a group.');return}
+ const pool=tidyUnassignedRecipes('unassigned');
+ const inGroup=m=>sharedRecipeMembers(m).some(x=>x.cat===group);
+ const all=meals.filter(m=>!m.spiceMix&&!m._scheduledEditorDraft&&!m.temporaryMeal&&m.name);
+ if(!all.length){showAppMessage('You have no recipes yet.');return}
  const words=groupMatchWords(group),scored=pool.map(m=>({m,s:groupMatchScore(m,words,group)})).sort((a,b)=>b.s-a.s||String(a.m.name).localeCompare(String(b.m.name)));
  const likely=scored.filter(x=>x.s>0).slice(0,10).map(x=>x.m),rest=scored.map(x=>x.m).filter(m=>!likely.includes(m)),chosen=new Set();
  const d=recipeBulkDialog('Add meals to '+group,null,true);d.overlay.classList.add('find-recipes-dialog');/* v609: renamed from Recipes for <group> */
- const help=document.createElement('p');help.className='muted';help.textContent='No likely matches.';help.hidden=!!likely.length;/* v539: text only when there are no likely matches */
+ /* v611: a search icon looks through ALL your meals; ones already in this group show greyed ("Already in <group>"). Copy keeps the meal where it is. */
+ const bar=document.createElement('div');bar.className='find-recipes-search';bar.hidden=true;const field=document.createElement('input');field.type='search';field.placeholder='Search your meals…';field.setAttribute('aria-label','Search your meals');bar.append(field);
+ const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn find-recipes-search-btn';setIconButton(searchBtn,'search','Search your meals');d.panel.querySelector('strong').after(searchBtn);
+ const help=document.createElement('p');help.className='muted';help.textContent=pool.length?'No likely matches.':'All your recipes already have a group. Search to copy one into '+group+'.';help.hidden=!!likely.length;/* v539: text only when there are no likely matches */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list find-recipes-list';
- const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add find-recipes-move';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
- const sync=()=>{const n=chosen.size;ok.textContent=n?'Move '+n+' to '+group:'Move to '+group;ok.disabled=!n};
- const row=(m,parent)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';const t=document.createElement('span');t.textContent=m.name||'Untitled meal';check.onchange=()=>{check.checked?chosen.add(String(m.id)):chosen.delete(String(m.id));sync()};label.append(check,t);parent.append(label)};
- if(likely.length){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent='Likely matches';list.append(h);for(const m of likely)row(m,list)}
- if(rest.length){const more=document.createElement('div');more.className='find-recipes-rest';more.hidden=!!likely.length;const t=document.createElement('button');t.type='button';t.className='group-idea-toggle find-recipes-more';t.setAttribute('aria-expanded',String(!more.hidden));t.innerHTML='<svg class="group-idea-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';const s=document.createElement('span');s.textContent=(likely.length?'Other unsorted recipes':'Unsorted recipes')+' ('+rest.length+')';t.append(s);t.onclick=()=>{more.hidden=!more.hidden;t.setAttribute('aria-expanded',String(!more.hidden))};for(const m of rest)row(m,more);list.append(t,more)}
- ok.onclick=()=>{const ids=[...chosen].filter(id=>meals.some(m=>String(m.id)===id&&m.cat===''));if(!ids.length)return;d.close();try{applyRecipeBulk(ids,{},{bulkGroups:{sourceGroup:'',changes:{[group]:true},groups:[],add:false,remove:false,newGroups:[]}});renderList({readOnly:true});aiToast('Moved '+ids.length+(ids.length===1?' recipe':' recipes')+' to '+group+'.')}catch(e){showAppMessage(e.message)}};
- actions.append(ok,no);d.panel.append(help,list,actions);sync();
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),copy=document.createElement('button'),no=document.createElement('button');ok.type=copy.type=no.type='button';ok.className='example-groups-add find-recipes-move';copy.className='example-groups-add find-recipes-copy';copy.hidden=true;setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
+ const byId=id=>meals.find(m=>String(m.id)===String(id));
+ const sync=()=>{const n=chosen.size,grouped=[...chosen].some(id=>byId(id)?.cat);ok.textContent=n?'Move '+n+' to '+group:'Move to '+group;ok.disabled=!n;copy.textContent=n?'Copy '+n+' to '+group:'Copy to '+group;copy.hidden=!grouped;copy.disabled=!n};
+ const row=(m,parent)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';const t=document.createElement('span');t.textContent=m.name||'Untitled meal';
+  if(inGroup(m)){check.disabled=true;label.classList.add('find-recipes-have');const note=document.createElement('small');note.className='muted';note.textContent=' Already in '+group;t.append(note)}
+  else{if(m.cat){const note=document.createElement('small');note.className='muted';note.textContent=' In '+m.cat;t.append(note)}check.checked=chosen.has(String(m.id));check.onchange=()=>{check.checked?chosen.add(String(m.id)):chosen.delete(String(m.id));sync()}}
+  label.append(check,t);parent.append(label)};
+ const suggestions=document.createElement('div');
+ if(likely.length){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent='Likely matches';suggestions.append(h);for(const m of likely)row(m,suggestions)}
+ if(rest.length){const more=document.createElement('div');more.className='find-recipes-rest';more.hidden=!!likely.length;const t=document.createElement('button');t.type='button';t.className='group-idea-toggle find-recipes-more';t.setAttribute('aria-expanded',String(!more.hidden));t.innerHTML='<svg class="group-idea-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';const s=document.createElement('span');s.textContent=(likely.length?'Other unsorted recipes':'Unsorted recipes')+' ('+rest.length+')';t.append(s);t.onclick=()=>{more.hidden=!more.hidden;t.setAttribute('aria-expanded',String(!more.hidden))};for(const m of rest)row(m,more);suggestions.append(t,more)}
+ const results=document.createElement('div');results.hidden=true;list.append(suggestions,results);
+ const norm=v=>String(v||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase().trim();
+ const runSearch=()=>{const q=norm(field.value);results.textContent='';suggestions.hidden=!!q;results.hidden=!q;help.hidden=!!q||!!likely.length;if(!q)return;const hits=all.filter(m=>norm(m.name).includes(q)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));if(!hits.length){const p=document.createElement('p');p.className='muted';p.textContent='No meals match.';results.append(p);return}const seen=new Set();for(const m of hits){const key=m.linkGroup||'recipe:'+m.id;if(seen.has(key)&&!inGroup(m)&&hits.some(x=>x!==m&&(x.linkGroup||'recipe:'+x.id)===key))continue;seen.add(key);row(m,results)}};
+ field.oninput=runSearch;searchBtn.onclick=()=>{bar.hidden=!bar.hidden;if(bar.hidden){field.value='';runSearch()}else field.focus()};
+ const apply=(moving)=>{const ids=[...chosen].filter(id=>byId(id));if(!ids.length)return;const buckets=new Map();for(const id of ids){const c=byId(id).cat||'';if(!buckets.has(c))buckets.set(c,[]);buckets.get(c).push(id)}d.close();try{for(const [src,list_] of buckets){const changes={[group]:true};if(moving&&src)changes[src]=false;applyRecipeBulk(list_,{},{bulkGroups:{sourceGroup:src,changes,groups:[],add:false,remove:false,newGroups:[]}})}renderList({readOnly:true});aiToast((moving?'Moved ':'Copied ')+ids.length+(ids.length===1?' recipe':' recipes')+' to '+group+'.')}catch(e){showAppMessage(e.message)}};
+ ok.onclick=()=>apply(true);copy.onclick=()=>apply(false);
+ actions.append(ok,copy,no);d.panel.append(bar,help,list,actions);sync();
 }
 function openExampleGroups(){
  const have=name=>cats.some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase()),chosen=new Set(),own=[];
@@ -5639,7 +5658,7 @@ function addRecipeToGroup(category,imported=null,startInRotation=false){
   if(tutorialStage==='2')setTutorialStage('editing');snapshot();
   const meal={name:'',rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],...imported,id:id++,cat:category};
   if(imported)meal._scheduledEditorDraft=true;
-  if(!imported&&String(category||'').trim().toLocaleLowerCase()===SPICE_MIX_GROUP.toLocaleLowerCase())meal.spiceMix={version:1,source:'',sourceName:'',lines:[]};/* v609: + in the Mixes group makes a mix of your own, with the simple editor */
+  if(!imported&&isSpiceMixGroupName(category))meal.spiceMix={version:1,source:'',sourceName:'',lines:[]};/* v609: + in the Mixes group makes a mix of your own, with the simple editor */
   if(startInRotation)meal.rotation=true;/* v598: the + on the In rotation bar starts the new recipe In rotation */
   meals.push(meal);newRecipeDraftId=meal.id;
   masterExpansionInitialized=true;masterExpandedCategories.add(category);
@@ -6585,13 +6604,16 @@ function spiceMixFindings(){
   const mix=spiceMixesFor(m)[0];if(mix){saved.push({meal:m,mix});continue}if(dismissed.has(key))continue;const c=spiceMixCandidate(m);if(c)found.push(c)}
  const byName=(a,b)=>String(a.meal.name||'').localeCompare(String(b.meal.name||''));return {found:found.sort(byName),saved:saved.sort(byName)};
 }
+// v611: the Mixes group is found by the mixes inside it, so renaming the group is safe (name match is only the fallback).
+function spiceMixGroupName(){const held=meals.find(m=>m.spiceMix&&m.cat);if(held)return held.cat;return cats.find(c=>String(c).trim().toLocaleLowerCase()===SPICE_MIX_GROUP.toLocaleLowerCase())||''}
+function isSpiceMixGroupName(name){const n=String(name||'').trim();if(!n)return false;const g=spiceMixGroupName();return g?g===name||g.trim()===n:n.toLocaleLowerCase()===SPICE_MIX_GROUP.toLocaleLowerCase()}
 // One Undo removes every mix saved together (and the Mixes group if it was created then).
 function saveSpiceMixes(chosen){
  if(!chosen.length)return 0;
  const before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));
  const nextScales=JSON.parse(JSON.stringify(occurrenceScales));nextScales.defaults??={};
  try{
-  let group=cats.find(c=>c.trim().toLocaleLowerCase()===SPICE_MIX_GROUP.toLocaleLowerCase());
+  let group=spiceMixGroupName();
   if(!group){group=SPICE_MIX_GROUP;cats.push(group);const gid=groupIdentity(group,true);const values=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');values[gid]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(values))}
   for(const {cand,name}of chosen){const src=cand.meal,per=spiceMixAmountText(spiceMixLinesTsp(cand.lines));
    const mix={id:id++,cat:group,name:String(name||'').replace(/\s+/g,' ').trim()||cand.name,rotation:false,recipeStatus:'up-next',prep:'',cook:'',total:'',url:'',ingredients:[...cand.lines],
@@ -6628,7 +6650,7 @@ function openSpiceMixReview(only=null,after=null){
  const actions=document.createElement('div');actions.className='meal-unified-actions';save=document.createElement('button');const x=document.createElement('button');save.type=x.type='button';save.classList.add('spice-mix-save');setIconButton(save,'save','Save ticked mixes');setIconButton(x,'cancel','Close '+title);
  x.onclick=()=>d.close();
  save.onclick=()=>{const list=chosen();if(!list.length)return;let n=0;try{n=saveSpiceMixes(list)}catch(e){showAppMessage('The mixes could not be saved: '+e.message);return}
-  const group=cats.find(c=>c.trim().toLocaleLowerCase()===SPICE_MIX_GROUP.toLocaleLowerCase())||SPICE_MIX_GROUP;
+  const group=spiceMixGroupName()||SPICE_MIX_GROUP;
   d.close();
   if(recipeViewer)renderRecipeViewer();
   else if(typeof renderList==='function'){

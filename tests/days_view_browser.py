@@ -62,7 +62,7 @@ def run(browser, name):
     assert p.locator('.days-card').nth(0).locator('.days-prep input[type=checkbox]').first.is_checked(), 'check shows before the row leaves'
     p.wait_for_timeout(500)
     assert p.evaluate('days.checks()') == 1
-    assert p.locator('.days-card').nth(0).locator('.days-prep').count() == 0, 'completed prep hides (show-completed off)'
+    assert p.locator('.days-card').nth(0).locator('.days-prep input[type=checkbox]').first.is_checked(), 'v611: completed prep stays on the day, greyed (not hidden)'
     assert p.locator('.days-card').nth(3).get_attribute('open') is not None, 'expanded day stays open after redraw'
     p.screenshot(path=str(OUT / f'{tag}-open.png'))
     # Centering: checkbox and text share a vertical center when shown.
