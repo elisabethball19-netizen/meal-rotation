@@ -30,7 +30,7 @@ def run(browser, name):
     have = d.locator('.find-recipes-have:visible')
     assert have.count() == 1 and 'Already in Tacos' in have.inner_text() and have.locator('input').is_disabled(), 'already-in-group row greyed'
     d.locator('.recipe-bulk-choice:visible', has_text='Zq Fish Taco').locator('input').check(); p.wait_for_timeout(150)
-    assert d.locator('.find-recipes-copy').is_visible(), 'Copy offered for a meal that is in another group'
+    assert d.locator('.find-recipes-copy').is_enabled(), 'Copy offered for a meal that is in another group'
     d.locator('.find-recipes-copy').click(); p.wait_for_timeout(400)
     got = sorted(p.evaluate('v11.catsOf(%d)' % ids['fish']))
     assert got == ['Fish', 'Tacos'], got
@@ -38,7 +38,8 @@ def run(browser, name):
     p.evaluate('v11.open()'); p.wait_for_timeout(300)
     p.locator('.find-recipes-search-btn').click(); p.locator('.find-recipes-search input').fill('Loose'); p.wait_for_timeout(250)
     d.locator('.recipe-bulk-choice:visible', has_text='Zq Loose Taco').locator('input').check()
-    assert not d.locator('.find-recipes-copy').is_visible(), 'no Copy for an unsorted meal'
+    assert d.locator('.find-recipes-copy').is_disabled(), 'Copy greyed for an unsorted meal'
+    assert d.locator('.find-recipes-move').inner_text().strip() == 'Move 1'
     d.locator('.find-recipes-move').click(); p.wait_for_timeout(400)
     assert p.evaluate('v11.catsOf(%d)' % ids['loose']) == ['Tacos']
     # rename-safe Mixes group

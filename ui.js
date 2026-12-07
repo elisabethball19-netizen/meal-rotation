@@ -2513,12 +2513,12 @@ function openFindRecipesForGroup(group){
  const d=recipeBulkDialog('Add meals to '+group,null,true);d.overlay.classList.add('find-recipes-dialog');/* v609: renamed from Recipes for <group> */
  /* v611: a search icon looks through ALL your meals; ones already in this group show greyed ("Already in <group>"). Copy keeps the meal where it is. */
  const bar=document.createElement('div');bar.className='find-recipes-search';bar.hidden=true;const field=document.createElement('input');field.type='search';field.placeholder='Search your meals…';field.setAttribute('aria-label','Search your meals');bar.append(field);
- const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn find-recipes-search-btn';setIconButton(searchBtn,'search','Search your meals');d.panel.querySelector('strong').after(searchBtn);
+ const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn find-recipes-search-btn';setIconButton(searchBtn,'search','Search your meals');{const head=document.createElement('div'),title=d.panel.querySelector('strong');head.className='find-recipes-head';title.before(head);head.append(title,searchBtn)}
  const help=document.createElement('p');help.className='muted';help.textContent=pool.length?'No likely matches.':'All your recipes already have a group. Search to copy one into '+group+'.';help.hidden=!!likely.length;/* v539: text only when there are no likely matches */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list find-recipes-list';
- const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),copy=document.createElement('button'),no=document.createElement('button');ok.type=copy.type=no.type='button';ok.className='example-groups-add find-recipes-move';copy.className='example-groups-add find-recipes-copy';copy.hidden=true;setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),copy=document.createElement('button'),no=document.createElement('button');ok.type=copy.type=no.type='button';ok.className='example-groups-add find-recipes-move';copy.className='example-groups-add find-recipes-copy';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
  const byId=id=>meals.find(m=>String(m.id)===String(id));
- const sync=()=>{const n=chosen.size,grouped=[...chosen].some(id=>byId(id)?.cat);ok.textContent=n?'Move '+n+' to '+group:'Move to '+group;ok.disabled=!n;copy.textContent=n?'Copy '+n+' to '+group:'Copy to '+group;copy.hidden=!grouped;copy.disabled=!n};
+ const sync=()=>{const n=chosen.size,grouped=[...chosen].some(id=>byId(id)?.cat);ok.textContent=n?'Move '+n:'Move';ok.disabled=!n;copy.textContent=n?'Copy '+n:'Copy';copy.disabled=!n||!grouped;copy.title=grouped||!n?'':'Unsorted meals are moved, so there is nothing to copy'};
  const row=(m,parent)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';const t=document.createElement('span');t.textContent=m.name||'Untitled meal';
   if(inGroup(m)){check.disabled=true;label.classList.add('find-recipes-have');const note=document.createElement('small');note.className='muted';note.textContent=' Already in '+group;t.append(note)}
   else{if(m.cat){const note=document.createElement('small');note.className='muted';note.textContent=' In '+m.cat;t.append(note)}check.checked=chosen.has(String(m.id));check.onchange=()=>{check.checked?chosen.add(String(m.id)):chosen.delete(String(m.id));sync()}}
@@ -6524,6 +6524,8 @@ function openPlanAheadDialog(){
  d.panel.append(form,planNext,plannedBox,actions);decoratePreferenceSwitches(shopLabel);fillForm(null);fitOneTimeMealViewport(d.overlay,d.panel);
 }
 // v608: the mix edit box keeps the name, where the mix comes from, the spice lines and one How-to-use line (CSS hides the rest).
+/* v612: put the editor card just under whatever is pinned at the top (test banner, Meal Groups header, group header), measured rather than guessed */
+function scrollSpiceMixEditorIntoView(fields){const target=fields.querySelector('.meal-card-edit-mode')||fields;let pinned=0;const x=Math.round(innerWidth/2);for(let y=0;y<420;y+=4){const el=document.elementFromPoint(x,y);if(!el||target.contains(el))break;let n=el,stuck=false;while(n&&n!==document.body){const pos=getComputedStyle(n).position;if(pos==='sticky'||pos==='fixed'){stuck=true;break}n=n.parentElement}if(stuck)pinned=y+4;else if(pinned)break}window.scrollBy(0,target.getBoundingClientRect().top-pinned-6)}
 function decorateSpiceMixEditor(fields,meal){
  fields.classList.add('spice-mix-editor');
  const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===meal.spiceMix?.source),name=src?.name||meal.spiceMix?.sourceName||'';
@@ -6533,7 +6535,7 @@ function decorateSpiceMixEditor(fields,meal){
  /* v609: show the plain text boxes however the sections were remembered; the layout can re-hide a panel a moment later, so re-assert */
  for(const ms of [0,120,400])setTimeout(()=>{if(!fields.isConnected)return;for(const id of ['ingredientsPanel','instructionsPanel'])fields.querySelector('#'+id)?.classList.remove('hidden');for(const d of fields.querySelectorAll('#editorIngredientsSection,#editorInstructionsSection'))d.open=true},ms);
   /* v609: open at the name (focus can scroll the page past it); only in the first moments so scrolling stays the person's */
- for(const ms of [60,250,600])setTimeout(()=>{if(!fields.isConnected)return;(fields.querySelector('.meal-card-edit-mode')||fields).scrollIntoView({block:'start'})},ms);
+ for(const ms of [60,250,600])setTimeout(()=>{if(!fields.isConnected)return;scrollSpiceMixEditorIntoView(fields)},ms);
 }
 // v607: Find spice mixes (Meal Groups ⋯). A recipe qualifies when one step first uses 3+ measured dry pantry items
 // together, at least 2 of them real spices or dried herbs (salt, pepper and sugar alone are not a mix). Saved mixes are

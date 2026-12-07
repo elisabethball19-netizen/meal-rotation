@@ -28,7 +28,7 @@ def run(browser, name):
     assert d.locator('.find-recipes-move').is_disabled()
     d.locator('label', has_text='Chicken Tacos').locator('input').check()
     d.locator('label', has_text='Beef Burrito Bowl').locator('input').check()
-    assert d.locator('.find-recipes-move').inner_text().strip() == 'Move 2 to Tacos'
+    assert d.locator('.find-recipes-move').inner_text().strip() == 'Move 2'
     d.locator('.find-recipes-move').click(); p.wait_for_timeout(800)
     assert p.evaluate("fr.cat('Chicken Tacos')") == 'Tacos' and p.evaluate("fr.cat('Beef Burrito Bowl')") == 'Tacos' and p.evaluate("fr.cat('Lentil Soup')") == ''
     assert 'Moved 2 recipes to Tacos' in p.locator('body').inner_text()
