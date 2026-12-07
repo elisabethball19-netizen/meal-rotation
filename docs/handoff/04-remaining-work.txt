@@ -984,3 +984,4 @@ Still not built: 11, 12, 15, 16, 18, 20, 21, 22 (see index).
 v609 1 of 14 PASS 10:06 (she replied "P", read as Pass): Mixes group opens, scrolls, stays open after saving.
 v609 2 of 14 PASS 10:06 ("P"): mix names flush left.
 v609 3 of 14 PASS with one change 10:07: the mix editor card should scroll to the very top (just under the pinned Meal Groups / Other groups headers). Now the name shows but the Mixes header and the row above it (Cajun Pan Fried Chicken Mix) sit above the card, leaving about 360px of other content. Fix later with the batch: lower the scroll-margin-top (now 200px) to just clear the pinned headers (about 130px). Not fixed yet.
+v609 4 of 14 PASS 10:08 ("P"): + in Mixes opens the simple editor.
