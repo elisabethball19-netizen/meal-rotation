@@ -1009,3 +1009,4 @@ Still open: item 11 Create AI recipes for group; 12+24 step linker + mix suggest
 2026-12-07 13:42 v611 2 of 6 FAIL: mix editor name hidden above the pinned Meal Groups + Mixes headers (~210 css px tall); 130px margin too small. Fix: margin ~230px or measure pinned header height. Post-checklist pass.
 2026-12-07 13:44 v611 3 of 6 PASS, plus tweak: Add meals search icon should sit in line with the header (right side), not on the next line. Post-checklist pass.
 2026-12-07 13:46 v611 4 of 6 PASS, plus tweak: bottom bar jumps between Move-only and Move+Copy, and wording too long with both ("Move 1 to Seafood"/"Copy 1 to Seafood"). Proposal: always show both buttons (Copy greyed when only unsorted meals ticked), short labels "Move 1" / "Copy 1" with the group named in the title. Post-checklist pass.
+2026-12-07 13:47 v611 5 of 6 PASS (grocery menu back arrow).
