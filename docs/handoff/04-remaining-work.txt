@@ -990,3 +990,4 @@ v609 5 of 14 PASS 10:09.
 v609 6 of 14 PASS 10:11. After the checklist she wants to discuss item 24 (auto-mixes for imported recipes). Item 23 (rename-safe Mixes group) still awaiting her go.
 v609 7 of 14 BLOCKED 11:33: opening a mix's editor showed the step-link list ("+ Step" per line) and she could not edit ingredients (toggle hidden). Cause: the editor only switched to plain text when the section happened to be closed. FIXED NOW as a blocker (v610): recipes.js chips are never used for a mix (draftMeal().spiceMix), and decorateSpiceMixEditor re-opens the sections/panels for a moment after layout. Test added in find_spice_mixes_browser. Awaiting her re-check of 7 of 14.
 v610 7 of 14 PASS 12:34 (mix editor plain text; added ingredient appears in the parent fold).
+v610 8 of 14 PASS 12:36 (Breakfast Tue chip gone with tabs off).
