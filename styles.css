@@ -1037,7 +1037,7 @@ body:has(.all-meals-overview) #list > .top-controls {border-bottom:0!important;}
 #recipeViewer h3{font-size:calc(17px * var(--meal-text-factor,1));margin:20px 0 8px;}
 #recipeViewer .recipe-viewer-times{display:flex;flex-wrap:wrap;gap:12px 24px;margin:12px 0 18px;}
 #recipeViewer dt{font-size:calc(12px * var(--meal-text-factor,1));color:#637080;}#recipeViewer dd{margin:3px 0 0;font-size:calc(15px * var(--meal-text-factor,1));}
-#recipeViewer .recipe-viewer-ingredients{list-style:none;padding:0;margin:0;}
+#recipeViewer .recipe-viewer-ingredients{list-style:none;padding:0;margin:0;}#recipeViewer .recipe-ingredients-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}#recipeViewer .recipe-ingredients-heading .recipe-add-groceries{margin:-6px 0 -6px auto}
 #recipeViewer .recipe-viewer-steps{padding-left:28px;margin:0;}
 #recipeViewer li{padding:0;overflow-wrap:anywhere;}
 #recipeViewer .cooking-item{display:block;width:100%;padding:10px 2px;text-align:left;border:0;border-radius:7px;background:transparent;color:#242424;font:inherit;font-size:calc(17px * var(--meal-text-factor,1));line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;transition:color .15s,background-color .15s;}

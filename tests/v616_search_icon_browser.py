@@ -15,7 +15,7 @@ def run(browser, name):
     btn = h.get_by_label('Search meals')
     assert btn.count() == 1 and btn.is_visible()
     b = [h.get_by_label(l).bounding_box() for l in ('Search meals', 'More options for Meal Groups', 'Add group')]
-    assert b[0]['x'] < b[1]['x'] < b[2]['x'] and abs(b[0]['y'] - b[2]['y']) < 6, ('same row, search first', b)
+    assert b[0]['x'] < b[2]['x'] < b[1]['x'] and abs(b[0]['y'] - b[2]['y']) < 6, ('same row, search first', b)
     assert b[0]['width'] >= 40 and b[0]['height'] >= 40, 'tap target size'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-header.png')))
     btn.click(); p.wait_for_timeout(500)

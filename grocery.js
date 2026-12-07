@@ -54,6 +54,25 @@ const REGULAR_GROCERIES_KEY='mealRotationRegularGroceriesV1';
 function regularGroceryItems(){try{const v=JSON.parse(localStorage.getItem(REGULAR_GROCERIES_KEY)||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&x.id&&typeof x.name==='string'&&x.name.trim()).map(x=>({id:x.id,name:x.name.trim(),amount:typeof x.amount==='string'?x.amount.trim():'',repeat:x.repeat===true})):[]}catch(e){return []}}
 function regularGroceryText(item){return (item.amount?item.amount+' ':'')+item.name}
 function newGroceryId(prefix){return crypto.randomUUID?.()||prefix+'-'+Date.now()+'-'+Math.random().toString(36).slice(2)}
+// v617 (her design 2026-12-07): "Add to groceries" for ANY recipe (a drink, a mix, anything not on the plan). A short checklist of the
+// recipe's ingredients at the viewer's current scale; pantry staples start unticked, everything else ticked; she changes it by hand.
+// The ticked lines join the shopping list as Additional items (unticked), so nothing here touches the weekly plan.
+function openAddRecipeToGroceries(meal,multiplier=1){
+ const factor=Number(multiplier)>0?Number(multiplier):1;
+ const lines=(Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line));
+ if(!lines.length){showAppMessage('This recipe has no ingredients to add.');return}
+ const d=recipeBulkDialog('Add to groceries',null,true);d.overlay.classList.add('add-to-groceries-dialog');
+ const note=document.createElement('p');note.className='muted add-to-groceries-note';
+ const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:typeof groceryStapleLine==='function'&&groceryStapleLine(line)}));
+ note.textContent=meal.spiceMix?'Spices are unticked. Tick any you are running low on.':rows.some(r=>r.staple)?'Pantry staples are unticked. Tick any you need.':'Untick anything you already have.';
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add add-to-groceries-add';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
+ const sync=()=>{const n=rows.filter(r=>r.checked).length;ok.textContent=n?'Add '+n+(n===1?' item':' items'):'Add';ok.disabled=!n};
+ for(const r of rows){r.checked=!r.staple;const label=document.createElement('label');label.className='recipe-bulk-choice'+(r.staple?' add-to-groceries-staple':'');const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=r.checked;const t=document.createElement('span');t.textContent=r.text;check.onchange=()=>{r.checked=check.checked;sync()};label.append(check,t);list.append(label)}
+ ok.onclick=()=>{const chosen=rows.filter(r=>r.checked);if(!chosen.length)return;try{const current=manualGroceryItems();saveManualGroceryItems([...current,...chosen.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false}))])}catch(e){showAppMessage('Could not add to your shopping list. '+e.message);return}
+  d.close();if(typeof aiToast==='function')aiToast('Added '+chosen.length+(chosen.length===1?' item':' items')+' to your shopping list.');if(typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})};
+ actions.append(ok,no);d.panel.append(note,list,actions);sync();
+}
 function refreshRepeatingRegularItems(){
  const repeating=regularGroceryItems().filter(item=>item.repeat);if(!repeating.length)return;const ids=new Set(repeating.map(item=>item.id));
  saveManualGroceryItems([...manualGroceryItems().filter(entry=>!ids.has(entry.regularId)),...repeating.map(item=>({id:newGroceryId('manual'),text:regularGroceryText(item),checked:false,regularId:item.id}))]);
