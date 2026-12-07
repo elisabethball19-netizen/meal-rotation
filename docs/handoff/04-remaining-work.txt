@@ -1022,3 +1022,4 @@ v612 PHONE TEST (4 items): 1 strikethrough; 2 mix editor name visible under head
 
 2026-12-07 14:40 v613 CODE-COMPLETE (awaiting phone test); she asked me to test/correct obvious issues myself, so each change was checked with phone-width screenshots (tests/v613_visual_browser.py, /tmp/v613). Changes: Add meals heading "Unassigned meals" / "Other unassigned meals"; group match words added for Seafood, Latin, International, Breakfast, Quick, Serve with Rice; ticked reminder text lighter grey (#9aa3a0); mix editor scroll resets the card inner scroll and leaves 14px gap (name verified visible from group page and from recipe view).
 v613 PHONE TEST (4 items): 1 Add meals heading + seafood likely matches; 2 mix editor name from group page; 3 mix editor name from recipe view; 4 ticked reminder lighter.
+2026-12-07 14:18 v613 1 of 4 PASS (Add meals heading + seafood matches).
