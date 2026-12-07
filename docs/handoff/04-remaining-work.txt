@@ -938,3 +938,5 @@ v608 R5 21:18: the folded row in the source recipe looked right (amount first, f
 - Group find page: rename "Find recipes for <group>" link and page title to "Add meals to <group>"; buttons Move and Copy (a recipe can be in several groups); she likes it.
 - Idea: "Create AI recipes for <group>" link (opens Ask AI with the group prefilled); separate small issue, needs a look at how Ask AI works.
 - Section menu (the dots next to "In rotation (0)" in a group) shows Move or copy / Reorder / Pause / Delete meals even when the section is empty: grey out all four when it has no meals (she asked for this).
+
+12-07 09:06 Section menu: also grey out Reorder meals when the section has only one meal (add to item 10; with 0 meals all four are greyed, with 1 meal only Reorder is greyed). Not built; waiting for her "go".
