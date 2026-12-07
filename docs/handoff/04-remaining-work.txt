@@ -940,3 +940,5 @@ v608 R5 21:18: the folded row in the source recipe looked right (amount first, f
 - Section menu (the dots next to "In rotation (0)" in a group) shows Move or copy / Reorder / Pause / Delete meals even when the section is empty: grey out all four when it has no meals (she asked for this).
 
 12-07 09:06 Section menu: also grey out Reorder meals when the section has only one meal (add to item 10; with 0 meals all four are greyed, with 1 meal only Reorder is greyed). Not built; waiting for her "go".
+
+12-07 09:08 Fix batch item 13 (CSS only, styles.css + test page copy): Menu to-do reminder strips (e.g. "Defrost ... for tomorrow's dinner") change from yellow to a pale green tint matching the app's existing highlight green; a ticked reminder fades to grey with strikethrough. Approved by her ("Yes"). Not built; waiting for her "go" on the whole batch.
