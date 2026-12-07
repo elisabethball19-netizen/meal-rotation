@@ -992,3 +992,4 @@ v609 7 of 14 BLOCKED 11:33: opening a mix's editor showed the step-link list ("+
 v610 7 of 14 PASS 12:34 (mix editor plain text; added ingredient appears in the parent fold).
 v610 8 of 14 PASS 12:36 (Breakfast Tue chip gone with tabs off).
 v610 9 of 14 PASS 12:37 (tabs-off dialog skip/preselect).
+v610 10 of 14 PASS 12:38 with additions (fix later, not blocking): the "Add meals to <group>" page should (a) have a Copy to <group> button next to Move to <group>, and (b) a search icon at the top so she can search her own meals. Design to confirm with her: likely matches stay as the list; search looks through ALL meals not already in the group (any group or unassigned) and shows each one's current group; Move takes it out of its old group, Copy keeps it there too (the model already supports memberships in several groups: bulkGroupMemberships). This answers the earlier open Copy question.
