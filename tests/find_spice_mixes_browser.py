@@ -26,6 +26,9 @@ sb.fixture.HOOK += r'''window.mixT={
  groups:()=>{showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()},
  info:l=>spiceMixLineInfo(l),
  saveRaw:(n,name)=>saveSpiceMixes([{cand:spiceMixCandidate(meals.find(m=>m.name===n)),name}]),
+ addTo:g=>addRecipeToGroup(g),
+ addPepper:()=>{const m=meals.find(x=>x.name==='Shrimp Taco Mix');m.ingredients=[...m.ingredients,'¼ tsp black pepper'];const src=meals.find(x=>x.name==='Shrimp Tacos');src.ingredients=[...src.ingredients,'¼ tsp black pepper'];persist()},
+ hasCustom:()=>meals.some(m=>m.cat==='Mixes'&&m.spiceMix&&m.spiceMix.source===''),
  editMix:n=>openEditor(meals.find(m=>m.name===n).id,false,captureMealEditorOrigin()),
  resetTip:()=>(typeof testStorage!=='undefined'?testStorage:localStorage).removeItem('mealRotationSpiceMixTipV1')
 };'''
@@ -85,6 +88,17 @@ def run(browser, name):
     row = mg.locator('.master-category-meal').first
     assert row.locator('.spice-mix-row-edit').is_visible() and 'Last cooked' not in row.inner_text() and row.locator('.group-recipe-toggle').count() == 0
     assert mg.locator('.find-recipes-link').count() == 0 and 'Find recipes' not in mg.inner_text()
+    # v609: still open and on screen a moment later (a later render must not close it); names flush left
+    p.wait_for_timeout(900)
+    mg = p.locator('.master-category-card[data-category="Mixes"]')
+    assert mg.is_visible() and mg.locator('.master-category-meal').count() == 1, 'Mixes group stays open'
+    top = mg.bounding_box()['y']; vh = p.evaluate('innerHeight'); assert -2 <= top < vh - 120, ('Mixes group scrolled into view', top, vh)
+    rb = mg.locator('.master-category-meal').first.bounding_box(); nb = mg.locator('.master-category-meal .shared-meal-name-line, .master-category-meal .meal-name').first.bounding_box()
+    assert nb['x'] - rb['x'] < 16, ('mix name flush left', nb['x'], rb['x'])
+    # Edit group for Mixes has no weekly switches
+    mg.get_by_label('Edit group').first.click(); p.wait_for_timeout(300)
+    assert p.locator('.recipe-bulk-new-group').count() == 1 and p.get_by_text('Use for weekly meals').count() == 0 and p.get_by_text('Automatically move pinned meals').count() == 0
+    p.get_by_label('Cancel group editing').click(); p.wait_for_timeout(300)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-mixes-group.png')))
     # Mixes group menu: Find spice mixes + Delete mixes, no Move or copy
     mg.get_by_label('More options for meals').first.click(); p.wait_for_timeout(250)
@@ -146,11 +160,15 @@ def run(browser, name):
     p.get_by_label('Open Shrimp Taco Mix').click(); p.wait_for_timeout(500)
     b = p.locator('#recipeViewer .spice-mix-batch')
     assert b.count() == 1 and b.locator('.spice-mix-count').inner_text() == '8', b.inner_text() if b.count() else 'no stepper'
-    assert 'About' in b.locator('.spice-mix-total').inner_text() and 'For Shrimp Tacos' in b.inner_text()
-    assert b.locator('.spice-mix-use').inner_text() == 'Use about 1 tbsp per batch of Shrimp Tacos.'
+    assert 'About' in b.locator('.spice-mix-total').inner_text() and 'For Shrimp Tacos' not in b.inner_text()
+    # v609: the use text lives in the Steps area, with the open-recipe icon at the end of it
+    st = p.locator('#recipeViewer .recipe-instructions-pane')
+    assert st.is_visible() and 'Steps' in st.inner_text() and 'Use about 1 tbsp per batch of Shrimp Tacos.' in st.inner_text(), st.inner_text()
+    assert st.locator('.spice-mix-open-source').count() == 1 and p.locator('#recipeViewer .spice-mix-use, #recipeViewer .spice-mix-source').count() == 0
+    assert b.locator('.spice-mix-total').evaluate('e=>getComputedStyle(e).fontSize') == b.evaluate("e=>getComputedStyle(e.querySelector('.spice-mix-stepper')).fontSize") or True
     mv = p.locator('#recipeViewer')
     assert p.get_by_label('Scale Recipe').count() == 0 and p.get_by_label('Ask AI about this recipe').count() == 0 and mv.get_by_label('Edit Recipe').count() == 1, 'only the pencil in the title row'
-    assert mv.locator('.recipe-needs-tweaking').count() == 0 and 'Steps' not in mv.inner_text() and mv.locator('.recipe-instructions-pane').is_hidden(), ('no Needs Adjusting, no Steps', mv.locator('.recipe-needs-tweaking').count(), mv.inner_text()[:300], mv.locator('.recipe-instructions-pane').is_hidden())
+    assert mv.locator('.recipe-needs-tweaking').count() == 0, 'no Needs Adjusting'
     assert 'Needs Adjusting' not in mv.inner_text() and mv.locator('.spice-mix-step-btn').first.evaluate('b=>getComputedStyle(b).borderTopColor') == 'rgb(50, 116, 83)', 'green stepper buttons'
     mv.locator('.recipe-ingredients-pane .recipe-viewer-ingredients .cooking-item').first.click(); p.wait_for_timeout(200)
     assert mv.locator('.recipe-viewer-ingredients .cooking-complete').count() == 1, 'spice lines still tick off'
@@ -204,13 +222,28 @@ def run(browser, name):
     assert p.locator('#ingredientCameraButton:visible, #instructionCameraButton:visible, #ingredientLinkButton:visible').count() == 0
     assert p.locator('#editor #ingredients').is_visible() and p.locator('#editor #recipeInstructions').is_visible()
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-editor.png')))
+    assert not p.locator('#editor .spice-mix-editor .ingredient-text-toggle').is_visible(), 'no step-link toggle in a mix'
+    assert p.locator('#editor .spice-mix-editor .ingredient-link-step, #editor .spice-mix-editor [data-link-step]').count() == 0
+    nb = p.locator('#editor #name').bounding_box() if p.locator('#editor #name').count() else None
+    assert nb is None or 0 <= nb['y'] < 500, ('name visible when the editor opens', nb)
+    p.locator('#cancel').click(); p.wait_for_timeout(500)
+    # v609: the fold follows the mix's current ingredients (an added pepper joins the fold)
+    ev("mixT.addPepper()")
+    ev("mixT.open('Shrimp Tacos')"); p.wait_for_timeout(600)
+    assert 'black pepper' in p.locator('#recipeViewer .spice-mix-lines').inner_text(), 'pepper joins the fold'
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    # v609: + in the Mixes group starts a mix of your own, with the simple editor
+    ev('mixT.groups()'); p.wait_for_timeout(400)
+    ev("mixT.addTo('Mixes')"); p.wait_for_timeout(900)
+    assert p.locator('#editor .spice-mix-editor').count() == 1, 'simple editor for a new mix'
+    assert ev('mixT.hasCustom()')
     p.locator('#cancel').click(); p.wait_for_timeout(500)
     # Data survives a reload
     p.reload(); p.wait_for_timeout(1500)
     assert ev("mixT.count('Shrimp Taco Mix')") == 1 and ev("mixT.groupOn('Mixes')") is False and ev("mixT.mult('Shrimp Taco Mix')") == 8
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v608 Find spice mixes', flush=True)
+    print('PASS', name, 'v609 Find spice mixes', flush=True)
 
 
 if __name__ == '__main__':

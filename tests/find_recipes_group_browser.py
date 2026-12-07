@@ -14,12 +14,12 @@ sb.fixture.HOOK += r'''window.fr={setup:()=>{if(!cats.includes('Tacos'))cats=[..
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('fr.setup()'); p.wait_for_timeout(500)
-    link = p.get_by_role('button', name='Find recipes for Tacos')
+    link = p.get_by_role('button', name='Add meals to Tacos')
     assert link.count() == 1
     link.click(); p.wait_for_timeout(400)
     d = p.locator('.find-recipes-dialog')
     t = d.inner_text()
-    assert 'Recipes for Tacos' in t and 'Likely matches' in t.title() or 'LIKELY MATCHES' in t, t[:300]
+    assert 'Add meals to Tacos' in t and 'Likely matches' in t.title() or 'LIKELY MATCHES' in t, t[:300]
     likely = d.locator('.find-recipes-list > label').all_inner_texts()
     assert sorted(likely[:2]) == ['Beef Burrito Bowl', 'Chicken Tacos'] and likely[2] == 'Mystery Dinner' and len(likely) == 3, likely
     assert not d.get_by_text('Lentil Soup').is_visible(), 'others hidden until opened'
@@ -34,7 +34,7 @@ def run(browser, name):
     assert 'Moved 2 recipes to Tacos' in p.locator('body').inner_text()
     # v538: a weekly group with 5+ recipes but fewer than 5 In rotation still offers the link
     p.evaluate("()=>{fr.many()}"); p.wait_for_timeout(500)
-    assert p.get_by_role('button', name='Find recipes for Casserole').count() == 1
+    assert p.get_by_role('button', name='Add meals to Casserole').count() == 1
     assert not errors, errors
     c.close(); print('PASS', name, 'v537 find recipes for a group', flush=True)
 

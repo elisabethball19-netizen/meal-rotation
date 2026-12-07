@@ -390,7 +390,7 @@ function configureRecipeSplit(v,divider,panes){
 let recipeViewer=null,recipeViewerHistoryClosing=false;
 // Keep content identity separate from schedule identity. A viewer deck owns its
 // temporary (unscheduled) states; persisted progress still uses the existing keys.
-function recipeViewingMode(){if(recipeViewer&&meals.some(m=>String(m.id)===String(recipeViewer.mealId)&&m.spiceMix))return 'full';/* v608: a mix has no steps to split */return recipeViewer?.activeTab?.mode||recipeViewPrefs.mode}
+function recipeViewingMode(){return recipeViewer?.activeTab?.mode||recipeViewPrefs.mode}
 function recipeSplitRatio(){return recipeViewer?.cover.classList.contains('recipe-landscape')?(recipeViewer.activeTab?.landscapeRatio??recipeViewPrefs.landscapeRatio??.5):(recipeViewer?.activeTab?.ratio??recipeViewPrefs.ratio)}
 function recipePlanEntries(planId){
  const plan=mealPlans.find(p=>String(p.id)===String(planId));if(!plan)return [];
@@ -1799,12 +1799,13 @@ function renderRecipeViewer(){
  section('Ingredients');const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';if(mixParts?.before)destination.append(mixParts.before);
  for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
- destination=instructionsPane;if(!realMeal.spiceMix)section('Steps');if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
+ destination=instructionsPane;if(!realMeal.spiceMix||items.steps.length)section('Steps');if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
  for(const originalItem of items.steps){const item=cleanInstructionBlock(originalItem);if(item.type==='section'){const h=document.createElement('h3');h.textContent=item.text;destination.append(h);ol=null;continue}
   if(!ol){ol=document.createElement('ol');ol.className='recipe-viewer-steps';destination.append(ol)}
   const li=document.createElement('li');li.append(tapItem(item,'steps'));addRecipeCookingTimer(li,meal,item,stepCount+1);
   ol.append(li);stepCount++;
  }
+ if(realMeal.spiceMix&&typeof spiceMixOpenSourceButton==='function'){const go=spiceMixOpenSourceButton(realMeal);if(go){const last=ol?.lastElementChild;if(last)last.append(go);else destination.append(go)}}/* v609: the open-recipe icon sits after the steps text */
  if(!stepCount&&!realMeal.spiceMix){const p=document.createElement('p');p.className='muted recipe-import-status';p.setAttribute('role','status');p.textContent=v.importMessage||'Instructions have not been imported. You can add them in Edit meal or view the original recipe.';destination.append(p)}
  const linked=[...new Set((Array.isArray(meal.linkedMealIds)?meal.linkedMealIds:[]).map(String))].map(id=>meals.find(m=>String(m.id)===String(id))).filter(m=>m&&m.id!==meal.id);
  if(linked.length){section('Linked recipes');for(const child of linked){const link=document.createElement('button');link.type='button';link.className='recipe-linked-link recipe-footer-linked';link.textContent=child.name;link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');link.onclick=()=>openLinkedRecipeTab(child);destination.append(link)}}
