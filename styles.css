@@ -1161,7 +1161,9 @@ button.recipe-tweaking-edit{display:inline-flex;align-items:center;gap:5px;}
 #recipeViewer .recipe-header{display:flex;align-items:center;gap:8px;margin:22px 0 18px;flex:none;}
 #recipeViewer.recipe-split .recipe-header{margin:12px 0;}
 #recipeViewer .recipe-header h1{flex:1;min-width:0;margin:0;max-height:none;overflow:visible;}
-#recipeViewer .recipe-title-actions{display:flex;align-items:center;gap:4px;flex:none;}
+#recipeViewer .recipe-title-actions{display:flex;align-items:center;gap:4px;flex:none;margin-left:auto;}
+/* v620: icons drop below a long title instead of squeezing it */
+#recipeViewer .recipe-header{flex-wrap:wrap;}#recipeViewer .recipe-header h1{flex:1 1 240px;}
 #recipeViewer .recipe-header-icon{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;border:0;padding:0;border-radius:8px;background:transparent;color:#333;cursor:pointer;touch-action:manipulation;}
 #recipeViewer .recipe-header-icon svg{width:25px;height:25px;pointer-events:none;}
 #recipeViewer .recipe-header-icon:focus-visible,#recipeViewer .recipe-scale-option:focus-visible{outline:2px solid #3f7a5c;outline-offset:2px;}
@@ -3027,7 +3029,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .week-selector .start-week-text.start-week-due::before{position:static;display:inline-block;vertical-align:middle;margin:0 6px 2px 0}
 
 /* v528: Additional items search icon sits in the same column as the other grocery rows' search icons */
-.manual-grocery-item .grocery-shopping-link{margin-right:64px}
+.manual-grocery-item .grocery-shopping-link{margin-right:0}.manual-grocery-item .grocery-expand-spacer{flex:0 0 32px;width:32px;min-width:32px;visibility:hidden}.manual-grocery-item>.grocery-item-edit:first-of-type{margin-left:auto}.manual-grocery-item .grocery-shopping-link~.grocery-item-edit{margin-left:-8px!important}
 
 /* v530: Version 1 / Version 2 line; pinned; tinted while viewing the non-default version */
 #recipeViewer div.recipe-version-note{position:sticky;top:0;z-index:2;background:#fff;gap:2px;margin:-4px 0 12px;padding:0 0 0 2px}
@@ -3256,6 +3258,7 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .spice-mix-dialog .spice-mix-save:disabled{opacity:.3}
 .spice-mix-row .recipe-up-next-star,.spice-mix-row .favorite-watermark,.spice-mix-row .group-recipe-toggle,.spice-mix-row .group-last-cooked,.spice-mix-row .master-meal-weekdays{display:none!important}
 .spice-mix-row .spice-mix-row-edit{margin-left:auto}
+.spice-mix-row .spice-mix-row-groceries{margin-left:auto;margin-right:-6px}.spice-mix-row .spice-mix-row-groceries+.spice-mix-row-edit{margin-left:0}
 .more-option-row:disabled{opacity:.38}
 .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:not(.meal-card-edit-mode){grid-template-columns:minmax(0,1fr)!important}/* v609: no empty star column, so mix names sit flush left */
 body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[data-up-next-star]{grid-template-columns:28px minmax(0,1fr)!important}
