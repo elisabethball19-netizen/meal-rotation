@@ -950,3 +950,5 @@ v608 R5 21:18: the folded row in the source recipe looked right (amount first, f
 12-07 09:09 NEW REQUESTS (discussion, not built):
 - Item 15: add a mix's ingredients to the shopping list (scaled by its batch stepper); maybe also "add all in-rotation mixes" from the Mixes group menu. Related older idea: "I have the mix" keeps the parent's spices off groceries.
 - Item 16: Mixes group splits into In rotation / Paused to match each mix's parent recipe (so she sees which mixes she needs to make). Proposed: follows the parent automatically, display only.
+
+12-07 09:10 Item 17 (small, awaiting her go): in the Pause meals mode of a group section, the down arrow (rows in In rotation) and up arrow (rows in Paused) should become a pause icon and a resume (play) icon. Likely needs a play icon added to the icon set in ui.js, plus aria-labels "Pause <meal>" / "Resume <meal>".
