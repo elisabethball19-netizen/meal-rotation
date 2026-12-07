@@ -223,6 +223,8 @@ def run(browser, name):
     assert p.locator('#editor #ingredients').is_visible() and p.locator('#editor #recipeInstructions').is_visible()
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-editor.png')))
     assert not p.locator('#editor .spice-mix-editor .ingredient-text-toggle').is_visible(), 'no step-link toggle in a mix'
+    assert p.locator('#ingredientStepView').evaluate('e=>e.hidden') and p.locator('#ingredients').is_visible(), 'plain text box, never the step-link list (even if the section was already open)'
+    assert p.locator('#editor .spice-mix-editor .ingredient-step-view:visible').count() == 0
     assert p.locator('#editor .spice-mix-editor .ingredient-link-step, #editor .spice-mix-editor [data-link-step]').count() == 0
     nb = p.locator('#editor #name').bounding_box() if p.locator('#editor #name').count() else None
     assert nb is None or 0 <= nb['y'] < 500, ('name visible when the editor opens', nb)

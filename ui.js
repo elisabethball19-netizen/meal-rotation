@@ -6511,8 +6511,9 @@ function decorateSpiceMixEditor(fields,meal){
  if(name){const line=document.createElement('p');line.className='spice-mix-editor-source muted';line.textContent='For '+name;const card=fields.querySelector('.meal-card-edit-mode');(card||fields.firstElementChild)?.after(line)}
  for(const d of fields.querySelectorAll('details.meal-editor-section[data-editor-section=recipe], #editorIngredientsSection, #editorInstructionsSection'))d.open=true;
  const steps=fields.querySelector('#editorInstructionsSection>summary');if(steps?.firstChild?.nodeType===3)steps.firstChild.textContent='How to use';
- setTimeout(()=>{const t=fields.querySelector('.ingredient-text-toggle');if(t&&fields.isConnected&&fields.querySelector('#ingredientsPanel.hidden'))t.click()},0);/* spice lines open as plain text */
- /* v609: open at the name (focus can scroll the page past it); only in the first moments so scrolling stays the person's */
+ /* v609: show the plain text boxes however the sections were remembered; the layout can re-hide a panel a moment later, so re-assert */
+ for(const ms of [0,120,400])setTimeout(()=>{if(!fields.isConnected)return;for(const id of ['ingredientsPanel','instructionsPanel'])fields.querySelector('#'+id)?.classList.remove('hidden');for(const d of fields.querySelectorAll('#editorIngredientsSection,#editorInstructionsSection'))d.open=true},ms);
+  /* v609: open at the name (focus can scroll the page past it); only in the first moments so scrolling stays the person's */
  for(const ms of [60,250,600])setTimeout(()=>{if(!fields.isConnected)return;(fields.querySelector('.meal-card-edit-mode')||fields).scrollIntoView({block:'start'})},ms);
 }
 // v607: Find spice mixes (Meal Groups ⋯). A recipe qualifies when one step first uses 3+ measured dry pantry items

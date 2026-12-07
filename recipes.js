@@ -298,7 +298,7 @@ function installRecipeIngredientLinkEditor(meal){
  }
  function render(){
   const current=draftMeal(),lines=current.ingredients,items=recipeAssociationItems(current);draft=validRecipeIngredientLinks(current,draft);
-  const chips=!textMode&&items.steps.length>0&&lines.length>0;field.style.display=chips?'none':'';view.hidden=!chips;
+  const chips=!textMode&&!current.spiceMix&&items.steps.length>0&&lines.length>0;/* v609: a mix never shows step links, always plain text */field.style.display=chips?'none':'';view.hidden=!chips;
   setIconButton(toggle,'rename',chips?'Edit ingredients as text':'Show ingredients by step');if(!chips)toggle.querySelector('svg').innerHTML='<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>';toggle.hidden=!items.steps.length||!lines.length;
   view.replaceChildren();if(!chips)return;
   const matches=recipeIngredientMatches({...current,ingredientStepLinks:draft}),tok=cookingItemTokens(current).ingredients,allowed=new Set(items.ingredients.map(i=>i.token));
