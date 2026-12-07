@@ -999,3 +999,4 @@ v610 11 of 14 PASS 12:41.
 
 2026-12-07 13:22 v610 12 of 14 FAIL: ticking a Days/Menu reminder ticks it, then after a short pause it disappears. Expected: stays, fades to grey with text struck through (can still untick). Fix in the post-checklist pass (on her go).
 2026-12-07 13:23 v610 13 of 14 PASS (pause/resume icons).
+2026-12-07 13:23 v610 14 of 14 PASS (EASY label). Checklist complete: 13 pass, 1 fail (item 12 reminder should stay greyed). Collected for fix pass (awaiting her go): item 12 reminder stays greyed; editor card scroll lower (scroll-margin-top ~130px); Add meals page Copy button + search icon + search shows all meals incl. already-in-group greyed; item 25 back arrow closes only open menu/dialog; item 23 rename-safe Mixes group. Then discuss item 24 (auto-create mixes for imports).
