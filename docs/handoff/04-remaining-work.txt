@@ -1056,3 +1056,4 @@ v618 PHONE TEST (3 items): 1 expanded card icon opens the checklist and Add puts
 
 v619 (awaiting phone testing): v618 item 1 of 3 passed with corrections. Add-to-groceries cart icon now a cart with a down arrow (the plus read as medical). Dialog title "Add to this week's shopping list", subtext removed, Add button is a check mark, rows are toggle switches left of their label (staples/spices still start off). Remaining v618 items 2 and 3 pending.
 v618/v619 phone test: 1 of 3 pass (icon still hard to see), 2 of 3 pass (mix row cart and pencil spaced too far apart). Collected for v620 (awaiting go): neutral find-in-store icon plus pencil on every shopping row; basket-and-arrow icon; recipe-name chevron on recipe-sourced Additional items; tighter icon spacing on mix rows.
+v618/v619 checklist finished: 3 of 3 pass. Added to v620 list (awaiting go): recipe view title is squashed by the heart/pencil/sparkle/expand icon row beside it (long names wrap to 5 lines).
