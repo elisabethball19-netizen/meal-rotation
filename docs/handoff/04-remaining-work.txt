@@ -1031,3 +1031,4 @@ v613 PHONE TEST (4 items): 1 Add meals heading + seafood likely matches; 2 mix e
 v614 PHONE TEST (3 items): 1 to-do box stays when all ticked; 2 X closes it for today; 3 mix editor opens without jogging (group page and recipe view).
 2026-12-07 14:37 v614 1 of 3 PASS with tweak: with the eye set to hide completed, ticking the last task pops all ticked tasks into view. Fix: when all done, honour the eye (hidden -> heading + close X only, empty body; shown -> ticked list). Change `shown=allDone?items:...` back to the eye filter. Next pass.
 2026-12-07 14:37 v614 2 of 3 PASS (X closes the To-Do box for today).
+2026-12-07 14:38 v614 3 of 3 PASS (mix editor no jog from group page and recipe view). v614 checklist complete. Remaining: eye tweak (see 14:37).
