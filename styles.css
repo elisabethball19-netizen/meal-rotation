@@ -1496,7 +1496,7 @@ body input:is([type=text],[type=url],[type=search],[type=number],:not([type])):f
 .meal-linked-dialog>div>strong,.meal-linked-dialog-search,.meal-linked-dialog-actions{flex-shrink:0;}
 .meal-linked-dialog .meal-linked-dialog-options{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;}
 
-#todaysTodo .today-todo-heading h3{flex:1;min-width:0;}#todaysTodo .todo-collapse-toggle{padding:4px;}
+#todaysTodo .today-todo-heading h3{flex:1;min-width:0;}#todaysTodo .todo-collapse-toggle{padding:4px;}#todaysTodo .todo-close-toggle{padding:4px}#todaysTodo .todo-close-toggle svg{width:20px;height:20px}#todaysTodo .make-ahead-reminder:has(input:checked) .make-ahead-task-link{text-decoration:line-through;color:#9aa3a0!important}
 #todoVisibilityControl{display:flex;justify-content:flex-end;margin:2px 0 8px;}#todoVisibilityControl .iconbtn{width:44px;height:44px;}#todoVisibilityControl svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .preparation-task-dialog summary[hidden],.preparation-task-dialog button[hidden]{display:none!important;}
 .preparation-task-dialog .make-ahead-task-editor{grid-template-columns:minmax(0,1fr);}.preparation-task-dialog .make-ahead-lead{display:flex;align-items:center;gap:8px;min-width:0;}.preparation-task-dialog input{min-width:0;width:100%;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;}.preparation-task-dialog .make-ahead-days{flex:1;}

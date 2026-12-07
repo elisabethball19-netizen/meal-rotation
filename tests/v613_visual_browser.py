@@ -42,8 +42,14 @@ def run(browser, name):
     ev('mx.groups()'); p.wait_for_timeout(700)
     # A: from the group page (pencil on the row)
     open_mixes(p)
+    ev("window.__ys=[];window.__t=setInterval(()=>window.__ys.push(Math.round(scrollY)),40)")
     p.locator('.spice-mix-row-edit').first.click()
-    p.wait_for_timeout(1200)
+    p.wait_for_timeout(1500)
+    ys = ev('clearInterval(window.__t),window.__ys')
+    tail = ys[ys.index(max(ys, key=lambda v: 0)) :]
+    moves = [b - a for a, b in zip(ys, ys[1:]) if b != a]
+    flips = sum(1 for a, b in zip(moves, moves[1:]) if (a > 0) != (b > 0))
+    assert flips <= 1, ('scroll jogs back and forth', ys)
     p.screenshot(path=str(OUT / (tag + '-editor-from-group.png')))
     res = ev(NAME_OK); assert res == 'ok', ('from group page', res)
     p.go_back(); p.wait_for_timeout(600)

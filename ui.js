@@ -5720,7 +5720,8 @@ function positionMealEditor(focusNewMeal=false){
   const header=row.closest('.master-category-card')?.querySelector('.master-category-header');
   const headerStyle=header&&getComputedStyle(header);
   const headerHeight=headerStyle&&headerStyle.position==='sticky'?header.getBoundingClientRect().height+Math.max(0,parseFloat(headerStyle.top)||0):0;
-  const top=window.scrollY+row.getBoundingClientRect().top-viewportTop-headerHeight-24;
+  const mixCard=row.querySelector?.('.spice-mix-editor')||row.closest?.('.spice-mix-editor');/* v614: a mix editor goes just under everything pinned, the same spot scrollSpiceMixEditorIntoView uses (no jog) */
+  const top=mixCard?window.scrollY+row.getBoundingClientRect().top-viewportTop-spiceMixPinnedTop(row)-14:window.scrollY+row.getBoundingClientRect().top-viewportTop-headerHeight-24;
   window.scrollTo({top:Math.max(0,top),behavior:'instant'});
  }
  function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(align)}
@@ -6525,7 +6526,8 @@ function openPlanAheadDialog(){
 }
 // v608: the mix edit box keeps the name, where the mix comes from, the spice lines and one How-to-use line (CSS hides the rest).
 /* v612: put the editor card just under whatever is pinned at the top (test banner, Meal Groups header, group header), measured rather than guessed */
-function scrollSpiceMixEditorIntoView(fields){const target=fields.querySelector('.meal-card-edit-mode')||fields;let pinned=0;const x=Math.round(innerWidth/2);for(let y=0;y<420;y+=4){const el=document.elementFromPoint(x,y);if(!el||target.contains(el))break;let n=el,stuck=false;while(n&&n!==document.body){const pos=getComputedStyle(n).position;if(pos==='sticky'||pos==='fixed'){stuck=true;break}n=n.parentElement}if(stuck)pinned=y+4;else if(pinned)break}for(const el of [target,...target.querySelectorAll('*'),...(function*(){let n=target.parentElement;while(n&&n!==document.body){yield n;n=n.parentElement}})()])if(el.scrollTop>0&&el.scrollHeight>el.clientHeight)el.scrollTop=0;/* the card can scroll inside itself when a field takes focus */window.scrollBy(0,target.getBoundingClientRect().top-pinned-14)}
+function spiceMixPinnedTop(target){let pinned=0;const x=Math.round(innerWidth/2);for(let y=0;y<420;y+=4){const el=document.elementFromPoint(x,y);if(!el||target.contains(el))break;let n=el,stuck=false;while(n&&n!==document.body){const pos=getComputedStyle(n).position;if(pos==='sticky'||pos==='fixed'){stuck=true;break}n=n.parentElement}if(stuck)pinned=y+4;else if(pinned)break}return pinned}
+function scrollSpiceMixEditorIntoView(fields){const target=fields.querySelector('.meal-card-edit-mode')||fields;const pinned=spiceMixPinnedTop(target);for(const el of [target,...target.querySelectorAll('*'),...(function*(){let n=target.parentElement;while(n&&n!==document.body){yield n;n=n.parentElement}})()])if(el.scrollTop>0&&el.scrollHeight>el.clientHeight)el.scrollTop=0;/* the card can scroll inside itself when a field takes focus */const off=target.getBoundingClientRect().top-pinned-14;if(Math.abs(off)>3)window.scrollBy({top:off,behavior:'instant'})}
 function decorateSpiceMixEditor(fields,meal){
  fields.classList.add('spice-mix-editor');
  const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===meal.spiceMix?.source),name=src?.name||meal.spiceMix?.sourceName||'';
@@ -6535,7 +6537,7 @@ function decorateSpiceMixEditor(fields,meal){
  /* v609: show the plain text boxes however the sections were remembered; the layout can re-hide a panel a moment later, so re-assert */
  for(const ms of [0,120,400])setTimeout(()=>{if(!fields.isConnected)return;for(const id of ['ingredientsPanel','instructionsPanel'])fields.querySelector('#'+id)?.classList.remove('hidden');for(const d of fields.querySelectorAll('#editorIngredientsSection,#editorInstructionsSection'))d.open=true},ms);
   /* v609: open at the name (focus can scroll the page past it); only in the first moments so scrolling stays the person's */
- for(const ms of [60,250,600])setTimeout(()=>{if(!fields.isConnected)return;scrollSpiceMixEditorIntoView(fields)},ms);
+ for(const ms of [150,450])setTimeout(()=>{if(!fields.isConnected)return;scrollSpiceMixEditorIntoView(fields)},ms);
 }
 // v607: Find spice mixes (Meal Groups ⋯). A recipe qualifies when one step first uses 3+ measured dry pantry items
 // together, at least 2 of them real spices or dried herbs (salt, pepper and sugar alone are not a mix). Saved mixes are

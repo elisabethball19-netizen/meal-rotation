@@ -1362,7 +1362,7 @@ body input:is([type=text],[type=url],[type=search],[type=number],:not([type])):f
 .meal-linked-dialog>div>strong,.meal-linked-dialog-search,.meal-linked-dialog-actions{flex-shrink:0;}
 .meal-linked-dialog .meal-linked-dialog-options{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;}
 
-#todaysTodo .today-todo-heading h3{flex:1;min-width:0;}#todaysTodo .todo-collapse-toggle{padding:4px;}
+#todaysTodo .today-todo-heading h3{flex:1;min-width:0;}#todaysTodo .todo-collapse-toggle{padding:4px;}#todaysTodo .todo-close-toggle{padding:4px}#todaysTodo .todo-close-toggle svg{width:20px;height:20px}#todaysTodo .make-ahead-reminder:has(input:checked) .make-ahead-task-link{text-decoration:line-through;color:#9aa3a0!important}
 #todoVisibilityControl{display:flex;justify-content:flex-end;margin:2px 0 8px;}#todoVisibilityControl .iconbtn{width:44px;height:44px;}#todoVisibilityControl svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .preparation-task-dialog summary[hidden],.preparation-task-dialog button[hidden]{display:none!important;}
 .preparation-task-dialog .make-ahead-task-editor{grid-template-columns:minmax(0,1fr);}.preparation-task-dialog .make-ahead-lead{display:flex;align-items:center;gap:8px;min-width:0;}.preparation-task-dialog input{min-width:0;width:100%;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;}.preparation-task-dialog .make-ahead-days{flex:1;}
@@ -5457,8 +5457,8 @@ function renderRecipeTweakingStatus(view,meal){
 }
 // Display preferences do not alter recipe tasks or dated occurrence completions.
 const MAKE_AHEAD_DISPLAY_KEY='mealRotationMakeAheadDisplayV1';
-let makeAheadDisplayPrefs={showMakeAheadReminders:true,showCompletedToday:false,automaticMarinating:false,automaticDefrost:false,automaticSourdough:false};
-try{const saved=JSON.parse(testStorage.getItem(MAKE_AHEAD_DISPLAY_KEY)||'null');for(const key of Object.keys(makeAheadDisplayPrefs))if(typeof saved?.[key]==='boolean')makeAheadDisplayPrefs[key]=saved[key]}catch(e){}
+let makeAheadDisplayPrefs={todoClosedDate:'',showMakeAheadReminders:true,showCompletedToday:false,automaticMarinating:false,automaticDefrost:false,automaticSourdough:false};
+try{const saved=JSON.parse(testStorage.getItem(MAKE_AHEAD_DISPLAY_KEY)||'null');for(const key of Object.keys(makeAheadDisplayPrefs))if(typeof saved?.[key]==='boolean'||key==='todoClosedDate'&&typeof saved?.[key]==='string')makeAheadDisplayPrefs[key]=saved[key]}catch(e){}
 function saveMakeAheadDisplayPrefs(){try{testStorage.setItem(MAKE_AHEAD_DISPLAY_KEY,JSON.stringify(makeAheadDisplayPrefs))}catch(e){}}
 function populateMakeAheadSetting(parent){
  const add=(key,text,container)=>{const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=makeAheadDisplayPrefs[key];check.onchange=()=>{makeAheadDisplayPrefs[key]=check.checked;saveMakeAheadDisplayPrefs();children.hidden=!makeAheadDisplayPrefs.showMakeAheadReminders;renderList()};label.append(check,document.createTextNode(text));container.append(label)};
@@ -5499,18 +5499,21 @@ function renderTodayTodo(provided=null){
   seen.add(id);return true;
  }).sort((a,b)=>Number(a.complete)-Number(b.complete)||a.due.localeCompare(b.due));
  const shopRows=rotationWeekOffset?[]:shopEarlyReminders();
- if(!items.some(item=>!item.complete)&&!shopRows.length){visibility?.remove();if(old&&provided&&old.querySelector('#todoTaskItems:not([hidden])'))fadeOutTodo(old);else if(!old?.dataset.fading)old?.remove();return}
+ /* v614: when every task is ticked the box stays (ticked tasks greyed and struck through) until she closes it for the day; no tasks at all removes it */
+ const allDone=items.length>0&&!items.some(item=>!item.complete)&&!shopRows.length;
+ if(!items.length&&!shopRows.length||allDone&&makeAheadDisplayPrefs.todoClosedDate===today){visibility?.remove();if(!old?.dataset.fading)old?.remove();return}
  cancelTodoFade(old);
  const section=old||document.createElement('section');section.id='todaysTodo';section.setAttribute('aria-labelledby','todaysTodoHeading');
  const heading=section.querySelector('.today-todo-heading')||document.createElement('div');heading.className='today-todo-heading';
  const title=heading.querySelector('h3')||document.createElement('h3');title.id='todaysTodoHeading';title.textContent=rotationWeekOffset?'Next Week’s To-Do':"Today's To-Do";
  const eye=heading.querySelector('.todo-completed-toggle')||visibility?.querySelector('button')||document.createElement('button');eye.type='button';eye.className='iconbtn todo-completed-toggle';eye.setAttribute('aria-pressed',String(makeAheadDisplayPrefs.showCompletedToday));eye.title=makeAheadDisplayPrefs.showCompletedToday?'Hide completed tasks':'Show completed tasks';eye.setAttribute('aria-label',eye.title);eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(makeAheadDisplayPrefs.showCompletedToday?'':'<path d="m3 3 18 18"/>')+'</svg>';
  eye.onclick=event=>{event.preventDefault();event.stopPropagation();makeAheadDisplayPrefs.showCompletedToday=!makeAheadDisplayPrefs.showCompletedToday;saveMakeAheadDisplayPrefs();renderTodayTodo();document.querySelector('.todo-completed-toggle')?.focus({preventScroll:true})};
- const shown=items.filter(item=>!item.complete||makeAheadDisplayPrefs.showCompletedToday);
+ const shown=allDone?items:items.filter(item=>!item.complete||makeAheadDisplayPrefs.showCompletedToday);
  const body=document.createElement('div');body.id='todoTaskItems';body.hidden=todoCollapsed[rotationWeekOffset];
  const collapse=heading.querySelector('.todo-collapse-toggle')||document.createElement('button');collapse.type='button';collapse.className='iconbtn todo-collapse-toggle';collapse.setAttribute('aria-controls',body.id);
  const refresh=()=>{body.hidden=todoCollapsed[rotationWeekOffset];collapse.setAttribute('aria-expanded',String(!body.hidden));setRecipeToolbarIcon(collapse,body.hidden?'expand':'collapse',body.hidden?'Expand to-do tasks':'Collapse to-do tasks')};
- collapse.onclick=()=>{todoCollapsed[rotationWeekOffset]=!todoCollapsed[rotationWeekOffset];if(rotationWeekOffset)todoCollapsed.nextChosen=true;saveTodoCollapsed();refresh()};refresh();heading.replaceChildren(collapse,title,eye);section.replaceChildren(heading,body);
+ collapse.onclick=()=>{todoCollapsed[rotationWeekOffset]=!todoCollapsed[rotationWeekOffset];if(rotationWeekOffset)todoCollapsed.nextChosen=true;saveTodoCollapsed();refresh()};refresh();const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='iconbtn todo-close-toggle';closeBtn.title='Close the to-do list for today';closeBtn.setAttribute('aria-label',closeBtn.title);closeBtn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';closeBtn.onclick=event=>{event.preventDefault();event.stopPropagation();makeAheadDisplayPrefs.todoClosedDate=today;saveMakeAheadDisplayPrefs();renderTodayTodo()};
+ heading.replaceChildren(collapse,title,eye,...(allDone?[closeBtn]:[]));section.replaceChildren(heading,body);
  for(const item of shown)body.append(makeAheadReminderRow(item,true));
  for(const item of shopRows)body.append(shopEarlyReminderRow(item));
  visibility?.remove();if(!old)header.after(section);
@@ -15265,7 +15268,8 @@ function positionMealEditor(focusNewMeal=false){
   const header=row.closest('.master-category-card')?.querySelector('.master-category-header');
   const headerStyle=header&&getComputedStyle(header);
   const headerHeight=headerStyle&&headerStyle.position==='sticky'?header.getBoundingClientRect().height+Math.max(0,parseFloat(headerStyle.top)||0):0;
-  const top=window.scrollY+row.getBoundingClientRect().top-viewportTop-headerHeight-24;
+  const mixCard=row.querySelector?.('.spice-mix-editor')||row.closest?.('.spice-mix-editor');/* v614: a mix editor goes just under everything pinned, the same spot scrollSpiceMixEditorIntoView uses (no jog) */
+  const top=mixCard?window.scrollY+row.getBoundingClientRect().top-viewportTop-spiceMixPinnedTop(row)-14:window.scrollY+row.getBoundingClientRect().top-viewportTop-headerHeight-24;
   window.scrollTo({top:Math.max(0,top),behavior:'instant'});
  }
  function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(align)}
@@ -16042,7 +16046,8 @@ function openPlanAheadDialog(){
 }
 // v608: the mix edit box keeps the name, where the mix comes from, the spice lines and one How-to-use line (CSS hides the rest).
 /* v612: put the editor card just under whatever is pinned at the top (test banner, Meal Groups header, group header), measured rather than guessed */
-function scrollSpiceMixEditorIntoView(fields){const target=fields.querySelector('.meal-card-edit-mode')||fields;let pinned=0;const x=Math.round(innerWidth/2);for(let y=0;y<420;y+=4){const el=document.elementFromPoint(x,y);if(!el||target.contains(el))break;let n=el,stuck=false;while(n&&n!==document.body){const pos=getComputedStyle(n).position;if(pos==='sticky'||pos==='fixed'){stuck=true;break}n=n.parentElement}if(stuck)pinned=y+4;else if(pinned)break}for(const el of [target,...target.querySelectorAll('*'),...(function*(){let n=target.parentElement;while(n&&n!==document.body){yield n;n=n.parentElement}})()])if(el.scrollTop>0&&el.scrollHeight>el.clientHeight)el.scrollTop=0;/* the card can scroll inside itself when a field takes focus */window.scrollBy(0,target.getBoundingClientRect().top-pinned-14)}
+function spiceMixPinnedTop(target){let pinned=0;const x=Math.round(innerWidth/2);for(let y=0;y<420;y+=4){const el=document.elementFromPoint(x,y);if(!el||target.contains(el))break;let n=el,stuck=false;while(n&&n!==document.body){const pos=getComputedStyle(n).position;if(pos==='sticky'||pos==='fixed'){stuck=true;break}n=n.parentElement}if(stuck)pinned=y+4;else if(pinned)break}return pinned}
+function scrollSpiceMixEditorIntoView(fields){const target=fields.querySelector('.meal-card-edit-mode')||fields;const pinned=spiceMixPinnedTop(target);for(const el of [target,...target.querySelectorAll('*'),...(function*(){let n=target.parentElement;while(n&&n!==document.body){yield n;n=n.parentElement}})()])if(el.scrollTop>0&&el.scrollHeight>el.clientHeight)el.scrollTop=0;/* the card can scroll inside itself when a field takes focus */const off=target.getBoundingClientRect().top-pinned-14;if(Math.abs(off)>3)window.scrollBy({top:off,behavior:'instant'})}
 function decorateSpiceMixEditor(fields,meal){
  fields.classList.add('spice-mix-editor');
  const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===meal.spiceMix?.source),name=src?.name||meal.spiceMix?.sourceName||'';
@@ -16052,7 +16057,7 @@ function decorateSpiceMixEditor(fields,meal){
  /* v609: show the plain text boxes however the sections were remembered; the layout can re-hide a panel a moment later, so re-assert */
  for(const ms of [0,120,400])setTimeout(()=>{if(!fields.isConnected)return;for(const id of ['ingredientsPanel','instructionsPanel'])fields.querySelector('#'+id)?.classList.remove('hidden');for(const d of fields.querySelectorAll('#editorIngredientsSection,#editorInstructionsSection'))d.open=true},ms);
   /* v609: open at the name (focus can scroll the page past it); only in the first moments so scrolling stays the person's */
- for(const ms of [60,250,600])setTimeout(()=>{if(!fields.isConnected)return;scrollSpiceMixEditorIntoView(fields)},ms);
+ for(const ms of [150,450])setTimeout(()=>{if(!fields.isConnected)return;scrollSpiceMixEditorIntoView(fields)},ms);
 }
 // v607: Find spice mixes (Meal Groups ⋯). A recipe qualifies when one step first uses 3+ measured dry pantry items
 // together, at least 2 of them real spices or dried herbs (salt, pepper and sugar alone are not a mix). Saved mixes are

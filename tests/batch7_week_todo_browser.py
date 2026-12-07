@@ -52,15 +52,21 @@ def run(browser, name):
     while rows.count() > 1:
         rows.first.check()
         p.wait_for_timeout(100)
-    rows.first.check()
+    rows.first.click(force=True)
     p.wait_for_timeout(150)
     assert todo.count() == 1 and todo.locator('input:checked').count() >= 1, 'checked state shown briefly'
     p.wait_for_timeout(1400)
-    assert p.locator('#todaysTodo').count() == 0
+    # v614: it no longer fades away; ticked tasks stay greyed until she closes the box for the day
+    assert p.locator('#todaysTodo').count() == 1 and p.locator('#todaysTodo input:checked').count() >= 1, 'box stays when all ticked'
+    p.locator('#todaysTodo').screenshot(path='/tmp/v613/todo-all-done-' + name.split('.')[0] + '.png')
+    close = p.locator('#todaysTodo .todo-close-toggle')
+    assert close.count() == 1, 'close button appears once everything is ticked'
+    close.click(); p.wait_for_timeout(300)
+    assert p.locator('#todaysTodo').count() == 0, 'closing hides the box for today'
     assert 'caught up' not in p.locator('#list').inner_text().lower()
     assert not errors, errors
     c.close()
-    print('PASS', name, 'batch 7: Week no outside list/divider/no navigation, To-Do collapse persisted, final-task fade', flush=True)
+    print('PASS', name, 'batch 7: Week no outside list/divider/no navigation, To-Do collapse persisted, final-task stays until closed', flush=True)
 
 
 if __name__ == '__main__':
