@@ -980,3 +980,5 @@ Checks run: tests/find_spice_mixes_browser.py (index + test page, PASS), tests/v
 Still not built: 11, 12, 15, 16, 18, 20, 21, 22 (see index).
 
 12-07 10:02 v609 PHONE TEST LIST (14 items, send one at a time, label "k of 14"; she asked for the "k of N" label as a standing rule, now in CLAUDE.md): 1 save a mix: Mixes group opens, scrolls, stays open; 2 mix names flush left; 3 mix editor (no link-steps icon, plain boxes, name visible, even spacing); 4 + in Mixes opens the simple editor; 5 Edit group for Mixes has no switches; 6 mix view: Steps with use text + open icon, About line same font, split view; 7 add an ingredient to a mix: it appears in the fold in the parent; 8 Breakfast Tue chip gone with tabs off; 9 turning tabs off dialog (skip / preselect); 10 "Add meals to <group>" link and page; 11 greyed section menus; 12 green to-do strips; 13 pause/resume icons in Pause meals mode; 14 EASY label darker.
+
+v609 1 of 14 PASS 10:06 (she replied "P", read as Pass): Mixes group opens, scrolls, stays open after saving.
