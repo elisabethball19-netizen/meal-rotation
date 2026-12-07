@@ -54,10 +54,13 @@ def run(browser, name):
         p.wait_for_timeout(100)
     rows.first.click(force=True)
     p.wait_for_timeout(150)
-    assert todo.count() == 1 and todo.locator('input:checked').count() >= 1, 'checked state shown briefly'
+    assert todo.count() == 1, 'box stays'
     p.wait_for_timeout(1400)
     # v614: it no longer fades away; ticked tasks stay greyed until she closes the box for the day
-    assert p.locator('#todaysTodo').count() == 1 and p.locator('#todaysTodo input:checked').count() >= 1, 'box stays when all ticked'
+    assert p.locator('#todaysTodo').count() == 1, 'box stays when all ticked'
+    assert p.locator('#todaysTodo .make-ahead-reminder').count() == 0, 'eye is off: ticked tasks stay hidden'
+    p.locator('#todaysTodo .todo-completed-toggle').click(); p.wait_for_timeout(200)
+    assert p.locator('#todaysTodo input:checked').count() >= 1, 'eye on: ticked tasks show greyed'
     p.locator('#todaysTodo').screenshot(path='/tmp/v613/todo-all-done-' + name.split('.')[0] + '.png')
     close = p.locator('#todaysTodo .todo-close-toggle')
     assert close.count() == 1, 'close button appears once everything is ticked'

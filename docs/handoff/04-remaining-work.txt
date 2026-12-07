@@ -1032,3 +1032,6 @@ v614 PHONE TEST (3 items): 1 to-do box stays when all ticked; 2 X closes it for 
 2026-12-07 14:37 v614 1 of 3 PASS with tweak: with the eye set to hide completed, ticking the last task pops all ticked tasks into view. Fix: when all done, honour the eye (hidden -> heading + close X only, empty body; shown -> ticked list). Change `shown=allDone?items:...` back to the eye filter. Next pass.
 2026-12-07 14:37 v614 2 of 3 PASS (X closes the To-Do box for today).
 2026-12-07 14:38 v614 3 of 3 PASS (mix editor no jog from group page and recipe view). v614 checklist complete. Remaining: eye tweak (see 14:37).
+
+2026-12-07 14:45 v615 CODE-COMPLETE (awaiting phone test): the To-Do box honours the eye when every task is ticked (eye off: heading + close X, empty body; eye on: greyed ticked list). batch7 test covers both.
+v615 PHONE TEST (1 item): 1 with the eye set to hide completed, tick the last task: the box stays with just the heading and X, nothing pops into view; tap the eye and the ticked tasks show greyed.
