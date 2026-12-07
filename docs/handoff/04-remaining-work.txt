@@ -958,3 +958,5 @@ v608 R5 21:18: the folded row in the source recipe looked right (amount first, f
 12-07 09:13 Item 18 icon/label proposal (awaiting her yes): chef hat for Tidy up recipes; keep the current reorder dots (same icon as Reorder meals); label "One column view" (flips to "Two column view" when on).
 
 12-07 09:14 Item 19 (CSS only, styles.css + test page copy; approved "Yes", waiting for her "go"): (a) measure contrast of the small category label (EASY etc.) against each day card colour (target 4.5:1) and darken it to the SUN/MON charcoal where it falls short; (b) optional small saturation nudge to Wednesday's yellow, only if it still looks pale on her phone. Alert badge on yellow cards: skipped unless she sees it blend in.
+
+12-07 09:14 Item 20 (discussion): search recipes should be more accessible. Today "Search meals" is only inside the Meal Groups ⋯ menu. Proposal: magnifier icon in the Meal Groups header next to ⋯ and +. Asked her which screens she searches from.
