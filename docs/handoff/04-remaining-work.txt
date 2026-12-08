@@ -1070,3 +1070,6 @@ v622 (awaiting phone testing): recipe view icons sit inline with short titles an
  d. Groups card: labeled two-column actions in week-card order (Edit recipe/Schedule, Edit groceries/One-time add, Ask AI/Pause), heart beside the name. Side actions labeled two-column (Edit recipe/Remove side, Edit groceries/One-time add).
  e. Cart order everywhere: Edit groceries, then One-time add. Groceries page store link icon is a storefront. Linked-recipe icon is the box-with-arrow everywhere.
  Tests: v623_sometimes_links_browser, v623_one_time_add_browser. Pre-existing failures: sides_batch127, part1_fixes (fail on v622 too).
+v623 phone test (fix together after the checklist):
+ 1 of 9 PASS with notes: (a) Groups card action grid starts left of the meal name (should align with the name); (b) collapsed favorite heart marker overlaps the first letter of the name (Carne Asada; pre-existing); (c) action rows spaced a little far apart (tighten).
+ 2 of 9 PASS (Edit groceries title/subtext).
