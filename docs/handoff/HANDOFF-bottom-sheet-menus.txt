@@ -1,0 +1,24 @@
+HANDOFF 2026-12-08: bottom-sheet menus (backlog item 18). Start in a NEW chat. Use Opus (multi-file UI component).
+
+STATE: pushed to main at v644 (SHELL_VERSION in service-worker.js). v640-v644 phone-passed. The 2026-12-08 confirmation checklist (Pin a meal, Scale on week card, delete dialog, auto-move, Example groups, viewer toolbar order, step panel grouping) all PASSED.
+
+READ FIRST: CLAUDE.md (new rule: reuse existing components, screenshot every changed screen at 360px with long wrapped names and VIEW it before handoff). Then only the Item 18 entries in docs/handoff/04-remaining-work.txt (grep "Item 18").
+
+TASK (her go is already given for item 3 = this): replace the centered pop-up MENUS (lists of actions) with bottom-anchored sheets like her mock:
+- drag handle on top, X top right, left-aligned icon + label rows with dividers, greyed rows when disabled.
+- Menus to convert: Meal Groups three-dot menu, section three-dot menus (In rotation / Paused: Move or copy meals, Sort meals, Reorder meals, Pause/Resume meals, Delete meals), group menu, etc. Find them via compactMealDialog() and openGroupMealsMenu() in ui.js.
+- Forms and confirmations (Edit group, Delete confirm, "Which meal should stay?", Scale dialog) STAY centered unless she says otherwise.
+- Plan: build ONE shared sheet component first, convert the Meal Groups menus, phone test, then the rest.
+- Open question to ask her first (awaiting her yes): from her mock, chef-hat icon for Tidy up recipes; keep the current reorder dots (same icon as Reorder meals); label "One column view" (flips to "Two column view" when on).
+- The Sort meals pop-up (radio list: A to Z default, Recently added, AI recipes first) is a choice list, not an action menu; keep it consistent with whatever the sheet becomes (or leave as a centered radio dialog and tell her).
+
+RULES THAT APPLY: push to main; version bump in service-worker.js; mirror every change into meal-rotation-test.html (use /home/claude/tools/mirror.py edit/edit2); keep localStorage and version 2 JSON compatibility; never clear site data; phone checklist one item at a time, labelled "k of N", plain text; record failures in 04-remaining-work.txt and fix them together after the checklist; opinions get discussion only, build on her explicit go.
+
+SMALL TO-DOS (separate, Sonnet, only on her go):
+- Rename the Meal Groups menu item "Example groups" to "Suggested groups" (also check its dialog title).
+- Recipe viewer: when the heart / edit / Ask AI / scale icon row wraps below a long title, left-align it under the title.
+
+OTHER OPEN BACKLOG (details in 04-remaining-work.txt): step linker + mix suggestions (12 + 24, Opus); select/checkbox redesign (22, Opus; remove the section three-dot menu, always-visible light checkboxes, deselect-all); master staples list that drops the Resume-grocery selector; not found in code: import "Match groups" screen, setup tip "Want to cook something else on...", "Ask a question".
+HELD / NOT NOW (her calls): In rotation / Paused radios on the group paste card; "modified by AI" marker; manual "mark as AI" for older recipes (unanswered); Walmart links, glycemic load page, Pinterest import, rolling Meals page, day chooser for all sections, acting on Suggested groups; all App Store / public-launch items.
+
+KNOWN QUIRKS: tests run with playwright via tests/*.py and tests/sides_batch127_browser (sb.open_page(browser, name, width=360)); the sandbox cannot start a local web server in the background (auto-mode classifier blocks it), so run tests that start their own; ask_ai_browser and ai_recipes_section_browser fail on v638 and earlier (pre-existing, not regressions); the test page has no bare globals (use hook helpers like window.v9 in tests/v640_marker_sort_browser.py).
