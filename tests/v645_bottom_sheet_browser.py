@@ -12,6 +12,7 @@ SHOTS.mkdir(parents=True, exist_ok=True)
 SHEET = '.compact-meal-dialog.bottom-sheet'
 sb.fixture.HOOK += r'''window.v10={groups:()=>openGroupsPageMenu(),menu:(c,r)=>openGroupMealsMenu(c,r),
  empty:()=>{const n="Weeknight Slow Cooker and Instant Pot Comfort Dinners";if(!cats.includes(n)){cats.push(n);persist()}openGroupMealsMenu(n,null)},
+ pin:n=>{meals.find(m=>m.name===n).upNextStar=true;persist();renderList()},
  move:(a,b)=>{const f=n=>meals.find(m=>m.name===n);reorderUpNextRecipe(f(a),f(b),true)}};'''
 
 
@@ -102,6 +103,22 @@ def run(browser, name, check=True):
         p.locator('[aria-label="Close sort options"]').click(); p.wait_for_timeout(500)
     else:
         p.locator('[aria-label="Close sort options"]').click(); p.wait_for_timeout(500)
+    if check:  # pinned meals stay above unpinned under every sort; sorting happens inside each part
+        ev('c=>v9.seed(c)', cat); p.wait_for_timeout(800)
+        ev('n=>v10.pin(n)', 'Zeta Soup'); ev('n=>v10.pin(n)', 'Alpha Stew'); p.wait_for_timeout(500)
+        sec = '.master-category-card[data-category="%s"] [data-recipe-section=up-next] .master-category-meal-name' % cat
+        P, V = 'Peruvian Anticuchos de Carne (Grilled Beef Skewers with Aji Verde)', 'Vietnamese Thit Nuong (Grilled Lemongrass Pork) Rice-Noodle Bowls'
+        want = {'A to Z': ['Alpha Stew', 'Zeta Soup', P, V], 'Recently added': ['Alpha Stew', 'Zeta Soup', V, P],
+                'AI recipes first': ['Alpha Stew', 'Zeta Soup', P, V], 'Manual reorder': ['Alpha Stew', 'Zeta Soup', P, V]}
+        for label in ('Recently added', 'A to Z', 'AI recipes first', 'Manual reorder'):
+            ev('c=>v9.menu(c)', cat); p.wait_for_timeout(300)
+            p.locator('.more-option-row', has_text='Sort meals').click(); p.wait_for_timeout(300)
+            p.locator('.keep-meal-choice', has_text=label).click(); p.wait_for_timeout(600)
+            got = [t.strip() for t in p.locator(sec).all_inner_texts()]
+            assert got == want[label], (label, got)
+            if label == 'Manual reorder':
+                p.locator('.organize-mode-done').first.click(); p.wait_for_timeout(400)
+        shot(p, name, '3c-pinned-first')
     # In rotation section menu, with a long group name
     ev('c=>v10.menu(c,"rotation")', cat); p.wait_for_timeout(400)
     check_sheet(p, check)
