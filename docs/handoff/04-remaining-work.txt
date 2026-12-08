@@ -1078,3 +1078,4 @@ v623 phone test (fix together after the checklist):
  3 of 9 rest PASS (select all/deselect all, Add an ingredient, items to Additional items).
  3 of 9 FAIL (Edit groceries): pencil edit to a line, closed with the check mark, reopened: the edit was not kept. Investigate (shopping-only rename staging vs what the dialog shows; check whether v623 or earlier).
  4 of 9 PASS (headings skipped).
+ 5 of 9 PASS (I make this every time off mutes the side).
