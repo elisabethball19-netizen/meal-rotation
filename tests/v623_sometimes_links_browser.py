@@ -40,32 +40,26 @@ def run(browser, name):
     t = row.locator('.side-shop-toggle'); assert t.inner_text().strip() == 'I make this every time' and not t.locator('input').is_checked()
     cart = row.locator('.side-week-cart'); assert cart.count() == 1 and cart.get_attribute('aria-pressed') == 'false'
     ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-off.png')))
+    assert cart.inner_text().strip() == 'Make this week'
     cart.click(); p.wait_for_timeout(500)
-    d = p.locator('.add-to-groceries-dialog')
-    assert d.count() == 1, 'opens the add dialog'
-    sw = d.locator('input.preference-switch'); assert sw.nth(0).is_checked() and not sw.nth(1).is_checked(), 'saved choices preset'
-    assert d.locator('.add-to-groceries-remove').count() == 0
-    p.screenshot(path=str(OUT / (tag + '-dialog.png')))
-    d.locator('.add-to-groceries-add').click(); p.wait_for_timeout(500)
-    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'made this week: on the list'
+    assert p.locator('.add-to-groceries-dialog').count() == 0, 'v624: no dialog'
+    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'made this week: saved choices on the list'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' not in (row.get_attribute('class') or '') and row.locator('.side-week-cart').get_attribute('aria-pressed') == 'true'
-    icons = [b.get_attribute('aria-label') for b in row.locator('.serving-icon-row button').all()]
-    assert icons.index('Edit groceries') < [i for i,l in enumerate(icons) if 'this week' in l][0], 'Edit groceries first'
-    assert row.locator('.side-child-save-note').count() == 0
+    labels = [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
+    assert labels == ['Edit recipe', 'Remove side', 'Edit groceries', 'Make this week'], labels
     ev("document.getElementById('aiToast')?.remove()"); p.screenshot(path=str(OUT / (tag + '-side-on.png')))
-    row.locator('.side-week-cart').click(); p.wait_for_timeout(500)
-    d = p.locator('.add-to-groceries-dialog'); d.locator('input.preference-switch').nth(1).check()
-    d.locator('.add-to-groceries-add').click(); p.wait_for_timeout(400)
-    assert sorted(ev('s=>sl.salsa(s)', sid)) == ['1 tsp salt', '4 tomatoes'], 'this week only: salt added too'
-    assert ev('s=>sl.picked(s)', sid) == ['4 tomatoes'], 'saved choice untouched'
-    p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-week-cart').click(); p.wait_for_timeout(500)
-    p.locator('.add-to-groceries-dialog .add-to-groceries-remove').click(); p.wait_for_timeout(400)
-    assert ev('s=>sl.salsa(s)', sid) == []
+    row.locator('.side-week-cart').click(); p.wait_for_timeout(400)
+    assert ev('s=>sl.salsa(s)', sid) == [], 'tap again: off'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     row.locator('.side-shop-toggle input').check(); p.wait_for_timeout(400)
     assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'every time again'
-    assert p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-week-cart').count() == 0
+    row = p.locator('.inline-side-row', has_text='Salsa Roja').first
+    assert row.locator('.side-week-cart').count() == 0 and row.locator('.side-make-week-off').count() == 1, 'greyed Make this week'
+    ev("document.getElementById('aiToast')?.remove()"); w = row.locator('.side-make-week-off'); w.scroll_into_view_if_needed(); w.click(force=True); p.wait_for_timeout(200)
+    assert 'I make this every time' in (ev("document.getElementById('aiToast')?.textContent||''")), 'hint'
+    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes']
+    ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-every.png')))
     assert not errors, errors
     print('PASS', name, 'v623 sometimes links')
 
