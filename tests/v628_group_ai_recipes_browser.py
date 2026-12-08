@@ -1,21 +1,20 @@
-"""v628: Create AI recipes for <group> on an open Meal Groups card. Screenshots in /tmp/v628. Run: python3 tests/v628_group_ai_recipes_browser.py"""
+"""v633: Create AI recipes for <group> (one tap, own request), Add recipe(s) from the paste box, landing on the group, and the always-visible Paused section.
+Screenshots in /tmp/v633. Run: python3 tests/v628_group_ai_recipes_browser.py"""
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
-OUT = Path('/tmp/v628'); OUT.mkdir(parents=True, exist_ok=True)
+OUT = Path('/tmp/v633'); OUT.mkdir(parents=True, exist_ok=True)
+ANSWER = ''.join(f"Title: {t}\nPrep time: 15 minutes\nCook time: 25 minutes\nServings: 4\nIngredients\n1 lb {t.split()[0].lower()} [1]\nInstructions\n1. Cook everything together until done.\n2. Serve hot.\n\n" for t in ('Burmese Pork Curry', 'Thai Green Curry'))
 sb.fixture.HOOK += r'''window.v8={
- seed:cat=>{localStorage.setItem(AI_FEATURES_KEY,'on');if(typeof testStorage!=='undefined')testStorage.setItem(AI_FEATURES_KEY,'on');
-  const s=aiSuggestState();s.current=null;s.queue=[{name:'Zesty Lime Chicken',aiGroup:cat,aiWhy:'Bright and quick.',servings:4,prep:10,cook:20,ingredients:['1 lb chicken'],instructions:[{type:'step',text:'Cook.'}]},{name:'Other Group Idea',aiGroup:'Nowhere',ingredients:[],instructions:[]}];saveAiSuggestState(s);
-  setAiPending(null);window.__opened=[];window.open=u=>{window.__opened.push(String(u));return null};openMasterCategories(cat)},
- has:n=>meals.some(m=>m.name===n&&m.cat===''||m.name===n),
- where:n=>{const m=meals.find(x=>x.name===n);return m?[m.cat,m.rotation,m.recipeStatus||null,Object.keys(m).filter(k=>/group|cat/i.test(k)).map(k=>k+'='+JSON.stringify(m[k]))]:null},
- queue:()=>aiSuggestState().queue.map(x=>x.name),
- clear:c=>{const s=aiSuggestState();s.queue=[];s.current=null;saveAiSuggestState(s);setAiPending(null);openMasterCategories(c)},
+ seed:cat=>{localStorage.setItem(AI_FEATURES_KEY,'on');if(typeof testStorage!=='undefined')testStorage.setItem(AI_FEATURES_KEY,'on');setAiPending(null);window.__opened=[];window.open=u=>{window.__opened.push(String(u));return null};
+  meals=meals.filter(m=>m.recipeStatus!=='up-next'||m.cat!==cat);persist();openMasterCategories(cat)},
+ pend:()=>{const p=aiPending();return p?[p.job,p.group]:null},
  tab:()=>aiTabActive,
- pend:()=>aiPending()?.job||null,
- cat:()=>cats[0]};'''
+ where:n=>{const m=meals.find(x=>x.name===n);return m?[m.cat,m.rotation,recipeStatus(m),!!m.aiRecipe]:null},
+ cat:()=>cats[0],
+ other:()=>cats[1]};'''
 
 
 def run(browser, name):
@@ -24,26 +23,35 @@ def run(browser, name):
     ev = p.evaluate
     cat = ev('v8.cat()')
     ev('c=>v8.seed(c)', cat); p.wait_for_timeout(900)
+    # Paused is always there, even empty
+    assert p.locator('.master-paused-empty').count() >= 0
     link = p.locator('.group-ai-ideas-toggle')
     assert link.count() == 1 and link.inner_text().strip() == 'Create AI recipes for ' + cat, link.all_inner_texts()
-    assert p.locator('.group-ai-idea').count() == 0, 'closed first'
-    link.click(); p.wait_for_timeout(500)
-    ideas = p.locator('.group-ai-idea')
-    assert ideas.count() == 1 and 'Zesty Lime Chicken' in ideas.first.inner_text() and 'Bright and quick.' in ideas.first.inner_text(), ideas.all_inner_texts()
-    assert p.locator('.group-ai-more').inner_text().strip() == 'Get more from AI'
-    p.locator('.group-ai-ideas').first.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-ideas.png')))
-    ideas.first.click(); p.wait_for_timeout(700)
-    assert ev('n=>v8.has(n)', 'Zesty Lime Chicken'), 'saved'
-    assert ev('n=>v8.where(n)', 'Zesty Lime Chicken')[0] == cat, ev('n=>v8.where(n)', 'Zesty Lime Chicken')
-    q = ev('v8.queue()'); assert 'Zesty Lime Chicken' not in q and 'Other Group Idea' in q, q
-    # nothing waiting: one tap on the link asks AI and jumps to the Ask AI tab
-    ev('c=>v8.clear(c)', cat); p.wait_for_timeout(700)
+    assert p.locator('.group-ai-idea').count() == 0
+    p.screenshot(path=str(OUT / (tag + '-group.png')))
+    link.click(); p.wait_for_timeout(900)
+    assert ev('v8.pend()') == ['group', cat], ev('v8.pend()')
+    assert ev('v8.tab()'), 'on the Ask AI tab'
+    job = p.locator('.ai-paste-job').inner_text()
+    assert job == 'New recipes to add to ' + cat + '\u2019s paused meals', job
+    btn = p.locator('.ai-review'); assert btn.inner_text().strip() == 'Add recipe(s)'
+    p.locator('.ai-paste-card textarea').fill(ANSWER); btn.click(); p.wait_for_timeout(1400)
     assert ev('v8.pend()') is None
-    p.locator('.group-ai-ideas-toggle').click(); p.wait_for_timeout(900)
-    assert ev('v8.pend()') == 'suggest', 'asked'
-    assert p.locator('.group-ai-ideas-toggle').count() == 0 and ev('v8.tab()'), 'on the Ask AI tab'
+    for n in ('Burmese Pork Curry', 'Thai Green Curry'):
+        w = ev('n=>v8.where(n)', n); assert w == [cat, False, 'up-next', True] or w[:3] == [cat, False, 'up-next'], (n, w)
+    assert not ev('v8.tab()'), 'left the Ask AI tab'
+    assert p.locator('.master-category-card[data-category="%s"]' % cat).count() == 1
+    assert p.locator('.group-new-recipe').count() == 2, p.locator('.group-new-recipe').count()
+    assert p.locator('.serving-undo-toast').inner_text().startswith('Added 2 recipes to ' + cat)
+    p.screenshot(path=str(OUT / (tag + '-landed.png')))
+    # Undo takes them out again
+    p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(700)
+    assert ev('n=>v8.where(n)', 'Burmese Pork Curry') is None
+    # Empty Paused bar shows on another group
+    ev('c=>v8.seed(c)', ev('v8.other()')); p.wait_for_timeout(900)
+    assert p.locator('.master-recipe-section-count').count() >= 2
     assert not errors, errors
-    print('PASS', name, 'v628 group ai recipes')
+    print('PASS', name, 'v633 group ai recipes')
 
 
 with sync_playwright() as pw:

@@ -1023,6 +1023,7 @@ function buildAiJobRequest(job,data={}){
   if(past.length)out.push('','Already suggested to us (don\'t repeat these or close variations): '+past.join('; '));
   if(state.rejected.length)out.push('','We said "not for us" to these, so avoid anything close to them: '+state.rejected.slice(-60).join('; '));
   out.push('','Make them varied (different proteins, cuisines and cooking methods) and realistic for a weeknight unless they are clearly a weekend project. Write ALL '+n+' recipes in exactly the format below, one after another, with nothing before or after. Right under each Title line add '+(byGroup.length?'one line starting "Group: " with the group name exactly as written above, then ':'')+'one line starting "Why: " that says in a few words why it suits us. '+AI_TAG_RULE);format()}
+ else if(job==='group'){const g=String(data.group||'').trim(),have=(data.examples||[]).filter(Boolean);out.push('Suggest 3 new dinner recipes for my "'+g+'" meal group for my family to try.',...(have.length?['','Recipes I already have in this group (don\'t repeat them or close variations): '+have.join('; ')]:[]),'',...aiProfileLines({avoidRepeats:true}),'','Make them varied (different proteins and cooking methods) and realistic for a weeknight unless they are clearly a weekend project. Write all 3 recipes in exactly the format below, one after another, with nothing before or after. '+AI_TAG_RULE);format()}
  else if(job==='out'){out.push('I\'m cooking this right now and I\'m out of '+String(data.missing||'an ingredient').trim()+'. What\'s the best substitute I\'m likely to have at home, and how much should I use? Keep it short.','',source);if(familyTastes.restrictions.trim())out.push('','Our restrictions: '+familyTastes.restrictions.trim()+'.')}
  return out.join('\n');
 }
@@ -1052,7 +1053,7 @@ function askAiStepLinks(record,tags){
 }
 async function copyAskAiText(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.append(area);area.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}area.remove();return ok}}
 const AI_PENDING_KEY='mealRotationAskAiPendingV1';
-const AI_JOBS={suggest:'Recipe ideas',fridge:'What’s in my fridge',write:'Write a recipe',convert:'Change a recipe',like:'Would my family like it?',out:'Out of an ingredient',scale:'Scale a recipe',fill:'Fill in a recipe',groups:'Sort unassigned recipes',regroup:'Group ideas'};
+const AI_JOBS={suggest:'Recipe ideas',group:'New recipes',fridge:'What’s in my fridge',write:'Write a recipe',convert:'Change a recipe',like:'Would my family like it?',out:'Out of an ingredient',scale:'Scale a recipe',fill:'Fill in a recipe',groups:'Sort unassigned recipes',regroup:'Group ideas'};
 function aiPending(){try{const v=JSON.parse(localStorage.getItem(AI_PENDING_KEY)||'null');return v&&AI_JOBS[v.job]?v:null}catch(e){return null}}
 // Scale menu third option: send a "make N times" request for this recipe through Ask AI; the answer saves as the updated version.
 async function sendRecipeScaleToAi(meal,multiplier){const text=buildAiJobRequest('scale',{recipe:meal,multiplier});setAiPending({job:'scale',recipeId:String(meal.id),recipeName:meal.name+' ×'+multiplier,multiplier,at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{if(recipeViewer){recipeViewer.scroll=0;if(window.history.state?.mealRotationRecipeViewer)window.addEventListener('popstate',()=>setTimeout(()=>window.scrollTo(0,0),0),{once:true});closeRecipeViewer()}showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();const top=()=>window.scrollTo(0,0);top();requestAnimationFrame(()=>{top();requestAnimationFrame(top)});setTimeout(top,350)},0)}
@@ -1355,26 +1356,30 @@ function addAiSuggestionsFromAnswer(answer){
 async function refillAiSuggestions(){if(cats.length&&!refillAiSuggestions.picked){openAiIdeaGroups(()=>{refillAiSuggestions.picked=true;refillAiSuggestions().finally(()=>{refillAiSuggestions.picked=false})});return}
  const groups=aiIdeaGroups().map(c=>({name:c,examples:meals.filter(m=>m.cat===c&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}));const text=buildAiJobRequest('suggest',groups.length?{groups}:{count:10});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);renderList({readOnly:true});
 }
-// v628: "Create AI recipes for <group>" on an open Meal Groups card: a few waiting ideas for that group, and a button to ask AI for more.
-const aiGroupIdeasOpen=new Set();
-function aiGroupWaitingIdeas(category){const state=aiSuggestState();return [...(state.current&&state.current.aiGroup===category?[state.current]:[]),...state.queue.filter(x=>x.aiGroup===category)].slice(0,3)}
-// Same as the other Ask AI buttons: send, then wait for the answer on the Ask AI tab.
-async function sendAiGroupRecipes(category){const text=buildAiJobRequest('suggest',{groups:[{name:category,examples:meals.filter(m=>m.cat===category&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}]});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0)}
+// v633: "Create AI recipes for <group>" on an open Meal Groups card: one tap asks AI for new recipes for that group.
+// The answer is pasted on the Ask AI tab and added straight into the group's Paused meals (see addGroupRecipesFromAnswer).
 function aiGroupIdeasNode(category){
  if(!category||typeof aiFeaturesOn==='function'&&!aiFeaturesOn())return null;
- const open=aiGroupIdeasOpen.has(category),box=document.createElement('div');box.className='group-ai-ideas';
- const toggle=document.createElement('button');toggle.type='button';toggle.className='group-ai-ideas-toggle';toggle.setAttribute('aria-expanded',String(open));
- toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(open?'<path d="m6 9 6 6 6-6"/>':'<path d="m9 6 6 6-6 6"/>')+'</svg>';
- const label=document.createElement('span');label.textContent='Create AI recipes for '+category;toggle.append(label);
- toggle.onclick=e=>{e.preventDefault();e.stopPropagation();const waiting=aiGroupWaitingIdeas(category);/* v630: nothing waiting means one tap asks AI */if(!waiting.length){sendAiGroupRecipes(category);return}open?aiGroupIdeasOpen.delete(category):aiGroupIdeasOpen.add(category);renderList({readOnly:true})};box.append(toggle);
- if(!open)return box;
- const ideas=aiGroupWaitingIdeas(category);
- const body=document.createElement('div');body.className='group-ai-ideas-body';
-  for(const item of ideas){const row=document.createElement('button');row.type='button';row.className='group-ai-idea';const name=document.createElement('span');name.className='group-ai-idea-name';name.textContent=item.name;row.append(name);if(item.aiWhy){const why=document.createElement('span');why.className='muted group-ai-idea-why';why.textContent=item.aiWhy;row.append(why)}
-  row.onclick=e=>{e.preventDefault();e.stopPropagation();/* v632: the idea leaves the list only after the recipe is really saved; any problem is shown */let meal=null;try{meal=saveAiSuggestionMeal(item);const moved=meals.find(x=>String(x.id)===String(meal.id));if(!moved)throw Error('the recipe was not kept');try{placeAiSuggestionInGroup(meal,category,false)}catch(err){showAppMessage('Saved '+item.name+' to AI recipes, but it could not be moved to '+category+': '+(err.message||'unknown problem'));const s0=aiSuggestState();if(s0.current&&s0.current.name===item.name)s0.current=null;s0.queue=s0.queue.filter(x=>x.name!==item.name);saveAiSuggestState(s0);renderList({readOnly:true});return}}catch(err){showAppMessage('Could not save '+item.name+': '+(err.message||'unknown problem')+'. The idea is still in the list.');renderList({readOnly:true});return}const s=aiSuggestState();if(s.current&&s.current.name===item.name)s.current=null;s.queue=s.queue.filter(x=>x.name!==item.name);saveAiSuggestState(s);persist();aiToast('Added '+item.name+' to '+category+' (Paused).');renderList({readOnly:true})};body.append(row)}
- const more=document.createElement('button');more.type='button';more.className='smallbtn ai-primary group-ai-more';more.textContent=ideas.length?'Get more from AI':'Ask AI for '+category+' recipes';
- more.onclick=e=>{e.preventDefault();e.stopPropagation();sendAiGroupRecipes(category)};
- body.append(more);box.append(body);return box;
+ const box=document.createElement('div');box.className='group-ai-ideas';
+ const button=document.createElement('button');button.type='button';button.className='group-ai-ideas-toggle';
+ button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+ const label=document.createElement('span');label.textContent='Create AI recipes for '+category;button.append(label);
+ button.onclick=e=>{e.preventDefault();e.stopPropagation();sendAiGroupRecipes(category)};box.append(button);return box;
+}
+// Same as the other Ask AI buttons: send, then wait for the answer on the Ask AI tab.
+async function sendAiGroupRecipes(category){const text=buildAiJobRequest('group',{group:category,examples:meals.filter(m=>m.cat===category&&!m.temporaryMeal&&!m.spiceMix).slice(0,40).map(m=>m.name)});setAiPending({job:'group',group:category,at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0)}
+// The pasted answer becomes recipes in the group's Paused meals; then she lands on the group with them highlighted.
+function addGroupRecipesFromAnswer(answer,group,showError){
+ let items=[];try{for(const part of splitAiAnswer(answer))items.push(askAiItemFromAnswer(part))}catch(err){showError(err.message);return}
+ if(!items.length){showError('No recipes were found in that answer.');return}
+ if(!cats.includes(group)){showError('The group '+group+' no longer exists.');return}
+ let ids=[];try{snapshot();for(const item of items){const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,rotation:false};meals.push(meal);ids.push(String(meal.id))}persist();
+  applyRecipeBulk(ids,{status:'up-next'},{bulkGroups:{sourceGroup:'',changes:{[group]:true},groups:[],add:false,remove:false,newGroups:[]}})}
+ catch(err){showError('Could not add the recipes to '+group+': '+(err.message||'unknown problem')+(ids.length?' They are saved under AI recipes.':''));return}
+ setAiPending(null);aiPasteOpen=false;const names=ids.map(x=>meals.find(m=>String(m.id)===x)?.name).filter(Boolean);
+ openMasterCategories(group);setMasterRecipeSectionOpen(group,false,true);render();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const rows=ids.map(x=>document.querySelector('.master-category-meal[data-meal-id="'+x+'"]')).filter(Boolean);rows.forEach(r=>r.classList.add('group-new-recipe'));if(rows[0])rows[0].scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>rows.forEach(r=>r.classList.remove('group-new-recipe')),4000)}));
+ showServingUndoToast(names.length===1?'Added '+names[0]+' to '+group+' (Paused).':'Added '+names.length+' recipes to '+group+' (Paused).',()=>{/* adding is two history steps (save, then move): undo both */if(ids.some(x=>meals.some(m=>String(m.id)===x)))document.getElementById('undo')?.click()});
 }
 function saveAiSuggestionMeal(item){
  snapshot();const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,rotation:false};meals.push(meal);persist();return meal;
@@ -1472,11 +1477,11 @@ function renderAskAiPage(list){
  // Waiting answer card first, when a request was sent; otherwise a quiet "Paste an answer" row at the end.
  const paste=document.createElement('div');paste.className='ai-paste-card';
  const pasteHead=document.createElement('div');pasteHead.className='ai-paste-head';const pasteTitle=document.createElement('strong');pasteTitle.textContent=pending?(aiTargetKey()==='claude'?'Paste Claude’s answer':'Paste the AI’s answer'):'Paste an answer';pasteHead.append(pasteTitle);
- let pasteJob=null;if(pending){const clear=document.createElement('button');clear.type='button';clear.className='iconbtn ai-paste-clear';setIconButton(clear,'cancel','Clear waiting request');clear.onclick=()=>{setAiPending(null);aiPasteOpen=false;if(aiRecipeReturn){returnFromAiToRecipe();return}renderList({readOnly:true})};pasteHead.append(clear);pasteJob=document.createElement('p');pasteJob.className='ai-paste-job';pasteJob.textContent=AI_JOBS[pending.job]+(pending.recipeName?' · '+pending.recipeName:'')}
+ let pasteJob=null;if(pending){const clear=document.createElement('button');clear.type='button';clear.className='iconbtn ai-paste-clear';setIconButton(clear,'cancel','Clear waiting request');clear.onclick=()=>{setAiPending(null);aiPasteOpen=false;if(aiRecipeReturn){returnFromAiToRecipe();return}renderList({readOnly:true})};pasteHead.append(clear);pasteJob=document.createElement('p');pasteJob.className='ai-paste-job';pasteJob.textContent=pending.job==='group'?'New recipes to add to '+pending.group+'\u2019s paused meals':AI_JOBS[pending.job]+(pending.recipeName?' · '+pending.recipeName:'')}
  const answer=document.createElement('textarea');answer.rows=5;answer.placeholder='Paste the whole answer from '+aiTargetName();answer.setAttribute('aria-label','Paste the answer');
  const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
- const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action ai-review';review.textContent=aiPending()?.job==='groups'?'Review groups':aiPending()?.job==='regroup'?'Save group ideas':'Review recipe';
- review.onclick=async()=>{err.textContent='';if(aiPending()?.job==='regroup'&&typeof openGroupIdeasFromAnswer==='function'){openGroupIdeasFromAnswer(answer.value,msg=>{err.textContent=msg});return}if(aiPending()?.job==='groups'&&typeof openAiGroupReview==='function'){openAiGroupReview(answer.value,msg=>{err.textContent=msg});return}try{splitAiAnswer(answer.value).forEach(askAiItemFromAnswer)}catch(e){err.textContent=e.message;return}await reviewAiAnswer(answer.value)};
+ const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action ai-review';review.textContent=aiPending()?.job==='group'?'Add recipe(s)':aiPending()?.job==='groups'?'Review groups':aiPending()?.job==='regroup'?'Save group ideas':'Review recipe';
+ review.onclick=async()=>{err.textContent='';if(aiPending()?.job==='group'){addGroupRecipesFromAnswer(answer.value,aiPending().group,msg=>{err.textContent=msg});return}if(aiPending()?.job==='regroup'&&typeof openGroupIdeasFromAnswer==='function'){openGroupIdeasFromAnswer(answer.value,msg=>{err.textContent=msg});return}if(aiPending()?.job==='groups'&&typeof openAiGroupReview==='function'){openAiGroupReview(answer.value,msg=>{err.textContent=msg});return}try{splitAiAnswer(answer.value).forEach(askAiItemFromAnswer)}catch(e){err.textContent=e.message;return}await reviewAiAnswer(answer.value)};
  const pasteBody=document.createElement('div');pasteBody.className='ai-paste-body';const reviewRow=document.createElement('div');reviewRow.className='ai-review-row';reviewRow.append(review);pasteBody.append(answer,err,reviewRow);
  if(pending?.job==='like'&&!aiLikePasteOpen){paste.append(pasteHead);if(pasteJob)paste.append(pasteJob);
   // Item 20 (2026-11-30): the AI gave its opinion; the app cannot know whether she asked for a tweak, so offer both.

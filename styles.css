@@ -3293,3 +3293,6 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v628: Create AI recipes for <group> */
 .group-ai-ideas{margin:6px 0 2px;padding:0 4px}.group-ai-ideas-toggle{display:flex;align-items:center;gap:6px;background:none;border:0;padding:8px 2px;font:inherit;font-size:14.5px;color:#3f6f58;cursor:pointer;text-align:left}.group-ai-ideas-body{padding:2px 0 6px 22px;display:flex;flex-direction:column;gap:6px}.group-ai-idea{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:rgba(63,111,88,.08);border:0;border-radius:10px;padding:9px 12px;font:inherit}.group-ai-idea-name{font-weight:600}.group-ai-idea-why{font-size:13px}.group-ai-more{align-self:flex-start}
+
+/* v633 */
+.group-new-recipe{background:rgba(63,111,88,.18)!important;border-radius:10px;transition:background 1s}.master-paused-empty{margin:6px 12px 10px;font-size:14px}
