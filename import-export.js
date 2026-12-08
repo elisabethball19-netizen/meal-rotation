@@ -1420,7 +1420,7 @@ function renderAiSuggestionCard(inline=false){
   radio.onchange=()=>{if(radio.checked){aiSuggestChoice=value;ok.disabled=false}};label.append(radio,document.createTextNode(text));choices.append(label)}
  card.append(choices);
  ok.onclick=()=>{const value=aiSuggestChoice;if(!value)return;
-  if(home&&value!=='later'&&value!=='no'){const meal=saveAiSuggestionMeal(item);try{placeAiSuggestionInGroup(meal,home,value==='pin')}catch(e){}used();closeCard();if(value==='try')openScheduleMealDialog(meals.find(m=>String(m.id)===String(meal.id))||meal);else showServingUndoToast(value==='pin'?'Pinned to the top of '+home:'Saved to '+home+' (Paused)')}
+  if(home&&value!=='later'&&value!=='no'){const meal=saveAiSuggestionMeal(item);let placeError='';try{placeAiSuggestionInGroup(meal,home,value==='pin')}catch(e){placeError=e.message||'unknown problem'}used();closeCard();if(placeError){/* v631: say so instead of claiming it went to the group */showAppMessage('Saved to AI recipes, but it could not be moved to '+home+': '+placeError)}else if(value==='try')openScheduleMealDialog(meals.find(m=>String(m.id)===String(meal.id))||meal);else showServingUndoToast(value==='pin'?'Pinned to the top of '+home:'Saved to '+home+' (Paused)')}
   else if(value==='save'){saveAiSuggestionMeal(item);used();closeCard();showServingUndoToast('Saved to AI recipes')}
   else if(value==='pin'){const meal=saveAiSuggestionMeal(item);used();pinAiSuggestionMeal(meal,ok,done=>{closeCard();showServingUndoToast(done?'Pinned to the top of Paused':'Saved to AI recipes')})}
   else if(value==='try'){const meal=saveAiSuggestionMeal(item);used();closeCard();openScheduleMealDialog(meal)}
