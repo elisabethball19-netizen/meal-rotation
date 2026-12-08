@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 sb.fixture.HOOK += r'''window.v9={
  seed:cat=>{meals=meals.filter(m=>!(m.cat===cat&&m.recipeStatus==='up-next'));const base=Math.max(0,...meals.map(m=>Number(m.id)||0))+1;
-  [['Zeta Soup',false,0],['Alpha Stew',false,1],['Mid Curry',true,2],['Beta Bake',true,3]].forEach(([n,ai,i])=>{const m={id:base+i,name:n,cat,recipeStatus:'up-next',rotation:false,servings:4,ingredients:[],steps:[]};if(ai)m.aiAdded=true;meals.push(m)});
+  [['Zeta Soup',false,0],['Alpha Stew',false,1],['Peruvian Anticuchos de Carne (Grilled Beef Skewers with Aji Verde)',true,2],['Vietnamese Thit Nuong (Grilled Lemongrass Pork) Rice-Noodle Bowls',true,3]].forEach(([n,ai,i])=>{const m={id:base+i,name:n,cat,recipeStatus:'up-next',rotation:false,servings:4,ingredients:[],steps:[]};if(ai)m.aiAdded=true;meals.push(m)});
   localStorage.removeItem('mealRotationPausedSortV1');persist();openMasterCategories(cat);masterRecipeSectionOpen&&forceMasterRecipeSectionOpen(cat,'up-next',true);render()},
  cat:()=>cats[0],
  menu:c=>openGroupMealsMenu(c,'up-next'),
@@ -24,30 +24,36 @@ def run(browser, name):
     cat = ev('v9.cat()')
     ev('c=>v9.seed(c)', cat); p.wait_for_timeout(900)
     assert p.locator('.paused-sort').count() == 0, 'no inline sort row'
+    P, V = 'Peruvian Anticuchos de Carne (Grilled Beef Skewers with Aji Verde)', 'Vietnamese Thit Nuong (Grilled Lemongrass Pork) Rice-Noodle Bowls'
+    n = names(p, cat); assert n == sorted(n, key=str.lower), ('default is A to Z', n)
     def pick(label):
         ev('c=>v9.menu(c)', cat); p.wait_for_timeout(300)
         p.locator('.more-option-row', has_text='Sort meals').click(); p.wait_for_timeout(300)
-        p.locator('.more-option-row', has_text=label).click(); p.wait_for_timeout(600)
-    pick('A to Z')
-    n = names(p, cat); assert n.index('Alpha Stew') < n.index('Beta Bake') < n.index('Mid Curry') < n.index('Zeta Soup'), n
+        p.locator('.keep-meal-choice', has_text=label).click(); p.wait_for_timeout(600)
     pick('Recently added')
-    n = names(p, cat); assert n.index('Beta Bake') < n.index('Mid Curry') < n.index('Alpha Stew') < n.index('Zeta Soup'), n
+    n = names(p, cat); assert n.index(V) < n.index(P) < n.index('Alpha Stew') < n.index('Zeta Soup'), n
     pick('AI recipes first')
-    n = names(p, cat); assert set(n[:2]) == {'Beta Bake', 'Mid Curry'} and n[0] == 'Beta Bake', n
+    n = names(p, cat); assert n[:2] == [P, V], n
     assert ev("(typeof testStorage!=='undefined'?testStorage:localStorage).getItem('mealRotationPausedSortV1')") == 'ai'
     ev('c=>v9.menu(c)', cat); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Sort meals').click(); p.wait_for_timeout(300)
-    assert p.locator('.more-option-row[aria-checked=true]', has_text='AI recipes first').count() == 1
+    assert p.locator('.keep-meal-choice', has_text='AI recipes first').locator('input').is_checked()
+    assert p.locator('.keep-meal-choice').count() == 3
+    p.screenshot(path='/tmp/v642-sortmenu.png')
     p.locator('[aria-label="Close sort options"]').click(); p.wait_for_timeout(400)
     mk = p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat).first
-    nm = mk.locator('xpath=preceding-sibling::*[contains(@class,"master-category-meal-name")][1]')
-    mb, nb = mk.bounding_box(), nm.bounding_box()
-    assert mb['y'] < nb['y'] + nb['height'] and mb['y'] + mb['height'] > nb['y'], ('marker inline with name', mb, nb)
+    mb = mk.bounding_box()
+    rects = mk.locator('xpath=..').evaluate("e=>{const rg=document.createRange();rg.selectNodeContents(e.firstChild);return [...rg.getClientRects()].map(x=>x.toJSON())}")
+    last = rects[-1]
+    assert len(rects) >= 2, 'long name wraps'
+    assert abs((mb['y'] + mb['height'] / 2) - (last['y'] + last['height'] / 2)) < last['height'], ('marker on the last text line', mb, last)
+    p.screenshot(path='/tmp/v642-marker.png')
     marks = p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat)
     assert marks.count() == 2
     marks.first.click(); p.wait_for_timeout(500)
-    assert ev("n=>v9.seen(n)", 'Beta Bake')
+    assert p.locator('.recipe-view, .recipe-viewer').count() == 0, 'tap did not open the recipe'
+    assert ev("n=>v9.seen(n)", 'Peruvian Anticuchos de Carne (Grilled Beef Skewers with Aji Verde)')
     assert p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat).count() == 1
-    ev("n=>v9.cook(n)", 'Mid Curry'); p.wait_for_timeout(500)
+    ev("n=>v9.cook(n)", 'Vietnamese Thit Nuong (Grilled Lemongrass Pork) Rice-Noodle Bowls'); p.wait_for_timeout(500)
     assert p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat).count() == 0
     assert not errors, errors
     c.close()

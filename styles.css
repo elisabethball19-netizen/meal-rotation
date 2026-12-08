@@ -3315,3 +3315,9 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v640 fixes */
 .master-category-meal .shared-meal-name-line .ai-new-marker{display:inline-flex;width:auto;flex:none;min-width:24px;min-height:26px;margin-left:3px;vertical-align:middle}
+/* v641 */
+.recipe-personal-name.has-ai-marker{display:block}.master-category-meal .recipe-personal-name.has-ai-marker>.master-category-meal-name{display:inline!important;flex:none!important;width:auto!important;max-width:100%;vertical-align:baseline}.recipe-personal-name.has-ai-marker>.ai-new-marker{display:inline-flex;vertical-align:middle}
+.find-recipes-search input{width:100%;box-sizing:border-box;min-height:46px;padding:9px 12px;border:1px solid #ccc;border-radius:9px;background:#fff;color:#242424;font-size:16px;-webkit-appearance:none;appearance:none}
+
+/* v642 sparkle sits inside the name text */
+.master-category-meal-name>.ai-new-marker{display:inline-flex;align-items:center;vertical-align:middle;margin-left:5px;color:#3f6f58;cursor:pointer;padding:4px 3px}
