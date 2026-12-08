@@ -3365,9 +3365,9 @@ function restoreDeletedRecipe(entryId){
 // Being tried = tryingV1 (auto-moved into rotation, or re-tried after Adjust with AI), a new AI recipe not cooked before
 // this week, or a recipe in Not in rotation / Unassigned that was scheduled by hand and never answered (triedFeedbackV1).
 const HOW_WAS_IT_KEY='mealRotationHowWasItV1';
-function howWasItOn(){try{const v=localStorage.getItem(HOW_WAS_IT_KEY);if(v==='on'||v==='off')return v==='on';return typeof aiFeaturesOn==='function'?aiFeaturesOn():false}catch(e){return false}}
+function howWasItOn(){try{/* v638: an AI-only feature; it follows Show Ask AI */if(typeof aiFeaturesOn==='function'&&!aiFeaturesOn())return false;const v=localStorage.getItem(HOW_WAS_IT_KEY);if(v==='on'||v==='off')return v==='on';return true}catch(e){return false}}
 function populateHowWasItSetting(parent){
- const label=document.createElement('label');label.className='settings-display-option how-was-it-setting';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=howWasItOn();
+ const label=document.createElement('label');label.className='settings-display-option settings-sub-option how-was-it-setting';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';const aiOn=typeof aiFeaturesOn!=='function'||aiFeaturesOn();const saved=(()=>{try{return localStorage.getItem(HOW_WAS_IT_KEY)}catch(e){return null}})();check.checked=saved==='on'||saved!=='off'&&aiOn;check.disabled=!aiOn;label.classList.toggle('settings-option-disabled',!aiOn);
  check.onchange=()=>{try{localStorage.setItem(HOW_WAS_IT_KEY,check.checked?'on':'off')}catch(e){}renderList()};
  const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Ask how new recipes went';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='Your answers help Ask AI suggest recipes you’ll like.';copy.append(text,help);label.append(check,copy);parent.append(label);decoratePreferenceSwitches(label);
 }
