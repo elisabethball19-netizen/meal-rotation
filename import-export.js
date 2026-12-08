@@ -1074,7 +1074,7 @@ function aiTargetName(){return AI_TARGETS[aiTargetKey()].name}
 function aiToast(message,options={}){
  if(!message)return;document.getElementById('aiToast')?.remove();const t=document.createElement('div');t.id='aiToast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.textContent=message;
  t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(92vw,420px);background:#2f3a48;color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;line-height:1.35;z-index:36000;box-shadow:0 6px 20px #0004;text-align:center';
- if(options.wide){t.style.maxWidth='92vw';t.style.width='max-content'}/* v625: a centered fixed note otherwise gets only half the screen */document.body.append(t);setTimeout(()=>t.remove(),6000);
+ if(options.wide){t.style.maxWidth='78vw';t.style.width='max-content'}/* v625: a centered fixed note otherwise gets only half the screen */document.body.append(t);setTimeout(()=>t.remove(),6000);
 }
 // Send: copy the request, then open the chosen AI (Claude: the saved project/chat link, or a new prefilled chat).
 async function sendAiRequest(text){

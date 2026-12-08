@@ -3287,4 +3287,6 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v625 */
 .inline-side-body .side-action-grid>button.side-week-cart{padding:5px 6px!important;margin-right:-2px;justify-content:center!important;gap:5px}
+.inline-side-body .side-action-grid>button span{line-height:20px!important;display:block}
+.inline-side-body .side-action-grid>button.side-week-cart{padding:6px 6px!important}
 .master-grocery-item>.grocery-shopping-link+.grocery-contribution-edit{margin-left:-16px}

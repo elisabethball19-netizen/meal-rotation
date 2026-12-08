@@ -3267,6 +3267,8 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .find-recipes-dialog>div>strong,.find-recipes-dialog strong{display:inline-block}.find-recipes-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.find-recipes-search-btn{margin:0}.find-recipes-search{margin:6px 0}.find-recipes-search input{width:100%;box-sizing:border-box;min-height:40px;font-size:16px}.find-recipes-have{opacity:.5}.find-recipes-have small{display:block}.find-recipes-copy{margin-left:6px}.recipe-bulk-choice small.muted{display:block}.find-recipes-copy[hidden],.find-recipes-search[hidden]{display:none!important}
 /* v625 */
 .inline-side-body .side-action-grid>button.side-week-cart{padding:5px 6px!important;margin-right:-2px;justify-content:center!important;gap:5px}
+.inline-side-body .side-action-grid>button span{line-height:20px!important;display:block}
+.inline-side-body .side-action-grid>button.side-week-cart{padding:6px 6px!important}
 .master-grocery-item>.grocery-shopping-link+.grocery-contribution-edit{margin-left:-16px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
@@ -8394,7 +8396,7 @@ function aiTargetName(){return AI_TARGETS[aiTargetKey()].name}
 function aiToast(message,options={}){
  if(!message)return;document.getElementById('aiToast')?.remove();const t=document.createElement('div');t.id='aiToast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.textContent=message;
  t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(92vw,420px);background:#2f3a48;color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;line-height:1.35;z-index:36000;box-shadow:0 6px 20px #0004;text-align:center';
- if(options.wide){t.style.maxWidth='92vw';t.style.width='max-content'}/* v625: a centered fixed note otherwise gets only half the screen */document.body.append(t);setTimeout(()=>t.remove(),6000);
+ if(options.wide){t.style.maxWidth='78vw';t.style.width='max-content'}/* v625: a centered fixed note otherwise gets only half the screen */document.body.append(t);setTimeout(()=>t.remove(),6000);
 }
 // Send: copy the request, then open the chosen AI (Claude: the saved project/chat link, or a new prefilled chat).
 async function sendAiRequest(text){
