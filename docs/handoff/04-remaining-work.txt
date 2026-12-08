@@ -1093,3 +1093,4 @@ v623 phone test (fix together after the checklist):
  6. Side "Make this week" (check-in-circle): one tap, no dialog, saved Edit groceries choices; tap again = off. 7. Greyed when "I make this every time" is on, tap = hint; side labels on one line.
  8. Group by meal rows have the storefront.
  Tests: v624_fixes_browser (+ v623 tests updated).
+v624 phone test: 1 of 8 PASS.
