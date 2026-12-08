@@ -37,7 +37,7 @@ def run(browser, name):
     assert ev("(typeof testStorage!=='undefined'?testStorage:localStorage).getItem('mealRotationPausedSortV1')") == 'ai'
     ev('c=>v9.menu(c)', cat); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Sort meals').click(); p.wait_for_timeout(300)
     assert p.locator('.keep-meal-choice', has_text='AI recipes first').locator('input').is_checked()
-    assert p.locator('.keep-meal-choice').count() == 3
+    assert p.locator('.keep-meal-choice').count() == 4
     p.screenshot(path='/tmp/v642-sortmenu.png')
     p.locator('[aria-label="Close sort options"]').click(); p.wait_for_timeout(400)
     mk = p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat).first

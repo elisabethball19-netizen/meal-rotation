@@ -3303,6 +3303,20 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .master-category-meal-name>.ai-new-marker{display:inline-flex;align-items:center;vertical-align:middle;margin-left:5px;color:#3f6f58;cursor:pointer;padding:4px 3px}
 /* v643 */
 .master-category-meal-name>.ai-new-marker{margin-right:-30px;white-space:nowrap}
+/* v645 (item 18): bottom-sheet menus (shared: compactMealDialog(...,{sheet:true})) */
+.recipe-timer-dialog.bottom-sheet{align-items:flex-end;padding:0}
+.recipe-timer-dialog.bottom-sheet>div{max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:6px 16px calc(14px + env(safe-area-inset-bottom));gap:0!important;max-height:85dvh;animation:sheet-up .2s ease-out;transition:transform .18s ease-out}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.recipe-timer-dialog.bottom-sheet>div{animation:none;transition:none}}
+.bottom-sheet .sheet-handle{width:40px;height:5px;border-radius:3px;background:#d0d4da;margin:4px auto 2px;flex:0 0 auto;touch-action:none;box-sizing:content-box;border:8px solid transparent;border-width:6px 30px;background-clip:padding-box}
+.bottom-sheet .sheet-header{touch-action:none;margin-bottom:4px!important}
+.bottom-sheet .more-option-list{display:block;width:100%;margin:0;gap:0}
+.bottom-sheet .more-option-list .more-option-row,.bottom-sheet .more-option-row{width:100%!important;justify-content:flex-start!important;text-align:left!important;margin:0!important;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:54px;padding:12px 4px!important;gap:16px}
+.bottom-sheet .more-option-row+.more-option-row{border-top:1px solid #e6e8eb}
+.bottom-sheet .more-option-row:disabled{opacity:1;color:#b4b9c0}
+.bottom-sheet .keep-meal-choices{margin:0;gap:0}
+.bottom-sheet .keep-meal-choice{min-height:54px;padding:0 4px;gap:16px}
+.bottom-sheet .keep-meal-choice+.keep-meal-choice{border-top:1px solid #e6e8eb}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -10706,8 +10720,8 @@ function shieldMealDialog(shade,box=null){
  let timer=null;const release=()=>{clearTimeout(timer);timer=setTimeout(()=>shade.remove(),350)};
  for(const type of ['pointerdown','pointerup','touchstart','touchend','click','dblclick'])shade.addEventListener(type,event=>{if(event.cancelable)event.preventDefault();event.stopImmediatePropagation();release()},{capture:true,passive:false});return release;
 }
-function compactMealDialog(title,label){
- const shade=document.createElement('div');shade.className='recipe-timer-dialog compact-meal-dialog';
+function compactMealDialog(title,label,opts={}){
+ const shade=document.createElement('div');shade.className='recipe-timer-dialog compact-meal-dialog'+(opts.sheet?' bottom-sheet':'');
  const box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',label);
  let closed=false;
  // Keep the dismissed surface over queued retaps, including during synchronous work.
@@ -10723,11 +10737,21 @@ function compactMealDialog(title,label){
   }).catch(failed)}catch(error){return failed(error)}finally{release()}
  };
  appendRotationCloseHeader(box,title,close,true);
+ if(opts.sheet)makeBottomSheet(box,close);
  shade.append(box);shade.onclick=e=>{if(e.target===shade)close()};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
  document.body.append(shade);
  /* v611: on the Groceries, AI, Days and Menu pages the back arrow closes just this menu (it used to leave the page and strand the menu) */
  if(showTop&&editId===null&&!recipeViewer)trackGroupPopup(shade,close,true);
  return {shade,box,close,run};
+}
+/* v645 (item 18): bottom sheet = the compact dialog anchored to the bottom, with a drag handle; drag the handle or title down to close */
+function makeBottomSheet(box,close){
+ const handle=document.createElement('div');handle.className='sheet-handle';handle.setAttribute('aria-hidden','true');box.prepend(handle);
+ const header=handle.nextElementSibling;header?.classList.add('sheet-header');let startY=null,dy=0;
+ const down=e=>{if(e.target.closest('button'))return;startY=e.clientY;dy=0;box.style.transition='none';try{e.currentTarget.setPointerCapture(e.pointerId)}catch(err){}};
+ const move=e=>{if(startY==null)return;dy=Math.max(0,e.clientY-startY);box.style.transform=dy?'translateY('+dy+'px)':''};
+ const up=()=>{if(startY==null)return;startY=null;box.style.transition='';if(dy>70)close();else box.style.transform=''};
+ for(const el of [handle,header].filter(Boolean)){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 }
 function compactMealButton(dialog,label,action){
  const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action';button.textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button);return button;
@@ -11894,7 +11918,14 @@ const EXAMPLE_GROUP_SECTIONS=[['Theme nights',['Tacos','Pasta','Soup','Slow cook
 const GROUP_MATCH_WORDS={seafood:['salmon','shrimp','fish','clam','crab','scallop','tuna','cod','tilapia','halibut','mahi','lobster','prawn','oyster','mussel','seafood','trout','catfish','calamari','sea bass'],latin:['latin','mexican','taco','burrito','enchilada','fajita','salsa','cilantro','carnitas','arroz','empanada','tamale'],international:['curry','thai','korean','indian','greek','italian','japanese','chinese','moroccan','tagine','paella','pad thai','bulgogi'],breakfast:['breakfast','pancake','waffle','omelet','omelette','biscuit','muffin','oatmeal','granola','french toast','scone','egg','bacon'],quick:['quick','easy','15 minute','20 minute','30 minute','15-minute','20-minute','30-minute','5 ingredient'],'serve with rice':['rice','teriyaki','curry','stir fry','stir-fry','adobo','jambalaya'],tacos:['taco','burrito','enchilada','quesadilla','fajita','tortilla','carnitas','birria','tostada','nacho','chimichanga'],pasta:['pasta','spaghetti','penne','lasagna','macaroni','mac and cheese','fettuccine','ziti','ravioli','gnocchi','alfredo','carbonara','linguine','rigatoni','tortellini','orzo'],soup:['soup','stew','chili','chowder','bisque','pho','ramen','gumbo','broth','minestrone'],'slow cooker':['slow cooker','crockpot','crock pot','crock-pot'],'stir-fry':['stir fry','stir-fry','stirfry','lo mein','chow mein','fried rice','teriyaki','kung pao','orange chicken'],pizza:['pizza','flatbread','calzone','stromboli'],'breakfast for dinner':['pancake','waffle','frittata','omelet','omelette','quiche','french toast','breakfast','hash','egg'],leftovers:['leftover'],asian:['asian','korean','thai','japanese','chinese','teriyaki','bulgogi','pho','ramen','sesame','soy','miso','gochujang','katsu','pad'],curry:['curry','masala','korma','tikka','dal','dhal','vindaloo'],casserole:['casserole','bake','gratin','hotdish','enchilada casserole'],burgers:['burger','slider','patty'],sandwiches:['sandwich','sub','panini','wrap','melt','grilled cheese','sloppy joe'],salads:['salad'],grill:['grill','grilled','bbq','barbecue','kebab','skewer'],'sheet pan':['sheet pan','sheet-pan','traybake'],'rice bowls':['bowl','rice bowl','poke','burrito bowl'],meatless:['lentil','bean','tofu','veggie','vegetable','chickpea','mushroom','vegetarian','vegan','falafel'],chicken:['chicken'],beef:['beef','steak','burger','meatball','brisket','meatloaf','ground beef'],pork:['pork','ham','bacon','sausage','carnitas','chop'],fish:['fish','salmon','tuna','cod','shrimp','tilapia','halibut','seafood','scallop','crab'],vegetarian:['lentil','bean','tofu','veggie','vegetable','chickpea','mushroom','vegetarian','vegan','falafel']};
 function groupMatchWords(group){const key=String(group).toLowerCase().replace(/\s*\(.*?\)/g,'').trim();const own=key.split(/[^a-z0-9]+/).filter(w=>w.length>2&&!['night','nights','with','for','and','the'].includes(w)).map(w=>w.replace(/(es|s)$/,''));return [...new Set([...(GROUP_MATCH_WORDS[key]||[]),...own])]}
 function groupMatchScore(meal,words,group=''){const name=String(meal.name||'').toLowerCase(),ing=(meal.ingredients||[]).join(' ').toLowerCase(),labels=(meal.labels||[]).map(x=>String(x).toLowerCase());let score=0;if(group&&labels.includes(String(group).toLowerCase()))score+=5;for(const w of words)if(labels.some(l=>l.includes(w)))score+=2;for(const w of words){if(name.includes(w))score+=3;else if(ing.includes(w))score+=1}return score}
-const PAUSED_SORT_KEY='mealRotationPausedSortV1';function pausedSortKey(){try{const v=testStorage.getItem(PAUSED_SORT_KEY);return v==='recent'||v==='ai'?v:'alpha'}catch(e){return 'alpha'}}function setPausedSortKey(v){try{testStorage.setItem(PAUSED_SORT_KEY,v||'alpha')}catch(e){}}
+const PAUSED_SORT_KEY='mealRotationPausedSortV1';function pausedSortKey(){try{const v=testStorage.getItem(PAUSED_SORT_KEY);return v==='recent'||v==='ai'||v==='manual'?v:'alpha'}catch(e){return 'alpha'}}
+function pausedSortCompare(key){const numId=m=>{const n=Number(m.id);return Number.isFinite(n)?n:-Infinity},byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'});return key==='recent'?(a,b)=>numId(b)-numId(a)||byName(a,b):key==='ai'?(a,b)=>((b.aiAdded||b.aiRecipe)?1:0)-((a.aiAdded||a.aiRecipe)?1:0)||byName(a,b):byName}
+/* v645: switching to Manual reorder saves the order now on screen as the paused order, so nothing jumps (undoable) */
+function seedManualPausedOrder(category){
+ const shown=meals.filter(m=>m.cat===category&&recipeStatus(m)==='up-next').sort(pausedSortCompare(pausedSortKey())).map(m=>String(m.id)),set=new Set(shown),order=normalizedUpNextOrder();if(shown.length<2)return;
+ let i=0;const next=order.map(id=>set.has(id)?shown[i++]:id);for(;i<shown.length;i++)next.push(shown[i]);if(JSON.stringify(next)===JSON.stringify(order))return;
+ const state=captureState();try{testStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(next));snapshot(state)}catch(error){showAppMessage('Order of paused meals could not be saved. '+error.message)}
+}function setPausedSortKey(v){try{testStorage.setItem(PAUSED_SORT_KEY,v||'alpha')}catch(e){}}
 function openFindRecipesForGroup(group){
  const pool=tidyUnassignedRecipes('unassigned');
  const inGroup=m=>sharedRecipeMembers(m).some(x=>x.cat===group);
@@ -11970,13 +12001,13 @@ function openExampleGroupNights(names){
  actions.append(ok,skip);d.panel.append(help,list,actions);refresh();
 }
 function openGroupsPageMenu(){
- const dialog=compactMealDialog('Meal Groups','Meal Groups options');dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal groups options');
+ const dialog=compactMealDialog('Meal Groups','Meal Groups options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal groups options');
  const row=(icon,label,action)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button)};
  const two=groupsLayoutPref()==='two';
  row('<circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/>','Search meals',()=>openMealSearch());
- row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column':'Two columns',()=>{try{localStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
+ row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column view':'Two column view',()=>{try{localStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
  row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
- row('<path d="M4 20h16"/><path d="M14 4l6 6-8 8H6v-6z"/>','Tidy up recipes',()=>openTidyRecipes());
+ row('<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>','Tidy up recipes',()=>openTidyRecipes());
  row('<path d="M9 3h6v3H9z"/><path d="M8 6h8l1.5 3v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V9z"/><path d="M9.5 13.5h5"/>','Find spice mixes',()=>openSpiceMixReview());
  row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Example groups',()=>openExampleGroups());
  if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
@@ -12414,21 +12445,24 @@ function organizeDeleteButton(meal){
  return button;
 }
 function openPausedSortMenu(category){
- const dialog=compactMealDialog(category+': Paused','Sort meals');dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('button')?.setAttribute('aria-label','Close sort options');const current=pausedSortKey();
+ const dialog=compactMealDialog(category+': Paused','Sort meals',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('button')?.setAttribute('aria-label','Close sort options');const current=pausedSortKey();
  const list=document.createElement('div');list.className='keep-meal-choices';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Sort paused meals');
- for(const [value,label] of [['alpha','A to Z'],['recent','Recently added'],['ai','AI recipes first']]){const choice=document.createElement('label');choice.className='keep-meal-choice';const radio=document.createElement('input');radio.type='radio';radio.name='paused-sort';radio.value=value;radio.checked=value===current;radio.onchange=()=>dialog.run(()=>{setPausedSortKey(value);renderList()});choice.append(radio,document.createTextNode(label));list.append(choice)}
+ const paused=meals.filter(m=>m.cat===category&&!m._scheduledEditorDraft&&!m.temporaryMeal&&recipeStatus(m)==='up-next').length;
+ /* v645: Manual reorder keeps the order she drags (starts from the order on screen) */
+ const pick=value=>{if(value!=='manual'){setPausedSortKey(value);renderList();return}if(current!=='manual')seedManualPausedOrder(category);setPausedSortKey('manual');if(paused>=2)beginRecipeBulkGroup(category,null,'up-next','reorder');else renderList()};
+ for(const [value,label] of [['alpha','A to Z'],['recent','Recently added'],['ai','AI recipes first'],['manual','Manual reorder']]){const choice=document.createElement('label');choice.className='keep-meal-choice';const radio=document.createElement('input');radio.type='radio';radio.name='paused-sort';radio.value=value;radio.checked=value===current;radio.onclick=()=>dialog.run(()=>pick(value));choice.append(radio,document.createTextNode(label));list.append(choice)}
  dialog.box.append(list);
 }
 function openGroupMealsMenu(category,rot){
  const rotating=!!category&&groupUsesRotation(category)&&(rot==='rotation'||rot==='up-next'),sub=rotating?(rot==='rotation'?'In rotation':'Paused'):'';
- const dialog=compactMealDialog((category||'Unassigned')+(sub?': '+sub:''),'Meal options');dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal options');
+ const dialog=compactMealDialog((category||'Unassigned')+(sub?': '+sub:''),'Meal options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal options');
  const count=meals.filter(m=>m.cat===category&&!m._scheduledEditorDraft&&!m.temporaryMeal&&(!rotating||recipeStatus(m)===rot)).length;/* v609: nothing to act on = greyed out (Reorder needs two or more) */
  const row=(icon,label,kind,custom)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';const off=!custom&&(kind==='reorder'?count<2:count<1);button.disabled=off;button.setAttribute('aria-disabled',String(off));button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(custom||(()=>beginRecipeBulkGroup(category,null,rotating?rot:null,kind)));dialog.box.append(button)};
  // v608: the Mixes group menu is just Find spice mixes and Delete mixes.
  if(category&&meals.some(m=>m.cat===category&&m.spiceMix)){row('<path d="M9 3h6v3H9z"/><path d="M8 6h8l1.5 3v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V9z"/><path d="M9.5 13.5h5"/>','Find spice mixes','',()=>openSpiceMixReview());row(appIconSvg.delete,'Delete mixes','delete');centerMoreRows(dialog.box);return}
  row('<rect x="2" y="2" width="8" height="8" rx="1"/><path d="m3.8 6 1.6 1.6 2.8-3M15 6h7"/><rect x="2" y="14" width="8" height="8" rx="1"/><path d="m3.8 18 1.6 1.6 2.8-3M15 18h7"/>','Move or copy meals','select');
  if(rot==='up-next'&&rotating)row('<path d="M3 6h13M3 12h9M3 18h5M18 8v10m0 0-3-3m3 3 3-3"/>','Sort meals','',()=>openPausedSortMenu(category));
- if(rotating){row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder meals','reorder');row(rot==='rotation'?appIconSvg.pause:appIconSvg.play,rot==='rotation'?'Pause meals':'Resume meals','status')}
+ if(rotating){if(rot==='rotation')row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder meals','reorder');/* v645: Paused reorders through Sort meals > Manual reorder */row(rot==='rotation'?appIconSvg.pause:appIconSvg.play,rot==='rotation'?'Pause meals':'Resume meals','status')}
  row(appIconSvg.delete,'Delete meals','delete');centerMoreRows(dialog.box);
 }
 // Turning meal tabs off: the person picks which meal stays on the Meals page (current one first). Cancel keeps tabs on.
@@ -13651,7 +13685,7 @@ function renderMasterCategories(list){
   if(expanded){
    const items=document.createElement('div');items.className='master-category-meals';if(typeof appendMealTabTip==='function')appendMealTabTip(items,category,categoryMeals);
    for(const [label,rot] of category&&(groupUsesRotation(category)||isSpiceMixGroupName(category)&&categoryMeals.some(m=>m.spiceMix))?recipeStatusChoices().map(([status,label])=>[label,status]):[['Recipes','all']]){
-    let groupMeals=rot==='all'?categoryMeals:categoryMeals.filter(m=>(m.spiceMix?spiceMixStatus(m):recipeStatus(m))===rot);const pausedSort=rot==='up-next'?pausedSortKey():'';if(pausedSort){const numId=m=>{const n=Number(m.id);return Number.isFinite(n)?n:-Infinity},byName=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'});groupMeals=[...groupMeals].sort(pausedSort==='recent'?(a,b)=>numId(b)-numId(a)||byName(a,b):pausedSort==='ai'?(a,b)=>((b.aiAdded||b.aiRecipe)?1:0)-((a.aiAdded||a.aiRecipe)?1:0)||byName(a,b):byName)}
+    let groupMeals=rot==='all'?categoryMeals:categoryMeals.filter(m=>(m.spiceMix?spiceMixStatus(m):recipeStatus(m))===rot);const pausedSort=rot==='up-next'?pausedSortKey():'';if(pausedSort&&pausedSort!=='manual')groupMeals=[...groupMeals].sort(pausedSortCompare(pausedSort));
     const section=document.createElement('div');section.className='master-recipe-section';section.dataset.recipeSection=rot;
     const open=rot==='all'||(masterRecipeSectionSaved(category,rot)||groupMeals.length>0||recipeBulkMode?masterRecipeSectionOpen(category,rot):false),bodyId='master-section-'+cats.indexOf(category)+'-'+section.dataset.recipeSection;
     const group=document.createElement('button');group.type='button';group.className='master-category-group-label';group.setAttribute('aria-expanded',String(open));group.setAttribute('aria-controls',bodyId);group.setAttribute('aria-label',category+': '+label+' ('+groupMeals.length+' recipes)');

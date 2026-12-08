@@ -3323,3 +3323,17 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .master-category-meal-name>.ai-new-marker{display:inline-flex;align-items:center;vertical-align:middle;margin-left:5px;color:#3f6f58;cursor:pointer;padding:4px 3px}
 /* v643: sparkle may hang past the name's wrap width into the free space instead of dropping to a new line */
 .master-category-meal-name>.ai-new-marker{margin-right:-30px;white-space:nowrap}
+/* v645 (item 18): bottom-sheet menus (shared: compactMealDialog(...,{sheet:true})) */
+.recipe-timer-dialog.bottom-sheet{align-items:flex-end;padding:0}
+.recipe-timer-dialog.bottom-sheet>div{max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:6px 16px calc(14px + env(safe-area-inset-bottom));gap:0!important;max-height:85dvh;animation:sheet-up .2s ease-out;transition:transform .18s ease-out}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.recipe-timer-dialog.bottom-sheet>div{animation:none;transition:none}}
+.bottom-sheet .sheet-handle{width:40px;height:5px;border-radius:3px;background:#d0d4da;margin:4px auto 2px;flex:0 0 auto;touch-action:none;box-sizing:content-box;border:8px solid transparent;border-width:6px 30px;background-clip:padding-box}
+.bottom-sheet .sheet-header{touch-action:none;margin-bottom:4px!important}
+.bottom-sheet .more-option-list{display:block;width:100%;margin:0;gap:0}
+.bottom-sheet .more-option-list .more-option-row,.bottom-sheet .more-option-row{width:100%!important;justify-content:flex-start!important;text-align:left!important;margin:0!important;border:0;border-radius:0;background:transparent;box-shadow:none;min-height:54px;padding:12px 4px!important;gap:16px}
+.bottom-sheet .more-option-row+.more-option-row{border-top:1px solid #e6e8eb}
+.bottom-sheet .more-option-row:disabled{opacity:1;color:#b4b9c0}
+.bottom-sheet .keep-meal-choices{margin:0;gap:0}
+.bottom-sheet .keep-meal-choice{min-height:54px;padding:0 4px;gap:16px}
+.bottom-sheet .keep-meal-choice+.keep-meal-choice{border-top:1px solid #e6e8eb}

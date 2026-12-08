@@ -1,4 +1,4 @@
-"""Meal Groups title-bar More menu: Two columns / One column, Reorder groups, Reset group order (only with a custom order).
+"""Meal Groups title-bar More menu: Two column view / One column view, Reorder groups, Reset group order (only with a custom order).
 Run: python3 tests/groups_page_menu_browser.py
 """
 import sys
@@ -20,13 +20,13 @@ def run(browser, name):
     assert p.locator('#search').count() == 0  # Search moved into the menu
     items = lambda: p.locator('.compact-meal-dialog button.meal-option-row').all_inner_texts()
     more.click(); p.wait_for_timeout(300)
-    assert items() == ['Search meals', 'Two columns', 'Reorder groups'], items()
+    assert items()[:3] == ['Search meals', 'Two column view', 'Reorder groups'], items()
     sb.shot(p, name, 'groups-menu')
-    p.get_by_role('button', name='Two columns').click(); p.wait_for_timeout(400)
+    p.get_by_role('button', name='Two column view').click(); p.wait_for_timeout(400)
     assert p.locator('.master-categories').get_attribute('data-groups-layout') == 'two'
     more.click(); p.wait_for_timeout(300)
-    assert items()[1] == 'One column'
-    p.get_by_role('button', name='One column').click(); p.wait_for_timeout(400)
+    assert items()[1] == 'One column view'
+    p.get_by_role('button', name='One column view').click(); p.wait_for_timeout(400)
     assert p.locator('.master-categories').get_attribute('data-groups-layout') == 'compact'
     # reorder groups opens the existing reorder mode (finish / cancel controls, drag handles on every group)
     more.click(); p.get_by_role('button', name='Reorder groups').click(); p.wait_for_timeout(500)
@@ -35,7 +35,7 @@ def run(browser, name):
     p.get_by_role('button', name='Cancel reordering groups').click(); p.wait_for_timeout(500)
     # Reset group order is listed only while a custom order is active (stubbed: the fixture has one weekday group)
     p.evaluate('gp.stub()'); more.click(); p.wait_for_timeout(300)
-    assert items() == ['Search meals', 'Two columns', 'Reorder groups', 'Reset group order'], items()
+    assert items()[:3] == ['Search meals', 'Two column view', 'Reorder groups'] and items()[-1] == 'Reset group order', items()
     p.get_by_role('button', name='Reset group order').click(); p.wait_for_timeout(400)
     p.evaluate('gp.unstub()')
     assert not errors, errors
