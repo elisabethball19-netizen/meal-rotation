@@ -1113,3 +1113,4 @@ v626 recheck 1: toast fits two lines but too wide; highlight not vertically cent
 v627 phone test (3 of 3) PASS: toast width, centered highlight, tighter grouped icons, rename editor shows saved name. v625 to v627 complete.
 
 v628 (awaiting phone testing): item 11 "Create AI recipes for <group>". On an open Meal Groups card, below the recipes, a small right-arrow link (turns down when open). Open shows up to 3 waiting AI ideas for that group (name + why); tapping one saves it to that group's Paused; "Get more from AI" (or "Ask AI for ideas" when none) sends the usual suggest request for just that group. Only shows when AI features are on.
+v629 (awaiting phone testing): v628 test 2 confusion (no waiting ideas anywhere). Her call: option 1. Empty state is now just one button "Ask AI for <group> recipes" (no "waiting" text); ideas appear under the link once an AI answer is pasted back.

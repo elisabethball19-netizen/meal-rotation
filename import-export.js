@@ -1367,10 +1367,9 @@ function aiGroupIdeasNode(category){
  if(!open)return box;
  const state=aiSuggestState(),ideas=[...(state.current&&state.current.aiGroup===category?[state.current]:[]),...state.queue.filter(x=>x.aiGroup===category)].slice(0,3);
  const body=document.createElement('div');body.className='group-ai-ideas-body';
- if(!ideas.length){const p=document.createElement('p');p.className='muted';p.textContent='No ideas waiting for this group yet.';body.append(p)}
- for(const item of ideas){const row=document.createElement('button');row.type='button';row.className='group-ai-idea';const name=document.createElement('span');name.className='group-ai-idea-name';name.textContent=item.name;row.append(name);if(item.aiWhy){const why=document.createElement('span');why.className='muted group-ai-idea-why';why.textContent=item.aiWhy;row.append(why)}
+  for(const item of ideas){const row=document.createElement('button');row.type='button';row.className='group-ai-idea';const name=document.createElement('span');name.className='group-ai-idea-name';name.textContent=item.name;row.append(name);if(item.aiWhy){const why=document.createElement('span');why.className='muted group-ai-idea-why';why.textContent=item.aiWhy;row.append(why)}
   row.onclick=e=>{e.preventDefault();e.stopPropagation();const s=aiSuggestState();if(s.current&&s.current.name===item.name)s.current=null;s.queue=s.queue.filter(x=>x.name!==item.name);saveAiSuggestState(s);const meal=saveAiSuggestionMeal(item);placeAiSuggestionInGroup(meal,category,false);persist();aiToast('Added '+item.name+' to '+category+' (Paused).');renderList({readOnly:true})};body.append(row)}
- const more=document.createElement('button');more.type='button';more.className='smallbtn ai-primary group-ai-more';more.textContent=ideas.length?'Get more from AI':'Ask AI for ideas';
+ const more=document.createElement('button');more.type='button';more.className='smallbtn ai-primary group-ai-more';more.textContent=ideas.length?'Get more from AI':'Ask AI for '+category+' recipes';
  more.onclick=async e=>{e.preventDefault();e.stopPropagation();const text=buildAiJobRequest('suggest',{groups:[{name:category,examples:meals.filter(m=>m.cat===category&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}]});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);renderList({readOnly:true})};
  body.append(more);box.append(body);return box;
 }

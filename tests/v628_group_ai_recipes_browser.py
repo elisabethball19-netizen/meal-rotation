@@ -12,6 +12,7 @@ sb.fixture.HOOK += r'''window.v8={
  has:n=>meals.some(m=>m.name===n&&m.cat===''||m.name===n),
  where:n=>{const m=meals.find(x=>x.name===n);return m?[m.cat,m.rotation,m.recipeStatus||null,Object.keys(m).filter(k=>/group|cat/i.test(k)).map(k=>k+'='+JSON.stringify(m[k]))]:null},
  queue:()=>aiSuggestState().queue.map(x=>x.name),
+ clear:c=>{const s=aiSuggestState();s.queue=[];s.current=null;saveAiSuggestState(s);setAiPending(null);openMasterCategories(c)},
  pend:()=>aiPending()?.job||null,
  cat:()=>cats[0]};'''
 
@@ -36,6 +37,11 @@ def run(browser, name):
     assert ev('n=>v8.has(n)', 'Zesty Lime Chicken'), 'saved'
     assert ev('n=>v8.where(n)', 'Zesty Lime Chicken')[0] == cat, ev('n=>v8.where(n)', 'Zesty Lime Chicken')
     q = ev('v8.queue()'); assert 'Zesty Lime Chicken' not in q and 'Other Group Idea' in q, q
+    # empty state: just the button, no 'waiting' text
+    ev('c=>v8.clear(c)', cat); p.wait_for_timeout(700)
+    if not p.locator('.group-ai-more').count(): p.locator('.group-ai-ideas-toggle').click(); p.wait_for_timeout(400)
+    assert p.locator('.group-ai-more').inner_text().strip() == 'Ask AI for ' + cat + ' recipes' and 'waiting' not in p.locator('.group-ai-ideas').inner_text()
+    p.locator('.group-ai-more').click(); p.wait_for_timeout(500); assert ev('v8.pend()') == 'suggest'
     assert not errors, errors
     print('PASS', name, 'v628 group ai recipes')
 
