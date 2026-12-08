@@ -28,7 +28,7 @@ def run(browser, name):
     card.locator('.master-category-title').first.click(); p.wait_for_timeout(500)
     row = card.locator('.master-category-meal', has_text='Moscow Mule')
     row.locator('.group-recipe-toggle').first.click(); p.wait_for_timeout(500)
-    btn = row.get_by_label('Add to groceries')
+    btn = row.get_by_label('One-time add')
     assert btn.count() == 1 and btn.is_visible(), 'cart-plus on the expanded card'
     p.screenshot(path=str(OUT / (tag + '-card.png')))
     btn.click(); p.wait_for_timeout(500)
@@ -59,7 +59,7 @@ def run(browser, name):
     mc.get_by_label('Add Shrimp Taco Mix to groceries').click(); p.wait_for_timeout(500)
     rows = d.locator('.recipe-bulk-choice')
     assert rows.count() == 5 and not any(rows.nth(i).locator('input').is_checked() for i in range(5)), 'mix: spices unticked'
-    assert 'running low' not in d.inner_text() and "this week's shopping list" in d.inner_text()
+    assert 'running low' not in d.inner_text() and 'One-time add' in d.inner_text()
     p.screenshot(path=str(OUT / (tag + '-mix-dialog.png')))
     assert not errors, errors
     c.close(); print('PASS', name, 'v618 add to groceries on the card and mix rows')

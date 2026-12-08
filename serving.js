@@ -241,7 +241,7 @@ function renderServingDraft(host,session,refresh){
    row2.append(makeServingIcon('Edit groceries','grocery',meal?()=>{if(auto)commitServingSession(session);openTopIngredientChooser(meal)}:()=>{session.editing=side.id;session.focusIngredients=side.id;refresh()}));
    if(weekKey){const on=sometimesWeekOn(weekKey);let picked=null;try{picked=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){picked={}}
     const week=makeServingIcon(on?'Change what you are making this week':'Making it this week','grocery-add',()=>openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id),{preset:new Set((sometimesWeekLines(weekKey)||grocerySelectionsForMeal(meal,picked)).map(ingredientKey)),
-     onConfirm:rows=>{setSometimesWeekOn(weekKey,rows.map(r=>r.line));aiToast(meal.name+' groceries added to this week.');refresh()},onRemove:on?()=>{setSometimesWeekOn(weekKey,false);aiToast(meal.name+' groceries removed from this week.');refresh()}:null}));
+     onConfirm:rows=>{setSometimesWeekOn(weekKey,rows.filter(r=>!r.extra).map(r=>r.line));const extras=rows.filter(r=>r.extra);if(extras.length)saveManualGroceryItems([...manualGroceryItems(),...extras.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false,recipeId:String(meal.id),recipeName:meal.name||''}))]);aiToast(meal.name+' groceries added to this week.');refresh()},onRemove:on?()=>{setSometimesWeekOn(weekKey,false);aiToast(meal.name+' groceries removed from this week.');refresh()}:null}));
     week.setAttribute('aria-pressed',String(on));week.classList.add('side-week-cart');row2.append(week)}
    body.append(row2);
    row.append(body);

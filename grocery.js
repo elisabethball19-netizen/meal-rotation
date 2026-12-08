@@ -84,19 +84,34 @@ function newGroceryId(prefix){return crypto.randomUUID?.()||prefix+'-'+Date.now(
 // The ticked lines join the shopping list as Additional items (unticked), so nothing here touches the weekly plan.
 function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  const factor=Number(multiplier)>0?Number(multiplier):1;
- const lines=(Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line));
+ /* v623: skip headings the same way Edit groceries does */
+ const hidden=hiddenShoppingLines();const lines=(Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(line))&&!hidden[pendingShoppingNameKey(meal,line)]);
  if(!lines.length){showAppMessage('This recipe has no ingredients to add.');return}
- const d=recipeBulkDialog("Add to this week's shopping list",null,true);d.overlay.classList.add('add-to-groceries-dialog');
-  const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:typeof groceryStapleLine==='function'&&groceryStapleLine(line)}));
-  const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
- const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add add-to-groceries-add';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
- setIconButton(ok,'save','Add to shopping list');const sync=()=>{const n=rows.filter(r=>r.checked).length;ok.disabled=!n;ok.setAttribute('aria-label',n?'Add '+n+(n===1?' item':' items'):'Add to shopping list')};
- for(const r of rows){r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!r.staple;const label=document.createElement('label');label.className='recipe-bulk-choice'+(r.staple?' add-to-groceries-staple':'');const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=r.checked;const t=document.createElement('span');t.textContent=r.text;check.onchange=()=>{r.checked=check.checked;sync()};label.append(check,t);list.append(label)}
+ const d=recipeBulkDialog('One-time add',null,true);d.overlay.classList.add('add-to-groceries-dialog');
+ const intro=document.createElement('p');intro.className='muted add-to-groceries-intro';intro.textContent='The selected ingredients will be added to your shopping list, this week only.';
+ const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:typeof groceryStapleLine==='function'&&groceryStapleLine(line)}));
+ for(const r of rows)r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!r.staple;
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
+ const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add add-to-groceries-add';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();setIconButton(ok,'save','Add to shopping list');
+ const sync=()=>{const n=rows.filter(r=>r.checked).length;ok.disabled=!n;ok.setAttribute('aria-label',n?'Add '+n+(n===1?' item':' items'):'Add to shopping list')};
+ let boxes=[];
+ const renderRows=()=>{list.replaceChildren();boxes=[];for(const r of rows){const label=document.createElement('label');label.className='recipe-bulk-choice'+(r.staple?' add-to-groceries-staple':'');const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=r.checked;const t=document.createElement('span');t.textContent=r.text;check.onchange=()=>{r.checked=check.checked;sync();list.dispatchEvent(new Event('change'))};label.append(check,t);list.append(label);boxes.push(check)}if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);sync()};
+ renderRows();
+ // Add an ingredient: for this one time only, never saved to the recipe.
+ const addRow=document.createElement('div');addRow.className='add-to-groceries-new';const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','Add an ingredient this week only');const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='smallbtn';addBtn.textContent='Add';
+ const addOne=()=>{const value=input.value.trim();if(!value)return;if(!rows.some(r=>r.text.toLowerCase()===value.toLowerCase()))rows.push({line:value,text:value,staple:false,checked:true,extra:true});input.value='';renderRows();list.lastElementChild?.scrollIntoView({block:'nearest'})};
+ addBtn.onclick=addOne;input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();addOne()}};addRow.append(input,addBtn);
+ const switchSvg=on=>'<svg viewBox="0 0 40 23" width="40" height="23"><rect x="1" y="1" width="38" height="21" rx="10.5" fill="'+(on?'#3f7a5c" stroke="#33634a':'#c4cbd1" stroke="#8c969f')+'"/><circle cx="'+(on?29:11)+'" cy="11.5" r="8" fill="#fff"/></svg>';
+ const selectAll=document.createElement('button'),deselectAll=document.createElement('button');selectAll.type=deselectAll.type='button';selectAll.className=deselectAll.className='smallbtn add-to-groceries-all';
+ selectAll.innerHTML=switchSvg(true);selectAll.title='Select all';selectAll.setAttribute('aria-label','Select all');deselectAll.innerHTML=switchSvg(false);deselectAll.title='Deselect all';deselectAll.setAttribute('aria-label','Deselect all');
+ selectAll.onclick=()=>{rows.forEach(r=>r.checked=true);renderRows();list.dispatchEvent(new Event('change'))};deselectAll.onclick=()=>{rows.forEach(r=>r.checked=false);renderRows();list.dispatchEvent(new Event('change'))};
+ if(typeof bindSelectAllState==='function')bindSelectAllState(selectAll,deselectAll,()=>boxes,{min:2,scope:list});
  ok.onclick=()=>{const chosen=rows.filter(r=>r.checked);if(!chosen.length)return;if(options.onConfirm){d.close();options.onConfirm(chosen);return}try{const current=manualGroceryItems();saveManualGroceryItems([...current,...chosen.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false,recipeId:String(meal.id),recipeName:meal.name||''}))])}catch(e){showAppMessage('Could not add to your shopping list. '+e.message);return}
   d.close();if(typeof aiToast==='function')aiToast('Added '+chosen.length+(chosen.length===1?' item':' items')+' to your shopping list.');if(typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})};
- if(options.onRemove){const remove=document.createElement('button');remove.type='button';remove.className='add-to-groceries-remove';setIconButton(remove,'delete','Not making it this week');remove.onclick=()=>{d.close();options.onRemove()};actions.append(ok,remove,no)}else actions.append(ok,no);d.panel.append(list,actions);if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(d.panel);sync();
-}
-function refreshRepeatingRegularItems(){
+ const actions=document.createElement('div');actions.className='meal-unified-actions add-to-groceries-actions';const left=document.createElement('div');left.className='add-to-groceries-switches';left.append(selectAll,deselectAll);actions.append(left,ok);
+ if(options.onRemove){const remove=document.createElement('button');remove.type='button';remove.className='add-to-groceries-remove';setIconButton(remove,'delete','Not making it this week');remove.onclick=()=>{d.close();options.onRemove()};actions.append(remove)}
+ actions.append(no);d.panel.append(intro,list,addRow,actions);sync();
+}function refreshRepeatingRegularItems(){
  const repeating=regularGroceryItems().filter(item=>item.repeat);if(!repeating.length)return;const ids=new Set(repeating.map(item=>item.id));
  saveManualGroceryItems([...manualGroceryItems().filter(entry=>!ids.has(entry.regularId)),...repeating.map(item=>({id:newGroceryId('manual'),text:regularGroceryText(item),checked:false,regularId:item.id}))]);
 }

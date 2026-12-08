@@ -627,6 +627,7 @@ function groceryNonIngredientLine(line){
  const t=String(line??'').trim();if(!t)return true;
  if(/^(?:to\s+)?serv(?:e|ing)\s+(?:with|suggestions?|ideas?)\b/i.test(t)||/^(?:optional\s+)?(?:garnish(?:es)?|toppings?)\s*:?$/i.test(t))return true;
  if(groceryAutoCleanOn()&&/^[^\d\u00bc-\u00be\u2150-\u215e]{1,40}:$/.test(t)&&t.split(/\s+/).length<=5)return true;
+ if(/^[A-Z][A-Z&'-]{3,}$/.test(t))return true;/* v623: a one-word all-caps line (SHRIMP) is a section heading */
  return /^[^a-z\d]+$/.test(t)&&/[A-Z]/.test(t)&&/\s|:$/.test(t.trim());
 }
 function groceryQuantityParts(line){
