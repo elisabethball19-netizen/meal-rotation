@@ -13,6 +13,7 @@ sb.fixture.HOOK += r'''window.v8={
  where:n=>{const m=meals.find(x=>x.name===n);return m?[m.cat,m.rotation,m.recipeStatus||null,Object.keys(m).filter(k=>/group|cat/i.test(k)).map(k=>k+'='+JSON.stringify(m[k]))]:null},
  queue:()=>aiSuggestState().queue.map(x=>x.name),
  clear:c=>{const s=aiSuggestState();s.queue=[];s.current=null;saveAiSuggestState(s);setAiPending(null);openMasterCategories(c)},
+ tab:()=>aiTabActive,
  pend:()=>aiPending()?.job||null,
  cat:()=>cats[0]};'''
 
@@ -31,17 +32,16 @@ def run(browser, name):
     assert ideas.count() == 1 and 'Zesty Lime Chicken' in ideas.first.inner_text() and 'Bright and quick.' in ideas.first.inner_text(), ideas.all_inner_texts()
     assert p.locator('.group-ai-more').inner_text().strip() == 'Get more from AI'
     p.locator('.group-ai-ideas').first.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-ideas.png')))
-    p.locator('.group-ai-more').click(); p.wait_for_timeout(600)
-    assert ev('v8.pend()') == 'suggest'
     ideas.first.click(); p.wait_for_timeout(700)
     assert ev('n=>v8.has(n)', 'Zesty Lime Chicken'), 'saved'
     assert ev('n=>v8.where(n)', 'Zesty Lime Chicken')[0] == cat, ev('n=>v8.where(n)', 'Zesty Lime Chicken')
     q = ev('v8.queue()'); assert 'Zesty Lime Chicken' not in q and 'Other Group Idea' in q, q
-    # empty state: just the button, no 'waiting' text
+    # nothing waiting: one tap on the link asks AI and jumps to the Ask AI tab
     ev('c=>v8.clear(c)', cat); p.wait_for_timeout(700)
-    if not p.locator('.group-ai-more').count(): p.locator('.group-ai-ideas-toggle').click(); p.wait_for_timeout(400)
-    assert p.locator('.group-ai-more').inner_text().strip() == 'Ask AI for ' + cat + ' recipes' and 'waiting' not in p.locator('.group-ai-ideas').inner_text()
-    p.locator('.group-ai-more').click(); p.wait_for_timeout(500); assert ev('v8.pend()') == 'suggest'
+    assert ev('v8.pend()') is None
+    p.locator('.group-ai-ideas-toggle').click(); p.wait_for_timeout(900)
+    assert ev('v8.pend()') == 'suggest', 'asked'
+    assert p.locator('.group-ai-ideas-toggle').count() == 0 and ev('v8.tab()'), 'on the Ask AI tab'
     assert not errors, errors
     print('PASS', name, 'v628 group ai recipes')
 

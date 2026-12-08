@@ -1357,20 +1357,23 @@ async function refillAiSuggestions(){if(cats.length&&!refillAiSuggestions.picked
 }
 // v628: "Create AI recipes for <group>" on an open Meal Groups card: a few waiting ideas for that group, and a button to ask AI for more.
 const aiGroupIdeasOpen=new Set();
+function aiGroupWaitingIdeas(category){const state=aiSuggestState();return [...(state.current&&state.current.aiGroup===category?[state.current]:[]),...state.queue.filter(x=>x.aiGroup===category)].slice(0,3)}
+// Same as the other Ask AI buttons: send, then wait for the answer on the Ask AI tab.
+async function sendAiGroupRecipes(category){const text=buildAiJobRequest('suggest',{groups:[{name:category,examples:meals.filter(m=>m.cat===category&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}]});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0)}
 function aiGroupIdeasNode(category){
  if(!category||typeof aiFeaturesOn==='function'&&!aiFeaturesOn())return null;
  const open=aiGroupIdeasOpen.has(category),box=document.createElement('div');box.className='group-ai-ideas';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='group-ai-ideas-toggle';toggle.setAttribute('aria-expanded',String(open));
  toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(open?'<path d="m6 9 6 6 6-6"/>':'<path d="m9 6 6 6-6 6"/>')+'</svg>';
  const label=document.createElement('span');label.textContent='Create AI recipes for '+category;toggle.append(label);
- toggle.onclick=e=>{e.preventDefault();e.stopPropagation();open?aiGroupIdeasOpen.delete(category):aiGroupIdeasOpen.add(category);renderList({readOnly:true})};box.append(toggle);
+ toggle.onclick=e=>{e.preventDefault();e.stopPropagation();const waiting=aiGroupWaitingIdeas(category);/* v630: nothing waiting means one tap asks AI */if(!waiting.length){sendAiGroupRecipes(category);return}open?aiGroupIdeasOpen.delete(category):aiGroupIdeasOpen.add(category);renderList({readOnly:true})};box.append(toggle);
  if(!open)return box;
- const state=aiSuggestState(),ideas=[...(state.current&&state.current.aiGroup===category?[state.current]:[]),...state.queue.filter(x=>x.aiGroup===category)].slice(0,3);
+ const ideas=aiGroupWaitingIdeas(category);
  const body=document.createElement('div');body.className='group-ai-ideas-body';
   for(const item of ideas){const row=document.createElement('button');row.type='button';row.className='group-ai-idea';const name=document.createElement('span');name.className='group-ai-idea-name';name.textContent=item.name;row.append(name);if(item.aiWhy){const why=document.createElement('span');why.className='muted group-ai-idea-why';why.textContent=item.aiWhy;row.append(why)}
   row.onclick=e=>{e.preventDefault();e.stopPropagation();const s=aiSuggestState();if(s.current&&s.current.name===item.name)s.current=null;s.queue=s.queue.filter(x=>x.name!==item.name);saveAiSuggestState(s);const meal=saveAiSuggestionMeal(item);placeAiSuggestionInGroup(meal,category,false);persist();aiToast('Added '+item.name+' to '+category+' (Paused).');renderList({readOnly:true})};body.append(row)}
  const more=document.createElement('button');more.type='button';more.className='smallbtn ai-primary group-ai-more';more.textContent=ideas.length?'Get more from AI':'Ask AI for '+category+' recipes';
- more.onclick=async e=>{e.preventDefault();e.stopPropagation();const text=buildAiJobRequest('suggest',{groups:[{name:category,examples:meals.filter(m=>m.cat===category&&m.rotation&&!m.temporaryMeal).slice(0,3).map(m=>m.name).join(', ')}]});setAiPending({job:'suggest',at:Date.now()});const note=await sendAiRequest(text);aiToast(note);renderList({readOnly:true})};
+ more.onclick=e=>{e.preventDefault();e.stopPropagation();sendAiGroupRecipes(category)};
  body.append(more);box.append(body);return box;
 }
 function saveAiSuggestionMeal(item){
