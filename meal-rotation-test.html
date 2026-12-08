@@ -2881,7 +2881,8 @@ body.recipe-bulk-select .master-group-section .master-category-card>.master-cate
 .week-selector .start-week-text.start-week-due::before{position:static;display:inline-block;vertical-align:middle;margin:0 6px 2px 0}
 
 /* v528: Additional items search icon sits in the same column as the other grocery rows' search icons */
-.manual-grocery-item .grocery-shopping-link{margin-right:0}.manual-grocery-item .grocery-expand-spacer{flex:0 0 32px;width:32px;min-width:32px;visibility:hidden}.manual-grocery-item>.grocery-item-edit:first-of-type{margin-left:auto}.manual-grocery-item .grocery-shopping-link~.grocery-item-edit{margin-left:-8px!important}
+.manual-grocery-item .grocery-shopping-link{margin-right:0}.plan-side-heading .plan-side-shop{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:#4b5866;flex:none}.side-shop-help{display:block;color:#5c6268;font-size:12px;margin-top:2px}
+.manual-grocery-item .grocery-expand-spacer{flex:0 0 32px;width:32px;min-width:32px;visibility:hidden}.manual-grocery-item>.grocery-item-edit:first-of-type{margin-left:auto}.manual-grocery-item .grocery-shopping-link~.grocery-item-edit{margin-left:-8px!important}
 
 /* v530: Version 1 / Version 2 line; pinned; tinted while viewing the non-default version */
 #recipeViewer div.recipe-version-note{position:sticky;top:0;z-index:2;background:#fff;gap:2px;margin:-4px 0 12px;padding:0 0 0 2px}
@@ -9022,6 +9023,16 @@ function openManualGroceryEditor(item=null,refresh=()=>renderList()){
  action('cancel','Cancel',()=>{});actions.lastElementChild.onclick=d.close;
  field.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click()}};d.panel.append(field,repeatLabel,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
+// "Sometimes" links (v623): a linked recipe whose groceries join the list only on the weeks it is switched on.
+// Defaults: {parentKey:[childId]}; per week: {"plan|day|child|parent|date":true}. Saved apart from recipes; backups include both keys.
+const SOMETIMES_LINKS_KEY='mealRotationSometimesLinksV1',SOMETIMES_LINKS_ON_KEY='mealRotationSometimesLinksOnV1';
+function sometimesJson(key){try{const v=JSON.parse(testStorage.getItem(key)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
+function linkParentKey(parentId){const parent=meals.find(m=>String(m.id)===String(parentId));return parent?.linkGroup?'g:'+parent.linkGroup:String(parentId)}
+function linkIsSometimes(parentId,childId){const list=sometimesJson(SOMETIMES_LINKS_KEY)[linkParentKey(parentId)];return Array.isArray(list)&&list.some(id=>String(id)===String(childId))}
+function setLinkSometimes(parentId,childId,on){const all=sometimesJson(SOMETIMES_LINKS_KEY),key=linkParentKey(parentId),list=(Array.isArray(all[key])?all[key]:[]).filter(id=>String(id)!==String(childId));if(on)list.push(String(childId));if(list.length)all[key]=list;else delete all[key];try{testStorage.setItem(SOMETIMES_LINKS_KEY,JSON.stringify(all))}catch(e){}}
+function sometimesWeekKey(planId,day,childId,parentId,date){return [planId,day,childId,parentId,date].map(String).join('|')}
+function sometimesWeekOn(key){return sometimesJson(SOMETIMES_LINKS_ON_KEY)[key]===true}
+function setSometimesWeekOn(key,on){const all=sometimesJson(SOMETIMES_LINKS_ON_KEY),old=cookingLocalDate(new Date(Date.now()-35*864e5));for(const k of Object.keys(all))if(k.split('|').pop()<old)delete all[k];if(on)all[key]=true;else delete all[key];try{testStorage.setItem(SOMETIMES_LINKS_ON_KEY,JSON.stringify(all))}catch(e){}}
 const manualRecipeOpen=new Set();
 function appendManualGroceries(rows,refresh){
  const items=manualGroceryItems().filter(item=>testStorage.getItem('mealRotationHideCheckedGroceriesV1')!=='true'||!item.checked);if(!items.length)return;
@@ -9202,6 +9213,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
    const context=preview?pendingContext(plan,entry):cookingContext(plan.id,day,entry.cat,meal,linkedTo),occurrence=groceryOccurrenceIdentity(plan,entry),scheduledDate=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar)),dated=JSON.stringify([...JSON.parse(occurrence),scheduledDate]);if(observed.has(dated))continue;observed.add(dated);if(!preview&&setupFrom&&scheduledDate<setupFrom)continue;/* v567: days of the setup week before setup aren't shopped for */
    const legacyOccurrence=JSON.stringify(JSON.parse(occurrence).slice(0,4));if(!legacyOwners.has(legacyOccurrence))legacyOwners.set(legacyOccurrence,occurrence);const legacyOwner=!preview&&legacyOwners.get(legacyOccurrence)===occurrence;
    const linkedParent=linkedTo??entries.find(parent=>parent.day===day&&parent.cat!==entry.cat&&(parent.meal.linkedMealIds||[]).some(id=>String(id)===String(meal.id)))?.meal.id;
+   if(linkedParent!=null&&linkIsSometimes(linkedParent,meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,day,meal.id,linkedParent,scheduledDate)))continue;/* v623: Sometimes link switched off this week */
    const selectedKeys=new Set(grocerySelectionsForMeal(meal,selected).map(ingredientKey)),actualPlan=mealPlans.find(item=>item.id===plan.id),sameDate=actualPlan&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},actualPlan.rotationCalendar))===scheduledDate,multiplier=preview?projectedOccurrenceMultiplier(plan,entry,retainedKeys):occurrenceMultiplier(context),counts=new Map();
    if(!ingredientTokens.has(meal))ingredientTokens.set(meal,cookingItemTokens(meal).ingredients);
    for(const [ingredientIndex,raw]of (Array.isArray(meal.ingredients)?meal.ingredients:[]).entries()){
@@ -16505,6 +16517,10 @@ function renderServingDraft(host,session,refresh){
    if(meal){const details=servingSideDetails(session,meal);if(details)body.append(details)}
    if(editing){const ingredients=document.createElement('details');ingredients.className='simple-side-ingredients';const summary=document.createElement('summary'),label=document.createElement('span'),chevron=document.createElementNS('http://www.w3.org/2000/svg','svg');label.textContent='Grocery list (optional)';chevron.setAttribute('viewBox','0 0 24 24');chevron.setAttribute('aria-hidden','true');chevron.innerHTML='<path d="m6 9 6 6 6-6"/>';summary.append(label,chevron);const field=document.createElement('textarea');field.value=(side.ingredients||[]).map(i=>i.text).join('\n');field.setAttribute('aria-label','Side grocery list');field.placeholder='One item per line';field.rows=3;field.oninput=()=>{side.ingredients=simpleSideIngredients(field.value,side.ingredients||[]);session.dirty=true;session.onChange?.()};if(auto)field.onchange=()=>{if(String(side.name||'').trim())commitServingSession(session)};if(field.value||session.focusIngredients===side.id)ingredients.open=true;if(session.focusIngredients===side.id){session.focusIngredients=null;setTimeout(()=>field.focus({preventScroll:false}),0)}ingredients.append(summary,field);body.append(ingredients)}
    const alwaysLabel=document.createElement('label');alwaysLabel.className='side-always-toggle';const always=document.createElement('input');always.type='checkbox';always.setAttribute('role','switch');always.className='preference-switch';always.checked=side.always!==false;always.onchange=()=>{side.always=always.checked;if(auto)commitServingSession(session);else session.onChange?.()};const alwaysName=document.createElement('span');alwaysName.className='side-always-name';alwaysName.textContent=String(session.parentName?.()||session.parent.name||'').trim()||'this meal';const alwaysText=document.createElement('span');alwaysText.className='side-always-text';alwaysText.append(document.createTextNode('Always serve this side with '),alwaysName,document.createTextNode('?'));alwaysLabel.append(always,alwaysText);body.append(alwaysLabel);
+   if(side.type==='fixed'&&meal&&session.parent?.id!=null){/* v623: Sometimes link: off = groceries only on weeks switched on from the meal card */
+    const shopLabel=document.createElement('label');shopLabel.className='side-always-toggle side-shop-toggle';const shop=document.createElement('input');shop.type='checkbox';shop.setAttribute('role','switch');shop.className='preference-switch';shop.checked=!linkIsSometimes(session.parent.id,meal.id);
+    const shopText=document.createElement('span');shopText.className='side-always-text';const help=document.createElement('small');help.className='side-shop-help';const sync=()=>{help.textContent=shop.checked?'':'Turn on Shop on the week\u2019s meal when you make it.';help.hidden=shop.checked};
+    shopText.append(document.createTextNode('Add its groceries every time'),help);shop.onchange=()=>{setLinkSometimes(session.parent.id,meal.id,!shop.checked);sync()};sync();shopLabel.append(shop,shopText);body.append(shopLabel)}
    if(side.type==='rotating'){const rule=document.createElement('button');rule.type='button';rule.className='side-rule-edit';rule.textContent='One from: '+(side.groupIds||[]).map(id=>sequenceGroup(id)||'Deleted group').join(' → ');rule.onclick=()=>chooseServingGroups(session.parent,side,next=>{Object.assign(side,next);changed()});body.append(rule)}
    const row2=document.createElement('div');row2.className='serving-icon-row';
    // Recipe sides edit the recipe; simple sides edit the name. The cart opens the ingredient list.
@@ -16529,7 +16545,13 @@ function appendCompositeNames(body,plan,parent,linked,preview){
  for(const entry of linked)if(!shown.has(String(entry.meal.id)))append(entry);
  function append(entry){shown.add(String(entry.meal.id));const link=document.createElement('button');link.type='button';link.textContent=entry.meal.name;link.dataset.rotationOccurrence=rotationOccurrenceKey({...entry,planId:plan.id});link.onclick=()=>openSavedMealRecipe(entry.meal,preview?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo));
   // Recipe sides: heart and the main meal's detail lines, shown only on an expanded card.
-  const line=document.createElement('div'),heading=document.createElement('div'),heart=recipeFavoriteButton(entry.meal),details=planCardDetails(plan,entry,preview);line.className='plan-side-line';heading.className='plan-side-heading';heart.classList.add('plan-side-heart');details.classList.add('plan-side-details');heading.append(link,heart);line.append(heading,details);names.append(line)}
+  const line=document.createElement('div'),heading=document.createElement('div'),heart=recipeFavoriteButton(entry.meal),details=planCardDetails(plan,entry,preview);line.className='plan-side-line';heading.className='plan-side-heading';heart.classList.add('plan-side-heart');details.classList.add('plan-side-details');heading.append(link,heart);
+  if(linkIsSometimes(parent.meal.id,entry.meal.id)){/* v623: Sometimes link: switch its groceries on for this week */
+   const key=sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent.meal.id,cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar)));
+   const shop=document.createElement('label');shop.className='plan-side-shop';const sw=document.createElement('input');sw.type='checkbox';sw.setAttribute('role','switch');sw.className='preference-switch';sw.checked=sometimesWeekOn(key);sw.setAttribute('aria-label','Add '+entry.meal.name+' groceries this week');
+   const text=document.createElement('span');text.textContent='Shop';shop.append(sw,text);for(const type of ['click','pointerdown','touchstart'])shop.addEventListener(type,event=>event.stopPropagation(),{passive:true});
+   sw.onchange=()=>{setSometimesWeekOn(key,sw.checked);if(typeof aiToast==='function')aiToast(sw.checked?entry.meal.name+' groceries added to this week.':entry.meal.name+' groceries removed.')};heading.append(shop);decoratePreferenceSwitches(shop)}
+  line.append(heading,details);names.append(line)}
  if(names.childElementCount)body.append(names);
 }
 function directServingRecipes(meal,context=null){

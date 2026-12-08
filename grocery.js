@@ -33,6 +33,16 @@ function openManualGroceryEditor(item=null,refresh=()=>renderList()){
  action('cancel','Cancel',()=>{});actions.lastElementChild.onclick=d.close;
  field.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click()}};d.panel.append(field,repeatLabel,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
+// "Sometimes" links (v623): a linked recipe whose groceries join the list only on the weeks it is switched on.
+// Defaults: {parentKey:[childId]}; per week: {"plan|day|child|parent|date":true}. Saved apart from recipes; backups include both keys.
+const SOMETIMES_LINKS_KEY='mealRotationSometimesLinksV1',SOMETIMES_LINKS_ON_KEY='mealRotationSometimesLinksOnV1';
+function sometimesJson(key){try{const v=JSON.parse(localStorage.getItem(key)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
+function linkParentKey(parentId){const parent=meals.find(m=>String(m.id)===String(parentId));return parent?.linkGroup?'g:'+parent.linkGroup:String(parentId)}
+function linkIsSometimes(parentId,childId){const list=sometimesJson(SOMETIMES_LINKS_KEY)[linkParentKey(parentId)];return Array.isArray(list)&&list.some(id=>String(id)===String(childId))}
+function setLinkSometimes(parentId,childId,on){const all=sometimesJson(SOMETIMES_LINKS_KEY),key=linkParentKey(parentId),list=(Array.isArray(all[key])?all[key]:[]).filter(id=>String(id)!==String(childId));if(on)list.push(String(childId));if(list.length)all[key]=list;else delete all[key];try{localStorage.setItem(SOMETIMES_LINKS_KEY,JSON.stringify(all))}catch(e){}}
+function sometimesWeekKey(planId,day,childId,parentId,date){return [planId,day,childId,parentId,date].map(String).join('|')}
+function sometimesWeekOn(key){return sometimesJson(SOMETIMES_LINKS_ON_KEY)[key]===true}
+function setSometimesWeekOn(key,on){const all=sometimesJson(SOMETIMES_LINKS_ON_KEY),old=cookingLocalDate(new Date(Date.now()-35*864e5));for(const k of Object.keys(all))if(k.split('|').pop()<old)delete all[k];if(on)all[key]=true;else delete all[key];try{localStorage.setItem(SOMETIMES_LINKS_ON_KEY,JSON.stringify(all))}catch(e){}}
 const manualRecipeOpen=new Set();
 function appendManualGroceries(rows,refresh){
  const items=manualGroceryItems().filter(item=>localStorage.getItem('mealRotationHideCheckedGroceriesV1')!=='true'||!item.checked);if(!items.length)return;
@@ -213,6 +223,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
    const context=preview?pendingContext(plan,entry):cookingContext(plan.id,day,entry.cat,meal,linkedTo),occurrence=groceryOccurrenceIdentity(plan,entry),scheduledDate=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar)),dated=JSON.stringify([...JSON.parse(occurrence),scheduledDate]);if(observed.has(dated))continue;observed.add(dated);if(!preview&&setupFrom&&scheduledDate<setupFrom)continue;/* v567: days of the setup week before setup aren't shopped for */
    const legacyOccurrence=JSON.stringify(JSON.parse(occurrence).slice(0,4));if(!legacyOwners.has(legacyOccurrence))legacyOwners.set(legacyOccurrence,occurrence);const legacyOwner=!preview&&legacyOwners.get(legacyOccurrence)===occurrence;
    const linkedParent=linkedTo??entries.find(parent=>parent.day===day&&parent.cat!==entry.cat&&(parent.meal.linkedMealIds||[]).some(id=>String(id)===String(meal.id)))?.meal.id;
+   if(linkedParent!=null&&linkIsSometimes(linkedParent,meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,day,meal.id,linkedParent,scheduledDate)))continue;/* v623: Sometimes link switched off this week */
    const selectedKeys=new Set(grocerySelectionsForMeal(meal,selected).map(ingredientKey)),actualPlan=mealPlans.find(item=>item.id===plan.id),sameDate=actualPlan&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},actualPlan.rotationCalendar))===scheduledDate,multiplier=preview?projectedOccurrenceMultiplier(plan,entry,retainedKeys):occurrenceMultiplier(context),counts=new Map();
    if(!ingredientTokens.has(meal))ingredientTokens.set(meal,cookingItemTokens(meal).ingredients);
    for(const [ingredientIndex,raw]of (Array.isArray(meal.ingredients)?meal.ingredients:[]).entries()){
