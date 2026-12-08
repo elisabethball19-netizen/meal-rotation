@@ -29,6 +29,16 @@ t.f.HOOK+='''window.sideExtra={
  known:()=>{const plan=mealPlans[0],key='Monday::'+builtinSidesGroup();plan.cycleSlotChoices[key].substitution=false;plan.cycleSlotChoices[key].sideSelection='automatic';persist()}
 };'''
 
+
+def _strip_leftovers(data):
+    # v647: the built-in Leftovers card and its Other group are not part of the Sides migration being checked here.
+    if not isinstance(data, dict) or 'cats' not in data:
+        return data
+    out = dict(data); out['cats'] = [c for c in data['cats'] if c != 'Other']
+    if isinstance(data.get('order'), list): out['order'] = [c for c in data['order'] if c != 'Other']
+    if isinstance(data.get('meals'), list): out['meals'] = [m for m in data['meals'] if not m.get('leftoversCard')]
+    return out
+
 def setup(b,name,mode='auto',prefs=None):
  c,p,e,pr=t.setup(b,name);p.evaluate('args=>sideBatch.seed(...args)',[mode,prefs or []]);return c,p,e,pr
 
@@ -97,11 +107,11 @@ def migration_cases(b,name):
    if path=='ui.js':body+='\n'+hook
    if path=='meal-rotation-test.html':body=body.replace('mealPersistence.showRecovery({normalize:normalizeImportedBackup',hook.replace('localStorage','testStorage')+'\nmealPersistence.showRecovery({normalize:normalizeImportedBackup',1)
    request.fulfill(status=200,body=body,content_type='text/javascript' if file.suffix=='.js' else 'text/css' if file.suffix=='.css' else 'text/html')
-  p.route('http://side-migration.test/**',route);p.route('https://**/*',lambda r:r.fulfill(status=200,body=''));p.goto('http://side-migration.test/'+name);p.wait_for_function('window.migrationFixture!==undefined');data=p.evaluate('migrationFixture.read()');assert data['cats'].count('Sides')==1 and data['name']=='Sides' and data['id'];identity=data['id']
+  p.route('http://side-migration.test/**',route);p.route('https://**/*',lambda r:r.fulfill(status=200,body=''));p.goto('http://side-migration.test/'+name);p.wait_for_function('window.migrationFixture!==undefined');data=_strip_leftovers(p.evaluate('migrationFixture.read()'));assert data['cats'].count('Sides')==1 and data['name']=='Sides' and data['id'];identity=data['id']
   if existing:
    assert data['id']=='existing-side-id' and data['cats']==['Mains','Sides','Veggies'] and data['order']==['Veggies','Sides','Mains'];assert [(m['id'],m['name'],m['cat'],m['ingredients']) for m in data['meals']]==[(m['id'],m['name'],m['cat'],m['ingredients']) for m in library];assert data['plans'][0]['weekdayCategories']==plans['plans'][0]['weekdayCategories'] and data['plans'][0]['pinnedCats']==['Veggies'];assert data['meals'][1]['custom']=={'keep':'side'}
   else:assert not data['meals'] and all(not plan['weekdayCategories'] for plan in data['plans'])
-  p.reload();again=p.evaluate('migrationFixture.read()');assert again['id']==identity and again['cats']==data['cats'];assert not errors,errors;c.close()
+  p.reload();again=_strip_leftovers(p.evaluate('migrationFixture.read()'));assert again['id']==identity and again['cats']==data['cats'];assert not errors,errors;c.close()
  print('PASS',name,'fresh empty/unassigned Sides and existing-group identity/memberships/order/assignments/settings migration, no duplication on reload',flush=True)
 
 if __name__=='__main__':

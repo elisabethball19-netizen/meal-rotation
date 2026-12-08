@@ -88,8 +88,9 @@ function simpleSideId(){return 'side-'+(crypto.randomUUID?.()||Date.now()+'-'+Ma
 function simpleSideNameKey(name){return String(name).trim().normalize('NFKC').toLocaleLowerCase()}
 function copySimpleSides(value){return JSON.parse(JSON.stringify(Array.isArray(value)?value:[]))}
 function simpleSideIngredients(text,previous=[],fallback=[]){
- const ids=new Set(previous.map(item=>item.id)),pool=[...previous,...fallback.filter(item=>!ids.has(item.id))],available=new Map();for(const ingredient of pool){if(!available.has(ingredient.text))available.set(ingredient.text,[]);available.get(ingredient.text).push(ingredient.id)}
- return String(text).split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(text=>({id:available.get(text)?.shift()||simpleSideId(),text}));
+ const ids=new Set(previous.map(item=>item.id)),pool=[...previous,...fallback.filter(item=>!ids.has(item.id))],available=new Map();for(const ingredient of pool){if(!available.has(ingredient.text))available.set(ingredient.text,[]);available.get(ingredient.text).push(ingredient)}
+ /* v647: an item switched off in Edit groceries stays off (off:true = listed on the side, not added to the shopping list) */
+ return String(text).split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(text=>{const old=available.get(text)?.shift();return {id:old?.id||simpleSideId(),text,...(old?.off===true?{off:true}:{})}});
 }
 function mergeSimpleSide(list,side){
  const existing=list.find(item=>item.id===side.id)||list.find(item=>simpleSideNameKey(item.name)===simpleSideNameKey(side.name));
@@ -613,6 +614,8 @@ function saveScheduledMealEditor(next,memberships,rotation){
  const recipe={...next,rotation,cat:memberships.find(item=>String(item.id)===String(ctx.draftId))?.cat||next.cat};delete recipe.id;delete recipe._scheduledEditorDraft;delete recipe.temporaryMeal;
  const draftIndex=meals.findIndex(meal=>meal.id===ctx.draftId),draft=meals[draftIndex];meals.splice(draftIndex,1);
  try{
+  /* v647: a new one-time 'Leftovers' uses the built-in Leftovers card */const builtIn=ctx.oneTime&&!ctx.current&&String(recipe.name||'').trim().toLocaleLowerCase()==='leftovers'&&typeof leftoversCardMeal==='function'?leftoversCardMeal():null;
+  if(builtIn){applyRecipeBulk([String(builtIn.id)],{},{render:false,mealSelection:{planId:ctx.target.planId,week:0,day:ctx.target.day,category:ctx.target.occasional?null:ctx.target.category,mealId:String(builtIn.id),occasional:!!ctx.target.occasional}});finishScheduledMealEditor(true);return true}
   if(ctx.oneTime){const details={...recipe,mealGroup:recipe.cat,mealGroups:memberships.map(item=>item.cat).filter(Boolean)};let saved=false;withSchedulingPlan(ctx.target.planId,()=>{saved=saveOneTimeMeal(ctx.target.day,ctx.target.category,recipe.name,recipe.ingredients,ctx.current?.id,details)});if(!saved){meals.splice(draftIndex,0,draft);return false}}
   else applyRecipeBulk([],{}, {render:false,createScheduledRecipe:{owner:'recipe:'+ctx.draftId,target:ctx.target,recipe,groups:memberships.map(item=>item.cat).filter(Boolean),includeGroceries:true}});
   finishScheduledMealEditor(true);return true;
@@ -998,7 +1001,7 @@ function restoreGroupGroceryUndo(saved){
 }
 function restoreScheduleUndoState(saved){
  const current=JSON.parse(captureState()),meta=saved.scheduleChangeUndo;
- const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
+ const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1','pinnedSwapsV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
  current.mealPlans=current.mealPlans.map(plan=>{const old=saved.mealPlans.find(p=>p.id===plan.id);if(!old)return plan;for(const key of fields){if(Object.hasOwn(old,key))plan[key]=JSON.parse(JSON.stringify(old[key]));else delete plan[key]}return plan});
  for(const key of ['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','activePlanId','lastRotationBefore'])current[key]=saved[key];
  if(meta.restoreOrder){const records=new Map(meals.map(m=>[String(m.id),m]));current.meals=saved.meals.map(m=>records.get(String(m.id))).filter(Boolean).concat(meals.filter(m=>!saved.meals.some(old=>String(old.id)===String(m.id))))}

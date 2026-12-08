@@ -2270,8 +2270,30 @@ function clearedPinnedEntry(plan,item){
  if(slot.clearedPinnedMeal&&String(slot.clearedPinnedMeal.id)===String(pin))return {day:item.day,cat:item.cat,meal:slot.clearedPinnedMeal,restore:{kind:'once',meal:slot.clearedPinnedMeal}};
  const under=underlyingSlotMeal(plan,item.day,item.cat);return under&&String(under.meal?.id)===String(pin)?under:null;
 }
+/* v647 (her request 2026-12-08): choosing a different meal on a pinned day lasts this week only. The pin stays, the pinned meal
+   comes back on Start next week, and the chooser offers 'Back to pinned: <meal>' meanwhile. Saved as plan.pinnedSwapsV1[slot]={mealId,meal?}
+   (meal = a copy of a one-time meal, which has no recipe record to come back from). */
+function pinnedSwapFor(plan,day,category,meal,occasional,options){
+ if(occasional||options.automatic||options.restoringPin||!category||category==='@day')return null;const key=weekdaySlotKey(day,category);if(!plan.pinnedMealsV1?.[key])return null;
+ const now=getDisplayedWeekdayMealsForPlan(plan).find(x=>x.day===day&&x.cat===category&&x.linkedTo==null&&!x.occasional);if(!now||!slotPinned(plan,now)||String(now.meal.id)===String(meal.id))return null;
+ return {mealId:String(now.meal.id),...(now.meal.temporaryMeal?{meal:JSON.parse(JSON.stringify(now.meal))}:{})};
+}
+function recordPinnedSwap(plan,day,category,meal,swap){
+ if(!category||category==='@day')return;const key=weekdaySlotKey(day,category),old=plan.pinnedSwapsV1?.[key];
+ if(swap)plan.pinnedSwapsV1={...(plan.pinnedSwapsV1||{}),[key]:swap};else if(old&&String(old.mealId)===String(meal.id)){const next={...plan.pinnedSwapsV1};delete next[key];if(Object.keys(next).length)plan.pinnedSwapsV1=next;else delete plan.pinnedSwapsV1}
+}
+function pinnedSwapRecord(plan,day,category){const key=weekdaySlotKey(day,category),rec=plan?.pinnedSwapsV1?.[key];return rec&&String(plan.pinnedMealsV1?.[key]||'')===String(rec.mealId)?rec:null}
+function pinnedSwapMeal(rec){return rec?.meal||meals.find(m=>String(m.id)===String(rec?.mealId))||null}
+/* Put the pinned meal back in its slot (used by Start next week and by 'Back to pinned'). */
+function applyPinnedSwapBack(plan,day,category,rec){
+ const key=weekdaySlotKey(day,category);
+ if(rec.meal)editableWeekSchedule(plan).slots[temporarySlotKey(day,category)]={kind:'once',meal:JSON.parse(JSON.stringify(rec.meal))};
+ else{const id=String(rec.mealId);clearTemporarySlot(plan,day,category);plan.weekdayMealOverrides={...plan.weekdayMealOverrides,[key]:id};plan.cycleRetainedSlots={...plan.cycleRetainedSlots,[key]:id};plan.cycleSlotChoices={...plan.cycleSlotChoices,[key]:{...plan.cycleSlotChoices?.[key],mealId:id,parentId:'',retain:true,substitution:true}};if(plan.id===activePlanId)weekdayMealOverrides={...weekdayMealOverrides,[key]:id}}
+ const next={...plan.pinnedSwapsV1};delete next[key];if(Object.keys(next).length)plan.pinnedSwapsV1=next;else delete plan.pinnedSwapsV1;
+}
 function restorePinnedClears(plan){
  let changed=false;
+ for(const key of Object.keys(plan?.pinnedSwapsV1||{})){const [day,cat]=key.split('::');const rec=pinnedSwapRecord(plan,day,cat);if(rec&&pinnedSwapMeal(rec)){applyPinnedSwapBack(plan,day,cat,rec);changed=true}else{const next={...plan.pinnedSwapsV1};delete next[key];if(Object.keys(next).length)plan.pinnedSwapsV1=next;else delete plan.pinnedSwapsV1;changed=true}}
  for(const key of Object.keys(plan?.pinnedMealsV1||{})){const [day,cat]=key.split('::');if(!day)continue;const back=clearedPinnedEntry(plan,{day,cat});if(back){const slots=editableWeekSchedule(plan).slots;if(back.restore)slots[temporarySlotKey(day,cat)]=back.restore;else delete slots[temporarySlotKey(day,cat)];changed=true}}
  return changed;
 }
@@ -2336,7 +2358,8 @@ function openRotateOptions(allTabs=false,auto=false){
   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;
   label.className='start-week-choice';label.style.background=colorForDay(item.day);const recipe=document.createElement('span');recipe.textContent=item.dayPlaceholder?'—':item.emptyWeek||String(item.meal.id).startsWith('empty:')?'Empty meal':item.meal.name;const weekday=document.createElement('span');weekday.className='start-week-choice-day';weekday.textContent=item.day.slice(0,3).toUpperCase();const rowPlan=mealPlans.find(p=>p.id===item.planId);const canPin=!item.dayPlaceholder&&!!slotPinMealId(item)&&!!rowPlan;const pin=document.createElement('button');pin.type='button';pin.className='start-week-pin';const paintPin=()=>{const on=canPin&&slotPinned(rowPlan,item);pin.setAttribute('aria-pressed',String(on));pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+(item.meal.name||'meal')+' on '+item.day);pin.title=on?'Pinned: stays on next week\u2019s menu':'Pin this meal to keep it next week';pin.style.opacity=on?'1':'.45';label.style.opacity=on?'.6':'1';pin.innerHTML=pinSvgMarkup(on,22);check.disabled=on;if(on)check.checked=false};pin.innerHTML=pinSvgMarkup(false,22);pin.style.cssText='border:0;background:transparent;color:#2b3340;min-width:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation';pin.onclick=event=>{event.preventDefault();event.stopPropagation();const turningOff=slotPinned(rowPlan,item);setSlotPin(rowPlan,item,!turningOff);paintPin();if(turningOff)check.checked=true;renderList({readOnly:true})};if(canPin)label.classList.add('has-pin');label.append(check,recipe,...(canPin?[pin]:[]),weekday);list.append(label);if(canPin)paintPin();
   {const hidden=!canPin&&rowPlan&&item.emptyWeek&&!clearedPinnedEntry(rowPlan,item)&&clearedSlotMeal(rowPlan,item);if(hidden){recipe.textContent='Cleared this week';item.carryMealId=String(hidden.id)}}
-  {const back=!canPin&&rowPlan&&clearedPinnedEntry(rowPlan,item);if(back){recipe.textContent='Cleared this week';recipe.after(pinIconNode('Pinned: back next week'));label.classList.add('has-pin');label.style.opacity='.6';check.checked=false;check.disabled=true}}if(item.dayPlaceholder){check.checked=false;check.disabled=true}else boxes.push({item,check});
+  {const back=!canPin&&rowPlan&&clearedPinnedEntry(rowPlan,item);if(back){recipe.textContent='Cleared this week';recipe.after(pinIconNode('Pinned: back next week'));label.classList.add('has-pin');label.style.opacity='.6';check.checked=false;check.disabled=true}}
+  {/* v647: a pinned day swapped this week keeps its slot; the pinned meal comes back next week */const swap=rowPlan&&!item.linkedTo&&!item.emptyWeek&&item.cat&&item.cat!=='@day'&&pinnedSwapRecord(rowPlan,item.day,item.cat),pm=swap&&pinnedSwapMeal(swap);if(pm){const note=document.createElement('small');note.className='start-week-pin-back';note.textContent='Pinned '+pm.name+' is back next week';note.style.cssText='display:block;font-size:12.5px;color:#5c6670';recipe.append(note);label.classList.add('has-pin');check.checked=false;check.disabled=true}}if(item.dayPlaceholder){check.checked=false;check.disabled=true}else boxes.push({item,check});
  }
  if(!shown.length){const empty=document.createElement('p');empty.textContent='No scheduled meals are ready to replace.';list.append(empty)}
  const label=document.createElement('label'),cooked=document.createElement('input');cooked.type='checkbox';cooked.setAttribute('role','switch');cooked.className='preference-switch';cooked.checked=(localStorage.getItem(ROTATE_MARK_COOKED_KEY)??localStorage.getItem('mealRotationMarkRotatedAsCookedV1'))==='true';label.append(cooked,document.createTextNode('Mark replaced meals as cooked'));
@@ -2626,7 +2649,7 @@ function tidyWords(text,stop){return String(text||'').normalize('NFKD').replace(
 function tidyJaccard(a,b){if(!a.size||!b.size)return 0;let shared=0;for(const x of a)if(b.has(x))shared++;return shared/(a.size+b.size-shared)}
 function tidyFindings(){
  const seen=new Set(),reps=[];
- for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);reps.push(m)}
+ for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal||m.leftoversCard)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);reps.push(m)}
  const empty=[],noSteps=[],full=[];
  for(const m of reps){const ing=tidyIngredientCount(m),steps=tidyStepCount(m);if(!ing&&!steps)empty.push(m);else{if(ing&&!steps)noSteps.push(m);full.push(m)}}
  const dismissed=tidyNotDuplicates(),info=full.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP)),ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
@@ -3656,9 +3679,9 @@ function appendGroupInlineActions(row,info,nameLine,meal,category){
  if(!open){if(showLastCooked&&!(category&&groupUsesRotation(category)&&recipeStatus(meal)==='up-next'&&!lastCookedLabel(meal)))info.append(cooked);return}
  const panel=document.createElement('div');panel.className='group-inline-panel';panel.append(cooked);
  const actions=document.createElement('div');actions.className='group-inline-actions shared-meal-action-grid';/* v623: labeled two-column grid like the week card; heart sits beside the name */const actionLabel=(button,text)=>{const span=document.createElement('span');span.className='group-action-label';span.textContent=text;button.append(span)};// v514: recipes not in rotation show pencil, calendar (which opens groceries after scheduling), sparkle and move only.
- const offMenu=recipeStatus(meal)!=='rotation';for(const [title,icon,action]of [['Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())],['Schedule meal','calendar',()=>openScheduleMealDialog(meal)],...(offMenu?[]:[['Edit groceries','grocery',()=>openTopIngredientChooser(meal)]]),['One-time add','grocery-add',()=>openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id))]]){const button=document.createElement('button');button.type='button';button.className='meal-inline-action';setIconButton(button,icon,title);button.style.cssText='';actionLabel(button,{'Schedule meal':'Schedule'}[title]||title);button.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(action,key)};actions.append(button)}if(!offMenu){const heart=recipeFavoriteButton(meal),favorite=heart.onclick;heart.classList.add('group-title-heart');heart.onclick=e=>groupInlineAction(()=>favorite(e));{const holder=nameLine.querySelector('.recipe-personal-name');if(holder)holder.append(heart);else controls.prepend(heart)}}
+ const offMenu=recipeStatus(meal)!=='rotation';for(const [title,icon,action]of [...(meal.leftoversCard?[]:[['Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())]]),['Schedule meal','calendar',()=>openScheduleMealDialog(meal)],...(offMenu?[]:[['Edit groceries','grocery',()=>openTopIngredientChooser(meal)]]),...(meal.leftoversCard?[]:[['One-time add','grocery-add',()=>openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id))]])]){const button=document.createElement('button');button.type='button';button.className='meal-inline-action';setIconButton(button,icon,title);button.style.cssText='';actionLabel(button,{'Schedule meal':'Schedule'}[title]||title);button.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(action,key)};actions.append(button)}if(!offMenu){const heart=recipeFavoriteButton(meal),favorite=heart.onclick;heart.classList.add('group-title-heart');heart.onclick=e=>groupInlineAction(()=>favorite(e));{const holder=nameLine.querySelector('.recipe-personal-name');if(holder)holder.append(heart);else controls.prepend(heart)}}
  // v509: Ask AI sparkle (same menu as the recipe view), only when Ask AI is on.
- if(typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const ai=document.createElement('button');ai.type='button';ai.className='meal-inline-action';setIconButton(ai,'sparkle','Ask AI about '+(meal.name||'this recipe'));ai.style.cssText='';actionLabel(ai,'Ask AI');ai.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openAiRecipeMenu(meal),key)};actions.append(ai)}if(category&&groupUsesRotation(category)){const move=recipeSectionMoveButton(meal);move.classList.add('meal-inline-action');actionLabel(move,recipeStatus(meal)==='rotation'?'Pause':'Resume');actions.append(move)}panel.append(actions);row.append(panel);
+ if(!meal.leftoversCard&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const ai=document.createElement('button');ai.type='button';ai.className='meal-inline-action';setIconButton(ai,'sparkle','Ask AI about '+(meal.name||'this recipe'));ai.style.cssText='';actionLabel(ai,'Ask AI');ai.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openAiRecipeMenu(meal),key)};actions.append(ai)}if(category&&groupUsesRotation(category)){const move=recipeSectionMoveButton(meal);move.classList.add('meal-inline-action');actionLabel(move,recipeStatus(meal)==='rotation'?'Pause':'Resume');actions.append(move)}panel.append(actions);row.append(panel);
 }
 function bindGroupMealPress(name,meal){
  if((recipeStatus(meal)==='up-next'||recipeStatus(meal)==='rotation'&&!showTop)&&groupUsesRotation(meal.cat)){name.style.cssText+=';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y';name.onclick=()=>openSavedMealRecipe(meal,null,captureMealEditorOrigin());name.oncontextmenu=e=>e.preventDefault();name.addEventListener('keydown',e=>{if(e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveUpNextRecipe(meal,e.key==='ArrowUp'?-1:1,masterRecipeOrder(meal.cat).filter(m=>recipeStatus(m)==='up-next'&&m.upNextStar===meal.upNextStar))}});return}
@@ -3904,6 +3927,20 @@ function normalizeAiRecipeMarkers(){for(const meal of meals)if(meal.aiRecipe&&me
 // One-time move of the old app-made 'AI recipes' GROUP into the section. Skipped (left alone) if that group is on a
 // weekday in any plan. A recipe that also has a copy in a real group just loses its AI-group copy. Undoable.
 const AI_SECTION_MIGRATION_KEY='mealRotationAiSectionMigratedV1';
+/* v647 (her request 2026-12-08): a built-in Leftovers card (name only, no recipe) in an 'Other' group that is not in the weekly rotation.
+   Created once; if she deletes it, it stays deleted. Typing 'Leftovers' as a new one-time meal schedules this card instead of a copy. */
+const LEFTOVERS_CARD_KEY='mealRotationLeftoversCardV1';
+function leftoversCardMeal(){return meals.find(m=>m.leftoversCard===true&&!m._scheduledEditorDraft)||null}
+function ensureLeftoversCard(){
+ if(localStorage.getItem(LEFTOVERS_CARD_KEY)||mealPersistence.paused)return false;
+ if(!meals.some(m=>!m._scheduledEditorDraft&&!m.temporaryMeal))return false;/* a brand-new, empty app stays empty until the first meal exists */
+ if(leftoversCardMeal()){localStorage.setItem(LEFTOVERS_CARD_KEY,'done');return false}
+ let group=cats.find(c=>String(c).trim().toLocaleLowerCase()==='other');
+ if(!group){group='Other';cats.push(group);const gid=groupIdentity(group,true),values=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');values[gid]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(values))}
+ id=Math.max(id,...meals.map(m=>(Number(m.id)||0)+1));/* use the app's id counter so later drafts never reuse this id */
+ meals.push({id:id++,name:'Leftovers',cat:group,rotation:false,recipeStatus:'up-next',prep:'',cook:'',total:'',url:'',ingredients:[],leftoversCard:true});
+ persist();localStorage.setItem(LEFTOVERS_CARD_KEY,'done');return true;
+}
 function migrateAiRecipesGroup(){
  if(localStorage.getItem(AI_SECTION_MIGRATION_KEY))return 0;
  const group=cats.find(cat=>String(cat).toLocaleLowerCase()==='ai recipes');
@@ -4391,6 +4428,7 @@ function applyManualWeekdayMeal(day,category,meal,replacing=null,occasional=fals
  saveActiveMealPlan();const beforeState=options.beforeState||JSON.parse(captureState()),plan=mealPlans.find(plan=>plan.id===activePlanId);
  const sameDayMove=replacing&&!options.transactional&&replacing.day===day&&replacing.cat!==category;
  if(options.schedulingOnly||sameDayMove||weekSchedule(plan).slots[temporarySlotKey(day,category)]){beforeState.scheduleChangeUndo={sourceIds:[],checks:Object.fromEntries([...groceryBefore].map(([id,item])=>[id,item.checked])),restoreOrder:!!replacing};beforeState.skippedCookingState=captureSkippedCookingState(plan,{day,cat:category,meal:{id:'schedule-change'}});if(replacing){const other=captureSkippedCookingState(plan,replacing),saved=beforeState.skippedCookingState;saved.keys.push(...other.keys);Object.assign(saved.sessions,other.sessions);Object.assign(saved.scales,other.scales)}}
+ const pinSwap=pinnedSwapFor(plan,day,category,meal,occasional,options);/* v647: a pinned day swapped for one week */
  clearMealDestinationEmpty(plan,day,category,occasional,options.destinationKey);
  const prior=getDisplayedWeekdayMealsForPlan(plan),retainedSimpleSideOccurrence=prior.some(entry=>entry.day===day&&(occasional?entry.occasional:entry.cat===category)&&String(entry.meal.id)===String(meal.id)&&entry.linkedTo==null),moving=replacing?cycleAffectedEntries(prior.map(item=>({...item,planId:plan.id})),[{...replacing,planId:plan.id}],plan):[];
  const rotateSource=replacing&&!sameDayMove&&rotationGroupScheduled(plan,replacing.day,replacing.cat);
@@ -4413,6 +4451,7 @@ function applyManualWeekdayMeal(day,category,meal,replacing=null,occasional=fals
  }
  if(sameDayMove)editableWeekSchedule(plan).slots[temporarySlotKey(replacing.day,replacing.cat)]={kind:'empty'};
  if(replacing?.occasional)delete plan.occasionalMeals[replacing.day];
+ recordPinnedSwap(plan,day,category,meal,pinSwap);
  if(options.occurrenceDate&&plan.rotationCalendar?.version===2){const entry={planId:plan.id,day,cat:category,meal},key=rotationOccurrenceKey(entry),calendar=plan.rotationCalendar;calendar.occurrences[key]=options.occurrenceDate;calendar.assignedOn[key]=options.occurrenceDate;calendar.assignedAt[key]=new Date().toISOString();calendar.slots[rotationCalendarSlot(entry)]=options.occurrenceDate}
  saveWeekdayMealOverrides();
  if(!retainedSimpleSideOccurrence){const entry=getDisplayedWeekdayMealsForPlan(plan).find(entry=>entry.day===day&&(occasional?entry.occasional:entry.cat===category)&&String(entry.meal.id)===String(meal.id)&&entry.linkedTo==null);if(entry)initializeSimpleSideOccurrence(plan,entry)}
@@ -4513,6 +4552,8 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  if(groupChoices.length){if(!pickerWeek)alternate.textContent='Use next '+category+' meal';for(const cat of groupChoices.slice(1)){const b=document.createElement('button');b.type='button';b.className='smallbtn weekday-next-group';b.textContent='Use next '+cat+' meal';b.onclick=async()=>{if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;busy=true;b.disabled=true;try{if(pickerWeek)forceDayGroupNextWeek(day,cat);else switchDayGroupThisWeek(day,cat);expandedPlanCards.delete(options.cardIdentity);close();renderList({readOnly:!pickerWeek})}catch(error){await showAppMessage(error.message)}finally{busy=false;b.disabled=false}};nextRow.append(b)}}
  // v441: an empty day with a group gets 'Use next recipe' at the top too (it used to sit in an unused row).
  if(!pickerWeek&&(currentMeal||!alternate.disabled))nextRow.prepend(alternate);
+ /* v647: a pinned day swapped this week offers its pinned meal back */
+ if(!pickerWeek&&!occasional&&category&&category!=='@day'){const swapRec=pinnedSwapRecord(pickerPlan(),day,category),pinnedMeal=pinnedSwapMeal(swapRec);if(swapRec&&pinnedMeal&&String(pinnedMeal.id)!==String(currentMeal?.id)&&String(pinnedMeal.name||'').trim().toLocaleLowerCase()!==String(currentMeal?.name||'').trim().toLocaleLowerCase()){const back=document.createElement('button');back.type='button';back.className='smallbtn weekday-back-to-pinned';back.innerHTML=pinSvgMarkup(true,16);back.append(document.createTextNode(' Back to pinned: '+pinnedMeal.name));back.onclick=()=>{if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek)return;busy=true;try{if(swapRec.meal)changeTemporaryWeek(plan=>applyPinnedSwapBack(plan,day,category,swapRec));else{applyManualWeekdayMeal(day,category,pinnedMeal,null,false,{restoringPin:true});const plan=mealPlans.find(p=>p.id===pickerPlanId);if(plan?.pinnedSwapsV1){const next={...plan.pinnedSwapsV1};delete next[weekdaySlotKey(day,category)];if(Object.keys(next).length)plan.pinnedSwapsV1=next;else delete plan.pinnedSwapsV1;saveActiveMealPlan();persist()}}expandedPlanCards.delete(options.cardIdentity);close();renderList()}catch(error){showAppMessage(error.message)}finally{busy=false}};nextRow.prepend(back)}}
  // v442: Next week, empty day with a group: 'Use next recipe' fills it with the group's next recipe.
  if(pickerWeek&&!currentMeal&&category&&category!=='@day'&&!occasional){const plan=mealPlans.find(p=>p.id===pickerPlanId),preview=previewMealPlanAdvance(null,null,pickerPlanId),taken=new Set((preview?.entries||[]).map(e=>String(e.meal?.id)));
   const candidate=plan?automaticRecipeCandidates(category,plan.weekdayRecipeFilters?.[weekdaySlotKey(day,category)]||[],meals,plan).find(m=>!taken.has(String(m.id))):null;
@@ -6276,7 +6317,7 @@ document.addEventListener('click',e=>{
 
 mealPersistence.showRecovery({normalize:normalizeImportedBackup,validate:validateBackupStorage,validateCore:d=>validateBackupStorage(normalizeImportedBackup(d))});
 if(!mealPersistence.recovery){
- try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error)}
+ try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error)}
  if(!mealPersistence.recovery){showRecipePhotoRestoreNotice();resumeRecipeViewer();if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0)}
 }
 
