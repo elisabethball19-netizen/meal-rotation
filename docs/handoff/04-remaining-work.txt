@@ -1098,3 +1098,4 @@ v624 phone test: 1 of 8 PASS.
  3 of 8 PASS (typed-ingredient prompt).
  4 of 8 PASS, change: One-time add pencil should open the same 'Edit ingredient' pop-up as Edit groceries (check and X only, no hide/eye), not an inline field. Mind the pop-up's z-index above the One-time add dialog.
  5 of 8 PASS (Edit groceries wording kept).
+ 6 of 8 PASS, changes: Make this week highlight is not centered on its label (even padding); toast should read 'Making [side] this week.' / 'Not making [side] this week.' and stay within two lines (shorten very long names).
