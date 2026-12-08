@@ -1105,3 +1105,4 @@ v624 phone test: 1 of 8 PASS.
 
 v625 (awaiting phone testing): fixes from v624 test. (1) Collapsed Groups rows: heart is the watermark behind the name again, like the week view. (2) One-time add pencil opens the Edit ingredient pop-up (check and X only, no hide) over the dialog. (3) Make this week: highlight padded and centered; toast reads "Making X this week." / "Not making X this week." with a wider note. (4) Group by meal rows: storefront and pencil closer together.
 v625 phone test 3 FAIL: Make this week toast still wraps to 3 lines (looks narrow; wanted 2); highlight now extends past the right edge of the Sides box and nearly touches Edit groceries (expected: centered on its label, inside the box).
+v625 phone test 4 FAIL: Group by meal rows: storefront and pencil still have a big gap.
