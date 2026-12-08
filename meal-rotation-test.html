@@ -3305,7 +3305,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .master-category-meal-name>.ai-new-marker{margin-right:-30px;white-space:nowrap}
 /* v645 (item 18): bottom-sheet menus (shared: compactMealDialog(...,{sheet:true})) */
 .recipe-timer-dialog.bottom-sheet{align-items:flex-end;padding:0}
-.recipe-timer-dialog.bottom-sheet>div{max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:6px 16px calc(14px + env(safe-area-inset-bottom));gap:0!important;max-height:85dvh;animation:sheet-up .2s ease-out;transition:transform .18s ease-out}
+.recipe-timer-dialog.bottom-sheet>div{max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:6px 24px calc(14px + env(safe-area-inset-bottom));gap:0!important;max-height:85dvh;animation:sheet-up .2s ease-out;transition:transform .18s ease-out}
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.recipe-timer-dialog.bottom-sheet>div{animation:none;transition:none}}
 .bottom-sheet .sheet-handle{width:40px;height:5px;border-radius:3px;background:#d0d4da;margin:4px auto 2px;flex:0 0 auto;touch-action:none;box-sizing:content-box;border:8px solid transparent;border-width:6px 30px;background-clip:padding-box}
@@ -3317,6 +3317,13 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .bottom-sheet .keep-meal-choices{margin:0;gap:0}
 .bottom-sheet .keep-meal-choice{min-height:54px;padding:0 4px;gap:16px}
 .bottom-sheet .keep-meal-choice+.keep-meal-choice{border-top:1px solid #e6e8eb}
+/* v646: sheet side spacing, pale-green pressed row, Paused reorder alignment + pinned divider, long group names */
+.bottom-sheet .more-option-row:active:not(:disabled),.bottom-sheet .keep-meal-choice:active{background:#e3efe7}
+body.recipe-organize-left .master-categories [data-recipe-section=up-next] .master-category-meal:not(.meal-card-edit-mode):has(>.organize-drag-handle){grid-template-columns:36px minmax(0,1fr)!important}
+body.recipe-organize-left .master-categories [data-recipe-section=up-next] .master-category-meal>.organize-drag-handle{width:36px!important;min-width:36px!important;margin-left:-9px!important}
+.master-category-meal.pin-divider-above{border-top:3px solid #9fb8a8!important}
+.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title{grid-template-columns:minmax(0,1fr)!important}
+.master-category-header>.master-category-title>strong{display:flex;min-width:0}/* long names get the same ellipsis as two-column view; (count) stays visible */
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -12959,7 +12966,8 @@ function placeUpNextFirst(meal){
  rest.splice(index,0,...block);testStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(rest));
 }
 function reorderUpNextRecipe(meal,target,before){
- if(!meal||!target||recipeStatus(meal)!=='up-next'||recipeStatus(target)!=='up-next'||meal.upNextStar!==target.upNextStar)return;
+ if(meal&&target&&recipeStatus(meal)==='up-next'&&recipeStatus(target)==='up-next'&&meal.upNextStar!==target.upNextStar){aiToast('Pinned meals stay above unpinned ones.');renderList();return}/* v646: say why a drag across the pinned line did nothing */
+ if(!meal||!target||recipeStatus(meal)!=='up-next'||recipeStatus(target)!=='up-next')return;
  const state=captureState(),order=normalizedUpNextOrder(),ids=upNextPeerIds(meal),targets=upNextPeerIds(target),block=order.filter(id=>ids.has(id)),rest=order.filter(id=>!ids.has(id));
  const indexes=rest.map((id,i)=>targets.has(id)?i:-1).filter(i=>i>=0);if(!indexes.length)return;
  rest.splice(before?Math.min(...indexes):Math.max(...indexes)+1,0,...block);
@@ -13725,7 +13733,7 @@ function renderMasterCategories(list){
      }
 
      row.append(mealInfo,...manualMoves);
-     appendGroupInlineActions(row,mealInfo,nameLine,m,category);bindRecipeBulkRow(row,m);const bulkRowActive=recipeBulkMode&&category===recipeBulkSourceGroup&&(recipeBulkSubgroup===null||bulkRecipeSubgroup(m)===recipeBulkSubgroup);if(recipeBulkMode&&!bulkRowActive)row.classList.add('recipe-bulk-other-group');if(bulkRowActive&&recipeOrganizeKind==='delete')row.append(organizeDeleteButton(m));if(bulkRowActive&&recipeOrganizeKind==='status'&&category&&groupUsesRotation(category)){const status=recipeSectionMoveButton(m);status.classList.add('organize-row-status');row.append(status)}if(bulkRowActive&&recipeOrganizeKind==='reorder'&&rot==='up-next'){row.append(organizeDragHandle('Reorder '+m.name,dir=>moveUpNextRecipe(m,dir,groupMeals.filter(other=>other.upNextStar===m.upNextStar))))}else if(bulkRowActive&&recipeOrganizeKind==='reorder'&&rot==='rotation'&&category&&groupUsesRotation(category)){row.append(organizeDragHandle('Reorder '+m.name,dir=>{const queue=regularsQueue(category),at=queue.indexOf(m),other=queue[at+dir];if(other)reorderQueueRecipe(m,other,dir<0)}))}
+     appendGroupInlineActions(row,mealInfo,nameLine,m,category);bindRecipeBulkRow(row,m);const bulkRowActive=recipeBulkMode&&category===recipeBulkSourceGroup&&(recipeBulkSubgroup===null||bulkRecipeSubgroup(m)===recipeBulkSubgroup);if(recipeBulkMode&&!bulkRowActive)row.classList.add('recipe-bulk-other-group');if(bulkRowActive&&recipeOrganizeKind==='delete')row.append(organizeDeleteButton(m));if(bulkRowActive&&recipeOrganizeKind==='status'&&category&&groupUsesRotation(category)){const status=recipeSectionMoveButton(m);status.classList.add('organize-row-status');row.append(status)}if(bulkRowActive&&recipeOrganizeKind==='reorder'&&rot==='up-next'){{const at=groupMeals.indexOf(m);if(!m.upNextStar&&at>0&&groupMeals[at-1].upNextStar)row.classList.add('pin-divider-above')/* v646: line between pinned and unpinned while reordering */}row.append(organizeDragHandle('Reorder '+m.name,dir=>moveUpNextRecipe(m,dir,groupMeals.filter(other=>other.upNextStar===m.upNextStar))))}else if(bulkRowActive&&recipeOrganizeKind==='reorder'&&rot==='rotation'&&category&&groupUsesRotation(category)){row.append(organizeDragHandle('Reorder '+m.name,dir=>{const queue=regularsQueue(category),at=queue.indexOf(m),other=queue[at+dir];if(other)reorderQueueRecipe(m,other,dir<0)}))}
      appendScheduledRecipeWeekdays(row,m,scheduledDaysByMeal);{const weekdays=row.querySelector(':scope>.master-meal-weekdays');if(weekdays)nameLine.querySelector('.group-row-actions').prepend(weekdays)}placeNameBadges(nameLine,row);
      if(category&&(m.aiAdded||m.aiRecipe)&&!m.lastCooked&&!m.aiSeen&&!recipeBulkMode){const spark=document.createElement('span');spark.className='ai-new-marker';spark.setAttribute('role','img');spark.setAttribute('aria-label','New from AI. Tap to dismiss');spark.title='New from AI: tap to dismiss, or cook it to clear';spark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>';spark.onclick=()=>{};name.append(spark);name.addEventListener('click',ev=>{const box=spark.getBoundingClientRect(),near=ev.clientX>=box.left-10&&ev.clientX<=box.right+10&&ev.clientY>=box.top-10&&ev.clientY<=box.bottom+10;if(!ev.target.closest('.ai-new-marker')&&!near)return;ev.preventDefault();ev.stopPropagation();snapshot();m.aiSeen=true;persist();renderList()},true)}
      

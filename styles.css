@@ -3325,7 +3325,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .master-category-meal-name>.ai-new-marker{margin-right:-30px;white-space:nowrap}
 /* v645 (item 18): bottom-sheet menus (shared: compactMealDialog(...,{sheet:true})) */
 .recipe-timer-dialog.bottom-sheet{align-items:flex-end;padding:0}
-.recipe-timer-dialog.bottom-sheet>div{max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:6px 16px calc(14px + env(safe-area-inset-bottom));gap:0!important;max-height:85dvh;animation:sheet-up .2s ease-out;transition:transform .18s ease-out}
+.recipe-timer-dialog.bottom-sheet>div{max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:6px 24px calc(14px + env(safe-area-inset-bottom));gap:0!important;max-height:85dvh;animation:sheet-up .2s ease-out;transition:transform .18s ease-out}
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.recipe-timer-dialog.bottom-sheet>div{animation:none;transition:none}}
 .bottom-sheet .sheet-handle{width:40px;height:5px;border-radius:3px;background:#d0d4da;margin:4px auto 2px;flex:0 0 auto;touch-action:none;box-sizing:content-box;border:8px solid transparent;border-width:6px 30px;background-clip:padding-box}
@@ -3337,3 +3337,10 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .bottom-sheet .keep-meal-choices{margin:0;gap:0}
 .bottom-sheet .keep-meal-choice{min-height:54px;padding:0 4px;gap:16px}
 .bottom-sheet .keep-meal-choice+.keep-meal-choice{border-top:1px solid #e6e8eb}
+/* v646: sheet side spacing, pale-green pressed row, Paused reorder alignment + pinned divider, long group names */
+.bottom-sheet .more-option-row:active:not(:disabled),.bottom-sheet .keep-meal-choice:active{background:#e3efe7}
+body.recipe-organize-left .master-categories [data-recipe-section=up-next] .master-category-meal:not(.meal-card-edit-mode):has(>.organize-drag-handle){grid-template-columns:36px minmax(0,1fr)!important}
+body.recipe-organize-left .master-categories [data-recipe-section=up-next] .master-category-meal>.organize-drag-handle{width:36px!important;min-width:36px!important;margin-left:-9px!important}
+.master-category-meal.pin-divider-above{border-top:3px solid #9fb8a8!important}
+.master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title{grid-template-columns:minmax(0,1fr)!important}
+.master-category-header>.master-category-title>strong{display:flex;min-width:0}/* long names get the same ellipsis as two-column view; (count) stays visible */
