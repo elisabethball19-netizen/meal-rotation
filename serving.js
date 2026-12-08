@@ -133,9 +133,9 @@ function openSimpleSideGroceries(side,onSave){
    const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+item.text);cb.checked=item.off!==true;cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{if(cb.checked)delete item.off;else item.off=true};boxes.push(cb);
    const text=document.createElement('span');text.textContent=item.text;text.style.cssText='flex:1;min-width:0';
    const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-include-edit';setIconButton(pencil,'rename','Edit '+item.text);
-   pencil.onclick=async e=>{e.preventDefault();e.stopPropagation();const choice=await editGroceryIngredientDialog(item.text,{hide:true});if(!overlay.isConnected||choice.action==='cancel')return;if(choice.action==='delete'){items=items.filter(x=>x!==item);render();return}const value=String(choice.value||'').trim();if(value){item.text=value;render()}};
+   pencil.onclick=async e=>{e.preventDefault();e.stopPropagation();const choice=await editGroceryIngredientDialog(item.text);if(!overlay.isConnected||choice.action==='cancel')return;if(choice.action==='delete'){items=items.filter(x=>x!==item);render();return}/* v648: a side has no recipe, so the button deletes */const value=String(choice.value||'').trim();if(value){item.text=value;render()}};
    label.append(cb,text,pencil);list.append(label)}
-  list.scrollTop=scroll};
+  if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);/* v648: same knob switch as everywhere else */list.scrollTop=scroll};
  const addRow=document.createElement('div');addRow.style.cssText='display:flex;gap:8px;align-items:center;padding-top:12px';
  const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','New side ingredient');input.style.cssText='min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit';
  const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='smallbtn';addBtn.textContent='Add';

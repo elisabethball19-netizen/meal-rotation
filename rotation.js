@@ -614,7 +614,7 @@ function saveScheduledMealEditor(next,memberships,rotation){
  const recipe={...next,rotation,cat:memberships.find(item=>String(item.id)===String(ctx.draftId))?.cat||next.cat};delete recipe.id;delete recipe._scheduledEditorDraft;delete recipe.temporaryMeal;
  const draftIndex=meals.findIndex(meal=>meal.id===ctx.draftId),draft=meals[draftIndex];meals.splice(draftIndex,1);
  try{
-  /* v647: a new one-time 'Leftovers' uses the built-in Leftovers card */const builtIn=ctx.oneTime&&!ctx.current&&String(recipe.name||'').trim().toLocaleLowerCase()==='leftovers'&&typeof leftoversCardMeal==='function'?leftoversCardMeal():null;
+  /* v647: a new one-time 'Leftovers' uses the built-in Leftovers card */const builtIn=ctx.oneTime&&!ctx.current&&String(recipe.name||'').trim().toLocaleLowerCase()==='leftovers'&&typeof leftoversCardMeal==='function'?(leftoversCardMeal()||(ensureLeftoversCard(),leftoversCardMeal())):null;
   if(builtIn){applyRecipeBulk([String(builtIn.id)],{},{render:false,mealSelection:{planId:ctx.target.planId,week:0,day:ctx.target.day,category:ctx.target.occasional?null:ctx.target.category,mealId:String(builtIn.id),occasional:!!ctx.target.occasional}});finishScheduledMealEditor(true);return true}
   if(ctx.oneTime){const details={...recipe,mealGroup:recipe.cat,mealGroups:memberships.map(item=>item.cat).filter(Boolean)};let saved=false;withSchedulingPlan(ctx.target.planId,()=>{saved=saveOneTimeMeal(ctx.target.day,ctx.target.category,recipe.name,recipe.ingredients,ctx.current?.id,details)});if(!saved){meals.splice(draftIndex,0,draft);return false}}
   else applyRecipeBulk([],{}, {render:false,createScheduledRecipe:{owner:'recipe:'+ctx.draftId,target:ctx.target,recipe,groups:memberships.map(item=>item.cat).filter(Boolean),includeGroceries:true}});

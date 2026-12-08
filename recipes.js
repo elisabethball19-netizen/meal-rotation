@@ -1039,6 +1039,7 @@ function returnToCurrentRecipeStep(){
  }
 }
 function openRecipeViewer(meal,context=null,pushHistory=true,savedTabs=null,navigationOrigin=null,initialNavigation=null){
+ if(meal?.leftoversCard){if(!showTop&&!recipeViewer&&typeof openEditor==='function')openEditor(meal.id,false,navigationOrigin||captureMealEditorOrigin());return}/* v648: the Leftovers card has no recipe to show; on Meal Groups it opens its name-only editor */
  const origin=navigationOrigin||recipeViewer?.navigationOrigin||captureMealEditorOrigin();
  if(recipeViewer?.linkEdit){recipeLinkMessage(recipeViewer,'Save or cancel the current ingredient links before opening another recipe.');return}
  if(recipeViewer){if(pushHistory&&window.history.state?.mealRotationRecipeViewer)window.history.replaceState({...window.history.state,mealRotationRecipeViewer:{...window.history.state.mealRotationRecipeViewer,scrollTop:recipeViewer.cover.scrollTop}},'');finishRecipeViewerClose(false)}
