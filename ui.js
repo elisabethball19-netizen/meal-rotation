@@ -4055,6 +4055,7 @@ function renderMasterCategories(list){
     }
    }
    if(category&&!recipeBulkMode&&!groupReorderState&&!meals.some(m=>m.cat===category&&m.spiceMix)&&(groupUsesRotation(category)?categoryMeals.filter(m=>recipeStatus(m)==='rotation').length:categoryMeals.length)<5&&tidyUnassignedRecipes('unassigned').length){/* v538: weekly groups count In rotation recipes */const find=document.createElement('button');find.type='button';find.className='find-recipes-link';find.textContent='Add meals to '+category;find.onclick=()=>openFindRecipesForGroup(category);items.append(find)} // v537
+   {const ideasNode=!recipeBulkMode&&!groupReorderState&&typeof aiGroupIdeasNode==='function'?aiGroupIdeasNode(category):null;if(ideasNode)items.append(ideasNode)}
    card.append(items);
   }
   (sectioned&&groupSections.get(sectionOf(category))||wrap).append(card);
