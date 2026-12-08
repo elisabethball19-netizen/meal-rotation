@@ -47,14 +47,20 @@ def run(browser, name):
     assert len(rects) >= 2, 'long name wraps'
     assert abs((mb['y'] + mb['height'] / 2) - (last['y'] + last['height'] / 2)) < last['height'], ('marker on the last text line', mb, last)
     p.screenshot(path='/tmp/v642-marker.png')
-    marks = p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat)
-    assert marks.count() == 2
-    marks.first.click(); p.wait_for_timeout(500)
+    M = '.master-category-card[data-category="%s"] .ai-new-marker' % cat
+    # 1) a tap that the phone retargets to the name button (coordinates still on the sparkle) dismisses it and does not open the recipe
+    ev('c=>v9.seed(c)', cat); p.wait_for_timeout(800)
+    assert p.locator(M).count() == 2
+    ev("""sel=>{const k=document.querySelector(sel),r=k.getBoundingClientRect();k.parentElement.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:r.left+r.width/2+6,clientY:r.top+r.height/2}))}""", M); p.wait_for_timeout(500)
+    assert p.locator(M).count() == 1, 'retargeted tap dismissed'
     assert p.locator('.recipe-view, .recipe-viewer').count() == 0, 'tap did not open the recipe'
-    assert ev("n=>v9.seen(n)", 'Peruvian Anticuchos de Carne (Grilled Beef Skewers with Aji Verde)')
-    assert p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat).count() == 1
+    # 2) direct tap
+    p.locator(M).first.click(); p.wait_for_timeout(500)
+    assert p.locator(M).count() == 0 and p.locator('.recipe-view, .recipe-viewer').count() == 0
+    # 3) cooking clears it
+    ev('c=>v9.seed(c)', cat); p.wait_for_timeout(800)
     ev("n=>v9.cook(n)", 'Vietnamese Thit Nuong (Grilled Lemongrass Pork) Rice-Noodle Bowls'); p.wait_for_timeout(500)
-    assert p.locator('.master-category-card[data-category="%s"] .ai-new-marker' % cat).count() == 0
+    assert p.locator(M).count() == 1
     assert not errors, errors
     c.close()
     print('PASS', name, 'v640 marker + sort')
