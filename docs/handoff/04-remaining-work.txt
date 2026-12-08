@@ -1131,3 +1131,4 @@ v633 (awaiting phone testing): Create AI recipes for <group> reworked per her de
 Failure message on any problem; if the move fails the recipes stay under AI recipes.
 Pre-existing failures unchanged at HEAD: ai_recipes_section, batch8_group_label, offmenu_row, small_ui_129, meal_groups_times.
 NEW IDEA (discussing, not built): an "Explore new meals" setting (on/off) and, when on, collapse "Add meals to <group>" and "Create AI recipes for <group>" under a third collapsed subgroup "Explore".
+v633 phone test 2: lands correctly, but the highlight lasts too long and looks like a scheduled meal (solid green). Wants a brief flash like the search find highlight. Fix after checklist.
