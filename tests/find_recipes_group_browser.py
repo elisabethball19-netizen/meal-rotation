@@ -8,16 +8,14 @@ import sides_batch127_browser as sb  # noqa: E402
 sb.fixture.HOOK += r'''window.fr={setup:()=>{if(!cats.includes('Tacos'))cats=[...cats,'Tacos'];groupIdentity('Tacos',true);
   for(const [name,ing] of [['Chicken Tacos','1 lb chicken'],['Beef Burrito Bowl','1 lb beef'],['Lentil Soup','1 cup lentils'],['Mystery Dinner','2 tortillas']])meals.push({id:id++,name,cat:'',rotation:true,ingredients:[ing],instructions:[{type:'step',text:'Cook.'}]});
   persist();showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;masterExpandedCategories.clear();masterExpandedCategories.add('Tacos');render()},
- cat:n=>meals.find(m=>m.name===n)?.cat,many:()=>{if(!cats.includes('Casserole'))cats=[...cats,'Casserole'];groupIdentity('Casserole',true);for(let i=0;i<6;i++)meals.push({id:id++,name:'Bake '+i,cat:'Casserole',rotation:false,recipeStatus:'up-next',ingredients:['x'],instructions:[{type:'step',text:'Bake.'}]});persist();masterExpandedCategories.clear();masterExpandedCategories.add('Casserole');render()}};'''
+ open:g=>openFindRecipesForGroup(g),cat:n=>meals.find(m=>m.name===n)?.cat,many:()=>{if(!cats.includes('Casserole'))cats=[...cats,'Casserole'];groupIdentity('Casserole',true);for(let i=0;i<6;i++)meals.push({id:id++,name:'Bake '+i,cat:'Casserole',rotation:false,recipeStatus:'up-next',ingredients:['x'],instructions:[{type:'step',text:'Bake.'}]});persist();masterExpandedCategories.clear();masterExpandedCategories.add('Casserole');render()}};'''
 
 
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('fr.setup()'); p.wait_for_timeout(500)
-    p.locator('.master-category-card[data-category="Tacos"] .master-explore-section .master-category-group-label').click(); p.wait_for_timeout(400)  # v635: the link lives in Explore
-    link = p.get_by_role('button', name='Add meals to Tacos')
-    assert link.count() == 1
-    link.click(); p.wait_for_timeout(400)
+    assert p.locator('.find-recipes-link').count() == 0, 'v636: no Add meals link on group cards'
+    p.evaluate("()=>fr.open('Tacos')"); p.wait_for_timeout(400)
     d = p.locator('.find-recipes-dialog')
     t = d.inner_text()
     assert 'Add meals to Tacos' in t and 'Likely matches' in t.title() or 'LIKELY MATCHES' in t, t[:300]
@@ -35,7 +33,7 @@ def run(browser, name):
     assert 'Moved 2 recipes to Tacos' in p.locator('body').inner_text()
     # v538: a weekly group with 5+ recipes but fewer than 5 In rotation still offers the link
     p.evaluate("()=>{fr.many()}"); p.wait_for_timeout(500)
-    assert p.locator('button.find-recipes-link', has_text='Add meals to Casserole').count() == 1
+    assert p.locator('.find-recipes-link').count() == 0
     assert not errors, errors
     c.close(); print('PASS', name, 'v537 find recipes for a group', flush=True)
 

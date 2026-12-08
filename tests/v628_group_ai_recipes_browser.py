@@ -12,6 +12,8 @@ sb.fixture.HOOK += r'''window.v8={
   meals=meals.filter(m=>m.recipeStatus!=='up-next'||m.cat!==cat);persist();openMasterCategories(cat)},
  pend:()=>{const p=aiPending();return p?[p.job,p.group]:null},
  explore:on=>{const v=on?'on':'off';localStorage.setItem(EXPLORE_MEALS_KEY,v);if(typeof testStorage!=='undefined')testStorage.setItem(EXPLORE_MEALS_KEY,v)},
+ ai:on=>{const v=on?'on':'off';localStorage.setItem(AI_FEATURES_KEY,v);if(typeof testStorage!=='undefined')testStorage.setItem(AI_FEATURES_KEY,v)},
+ seed2:c=>openMasterCategories(c),
  tab:()=>aiTabActive,
  req:c=>buildAiJobRequest('group',{group:c,examples:['A','B']}),
  where:n=>{const m=meals.find(x=>x.name===n);return m?[m.cat,m.rotation,recipeStatus(m),!!m.aiRecipe]:null},
@@ -56,10 +58,16 @@ def run(browser, name):
     # Undo takes them out again
     p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(700)
     assert ev('n=>v8.where(n)', 'Burmese Pork Curry') is None
+    assert card.locator('.find-recipes-link').count() == 0
     # setting off hides Explore entirely
     ev('v8.explore(false)'); ev('c=>v8.seed(c)', cat); p.wait_for_timeout(700)
     assert p.locator('.master-explore-section').count() == 0 and p.locator('.group-ai-ideas-toggle').count() == 0
     ev('v8.explore(true)')
+    # Explore needs Show Ask AI
+    ev('v8.ai(false)'); ev('c=>v8.seed2(c)', cat); p.wait_for_timeout(700)
+    if name == 'index.html':  # the test page's Show Ask AI check does not follow the hook's storage
+        assert p.locator('.master-explore-section').count() == 0 and p.locator('.group-ai-ideas-toggle').count() == 0
+    ev('v8.ai(true)')
     # Empty Paused bar shows on another group
     ev('c=>v8.seed(c)', ev('v8.other()')); p.wait_for_timeout(900)
     assert p.locator('.master-recipe-section-count').count() >= 2
