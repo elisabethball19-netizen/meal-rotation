@@ -1097,3 +1097,4 @@ v624 phone test: 1 of 8 PASS.
  2 of 8 FAIL (preference): she prefers the original watermark heart behind the name on collapsed Groups rows, matching the week view. Revert to the watermark.
  3 of 8 PASS (typed-ingredient prompt).
  4 of 8 PASS, change: One-time add pencil should open the same 'Edit ingredient' pop-up as Edit groceries (check and X only, no hide/eye), not an inline field. Mind the pop-up's z-index above the One-time add dialog.
+ 5 of 8 PASS (Edit groceries wording kept).
