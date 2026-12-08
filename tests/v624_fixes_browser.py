@@ -44,7 +44,7 @@ def run(browser, name):
     p.get_by_placeholder('Add an ingredient').fill('limes')
     p.get_by_label('Save', exact=True).last.click(); p.wait_for_timeout(400)
     assert p.get_by_text('Add "limes" before closing?').count() == 1, 'asks first'
-    p.get_by_label('Yes', exact=True).click(); p.wait_for_timeout(600)
+    p.get_by_label('Add it', exact=True).click(); p.wait_for_timeout(600)
     assert ev('m=>v4.has(m,"limes")', mid), 'kept'
     # One-time add: pencil edit, typed prompt
     cat, name_, fav = ev('m=>v4.info(m)', mid)
@@ -66,7 +66,7 @@ def run(browser, name):
     d.locator('.add-to-groceries-new input').fill('cilantro')
     d.locator('.add-to-groceries-add').click(); p.wait_for_timeout(400)
     p.screenshot(path=str(OUT / (tag + '-prompt.png')))
-    p.get_by_label('Yes', exact=True).click(); p.wait_for_timeout(400)
+    p.get_by_label('Add it', exact=True).click(); p.wait_for_timeout(400)
     items = ev('v4.manual()')
     assert 'cilantro' in items and any(t.endswith(' x2') for t in items), items
     # 8. grouped rows have the storefront

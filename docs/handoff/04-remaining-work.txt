@@ -1083,3 +1083,13 @@ v623 phone test (fix together after the checklist):
  7 of 9 PASS. Notes: "Edit groceries" wraps to two lines in the side grid (keep labels on one line). Label is "Make this week" (not "Making it this week"). When "I make this every time" is on, show "Make this week" greyed in the empty grid cell for balance; tapping it gives a short hint to turn off "I make this every time".
  8 of 9 PASS for the storefront icon, FAIL: Group by meal rows have a pencil but no storefront (promised in v620, never built; my v620 test only checked Additional items). Add it, lined up with the other rows.
  9 of 9 PASS (linked icon). v623 checklist finished; fix pass awaiting her go.
+
+2026-12-07 21:10 v624 PUSHED (fix pass for the v623 checklist; her go 20:39 + "make and push" 21:01; AWAITING PHONE TEST):
+ 1. Groups card actions aligned with the meal name, rows tighter; expanded heart sits at the end of the meal name, weekday stays far right.
+ 2. Collapsed favorite: small heart right after the name (no watermark under the first letter).
+ 3. Typed-but-not-added ingredient: both dialogs ask 'Add "x" before closing?' with check (add it) and trash (leave it out); back/Escape/tap outside returns to the dialog.
+ 4. One-time add pencil field is editable.
+ 5. Edit groceries reopens showing saved shopping names for scheduled meals (pre-existing bug).
+ 6. Side "Make this week" (check-in-circle): one tap, no dialog, saved Edit groceries choices; tap again = off. 7. Greyed when "I make this every time" is on, tap = hint; side labels on one line.
+ 8. Group by meal rows have the storefront.
+ Tests: v624_fixes_browser (+ v623 tests updated).
