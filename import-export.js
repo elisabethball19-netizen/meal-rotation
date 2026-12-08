@@ -1172,7 +1172,7 @@ async function reviewAiAnswer(answer){
  const pending=aiPending(),original=items.length===1&&['convert','like','scale','fill'].includes(pending?.job)?aiFindRecipe(pending.recipeId):null;
  if(items.length>1){openAiMultiReview(items);return}
  let replace=false,mode='copy';if(original&&pending.job==='scale'){mode='update';replace=true}else if(original&&pending.job==='fill'){mode='replace';replace=true}else if(original){mode=await chooseAiSaveMode(original);if(!mode)return;replace=mode!=='copy'}
- const item=items[0];if(replace){item.aiReplacesRecipeId=String(original.id);item.aiReplaceMode=mode;item.name=original.name;item.aiTargetGroup=original.cat||''}else{item.aiTargetGroup='';item.aiRecipe=true}item.aiReturnToGroups=true;
+ const item=items[0];if(replace){item.aiReplacesRecipeId=String(original.id);item.aiReplaceMode=mode;item.name=original.name;item.aiTargetGroup=original.cat||''}else{item.aiTargetGroup='';item.aiRecipe=true;item.aiAdded=true}item.aiReturnToGroups=true;
  await groupHistorySettled;await editorHistorySettled;
  // v440: the request came from a recipe page - saving or cancelling this review returns to that recipe view.
  const aiReturn=aiRecipeReturn&&original&&String(original.id)===String(aiRecipeReturn.mealId)?aiRecipeReturn:null;if(aiReturn){aiRecipeReturn=null;aiOpenCard=null}
@@ -1202,7 +1202,7 @@ function openAiMultiReview(items){
   const text=document.createElement('span');text.className='ai-multi-text';const name=document.createElement('strong');name.textContent=item.name;text.append(name);const flags=restrictionConflicts(item.ingredients);if(flags.length){const warn=document.createElement('span');warn.className='ai-multi-flag';warn.textContent='Check: '+flags.map(f=>f.line).join(', ');text.append(warn)}
   row.append(check,text);list.append(row)});
  const actions=document.createElement('div');actions.className='ai-send-actions';const add=document.createElement('button');add.type='button';add.className='smallbtn ai-primary';add.textContent='Save '+items.length+' recipes';actions.append(add);
- add.onclick=()=>{const picked=items.filter((_,i)=>chosen.has(i));if(!picked.length)return;snapshot();for(const raw of picked){const record=aiImportRecord(raw);meals.push({...record,id:id++,cat:'',aiRecipe:true,rotation:false})}persist();setAiPending(null);d.navigate=true;d.close();renderList();showServingUndoToast((picked.length===1?'Saved 1 recipe':'Saved '+picked.length+' recipes')+' to AI recipes')};
+ add.onclick=()=>{const picked=items.filter((_,i)=>chosen.has(i));if(!picked.length)return;snapshot();for(const raw of picked){const record=aiImportRecord(raw);meals.push({...record,id:id++,cat:'',aiRecipe:true,aiAdded:true,rotation:false})}persist();setAiPending(null);d.navigate=true;d.close();renderList();showServingUndoToast((picked.length===1?'Saved 1 recipe':'Saved '+picked.length+' recipes')+' to AI recipes')};
  d.panel.append(list,actions);
 }
 // Editor save of an "Update <recipe>" draft: copy the reviewed content into the original (and its shared
@@ -1373,7 +1373,7 @@ function addGroupRecipesFromAnswer(answer,group,showError){
  let items=[];try{for(const part of splitAiAnswer(answer))items.push(askAiItemFromAnswer(part))}catch(err){showError(err.message);return}
  if(!items.length){showError('No recipes were found in that answer.');return}
  if(!cats.includes(group)){showError('The group '+group+' no longer exists.');return}
- let ids=[];try{snapshot();for(const item of items){const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,rotation:false};meals.push(meal);ids.push(String(meal.id))}persist();
+ let ids=[];try{snapshot();for(const item of items){const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,aiAdded:true,rotation:false};meals.push(meal);ids.push(String(meal.id))}persist();
   applyRecipeBulk(ids,{status:'up-next'},{bulkGroups:{sourceGroup:'',changes:{[group]:true},groups:[],add:false,remove:false,newGroups:[]}})}
  catch(err){showError('Could not add the recipes to '+group+': '+(err.message||'unknown problem')+(ids.length?' They are saved under AI recipes.':''));return}
  setAiPending(null);aiPasteOpen=false;const names=ids.map(x=>meals.find(m=>String(m.id)===x)?.name).filter(Boolean);
@@ -1382,7 +1382,7 @@ function addGroupRecipesFromAnswer(answer,group,showError){
  showServingUndoToast(names.length===1?'Added '+names[0]+' to '+group+' (Paused).':'Added '+names.length+' recipes to '+group+' (Paused).',()=>{/* adding is two history steps (save, then move): undo both */if(ids.some(x=>meals.some(m=>String(m.id)===x)))document.getElementById('undo')?.click()});
 }
 function saveAiSuggestionMeal(item){
- snapshot();const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,rotation:false};meals.push(meal);persist();return meal;
+ snapshot();const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,aiAdded:true,rotation:false};meals.push(meal);persist();return meal;
 }
 // Same as Move from AI recipes: the chosen group's Not in rotation list, pinned at the top.
 function pinAiSuggestionMeal(meal,anchor,done){

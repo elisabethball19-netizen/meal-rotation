@@ -3308,3 +3308,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v639 */
 .settings-group>summary .settings-group-status{margin-left:auto;margin-right:10px;font-weight:400;color:#6b7280}.settings-group>summary .settings-group-status+.settings-chevron{margin-left:0}
+
+/* v640 */
+.ai-new-marker{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;margin-left:4px;padding:0;background:none;border:0;color:#3f6f58;cursor:pointer;vertical-align:middle}
+.paused-sort{display:block;margin:4px 6px 6px auto;font:inherit;font-size:13.5px;color:#4a5560;background:#fff;border:1px solid #cfd6dc;border-radius:8px;padding:4px 8px;min-height:32px}

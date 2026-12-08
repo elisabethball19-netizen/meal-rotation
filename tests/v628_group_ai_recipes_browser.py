@@ -32,9 +32,10 @@ def run(browser, name):
     card = p.locator('.master-category-card[data-category="%s"]' % cat)
     ex = card.locator('.master-explore-section .master-category-group-label')
     assert ex.count() == 1 and ex.get_attribute('aria-expanded') == 'false', 'Explore starts closed'
-    assert not card.locator('.group-ai-ideas-toggle').is_visible()
+    assert not card.locator('.group-ai-ideas-toggle').first.is_visible()
     ex.click(); p.wait_for_timeout(500)
-    link = p.locator('.group-ai-ideas-toggle')
+    assert [t.strip() for t in p.locator('.group-ai-ideas-toggle').all_inner_texts()] == ['Find recipes for ' + cat, 'Create AI recipes for ' + cat], 'search link above the AI link'
+    link = p.locator('.group-ai-ideas-toggle', has_text='Create AI')
     assert link.count() == 1 and link.inner_text().strip() == 'Create AI recipes for ' + cat, link.all_inner_texts()
     assert p.locator('.group-ai-idea').count() == 0
     p.screenshot(path=str(OUT / (tag + '-group.png')))
