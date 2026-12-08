@@ -26,29 +26,30 @@ def run(browser, name):
     ev('([m,s])=>sl.sometimes(m,s)', [mid, sid])
     assert ev('s=>sl.salsa(s)', sid) == [], 'Sometimes link: off the list by default'
     ev('sl.week()'); p.wait_for_timeout(800)
-    shop = p.locator('.plan-side-shop').first
-    shop.scroll_into_view_if_needed(); p.wait_for_timeout(300)
-    assert shop.is_visible(), 'Shop switch on the main card'
-    p.screenshot(path=str(OUT / (tag + '-week-off.png')))
-    shop.locator('input').check(); p.wait_for_timeout(400)
-    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'switched on: on the list'
-    p.screenshot(path=str(OUT / (tag + '-week-on.png')))
-    ev('sl.week()'); p.wait_for_timeout(500)
-    assert p.locator('.plan-side-shop input').first.is_checked(), 'stays on after re-render'
-    p.locator('.plan-side-shop input').first.uncheck(); p.wait_for_timeout(300)
-    assert ev('s=>sl.salsa(s)', sid) == []
-    # editor switch
-    ev('m=>sl.edit(m)', mid); p.wait_for_timeout(900)
+    line = p.locator('.plan-side-line', has_text='Salsa Roja').first
+    assert line.count() and 'side-sometimes-off' in line.get_attribute('class'), 'muted on the card front'
+    assert p.locator('.plan-side-shop').count() == 0, 'no switch on the card front'
+    line.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-week-front.png')))
+    # expand the main card and its Salsa side
+    p.locator('.plan-meal-card').filter(has_text='Salsa Roja').first.locator('.plan-card-toggle, .plan-expand, button[aria-expanded]').first.click(); p.wait_for_timeout(600)
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
-    if row.count():
-        row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400)
-        t = row.locator('.side-shop-toggle')
-        assert t.count() == 1 and not t.locator('input').is_checked(), 'editor shows the link as Sometimes'
-        t.scroll_into_view_if_needed(); ev("document.getElementById('aiToast')?.remove()"); p.mouse.wheel(0,120); p.wait_for_timeout(300); p.screenshot(path=str(OUT / (tag + '-editor.png')))
-        t.locator('input').check(); p.wait_for_timeout(200)
-        assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'back to every time'
-    else:
-        p.screenshot(path=str(OUT / (tag + '-editor-missing.png'))); raise AssertionError('no side row in editor')
+    row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
+    row = p.locator('.inline-side-row', has_text='Salsa Roja').first
+    assert 'side-sometimes-off' in row.get_attribute('class')
+    t = row.locator('.side-shop-toggle'); assert t.inner_text().strip() == 'I make this every time' and not t.locator('input').is_checked()
+    cart = row.locator('.side-week-cart'); assert cart.count() == 1 and cart.get_attribute('aria-pressed') == 'false'
+    ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-off.png')))
+    cart.click(); p.wait_for_timeout(500)
+    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'made this week: on the list'
+    row = p.locator('.inline-side-row', has_text='Salsa Roja').first
+    assert 'side-sometimes-off' not in (row.get_attribute('class') or '') and row.locator('.side-week-cart').get_attribute('aria-pressed') == 'true'
+    ev("document.getElementById('aiToast')?.remove()"); p.screenshot(path=str(OUT / (tag + '-side-on.png')))
+    row.locator('.side-week-cart').click(); p.wait_for_timeout(400)
+    assert ev('s=>sl.salsa(s)', sid) == []
+    row = p.locator('.inline-side-row', has_text='Salsa Roja').first
+    row.locator('.side-shop-toggle input').check(); p.wait_for_timeout(400)
+    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'every time again'
+    assert p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-week-cart').count() == 0
     assert not errors, errors
     print('PASS', name, 'v623 sometimes links')
 
