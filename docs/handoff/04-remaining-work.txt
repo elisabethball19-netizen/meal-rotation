@@ -1095,3 +1095,4 @@ v623 phone test (fix together after the checklist):
  Tests: v624_fixes_browser (+ v623 tests updated).
 v624 phone test: 1 of 8 PASS.
  2 of 8 FAIL (preference): she prefers the original watermark heart behind the name on collapsed Groups rows, matching the week view. Revert to the watermark.
+ 3 of 8 PASS (typed-ingredient prompt).
