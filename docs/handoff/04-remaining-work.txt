@@ -1074,3 +1074,4 @@ v623 phone test (fix together after the checklist):
  1 of 9 PASS with notes: (a) Groups card action grid starts left of the meal name (should align with the name); (b) collapsed favorite heart marker overlaps the first letter of the name (Carne Asada; pre-existing); (c) action rows spaced a little far apart (tighten).
  2 of 9 PASS (Edit groceries title/subtext).
  3 of 9 note: in Edit groceries and One-time add, typing in "Add an ingredient" then tapping the check mark (not Add) closes and loses the typed item. Wanted: a pop-up asking whether to save the new ingredient before closing (both dialogs).
+ 3 of 9 FAIL (part): One-time add pencil opens the edit field with the text selected, but she can't edit it. Likely cause: the field's click handler calls preventDefault (blocks placing the cursor). Fix: stopPropagation only.
