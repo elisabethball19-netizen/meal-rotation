@@ -3265,6 +3265,9 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v611: Add meals search + already-in-group rows */
 .find-recipes-dialog>div>strong,.find-recipes-dialog strong{display:inline-block}.find-recipes-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.find-recipes-search-btn{margin:0}.find-recipes-search{margin:6px 0}.find-recipes-search input{width:100%;box-sizing:border-box;min-height:40px;font-size:16px}.find-recipes-have{opacity:.5}.find-recipes-have small{display:block}.find-recipes-copy{margin-left:6px}.recipe-bulk-choice small.muted{display:block}.find-recipes-copy[hidden],.find-recipes-search[hidden]{display:none!important}
+/* v625 */
+.inline-side-body .side-action-grid>button.side-week-cart{padding:5px 10px!important;margin-left:-6px;justify-content:center!important}
+.grocery-contribution .grocery-shopping-link+.grocery-contribution-edit{margin-left:-10px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -8388,10 +8391,10 @@ const AI_TARGETS={claude:{name:'Claude',url:t=>'https://claude.ai/new?q='+encode
 function aiTargetKey(){try{const v=localStorage.getItem(AI_TARGET_KEY);return AI_TARGETS[v]?v:'claude'}catch(e){return 'claude'}}
 function aiTargetName(){return AI_TARGETS[aiTargetKey()].name}
 // Short self-removing message (used after sending an Ask AI request, since the dialog closes right away).
-function aiToast(message){
+function aiToast(message,options={}){
  if(!message)return;document.getElementById('aiToast')?.remove();const t=document.createElement('div');t.id='aiToast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.textContent=message;
  t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(92vw,420px);background:#2f3a48;color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;line-height:1.35;z-index:36000;box-shadow:0 6px 20px #0004;text-align:center';
- document.body.append(t);setTimeout(()=>t.remove(),6000);
+ if(options.wide)t.style.maxWidth='92vw';document.body.append(t);setTimeout(()=>t.remove(),6000);
 }
 // Send: copy the request, then open the chosen AI (Claude: the saved project/chat link, or a new prefilled chat).
 async function sendAiRequest(text){
@@ -9108,7 +9111,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  const renderRows=()=>{list.replaceChildren();boxes=[];for(const r of rows){const label=document.createElement('label');label.className='recipe-bulk-choice'+(r.staple?' add-to-groceries-staple':'');const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=r.checked;const t=document.createElement('span');t.className='add-to-groceries-text';t.textContent=r.text;check.onchange=()=>{r.checked=check.checked;sync();list.dispatchEvent(new Event('change'))};
    /* v623: the pencil changes this line for this one time only */
    const pen=document.createElement('button');pen.type='button';pen.className='iconbtn add-to-groceries-edit';setIconButton(pen,'rename','Change '+r.text+' this time only');
-   pen.onclick=event=>{event.preventDefault();event.stopPropagation();const field=document.createElement('input');field.type='text';field.value=r.text;field.className='add-to-groceries-edit-field';field.setAttribute('aria-label','Change this ingredient this time only');let done=false;const finish=keep=>{if(done)return;done=true;const value=field.value.trim();if(keep&&value&&value!==r.text){r.text=value;r.edited=true}renderRows()};field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}else if(e.key==='Escape'){e.preventDefault();finish(false)}};field.onblur=()=>finish(true);field.onclick=e=>e.stopPropagation();field.onpointerdown=e=>e.stopPropagation();t.replaceWith(field);pen.hidden=true;field.focus();field.select()};
+   pen.onclick=async event=>{event.preventDefault();event.stopPropagation();/* v625: same Edit ingredient pop-up as Edit groceries, without the hide button */if(typeof editGroceryIngredientDialog!=='function')return;const choice=await editGroceryIngredientDialog(r.text,{bare:true,parent:d.overlay});const value=String(choice.value||'').trim();if(choice.action==='save'&&value&&value!==r.text){r.text=value;r.edited=true}renderRows()};
    label.append(check,t,pen);list.append(label);boxes.push(check)}if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);sync()};
  renderRows();
  // Add an ingredient: for this one time only, never saved to the recipe.
@@ -12950,7 +12953,7 @@ function appendGroupInlineActions(row,info,nameLine,meal,category){
  groupMealTimes(info,meal,open);
  const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+meal.name);toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode;toggle.onclick=e=>{e.preventDefault();e.stopPropagation();groupReturnScroll=scrollY;expandedGroupRecipe=open?null:key;renderList({readOnly:true})};controls.append(toggle);nameLine.append(controls);
- if(!recipeBulkMode&&!open&&meal.favorite===true){const mark=document.createElement('span');mark.className='group-favorite-mark';/* v624: a small heart after the name, not a watermark under the first letter */mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4.3.5.9.5 1.2 0C12.4 6.1 13.9 5 15.9 5 19.3 5 21.2 8.6 19.8 11.8 19.5 12.4 12 21 12 21z"/></svg>';const label=document.createElement('span');label.className='sr-only';label.textContent='Favorite';mark.append(label);{const holder=nameLine.querySelector('.recipe-personal-name');if(holder)holder.append(mark);else nameLine.insertBefore(mark,controls)}}
+ if(!recipeBulkMode&&!open&&meal.favorite===true){const mark=document.createElement('span');mark.className='favorite-watermark';mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4.3.5.9.5 1.2 0C12.4 6.1 13.9 5 15.9 5 19.3 5 21.2 8.6 19.8 11.8 19.5 12.4 12 21 12 21z"/></svg>';const label=document.createElement('span');label.className='sr-only';label.textContent='Favorite';mark.append(label);nameLine.prepend(mark)}
  const cooked=document.createElement('button');cooked.type='button';cooked.className='meal-options-last-cooked group-last-cooked';setLastCookedValue(cooked,meal);cooked.setAttribute('aria-label','Edit last cooked date for '+meal.name);cooked.onclick=e=>{e.stopPropagation();groupInlineAction(()=>editMealCookedDate(meal))};
  if(!open){if(showLastCooked&&!(category&&groupUsesRotation(category)&&recipeStatus(meal)==='up-next'&&!lastCookedLabel(meal)))info.append(cooked);return}
  const panel=document.createElement('div');panel.className='group-inline-panel';panel.append(cooked);
@@ -14104,7 +14107,7 @@ function editGroceryIngredientDialog(initial,options={}){return new Promise(reso
   const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>finish('cancel');
   for(const btn of [save,remove,cancel]){btn.style.minWidth='52px';btn.style.minHeight='48px'}
   const keyHandler=e=>{if(e.key==='Escape'){e.preventDefault();finish('cancel')}else if(e.key==='Enter'){e.preventDefault();finish('save')}};
-  actions.append(save,remove,cancel);if(options.hide){const note=document.createElement('p');note.className='muted';note.style.cssText='font-size:13px;margin:-8px 2px 14px';note.textContent='The hide button keeps the ingredient in the recipe. Restore it under Show removed.';panel.append(heading,field,note,actions)}else panel.append(heading,field,actions);shade.append(panel);document.body.append(shade);
+  if(options.bare)actions.append(save,cancel);else actions.append(save,remove,cancel);if(options.hide){const note=document.createElement('p');note.className='muted';note.style.cssText='font-size:13px;margin:-8px 2px 14px';note.textContent='The hide button keeps the ingredient in the recipe. Restore it under Show removed.';panel.append(heading,field,note,actions)}else panel.append(heading,field,actions);shade.append(panel);(options.parent||document.body).append(shade);/* v625: a pop-up over a modal dialog must live inside it */
   window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);document.addEventListener('keydown',keyHandler);
   fit();field.focus({preventScroll:true});field.select();requestAnimationFrame(fit)
 })}
@@ -16572,7 +16575,7 @@ function renderServingDraft(host,session,refresh){
    row2.append(meal?makeServingButton('Edit recipe','rename',()=>{if(auto)commitServingSession(session);openEditor(meal.id,false,captureMealEditorOrigin())}):makeServingButton('Edit side','rename',()=>{session.editing=side.id;refresh()}));
    row2.append(makeServingButton('Remove side','delete',()=>{const draft=side.type==='simple'&&!String(side.name||'').trim(),depth=history.length;session.sides=session.sides.filter(s=>s.id!==side.id);if(session.expanded===side.id)session.expanded=!auto&&session.sides.length===1?session.sides[0].id:null;changed();if(auto&&!draft&&history.length>depth)showServingUndoToast('Side removed')}));
    row2.append(makeServingButton('Edit groceries','grocery',meal?()=>{if(auto)commitServingSession(session);openTopIngredientChooser(meal)}:()=>{session.editing=side.id;session.focusIngredients=side.id;refresh()}));
-   if(weekKey){/* v624: Make this week: one tap, no dialog; the side's saved Edit groceries choices join the list */const on=sometimesWeekOn(weekKey);const week=makeServingButton('Make this week','check-circle',()=>{setSometimesWeekOn(weekKey,!on);aiToast(!on?meal.name+' is on for this week.':meal.name+' is off for this week.');refresh()});week.setAttribute('aria-pressed',String(on));week.classList.add('side-week-cart');row2.append(week)}
+   if(weekKey){/* v624: Make this week: one tap, no dialog; the side's saved Edit groceries choices join the list */const on=sometimesWeekOn(weekKey);const week=makeServingButton('Make this week','check-circle',()=>{setSometimesWeekOn(weekKey,!on);aiToast(!on?'Making '+meal.name+' this week.':'Not making '+meal.name+' this week.',{wide:true});refresh()});week.setAttribute('aria-pressed',String(on));week.classList.add('side-week-cart');row2.append(week)}
    else if(side.type==='fixed'&&meal&&auto&&session.target&&session.parent?.id!=null){const week=makeServingButton('Make this week','check-circle',()=>aiToast('Turn off \u201cI make this every time\u201d to choose week by week.'));week.classList.add('side-make-week-off');week.setAttribute('aria-disabled','true');row2.append(week)}
    body.append(row2);
    row.append(body);

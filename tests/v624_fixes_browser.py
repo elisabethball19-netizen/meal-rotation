@@ -50,7 +50,7 @@ def run(browser, name):
     cat, name_, fav = ev('m=>v4.info(m)', mid)
     ev('c=>v4.groups(c)', cat); p.wait_for_timeout(900)
     frow = p.locator('.master-category-meal', has_text=fav).first
-    assert frow.locator('.group-favorite-mark').count() == 1 and frow.locator('.favorite-watermark').count() == 0, 'small heart after the name'
+    assert frow.locator('.favorite-watermark').count() == 1 and frow.locator('.group-favorite-mark').count() == 0, 'watermark heart restored'
     row = p.locator('.master-category-meal', has_text=name_).first
     row.locator('.group-recipe-toggle').click(); p.wait_for_timeout(600)
     row = p.locator('.master-category-meal', has_text=name_).first
@@ -60,7 +60,8 @@ def run(browser, name):
     row.get_by_label('One-time add').click(); p.wait_for_timeout(500)
     d = p.locator('.add-to-groceries-dialog')
     d.locator('.add-to-groceries-edit').first.click(); p.wait_for_timeout(200)
-    f = d.locator('.add-to-groceries-edit-field'); f.click(); f.press('End'); f.type(' x2'); f.press('Enter'); p.wait_for_timeout(200)
+    dlg = p.get_by_role('dialog', name='Edit ingredient'); assert dlg.count() == 1 and dlg.get_by_label('Hide from this list').count() == 0 and dlg.get_by_label('Delete ingredient').count() == 0, 'check and X only'
+    f = dlg.locator('input'); f.click(); f.press('End'); f.type(' x2'); dlg.get_by_label('Save ingredient').click(); p.wait_for_timeout(300)
     first = d.locator('.add-to-groceries-text').first.inner_text()
     assert first.endswith(' x2'), first
     d.locator('.add-to-groceries-new input').fill('cilantro')

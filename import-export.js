@@ -1071,10 +1071,10 @@ const AI_TARGETS={claude:{name:'Claude',url:t=>'https://claude.ai/new?q='+encode
 function aiTargetKey(){try{const v=localStorage.getItem(AI_TARGET_KEY);return AI_TARGETS[v]?v:'claude'}catch(e){return 'claude'}}
 function aiTargetName(){return AI_TARGETS[aiTargetKey()].name}
 // Short self-removing message (used after sending an Ask AI request, since the dialog closes right away).
-function aiToast(message){
+function aiToast(message,options={}){
  if(!message)return;document.getElementById('aiToast')?.remove();const t=document.createElement('div');t.id='aiToast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.textContent=message;
  t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(92vw,420px);background:#2f3a48;color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;line-height:1.35;z-index:36000;box-shadow:0 6px 20px #0004;text-align:center';
- document.body.append(t);setTimeout(()=>t.remove(),6000);
+ if(options.wide)t.style.maxWidth='92vw';document.body.append(t);setTimeout(()=>t.remove(),6000);
 }
 // Send: copy the request, then open the chosen AI (Claude: the saved project/chat link, or a new prefilled chat).
 async function sendAiRequest(text){

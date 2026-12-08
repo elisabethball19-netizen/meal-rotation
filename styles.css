@@ -3284,3 +3284,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v611: Add meals search + already-in-group rows */
 .find-recipes-dialog>div>strong,.find-recipes-dialog strong{display:inline-block}.find-recipes-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.find-recipes-search-btn{margin:0}.find-recipes-search{margin:6px 0}.find-recipes-search input{width:100%;box-sizing:border-box;min-height:40px;font-size:16px}.find-recipes-have{opacity:.5}.find-recipes-have small{display:block}.find-recipes-copy{margin-left:6px}.recipe-bulk-choice small.muted{display:block}.find-recipes-copy[hidden],.find-recipes-search[hidden]{display:none!important}
+
+/* v625 */
+.inline-side-body .side-action-grid>button.side-week-cart{padding:5px 10px!important;margin-left:-6px;justify-content:center!important}
+.grocery-contribution .grocery-shopping-link+.grocery-contribution-edit{margin-left:-10px}
