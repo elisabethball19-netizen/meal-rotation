@@ -1139,3 +1139,4 @@ v634 phone test 1-3 PASS. Request (collecting): an empty In rotation (and empty 
 
 v635 (awaiting phone testing): (1) Empty In rotation / Paused start closed (only until she opens or closes them herself; her saved choice always wins). (2) New Settings switch "Explore new meals" (Settings > AI group, under Show Ask AI), on by default. When on, each group card gets a third collapsed bar "Explore" holding "Add meals to <group>" and "Create AI recipes for <group>" (the AI link only when Ask AI is on). When off, both links are hidden entirely. Explore starts closed and remembers open/closed per group.
 find_recipes_group_browser test now opens Explore first.
+v635 test 1 note (her request, fix after checklist): "Add meals to <group>" should appear on ALL groups, not only those with fewer than 5 recipes (a big group can still have unassigned recipes that belong in it). Keep the existing rule that it only shows when there are unassigned recipes to look through.
