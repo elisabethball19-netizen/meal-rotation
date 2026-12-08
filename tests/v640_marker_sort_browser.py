@@ -19,7 +19,7 @@ def names(p, cat):
 
 
 def run(browser, name):
-    c, p, errors, prefix = sb.open_page(browser, name)
+    c, p, errors, prefix = sb.open_page(browser, name, width=390)
     ev = p.evaluate
     cat = ev('v9.cat()')
     ev('c=>v9.seed(c)', cat); p.wait_for_timeout(900)

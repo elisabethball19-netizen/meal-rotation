@@ -3321,3 +3321,5 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v642 sparkle sits inside the name text */
 .master-category-meal-name>.ai-new-marker{display:inline-flex;align-items:center;vertical-align:middle;margin-left:5px;color:#3f6f58;cursor:pointer;padding:4px 3px}
+/* v643: sparkle may hang past the name's wrap width into the free space instead of dropping to a new line */
+.master-category-meal-name>.ai-new-marker{margin-right:-30px;white-space:nowrap}
