@@ -1079,3 +1079,4 @@ v623 phone test (fix together after the checklist):
  3 of 9 FAIL (Edit groceries): pencil edit to a line, closed with the check mark, reopened: the edit was not kept. Investigate (shopping-only rename staging vs what the dialog shows; check whether v623 or earlier).
  4 of 9 PASS (headings skipped).
  5 of 9 PASS (I make this every time off mutes the side).
+ 6 of 9 PASS. DECIDED for the fix pass: on a side with "I make this every time" off, replace One-time add with "Making it this week" (check-in-circle icon, not the cart). Tapping toggles it for this week with NO dialog: the side unmutes and its saved Edit groceries choices join the list (none needed if nothing is chosen); tapping again turns it off. One-time add (cart with arrow) stays everywhere else.
