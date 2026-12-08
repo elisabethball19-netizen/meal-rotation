@@ -38,34 +38,35 @@ def run(browser, name):
     if grp.get_attribute('open') is None:
         grp.locator('> summary').click()
     names = p.locator('.settings-subgroup > summary .settings-subname').all_text_contents()
-    assert names == ['General', 'Meal cards', 'Make Ahead reminders', 'Groceries', 'Ask AI'], names
+    assert names == ['General', 'Meal cards', 'Make ahead reminders', 'Groceries'], names
     assert p.locator('.settings-subgroup[open]').count() == 0, 'all collapsed at first'
     # Opening one closes the others and shows its settings.
     p.locator('.settings-subgroup[data-display-section=general] > summary').click()
     assert p.locator('.text-size-options input[type=radio]').count() == 3
-    p.locator('.settings-subgroup[data-display-section=ai] > summary').click()
+    ag = p.locator('.settings-group[data-settings-group=ai]')  # v639: Ask AI is its own settings section
+    assert ag.count() == 1 and ag.locator('> summary').text_content().strip().startswith('Ask AI')
+    if ag.get_attribute('open') is None: ag.locator('> summary').click()
     p.wait_for_timeout(150)
-    assert p.locator('.settings-subgroup[open]').count() == 1 and p.locator('.settings-subgroup[data-display-section=ai]').get_attribute('open') is not None
     assert p.locator('input[name=aiTarget]').count() == 6
     p.screenshot(path=str(OUT / f'{tag}-ai.png'))
     # Text size radios still apply.
-    p.locator('.settings-subgroup[data-display-section=general] > summary').click()
     p.wait_for_timeout(150)
     p.locator('.text-size-options input[value=large]').check()
     assert p.evaluate('document.body.dataset.mealTextSize') == 'large'
     p.locator('.text-size-options input[value=normal]').check()
-    # Status label shows Off when a master switch is off.
-    p.locator('.settings-subgroup[data-display-section=ai]').evaluate('e=>e.open=true')
-    p.locator('.settings-subgroup[data-display-section=ai] input[type=checkbox]').first.evaluate('e=>e.click()')
-    assert p.locator('.settings-subgroup[data-display-section=ai] .settings-substatus').text_content() == 'Off'
+    # Status label shows Off when the master switch is off.
+    ag = p.locator('.settings-group[data-settings-group=ai]')
+    ag.evaluate('e=>e.open=true')
+    ag.locator('input[type=checkbox]').first.evaluate('e=>e.click()')
     p.wait_for_timeout(500)
-    ensure_display(p)
-    assert p.locator('.settings-subgroup[data-display-section=ai]').get_attribute('open') is not None, 'section stays remembered after rebuild'
+    ensure_display(p); ag = p.locator('.settings-group[data-settings-group=ai]'); ag.evaluate('e=>e.open=true')
+    assert ag.locator('.settings-group-status').text_content() == 'Off'
     assert p.locator('input[name=aiTarget]').first.is_hidden(), 'provider options hidden while Ask AI is off'
-    p.locator('.settings-subgroup[data-display-section=ai] input[type=checkbox]').first.evaluate('e=>e.click()')
+    assert ag.locator('.settings-sub-option input').first.is_disabled(), 'Explore is part of Show Ask AI'
+    ag.locator('input[type=checkbox]').first.evaluate('e=>e.click()')
     p.wait_for_timeout(500)
-    ensure_display(p)
-    assert p.locator('.settings-subgroup[data-display-section=ai] .settings-substatus').text_content() == ''
+    ensure_display(p); ag = p.locator('.settings-group[data-settings-group=ai]'); ag.evaluate('e=>e.open=true')
+    assert ag.locator('.settings-group-status').text_content() == ''
     assert p.locator('input[name=aiTarget]').first.is_visible(), 'shown again when on'
     p.wait_for_timeout(600)
     # Remembered across a rebuild within 5 minutes, then reset to collapsed.
