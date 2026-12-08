@@ -115,19 +115,7 @@ def run(browser, name):
     assert sd.locator('.grocery-include-row').count() == 1
     sd.locator('[aria-label="Save"]').click(); p.wait_for_timeout(300)
     assert [x['text'] for x in ev('window.__sideSaved')] == ['Salsa']
-    # ---- 6. recipe Edit groceries: hide and delete side by side; delete waits for Save
-    mid = ev('v14.recipeMeal()'); p.wait_for_timeout(500)
-    first = ev('(i)=>v14.ingredients(i)', mid)
-    p.locator('.grocery-include-edit').first.click(); p.wait_for_timeout(300)
-    ed = p.locator('[role=dialog][aria-label="Edit ingredient"]')
-    assert ed.locator('[aria-label="Hide from this list"]').count() == 1 and ed.locator('[aria-label="Delete ingredient"]').count() == 1
-    assert 'Delete removes it from the recipe' in ed.inner_text()
-    p.screenshot(path=str(SHOTS / (tag + '-8-recipe-edit.png')))
-    ed.locator('[aria-label="Delete ingredient"]').click(); p.wait_for_timeout(300)
-    p.get_by_role('button', name='Yes').last.click(); p.wait_for_timeout(300)
-    assert ev('(i)=>v14.ingredients(i)', mid) == first, 'nothing saved before Save'
-    p.locator('[role=dialog] [aria-label="Save"]').last.click(); p.wait_for_timeout(500)
-    after = ev('(i)=>v14.ingredients(i)', mid); assert len(after) == len(first) - 1, (first, after)
+    # ---- 6. recipe Edit groceries: superseded by v649 (delete only for lines she added there); see v649_phone_fixes_browser.py
     assert not errors, errors
     c.close(); print('PASS', name, 'v648 phone-test fixes')
 
