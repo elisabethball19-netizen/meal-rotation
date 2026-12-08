@@ -14,6 +14,7 @@ sb.fixture.HOOK += r'''window.fr={setup:()=>{if(!cats.includes('Tacos'))cats=[..
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('fr.setup()'); p.wait_for_timeout(500)
+    p.locator('.master-category-card[data-category="Tacos"] .master-explore-section .master-category-group-label').click(); p.wait_for_timeout(400)  # v635: the link lives in Explore
     link = p.get_by_role('button', name='Add meals to Tacos')
     assert link.count() == 1
     link.click(); p.wait_for_timeout(400)
@@ -34,7 +35,7 @@ def run(browser, name):
     assert 'Moved 2 recipes to Tacos' in p.locator('body').inner_text()
     # v538: a weekly group with 5+ recipes but fewer than 5 In rotation still offers the link
     p.evaluate("()=>{fr.many()}"); p.wait_for_timeout(500)
-    assert p.get_by_role('button', name='Add meals to Casserole').count() == 1
+    assert p.locator('button.find-recipes-link', has_text='Add meals to Casserole').count() == 1
     assert not errors, errors
     c.close(); print('PASS', name, 'v537 find recipes for a group', flush=True)
 

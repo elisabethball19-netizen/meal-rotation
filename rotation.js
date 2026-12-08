@@ -749,7 +749,10 @@ const masterSectionExpansionKey='mealRotationGroupSectionExpansionV1',masterSect
 try{const saved=JSON.parse(localStorage.getItem(masterSectionExpansionKey)||'null');if(saved?.version===1&&saved.groups&&typeof saved.groups==='object'&&!Array.isArray(saved.groups))for(const [category,sections]of Object.entries(saved.groups)){
  if(sections&&typeof sections==='object'&&!Array.isArray(sections)){const known={};for(const key of ['rotation','ideas','up-next','back-burner'])if(typeof sections[key]==='boolean')known[key]=sections[key];masterSectionExpansion.set(category,known)}
 }}catch(e){}
-function masterRecipeSectionOpen(category,rotation){const key=rotation===true?'rotation':rotation===false?'up-next':rotation;return masterSectionExpansion.get(category)?.[key]??(key!=='back-burner')}
+function masterRecipeSectionOpen(category,rotation){const key=rotation===true?'rotation':rotation===false?'up-next':rotation;return masterSectionExpansion.get(category)?.[key]??(key!=='back-burner'&&key!=='explore')}
+// v635: a section that nobody has opened or closed starts closed when it is empty; her own choice always wins.
+function masterRecipeSectionSaved(category,rotation){return masterSectionExpansion.get(category)?.[rotation===true?'rotation':rotation===false?'up-next':rotation]!==undefined}
+function forceMasterRecipeSectionOpen(category,rotation,open){masterSectionExpansion.set(category,{...masterSectionExpansion.get(category),[rotation===true?'rotation':rotation===false?'up-next':rotation]:open});saveMasterSectionExpansion()}
 function saveMasterSectionExpansion(){try{localStorage.setItem(masterSectionExpansionKey,JSON.stringify({version:1,groups:Object.fromEntries(masterSectionExpansion)}))}catch(e){/* Keep navigation preferences in memory if storage is unavailable. */}}
 function setMasterRecipeSectionOpen(category,rotation,open){
  if(masterRecipeSectionOpen(category,rotation)===open)return false;

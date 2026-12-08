@@ -11,6 +11,7 @@ sb.fixture.HOOK += r'''window.v8={
  seed:cat=>{localStorage.setItem(AI_FEATURES_KEY,'on');if(typeof testStorage!=='undefined')testStorage.setItem(AI_FEATURES_KEY,'on');setAiPending(null);window.__opened=[];window.open=u=>{window.__opened.push(String(u));return null};
   meals=meals.filter(m=>m.recipeStatus!=='up-next'||m.cat!==cat);persist();openMasterCategories(cat)},
  pend:()=>{const p=aiPending();return p?[p.job,p.group]:null},
+ explore:on=>{const v=on?'on':'off';localStorage.setItem(EXPLORE_MEALS_KEY,v);if(typeof testStorage!=='undefined')testStorage.setItem(EXPLORE_MEALS_KEY,v)},
  tab:()=>aiTabActive,
  req:c=>buildAiJobRequest('group',{group:c,examples:['A','B']}),
  where:n=>{const m=meals.find(x=>x.name===n);return m?[m.cat,m.rotation,recipeStatus(m),!!m.aiRecipe]:null},
@@ -26,6 +27,11 @@ def run(browser, name):
     ev('c=>v8.seed(c)', cat); p.wait_for_timeout(900)
     # Paused is always there, even empty
     assert p.locator('.master-paused-empty').count() >= 0
+    card = p.locator('.master-category-card[data-category="%s"]' % cat)
+    ex = card.locator('.master-explore-section .master-category-group-label')
+    assert ex.count() == 1 and ex.get_attribute('aria-expanded') == 'false', 'Explore starts closed'
+    assert not card.locator('.group-ai-ideas-toggle').is_visible()
+    ex.click(); p.wait_for_timeout(500)
     link = p.locator('.group-ai-ideas-toggle')
     assert link.count() == 1 and link.inner_text().strip() == 'Create AI recipes for ' + cat, link.all_inner_texts()
     assert p.locator('.group-ai-idea').count() == 0
@@ -50,6 +56,10 @@ def run(browser, name):
     # Undo takes them out again
     p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(700)
     assert ev('n=>v8.where(n)', 'Burmese Pork Curry') is None
+    # setting off hides Explore entirely
+    ev('v8.explore(false)'); ev('c=>v8.seed(c)', cat); p.wait_for_timeout(700)
+    assert p.locator('.master-explore-section').count() == 0 and p.locator('.group-ai-ideas-toggle').count() == 0
+    ev('v8.explore(true)')
     # Empty Paused bar shows on another group
     ev('c=>v8.seed(c)', ev('v8.other()')); p.wait_for_timeout(900)
     assert p.locator('.master-recipe-section-count').count() >= 2

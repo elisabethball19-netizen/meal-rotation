@@ -3296,3 +3296,9 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 
 /* v633 */
 .group-new-recipe{background:rgba(63,111,88,.18)!important;border-radius:10px;transition:background 1s}.master-paused-empty{margin:6px 12px 10px;font-size:14px}
+
+/* v635 */
+.master-explore-body{padding:4px 6px 8px}.master-explore-body .find-recipes-link{display:block;margin:6px 6px 2px}.master-explore-body .group-ai-ideas{margin:2px 0}
+
+/* v635 */
+.master-explore-body{padding:4px 6px 8px}.master-explore-body .find-recipes-link{display:block;margin:6px 6px 2px}.master-explore-body .group-ai-ideas{margin:2px 0}
