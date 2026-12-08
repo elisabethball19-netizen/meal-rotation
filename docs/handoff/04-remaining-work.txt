@@ -1077,3 +1077,4 @@ v623 phone test (fix together after the checklist):
  3 of 9 FAIL (part): One-time add pencil opens the edit field with the text selected, but she can't edit it. Likely cause: the field's click handler calls preventDefault (blocks placing the cursor). Fix: stopPropagation only.
  3 of 9 rest PASS (select all/deselect all, Add an ingredient, items to Additional items).
  3 of 9 FAIL (Edit groceries): pencil edit to a line, closed with the check mark, reopened: the edit was not kept. Investigate (shopping-only rename staging vs what the dialog shows; check whether v623 or earlier).
+ 4 of 9 PASS (headings skipped).
