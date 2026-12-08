@@ -12,6 +12,7 @@ sb.fixture.HOOK += r'''window.v8={
   meals=meals.filter(m=>m.recipeStatus!=='up-next'||m.cat!==cat);persist();openMasterCategories(cat)},
  pend:()=>{const p=aiPending();return p?[p.job,p.group]:null},
  tab:()=>aiTabActive,
+ req:c=>buildAiJobRequest('group',{group:c,examples:['A','B']}),
  where:n=>{const m=meals.find(x=>x.name===n);return m?[m.cat,m.rotation,recipeStatus(m),!!m.aiRecipe]:null},
  cat:()=>cats[0],
  other:()=>cats[1]};'''
@@ -41,15 +42,18 @@ def run(browser, name):
         w = ev('n=>v8.where(n)', n); assert w == [cat, False, 'up-next', True] or w[:3] == [cat, False, 'up-next'], (n, w)
     assert not ev('v8.tab()'), 'left the Ask AI tab'
     assert p.locator('.master-category-card[data-category="%s"]' % cat).count() == 1
-    assert p.locator('.group-new-recipe').count() == 2, p.locator('.group-new-recipe').count()
+    assert p.locator('.search-locate-flash').count() == 2, p.locator('.search-locate-flash').count()
     assert p.locator('.serving-undo-toast').inner_text().startswith('Added 2 recipes to ' + cat)
     p.screenshot(path=str(OUT / (tag + '-landed.png')))
+    req = ev('c=>v8.req(c)', cat)
+    assert 'two-step conversation' in req and 'Step 1' in req and 'Step 2' in req and 'Do NOT write any full recipe yet' in req and '"%s"' % cat in req, req[:400]
     # Undo takes them out again
     p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(700)
     assert ev('n=>v8.where(n)', 'Burmese Pork Curry') is None
     # Empty Paused bar shows on another group
     ev('c=>v8.seed(c)', ev('v8.other()')); p.wait_for_timeout(900)
     assert p.locator('.master-recipe-section-count').count() >= 2
+    assert 'No meals in rotation yet.' in p.locator('.master-category-meals').first.text_content() or 'No paused meals yet.' in p.locator('.master-category-meals').first.text_content()
     assert not errors, errors
     print('PASS', name, 'v633 group ai recipes')
 
