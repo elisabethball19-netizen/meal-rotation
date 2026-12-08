@@ -112,7 +112,7 @@ def run(browser, name):
     main.get_by_role('button', name='Side actions for Butter').click()
     icons = main.locator('.inline-side-body .serving-icon-row button')
     assert icons.count() == 3 and icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))') == ['Edit side', 'Remove side', 'Edit groceries'], icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
-    assert all(t.strip() == '' for t in icons.all_inner_texts())
+    assert all(t.strip() != '' for t in icons.all_inner_texts())  # v623: side actions are labeled
     assert main.get_by_role('button', name='Add side', exact=True).count() == 1
     assert main.locator('.inline-side-body .shared-meal-action-grid').count() == 0
     shot(p, name, 'side-icon-row')
