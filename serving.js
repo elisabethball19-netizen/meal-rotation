@@ -238,10 +238,13 @@ function renderServingDraft(host,session,refresh){
    // Recipe sides edit the recipe; simple sides edit the name. The cart opens the ingredient list.
    row2.append(meal?makeServingIcon('Edit recipe','rename',()=>{if(auto)commitServingSession(session);openEditor(meal.id,false,captureMealEditorOrigin())}):makeServingIcon('Edit side','rename',()=>{session.editing=side.id;refresh()}));
    row2.append(makeServingIcon('Remove side','delete',()=>{const draft=side.type==='simple'&&!String(side.name||'').trim(),depth=history.length;session.sides=session.sides.filter(s=>s.id!==side.id);if(session.expanded===side.id)session.expanded=!auto&&session.sides.length===1?session.sides[0].id:null;changed();if(auto&&!draft&&history.length>depth)showServingUndoToast('Side removed')}));
-   if(weekKey){const on=sometimesWeekOn(weekKey),week=makeServingIcon(on?'Not making it this week':'Making it this week','grocery-add',()=>{setSometimesWeekOn(weekKey,!on);aiToast(!on?meal.name+' groceries added to this week.':meal.name+' groceries removed from this week.');refresh()});week.setAttribute('aria-pressed',String(on));week.classList.add('side-week-cart');row2.append(week)}
    row2.append(makeServingIcon('Edit groceries','grocery',meal?()=>{if(auto)commitServingSession(session);openTopIngredientChooser(meal)}:()=>{session.editing=side.id;session.focusIngredients=side.id;refresh()}));
+   if(weekKey){const on=sometimesWeekOn(weekKey);let picked=null;try{picked=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){picked={}}
+    const week=makeServingIcon(on?'Change what you are making this week':'Making it this week','grocery-add',()=>openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id),{preset:new Set((sometimesWeekLines(weekKey)||grocerySelectionsForMeal(meal,picked)).map(ingredientKey)),
+     onConfirm:rows=>{setSometimesWeekOn(weekKey,rows.map(r=>r.line));aiToast(meal.name+' groceries added to this week.');refresh()},onRemove:on?()=>{setSometimesWeekOn(weekKey,false);aiToast(meal.name+' groceries removed from this week.');refresh()}:null}));
+    week.setAttribute('aria-pressed',String(on));week.classList.add('side-week-cart');row2.append(week)}
    body.append(row2);
-   if(meal){const boundary=document.createElement('small');boundary.className='side-child-save-note';boundary.textContent='Recipe and grocery edits save separately.';body.append(boundary)}row.append(body);
+   row.append(body);
   }list.append(row);
  }
  // Card sessions add from the footer plus beside the check; the recipe editor has no footer, so it gets its own plus.
