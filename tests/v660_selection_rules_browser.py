@@ -28,7 +28,10 @@ def run(browser, name):
     # heart/pin/chevron keep ticks and run; (pin on a paused row)
     paused().nth(2).locator('.group-recipe-toggle').click(); p.wait_for_timeout(500)
     card.locator('.group-recipe-expanded .group-inline-actions .inline-personal-action[aria-label$="in recipe"]').click(); p.wait_for_timeout(700)
-    assert ticks() == 1 and dlg() == 0, ('pin keeps ticks, no dialog', ticks(), dlg())
+    # v664: Favorite/Pin/Adjust are card actions now: below the line they only end the selection (no dialog under 3 ticks, action not run)
+    assert ticks() == 0 and dlg() == 0, ('pin in the card only clears the selection', ticks(), dlg())
+    assert card.locator('.group-recipe-expanded .group-inline-actions .inline-personal-action[aria-label$="in recipe"]').first.get_attribute('aria-label') == 'Pin recipe', 'pin action was not run'
+    tick(1)
     # BELOW the line, 1 tick: only clears (Explore does not open)
     open_before = ev("!!document.querySelector('[data-recipe-section=explore] .master-explore-body:not([hidden])')")
     center(); card.locator('.master-explore-section .master-category-group-label').first.click(force=True); p.wait_for_timeout(700)
