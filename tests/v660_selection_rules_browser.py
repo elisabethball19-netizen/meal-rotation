@@ -71,6 +71,13 @@ def run(browser, name):
     card.locator('.master-explore-section .master-category-group-label').first.click(); p.wait_for_timeout(1500)
     top = ev("document.querySelector('.master-explore-section').getBoundingClientRect().top")
     assert 100 < top < 450, ('Explore mid-screen', top)
+    # v661: flat group shows the pinned line + caption
+    c, p, errors, prefix = sb.open_page(browser, name, width=360); ev = p.evaluate
+    cat = ev('v16.setup2()')
+    ev("(c)=>{const v=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');v[groupIdentity(c)]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v))}", cat)
+    ev('(c)=>v20.open(c)', cat); p.wait_for_timeout(900)
+    assert p.locator('.pin-reorder-caption').count() == 1 and p.locator('.pin-divider-above').count() == 1, 'pinned line + caption in a flat group'
+    c.close()
     c.close(); print('PASS', name, 'v660 selection rules')
 
 
