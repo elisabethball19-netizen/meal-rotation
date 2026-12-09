@@ -3434,3 +3434,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>button{
 body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-pressed="true"] svg{color:#637080!important}
 body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"] svg{fill:none!important;stroke-linecap:round!important;stroke-linejoin:round!important;stroke-width:1.9!important}
 body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"][aria-pressed="true"] svg{color:#b07808!important;fill:#fff3c4!important}
+/* v666: weekly plan card Favorite / Adjust (same look as the group cards) */
+.plan-meal-card .inline-personal-action[aria-pressed="true"] svg{fill:currentColor;color:#637080}
+.plan-meal-card .inline-personal-action[aria-label^="Adjust"] svg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+.plan-meal-card .inline-personal-action[aria-label^="Adjust"][aria-pressed="true"] svg{color:#b07808;fill:#fff3c4}
