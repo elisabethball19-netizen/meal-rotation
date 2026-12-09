@@ -3341,7 +3341,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 .bottom-sheet .more-option-row:active:not(:disabled),.bottom-sheet .keep-meal-choice:active{background:#e3efe7}
 body.recipe-organize-left .master-categories [data-recipe-section=up-next] .master-category-meal:not(.meal-card-edit-mode):has(>.organize-drag-handle){grid-template-columns:36px minmax(0,1fr)!important}
 body.recipe-organize-left .master-categories [data-recipe-section=up-next] .master-category-meal>.organize-drag-handle{width:36px!important;min-width:36px!important;margin-left:-9px!important}
-.master-category-meal.pin-divider-above{border-top:3px solid #9fb8a8!important}
+.master-category-meal.pin-divider-above{border-top:3px solid #c9d9ce!important}
 .master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title{grid-template-columns:minmax(0,1fr)!important}
 .master-category-header>.master-category-title>strong{display:flex;min-width:0}/* long names get the same ellipsis as two-column view; (count) stays visible */
 /* v648: phone-test fixes. Sheet rows a little further right; no blue tap flash; In rotation reorder handle in the same column as Paused; small "Pinned meals" caption; Leftovers card name-only editor */
@@ -3399,7 +3399,6 @@ body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-ex
 /* v655: a ticked open card keeps its pin/heart (dimmed) beside the chevron, so the name wraps the same ticked or not */
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>.recipe-personal-icon{display:grid!important}
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded{row-gap:5px}/* v655: ticking an open card must not move the lines below it */
-
-/* v656: recipe viewer icon row sits at the left edge instead of spreading across the width */
-#recipeViewer .recipe-viewer-bar{grid-template-columns:repeat(6,44px)!important;justify-content:start!important;gap:4px!important}
-#recipeViewer .recipe-viewer-bar>button.recipe-toolbar-icon{justify-self:start!important}
+/* v656: the heart / edit / AI / open icon row under the recipe title sits at the left edge, level with the title text */
+#recipeViewer .recipe-header{flex-wrap:wrap}
+#recipeViewer .recipe-title-actions{margin-left:-5px;margin-right:auto;flex:0 0 100%;justify-content:flex-start}
