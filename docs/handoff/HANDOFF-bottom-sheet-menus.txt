@@ -34,3 +34,16 @@ Her words vs the names in the backlog (search these terms, not hers):
   * With it, the Resume-grocery selector (the ingredient picker that opens when a Paused recipe is resumed into rotation) goes away. Per-meal "Edit groceries" stays. Exception: spice mixes (she may need more of a staple than she has on hand).
   * Related already built (v617): "Add to groceries" for ANY recipe (cart icon on the Ingredients heading; staples unticked, others ticked; for a mix every spice starts unticked) and the Mixes group split In rotation / Paused.
 Both are DISCUSSION FIRST: ask her to confirm scope before building. She wants to talk through the master list (what it looks like, where it lives in Settings or Groceries) before any code.
+
+=== ADDED 2026-12-08 17:05: ITEM 4 = SELECT / CHECKBOX REDESIGN (backlog item 22, Opus) ===
+Search "Item 22" in 04-remaining-work.txt (lines ~974-976). AGREED by her 2026-12-07 (Proposal B, all of it, plus a deselect-all). NOT built; waits for her "go" (own issue).
+- Remove the section three-dot menu (the one with Move or copy / Reorder / Pause / Delete meals); it duplicates the bottom bulk bar. A section keeps only its + button.
+- Always show light checkboxes beside meals in group sections.
+- The bottom bar (Move/Copy, Pause or Resume, Delete, Done/clear) appears when 1+ meals are ticked.
+- Reorder by long-press and drag (no handles). Possible one-time hint "Touch and hold to reorder".
+- The checkbox is hidden while a meal card is expanded.
+- The section header gets select-all, and there is a deselect-all control (her addition).
+- Risks to test on phone: long-press vs scroll and text selection, auto-scroll while dragging, accidental taps.
+- Supersedes items 10 and 17 for meal sections (nothing to grey out; no pause/resume arrow icons).
+- Fallback if Proposal B fails: Alternative A = a select icon that enters select mode with automatic drag handles.
+- NOTE: this overlaps the bottom-sheet menus (item 3): the section three-dot menu it removes is one of the menus item 3 would convert. Decide the order with her (suggest item 22 first, or convert only the menus that survive).
