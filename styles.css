@@ -3380,7 +3380,7 @@ body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bu
 /* v653: Manual reorder: the drag handle takes the checkbox's place, pins stay */
 body.recipe-bulk-select .master-categories .master-category-meal>.organize-drag-handle{grid-column:1!important;grid-row:1!important;width:28px!important;min-width:28px!important;height:38px;justify-self:center;align-self:start!important;margin:0!important;padding:0!important;display:grid;place-items:center}
 body.recipe-bulk-select .master-categories .master-category-meal:has(>.organize-drag-handle)>.recipe-up-next-star{pointer-events:none}
-body.recipe-bulk-select .group-inline-panel{opacity:.45;pointer-events:none}/* open card while ticking: actions are paused, a tap ticks the row */
+body.recipe-bulk-select .group-inline-panel{opacity:.45}/* open card while ticking: actions are paused, a tap ticks the row */
 .master-categories .group-row-actions>.group-title-heart{width:36px;min-width:36px}
 /* v653: mix rows have no pin, so no pin column (checkbox + name) */
 .master-categories .master-category-meal.spice-mix-row.has-row-check[data-up-next-star]:not(.meal-card-edit-mode),body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:not(.meal-card-edit-mode):has(>.recipe-bulk-check,>.organize-drag-handle){grid-template-columns:28px minmax(0,1fr)!important}.master-categories .master-category-meal.spice-mix-row.has-row-check[data-up-next-star]:not(.meal-card-edit-mode)>.master-meal-info,body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:not(.meal-card-edit-mode):has(>.recipe-bulk-check,>.organize-drag-handle)>.master-meal-info{grid-column:2!important;margin-left:0!important}
@@ -3406,6 +3406,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-ex
 /* v657: selecting a meal must not make anything come and go - chevrons stay on every row, and the sparkle, Explore bar, sort and + buttons stay, muted */
 body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
 body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .group-row-actions>:not(.group-recipe-toggle){opacity:.4;pointer-events:none}
-body.recipe-bulk-select .master-categories .master-explore-section,body.recipe-bulk-select .master-categories .group-ai-ideas{opacity:.4;pointer-events:none}
+body.recipe-bulk-select .master-categories .master-explore-section,body.recipe-bulk-select .master-categories .group-ai-ideas{opacity:.4}
 body.recipe-bulk-select .master-categories .ai-new-marker{opacity:.4;pointer-events:none}
-body.recipe-bulk-select .master-categories .group-section-organize{opacity:.4;pointer-events:none}
+body.recipe-bulk-select .master-categories .group-section-organize{opacity:.4}
+body.recipe-bulk-select .master-categories .needs-tweaking-icon{opacity:.4;pointer-events:none}/* v658 */
