@@ -79,6 +79,19 @@ def run(browser, name):
         ev('(c)=>v20.open(c)', cat); p.wait_for_timeout(900)
         assert p.locator('.pin-reorder-caption').count() == 1 and p.locator('.pin-divider-above').count() == 1, 'pinned line + caption in a flat group'
         c.close()
+    # v662: the group-header + / pencil / more are tappable while selecting and only end the selection (flat group)
+    if name == 'index.html':
+        c, p, errors, prefix = sb.open_page(browser, name, width=360); ev = p.evaluate
+        cat = ev('v16.setup2()')
+        ev("(c)=>{const v=JSON.parse(localStorage.getItem('mealRotationGroupRotationV1')||'{}');v[groupIdentity(c)]=false;localStorage.setItem('mealRotationGroupRotationV1',JSON.stringify(v))}", cat)
+        ev('(c)=>v20.open(c)', cat); p.wait_for_timeout(900)
+        card = p.locator('.master-category-card[data-category="%s"]' % cat)
+        for label in ('Add meal', 'Edit group'):
+            card.locator('.master-category-meal .recipe-bulk-check .check').first.click(force=True); p.wait_for_timeout(450)
+            card.locator('.master-category-header button[aria-label="%s"]' % label).first.click(); p.wait_for_timeout(800)
+            assert p.locator('.recipe-bulk-check input:checked').count() == 0 and p.locator('#recipeBulkToolbar').count() == 0 and p.locator('#save').count() == 0, ('header icon only ends the selection', label)
+            assert p.locator('.recipe-bulk-check').count() > 0, 'boxes are back'
+        c.close()
     c.close(); print('PASS', name, 'v660 selection rules')
 
 
