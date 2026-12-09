@@ -1276,3 +1276,4 @@ v654 phone-test running list (2026-12-08; fix all together after the checklist):
  - Item 4 FAIL (a): with an open card ticked, tapping its chevron UNTICKS the box instead of closing the card (expected: card closes, box stays ticked).
  - Item 4 FAIL (b): ticking an open card removes the pin icon (and other card icons) from the name line; expected: dimmed but still visible beside the chevron.
  - Item 4 FAIL (c): ticking an open card makes the name re-wrap ("Make-Ahead Garlic-Herb Pork / Loin" -> "Garlic-Herb / Pork Loin" when unticked) and the lines below jump; expected: no movement on tick.
+ - Item 6 PASS (Mixes rows fine), but: closing a subgroup (e.g. In rotation inside Mixes) makes the page jump (scroll position shifts; screenshots before/after show the Mixes card moving down ~80px). Expected: the closed subgroup header stays where it was under her finger. (Likely the page min-height lock / scroll anchoring when content shrinks.)
