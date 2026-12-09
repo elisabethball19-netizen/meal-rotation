@@ -21,11 +21,13 @@ def run(browser, name):
     dlg = lambda: p.locator('[role=dialog]:visible').count()
     center = lambda: ev("document.querySelector('.master-explore-section').scrollIntoView({block:'center'})")
     def tick(i):
+        paused().nth(i).locator('.recipe-bulk-check .check').evaluate("e=>e.scrollIntoView({block:'center'})"); p.wait_for_timeout(300)
+        ev("document.getElementById('topQuickBar')?.classList.remove('show')")  # v663 quick bar can cover rows after a scroll-up
         paused().nth(i).locator('.recipe-bulk-check .check').click(force=True); p.wait_for_timeout(450)
     tick(1)
     # heart/pin/chevron keep ticks and run; (pin on a paused row)
     paused().nth(2).locator('.group-recipe-toggle').click(); p.wait_for_timeout(500)
-    card.locator('.group-recipe-expanded .group-row-actions .recipe-up-next-star').click(); p.wait_for_timeout(700)
+    card.locator('.group-recipe-expanded .group-inline-actions .inline-personal-action[aria-label$="in recipe"]').click(); p.wait_for_timeout(700)
     assert ticks() == 1 and dlg() == 0, ('pin keeps ticks, no dialog', ticks(), dlg())
     # BELOW the line, 1 tick: only clears (Explore does not open)
     open_before = ev("!!document.querySelector('[data-recipe-section=explore] .master-explore-body:not([hidden])')")
@@ -33,6 +35,7 @@ def run(browser, name):
     assert ticks() == 0 and dlg() == 0 and p.locator('#recipeBulkToolbar').count() == 0, 'below-line tap clears silently'
     assert ev("!!document.querySelector('[data-recipe-section=explore] .master-explore-body:not([hidden])')") == open_before, 'below-line tap does not run the action'
     # ABOVE the line, 1 tick: clears and runs (Settings opens)
+    ev("document.querySelector('.group-recipe-expanded .group-recipe-toggle')?.click()"); p.wait_for_timeout(500)
     tick(1); ev('scrollTo(0,500)'); p.wait_for_timeout(300); p.locator('#settings').click(force=True); p.wait_for_timeout(1500)
     assert ev("document.querySelector('.settings-panel,#settingsPanel,[aria-label*=Settings]')?.getBoundingClientRect().top") is None or ev("scrollY") < 250, ('Settings scrolled into view', ev('scrollY'))
     assert ticks() == 0 and ev("document.getElementById('settings')!==null") and p.locator('#settingsPanel,.settings-panel,[aria-label*=Settings]').count() >= 1, 'above-line tap runs the action'

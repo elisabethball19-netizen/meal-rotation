@@ -29,9 +29,9 @@ def run(browser, name):
     p.screenshot(path=str(SHOTS / (tag + '-1-closed.png')), full_page=False)
     # 2. open a Paused card: pin sits in the actions beside the chevron; tap toggles; labels align like rotation
     pau.first.locator('.group-recipe-toggle').click(); p.wait_for_timeout(500)
-    pin = pau.first.locator('.group-row-actions .recipe-up-next-star'); assert pin.count() == 1
+    pin = pau.first.locator('.group-inline-actions .inline-personal-action[aria-label$="in recipe"]'); assert pin.count() == 1
     was = pin.get_attribute('aria-pressed'); pin.click(); p.wait_for_timeout(500)
-    assert card.locator('[data-recipe-section="up-next"] .master-category-meal').first.locator('.group-row-actions .recipe-up-next-star').count() in (0, 1)
+    assert card.locator('[data-recipe-section="up-next"] .master-category-meal').first.locator('.group-inline-actions .inline-personal-action[aria-label$="in recipe"]').count() in (0, 1)
     p.screenshot(path=str(SHOTS / (tag + '-2-open-paused.png')))
     # 3. tick while a card is open: chevron stays and works
     row = card.locator('[data-recipe-section="rotation"] .master-category-meal').first
@@ -41,7 +41,7 @@ def run(browser, name):
     ch = card.locator('.master-category-meal.group-recipe-expanded .group-recipe-toggle').first
     assert ch.is_visible() and ch.is_enabled(), 'chevron stays on a ticked open card'
     p.screenshot(path=str(SHOTS / (tag + '-3-ticked-open.png')))
-    pin_in = card.locator('.group-recipe-expanded .group-row-actions .recipe-personal-icon').first
+    pin_in = card.locator('.group-recipe-expanded .group-inline-actions .inline-personal-action').first
     assert pin_in.is_visible(), 'v655: heart/pin stay visible (dimmed) on a ticked open card'
     ch.click(); p.wait_for_timeout(600)
     assert card.locator('.group-recipe-expanded').count() == 0, 'v655: chevron closes a ticked open card'

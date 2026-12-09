@@ -3423,3 +3423,8 @@ body:not(.recipe-bulk-select) .master-categories .master-category-meal .shared-m
 #topQuickBar .iconbtn:disabled{opacity:.35}
 #topQuickBar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 body.recipe-bulk-select #topQuickBar{display:flex}
+/* v664: the "!" lives in the open card's action grid, not beside the name */
+.master-category-meal.group-recipe-expanded .shared-meal-name-line .needs-tweaking-icon{display:none!important}
+.master-category-meal .inline-personal-action[aria-pressed="true"]{color:#3c6d54}
+body .master-category-meal .group-inline-actions.shared-meal-action-grid>button{min-height:32px!important}
+body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Needs Adjusting"]{grid-column:1/-1}
