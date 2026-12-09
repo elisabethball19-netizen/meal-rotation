@@ -1,3 +1,7 @@
+"""SUPERSEDED by v652 (item 22): the section three-dot menu this test covered was removed; see tests/v652_select_redesign_browser.py."""
+import sys
+if __name__ == "__main__":
+    print("SKIP group_more_menu: superseded by v652"); sys.exit(0)
 """Meal Groups: each Regulars / Off menu row has a More menu with four single-purpose modes.
 Select (checkboxes, Move or copy, no bulk delete), Reorder (handles), Take out of rotation (arrows), Delete (trash + existing dialog).
 Run: python3 tests/group_more_menu_browser.py

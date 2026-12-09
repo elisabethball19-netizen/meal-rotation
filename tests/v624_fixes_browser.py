@@ -60,7 +60,7 @@ def run(browser, name):
     row.get_by_label('One-time add').click(); p.wait_for_timeout(500)
     d = p.locator('.add-to-groceries-dialog')
     d.locator('.add-to-groceries-edit').first.click(); p.wait_for_timeout(200)
-    dlg = p.get_by_role('dialog', name='Edit ingredient'); assert dlg.count() == 1 and dlg.get_by_label('Hide from this list').count() == 0 and dlg.get_by_label('Delete ingredient').count() == 0, 'check and X only'
+    dlg = p.get_by_role('dialog', name='Edit ingredient'); assert dlg.count() == 1 and dlg.get_by_label('Hide from this list').count() == 0 and dlg.locator('.grocery-delete-locked').count() == 1, 'v651: recipe line shows the greyed trash'
     f = dlg.locator('input'); f.click(); f.press('End'); f.type(' x2'); dlg.get_by_label('Save ingredient').click(); p.wait_for_timeout(300)
     first = d.locator('.add-to-groceries-text').first.inner_text()
     assert first.endswith(' x2'), first

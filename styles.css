@@ -3358,3 +3358,22 @@ body.recipe-organize-left .master-categories [data-recipe-section=rotation] .mas
 .master-categories .master-recipe-section .master-category-meal[data-up-next-star]:not(.meal-card-edit-mode)>.master-meal-info{align-self:start!important}
 .master-categories .master-recipe-section .master-category-meal[data-up-next-star]:not(.meal-card-edit-mode)>.master-meal-info>.shared-meal-name-line{min-height:38px;align-items:center}
 .grocery-delete-locked{color:#b4b9c0!important;opacity:1}/* v650: greyed trash for recipe lines in Edit ingredient */
+/* v652 (item 22): always-visible light checkboxes; section menus replaced by sort + select-all */
+.master-categories .master-category-meal.has-row-check:not(.meal-card-edit-mode){grid-template-columns:28px minmax(0,1fr)!important}
+.master-categories .master-category-meal.has-row-check[data-up-next-star]:not(.meal-card-edit-mode),body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal[data-up-next-star]:not(.meal-card-edit-mode):has(>.recipe-bulk-check){grid-template-columns:28px 32px minmax(0,1fr)!important}
+body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal.recipe-bulk-other-group:not([data-up-next-star]):has(>.recipe-bulk-check){grid-template-columns:28px minmax(0,1fr)!important}
+.master-categories .master-category-meal>.recipe-bulk-check{grid-column:1!important;grid-row:1!important;align-self:start!important;height:38px;display:flex;align-items:center;margin:0}
+.master-categories .master-category-meal.has-row-check>.recipe-up-next-star,body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal[data-up-next-star]:has(>.recipe-bulk-check)>.recipe-up-next-star{display:inline-flex!important;grid-column:2!important;grid-row:1!important}
+body.recipe-bulk-select .master-categories .master-category-meal[data-up-next-star]>.recipe-up-next-star{pointer-events:none}
+.master-categories .master-category-meal.has-row-check>.master-meal-info,body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal:has(>.recipe-bulk-check)>.master-meal-info{grid-column:-2!important}
+.row-select-check .check{opacity:.5}
+.master-categories .master-category-meal.has-row-check>.group-inline-panel{grid-column:-2!important}/* v652: the open card's actions stay under the name */
+.recipe-bulk-other-group>.recipe-bulk-check .check{opacity:.3}
+.master-category-group-head>.group-section-organize.group-section-sort{right:50px!important}
+.master-category-group-head:has(>.group-section-sort)>.group-section-add{right:94px!important}
+.master-category-group-head:not(:has(>.group-section-select))>.group-section-add{right:6px!important}
+.group-section-select svg,.group-header-select svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{display:flex!important;visibility:hidden}/* v652: rows keep their width (and height) when a box is ticked */
+body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal:has(>.recipe-bulk-check){column-gap:4px!important}
+.master-categories .master-category-meal.has-row-check[data-up-next-star]>.recipe-up-next-star,.master-categories .master-category-meal.has-row-check[data-up-next-star]>.master-meal-info{margin-left:0!important}
+body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line{padding-right:100px;min-height:30px}body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line.has-group-flag{padding-right:110px}body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line.has-name-badges,body.recipe-bulk-select:not(.recipe-organize-left) .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line.has-name-badges.has-group-flag{padding-right:80px!important}

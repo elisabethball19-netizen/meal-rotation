@@ -27,21 +27,16 @@ def run(browser, name):
     p.locator('.master-category-header').first.click(); p.wait_for_timeout(500)
     # select mode: Pause moves the selected meals, Resume brings them back
     before = p.evaluate('gp.names()'); rot = [n for n in before if n[2] == 'rotation']
-    p.locator('.master-recipe-section[data-recipe-section="rotation"] .group-section-organize:not(.group-section-add)').click(); p.get_by_role('button', name='Move or copy meals').click(); p.wait_for_timeout(400)
+    p.locator('.master-recipe-section[data-recipe-section="rotation"] .row-select-check').first.click(); p.wait_for_timeout(400)  # v652: tick a box, no section menu
     bar = p.locator('.recipe-bulk-actions')
     assert [t.strip() for t in bar.locator('button').all_inner_texts()] == ['Move', 'Pause', 'Delete', 'Done']
-    assert bar.get_by_role('button', name='Pause').is_disabled()
-    p.locator('.recipe-bulk-check input').nth(0).check(); p.wait_for_timeout(200)
     bar.get_by_role('button', name='Pause').click(); p.wait_for_timeout(600)
     after = p.evaluate('gp.names()')
     assert sum(1 for n in after if n[2] == 'up-next') == sum(1 for n in before if n[2] == 'up-next') + 1, (before, after)
-    p.locator('.recipe-bulk-actions button:has-text("Done")').click(); p.wait_for_timeout(300)
+    assert p.locator('.recipe-bulk-actions').count() == 0, 'v652: selection ends after Pause'
     names = p.locator('.master-category-group-label .master-recipe-section-name').all_inner_texts()
     assert 'Paused' in names, names
-    p.locator('.master-recipe-section[data-recipe-section="up-next"] .group-section-organize:not(.group-section-add)').click()
-    assert 'Resume meals' in p.locator('.compact-meal-dialog button.meal-option-row').all_inner_texts()
-    p.get_by_role('button', name='Move or copy meals').click(); p.wait_for_timeout(400)
-    p.locator('.recipe-bulk-check input').nth(0).check(); p.wait_for_timeout(200)
+    p.locator('.master-recipe-section[data-recipe-section="up-next"] .row-select-check').first.click(); p.wait_for_timeout(400)
     bar = p.locator('.recipe-bulk-actions')
     assert [t.strip() for t in bar.locator('button').all_inner_texts()] == ['Move', 'Resume', 'Delete', 'Done']
     bar.get_by_role('button', name='Resume').click(); p.wait_for_timeout(600)
@@ -56,8 +51,7 @@ def run(browser, name):
     sec_r = p.locator('.master-recipe-section[data-recipe-section="rotation"]'); sec_p = p.locator('.master-recipe-section[data-recipe-section="up-next"]')
     assert sec_p.count() == 1
     if True:
-        p.locator('.master-recipe-section[data-recipe-section="rotation"] .group-section-organize:not(.group-section-add)').click(); p.get_by_role('button', name='Move or copy meals').click(); p.wait_for_timeout(400)
-        p.locator('.recipe-bulk-check input').nth(0).check(); p.wait_for_timeout(200)
+        p.locator('.master-recipe-section[data-recipe-section="rotation"] .row-select-check').first.click(); p.wait_for_timeout(400)
         p.locator('.master-recipe-section[data-recipe-section="up-next"] .master-category-group-label').first.click(); p.wait_for_timeout(400)
         assert p.locator('[role=dialog]:has-text("Clear your selection?")').count() == 1
         p.get_by_role('button', name='No').click(); p.wait_for_timeout(300)
