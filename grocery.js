@@ -141,6 +141,8 @@ function savePendingShoppingNames(value){try{localStorage.setItem(PENDING_SHOPPI
 const HIDDEN_SHOPPING_LINES_KEY='mealRotationHiddenShoppingLinesV1';
 function hiddenShoppingLines(){try{const value=JSON.parse(localStorage.getItem(HIDDEN_SHOPPING_LINES_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch(e){return {}}}
 function saveHiddenShoppingLines(value){try{localStorage.setItem(HIDDEN_SHOPPING_LINES_KEY,JSON.stringify(value))}catch(e){}}
+/* v650 (her decision): no more hiding in Edit groceries. Lines hidden before show again as normal rows; they were already switched off, so they stay off the shopping list. */
+try{localStorage.removeItem(HIDDEN_SHOPPING_LINES_KEY)}catch(e){}
 function pendingShoppingNameKey(meal,line){const token=cookingItemTokens(meal).ingredients.find(i=>i.text===line)?.token;return token?String(meal.id)+'|'+token:''}
 function groceryContributionText(source,overrides=groceryTextOverrides()){
  for(const [key,record]of Object.entries(overrides).reverse()){

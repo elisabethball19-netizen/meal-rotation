@@ -49,7 +49,7 @@ def run(browser, name):
     assert [r[:2] for r in ev('v16.lineRows()')] == [['true', False], ['false', True], ['false', False], ['false', False]], ev('v16.lineRows()')
     h = rows.nth(2).locator(':scope>.organize-drag-handle').bounding_box(); x = h['x'] + h['width'] / 2; y = h['y'] + h['height'] / 2
     p.mouse.move(x, y); p.mouse.down()
-    for step in range(1, 16):
+    for step in range(1, 20):
         p.mouse.move(x, y - step * 4); p.wait_for_timeout(30)
     p.wait_for_timeout(150)
     mid = ev('v16.lineRows()')
@@ -94,41 +94,7 @@ def run(browser, name):
     assert ev('v16.alwaysShown()') == [0, 1], 'inline Sides: no Always switch on a one-time meal, still there on a saved one'
     p.screenshot(path=str(SHOTS / (tag + '-4-once-side.png')))
     sv.locator('[aria-label="Cancel side edit"]').click(); p.wait_for_timeout(300)
-    # ---- 5. one-time meal Edit groceries: check, delete, X only; delete removes
-    ev('(d)=>v16.groc(d)', d); p.wait_for_timeout(500)
-    gd = p.locator('[role=dialog]').last
-    gd.locator('input[placeholder="Add an ingredient"]').fill('Limes'); gd.get_by_role('button', name='Add').click(); p.wait_for_timeout(300)
-    gd.locator('.grocery-include-edit').last.click(); p.wait_for_timeout(300)
-    ed, labels = pencil_buttons(p)
-    assert 'Hide from this list' not in labels and 'Delete ingredient' in labels and 'Show removed' not in ed.inner_text(), labels
-    p.screenshot(path=str(SHOTS / (tag + '-5-once-edit.png')))
-    ed.locator('[aria-label="Delete ingredient"]').click(); p.wait_for_timeout(300)
-    assert p.locator('[role=dialog]').last.locator('.grocery-include-row').filter(has_text='Limes').count() == 0
-    p.locator('[role=dialog]').last.locator('[aria-label="Cancel"]').last.click(); p.wait_for_timeout(300)
-    if p.get_by_role('button', name='No').count(): p.get_by_role('button', name='No').last.click(); p.wait_for_timeout(300)
-    # ---- 6. recipe Edit groceries: recipe lines hide only; lines she added there can be deleted
-    mid = ev('v16.recipe()'); p.wait_for_timeout(500)
-    before = ev('(i)=>v16.ingredients(i)', mid)
-    gd = p.locator('[role=dialog]').last
-    gd.locator('.grocery-include-edit').first.click(); p.wait_for_timeout(300)
-    ed, labels = pencil_buttons(p)
-    assert 'Hide from this list' in labels and 'Delete ingredient' not in labels, labels
-    assert 'Hide moves it under Show removed in this list; the recipe keeps it.' in ed.inner_text()
-    p.screenshot(path=str(SHOTS / (tag + '-6-recipe-line.png')))
-    ed.locator('[aria-label="Cancel"]').click(); p.wait_for_timeout(200)
-    gd.locator('input[placeholder="Add an ingredient"]').fill('Extra limes'); gd.get_by_role('button', name='Add').click(); p.wait_for_timeout(300)
-    gd.locator('[aria-label="Save"]').last.click(); p.wait_for_timeout(500)
-    assert ev('(i)=>v16.ingredients(i)', mid) == before + ['Extra limes']
-    ev('v16.recipe()'); p.wait_for_timeout(500)
-    gd = p.locator('[role=dialog]').last
-    gd.locator('.grocery-include-row').filter(has_text='Extra limes').locator('.grocery-include-edit').click(); p.wait_for_timeout(300)
-    ed, labels = pencil_buttons(p)
-    assert 'Hide from this list' in labels and 'Delete ingredient' in labels, labels
-    p.screenshot(path=str(SHOTS / (tag + '-7-added-line.png')))
-    ed.locator('[aria-label="Delete ingredient"]').click(); p.wait_for_timeout(300)
-    p.get_by_role('button', name='Yes').last.click(); p.wait_for_timeout(300)
-    gd.locator('[aria-label="Save"]').last.click(); p.wait_for_timeout(500)
-    assert ev('(i)=>v16.ingredients(i)', mid) == before, 'added line deleted'
+    # ---- 5/6. Edit groceries rules: superseded by v650 (rename/delete only); see v650_phone_fixes_browser.py
     assert not errors, errors
     c.close(); print('PASS', name, 'v649 phone-test fixes')
 

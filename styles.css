@@ -3354,5 +3354,7 @@ body.recipe-organize-left .master-categories [data-recipe-section=rotation] .mas
 .pin-reorder-caption{margin:6px 0 2px 14px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6d7d73}
 #editor .leftovers-card-editor .meal-card-import,#editor .leftovers-card-editor .meal-card-times,#editor .leftovers-card-editor .time-keyboard-tools,#editor .leftovers-card-editor #recipeStatus,#editor .leftovers-card-editor .meal-editor-last-cooked,#editor .leftovers-card-editor .meal-card-adjusting-warning,#editor .leftovers-card-editor .meal-editor-sections,#editor .leftovers-card-editor #mealCardLinkedBody{display:none!important}
 /* v649: pinned line stays put while dragging (JS); pin icon stays level with the name when a row is expanded */
-.master-categories .master-recipe-section .master-category-meal.group-recipe-expanded[data-up-next-star]:not(.meal-card-edit-mode)>.recipe-up-next-star{align-self:start!important;margin-top:-4px!important}
-.master-categories .master-recipe-section:not([data-recipe-section="all"]) .master-category-meal.group-recipe-expanded[data-up-next-star]:not(.meal-card-edit-mode)>.recipe-up-next-star{margin-top:0!important}
+/* v650: opening a row never moves its top line (Last cooked hidden made closed rows centre the name); the pin is lined up by alignUpNextPin */
+.master-categories .master-recipe-section .master-category-meal[data-up-next-star]:not(.meal-card-edit-mode)>.master-meal-info{align-self:start!important}
+.master-categories .master-recipe-section .master-category-meal[data-up-next-star]:not(.meal-card-edit-mode)>.master-meal-info>.shared-meal-name-line{min-height:38px;align-items:center}
+.grocery-delete-locked{color:#b4b9c0!important;opacity:1}/* v650: greyed trash for recipe lines in Edit ingredient */
