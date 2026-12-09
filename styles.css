@@ -3391,7 +3391,7 @@ body .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:i
 .master-categories .master-category-meal[data-up-next-star]:not(.spice-mix-row):is(.has-row-check,:has(>.recipe-bulk-check))>.group-inline-panel>.group-last-cooked{margin-left:0!important}
 .master-categories .group-row-actions>.recipe-up-next-star{width:36px;min-width:36px;flex:0 0 36px;height:44px;margin:0 2px 0 4px;display:grid;place-items:center;color:#8994a3}
 .master-categories .group-row-actions>.recipe-up-next-star[aria-pressed="true"]{color:#3c6d54}
-.favorite-watermark.pin-watermark{left:-8px;width:38px;height:38px;opacity:.4;color:#5f8f76;transform:translateY(-52%) rotate(45deg)}
+.favorite-watermark.pin-watermark{left:-8px;width:38px;height:38px;opacity:.4;color:#5f8f76;transform:translateY(-52%) rotate(-45deg) scaleX(.62)}
 .favorite-watermark.pin-watermark.with-heart{left:26px}
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>:not(.group-recipe-toggle){opacity:.4;pointer-events:none}
