@@ -3425,20 +3425,12 @@ body:not(.recipe-bulk-select) .master-categories .master-category-meal .shared-m
 body.recipe-bulk-select #topQuickBar{display:flex}
 /* v664: the "!" lives in the open card's action grid, not beside the name */
 .master-category-meal.group-recipe-expanded .shared-meal-name-line .needs-tweaking-icon{display:none!important}
-.master-category-meal .inline-personal-action[aria-pressed="true"]{color:#3c6d54}
 body .master-category-meal .group-inline-actions.shared-meal-action-grid>button{min-height:32px!important}
-/* v665: on-state of Favorite, Pin and Adjust in the open card; Adjust uses a sliders icon */
-.master-category-meal .inline-personal-action[aria-pressed="true"]{background:#e4edd9;border-radius:10px;margin-left:-6px;padding-left:6px!important;margin-right:-4px}
-.master-category-meal.featured-top-meal .inline-personal-action[aria-pressed="true"]{background:rgba(255,255,255,.7)}
+.master-category-meal.pin-divider-above{border-top:2px solid #b7cba0!important}/* v665: same sage family as the Tue badge */
+/* v665: Favorite, Pin and Adjust in the open card: just a filled icon when on (Adjust stays the amber circled "!") */
+/* v665: Favorite, Pin and Adjust in the open card: just a filled icon when on (Adjust stays the amber circled "!") */
 .master-category-meal .inline-personal-action[aria-pressed="true"] svg{fill:currentColor}
 .master-category-meal .inline-personal-action[aria-pressed="true"] svg path[fill="none"]{fill:none}
-.master-category-meal .inline-personal-action:is([aria-label^="Adjust"])[aria-pressed="true"]{color:#8a5e08}
-.master-category-meal .inline-personal-action[aria-pressed="true"]:not([aria-label^="Adjust"]){color:#2f6a4b}
-.master-category-meal .inline-personal-action[aria-label^="Adjust"] svg{fill:none}
-.master-category-meal .inline-personal-action[aria-label^="Adjust"][aria-pressed="true"] svg circle{fill:currentColor}
-.master-category-meal.pin-divider-above{border-top:2px solid #b7cba0!important}/* v665: same sage family as the Tue badge */
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action{justify-self:start;width:fit-content!important;max-width:100%}
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action.extra-first{grid-column:1}
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"][aria-pressed="true"]{color:#8a5e08!important}
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-pressed="true"]:not([aria-label^="Adjust"]){color:#2f6a4b!important}
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-pressed="true"]{padding-right:10px!important}
+body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-pressed="true"] svg{color:#637080!important}
+body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"] svg{fill:none!important}
+body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"][aria-pressed="true"] svg{color:#b07808!important}
