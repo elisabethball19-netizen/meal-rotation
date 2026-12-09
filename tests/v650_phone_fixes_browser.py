@@ -28,7 +28,7 @@ def run(browser, name):
     # ---- 1. opening a row keeps its top line still; pin level with the chevron (Paused in a rotation group, and Other)
     cat = ev('v16.setup2()'); ev('v18.noCooked()'); p.wait_for_timeout(500)
     for i in (0, 1):
-        sel = '[data-recipe-section="up-next"] .master-category-meal:nth-child(%d)' % (i + 1)
+        sel = '[data-recipe-section="up-next"] .master-category-meal:nth-child(%d)' % (i + 2)  # v656: the caption is child 1
         before = ev('(s)=>v18.pos(s)', sel)
         p.locator(sel).locator('.group-recipe-toggle').click(); p.wait_for_timeout(500)
         after = ev('(s)=>v18.pos(s)', sel)

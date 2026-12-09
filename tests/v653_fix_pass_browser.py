@@ -43,8 +43,8 @@ def run(browser, name):
     p.locator('.keep-meal-choice', has_text='Manual reorder').click(); p.wait_for_timeout(800)
     sec = card.locator('[data-recipe-section="up-next"]')
     assert sec.locator('.organize-drag-handle').count() == sec.locator('.master-category-meal').count() >= 2
-    assert sec.locator('.recipe-bulk-check').count() == 0 and sec.locator('.recipe-up-next-star').count() == 0 and sec.locator('.pin-watermark').count() >= 1  # v654: pin is a watermark when closed
-    assert card.locator('.pin-reorder-caption,.pin-divider-above').count() == 0
+    assert sec.locator('.recipe-bulk-check').count() == 0 and sec.locator('.recipe-up-next-star').count() == 0 and sec.locator('.pin-watermark').count() == 0  # v656: no watermark; a line + caption divide pinned meals
+    assert card.locator('.pin-reorder-caption,.pin-divider-above').count() == 2  # v656: line + caption in every mode
     h = sec.locator('.organize-drag-handle').first.bounding_box(); b = card.locator('[data-recipe-section="rotation"] .recipe-bulk-check').first.bounding_box()
     assert abs(h['x'] + h['width'] / 2 - (b['x'] + b['width'] / 2)) <= 3, ('handle sits where the box is', h, b)
     p.screenshot(path=str(SHOTS / (tag + '-1-reorder.png')))

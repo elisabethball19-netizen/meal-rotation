@@ -22,8 +22,8 @@ def run(browser, name):
     pau = card.locator('[data-recipe-section="up-next"] .master-category-meal')
     # 1. closed Paused rows: no pin button; pinned rows show the faint pin; same columns as rotation rows
     assert card.locator('.recipe-up-next-star').count() == 0, 'no pin buttons while closed'
-    pinned = pau.locator('.pin-watermark').count()
-    assert pinned >= 1 and pinned < pau.count(), ('only pinned meals show the pin', pinned, pau.count())
+    assert pau.locator('.pin-watermark').count() == 0, 'v656: no watermark'
+    assert card.locator('.pin-reorder-caption').count() == 1 and card.locator('.pin-divider-above').count() == 1, 'v656: one caption + one line between pinned and unpinned'
     rx = rot.first.locator('.master-category-meal-name').bounding_box()['x']; px = pau.first.locator('.master-category-meal-name').bounding_box()['x']
     assert abs(rx - px) <= 1, ('paused name column matches rotation', rx, px)
     p.screenshot(path=str(SHOTS / (tag + '-1-closed.png')), full_page=False)
