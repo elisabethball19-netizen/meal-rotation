@@ -3394,7 +3394,7 @@ body .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:i
 
 
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
-body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>:not(.group-recipe-toggle){opacity:.4;pointer-events:none}
+body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>:not(.group-recipe-toggle){opacity:.4}
 .master-categories .group-row-actions>.recipe-up-next-star svg{width:26px;height:26px}/* v654: redrawn tilted pin, same line weight as the other icons */
 /* v655: a ticked open card keeps its pin/heart (dimmed) beside the chevron, so the name wraps the same ticked or not */
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>.recipe-personal-icon{display:grid!important}
@@ -3405,8 +3405,8 @@ body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-ex
 
 /* v657: selecting a meal must not make anything come and go - chevrons stay on every row, and the sparkle, Explore bar, sort and + buttons stay, muted */
 body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
-body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .group-row-actions>:not(.group-recipe-toggle){opacity:.4;pointer-events:none}
+body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .group-row-actions>:not(.group-recipe-toggle){opacity:.4}
 body.recipe-bulk-select .master-categories .master-explore-section,body.recipe-bulk-select .master-categories .group-ai-ideas{opacity:.4}
 body.recipe-bulk-select .master-categories .ai-new-marker{opacity:.4;pointer-events:none}
 body.recipe-bulk-select .master-categories .group-section-organize{opacity:.4}
-body.recipe-bulk-select .master-categories .needs-tweaking-icon{opacity:.4;pointer-events:none}/* v658 */
+body.recipe-bulk-select .master-categories .needs-tweaking-icon{opacity:.4}/* v659: tappable, asks first */
