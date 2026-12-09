@@ -3426,11 +3426,11 @@ body.recipe-bulk-select #topQuickBar{display:flex}
 /* v664: the "!" lives in the open card's action grid, not beside the name */
 .master-category-meal.group-recipe-expanded .shared-meal-name-line .needs-tweaking-icon{display:none!important}
 body .master-category-meal .group-inline-actions.shared-meal-action-grid>button{min-height:32px!important}
-.master-category-meal.pin-divider-above{border-top:2px solid #b7cba0!important}/* v665: same sage family as the Tue badge */
+.master-category-meal.pin-divider-above{border-top:2px solid #c9d9ce!important}/* v665: back to gray, 2px */
 /* v665: Favorite, Pin and Adjust in the open card: just a filled icon when on (Adjust stays the amber circled "!") */
 /* v665: Favorite, Pin and Adjust in the open card: just a filled icon when on (Adjust stays the amber circled "!") */
 .master-category-meal .inline-personal-action[aria-pressed="true"] svg{fill:currentColor}
 .master-category-meal .inline-personal-action[aria-pressed="true"] svg path[fill="none"]{fill:none}
 body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-pressed="true"] svg{color:#637080!important}
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"] svg{fill:none!important}
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"][aria-pressed="true"] svg{color:#b07808!important}
+body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"] svg{fill:none!important;stroke-linecap:round!important;stroke-linejoin:round!important;stroke-width:1.9!important}
+body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Adjust"][aria-pressed="true"] svg{color:#b07808!important;fill:#fff3c4!important}
