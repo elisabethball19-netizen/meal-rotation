@@ -94,7 +94,7 @@ def run(browser, name):
     assert mg.is_visible() and mg.locator('.master-category-meal').count() == 1, 'Mixes group stays open'
     top = mg.bounding_box()['y']; vh = p.evaluate('innerHeight'); assert -2 <= top < vh - 120, ('Mixes group scrolled into view', top, vh)
     rb = mg.locator('.master-category-meal').first.bounding_box(); nb = mg.locator('.master-category-meal .shared-meal-name-line, .master-category-meal .meal-name').first.bounding_box()
-    assert nb['x'] - rb['x'] < 16, ('mix name flush left', nb['x'], rb['x'])
+    assert nb['x'] - rb['x'] < 50, ('mix name right after its checkbox, no pin column (v653)', nb['x'], rb['x'])
     # Edit group for Mixes has no weekly switches
     mg.get_by_label('Edit group').first.click(); p.wait_for_timeout(300)
     assert p.locator('.recipe-bulk-new-group').count() == 1 and p.get_by_text('Use for weekly meals').count() == 0 and p.get_by_text('Automatically move pinned meals').count() == 0

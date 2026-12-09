@@ -46,7 +46,7 @@ def run(browser, name):
     cat = ev('v16.setup2()'); p.wait_for_timeout(400)
     ev('([c,s])=>v14.reorder(c,s)', [cat, 'up-next']); p.wait_for_timeout(400)
     rows = p.locator('[data-recipe-section="up-next"] .master-category-meal')
-    assert [r[:2] for r in ev('v16.lineRows()')] == [['true', False], ['false', True], ['false', False], ['false', False]], ev('v16.lineRows()')
+    assert [r[:2] for r in ev('v16.lineRows()')] == [['true', False], ['false', False], ['false', False], ['false', False]], ev('v16.lineRows()')
     h = rows.nth(2).locator(':scope>.organize-drag-handle').bounding_box(); x = h['x'] + h['width'] / 2; y = h['y'] + h['height'] / 2
     p.mouse.move(x, y); p.mouse.down()
     for step in range(1, 20):
@@ -55,7 +55,7 @@ def run(browser, name):
     mid = ev('v16.lineRows()')
     p.screenshot(path=str(SHOTS / (tag + '-1-drag-line.png')))
     assert ev('v16.ghostLine()') is False, 'ghost carries no line'
-    assert [r[:2] for r in mid] == [['true', False], ['false', True], ['false', False], ['false', False]], ('line stays on the first unpinned slot', mid)
+    assert [r[:2] for r in mid] == [['true', False], ['false', False], ['false', False], ['false', False]], ('line stays on the first unpinned slot', mid)
     assert mid[1][2] is True, ('the dragged meal moved into the first unpinned slot', mid)
     p.mouse.up(); p.wait_for_timeout(400); ev('v14.end()'); p.wait_for_timeout(300)
     # ---- 2. pin icon stays level with the chevron when a row is expanded (rotation group Paused, and a non-rotating group)

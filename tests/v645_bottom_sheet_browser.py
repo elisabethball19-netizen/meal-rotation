@@ -90,9 +90,10 @@ def run(browser, name, check=True):
         p.locator('.master-category-card[data-category="%s"] .group-section-sort' % cat).click(); p.wait_for_timeout(400)
         p.locator('.keep-meal-choice', has_text='Manual reorder').click(); p.wait_for_timeout(700)
         assert ev("(typeof testStorage!=='undefined'?testStorage:localStorage).getItem('mealRotationPausedSortV1')") == 'manual'
-        assert 'Touch and hold' in p.locator('#aiToast').inner_text(), 'v652 tip'
+        assert p.locator('.organize-mode-done').count() >= 1 and p.locator('.organize-drag-handle').count() >= 2, 'v653: handles + Done'
         assert [t.strip() for t in p.locator(sec).all_inner_texts()] == shown, ('no jump when switching to manual', shown, [t.strip() for t in p.locator(sec).all_inner_texts()])
         shot(p, name, '3b-manual-reorder-mode')
+        p.locator('.organize-mode-done').first.click(); p.wait_for_timeout(500)
         assert [t.strip() for t in p.locator(sec).all_inner_texts()] == shown, 'order kept after Done'
         ev('([a,b])=>v10.move(a,b)', ['Zeta Soup', shown[0]]); p.wait_for_timeout(500)
         assert [t.strip() for t in p.locator(sec).all_inner_texts()][0] == 'Zeta Soup', 'a manual move sticks'
@@ -114,6 +115,7 @@ def run(browser, name, check=True):
             p.locator('.keep-meal-choice', has_text=label).click(); p.wait_for_timeout(600)
             got = [t.strip() for t in p.locator(sec).all_inner_texts()]
             assert got == want[label], (label, got)
+            if label == 'Manual reorder': p.locator('.organize-mode-done').first.click(); p.wait_for_timeout(400)
         shot(p, name, '3c-pinned-first')
     # In rotation section menu, with a long group name
     ev('c=>v10.menu(c,"rotation")', cat); p.wait_for_timeout(400)

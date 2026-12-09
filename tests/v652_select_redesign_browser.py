@@ -27,7 +27,7 @@ def run(browser, name):
     card = p.locator('.master-category-card[data-category="%s"]' % cat)
     # 1. no section menus; select-all on both sections, sort on Paused only; light boxes on every row
     assert card.locator('.group-section-organize[aria-label^="More options"]').count() == 0
-    assert card.locator('.group-section-select').count() == 2 and card.locator('.group-section-sort').count() == 1
+    assert card.locator('.group-section-select').count() == 0 and card.locator('.group-section-sort').count() == 1  # v653: no select-all
     assert card.locator('.master-category-meal .row-select-check').count() == card.locator('.master-category-meal').count()
     assert 'touch and hold' in p.locator('#aiToast').inner_text().lower(), 'one-time hint'
     p.screenshot(path=str(SHOTS / (tag + '-1-normal.png')))
@@ -44,11 +44,13 @@ def run(browser, name):
     card.locator('[data-recipe-section="up-next"] .recipe-bulk-check input').nth(1).click(); p.wait_for_timeout(500)
     assert ev('v20.bulk()') == [False, 0] and p.locator('#recipeBulkToolbar').count() == 0
     assert abs(rowtop(1) - t0) <= 1, ('unticked row stays put', t0, rowtop(1))
-    # 4. select-all ticks the whole section; deselect-all ends it
-    card.locator('[data-recipe-section="up-next"] .group-section-select').click(); p.wait_for_timeout(500)
-    assert ev('v20.bulk()') == [True, 4]
-    p.screenshot(path=str(SHOTS / (tag + '-3-all.png')))
-    card.get_by_label('Deselect all', exact=True).click(); p.wait_for_timeout(500)
+    # 4. v653: no select-all / deselect-all; two ticked, Done clears; Weekly groups header and pencil stay
+    card.locator('[data-recipe-section="up-next"] .row-select-check').nth(0).click(); p.wait_for_timeout(400)
+    card.locator('[data-recipe-section="up-next"] .recipe-bulk-check').nth(1).click(); p.wait_for_timeout(400)
+    assert ev('v20.bulk()') == [True, 2] and card.get_by_label('Deselect all', exact=True).count() == 0
+    assert card.locator('.master-category-header .group-settings').is_visible()
+    p.screenshot(path=str(SHOTS / (tag + '-3-two.png')))
+    p.locator('#recipeBulkToolbar [aria-label="Done"]').click(); p.wait_for_timeout(500)
     assert ev('v20.bulk()') == [False, 0] and p.locator('#recipeBulkToolbar').count() == 0
     # 5. Pause from the bar: selection ends after the action
     card.locator('[data-recipe-section="rotation"] .row-select-check').first.click(); p.wait_for_timeout(400)
@@ -60,9 +62,12 @@ def run(browser, name):
     left = row.locator('.master-category-meal-name').bounding_box()['x']
     row.locator('.group-recipe-toggle').click(); p.wait_for_timeout(500)
     row = card.locator('[data-recipe-section="up-next"] .master-category-meal.group-recipe-expanded')
-    assert row.count() == 1 and not row.locator('.row-select-check').is_visible() and row.locator('.master-category-meal-name').bounding_box()['x'] == left
+    assert row.count() == 1 and row.locator('.row-select-check').is_visible() and row.locator('.master-category-meal-name').bounding_box()['x'] == left
     p.screenshot(path=str(SHOTS / (tag + '-4-expanded.png')))
-    row.locator('.group-recipe-toggle').click(); p.wait_for_timeout(400)
+    row.locator('.row-select-check').click(); p.wait_for_timeout(500)  # v653: an open card can be ticked and stays open
+    assert ev('v20.bulk()') == [True, 1] and card.locator('.group-recipe-expanded').count() == 1
+    p.locator('#recipeBulkToolbar [aria-label="Done"]').click(); p.wait_for_timeout(500)
+    card.locator('.group-recipe-expanded .group-recipe-toggle').click(); p.wait_for_timeout(400)
     # 7. sort sheet opens from the icon
     card.locator('.group-section-sort').click(); p.wait_for_timeout(400)
     assert p.locator('[role=dialog]').last.get_by_text('Recently added').count() == 1
@@ -85,8 +90,9 @@ def run(browser, name):
     g = ev('v20.plain()'); p.wait_for_timeout(500)
     gc = p.locator('.master-category-card[data-category="%s"]' % g)
     assert gc.locator('.master-category-header .group-organize[aria-label="More options for meals"]').count() == 0
-    gc.locator('.group-header-select').click(); p.wait_for_timeout(500)
-    assert ev('v20.bulk()')[0] is True and ev('v20.bulk()')[1] >= 2
+    assert gc.locator('.group-header-select').count() == 0
+    gc.locator('.row-select-check').first.click(); p.wait_for_timeout(500)
+    assert ev('v20.bulk()') == [True, 1]
     p.screenshot(path=str(SHOTS / (tag + '-6-plain-all.png')))
     p.locator('#recipeBulkToolbar [aria-label="Done"]').click(); p.wait_for_timeout(400)
     assert ev('v20.bulk()') == [False, 0]

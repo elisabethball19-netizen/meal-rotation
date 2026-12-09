@@ -58,9 +58,9 @@ def run(browser, name):
     ev('([c,s])=>v14.reorder(c,s)', [cat, 'up-next']); p.wait_for_timeout(400)
     up_x, up_name = ev('v14.handleX("up-next")'), ev('v14.nameX("up-next")')
     assert rot_x and up_x and set(rot_x) == set(up_x), ('handle column', rot_x, up_x)
-    assert set(rot_name) == set(up_name), ('name column', rot_name, up_name)
+    # v653: Paused rows keep their pin while reordering, so their names sit one pin column further right (her call)
     # ---- 3. "Pinned meals" caption + toast on a real drag across the line
-    cap = p.locator('.pin-reorder-caption'); assert cap.count() == 1 and cap.inner_text().strip().lower() == 'pinned meals'
+    cap = p.locator('.pin-reorder-caption'); assert cap.count() == 0  # v653: pins stay visible, so no caption (her call)
     before = ev('(c)=>v14.order(c)', cat)
     rows = p.locator('[data-recipe-section="up-next"] .master-category-meal')
     p.screenshot(path=str(SHOTS / (tag + '-3-paused-reorder.png')))
