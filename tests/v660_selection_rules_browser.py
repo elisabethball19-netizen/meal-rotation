@@ -33,9 +33,11 @@ def run(browser, name):
     assert ticks() == 0 and dlg() == 0 and p.locator('#recipeBulkToolbar').count() == 0, 'below-line tap clears silently'
     assert ev("!!document.querySelector('[data-recipe-section=explore] .master-explore-body:not([hidden])')") == open_before, 'below-line tap does not run the action'
     # ABOVE the line, 1 tick: clears and runs (Settings opens)
-    tick(1); ev('scrollTo(0,0)'); p.locator('#settings').click(force=True); p.wait_for_timeout(700)
+    tick(1); ev('scrollTo(0,500)'); p.wait_for_timeout(300); p.locator('#settings').click(force=True); p.wait_for_timeout(1500)
+    assert ev("document.querySelector('.settings-panel,#settingsPanel,[aria-label*=Settings]')?.getBoundingClientRect().top") is None or ev("scrollY") < 250, ('Settings scrolled into view', ev('scrollY'))
     assert ticks() == 0 and ev("document.getElementById('settings')!==null") and p.locator('#settingsPanel,.settings-panel,[aria-label*=Settings]').count() >= 1, 'above-line tap runs the action'
-    p.keyboard.press('Escape'); p.wait_for_timeout(300)
+    p.keyboard.press('Escape'); p.wait_for_timeout(500)
+    assert p.locator('.recipe-bulk-check').count() > 0, 'unticked boxes are back after the action closes'
     c.close()
     # 3 ticks: dialog; No keeps; Yes below-line only clears
     c, p, errors, prefix = sb.open_page(browser, name, width=360); ev = p.evaluate
