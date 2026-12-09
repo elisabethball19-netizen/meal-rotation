@@ -3390,6 +3390,8 @@ body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-ex
 
 /* v662: one thin line only (the meal above does not draw its own bottom border) */
 .master-category-meal:has(+.pin-divider-above){border-bottom-color:transparent!important}
+/* v662: wrapped meal names get roomier line spacing (was ~1.2) */
+.master-categories .master-category-meal .shared-meal-name-line,.master-categories .master-category-meal[data-up-next-star] .shared-meal-name-line{line-height:1.4}.master-categories .master-category-meal .shared-meal-name-line .master-category-meal-name{line-height:1.4!important}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -5674,6 +5676,12 @@ window.addEventListener('focus',syncMakeAheadLocalDay);window.addEventListener('
 function validMakeAheadLead(task){return Number.isFinite(task.daysBefore)&&task.daysBefore>=0&&task.daysBefore<=36600&&(task.hoursBefore===undefined||Number.isFinite(task.hoursBefore)&&task.hoursBefore>=0&&task.hoursBefore<=878400)}
 // Stable recipe-level sources; projection is read-only and occurrence amounts are never saved.
 const automaticPrepCache=new Map();
+function marinadeStepDuration(blocks){/* v662: a step that mentions the marinade and then says to refrigerate/chill/let it sit for a time counts as marinating */
+ const dur=/(overnight|\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*(?:days?|hours?|hrs?|minutes?|mins?)\b)/;
+ const lead=/\b(?:refrigerate|chill|cover|let\s+(?:it|them|everything|the\s+\w+)\s+(?:sit|rest))\b[^.!?\n]{0,80}?\bfor\s+/;
+ for(const raw of blocks){const t=normalizeMarinadeDurationWords(String(raw||''));if(!/\bmarinad(?:e|es)\b/i.test(t))continue;const m=t.match(new RegExp(lead.source+dur.source,'i'));if(m)return m[1]}
+ return '';
+}
 function explicitMarinadeLead(duration){
  const text=String(duration||'').trim();if(/^overnight$/i.test(text))return {daysBefore:1};
  const parsed=text&&parseMarinateInput(text),minutes=parsed&&(parsed.high??parsed.low);return Number.isFinite(minutes)&&minutes>0&&minutes<=878400*60?{daysBefore:0,hoursBefore:minutes/60}:null;
@@ -5691,7 +5699,7 @@ function prepProteinName(line){
 function automaticPrepSources(meal){
  const signature=JSON.stringify([meal.ingredients,meal.marinate,meal.instructions]);const key=meal.id===undefined?meal:String(meal.id),cached=automaticPrepCache.get(key);if(cached?.signature===signature)return cached.sources;
  const meats=(meal.ingredients||[]).map(line=>removeIngredientListMarker(String(line).trim())).filter(line=>!/^##/.test(line)&&(!/:\s*$/.test(line))&&(/\b(chicken|beef|pork|lamb|turkey|duck|veal|venison|goat|rabbit|bison|bacon|sausages?|salmon|tuna|shrimp|prawns?|cod|haddock|tilapia|trout|fish)\b/i.test(line)||(/\b(chuck|roasts?|brisket|steaks?|short\s+ribs?|ribs|shanks?|sirloin|tenderloins?|loin|tri-?tip|flank|skirt|shoulder|butt|drumsticks?|thighs?|breasts?|wings?|ground\s+(?:meat|mince)|mince|fillets?|ribeye|rump|oxtail)\b/i.test(line)&&!/\b(celery|milk|cabbage|lettuce|romaine|rice|potato(?:es)?|onion|cheese|egg|butter)\b/i.test(line)))&&!/\b(stock|broth|bouillon|soup|sauce|gravy|seasoning|rub|powder|paste|extract|fat|lard|suet|gelatin|eggs?|noodles|flavou?r|tofu|seitan|flavou?red?|cooked|canned|tinned|rotisserie|smoked|deli|jerky|ham|vegan|bacon\s+(?:grease|fat|bits|bit|drippings?)|bacon-?flavou?red|grease|drippings?|vegetarian|plant[- ]based|substitute|imitation)\b/i.test(line)&&!/\b(?:or|optional)\b/i.test(line.replace(/\(\s*or\b[^()]*\)/gi,'')));
- let marinade=explicitMarinadeLead(meal.marinate);if(!marinade){const text=normalizeMarinadeDurationWords(instructionBlocks(meal.instructions).map(block=>block.text).join('\n'));const match=text.match(/\bmarinat(?:e|es|ed|ing|ion)\b([^.!?\n]{0,150}?)\b(overnight|\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*(?:days?|hours?|hrs?|minutes?|mins?)\b(?:\s+\d+\s*(?:minutes?|mins?))?)/i);marinade=explicitMarinadeLead(match&&!/\b(cook|bake|roast|fry|simmer|rest|serve|then)\b/i.test(match[1])?match[2]:'')}
+ let marinade=explicitMarinadeLead(meal.marinate);if(!marinade){const text=normalizeMarinadeDurationWords(instructionBlocks(meal.instructions).map(block=>block.text).join('\n'));const match=text.match(/\bmarinat(?:e|es|ed|ing|ion)\b([^.!?\n]{0,150}?)\b(overnight|\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*(?:days?|hours?|hrs?|minutes?|mins?)\b(?:\s+\d+\s*(?:minutes?|mins?))?)/i);marinade=explicitMarinadeLead(match&&!/\b(cook|bake|roast|fry|simmer|rest|serve|then)\b/i.test(match[1])?match[2]:'');if(!marinade)marinade=explicitMarinadeLead(marinadeStepDuration(instructionBlocks(meal.instructions).map(block=>block.text)))/* v662: "marinade ... refrigerate for 2-4 hours" */}
  const sourdough=/\bsourdough\s+bread\b/i.test([meal.name,meal.title,...(meal.ingredients||[]),instructionBlocks(meal.instructions).map(block=>block.text).join('\n'),meal.notes].filter(Boolean).join('\n')),sources={meats,sourdough,names:meats.map(prepProteinName).filter((name,i,all)=>name&&all.indexOf(name)===i),marinade};automaticPrepCache.set(key,{signature,sources});return sources;
 }
 function automaticPrepEnabled(kind){return makeAheadDisplayPrefs.showMakeAheadReminders&&makeAheadDisplayPrefs[kind==='defrost'?'automaticDefrost':/^sourdough/.test(kind)?'automaticSourdough':'automaticMarinating']===true}
@@ -8686,6 +8694,7 @@ function remapSelectionsAfterContentChange(meal,oldLines=[],dropId=null){
 function mergeAiReplacement(saved){
  const original=aiFindRecipe(saved?.aiReplacesRecipeId);if(!saved)return false;const mode=saved.aiReplaceMode==='replace'?'replace':'update';delete saved.aiReplacesRecipeId;delete saved.aiReplaceMode;if(!original){persist();return false}
  migrateVersionFlags(original);const patch={...clearedVersionFlags()};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(saved,key)?saved[key]:undefined;
+ for(const key of ['prep','cook','total','marinate'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim())patch[key]=original[key];/* v662: an AI version with no time of its own keeps the original's (marinate time feeds the to-do reminders) */
  // Keep the true original: converting again replaces the converted text, never the saved original.
  if(mode==='update'&&original.aiAltVersion?.kind!=='original')patch.aiAltVersion={kind:'original',flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(original)};
  const oldLines=[...(original.ingredients||[])];assignSharedRecipeFields(original,patch);remapSelectionsAfterContentChange(original,oldLines,saved.id);

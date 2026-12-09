@@ -3411,3 +3411,6 @@ body.recipe-bulk-select .master-categories .group-section-organize{opacity:.4}
 
 /* v662: one thin line only (the meal above does not draw its own bottom border) */
 .master-category-meal:has(+.pin-divider-above){border-bottom-color:transparent!important}
+
+/* v662: wrapped meal names get roomier line spacing (was ~1.2) */
+.master-categories .master-category-meal .shared-meal-name-line,.master-categories .master-category-meal[data-up-next-star] .shared-meal-name-line{line-height:1.4}.master-categories .master-category-meal .shared-meal-name-line .master-category-meal-name{line-height:1.4!important}
