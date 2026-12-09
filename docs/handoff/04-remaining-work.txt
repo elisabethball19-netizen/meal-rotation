@@ -1242,3 +1242,5 @@ v650 phone test 2 of 4: PASS. Note (fix after checklist): the "One-time add" pop
 v650 phone test 3 of 4: PASS. Notes (fix after checklist):
  - Edit groceries on a one-time meal still shows the purpose line "Select which ingredients to automatically add to your shopping list whenever Test is scheduled." Wrong for a one-time meal (it is never scheduled again). Expected: no purpose line on one-time meals.
  - "This doesn't work for One-time add": in the One-time add pop-up, an ingredient she adds there cannot be deleted (pencil shows only check and X). Expected: lines added in One-time add get an active trash; recipe lines a greyed trash with the toast (same rules as Edit groceries). Confirm reading with her if unclear.
+
+v651 (code-complete, awaiting phone test): one-time meals no longer show the "whenever X is scheduled" line in Edit groceries; One-time add's edit pop-up now has a trash (active for lines typed there, greyed with a toast for recipe lines). v650 item 4 ("Make this week" absent on one-time sides) passed.

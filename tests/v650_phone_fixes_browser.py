@@ -83,6 +83,7 @@ def run(browser, name):
     ev('(d)=>v16.groc(d)', d); p.wait_for_timeout(500)
     gd = p.locator('[role=dialog]').last
     assert not gd.locator('.grocery-save-note').is_visible(), 'no save-separately note on a one-time meal'
+    assert not gd.locator('.grocery-purpose-note').is_visible(), 'v651: no scheduled line on a one-time meal'
     gd.locator('input[placeholder="Add an ingredient"]').fill('Limes'); gd.get_by_role('button', name='Add').click(); p.wait_for_timeout(300)
     gd.locator('.grocery-include-edit').last.click(); p.wait_for_timeout(300)
     ed = p.locator('[role=dialog][aria-label="Edit ingredient"]')
