@@ -3395,4 +3395,4 @@ body .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:i
 .favorite-watermark.pin-watermark.with-heart{left:26px}
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>:not(.group-recipe-toggle){opacity:.4;pointer-events:none}
-.master-categories .group-row-actions>.recipe-up-next-star svg{transform:rotate(-45deg) scale(.84,1.35)}/* v654: same tilted, narrow pin as the watermark */
+.master-categories .group-row-actions>.recipe-up-next-star svg{width:26px;height:26px}/* v654: redrawn tilted pin, same line weight as the other icons */
