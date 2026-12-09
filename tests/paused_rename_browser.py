@@ -53,12 +53,9 @@ def run(browser, name):
     if True:
         p.locator('.master-recipe-section[data-recipe-section="rotation"] .row-select-check').first.click(); p.wait_for_timeout(400)
         p.locator('.master-recipe-section[data-recipe-section="up-next"] .master-category-group-label').first.click(); p.wait_for_timeout(400)
-        assert p.locator('[role=dialog]:has-text("Clear your selection?")').count() == 1
-        p.get_by_role('button', name='No').click(); p.wait_for_timeout(300)
-        assert p.locator('#recipeBulkToolbar').count() == 1, 'No keeps selecting'
-        p.locator('.master-recipe-section[data-recipe-section="up-next"] .master-category-group-label').first.click(); p.wait_for_timeout(400)
-        p.get_by_role('button', name='Yes').click(); p.wait_for_timeout(500)
-        assert p.locator('#recipeBulkToolbar').count() == 0, 'Yes ends the mode'
+        # v660: with fewer than 3 ticks, opening the other bar just ends the selection (no dialog)
+        assert p.locator('[role=dialog]:has-text("Clear your selection?")').count() == 0
+        assert p.locator('#recipeBulkToolbar').count() == 0, 'selection ended silently'
     assert not errors, errors
     c.close()
     print('PASS', name, 'v597 Paused rename, + on bars, Pause/Resume in select mode')
