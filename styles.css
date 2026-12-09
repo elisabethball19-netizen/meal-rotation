@@ -1739,7 +1739,7 @@ body.recipe-bulk-select .master-category-header>.iconbtn:not(.organize-group-set
 body.recipe-bulk-select .master-category-meal[data-up-next-star]{grid-template-columns:28px minmax(0,1fr) 44px;}
 body.recipe-bulk-select .master-category-meal>.organize-drag-handle{grid-column:3;grid-row:1;align-self:center;}
 #recipeBulkToolbar .recipe-bulk-actions>button{min-width:54px!important;min-height:48px;}
-body.meal-keyboard-open #recipeBulkToolbar,body:has([role=dialog]) #recipeBulkToolbar{visibility:hidden;pointer-events:none;}
+body.meal-keyboard-open #recipeBulkToolbar,body:has([role=dialog]) #recipeBulkToolbar,body:has(#recipeViewer) #recipeBulkToolbar,body:has(#save) #recipeBulkToolbar{visibility:hidden;pointer-events:none;}
 
 /* Approved combined #121 follow-up: direct controls and compact inline recipes. */
 .master-category-header>.iconbtn{flex:0 0 44px;width:44px;min-width:44px;min-height:44px;padding:7px!important;}
@@ -3394,7 +3394,7 @@ body .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:i
 
 
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
-body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>:not(.group-recipe-toggle){opacity:.4}
+body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>:not(.group-recipe-toggle):not(.recipe-up-next-star):not(.recipe-personal-icon){opacity:.4}
 .master-categories .group-row-actions>.recipe-up-next-star svg{width:26px;height:26px}/* v654: redrawn tilted pin, same line weight as the other icons */
 /* v655: a ticked open card keeps its pin/heart (dimmed) beside the chevron, so the name wraps the same ticked or not */
 body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>.recipe-personal-icon{display:grid!important}
@@ -3405,8 +3405,6 @@ body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-ex
 
 /* v657: selecting a meal must not make anything come and go - chevrons stay on every row, and the sparkle, Explore bar, sort and + buttons stay, muted */
 body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
-body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .group-row-actions>:not(.group-recipe-toggle){opacity:.4}
+body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .group-row-actions>:not(.group-recipe-toggle):not(.recipe-up-next-star):not(.recipe-personal-icon){opacity:.4}
 body.recipe-bulk-select .master-categories .master-explore-section,body.recipe-bulk-select .master-categories .group-ai-ideas{opacity:.4}
-body.recipe-bulk-select .master-categories .ai-new-marker{opacity:.4;pointer-events:none}
 body.recipe-bulk-select .master-categories .group-section-organize{opacity:.4}
-body.recipe-bulk-select .master-categories .needs-tweaking-icon{opacity:.4}/* v659: tappable, asks first */

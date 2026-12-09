@@ -197,6 +197,8 @@ def run(browser, name):
     shot(p, tag, 'save-mode')
     choice.get_by_role('button', name='Save as version 2 of ' + target).click(); p.wait_for_timeout(600)
     assert 'Saving makes this version 2 of ' + target in p.locator('.ai-replace-note').text_content()
+    orig_rot = p.evaluate('n=>ai.meal(n).rotation===true', target)  # v660: the new version starts in the original's status
+    assert p.evaluate('()=>document.querySelector("#editor input[type=radio]:checked")?.nextSibling?.textContent||document.querySelector("#editor input[type=radio]:checked")?.parentElement.textContent') .strip().startswith('In rotation' if orig_rot else 'Paused'), ('status radio follows the original', orig_rot)
     shot(p, tag, 'update-review')
     p.locator('#save').click(); p.wait_for_timeout(500)
     upd = p.evaluate('n=>ai.meal(n)', target)
