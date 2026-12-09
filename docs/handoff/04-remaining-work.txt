@@ -1256,3 +1256,6 @@ v652 phone test 1 of 8: PASS. Notes for the fix pass:
  - Her change to the item 22 design: REMOVE select-all and deselect-all everywhere (section bars, group header, selection mode). Too busy; she won't act on all recipes at once. Section bar becomes + (and sort on Paused).
  - Saturday Leftovers bug (logged above at 17:51): she chose the next fix pass.
 v652 phone test 2 of 7: bar appears/disappears correctly, rows keep size and position. FAIL (shifting): when a meal is ticked, the "WEEKLY GROUPS" section header disappears (the page jumps so the previous group card shows above), and the group's pencil disappears too. Expected: the page above the rows looks the same in selection mode (Weekly groups header stays; header icons stay, greyed if they cannot be used).
+v652 phone test 4 of 7: PASS. Notes for the fix pass:
+ - Opening a card re-wraps the name ("Mississippi-Style Pot Roast": "...Pot / Roast" closed, "...Style / Pot Roast" open) because the heart takes room beside the name. She thinks there is room for both: the name should wrap the same open or closed (fold into the same reserved-space fix as the tight wrapping in 1 of 8).
+ - Her change: an OPEN card keeps its checkbox and can be selected too (undo the v652 "hidden on an expanded card" rule; supersedes the agreed item 22 point).
