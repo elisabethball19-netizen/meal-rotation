@@ -31,14 +31,13 @@ def run(browser, name):
     p.locator('[aria-label="Close meal groups options"]').click(); p.wait_for_timeout(400)
     # 3+4 Paused reorder: handle over the pin icon column, divider, message
     ev('n=>v12.pin(n)', 'Zeta Soup'); p.wait_for_timeout(400)
-    pinned = ev("()=>{const b=document.querySelector('[data-recipe-section=up-next] .recipe-up-next-star').getBoundingClientRect();return [b.left,b.width]}")
+    pinned = ev("()=>{const b=document.querySelector('[data-recipe-section=up-next] .row-select-check').getBoundingClientRect();return [b.left,b.width]}")
     ev('c=>v12.reorder(c)', cat); p.wait_for_timeout(600)
     h = ev(J)['handle']
-    assert abs((h[0] + h[1] / 2) - (pinned[0] + pinned[1] / 2)) <= 3, ('handle centered on pin column', h, pinned)
-    assert p.locator('.pin-divider-above').count() == 1, 'one divider'
+    assert abs((h[0] + h[1] / 2) - (pinned[0] + pinned[1] / 2)) <= 3, ('handle centered on the checkbox column', h, pinned)
+    # v653: no pinned line in reorder (pins stay visible)
     names = [t.strip() for t in p.locator('[data-recipe-section=up-next] .master-category-meal-name').all_inner_texts()]
-    div = p.locator('.pin-divider-above .master-category-meal-name').inner_text().strip()
-    assert names[0] == 'Zeta Soup' and div == names[1], (names, div)
+    assert names[0] == 'Zeta Soup', names
     p.screenshot(path=str(SHOTS / (tag + '-2-reorder.png')))
     ev('([a,b])=>v12.move(a,b)', ['Alpha Stew', 'Zeta Soup']); p.wait_for_timeout(400)
     assert 'stay above' in p.locator('#aiToast').inner_text(), 'message when crossing the pinned line'

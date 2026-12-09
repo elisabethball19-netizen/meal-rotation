@@ -35,12 +35,14 @@ def run(browser,name):
  before=p.evaluate('batch122.raw()')
  p.evaluate("batch122.settings('Bread','Bread',false)")
  assert p.locator('[data-category="Bread"] .master-category-meal').count()==57
- assert p.locator('[data-category="Bread"] .recipe-up-next-star').count()==57
+ assert p.locator('[data-category="Bread"] .master-category-meal[data-up-next-star]').count()==57  # v654: pins live in the open card
  assert p.evaluate('batch122.raw()')==before
- p.locator('[data-category="Bread"] [data-meal-id="1"] .recipe-up-next-star').tap()
+ p.locator('[data-category="Bread"] [data-meal-id="1"] .group-recipe-toggle').tap();p.wait_for_timeout(400);p.locator('[data-category="Bread"] [data-meal-id="1"] .recipe-up-next-star').tap()
  assert p.locator('[data-category="Bread"] .master-category-meal').first.get_attribute('data-meal-id')=='1'
  p.evaluate('batch122.undo()');assert p.evaluate('batch122.raw()')==before
- p.evaluate('batch122.redo()');assert p.locator('[data-category="Bread"] [data-meal-id="1"] .recipe-up-next-star').get_attribute('aria-pressed')=='true'
+ p.evaluate('batch122.redo()');p.wait_for_timeout(300)
+ if not p.locator('[data-category="Bread"] [data-meal-id="1"] .recipe-up-next-star').count():p.locator('[data-category="Bread"] [data-meal-id="1"] .group-recipe-toggle').tap();p.wait_for_timeout(400)
+ assert p.locator('[data-category="Bread"] [data-meal-id="1"] .recipe-up-next-star').get_attribute('aria-pressed')=='true'
  Path('/workspace/work/screenshots').mkdir(exist_ok=True)
  p.locator('[data-category="Bread"] [data-meal-id="1"]').scroll_into_view_if_needed();p.screenshot(path='/workspace/work/screenshots/'+name+'-pins.png')
  p.reload();p.evaluate('batch1.groups()');assert p.locator('[data-category="Bread"] .master-category-meal').count()==57

@@ -3385,3 +3385,13 @@ body.recipe-bulk-select .group-inline-panel{opacity:.45;pointer-events:none}/* o
 /* v653: mix rows have no pin, so no pin column (checkbox + name) */
 .master-categories .master-category-meal.spice-mix-row.has-row-check[data-up-next-star]:not(.meal-card-edit-mode),body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:not(.meal-card-edit-mode):has(>.recipe-bulk-check,>.organize-drag-handle){grid-template-columns:28px minmax(0,1fr)!important}.master-categories .master-category-meal.spice-mix-row.has-row-check[data-up-next-star]:not(.meal-card-edit-mode)>.master-meal-info,body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:not(.meal-card-edit-mode):has(>.recipe-bulk-check,>.organize-drag-handle)>.master-meal-info{grid-column:2!important;margin-left:0!important}
 body .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:is(.has-row-check,:has(>.recipe-bulk-check,>.organize-drag-handle))>.recipe-up-next-star{display:none!important}
+/* v654: the pin moves into the open card (beside the chevron, where the heart sits); closed rows are checkbox + name; a pinned meal shows a faint pin behind its name */
+.master-categories .master-category-meal[data-up-next-star]:not(.meal-card-edit-mode):not(.spice-mix-row).has-row-check,body.recipe-bulk-select .master-categories .master-category-meal[data-up-next-star]:not(.meal-card-edit-mode):not(.spice-mix-row):has(>.recipe-bulk-check,>.organize-drag-handle){grid-template-columns:28px minmax(0,1fr)!important}
+.master-categories .master-category-meal[data-up-next-star]:not(.spice-mix-row):is(.has-row-check,:has(>.recipe-bulk-check))>.group-inline-panel{grid-column:-2!important}
+.master-categories .master-category-meal[data-up-next-star]:not(.spice-mix-row):is(.has-row-check,:has(>.recipe-bulk-check))>.group-inline-panel>.group-last-cooked{margin-left:0!important}
+.master-categories .group-row-actions>.recipe-up-next-star{width:36px;min-width:36px;flex:0 0 36px;height:44px;margin:0 2px 0 4px;display:grid;place-items:center;color:#8994a3}
+.master-categories .group-row-actions>.recipe-up-next-star[aria-pressed="true"]{color:#3c6d54}
+.favorite-watermark.pin-watermark{left:-6px;width:30px;height:30px;opacity:.3}
+.favorite-watermark.pin-watermark.with-heart{left:26px}
+body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded:has(>.recipe-bulk-check) .shared-meal-name-line>.group-row-actions{visibility:visible}
+body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-expanded .group-row-actions>:not(.group-recipe-toggle){opacity:.4;pointer-events:none}

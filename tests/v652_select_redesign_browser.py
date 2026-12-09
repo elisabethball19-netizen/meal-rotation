@@ -29,7 +29,7 @@ def run(browser, name):
     assert card.locator('.group-section-organize[aria-label^="More options"]').count() == 0
     assert card.locator('.group-section-select').count() == 0 and card.locator('.group-section-sort').count() == 1  # v653: no select-all
     assert card.locator('.master-category-meal .row-select-check').count() == card.locator('.master-category-meal').count()
-    assert 'touch and hold' in p.locator('#aiToast').inner_text().lower(), 'one-time hint'
+    assert p.locator('#aiToast').count()==0 or 'touch and hold' not in p.locator('#aiToast').inner_text().lower(), 'v654: no hint'
     p.screenshot(path=str(SHOTS / (tag + '-1-normal.png')))
     before = ev('v20.sizes()')
     rowtop = lambda i: round(card.locator('[data-recipe-section="up-next"] .master-category-meal').nth(i).bounding_box()['y'])

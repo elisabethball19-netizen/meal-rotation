@@ -19,7 +19,7 @@ sb.fixture.HOOK += r'''window.v16={
   r.slice(-4).forEach((m,i)=>{m.recipeStatus='up-next';m.rotation=false;m.upNextStar=i===0});showTop=false;editId=null;masterExpandedCategories.clear();masterExpandedCategories.add(c);render();return c},
  lineRows:()=>[...document.querySelectorAll('[data-recipe-section="up-next"] .master-category-meal')].map(r=>[r.dataset.upNextStar,r.classList.contains('pin-divider-above'),r.classList.contains('master-group-dragging')]),
  ghostLine:()=>{const g=document.querySelector('.master-group-drag-ghost');return g?g.classList.contains('pin-divider-above'):null},
- level:sel=>{const r=document.querySelector(sel);const a=r.querySelector(':scope>.recipe-up-next-star').getBoundingClientRect(),t=r.querySelector('.group-recipe-toggle').getBoundingClientRect();return Math.round((a.top+a.height/2)-(t.top+t.height/2))},
+ level:sel=>{const r=document.querySelector(sel);const a=r.querySelector('.master-category-meal-name').getBoundingClientRect(),t=r.querySelector('.group-recipe-toggle').getBoundingClientRect();return Math.round((a.top+a.height/2)-(t.top+t.height/2))},
  dayChooser:d=>openWeekdayMealChooser(d,null,null,true),
  dayInfo:d=>{const plan=mealPlans.find(p=>p.id===activePlanId);return getDisplayedWeekdayMealsForPlan(plan).filter(x=>x.day===d&&x.linkedTo==null).map(x=>[x.cat,x.meal?.name])},
  menu:(d,c)=>{const plan=mealPlans.find(p=>p.id===activePlanId);const e=getDisplayedWeekdayMealsForPlan(plan).find(x=>x.day===d&&x.linkedTo==null);openTopMealActionMenu(d,e.cat,e.meal)},

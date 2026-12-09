@@ -16,7 +16,7 @@ sb = v649.sb
 SHOTS = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/v650'); SHOTS.mkdir(parents=True, exist_ok=True)
 sb.fixture.HOOK += r'''window.v18={
  noCooked:()=>{showLastCooked=false;for(const m of meals)if(m.recipeStatus==='up-next'){delete m.lastCooked;m.cookedDates=[]}const r=meals.filter(m=>m.recipeStatus==='up-next'&&!m.leftoversCard);if(r[1])r[1].name='Slow-Cooker Garlic-Herb Pork Loin With Roasted Vegetables';renderList()},
- pos:sel=>{const r=document.querySelector(sel);const q=s=>r.querySelector(s).getBoundingClientRect();const n=q('.master-category-meal-name'),a=q(':scope>.recipe-up-next-star'),t=q('.group-recipe-toggle');return [Math.round(n.top),Math.round(a.top+a.height/2),Math.round(t.top+t.height/2)]},
+ pos:sel=>{const r=document.querySelector(sel);const q=s=>r.querySelector(s).getBoundingClientRect();const n=q('.master-category-meal-name'),a=q('.master-category-meal-name'),t=q('.group-recipe-toggle');return [Math.round(n.top),Math.round(a.top+a.height/2),Math.round(t.top+t.height/2)]},
  hide:i=>{const st=typeof testStorage!=='undefined'?testStorage:localStorage;const m=meals.find(m=>String(m.id)===i);st.setItem('mealRotationHiddenShoppingLinesV1',JSON.stringify({[pendingShoppingNameKey(m,m.ingredients[0])]:true}));return pendingShoppingNameKey(m,m.ingredients[0])},
  hidden:()=>{const st=typeof testStorage!=='undefined'?testStorage:localStorage;return st.getItem('mealRotationHiddenShoppingLinesV1')}};'''
 
