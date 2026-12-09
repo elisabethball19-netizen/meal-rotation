@@ -3416,3 +3416,10 @@ body.recipe-bulk-select .master-categories .group-section-organize{opacity:.4}
 .master-categories .master-category-meal .shared-meal-name-line,.master-categories .master-category-meal[data-up-next-star] .shared-meal-name-line{line-height:1.4}.master-categories .master-category-meal .shared-meal-name-line .master-category-meal-name{line-height:1.4!important}
 /* v663: names use the room beside a lone chevron */
 body:not(.recipe-bulk-select) .master-categories .master-category-meal .shared-meal-name-line:has(>.group-row-actions>.iconbtn:only-child){padding-right:50px!important}
+/* v663: reveal-on-scroll-up quick bar */
+#topQuickBar{position:fixed;top:0;left:50%;width:100%;max-width:760px;display:flex;gap:6px;padding:6px 14px;background:#fff;border-bottom:1px solid #dfe6e1;box-shadow:0 2px 6px rgba(0,0,0,.08);z-index:40;transform:translate(-50%,-110%);transition:transform .18s ease;pointer-events:none}
+#topQuickBar.show{transform:translate(-50%,0);pointer-events:auto}
+#topQuickBar .iconbtn{width:42px;height:42px;display:grid;place-items:center;padding:6px;border:0;background:transparent;color:#444}
+#topQuickBar .iconbtn:disabled{opacity:.35}
+#topQuickBar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
+body.recipe-bulk-select #topQuickBar{display:flex}
