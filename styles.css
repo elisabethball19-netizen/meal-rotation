@@ -3427,4 +3427,3 @@ body.recipe-bulk-select #topQuickBar{display:flex}
 .master-category-meal.group-recipe-expanded .shared-meal-name-line .needs-tweaking-icon{display:none!important}
 .master-category-meal .inline-personal-action[aria-pressed="true"]{color:#3c6d54}
 body .master-category-meal .group-inline-actions.shared-meal-action-grid>button{min-height:32px!important}
-body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline-personal-action[aria-label^="Needs Adjusting"]{grid-column:1/-1}
