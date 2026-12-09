@@ -3408,3 +3408,6 @@ body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bu
 body.recipe-bulk-select .master-categories .master-category-meal:has(>.recipe-bulk-check) .group-row-actions>:not(.group-recipe-toggle):not(.recipe-up-next-star):not(.recipe-personal-icon){opacity:.4}
 body.recipe-bulk-select .master-categories .master-explore-section,body.recipe-bulk-select .master-categories .group-ai-ideas{opacity:.4}
 body.recipe-bulk-select .master-categories .group-section-organize{opacity:.4}
+
+/* v662: one thin line only (the meal above does not draw its own bottom border) */
+.master-category-meal:has(+.pin-divider-above){border-bottom-color:transparent!important}
