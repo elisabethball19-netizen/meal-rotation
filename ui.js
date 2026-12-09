@@ -758,7 +758,7 @@ let closeSettings=document.createElement('button');closeSettings.textContent='Cl
  if(settingsBaseline===null)settingsBaseline=captureSettingsDraft();
  activeSettingsPanel='upper';
  renderTopSettingsPanel();topPanel.classList.remove('hidden');panel.insertBefore(topPanel,displayGroup.details);
- panel.classList.remove('hidden');settings.classList.add('active');settings.setAttribute('aria-expanded','true');
+ panel.classList.remove('hidden');settings.classList.add('active');settings.setAttribute('aria-expanded','true');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));/* v662: the browser keeps the list steady when the panel opens above it, which pushed Settings off screen */
  };t.append(actions,panel,categoryRow);if(menuCat&&cats.includes(menuCat)){const menu=$('catmenu');categoryRow.append(menu)}if(splitPlanSettings()&&document.querySelector('#list .meal-plan-tabs'))document.querySelector('#list .meal-plan-tabs').after(categoryRow);if(keepSettingsOpen){settings.click();t.querySelectorAll('details[data-settings-group]').forEach(d=>{d.open=openSettingsGroups.has(d.dataset.settingsGroup)})}}// Capture the category before opening a dialog: a click on the dialog is outside
 // the category toolbar and will clear menuCat via the document pointer handler.
 function openCategoryDeleteDialog(category){
