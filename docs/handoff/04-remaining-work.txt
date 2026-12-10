@@ -1424,3 +1424,4 @@ v689 (Dec 10): the Edit groceries bottom tip (master list button) also has an X 
 
 v689 phone failure (Dec 10): item 1 of 4 - the confirmation message ("... is now turned on/off") showed an X with a large grey circle. Expected: no X on confirmations. Fix written locally as v690 (not pushed; waiting for the rest of the checklist).
 v689/v690 phone checklist finished (Dec 10): items 2-4 pass; item 1 fix shipped as v690, awaiting phone test.
+v691 (Dec 10): hiding/restoring a tip keeps the row she was on in place (no scroll jump). Awaiting phone test.
