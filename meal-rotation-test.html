@@ -9750,18 +9750,24 @@ function syncIngredientMaster(){
 }
 let ingredientMasterSyncTimer=null;
 function ingredientMasterBusy(){return (typeof editId!=='undefined'&&editId!==null)||!!document.querySelector('[data-recipe-edit-draft="true"],.ingredient-master-dialog')||(typeof mealPersistence!=='undefined'&&(mealPersistence.paused||mealPersistence.recovery))}
-// v668: a recipe that already has saved grocery choices does not pick up a line added later; a note says so (her request).
+// v668 (her choice 16:16): a recipe that already has saved grocery items picks up an added line automatically when the
+// master list has it on, and a note names what was added (shopping list = what she shops from; grocery items = one recipe's).
 let ingredientMasterLineSnapshot=null;
 function ingredientMasterSavedChoiceGaps(){
  let saved={};try{saved=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){}
- const next=new Map(),names=new Map();
+ const next=new Map(),added=[];let changed=false;
  for(const meal of ingredientMasterRecipes()){const lines=meal.ingredients.map(String);next.set(String(meal.id),new Set(lines.map(ingredientKey)));const before=ingredientMasterLineSnapshot?.get(String(meal.id));if(!before||meal.spiceMix)continue;
-  if(!mealLinkedCopies(meal).some(copy=>Array.isArray(saved[String(copy.id)])))continue;const chosen=new Set(grocerySelectionsForMeal(meal,saved).map(ingredientKey));
-  if(lines.some(line=>!before.has(ingredientKey(line))&&!chosen.has(ingredientKey(line))&&ingredientMasterLineOn(line)))names.set(typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id),meal.name||'this recipe')}
- ingredientMasterLineSnapshot=next;return [...names.values()];
+  const copies=mealLinkedCopies(meal).filter(copy=>Array.isArray(saved[String(copy.id)]));if(!copies.length)continue;const chosen=new Set(grocerySelectionsForMeal(meal,saved).map(ingredientKey));
+  const fresh=lines.filter(line=>!before.has(ingredientKey(line))&&!chosen.has(ingredientKey(line))&&ingredientMasterLineOn(line));if(!fresh.length)continue;
+  for(const copy of copies){const list=saved[String(copy.id)];for(const line of fresh)if(!list.some(item=>ingredientKey(item)===ingredientKey(line)))list.push(line)}changed=true;
+  if(!added.some(item=>item.id===(typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id))))added.push({id:typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id),meal,lines:fresh})}
+ if(changed)try{testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(saved))}catch(e){return []}
+ ingredientMasterLineSnapshot=next;return added;
 }
-function scheduleIngredientMasterSync(delay=900){clearTimeout(ingredientMasterSyncTimer);ingredientMasterSyncTimer=setTimeout(()=>{if(ingredientMasterBusy()){scheduleIngredientMasterSync(2000);return}const added=syncIngredientMaster();let gaps=[];try{gaps=ingredientMasterSavedChoiceGaps()}catch(e){}if(added>0||gaps.length)showIngredientMasterNote(added,gaps)},delay)}
-function showIngredientMasterNote(count,gaps=[]){if(typeof aiToast!=='function')return;const parts=[];if(count>0)parts.push(count+(count===1?' new ingredient was':' new ingredients were')+' added to your master grocery list.');if(gaps.length)parts.push((gaps.length===1?'New ingredients in '+gaps[0]+' aren\u2019t on its grocery list yet.':'New ingredients in '+gaps.length+' recipes aren\u2019t on their grocery lists yet.')+' To add them, tap the meal and choose Edit groceries.');aiToast(parts.join(' '),{width:'min(88vw,400px)',...(count>0?{action:{label:'Review',run:()=>openIngredientMaster({focusNew:true})}}:{})})}
+function ingredientMasterScheduled(meal){try{const ids=new Set(mealLinkedCopies(meal).map(copy=>String(copy.id)));return mealPlans.some(plan=>getDisplayedWeekdayMealsForPlan(plan).some(entry=>ids.has(String(entry.meal?.id))))}catch(e){return false}}
+function ingredientMasterAddedText(item){const list=item.lines.length===1?item.lines[0]:item.lines.length===2?item.lines[0]+' and '+item.lines[1]:item.lines.length+' new ingredients from '+(item.meal.name||'this recipe');return ingredientMasterScheduled(item.meal)?'Added '+list+' to your shopping list.':'Added '+list+' to the grocery items for '+(item.meal.name||'this recipe')+'.'}
+function scheduleIngredientMasterSync(delay=900){clearTimeout(ingredientMasterSyncTimer);ingredientMasterSyncTimer=setTimeout(()=>{if(ingredientMasterBusy()){scheduleIngredientMasterSync(2000);return}const added=syncIngredientMaster();let gaps=[];try{gaps=ingredientMasterSavedChoiceGaps()}catch(e){}if(added>0||gaps.length){showIngredientMasterNote(added,gaps);if(gaps.length&&typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})}},delay)}
+function showIngredientMasterNote(count,gaps=[]){if(typeof aiToast!=='function')return;const parts=[];if(count>0)parts.push(count+(count===1?' new ingredient was':' new ingredients were')+' added to your master grocery list.');for(const item of gaps.slice(0,2))parts.push(ingredientMasterAddedText(item));if(gaps.length>2)parts.push('Grocery items for '+(gaps.length-2)+' more recipes were updated too.');aiToast(parts.join(' '),{width:'min(88vw,400px)',...(count>0?{action:{label:'Review',run:()=>openIngredientMaster({focusNew:true})}}:{})})}
 // Turning an item on or off changes it in every recipe's saved choices. Returns {selections, before} where before holds old values (null = unset).
 function applyIngredientMasterFlips(changes,selections){
  const before={};

@@ -100,7 +100,17 @@ def run(browser, name):
     p.wait_for_timeout(1500); ev("document.getElementById('aiToast')?.remove()")
     ev("mg.addLine(1,'2 limes')"); p.wait_for_timeout(1500)
     t = p.locator('#aiToast').inner_text()
-    assert 'Chicken Curry' in t and 'Edit groceries' in t and 'added to your master grocery list' in t, t
+    assert 'Added 2 limes to the grocery items for Chicken Curry.' in t and 'added to your master grocery list' in t, t
+    assert ev('mg.saved(1)') == ['1 cup rice', '2 limes'], ev('mg.saved(1)')
+    # an added line the master list has off is not added
+    p.wait_for_timeout(500); ev("document.getElementById('aiToast')?.remove()")
+    ev("mg.addLine(1,'1 tsp salt')"); p.wait_for_timeout(1500)
+    assert ev('mg.saved(1)') == ['1 cup rice', '2 limes'] and p.locator('#aiToast').count() == 0
+    # a scheduled meal: the note says shopping list
+    ev("mg.setSaved(2,['1 cup rice','1 lb chicken'])"); ev("mg.addLine(2,'2 limes')"); p.wait_for_timeout(1500)
+    t = p.locator('#aiToast').inner_text()
+    assert t.startswith('Added 2 limes to your shopping list.'), t
+    shot(p, name, '6-added-note')
     tb = p.locator('#aiToast').bounding_box()
     assert tb['width'] >= 300, tb
     shot(p, name, '6-gap-note')
