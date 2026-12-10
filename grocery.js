@@ -566,16 +566,18 @@ function ingredientMasterRecipes(){return (typeof meals!=='undefined'?meals:[]).
 // Every item used by the recipes: key -> {label, recipes (distinct recipe count)}.
 function ingredientMasterScan(){const found=new Map();for(const meal of ingredientMasterRecipes()){const id=typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id);for(const line of meal.ingredients){const key=ingredientMasterKey(line);if(!key)continue;let item=found.get(key);if(!item){item={label:ingredientMasterLabel(line),recipes:new Set()};found.set(key,item)}item.recipes.add(id)}}return found}
 /* v674: Spices & seasonings, Baking and Oils & vinegars start off (her choice); flips she saved are marked set:true */
-function ingredientMasterDefaultOn(key,label,recipeCount=0){if(['spices','baking','oils'].includes(ingredientMasterCategory(key,label)))return false;return ingredientMasterBaseDefaultOn(key,label,recipeCount)}
+/* v675 (her 18:14): everyday spices start off; less common ones start on so they reach the shopping list */
+const INGREDIENT_MASTER_COMMON_SPICES=/\bsalt\b|\b(?:black|white|ground|cracked|mixed)\s+pepper|peppercorns?|^pepper$|pepper corns|garlic powder|onion powder|garlic pepper|\bpaprika\b|\bcumin\b|^(?:mild\s+|red\s+)?chil[ie] powder|cayenne|red pepper|pepper flakes|chili flakes|cinnamon|nutmeg|ginger|turmeric|^(?:dried\s+)?(?:oregano|basil|thyme|rosemary|parsley(?: flakes)?|dill(?: weed)?|sage|marjoram|italian seasoning)$|italian seasoning|bay leaf|^(?:whole\s+|ground\s+)?cloves$|curry powder|mustard|dried onion|dehydrated onion|seasoning salt|seasoned salt/;
+function ingredientMasterDefaultOn(key,label,recipeCount=0){const cat=ingredientMasterCategory(key,label);if(cat==='spices'){const text=String(label||key);return /sichuan|thai chili flakes|margarita salt|smoked salt|johnny/.test(text)||!INGREDIENT_MASTER_COMMON_SPICES.test(text)}if(cat==='baking'||cat==='oils')return false;return ingredientMasterBaseDefaultOn(key,label,recipeCount)}
 function ingredientMasterBaseDefaultOn(key,label,recipeCount=0){if(key==='minced garlic')return false;if(/\b(?:cracked|crushed red)\s+(?:black\s+)?pepper\b|^dry\s+(?:mustard|ginger|oregano|basil|thyme|rosemary|sage|parsley|dill|herbs?)\b|^(?:whole\s+|ground\s+)?cloves$/.test(label||key))return false;/* v671 */if(typeof groceryStapleLine==='function'&&groceryStapleLine(label||key))return false;const condiment=typeof GROCERY_CONDIMENTS!=='undefined'&&GROCERY_CONDIMENTS.find(c=>(label||key).includes(c));return !(condiment&&recipeCount>=3)}
 function ingredientMasterLineOn(line){const key=ingredientMasterKey(line);if(!key)return false;const item=readIngredientMaster()?.items?.[key];if(item)return item.on===true;return ingredientMasterDefaultOn(key,ingredientMasterLabel(line))}
 // Adds items that are not on the list yet. The first build (or an empty list) adds everything quietly; later additions are marked New.
 function syncIngredientMaster(){
  let store=readIngredientMaster();const scan=ingredientMasterScan();
- if(store&&store.rules!==7){/* v668 fix: rebuild items named by the first rules; an item she flipped keeps her choice */const items={};for(const [key,item]of scan)items[key]={on:ingredientMasterDefaultOn(key,item.label,item.recipes.size),label:item.label};for(const [oldKey,old]of Object.entries(store.items)){const label=old.label||oldKey,key=ingredientMasterKey(label);if(!key||!items[key])continue;/* v675: only her own saves count (mine); a flag the 5->6 rebuild guessed does not keep a spice/baking/oil item on */const offCat=['spices','baking','oils'].includes(ingredientMasterCategory(key,label)),guessed=old.set===true&&old.mine!==true&&offCat&&old.on===true,preFlags=!(store.rules>=6);if(old.mine===true||old.set===true&&!guessed||preFlags&&old.on!==ingredientMasterBaseDefaultOn(oldKey,label)){items[key].on=old.on===true;items[key].set=true;if(old.mine===true||old.set===true&&!guessed&&!preFlags)items[key].mine=true}}try{saveIngredientMaster({version:1,rules:7,items})}catch(e){}return 0}
+ if(store&&store.rules!==8){/* v668 fix: rebuild items named by the first rules; an item she flipped keeps her choice */const items={};for(const [key,item]of scan)items[key]={on:ingredientMasterDefaultOn(key,item.label,item.recipes.size),label:item.label};for(const [oldKey,old]of Object.entries(store.items)){const label=old.label||oldKey,key=ingredientMasterKey(label);if(!key||!items[key])continue;/* v675: only her own saves count (mine); a flag the 5->6 rebuild guessed does not keep a spice/baking/oil item on */const offCat=['spices','baking','oils'].includes(ingredientMasterCategory(key,label)),guessed=old.set===true&&old.mine!==true&&offCat&&old.on===true,preFlags=!(store.rules>=6);if(old.mine===true||old.set===true&&!guessed||preFlags&&old.on!==ingredientMasterBaseDefaultOn(oldKey,label)){items[key].on=old.on===true;items[key].set=true;if(old.mine===true||old.set===true&&!guessed&&!preFlags)items[key].mine=true}}try{saveIngredientMaster({version:1,rules:8,items})}catch(e){}return 0}
  const fresh=!store||!Object.keys(store.items).length,items=store?{...store.items}:{};let added=0;
  for(const [key,item]of scan){if(items[key])continue;items[key]={on:ingredientMasterDefaultOn(key,item.label,item.recipes.size),label:item.label};if(!fresh){items[key].isNew=true;added++}}
- if(!store||Object.keys(items).length!==Object.keys(store.items).length){try{saveIngredientMaster({version:1,rules:7,items})}catch(e){return 0}}
+ if(!store||Object.keys(items).length!==Object.keys(store.items).length){try{saveIngredientMaster({version:1,rules:8,items})}catch(e){return 0}}
  return added;
 }
 let ingredientMasterSyncTimer=null;
@@ -609,7 +611,7 @@ function applyIngredientMasterFlips(changes,selections){
  }
  return before;
 }
-function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:7,items})}catch(e){}}
+function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:8,items})}catch(e){}}
 function openIngredientMaster(options={}){
  syncIngredientMaster();const store=readIngredientMaster();if(!store){showAppMessage('The master grocery list could not be opened.');return}
  const scan=ingredientMasterScan(),staged=new Map(),current=key=>staged.has(key)?staged.get(key):store.items[key]?.on===true;
@@ -647,7 +649,7 @@ function openIngredientMaster(options={}){
    const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item,on:staged.has(key)?staged.get(key):item.on,...(staged.has(key)?{set:true,mine:true}:{})};delete items[key].isNew}
    before.groupUndoIngredientSelections=Object.fromEntries(Object.entries(changedSelections).map(([id,list])=>[id,list]));
    snapshot(JSON.stringify(before));
-   saveIngredientMaster({version:1,rules:7,items});if(Object.keys(changedSelections).length)localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
+   saveIngredientMaster({version:1,rules:8,items});if(Object.keys(changedSelections).length)localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
   }catch(e){showAppMessage('The master grocery list could not be saved. '+e.message);return}
   d.close();if(typeof renderList==='function'&&typeof groceryTabActive!=='undefined'&&groceryTabActive)renderList({readOnly:true});else if(typeof render==='function')render();
   if(typeof aiToast==='function')aiToast('Master grocery list saved.');

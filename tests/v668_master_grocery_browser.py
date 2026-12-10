@@ -186,7 +186,7 @@ def run(browser, name):
     dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(400)
     it = ev('mg.items()')
     assert it['tomato']['on'] is False and it['tomato'].get('set') is True and it['basil']['on'] is False, it['tomato']
-    assert ev('mg.dflt("1 tsp gochugaru")') is False and ev('mg.dflt("2 tbsp sesame oil")') is False and ev('mg.dflt("1 cup chocolate chips")') is False
+    assert ev('mg.dflt("1 tsp gochugaru")') is True and ev('mg.dflt("1 tsp ground cumin")') is False and ev('mg.dflt("2 tbsp sesame oil")') is False and ev('mg.dflt("1 cup chocolate chips")') is False
     ev('mg.undo()'); p.wait_for_timeout(400)
     assert ev('mg.items()')['tomato']['on'] is True
     # v675: the check closes when nothing changed; an open section header stays pinned; spices on only by a guessed flag go off
