@@ -51,7 +51,13 @@ def run(browser, name):
     assert web['4 teaspoon garlic powder'] == web['\u25a2 4 tsp garlic powder'] == web['8 tsp garlic powder'] == 'garlic powder', web
     assert web['1\u20442 cup frozen peas'] == 'frozen pea' and web['\u00bd cup heavy cream'] == 'heavy cream' and web['1&nbsp;\u2044 2 pound unsalted butter'] == 'unsalted butter', web
     assert web['&nbsp;the spice hunter whole penang'] == 'the spice hunter whole penang' and web['2 medium-sized chicken thighs'] == 'chicken thigh', web
-    assert web['1 bulb garlic'] == web['5 cloves garlic'] == 'garlic' and web['3 cups high-protein bread flour'] == 'high-protein bread flour' and web['1 1/4 cup ground flax'] == 'ground flax', web
+    assert web['1 bulb garlic'] == web['5 cloves garlic'] == 'garlic' and web['3 cups high-protein bread flour'] == 'high protein bread flour' and web['1 1/4 cup ground flax'] == 'ground flax', web
+    more = {l: ev('l=>mg.key(l)', l) for l in ['About 3 heirloom tomatoes', 'about 3 lbs beef short ribs', 'About 6-10 count tilapia fillets', 'Approximately 1\u00bc cup of water',
+                                               '1 and \u00bd cups diced yellow onion', '1 Aj\u00ed amarillo paste', 'Aji amarillo paste', '2 cups all-purpose', '1 cup All purpose flour', '3 cups all-purpose flour', 'Additional flour for rolling']}
+    assert more['About 3 heirloom tomatoes'] == 'heirloom tomato' and more['about 3 lbs beef short ribs'] == 'beef short rib' and more['About 6-10 count tilapia fillets'] == 'tilapia fillet', more
+    assert more['Approximately 1\u00bc cup of water'] == 'water' and more['1 and \u00bd cups diced yellow onion'] == 'diced yellow onion', more
+    assert more['1 Aj\u00ed amarillo paste'] == more['Aji amarillo paste'] == 'aji amarillo paste', more
+    assert more['2 cups all-purpose'] == more['1 cup All purpose flour'] == more['3 cups all-purpose flour'] == 'all purpose flour' and more['Additional flour for rolling'] == 'flour', more
     # a list built by the first rules is rebuilt, keeping a flipped item
     ev("mg.setStore(JSON.stringify({version:1,items:{'4 teaspoon garlic powder':{on:true,label:'4 teaspoon garlic powder'},'1 2 cup heavy cream':{on:true,label:'1 2 cup heavy cream'}}}))")
     ev("mg.add({name:'Old Rules',ingredients:['4 teaspoon garlic powder','\u00bd cup heavy cream']})"); p.wait_for_timeout(1300)
