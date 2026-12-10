@@ -21,6 +21,13 @@ def run(b, name):
     mx = lambda: p.evaluate("(()=>{const e=document.querySelector('[data-t]');return e.scrollHeight-e.clientHeight})()")
     assert abs(pos(idx) - before) < 2 or st() == 0, ('hide', before, pos(idx), st())
     mid = pos(idx)
+    # near the top: rows slide (an animation runs) instead of jumping
+    p.evaluate("document.querySelector('[data-t]').scrollTop=0"); p.wait_for_timeout(100)
+    p.locator('.tip-restore').click(); p.wait_for_timeout(300)
+    p.locator('.grocery-purpose-note .tip-x').click()
+    assert p.evaluate("document.getAnimations().length") > 0, 'rows slide when the list cannot scroll'
+    p.wait_for_timeout(300)
+    mid = pos(idx)
     p.locator('.tip-restore').click(); p.wait_for_timeout(200)
     assert abs(pos(idx) - mid) < 2 or st() >= mx() - 1, ('restore', mid, pos(idx), st())
     assert not errors, errors

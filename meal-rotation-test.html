@@ -9884,7 +9884,8 @@ function keepTipScroll(host,change){
  const top=box.getBoundingClientRect().top,row=[...box.querySelectorAll(':scope > *, :scope > * > *')].find(r=>r.getBoundingClientRect().bottom>top+1);
  const screenTop=row?row.getBoundingClientRect().top:0,before=box.scrollTop;
  change();
- if(row&&row.isConnected)box.scrollTop=before+(row.getBoundingClientRect().top-screenTop);/* keeps the row at the same place on the screen, not the same place in the list */
+ if(row&&row.isConnected)box.scrollTop=before+(row.getBoundingClientRect().top-screenTop);
+ if(row&&row.isConnected){/* v693: when there is no room left to scroll (near the top), the rows slide into place instead of jumping */const gap=row.getBoundingClientRect().top-screenTop;if(Math.abs(gap)>1&&box.animate&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))for(const child of box.children)child.animate([{transform:'translateY('+(-gap)+'px)'},{transform:'translateY(0)'}],{duration:220,easing:'ease-out'})}/* keeps the row at the same place on the screen, not the same place in the list */
 }
 function dismissibleTip(host,el,id,companions=[],onChange=null){
  if(!host||!el)return el;
