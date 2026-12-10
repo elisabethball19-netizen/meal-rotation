@@ -3322,7 +3322,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.spice-mix-row[d
 /* v642 sparkle sits inside the name text */
 .master-category-meal-name>.ai-new-marker{display:inline-flex;align-items:center;vertical-align:middle;margin-left:5px;color:#3f6f58;cursor:pointer;padding:4px 3px}
 /* v643: sparkle may hang past the name's wrap width into the free space instead of dropping to a new line */
-.master-category-meal-name>.ai-new-marker{margin-right:-30px;white-space:nowrap}
+.master-category-meal-name>.ai-new-marker{margin-right:0;white-space:nowrap}/* v686: a negative margin shrank the name box so short names wrapped early */
 /* v645 (item 18): bottom-sheet menus (shared: compactMealDialog(...,{sheet:true})) */
 .recipe-timer-dialog.bottom-sheet{align-items:flex-end;padding:0}
 .recipe-timer-dialog.bottom-sheet>div{max-width:520px;margin:0 auto;border-radius:18px 18px 0 0;padding:6px 24px calc(14px + env(safe-area-inset-bottom));gap:0!important;max-height:85dvh;animation:sheet-up .2s ease-out;transition:transform .18s ease-out}

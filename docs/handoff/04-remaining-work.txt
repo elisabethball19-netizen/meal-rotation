@@ -1412,3 +1412,4 @@ v678 PHONE TEST 1 of 1 PASS (18:53).
 2026-12-10 09:15 v684: the master-list tip now shows whenever a master button is visible (not only the first time) and the flipped row is scrolled clear of it. Confirmation message stays in the same line.
 2026-12-10 09:20 v685: master-list button no longer changes the row height (no jump when it appears). Her 09:16 screenshot showed no tip: likely still running the cached v683 (needs a second close/reopen); retest.
 2026-12-10 10:04 v685 phone test PASS (button no jump, tip shows). Edit groceries master-list batch v682-v685 complete.
+2026-12-10 12:25 v686 CODE-COMPLETE (awaiting phone test): meals with the AI sparkle marker wrapped too early (Crisp Green Juice / Ruby Berry & Root Juice): the marker's margin-right:-30px shrank the name box by 30px; set to 0 in styles.css and the test page. Long names still wrap normally.
