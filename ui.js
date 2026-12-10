@@ -122,6 +122,21 @@ async function navigateAfterSettings(callback){if(!await confirmServingLeave())r
  pushAppViewHistory();
 }
 
+/* v679 (her request): coming back after an hour or more away lands on the weekly plan (Meals tab); under an hour the last screen stays.
+   Never jumps away from an open editor, recipe, dialog, selection or typed text. Timestamp is localStorage only (not in the version 2 export). */
+const LAST_ACTIVE_KEY='mrLastActiveV1',IDLE_RETURN_MS=60*60*1000;
+function markAppActive(){try{localStorage.setItem(LAST_ACTIVE_KEY,String(Date.now()))}catch(_){}}
+function returnToMealsAfterIdle(){
+ let last=0;try{last=Number(localStorage.getItem(LAST_ACTIVE_KEY))||0}catch(_){}markAppActive();
+ if(!last||Date.now()-last<IDLE_RETURN_MS)return false;
+ if(editId!==null||recipeViewer||recipeBulkMode||document.querySelector('[aria-modal=true]'))return false;
+ if([...document.querySelectorAll('textarea,input[type=text],input[type=search]')].some(el=>el.getClientRects().length&&el.value))return false;
+ if(showTop&&!groceryTabActive&&!allMealsActive&&!aiTabActive)return false;
+ showTop=true;groceryTabActive=false;aiTabActive=false;allMealsActive=false;menuCat=null;activeTabMenuId=null;render();window.scrollTo(0,0);pushAppViewHistory();return true;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)markAppActive();else returnToMealsAfterIdle()});
+window.addEventListener('pagehide',markAppActive);
+{let tick=0;for(const type of ['pointerdown','keydown','scroll'])window.addEventListener(type,()=>{const now=Date.now();if(now-tick>30000){tick=now;markAppActive()}},{passive:true,capture:true});markAppActive()}
 const displaySectionKey='mrDisplaySectionV1',displaySectionMs=5*60*1000;
 function displaySectionLoad(){try{const saved=JSON.parse(localStorage.getItem(displaySectionKey)||'null');if(saved&&saved.key&&Date.now()-saved.at<displaySectionMs)return saved.key}catch(_){}return null}
 function displaySectionSave(key){try{if(key)localStorage.setItem(displaySectionKey,JSON.stringify({key,at:Date.now()}));else localStorage.removeItem(displaySectionKey)}catch(_){}}
@@ -1336,7 +1351,7 @@ function compactMealDialog(title,label,opts={}){
  shade.append(box);shade.onclick=e=>{if(e.target===shade)close()};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
  document.body.append(shade);
  /* v611: on the Groceries, AI, Days and Menu pages the back arrow closes just this menu (it used to leave the page and strand the menu) */
- if(showTop&&editId===null&&!recipeViewer)trackGroupPopup(shade,close,true);
+ if(editId===null&&!recipeViewer)trackGroupPopup(shade,close,true);
  return {shade,box,close,run};
 }
 /* v645 (item 18): bottom sheet = the compact dialog anchored to the bottom, with a drag handle; drag the handle or title down to close */
@@ -1369,7 +1384,7 @@ function autoPopulateWeekSlot(day,cat){
  applyManualWeekdayMeal(day,cat,meal,null,false,{automatic:true,schedulingOnly:true});return true;
 }
 function openUnscheduledGroupActions(day,cat){
- const dialog=compactMealDialog(day+' · '+cat,'Empty group options');
+ const dialog=compactMealDialog(day+' · '+cat,'Empty group options',{sheet:true});
  compactMealButton(dialog,'Select Meal',()=>openWeekdayMealChooser(day,cat,null));
  compactMealButton(dialog,slotEmptyLabel(day,cat),()=>leaveWeekEmpty(day,cat));
  dialog.box.querySelector('button')?.focus();
@@ -1392,7 +1407,7 @@ function openWeekEmptyActions(day,cat,context=emptyWeekSlotContext(mealPlans.fin
  const plan=mealPlans.find(p=>p.id===context.planId);
  const valid=()=>activePlanId===context.planId&&weekSchedule(plan).slots[temporarySlotKey(day,cat)]?.kind==='empty'&&emptyWeekSlotContext(plan,day,cat).date===context.date;
  if(!plan||!valid())return;
- const dialog=compactMealDialog(day+' · Empty this week','Empty meal options');
+ const dialog=compactMealDialog(day+' · Empty this week','Empty meal options',{sheet:true});
  const act=action=>()=>{if(valid())action()};
  compactMealButton(dialog,'Select Meal',act(()=>{const assigned=getDayCategories(day),destination=cat==='@day'&&assigned.length===1?assigned[0]:cat;openWeekdayMealChooser(day,destination==='@day'?null:destination,null,destination==='@day',{slotContext:context})}));
  if(underlyingSlotMeal(plan,day,cat))compactMealButton(dialog,'Resume planned meal',act(()=>resumeWeekSlot(day,cat)));
@@ -2472,7 +2487,7 @@ function placeViewToolbar(controls){
 // Groceries More menu (2026-11-24): Select all / Deselect all and Expand all / Collapse all live here; Filter, the eye and + stay on the toolbar.
 let groceryMenuState=null;
 function openGroceryMoreMenu(expandAll,expandState){
- const dialog=compactMealDialog('Groceries','Grocery options');dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close grocery options');
+ const dialog=compactMealDialog('Groceries','Grocery options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close grocery options');
  const row=(icon,label,action,off=false)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;if(off){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('select-all-muted')}else button.onclick=()=>dialog.run(action);dialog.box.append(button)};
  const state=groceryMenuState||{tickAll:()=>{},selectOff:true,deselectOff:true};
  row('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>','Select all',()=>state.tickAll(true),state.selectOff);
@@ -4402,7 +4417,7 @@ function openTopMealActionMenu(day,category,meal,fromLinkedGroup=false,cookingOv
  const plan=mealPlans.find(p=>p.id===activePlanId);
  const select=()=>{const occasional=category==='@day'||!getDayCategories(day).length||String(plan?.occasionalMeals?.[day])===String(meal.id),current=occasional?getDisplayedWeekdayMeals().find(item=>item.day===day&&item.occasional&&!item.linkedTo)?.meal:meal;const entry=recipePlanEntries(plan.id).find(entry=>entry.day===day&&entry.cat===category&&String(entry.meal.id)===String(meal.id)&&String(entry.linkedTo||'')===String(cookingOverride?.parentId||''));openWeekdayMealChooser(day,category==='@day'||occasional?null:category/* v649: a one-off day has no group, even when its meal (e.g. Leftovers) belongs to one */,current||meal,occasional,{occurrenceKey:entry?simpleSideOccurrenceKey(plan,entry):null})};
  if(meal.temporaryMeal){
-  const dialog=compactMealDialog(meal.name,'One-time meal options');dialog.box.classList.add('meal-options-compact');const row=(label,action)=>compactMealButton(dialog,label,action).classList.add('meal-option-row');
+  const dialog=compactMealDialog(meal.name,'One-time meal options',{sheet:true});dialog.box.classList.add('meal-options-compact');const row=(label,action)=>compactMealButton(dialog,label,action).classList.add('meal-option-row');
   row('Change meal',select);row('Edit recipe',()=>openOneTimeMealEditor(day,category,meal));row('Edit groceries',()=>openTopIngredientChooser(meal));
   if(underlyingSlotMeal(plan,day,category))compactMealButton(dialog,'Resume planned meal',()=>resumeWeekSlot(day,category));
   {const planned=plannedMealOnDay(plan,day,meal);if(planned)compactMealButton(dialog,'Back to original',()=>backToOriginalMeal(plan.id,planned))}
@@ -4410,7 +4425,7 @@ function openTopMealActionMenu(day,category,meal,fromLinkedGroup=false,cookingOv
   return;
  }
  navigationOrigin=navigationOrigin||captureMealEditorOrigin();
- const dialog=compactMealDialog(meal.name||'Meal options',day?'Meal options for '+day:'Meal options');
+ const dialog=compactMealDialog(meal.name||'Meal options',day?'Meal options for '+day:'Meal options',{sheet:true});
  dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3').classList.add('meal-options-recipe-title');dialog.box.querySelector('button').setAttribute('aria-label','Close meal options');
  const menuWeek=rotationWeekOffset,resumeMenu=()=>{if(activePlanId!==plan?.id||rotationWeekOffset!==menuWeek)return;const current=meals.find(record=>String(record.id)===String(meal.id));if(current)openTopMealActionMenu(day,category,current,fromLinkedGroup,cookingOverride,navigationOrigin)};
  const edit=()=>fromLinkedGroup?openLinkedMealEditorInline(meal,navigationOrigin):openEditor(meal.id,false,navigationOrigin);

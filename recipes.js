@@ -868,13 +868,23 @@ function cookingTimerDialog(title,choices,compact=false){return new Promise(reso
  for(const choice of choices){const b=document.createElement('button');b.type='button';if(compact){b.className='recipe-timer-icon';setRecipeToolbarIcon(b,choice.value===true?'save':'close',choice.label)}else{b.className='smallbtn';b.textContent=choice.label}b.onclick=()=>done(choice.value);(compact?actions:panel).append(b)}
  const close=document.createElement('button');close.type='button';setRecipeToolbarIcon(close,'close','Cancel timer selection');close.className='recipe-timer-icon';close.onclick=()=>done(null);if(!compact)panel.append(close);shade.append(panel);document.body.append(shade);(compact?actions.lastElementChild:close).focus({preventScroll:true});shade.onclick=e=>{if(e.target===shade)done(null)};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();done(null)}if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button')],first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
  })}
+/* v679: one short line per duration choice: the time plus a few whole words around it (never cut mid-word) */
+function cookingDurationChoiceLabel(text,d){
+ const t=String(text||''),time=String(d.label||'').replace(/\bminutes?\b/i,'min').replace(/\bhours?\b/i,'hr').replace(/\bseconds?\b/i,'sec');
+ const before=t.slice(0,d.start).split(/[.!?;:]\s+/).pop().replace(/[,\s]+$/,'').split(/\s+/).filter(Boolean).slice(-2).join(' ').replace(/^(and|or|then|until)\s+/i,'');
+ let after=t.slice(d.end).split(/[.!?;]/)[0].replace(/^[,\s]+/,'').trim();
+ if(after.length>34){after=after.slice(0,34);after=after.slice(0,after.lastIndexOf(' ')>0?after.lastIndexOf(' '):0)}
+ after=after.replace(/[,\s]+$/,'');
+ let phrase=[before,after].filter(Boolean).join(' ').trim();if(phrase)phrase=phrase.charAt(0).toLowerCase()+phrase.slice(1);
+ return phrase?time+' · '+phrase:time;
+}
 async function startRecipeCookingTimer(meal,item,durations,stepNumber){
  if(cookingTimerStarting||!recipeViewer||recipeViewer.mealId!==String(meal.id))return;
  syncCookingTimer();const existing=cookingTimers.find(t=>String(t.recipeId)===String(meal.id)&&t.stepToken===item.token&&t.status!=='complete');if(existing){recipeViewer.hiddenTimerIds?.delete(existing.id);renderCookingTimer();return}
  cookingTimerStarting=true;prepareCookingTimerAudio();const view=recipeViewer;
  try{
   let duration=durations[0];
-  if(durations.length>1){const index=await cookingTimerDialog('Choose cooking duration',durations.map((d,i)=>({label:(i+1)+'. '+d.label+' · '+item.text.slice(Math.max(0,d.start-24),Math.min(item.text.length,d.end+24)),value:i})));if(index===null)return;duration=durations[index]}
+  if(durations.length>1){const index=await cookingTimerDialog('Choose cooking duration',durations.map((d,i)=>({label:cookingDurationChoiceLabel(item.text,d),value:i})));if(index===null)return;duration=durations[index]}
   if(recipeViewer!==view)return;
   syncCookingTimer();if(cookingTimers.length>=COOKING_TIMER_LIMIT){await showAppMessage('Up to '+COOKING_TIMER_LIMIT+' timers can run at once. Delete one to start another.');return}
   const timer={version:1,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),recipeId:String(meal.id),recipeName:meal.name||'Recipe',stepToken:item.token,stepText:item.text,stepNumber,context:view.context?{...view.context}:null,status:'running',deadline:Date.now()+duration.ms,remaining:duration.ms};cookingTimers=[...cookingTimers,timer];saveCookingTimer();syncCookingTimer();
