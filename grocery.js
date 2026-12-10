@@ -614,7 +614,7 @@ function applyIngredientMasterFlips(changes,selections){
 }
 function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:10,items})}catch(e){}}
 /* v682: helpers for the Edit groceries pop-up master-list button */
-function ingredientMasterState(line){const store=readIngredientMaster();if(!store)return null;const key=ingredientMasterKey(line),item=key?store.items[key]:null;return item?{key,on:item.on===true}:null}
+function ingredientMasterState(line){const store=readIngredientMaster();if(!store)return null;const key=ingredientMasterKey(line),item=key?store.items[key]:null;return item?{key,on:item.on===true,name:ingredientMasterDisplayName(key,ingredientMasterLabel(line))}:null}
 function setIngredientMasterFromEdit(line,on,inMemorySelections){
  const store=readIngredientMaster(),key=ingredientMasterKey(line);if(!store||!key||!store.items[key])return false;
  try{
