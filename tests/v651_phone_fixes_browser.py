@@ -24,7 +24,7 @@ def run(browser, name):
     d.locator('.add-to-groceries-new input').fill('Limes'); d.locator('.add-to-groceries-new button').click(); p.wait_for_timeout(300)
     rows = d.locator('.recipe-bulk-choice')
     # recipe line: greyed trash + toast, pop-up stays
-    rows.first.locator('.add-to-groceries-edit').click(); p.wait_for_timeout(300)
+    rows.first.locator('.add-to-groceries-text').click(); p.wait_for_timeout(300)
     ed = p.locator('[role=dialog][aria-label="Edit ingredient"]')
     assert ed.locator('.grocery-delete-locked').count() == 1 and ed.locator('[aria-label="Save ingredient"]').count() == 1
     ed.locator('.grocery-delete-locked').click(force=True); p.wait_for_timeout(300)
@@ -32,7 +32,7 @@ def run(browser, name):
     p.screenshot(path=str(SHOTS / (tag + '-1-recipe-line.png')))
     ed.locator('[aria-label="Cancel"]').click(); p.wait_for_timeout(200)
     # typed line: active trash removes it
-    n = rows.count(); rows.last.locator('.add-to-groceries-edit').click(); p.wait_for_timeout(300)
+    n = rows.count(); rows.last.locator('.add-to-groceries-text').click(); p.wait_for_timeout(300)
     ed = p.locator('[role=dialog][aria-label="Edit ingredient"]')
     assert ed.locator('.grocery-delete-locked').count() == 0 and ed.locator('[aria-label="Delete ingredient"]').count() == 1
     p.screenshot(path=str(SHOTS / (tag + '-2-typed-line.png')))

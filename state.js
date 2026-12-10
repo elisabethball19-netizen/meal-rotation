@@ -881,3 +881,19 @@ function dismissibleTip(host,el,id,companions=[],onChange=null){
  group.sync();
  return el;
 }
+
+/* v697: shared three-position toggle (grey track + green dot = mixed; tap: all on, all off, then back to how it was). Used wherever a Select all / Deselect all pair used to be. get() returns the on/off of every item; apply(states) sets them all and redraws the list. */
+function createTriToggle({get,apply,scope=null,store={v:null,after:''},className='smallbtn',width=40,height=23,label='Turn all ingredients on or off'}){
+ const btn=document.createElement('button');btn.type='button';btn.className=className;btn.title=label;btn.setAttribute('aria-label',label);
+ const info=()=>{const st=get().map(Boolean),on=st.filter(Boolean).length;return {st,pos:st.length&&on===st.length?'on':on===0?'off':'mixed'}};
+ const draw=()=>{const {st,pos}=info();btn.dataset.state=pos;btn.setAttribute('aria-checked',pos==='on'?'true':pos==='off'?'false':'mixed');btn.style.opacity=st.length<2?'.4':'';btn.style.pointerEvents=st.length<2?'none':'';
+  const body=pos==='on'?'<rect x="1" y="1" width="38" height="21" rx="10.5" fill="#3f7a5c" stroke="#33634a"/><circle cx="29" cy="11.5" r="8" fill="#fff"/>':pos==='off'?'<rect x="1" y="1" width="38" height="21" rx="10.5" fill="#c4cbd1" stroke="#8c969f"/><circle cx="11" cy="11.5" r="8" fill="#fff"/>':'<rect x="1" y="1" width="38" height="21" rx="10.5" fill="#c4cbd1" stroke="#8c969f"/><circle cx="20" cy="11.5" r="8" fill="#3f7a5c" stroke="#fff" stroke-width="1.5"/>';
+  btn.innerHTML='<svg viewBox="0 0 40 23" width="'+width+'" height="'+height+'" aria-hidden="true">'+body+'</svg>'};
+ btn.onclick=()=>{const {st,pos}=info();if(store.v&&store.after!==JSON.stringify(st))store.v=null;let next;
+  if(pos==='mixed'){store.v=st.slice();next=st.map(()=>true)}
+  else if(pos==='on'){if(!store.v)store.v=st.slice();next=st.map(()=>false)}
+  else{next=store.v&&store.v.length===st.length&&store.v.some(Boolean)&&store.v.some(v=>!v)?store.v.slice():st.map(()=>true);store.v=null}
+  apply(next);store.after=JSON.stringify(next);draw()};
+ if(scope){scope.addEventListener('change',draw);try{new MutationObserver(draw).observe(scope,{childList:true,subtree:true})}catch(_){}}
+ draw();return btn;
+}
