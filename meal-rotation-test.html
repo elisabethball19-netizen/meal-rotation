@@ -9730,8 +9730,8 @@ function ingredientMasterLabel(line){
  if(/\bminced\b/.test(t)&&/\bgarlic\b/.test(t))return 'minced garlic';
  t=t.replace(/\b[a-z]+-sized\b/g,' ');t=typeof shoppingSearchName==='function'?shoppingSearchName(t):t;
  t=t.toLowerCase().replace(INGREDIENT_MASTER_DROP,' ').replace(/\b[a-z]+-sized\b/g,' ').replace(/[^a-z0-9&'\s\/.-]+/g,' ').replace(/\s+/g,' ').trim();
- for(let before;before!==t;){before=t;t=t.replace(/^(?:[\d\s\/.,&-]+|(?:cups?|c|tbsps?|tablespoons?|tsps?|teaspoons?|lbs?|pounds?|oz|ounces?|kg|g|grams?|ml|l|liters?|litres?|cans?|jars?|bottles?|packages?|pkgs?|bags?|boxes|box|bunch(?:es)?|heads?|bulbs?|cloves?|stalks?|sprigs?|pinch(?:es)?|dash(?:es)?|slices?|pieces?|sticks?|x|of|a|an|about|approximately|approx|roughly|around|and|or|plus|additional|extra|more|count|\+)\b\.?\s*)/,'').trim()}
- t=t.replace(/[\/.+-]+/g,' ').replace(/\s+/g,' ').trim().replace(/^all purpose$/,'all purpose flour').replace(/\s+(?:cloves?|stalks?|sprigs?|heads?|bulbs?)$/,'').trim();
+ for(let before;before!==t;){before=t;t=t.replace(/^(?:[\d\s\/.,&-]+|(?:cups?|c|tbsps?|tablespoons?|tsps?|teaspoons?|lbs?|pounds?|oz|ounces?|kg|g|grams?|ml|l|liters?|litres?|cans?|jars?|bottles?|packages?|pkgs?|bags?|boxes|box|bunch(?:es)?|heads?|bulbs?|cloves?|stalks?|sprigs?|pinch(?:es)?|dash(?:es)?|slices?|pieces?|sticks?|x|of|a|an|about|approximately|approx|roughly|around|and|or|plus|additional|extra|more|count|enough|each|dozens?|drizzle|blocks?|envelopes?|packets?|cubes?|\+)\b\.?\s*)/,'').trim()}
+ t=t.replace(/[\/.+-]+/g,' ').replace(/\s+/g,' ').trim().replace(/^all purpose$/,'all purpose flour').replace(/\s+(?:to|for|on top|use|pressed into)\b.*$/,'').replace(/\s+or$/,'').replace(/\bchilli\b/g,'chili').replace(/\b(basil|cilantro|mint|parsley|spinach|thyme|oregano|sage|dill|tarragon|rosemary|coriander)\s+leaves?$/,'$1').replace(/\bbay leaves$/,'bay leaf').trim()/* v671 */.replace(/\s+(?:cloves?|stalks?|sprigs?|heads?|bulbs?)$/,'').trim();
  return /[a-z]{2,}/.test(t)?t:'';
 }
 function ingredientMasterSingular(word){if(/^(?:molasses|hummus|asparagus|couscous|swiss|grits|lemongrass|bass|watercress)$/.test(word)||word.length<4)return word;if(/ies$/.test(word))return word.slice(0,-3)+'y';if(/(?:ch|sh|x|ss|[^aeiou]o)es$/.test(word))return word.slice(0,-2);if(/[^su]s$/.test(word))return word.slice(0,-1);return word}
@@ -9741,15 +9741,15 @@ function ingredientMasterDisplayName(key,label){const text=key==='garlic'?'garli
 function ingredientMasterRecipes(){return (typeof meals!=='undefined'?meals:[]).filter(m=>m&&!m.temporaryMeal&&!m._scheduledEditorDraft&&Array.isArray(m.ingredients))}
 // Every item used by the recipes: key -> {label, recipes (distinct recipe count)}.
 function ingredientMasterScan(){const found=new Map();for(const meal of ingredientMasterRecipes()){const id=typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id);for(const line of meal.ingredients){const key=ingredientMasterKey(line);if(!key)continue;let item=found.get(key);if(!item){item={label:ingredientMasterLabel(line),recipes:new Set()};found.set(key,item)}item.recipes.add(id)}}return found}
-function ingredientMasterDefaultOn(key,label,recipeCount=0){if(key==='minced garlic')return false;if(typeof groceryStapleLine==='function'&&groceryStapleLine(label||key))return false;const condiment=typeof GROCERY_CONDIMENTS!=='undefined'&&GROCERY_CONDIMENTS.find(c=>(label||key).includes(c));return !(condiment&&recipeCount>=3)}
+function ingredientMasterDefaultOn(key,label,recipeCount=0){if(key==='minced garlic')return false;if(/\b(?:cracked|crushed red)\s+(?:black\s+)?pepper\b|^dry\s+(?:mustard|ginger|oregano|basil|thyme|rosemary|sage|parsley|dill|herbs?)\b/.test(label||key))return false;/* v671 */if(typeof groceryStapleLine==='function'&&groceryStapleLine(label||key))return false;const condiment=typeof GROCERY_CONDIMENTS!=='undefined'&&GROCERY_CONDIMENTS.find(c=>(label||key).includes(c));return !(condiment&&recipeCount>=3)}
 function ingredientMasterLineOn(line){const key=ingredientMasterKey(line);if(!key)return false;const item=readIngredientMaster()?.items?.[key];if(item)return item.on===true;return ingredientMasterDefaultOn(key,ingredientMasterLabel(line))}
 // Adds items that are not on the list yet. The first build (or an empty list) adds everything quietly; later additions are marked New.
 function syncIngredientMaster(){
  let store=readIngredientMaster();const scan=ingredientMasterScan();
- if(store&&store.rules!==3){/* v668 fix: rebuild items named by the first rules; an item she flipped keeps her choice */const items={};for(const [key,item]of scan)items[key]={on:ingredientMasterDefaultOn(key,item.label,item.recipes.size),label:item.label};for(const [oldKey,old]of Object.entries(store.items)){const label=old.label||oldKey,key=ingredientMasterKey(label);if(!key||!items[key])continue;if(old.on!==ingredientMasterDefaultOn(oldKey,label))items[key].on=old.on===true}try{saveIngredientMaster({version:1,rules:3,items})}catch(e){}return 0}
+ if(store&&store.rules!==4){/* v668 fix: rebuild items named by the first rules; an item she flipped keeps her choice */const items={};for(const [key,item]of scan)items[key]={on:ingredientMasterDefaultOn(key,item.label,item.recipes.size),label:item.label};for(const [oldKey,old]of Object.entries(store.items)){const label=old.label||oldKey,key=ingredientMasterKey(label);if(!key||!items[key])continue;if(old.on!==ingredientMasterDefaultOn(oldKey,label))items[key].on=old.on===true}try{saveIngredientMaster({version:1,rules:4,items})}catch(e){}return 0}
  const fresh=!store||!Object.keys(store.items).length,items=store?{...store.items}:{};let added=0;
  for(const [key,item]of scan){if(items[key])continue;items[key]={on:ingredientMasterDefaultOn(key,item.label,item.recipes.size),label:item.label};if(!fresh){items[key].isNew=true;added++}}
- if(!store||Object.keys(items).length!==Object.keys(store.items).length){try{saveIngredientMaster({version:1,rules:3,items})}catch(e){return 0}}
+ if(!store||Object.keys(items).length!==Object.keys(store.items).length){try{saveIngredientMaster({version:1,rules:4,items})}catch(e){return 0}}
  return added;
 }
 let ingredientMasterSyncTimer=null;
@@ -9783,7 +9783,7 @@ function applyIngredientMasterFlips(changes,selections){
  }
  return before;
 }
-function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:3,items})}catch(e){}}
+function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:4,items})}catch(e){}}
 function openIngredientMaster(options={}){
  syncIngredientMaster();const store=readIngredientMaster();if(!store){showAppMessage('The master grocery list could not be opened.');return}
  const scan=ingredientMasterScan(),staged=new Map(),current=key=>staged.has(key)?staged.get(key):store.items[key]?.on===true;
@@ -9808,7 +9808,7 @@ function openIngredientMaster(options={}){
    const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item,on:staged.has(key)?staged.get(key):item.on};delete items[key].isNew}
    before.groupUndoIngredientSelections=Object.fromEntries(Object.entries(changedSelections).map(([id,list])=>[id,list]));
    snapshot(JSON.stringify(before));
-   saveIngredientMaster({version:1,rules:3,items});if(Object.keys(changedSelections).length)testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
+   saveIngredientMaster({version:1,rules:4,items});if(Object.keys(changedSelections).length)testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
   }catch(e){showAppMessage('The master grocery list could not be saved. '+e.message);return}
   d.close();if(typeof renderList==='function'&&typeof groceryTabActive!=='undefined'&&groceryTabActive)renderList({readOnly:true});else if(typeof render==='function')render();
   if(typeof aiToast==='function')aiToast('Master grocery list saved.');
@@ -17100,7 +17100,7 @@ function applyEditorServingDraft(edit,source,transaction){
 
 mealPersistence.showRecovery({normalize:normalizeImportedBackup,validate:validateBackupStorage,validateCore:d=>validateBackupStorage(normalizeImportedBackup(d))});
 if(mealPersistence.recovery)return;
-try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==3)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}/* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error);return}showRecipePhotoRestoreNotice();resumeRecipeViewer();if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0);})();
+try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==4)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}/* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error);return}showRecipePhotoRestoreNotice();resumeRecipeViewer();if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0);})();
 </script><script>
 /* Detect when each page-specific header actually reaches its sticky position.
    Page renders replace these elements, so re-evaluate after DOM changes. */

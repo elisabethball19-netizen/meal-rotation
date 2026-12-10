@@ -14,6 +14,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 sb.fixture.HOOK += r'''window.mg={
  add:o=>{const m={id:id++,cat:o.cat||cats[0],rotation:false,recipeStatus:'up-next',ingredients:[],instructions:[],url:'',...o};meals.push(m);persist();return m.id},
  setStore:v=>localStorage.setItem('mealRotationIngredientMasterV1',v),
+ dflt:l=>ingredientMasterDefaultOn(ingredientMasterKey(l),ingredientMasterLabel(l)),
  reset:()=>{localStorage.removeItem('mealRotationIngredientMasterV1');return syncIngredientMaster()},
  key:l=>ingredientMasterKey(l),
  items:()=>JSON.parse(localStorage.getItem('mealRotationIngredientMasterV1')||'null')?.items||null,
@@ -58,6 +59,15 @@ def run(browser, name):
     assert more['Approximately 1\u00bc cup of water'] == 'water' and more['1 and \u00bd cups diced yellow onion'] == 'diced yellow onion', more
     assert more['1 Aj\u00ed amarillo paste'] == more['Aji amarillo paste'] == 'aji amarillo paste', more
     assert more['2 cups all-purpose'] == more['1 cup All purpose flour'] == more['3 cups all-purpose flour'] == 'all purpose flour' and more['Additional flour for rolling'] == 'flour', more
+    r3 = {l: ev('l=>mg.key(l)', l) for l in ['2 blocks of 8 oz cream cheese', '1 dozen eggs', 'Blueberries on top', 'Coarse sugar for bakery style tops', 'Enough heavy whipping cream to cover the chocolate chips',
+                                             '2 tbsp coconut aminos use a little less', '1 cup dairy free chocolate chips or', '1 tsp chilli powder', '1 cup basil leaves', '3 bay leaves', '1 bay leaf', 'Drizzle of oil', '2 envelopes of chicken gravy mix', 'Each dried parsley']}
+    assert r3['2 blocks of 8 oz cream cheese'] == 'cream cheese' and r3['1 dozen eggs'] == 'egg' and r3['Blueberries on top'] == 'blueberry', r3
+    assert r3['Coarse sugar for bakery style tops'] == 'coarse sugar' and r3['Enough heavy whipping cream to cover the chocolate chips'] == 'heavy whipping cream', r3
+    assert r3['2 tbsp coconut aminos use a little less'] == 'coconut amino' and r3['1 cup dairy free chocolate chips or'] == 'dairy free chocolate chip', r3
+    assert r3['1 tsp chilli powder'] == 'chili powder' and r3['1 cup basil leaves'] == 'basil' and r3['3 bay leaves'] == r3['1 bay leaf'] == 'bay leaf', r3
+    assert r3['Drizzle of oil'] == 'oil' and r3['2 envelopes of chicken gravy mix'] == 'chicken gravy mix' and r3['Each dried parsley'] == 'dried parsley', r3
+    for l in ['cracked pepper', 'crushed red pepper', 'dry mustard', 'dry ginger', 'oil']:
+        assert ev('l=>mg.dflt(l)', l) is False, l
     # a list built by the first rules is rebuilt, keeping a flipped item
     ev("mg.setStore(JSON.stringify({version:1,items:{'4 teaspoon garlic powder':{on:true,label:'4 teaspoon garlic powder'},'1 2 cup heavy cream':{on:true,label:'1 2 cup heavy cream'}}}))")
     ev("mg.add({name:'Old Rules',ingredients:['4 teaspoon garlic powder','\u00bd cup heavy cream']})"); p.wait_for_timeout(1300)
