@@ -102,11 +102,15 @@ def run(browser, name):
     assert dlg.locator('.ingredient-master-new .ingredient-master-name').first.inner_text() == 'Cilantro'
     names = dlg.locator('.ingredient-master-name').all_inner_texts()
     assert names.count('Cilantro') == 1, ('new item only under New', names)
-    assert dlg.locator('.ingredient-master-save').is_disabled(), 'save muted until a change'
+    assert not dlg.locator('.ingredient-master-save').is_disabled(), 'v675: the check always works'
     shot(p, name, '2-list-top')
-    # closing clears the New marker
+    # v675: X keeps the New marker for later; the check accepts the new items
     dlg.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
-    assert 'isNew' not in ev('mg.items()')['cilantro']
+    assert ev('mg.items()')['cilantro'].get('isNew') is True, 'X keeps New'
+    ev('mg.open()'); p.wait_for_timeout(300)
+    assert dlg.locator('.ingredient-master-new').count() == 1
+    dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(300)
+    assert 'isNew' not in ev('mg.items()')['cilantro'], 'check accepts'
     # a recipe with a saved choice changes when an item is flipped (one Undo / Redo)
     ev("mg.setSaved(1,['1 cup rice','1 lb chicken'])")
     ev('mg.open()'); p.wait_for_timeout(300)
@@ -115,7 +119,7 @@ def run(browser, name):
     assert rows.count() == 1 and rows.first.inner_text().strip() == 'Chicken', rows.count()
     rows.first.locator('input').evaluate('x=>x.click()')
     shot(p, name, '3-search')
-    assert not dlg.locator('.ingredient-master-save').is_disabled()
+    assert dlg.locator('.ingredient-master-save').get_attribute('aria-label') == 'Save master grocery list'
     dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(500)
     assert ev('mg.saved(1)') == ['1 cup rice'], ev('mg.saved(1)')
     assert ev('mg.items()')['chicken']['on'] is False
@@ -174,6 +178,7 @@ def run(browser, name):
     assert dlg.locator('.ingredient-master-cat-all').count() == 0, 'no switches while closed'
     prod.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
     assert dlg.locator('.ingredient-master-cat-all').count() == 2
+    assert prod.evaluate('h=>getComputedStyle(h).position') == 'sticky', 'open header stays in view'
     dlg.get_by_role('button', name='Turn off all Produce').click(); p.wait_for_timeout(200)
     assert prod.locator('.ingredient-master-cat-count').inner_text().startswith('0 of'), prod.inner_text()
     assert dlg.locator('.ingredient-master-cat-items').count() == 1
@@ -184,10 +189,19 @@ def run(browser, name):
     assert ev('mg.dflt("1 tsp gochugaru")') is False and ev('mg.dflt("2 tbsp sesame oil")') is False and ev('mg.dflt("1 cup chocolate chips")') is False
     ev('mg.undo()'); p.wait_for_timeout(400)
     assert ev('mg.items()')['tomato']['on'] is True
+    # v675: the check closes when nothing changed; an open section header stays pinned; spices on only by a guessed flag go off
+    ev('mg.open()'); p.wait_for_timeout(300)
+    dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(300)
+    assert p.locator('.ingredient-master-dialog').count() == 0, 'check closes'
     # survives a reload, no note when nothing is new
     p.reload(); p.wait_for_timeout(2500)
     assert ev('mg.items()')['chicken']['on'] is False
     assert p.locator('#aiToast').count() == 0 or 'new ingredient' not in p.locator('#aiToast').inner_text()
+    p.wait_for_timeout(1000)
+    ev('''mg.setStore(JSON.stringify({version:1,rules:6,items:{'cracked pepper':{on:true,label:'cracked pepper',set:true},'tomato':{on:false,label:'tomatoes',set:true}}}))''')
+    ev("mg.add({name:'Rules Six',ingredients:['1 tsp cracked pepper','2 tomatoes']})"); p.wait_for_timeout(1400)
+    it = ev('mg.items()')
+    assert it['cracked pepper']['on'] is False and it['tomato']['on'] is False and it['tomato'].get('mine') is True, (it.get('cracked pepper'), it.get('tomato'))
     assert not errors, errors
     c.close()
     print('PASS', name, 'v668 master grocery list', flush=True)

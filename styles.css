@@ -3471,3 +3471,4 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-cat-all{border:0;background:transparent;padding:4px;display:grid;place-items:center;min-width:40px;min-height:40px}
 .ingredient-master-cat-all:disabled{opacity:.4}
 .ingredient-master-cat-items{padding-left:8px;border-bottom:1px solid #e3e6e8}
+.ingredient-master-cat[aria-expanded="true"]{position:sticky;top:0;z-index:2;background:#fff}/* v675: an open section header stays in view */
