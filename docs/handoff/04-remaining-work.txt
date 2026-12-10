@@ -1430,3 +1430,5 @@ Open issue (Dec 10, from her phone): Edit groceries, tapping "1 tsp chicken stoc
 v692 (Dec 10): tip hide/restore now keeps the row at the same place on the SCREEN (v691 kept it at the same place in the list, which still jumped). Awaiting phone test.
 v693 (Dec 10): near the top of a list, hiding/restoring a tip slides the rows into place instead of jumping. Awaiting phone test.
 v692 and v693 phone pass (Dec 10): tip hide/restore keeps its place and slides near the top.
+
+v694 (Dec 10): (1) Edit groceries: the Edit ingredient box starts from the row text exactly as shown, asterisk included, so it can be removed. (2) Groceries "Group by meal": pencil removed; tapping the ingredient opens the edit box. Awaiting phone test. Note: tests/v620_shopping_rows_browser.py now fails at its recipe-title check since v687 (recipe top always collapsed hides the title icons); needs a test update, not an app bug.

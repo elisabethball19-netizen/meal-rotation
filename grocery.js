@@ -421,7 +421,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
     const details=document.createElement('span');details.className='grocery-item-details';
     const name=document.createElement('button');name.type='button';name.className='grocery-ingredient-name';
     name.textContent=line.line;
-    if(grouped){const text=document.createElement('span');text.textContent=line.line;details.append(text);const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-contribution-edit';setIconButton(pencil,'rename','Edit shopping wording for '+line.line);pencil.onclick=()=>openGroceryTextEditor(line,updateRows);const target=document.createElement('label');target.className='grocery-checkbox-target';target.append(check);const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(line.line):null;/* v624: store link on grouped rows too */row.append(...[target,details,shop,pencil].filter(Boolean));container.append(row);return}
+    if(grouped){/* v694 (her design): no pencil; tapping the ingredient opens the edit box */name.setAttribute('aria-label','Edit shopping wording for '+line.line);name.onclick=()=>openGroceryTextEditor(line,updateRows);details.append(name);const target=document.createElement('label');target.className='grocery-checkbox-target';target.append(check);const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(line.line):null;/* v624: store link on grouped rows too */row.append(...[target,details,shop].filter(Boolean));container.append(row);return}
     const source=document.createElement('span');source.className='grocery-recipe-source';
     const occurrences=groceryOccurrenceGroups(line);
     for(const parts of occurrences){const contribution=parts[0];
