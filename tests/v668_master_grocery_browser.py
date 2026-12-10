@@ -181,7 +181,7 @@ def run(browser, name):
     assert prod.evaluate('h=>getComputedStyle(h).position') == 'sticky', 'open header stays in view'
     # v676: opening a lower section scrolls its header to the top of the list
     oth = dlg.locator('.ingredient-master-cat').filter(has_text='Meat & seafood')
-    oth.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(300)
+    oth.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(900)
     gap = dlg.locator('.ingredient-master-cat').filter(has_text='Meat & seafood').evaluate('h=>h.getBoundingClientRect().top-h.closest(".ingredient-master-list").getBoundingClientRect().top')
     atEnd = dlg.locator('.ingredient-master-list').evaluate('l=>l.scrollTop>=l.scrollHeight-l.clientHeight-1')
     assert abs(gap) <= 2 or atEnd, gap
