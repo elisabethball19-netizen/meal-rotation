@@ -1414,3 +1414,4 @@ v678 PHONE TEST 1 of 1 PASS (18:53).
 2026-12-10 10:04 v685 phone test PASS (button no jump, tip shows). Edit groceries master-list batch v682-v685 complete.
 2026-12-10 12:25 v686 CODE-COMPLETE (awaiting phone test): meals with the AI sparkle marker wrapped too early (Crisp Green Juice / Ruby Berry & Root Juice): the marker's margin-right:-30px shrank the name box by 30px; set to 0 in styles.css and the test page. Long names still wrap normally.
 2026-12-10 13:00 v686 phone test PASS (sparkle names no longer wrap early).
+2026-12-10 13:10 v687 CODE-COMPLETE (awaiting phone test), her request: the recipe top (header) always opens closed/collapsed; expanding it only lasts until the recipe is closed (the old saved choice is ignored). recipes.js openRecipeViewer. tests/v687_recipe_top_closed_browser.py.
