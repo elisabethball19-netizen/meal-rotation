@@ -7501,7 +7501,8 @@ if(meals.length){
   try{
     const saved=savedLastView(),sameDay=saved?.day===appLocalDay();
     const previousView=isPageReload?sessionStorage.getItem(currentViewKey)||saved?.view:saved?.view;
-    if(sameDay&&['category','top','all','grocery'].includes(previousView))applyStartView(previousView);else applyStartView('top');
+    /* v680 (her request): a fresh launch (app closed, not a page reload) always opens on the Meals tab; a reload keeps the screen */
+    if(isPageReload&&sameDay&&['category','top','all','grocery'].includes(previousView))applyStartView(previousView);else applyStartView('top');
   }catch(e){}
 }
 function rememberCurrentView(){
