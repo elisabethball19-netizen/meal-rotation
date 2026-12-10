@@ -121,7 +121,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
   d.close();if(typeof aiToast==='function')aiToast('Added '+chosen.length+(chosen.length===1?' item':' items')+' to your shopping list.');if(typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})};
  const actions=document.createElement('div');actions.className='meal-unified-actions add-to-groceries-actions';const left=document.createElement('div');left.className='add-to-groceries-switches';left.append(selectAll,deselectAll);actions.append(left,ok);
  if(options.onRemove){const remove=document.createElement('button');remove.type='button';remove.className='add-to-groceries-remove';setIconButton(remove,'delete','Not making it this week');remove.onclick=()=>{d.close();options.onRemove()};actions.append(remove)}
- actions.append(no);d.panel.append(intro,list,addRow,actions);sync();
+ actions.append(no);d.panel.append(intro,list,addRow,actions);dismissibleTip(d.panel,intro,'add-to-groceries-intro');sync();
 }function refreshRepeatingRegularItems(){
  const repeating=regularGroceryItems().filter(item=>item.repeat);if(!repeating.length)return;const ids=new Set(repeating.map(item=>item.id));
  saveManualGroceryItems([...manualGroceryItems().filter(entry=>!ids.has(entry.regularId)),...repeating.map(item=>({id:newGroceryId('manual'),text:regularGroceryText(item),checked:false,regularId:item.id}))]);
@@ -218,7 +218,7 @@ function openGroceryContributionEditor(line,refresh){
  save.onclick=()=>{const empty=fields.find(([,field])=>!field.value.trim());if(empty){error.textContent='Enter a grocery item.';empty[1].focus();return}try{const records=groceryTextOverrides();delete records[groceryTextKey(line)];
   const updates=[];for(const [source,field,toggle]of fields){const text=field.value.trim();if(toggle?.input.checked){updates.push({source,text});delete records[JSON.stringify([source.id])];continue}if(text===groceryContributionText(source))continue;records[JSON.stringify([source.id])]={text,multiplier:source.multiplier||1}}
   const before0=captureState(),selBefore=groceryRecipeSnapshot();if(updates.length)applyGroceryRecipeUpdates(updates);localStorage.setItem(GROCERY_TEXT_OVERRIDES_KEY,JSON.stringify(records));if(updates.length)persist();const before=updates.length?groceryRecipeUndoState(before0,selBefore):before0;snapshot(before);d.close();refresh()}catch(e){error.textContent=e.message}};
- cancel.onclick=d.close;actions.append(save,cancel);d.panel.append(list,note,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);fields[0]?.[1].focus({preventScroll:true});
+ cancel.onclick=d.close;actions.append(save,cancel);d.panel.append(list,note,error,actions);dismissibleTip(d.panel,note,'grocery-wording-note');fitOneTimeMealViewport(d.overlay,d.panel);fields[0]?.[1].focus({preventScroll:true});
 }
 function bindGroceryTextPress(name,line,refresh){
  let timer=null,start=null,held=false;name.style.touchAction='pan-y';name.style.userSelect='none';
@@ -676,6 +676,6 @@ function openIngredientMaster(options={}){
  /* closing by back or tapping outside works like X: new items stay New */
  const actions=document.createElement('div');actions.className='meal-unified-actions ingredient-master-actions';actions.append(ok,no);
 
- d.panel.append(intro,search,list,actions);/* v676: temporary ingredient-lines download removed (names cleaned) */renderRows();syncSave();
+ d.panel.append(intro,search,list,actions);dismissibleTip(d.panel,intro,'master-list-intro');/* v676: temporary ingredient-lines download removed (names cleaned) */renderRows();syncSave();
  if(options.focusNew)list.querySelector('.ingredient-master-new')?.scrollIntoView({block:'nearest'});
 }

@@ -177,7 +177,7 @@ function openRecipeImportReview(targets,previewCleanup=true){
  const originalData=JSON.stringify({cats,active,meals}),controller=new AbortController(),focus=document.activeElement;
  const overlay=document.createElement('div');overlay.id='recipeImportReview';overlay.className='recipe-import-review';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','recipeImportReviewTitle');
  const panel=document.createElement('section'),title=document.createElement('h2');title.id='recipeImportReviewTitle';title.textContent=previewCleanup?'Review instruction cleanup':'Review related recipes';panel.append(title);
- const help=document.createElement('p');help.textContent='Only clearly identified clutter is removed. Review the preview before saving. Related recipes are optional; only checked links will be added. Linked meals follow this recipe when it is scheduled.';panel.append(help);
+ const help=document.createElement('p');help.textContent='Only clearly identified clutter is removed. Review the preview before saving. Related recipes are optional; only checked links will be added. Linked meals follow this recipe when it is scheduled.';panel.append(help);dismissibleTip(panel,help,'tidy-recipes-help');
  const content=document.createElement('div');content.className='recipe-import-review-content';panel.append(content);
  for(const row of rows){
   const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=row.meal.name;section.append(heading);
@@ -1123,7 +1123,7 @@ function openAiJobDialog(job,recipe=null,host=null){
   if(sourceMode==='found'&&!fromRecipe&&job!=='out')body.append(sourceText);
   else if(chosen){chosenRow.replaceChildren();const name=document.createElement('strong');name.textContent=chosen.name;chosenRow.append(name);if(!fromRecipe){const change=document.createElement('button');change.type='button';change.className='ai-change-recipe';change.textContent='Change';change.onclick=()=>{chosen=null;delete draft.chosenId;draw();picker.focus()};chosenRow.append(change)}if(!fromRecipe||host)body.append(chosenRow)}
   else body.append(picker.box);
-  if(job==='convert'){const hint=document.createElement('div');hint.id='aiExtraHint';hint.className='ai-extra-hint';hint.textContent='Leave blank to match your family’s restrictions and tastes.';body.append(extra,hint)}
+  if(job==='convert'){const hint=document.createElement('div');hint.id='aiExtraHint';hint.className='ai-extra-hint';hint.textContent='Leave blank to match your family’s restrictions and tastes.';body.append(extra,hint);dismissibleTip(body.closest('[role=dialog]')||body,hint,'ai-change-blank-hint')}
   if(job==='out'&&chosen){body.append(missing);chips.replaceChildren();for(const line of (chosen.ingredients||[]).map(l=>String(typeof l==='string'?l:l?.text||'').trim()).filter(l=>l&&!/:\s*$/.test(l)).slice(0,14)){const chip=document.createElement('button');chip.type='button';chip.className='ai-ingredient-chip';chip.textContent=line;chip.onclick=()=>{missing.value=line;chips.querySelectorAll('.ai-ingredient-chip').forEach(c=>c.setAttribute('aria-pressed',String(c===chip)))};chip.setAttribute('aria-pressed','false');chips.append(chip)}body.append(chips)}
  }
  const request=()=>{

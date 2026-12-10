@@ -313,7 +313,7 @@ function validateSavedRecords(data,requireCore=false){
  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),strings=v=>Array.isArray(v)&&v.every(x=>typeof x==='string'),id=v=>typeof v==='string'||Number.isSafeInteger(v),days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
  const parsed={};
  const objectKeys=['mealRotationWeekdayCategoriesV1','mealRotationWeekdayMealOverridesV1','mealRotationWeekdayRecipeFiltersV1','mealRotationSelectedIngredientsV1','mealRotationTopCountsV1','mealRotationGroupIdentitiesV1','mealRotationWeekdayColorsV1','mealRotationCategoryColorsV1','mealRotationFractionMigrationBackupV2'];
- const nullableObjects=['mealRotationTimeVisibilityV1','mealRotationRecipeViewPrefsV1','mealRotationMakeAheadDisplayV1','mealRotationEditorSectionsV1','mealRotationGroupSectionExpansionV1','mealRotationIngredientMasterV1'];
+ const nullableObjects=['mealRotationTimeVisibilityV1','mealRotationRecipeViewPrefsV1','mealRotationMakeAheadDisplayV1','mealRotationEditorSectionsV1','mealRotationGroupSectionExpansionV1','mealRotationIngredientMasterV1','mealRotationHiddenTipsV1'];
  const arrayKeys=['mealRotationCheckedIngredientsV1','mealRotationPinnedCategoriesV1','mealRotationExpandedCategoriesV1','mealRotationRecipeLabelCatalogV1','mealRotationGroupDisplayOrderV1','mealRotationMasterGroceryExcludedPlansV1','mealRotationMasterGroceryExcludedMealsV1'];
  const otherKeys=['mealRotationBuiltinSidesGroupV1','mealRotationUpNextOrderV1','mealRotationGroupRotationV1','mealRotationDataV1','mealRotationPlansV1','mealRotationCookingSessionsV1','mealRotationOccurrenceScalesV1','mealRotationGroceryOccurrenceChecksV1','mealRotationCookingTimerV1','mealRotationLastRotationBeforeV1','mealRotationManualGroceriesV1','mealRotationGroceryTextOverridesV1'];
  for(const [key,value]of Object.entries(data)){
@@ -840,3 +840,34 @@ function normalizeRecipeStatus(meal){
 // Display names only (approved rename); saved status values are unchanged.
 function recipeStatusLabel(status){return status==='rotation'?'In rotation':'Paused'}
 function recipeStatusChoices(){return [['rotation','In rotation'],['up-next','Paused']]}
+
+/* v688 (her request): instruction text gets a small X; hidden tips are remembered, and a small circled ? at the corner of that screen brings back just that screen's tips. Warnings, errors, results, onboarding and Settings text are never dismissible. */
+const HIDDEN_TIPS_KEY='mealRotationHiddenTipsV1',tipGroups=new WeakMap();
+function tipStorage(){return typeof testStorage!=='undefined'?testStorage:localStorage}
+function readHiddenTips(){try{const v=JSON.parse(tipStorage().getItem(HIDDEN_TIPS_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return{}}}
+function writeHiddenTips(map){try{if(Object.keys(map).length)tipStorage().setItem(HIDDEN_TIPS_KEY,JSON.stringify(map));else tipStorage().removeItem(HIDDEN_TIPS_KEY)}catch(_){}}
+function dismissibleTip(host,el,id,companions=[]){
+ if(!host||!el)return el;
+ let group=tipGroups.get(host);
+ if(!group){
+  group={tips:[]};tipGroups.set(host,group);
+  {const pos=host.isConnected?getComputedStyle(host).position:host.style.position;if(!pos||pos==='static')host.style.position='relative'}
+  const restore=document.createElement('button');restore.type='button';restore.className='tip-restore';restore.title='Show tips for this screen';restore.setAttribute('aria-label','Show tips for this screen');restore.hidden=true;
+  restore.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/></svg>';
+  group.restore=restore;
+  group.sync=()=>{const hidden=readHiddenTips(),any=group.tips.some(t=>hidden[t.id]);restore.hidden=!any;host.classList.toggle('tip-has-restore',any)};
+  restore.onclick=e=>{e.preventDefault();e.stopPropagation();const hidden=readHiddenTips();for(const t of group.tips){delete hidden[t.id];t.els.forEach(x=>{x.hidden=false})}writeHiddenTips(hidden);group.sync()};
+  host.append(restore);
+ }
+ const els=[el,...companions.filter(Boolean)],hidden=readHiddenTips();
+ el.classList.add('tip-line');
+ els.slice(1).forEach(item=>item.classList.add('tip-companion'));
+ const x=document.createElement('button');x.type='button';x.className='tip-x';x.title='Hide this tip';x.setAttribute('aria-label','Hide this tip');
+ x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+ x.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);els.forEach(item=>{item.hidden=true});group.sync()};
+ el.append(x);
+ group.tips.push({id,els});
+ if(hidden[id])els.forEach(item=>{item.hidden=true});
+ group.sync();
+ return el;
+}

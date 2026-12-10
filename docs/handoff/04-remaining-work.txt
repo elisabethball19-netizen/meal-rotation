@@ -1416,3 +1416,6 @@ v678 PHONE TEST 1 of 1 PASS (18:53).
 2026-12-10 13:00 v686 phone test PASS (sparkle names no longer wrap early).
 2026-12-10 13:10 v687 CODE-COMPLETE (awaiting phone test), her request: the recipe top (header) always opens closed/collapsed; expanding it only lasts until the recipe is closed (the old saved choice is ignored). recipes.js openRecipeViewer. tests/v687_recipe_top_closed_browser.py.
 2026-12-10 13:46 v687 phone test PASS (2 of 2): recipe top opens closed every time; expand still works.
+
+
+v688 (Dec 10): dismissible tips. Small X on instruction text; a circled ? at the top-right of that screen brings back only that screen's tips. Hidden choices saved in mealRotationHiddenTipsV1 (included in backup export). Not included: Settings explainers, onboarding, warnings/errors. Awaiting phone test.

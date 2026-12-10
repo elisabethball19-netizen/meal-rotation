@@ -481,7 +481,7 @@ function openPlanCardScale(plan,entry,preview){
  for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{input.value=String(value);input.setCustomValidity('');sync()};grid.append(b)}
  const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(current);input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';input.oninput=()=>{input.setCustomValidity('');sync()};custom.append(input);
  const note=document.createElement('p');note.className='muted';note.textContent='Scaling applies to this meal and its groceries, this week only.';note.style.cssText='margin:6px 0 0;font-size:14px';custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
- d.panel.append(grid,custom,note);sync();
+ d.panel.append(grid,custom,note);dismissibleTip(d.panel,note,'scale-note');sync();
  servingDialogFooter(d,'Apply recipe scale',()=>{
   const value=input.value.trim()?Number(input.value):NaN;if(!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
   const before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales)),saved={...context,scaleGroupId:context.scaleGroupId||groupIdentity(context.cat,true)||context.cat};
@@ -2981,7 +2981,7 @@ function groupDayAbbreviations(category){return orderedDays().filter(d=>masterDi
 function openGroupWeekdayPicker(category){
  const gid=groupIdentity(category,true),days=orderedDays(),before=new Set(days.filter(d=>masterDisplayCategoriesAll(d).includes(category))),picked=new Set(before);/* v603: the chips show every meal tab's days, so the picker starts from the same days (a day on another tab no longer looks unchecked) */
  const d=recipeBulkDialog('Choose '+category+'’s weekdays',null,true),body=document.createElement('div');body.className='recurring-group-choices';
- const hint=document.createElement('p');hint.className='muted';hint.textContent='Pick the days this group is scheduled. Leave everything unchecked to take it off the weekly schedule.';d.panel.append(hint,body);
+ const hint=document.createElement('p');hint.className='muted';hint.textContent='Pick the days this group is scheduled. Leave everything unchecked to take it off the weekly schedule.';d.panel.append(hint,body);dismissibleTip(d.panel,hint,'group-schedule-days');
  for(const day of days){const row=document.createElement('div');row.className='recurring-group-row';const label=document.createElement('label'),check=document.createElement('input'),text=document.createElement('span');check.type='checkbox';check.checked=picked.has(day);check.setAttribute('aria-label',day);text.textContent=day;check.onchange=()=>{if(check.checked)picked.add(day);else picked.delete(day)};label.append(check,text);row.append(label);body.append(row)}
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save weekdays');setIconButton(cancel,'cancel','Cancel weekdays');cancel.onclick=d.close;
@@ -3891,7 +3891,7 @@ function openRotationSetup(recipe=null,groupChoice=null){
  const title=recipe?'What day do you want to cook '+recipe.name+'?':'Set Up Your Rotation';
  const d=recipeBulkDialog(title);
  if(!recipe){
-  const hint=document.createElement('p');hint.textContent='Pick a meal and a day. Then choose the group of recipes the app should pick from for that day.';hint.style.margin='0';d.panel.append(hint);
+  const hint=document.createElement('p');hint.textContent='Pick a meal and a day. Then choose the group of recipes the app should pick from for that day.';hint.style.margin='0';d.panel.append(hint);dismissibleTip(d.panel,hint,'plan-meal-day-group');
  }
  const tab=stage2FormField(d.panel,'Meal to plan',stage2Select(mealPlans.map(plan=>[plan.id,plan.name])));tab.value=groupChoice?.previous?.planId||activePlanId;
  const members=recipe?sharedRecipeMembers(recipe).filter(meal=>cats.includes(meal.cat)&&groupUsesRotation(meal.cat)):[];
@@ -4765,7 +4765,7 @@ function openShoppingProductEditor(name,refresh){
  setIconButton(save,'save','Save product link');setIconButton(trash,'delete','Remove product link');setIconButton(cancel,'cancel','Cancel');if(!field.value)trash.style.setProperty('display','none','important');
  save.onclick=()=>{const url=field.value.trim();if(!url){saveShoppingProduct(name,'');d.close();refresh();return}if(!/^https:\/\/[^\s]+$/i.test(url)){error.textContent='Paste a full link that starts with https://';field.focus();return}saveShoppingProduct(name,url);d.close();refresh()};
  trash.onclick=()=>{saveShoppingProduct(name,'');d.close();refresh()};cancel.onclick=d.close;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save.click()}};
- actions.append(save,trash,cancel);d.panel.append(field,note,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
+ actions.append(save,trash,cancel);d.panel.append(field,note,error,actions);dismissibleTip(d.panel,note,'walmart-product-note');fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
 function shoppingLinkNode(text,refresh=()=>renderList()){
  const name=shoppingSearchName(text);if(!shoppingLinksOn()||!name)return null;
@@ -5060,7 +5060,7 @@ function openTopIngredientChooser(meal,options={}){
   const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent='Select which ingredients to automatically add to your shopping list whenever '+(String(meal.name||'').trim()||'this meal')+' is scheduled.';if(oneTime||meal.temporaryMeal)purpose.style.display='none';/* v651: a one-time meal never comes back */
   const saveNote=document.createElement('small');saveNote.className='muted grocery-save-note';saveNote.textContent='Recipe and grocery edits save separately.';/* v623: moved here from the side view */if(oneTime||meal.temporaryMeal)saveNote.style.display='none';/* v650: a one-time meal has no recipe */
   masterHint=document.createElement('p');masterHint.className='muted grocery-master-hint';masterHint.hidden=true;masterHint.textContent='Tap the master list button to turn this item on or off in your master grocery list.';
-  box.append(title,purpose,saveNote,intro,list,masterHint,addRow,actions);overlay.append(box);syncMasterHint();
+  box.append(title,purpose,saveNote,intro,list,masterHint,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose',[saveNote]);syncMasterHint();
   const chooserOpenedAt=Date.now();
   overlay.addEventListener('click',e=>{
     // Ignore the synthetic click generated when the finger that opened this

@@ -3449,6 +3449,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-cat[aria-expanded="true"]{position:sticky;top:0;z-index:2;background:#fff}/* v675: an open section header stays in view */
 .grocery-row-actions{display:flex;flex-direction:column;align-items:center;flex:0 0 34px;margin-left:auto}.grocery-row-actions>*{margin:0!important;flex:none!important}.grocery-row-actions>.grocery-source-edit[hidden]{display:none!important}.grocery-row-actions>.grocery-source-edit{min-height:28px!important;height:28px!important;margin-top:-8px!important}.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-row-actions{margin-top:-4px}
 .grocery-include-master{flex:0 0 40px;min-width:40px!important;color:#3f7a5c;height:30px;min-height:0!important;margin-top:-8px!important;margin-bottom:-8px!important;padding:0!important}/* v685: no row height change when it appears */.grocery-master-hint{margin:8px 0 0;font-size:13px}.grocery-include-row>.grocery-include-master{margin-left:auto}
+.tip-line{position:relative;padding-right:28px}.tip-x{position:absolute;right:0;top:-3px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:#7a828a;cursor:pointer;border-radius:50%}.tip-x:hover,.tip-x:focus-visible{color:#242424;background:#0000000d}.tip-line[hidden],.tip-companion[hidden]{display:none!important}.tip-restore{position:absolute;top:10px;right:12px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:#5f6b73;cursor:pointer;border-radius:50%;z-index:3}.tip-restore[hidden]{display:none!important}.tip-has-restore>h2,.tip-has-restore>h3,.tip-has-restore>.recipe-bulk-title{padding-right:38px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -3691,7 +3692,7 @@ function validateSavedRecords(data,requireCore=false){
  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),strings=v=>Array.isArray(v)&&v.every(x=>typeof x==='string'),id=v=>typeof v==='string'||Number.isSafeInteger(v),days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
  const parsed={};
  const objectKeys=['mealRotationWeekdayCategoriesV1','mealRotationWeekdayMealOverridesV1','mealRotationWeekdayRecipeFiltersV1','mealRotationSelectedIngredientsV1','mealRotationTopCountsV1','mealRotationGroupIdentitiesV1','mealRotationWeekdayColorsV1','mealRotationCategoryColorsV1','mealRotationFractionMigrationBackupV2'];
- const nullableObjects=['mealRotationTimeVisibilityV1','mealRotationRecipeViewPrefsV1','mealRotationMakeAheadDisplayV1','mealRotationEditorSectionsV1','mealRotationGroupSectionExpansionV1','mealRotationIngredientMasterV1'];
+ const nullableObjects=['mealRotationTimeVisibilityV1','mealRotationRecipeViewPrefsV1','mealRotationMakeAheadDisplayV1','mealRotationEditorSectionsV1','mealRotationGroupSectionExpansionV1','mealRotationIngredientMasterV1','mealRotationHiddenTipsV1'];
  const arrayKeys=['mealRotationCheckedIngredientsV1','mealRotationPinnedCategoriesV1','mealRotationExpandedCategoriesV1','mealRotationRecipeLabelCatalogV1','mealRotationGroupDisplayOrderV1','mealRotationMasterGroceryExcludedPlansV1','mealRotationMasterGroceryExcludedMealsV1'];
  const otherKeys=['mealRotationBuiltinSidesGroupV1','mealRotationUpNextOrderV1','mealRotationGroupRotationV1','mealRotationDataV1','mealRotationPlansV1','mealRotationCookingSessionsV1','mealRotationOccurrenceScalesV1','mealRotationGroceryOccurrenceChecksV1','mealRotationCookingTimerV1','mealRotationLastRotationBeforeV1','mealRotationManualGroceriesV1','mealRotationGroceryTextOverridesV1'];
  for(const [key,value]of Object.entries(data)){
@@ -6274,7 +6275,7 @@ function openRecipeImportReview(targets,previewCleanup=true){
  const originalData=JSON.stringify({cats,active,meals}),controller=new AbortController(),focus=document.activeElement;
  const overlay=document.createElement('div');overlay.id='recipeImportReview';overlay.className='recipe-import-review';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','recipeImportReviewTitle');
  const panel=document.createElement('section'),title=document.createElement('h2');title.id='recipeImportReviewTitle';title.textContent=previewCleanup?'Review instruction cleanup':'Review related recipes';panel.append(title);
- const help=document.createElement('p');help.textContent='Only clearly identified clutter is removed. Review the preview before saving. Related recipes are optional; only checked links will be added. Linked meals follow this recipe when it is scheduled.';panel.append(help);
+ const help=document.createElement('p');help.textContent='Only clearly identified clutter is removed. Review the preview before saving. Related recipes are optional; only checked links will be added. Linked meals follow this recipe when it is scheduled.';panel.append(help);dismissibleTip(panel,help,'tidy-recipes-help');
  const content=document.createElement('div');content.className='recipe-import-review-content';panel.append(content);
  for(const row of rows){
   const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=row.meal.name;section.append(heading);
@@ -8651,7 +8652,7 @@ function openAiJobDialog(job,recipe=null,host=null){
   if(sourceMode==='found'&&!fromRecipe&&job!=='out')body.append(sourceText);
   else if(chosen){chosenRow.replaceChildren();const name=document.createElement('strong');name.textContent=chosen.name;chosenRow.append(name);if(!fromRecipe){const change=document.createElement('button');change.type='button';change.className='ai-change-recipe';change.textContent='Change';change.onclick=()=>{chosen=null;delete draft.chosenId;draw();picker.focus()};chosenRow.append(change)}if(!fromRecipe||host)body.append(chosenRow)}
   else body.append(picker.box);
-  if(job==='convert'){const hint=document.createElement('div');hint.id='aiExtraHint';hint.className='ai-extra-hint';hint.textContent='Leave blank to match your family’s restrictions and tastes.';body.append(extra,hint)}
+  if(job==='convert'){const hint=document.createElement('div');hint.id='aiExtraHint';hint.className='ai-extra-hint';hint.textContent='Leave blank to match your family’s restrictions and tastes.';body.append(extra,hint);dismissibleTip(body.closest('[role=dialog]')||body,hint,'ai-change-blank-hint')}
   if(job==='out'&&chosen){body.append(missing);chips.replaceChildren();for(const line of (chosen.ingredients||[]).map(l=>String(typeof l==='string'?l:l?.text||'').trim()).filter(l=>l&&!/:\s*$/.test(l)).slice(0,14)){const chip=document.createElement('button');chip.type='button';chip.className='ai-ingredient-chip';chip.textContent=line;chip.onclick=()=>{missing.value=line;chips.querySelectorAll('.ai-ingredient-chip').forEach(c=>c.setAttribute('aria-pressed',String(c===chip)))};chip.setAttribute('aria-pressed','false');chips.append(chip)}body.append(chips)}
  }
  const request=()=>{
@@ -9378,7 +9379,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
   d.close();if(typeof aiToast==='function')aiToast('Added '+chosen.length+(chosen.length===1?' item':' items')+' to your shopping list.');if(typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})};
  const actions=document.createElement('div');actions.className='meal-unified-actions add-to-groceries-actions';const left=document.createElement('div');left.className='add-to-groceries-switches';left.append(selectAll,deselectAll);actions.append(left,ok);
  if(options.onRemove){const remove=document.createElement('button');remove.type='button';remove.className='add-to-groceries-remove';setIconButton(remove,'delete','Not making it this week');remove.onclick=()=>{d.close();options.onRemove()};actions.append(remove)}
- actions.append(no);d.panel.append(intro,list,addRow,actions);sync();
+ actions.append(no);d.panel.append(intro,list,addRow,actions);dismissibleTip(d.panel,intro,'add-to-groceries-intro');sync();
 }function refreshRepeatingRegularItems(){
  const repeating=regularGroceryItems().filter(item=>item.repeat);if(!repeating.length)return;const ids=new Set(repeating.map(item=>item.id));
  saveManualGroceryItems([...manualGroceryItems().filter(entry=>!ids.has(entry.regularId)),...repeating.map(item=>({id:newGroceryId('manual'),text:regularGroceryText(item),checked:false,regularId:item.id}))]);
@@ -9475,7 +9476,7 @@ function openGroceryContributionEditor(line,refresh){
  save.onclick=()=>{const empty=fields.find(([,field])=>!field.value.trim());if(empty){error.textContent='Enter a grocery item.';empty[1].focus();return}try{const records=groceryTextOverrides();delete records[groceryTextKey(line)];
   const updates=[];for(const [source,field,toggle]of fields){const text=field.value.trim();if(toggle?.input.checked){updates.push({source,text});delete records[JSON.stringify([source.id])];continue}if(text===groceryContributionText(source))continue;records[JSON.stringify([source.id])]={text,multiplier:source.multiplier||1}}
   const before0=captureState(),selBefore=groceryRecipeSnapshot();if(updates.length)applyGroceryRecipeUpdates(updates);testStorage.setItem(GROCERY_TEXT_OVERRIDES_KEY,JSON.stringify(records));if(updates.length)persist();const before=updates.length?groceryRecipeUndoState(before0,selBefore):before0;snapshot(before);d.close();refresh()}catch(e){error.textContent=e.message}};
- cancel.onclick=d.close;actions.append(save,cancel);d.panel.append(list,note,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);fields[0]?.[1].focus({preventScroll:true});
+ cancel.onclick=d.close;actions.append(save,cancel);d.panel.append(list,note,error,actions);dismissibleTip(d.panel,note,'grocery-wording-note');fitOneTimeMealViewport(d.overlay,d.panel);fields[0]?.[1].focus({preventScroll:true});
 }
 function bindGroceryTextPress(name,line,refresh){
  let timer=null,start=null,held=false;name.style.touchAction='pan-y';name.style.userSelect='none';
@@ -9871,6 +9872,36 @@ function applyIngredientMasterFlips(changes,selections){
 }
 function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:10,items})}catch(e){}}
 /* v682: helpers for the Edit groceries pop-up master-list button */
+/* v688 (her request): instruction text gets a small X; hidden tips are remembered, and a small circled ? at the corner of that screen brings back just that screen's tips. Warnings, errors, results, onboarding and Settings text are never dismissible. */
+const HIDDEN_TIPS_KEY='mealRotationHiddenTipsV1',tipGroups=new WeakMap();
+function tipStorage(){return typeof testStorage!=='undefined'?testStorage:localStorage}
+function readHiddenTips(){try{const v=JSON.parse(tipStorage().getItem(HIDDEN_TIPS_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return{}}}
+function writeHiddenTips(map){try{if(Object.keys(map).length)tipStorage().setItem(HIDDEN_TIPS_KEY,JSON.stringify(map));else tipStorage().removeItem(HIDDEN_TIPS_KEY)}catch(_){}}
+function dismissibleTip(host,el,id,companions=[]){
+ if(!host||!el)return el;
+ let group=tipGroups.get(host);
+ if(!group){
+  group={tips:[]};tipGroups.set(host,group);
+  {const pos=host.isConnected?getComputedStyle(host).position:host.style.position;if(!pos||pos==='static')host.style.position='relative'}
+  const restore=document.createElement('button');restore.type='button';restore.className='tip-restore';restore.title='Show tips for this screen';restore.setAttribute('aria-label','Show tips for this screen');restore.hidden=true;
+  restore.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/></svg>';
+  group.restore=restore;
+  group.sync=()=>{const hidden=readHiddenTips(),any=group.tips.some(t=>hidden[t.id]);restore.hidden=!any;host.classList.toggle('tip-has-restore',any)};
+  restore.onclick=e=>{e.preventDefault();e.stopPropagation();const hidden=readHiddenTips();for(const t of group.tips){delete hidden[t.id];t.els.forEach(x=>{x.hidden=false})}writeHiddenTips(hidden);group.sync()};
+  host.append(restore);
+ }
+ const els=[el,...companions.filter(Boolean)],hidden=readHiddenTips();
+ el.classList.add('tip-line');
+ els.slice(1).forEach(item=>item.classList.add('tip-companion'));
+ const x=document.createElement('button');x.type='button';x.className='tip-x';x.title='Hide this tip';x.setAttribute('aria-label','Hide this tip');
+ x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+ x.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);els.forEach(item=>{item.hidden=true});group.sync()};
+ el.append(x);
+ group.tips.push({id,els});
+ if(hidden[id])els.forEach(item=>{item.hidden=true});
+ group.sync();
+ return el;
+}
 function ingredientMasterState(line){const store=readIngredientMaster();if(!store)return null;const key=ingredientMasterKey(line),item=key?store.items[key]:null;return item?{key,on:item.on===true,name:ingredientMasterDisplayName(key,ingredientMasterLabel(line))}:null}
 function setIngredientMasterFromEdit(line,on,inMemorySelections){
  const store=readIngredientMaster(),key=ingredientMasterKey(line);if(!store||!key||!store.items[key])return false;
@@ -9933,7 +9964,7 @@ function openIngredientMaster(options={}){
  /* closing by back or tapping outside works like X: new items stay New */
  const actions=document.createElement('div');actions.className='meal-unified-actions ingredient-master-actions';actions.append(ok,no);
 
- d.panel.append(intro,search,list,actions);/* v676: temporary ingredient-lines download removed (names cleaned) */renderRows();syncSave();
+ d.panel.append(intro,search,list,actions);dismissibleTip(d.panel,intro,'master-list-intro');/* v676: temporary ingredient-lines download removed (names cleaned) */renderRows();syncSave();
  if(options.focusNew)list.querySelector('.ingredient-master-new')?.scrollIntoView({block:'nearest'});
 }
 
@@ -10209,7 +10240,7 @@ function openPlanCardScale(plan,entry,preview){
  for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{input.value=String(value);input.setCustomValidity('');sync()};grid.append(b)}
  const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(current);input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';input.oninput=()=>{input.setCustomValidity('');sync()};custom.append(input);
  const note=document.createElement('p');note.className='muted';note.textContent='Scaling applies to this meal and its groceries, this week only.';note.style.cssText='margin:6px 0 0;font-size:14px';custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
- d.panel.append(grid,custom,note);sync();
+ d.panel.append(grid,custom,note);dismissibleTip(d.panel,note,'scale-note');sync();
  servingDialogFooter(d,'Apply recipe scale',()=>{
   const value=input.value.trim()?Number(input.value):NaN;if(!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
   const before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales)),saved={...context,scaleGroupId:context.scaleGroupId||groupIdentity(context.cat,true)||context.cat};
@@ -12727,7 +12758,7 @@ function groupDayAbbreviations(category){return orderedDays().filter(d=>masterDi
 function openGroupWeekdayPicker(category){
  const gid=groupIdentity(category,true),days=orderedDays(),before=new Set(days.filter(d=>masterDisplayCategoriesAll(d).includes(category))),picked=new Set(before);/* v603: the chips show every meal tab's days, so the picker starts from the same days (a day on another tab no longer looks unchecked) */
  const d=recipeBulkDialog('Choose '+category+'’s weekdays',null,true),body=document.createElement('div');body.className='recurring-group-choices';
- const hint=document.createElement('p');hint.className='muted';hint.textContent='Pick the days this group is scheduled. Leave everything unchecked to take it off the weekly schedule.';d.panel.append(hint,body);
+ const hint=document.createElement('p');hint.className='muted';hint.textContent='Pick the days this group is scheduled. Leave everything unchecked to take it off the weekly schedule.';d.panel.append(hint,body);dismissibleTip(d.panel,hint,'group-schedule-days');
  for(const day of days){const row=document.createElement('div');row.className='recurring-group-row';const label=document.createElement('label'),check=document.createElement('input'),text=document.createElement('span');check.type='checkbox';check.checked=picked.has(day);check.setAttribute('aria-label',day);text.textContent=day;check.onchange=()=>{if(check.checked)picked.add(day);else picked.delete(day)};label.append(check,text);row.append(label);body.append(row)}
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save weekdays');setIconButton(cancel,'cancel','Cancel weekdays');cancel.onclick=d.close;
@@ -13643,7 +13674,7 @@ function openRotationSetup(recipe=null,groupChoice=null){
  const title=recipe?'What day do you want to cook '+recipe.name+'?':'Set Up Your Rotation';
  const d=recipeBulkDialog(title);
  if(!recipe){
-  const hint=document.createElement('p');hint.textContent='Pick a meal and a day. Then choose the group of recipes the app should pick from for that day.';hint.style.margin='0';d.panel.append(hint);
+  const hint=document.createElement('p');hint.textContent='Pick a meal and a day. Then choose the group of recipes the app should pick from for that day.';hint.style.margin='0';d.panel.append(hint);dismissibleTip(d.panel,hint,'plan-meal-day-group');
  }
  const tab=stage2FormField(d.panel,'Meal to plan',stage2Select(mealPlans.map(plan=>[plan.id,plan.name])));tab.value=groupChoice?.previous?.planId||activePlanId;
  const members=recipe?sharedRecipeMembers(recipe).filter(meal=>cats.includes(meal.cat)&&groupUsesRotation(meal.cat)):[];
@@ -14754,7 +14785,7 @@ function openShoppingProductEditor(name,refresh){
  setIconButton(save,'save','Save product link');setIconButton(trash,'delete','Remove product link');setIconButton(cancel,'cancel','Cancel');if(!field.value)trash.style.setProperty('display','none','important');
  save.onclick=()=>{const url=field.value.trim();if(!url){saveShoppingProduct(name,'');d.close();refresh();return}if(!/^https:\/\/[^\s]+$/i.test(url)){error.textContent='Paste a full link that starts with https://';field.focus();return}saveShoppingProduct(name,url);d.close();refresh()};
  trash.onclick=()=>{saveShoppingProduct(name,'');d.close();refresh()};cancel.onclick=d.close;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save.click()}};
- actions.append(save,trash,cancel);d.panel.append(field,note,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
+ actions.append(save,trash,cancel);d.panel.append(field,note,error,actions);dismissibleTip(d.panel,note,'walmart-product-note');fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
 function shoppingLinkNode(text,refresh=()=>renderList()){
  const name=shoppingSearchName(text);if(!shoppingLinksOn()||!name)return null;
@@ -15049,7 +15080,7 @@ function openTopIngredientChooser(meal,options={}){
   const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent='Select which ingredients to automatically add to your shopping list whenever '+(String(meal.name||'').trim()||'this meal')+' is scheduled.';if(oneTime||meal.temporaryMeal)purpose.style.display='none';/* v651: a one-time meal never comes back */
   const saveNote=document.createElement('small');saveNote.className='muted grocery-save-note';saveNote.textContent='Recipe and grocery edits save separately.';/* v623: moved here from the side view */if(oneTime||meal.temporaryMeal)saveNote.style.display='none';/* v650: a one-time meal has no recipe */
   masterHint=document.createElement('p');masterHint.className='muted grocery-master-hint';masterHint.hidden=true;masterHint.textContent='Tap the master list button to turn this item on or off in your master grocery list.';
-  box.append(title,purpose,saveNote,intro,list,masterHint,addRow,actions);overlay.append(box);syncMasterHint();
+  box.append(title,purpose,saveNote,intro,list,masterHint,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose',[saveNote]);syncMasterHint();
   const chooserOpenedAt=Date.now();
   overlay.addEventListener('click',e=>{
     // Ignore the synthetic click generated when the finger that opened this
@@ -17069,7 +17100,7 @@ function openSimpleSideGroceries(side,onSave){
  save.onclick=async()=>{if(input.value.trim()&&overlay.isConnected){const keep=await askAddTypedIngredient(input.value.trim());if(keep===null)return;if(keep)add();else input.value=''}if(JSON.stringify(items)===original){overlay.remove();return}finish()};
  let asking=false;const requestClose=async()=>{if(JSON.stringify(items)===original){overlay.remove();return}if(asking)return;asking=true;try{const yes=await appDialog('Save changes before closing?',null,'yesno');if(!overlay.isConnected)return;if(yes)finish();else overlay.remove()}finally{asking=false}};
  cancel.onclick=requestClose;trackGroupPopup(overlay,requestClose);
- box.append(title,purpose,list,addRow,actions);overlay.append(box);const opened=Date.now();overlay.addEventListener('click',e=>{if(e.target===overlay&&Date.now()-opened>650)requestClose()});
+ box.append(title,purpose,list,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose');const opened=Date.now();overlay.addEventListener('click',e=>{if(e.target===overlay&&Date.now()-opened>650)requestClose()});
  render();document.body.append(overlay);return overlay;
 }
 function commitServingSession(session){
