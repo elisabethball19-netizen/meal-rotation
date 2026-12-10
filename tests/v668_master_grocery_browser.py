@@ -100,7 +100,7 @@ def run(browser, name):
     p.wait_for_timeout(1500); ev("document.getElementById('aiToast')?.remove()")
     ev("mg.addLine(1,'2 limes')"); p.wait_for_timeout(1500)
     t = p.locator('#aiToast').inner_text()
-    assert 'Added 2 limes to the grocery items for Chicken Curry.' in t and 'added to your master grocery list' in t, t
+    assert 'Chicken Curry' not in t and 'added to your master grocery list' in t, t
     assert ev('mg.saved(1)') == ['1 cup rice', '2 limes'], ev('mg.saved(1)')
     # an added line the master list has off is not added
     p.wait_for_timeout(500); ev("document.getElementById('aiToast')?.remove()")
