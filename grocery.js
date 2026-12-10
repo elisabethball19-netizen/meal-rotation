@@ -72,12 +72,11 @@ function appendManualGroceries(rows,refresh){
    const source=document.createElement('span');source.className='grocery-recipe-source';const detail=document.createElement('span');detail.className='grocery-contribution';const link=document.createElement('button');link.type='button';link.className='grocery-recipe-link';link.textContent=item.recipeName;
    link.onclick=event=>{event.preventDefault();event.stopPropagation();const meal=meals.find(m=>String(m.id)===String(item.recipeId));if(!meal){showAppMessage('This recipe is no longer saved.');return}openRecipeViewer(meal)};
    detail.append(link);source.append(detail);source.hidden=!manualRecipeOpen.has(item.id);text.append(source);
-   chevron=document.createElement('button');chevron.type='button';chevron.className='iconbtn grocery-expand';chevron.setAttribute('aria-label','Show recipe for '+item.text);
-   const draw=()=>{chevron.setAttribute('aria-expanded',String(!source.hidden));chevron.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(source.hidden?'m6 9 6 6 6-6':'m6 15 6-6 6 6')+'"/></svg>'};
-   chevron.onclick=event=>{event.preventDefault();event.stopPropagation();source.hidden=!source.hidden;if(source.hidden)manualRecipeOpen.delete(item.id);else manualRecipeOpen.add(item.id);draw()};draw();
+   /* v681 (her design): no chevron; tapping the item name opens the recipe link and the edit pencil */
+   words.setAttribute('aria-expanded',String(!source.hidden));pencil.classList.add('grocery-source-edit');pencil.hidden=source.hidden;chevron=true;
+   words.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();source.hidden=!source.hidden;if(source.hidden)manualRecipeOpen.delete(item.id);else manualRecipeOpen.add(item.id);words.setAttribute('aria-expanded',String(!source.hidden));pencil.hidden=source.hidden});
   }
-  if(!chevron){chevron=document.createElement('span');chevron.className='grocery-expand grocery-expand-spacer';chevron.setAttribute('aria-hidden','true')}
-  row.append(...[check,text,shop,pencil,chevron].filter(Boolean));section.append(row);
+  {const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.append(check,text,actions)}section.append(row);
  }rows.append(section);
 }
 // Regular items: reusable grocery templates (name, optional amount, Repeat weekly). Templates never change
@@ -432,13 +431,13 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
      link.onclick=()=>openGroceryRecipeSource(contribution);detail.append(link);source.append(detail);
     }
     const expandedKey=groceryTextKey(line);source.hidden=!expanded.has(expandedKey);
-    const chevron=document.createElement('button');chevron.type='button';chevron.className='iconbtn grocery-expand';chevron.setAttribute('aria-label','Show contributions for '+line.line);
-    function disclosure(){name.setAttribute('aria-expanded',String(!source.hidden));chevron.setAttribute('aria-expanded',String(!source.hidden));chevron.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(source.hidden?'m6 9 6 6 6-6':'m6 15 6-6 6 6')+'"/></svg>'}
-    name.onclick=chevron.onclick=()=>{source.hidden=!source.hidden;if(source.hidden)expanded.delete(expandedKey);else expanded.add(expandedKey);disclosure()};disclosure();
+    /* v681 (her design): no chevron; tapping the name opens the recipe links and the edit pencil */
+    function disclosure(){name.setAttribute('aria-expanded',String(!source.hidden))}
+    name.onclick=()=>{source.hidden=!source.hidden;if(source.hidden)expanded.delete(expandedKey);else expanded.add(expandedKey);disclosure()};disclosure();
     if(occurrences.length>1){const count=document.createElement('span');count.className='muted grocery-source-count';count.textContent=' ('+occurrences.length+')';name.append(count)}
     details.append(name,source);
-    const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-contribution-edit grocery-item-edit';setIconButton(pencil,'rename','Edit shopping wording for '+line.line);pencil.onclick=()=>openGroceryTextEditor(line,updateRows);
-    const target=document.createElement('label');target.className='grocery-checkbox-target';target.append(check);const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(line.line):null;row.replaceChildren(...[target,details,shop,pencil,chevron].filter(Boolean));container.append(row);
+    const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-contribution-edit grocery-item-edit grocery-source-edit';setIconButton(pencil,'rename','Edit shopping wording for '+line.line);pencil.onclick=()=>openGroceryTextEditor(line,updateRows);pencil.hidden=source.hidden;{const toggle=name.onclick;name.onclick=()=>{toggle();pencil.hidden=source.hidden}}
+    const target=document.createElement('label');target.className='grocery-checkbox-target';target.append(check);const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(line.line):null;const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.replaceChildren(target,details,actions);container.append(row);
    });
    if(grouped)[...rows.querySelectorAll(':scope>.grocery-meal-section')].sort((x,y)=>String(x.dataset.sortDate).localeCompare(String(y.dataset.sortDate))||Number(x.dataset.sortPlan||0)-Number(y.dataset.sortPlan||0)).forEach(section=>rows.append(section));/* v574: sections follow the week, Breakfast before Lunch before Dinner */
    appendManualGroceries(rows,updateRows);

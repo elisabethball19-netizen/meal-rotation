@@ -23,11 +23,13 @@ def run(browser, name):
     rows = p.locator('.manual-grocery-item')
     assert rows.count() == 2
     first = rows.nth(0)
-    assert first.locator('.manual-grocery-edit').count() == 1 and rows.nth(1).locator('.manual-grocery-edit').count() == 1, 'pencil on both'
-    assert first.locator('button.grocery-expand').count() == 1 and rows.nth(1).locator('button.grocery-expand').count() == 0, 'chevron only for recipe items'
+    assert first.locator('.manual-grocery-edit').count() == 1 and rows.nth(1).locator('.manual-grocery-edit').count() == 1, 'pencil on both (inside the dropdown for the recipe item)'
+    # v681: no chevrons; the recipe item's pencil appears under the store icon only when expanded, the plain item keeps its pencil on the row
+    assert p.locator('.grocery-expand').count() == 0, 'no chevrons'
+    assert first.locator('.grocery-source-edit').count() == 1 and not first.locator('.grocery-source-edit').is_visible() and rows.nth(1).locator('.grocery-source-edit').count() == 0
     assert not first.locator('.grocery-recipe-link').is_visible()
-    first.locator('button.grocery-expand').click(); p.wait_for_timeout(300)
-    assert first.locator('.grocery-recipe-link').is_visible()
+    first.locator('.manual-grocery-text span').first.click(); p.wait_for_timeout(300)
+    assert first.locator('.grocery-recipe-link').is_visible() and first.locator('.grocery-source-edit').is_visible()
     p.screenshot(path=str(OUT / (tag + '-groceries.png')))
     first.locator('.grocery-recipe-link').click(); p.wait_for_timeout(900)
     assert p.locator('#recipeViewer h1').inner_text().startswith('Mild Chili'), 'opens the recipe'

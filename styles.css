@@ -3471,3 +3471,4 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-cat-all:disabled{opacity:.4}
 .ingredient-master-cat-items{padding-left:8px;border-bottom:1px solid #e3e6e8}
 .ingredient-master-cat[aria-expanded="true"]{position:sticky;top:0;z-index:2;background:#fff}/* v675: an open section header stays in view */
+.grocery-row-actions{display:flex;flex-direction:column;align-items:center;flex:0 0 34px;margin-left:auto}.grocery-row-actions>*{margin:0!important;flex:none!important}.grocery-row-actions>.grocery-source-edit[hidden]{display:none!important}.grocery-row-actions>.grocery-source-edit{min-height:28px!important;height:28px!important;margin-top:-8px!important}.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-row-actions{margin-top:-4px}
