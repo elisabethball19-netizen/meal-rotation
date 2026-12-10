@@ -1429,3 +1429,4 @@ v691 (Dec 10): hiding/restoring a tip keeps the row she was on in place (no scro
 Open issue (Dec 10, from her phone): Edit groceries, tapping "1 tsp chicken stock powder*" opens the Edit ingredient box showing "1 tsp chicken stock powder" with the * already missing, so she cannot remove the asterisk from the saved text. Expected: the edit box should show the text exactly as it appears on the row, including the *. Not fixed yet; collecting with her other items.
 v692 (Dec 10): tip hide/restore now keeps the row at the same place on the SCREEN (v691 kept it at the same place in the list, which still jumped). Awaiting phone test.
 v693 (Dec 10): near the top of a list, hiding/restoring a tip slides the rows into place instead of jumping. Awaiting phone test.
+v692 and v693 phone pass (Dec 10): tip hide/restore keeps its place and slides near the top.
