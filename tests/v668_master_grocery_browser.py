@@ -179,6 +179,13 @@ def run(browser, name):
     prod.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
     assert dlg.locator('.ingredient-master-cat-all').count() == 2
     assert prod.evaluate('h=>getComputedStyle(h).position') == 'sticky', 'open header stays in view'
+    # v676: opening a lower section scrolls its header to the top of the list
+    oth = dlg.locator('.ingredient-master-cat').filter(has_text='Meat & seafood')
+    oth.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(300)
+    gap = dlg.locator('.ingredient-master-cat').filter(has_text='Meat & seafood').evaluate('h=>h.getBoundingClientRect().top-h.closest(".ingredient-master-list").getBoundingClientRect().top')
+    atEnd = dlg.locator('.ingredient-master-list').evaluate('l=>l.scrollTop>=l.scrollHeight-l.clientHeight-1')
+    assert abs(gap) <= 2 or atEnd, gap
+    dlg.locator('.ingredient-master-cat').filter(has_text='Meat & seafood').locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
     dlg.get_by_role('button', name='Turn off all Produce').click(); p.wait_for_timeout(200)
     assert prod.locator('.ingredient-master-cat-count').inner_text().startswith('0 of'), prod.inner_text()
     assert dlg.locator('.ingredient-master-cat-items').count() == 1
