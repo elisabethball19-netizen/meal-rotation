@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 
-sb.fixture.HOOK += '''window.h79={label:(t,d)=>cookingDurationChoiceLabel(t,d),idle:()=>returnToMealsAfterIdle(),view:()=>[showTop,groceryTabActive,allMealsActive,aiTabActive],graw:()=>{showTop=true;allMealsActive=false;groceryTabActive=true;render()},meals:()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;render()}};'''
+sb.fixture.HOOK += '''window.h79={store:(k,v)=>(typeof testStorage!=='undefined'?testStorage:localStorage).setItem(k,v),label:(t,d)=>cookingDurationChoiceLabel(t,d),idle:()=>returnToMealsAfterIdle(),view:()=>[showTop,groceryTabActive,allMealsActive,aiTabActive],graw:()=>{showTop=true;allMealsActive=false;groceryTabActive=true;render()},meals:()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;render()}};'''
 
 
 def run(browser, name):
@@ -18,15 +18,15 @@ def run(browser, name):
     assert lab == ['3–4 min · grill without touching it', '2–4 min · grill until 125–130°F'], lab
     # idle return: Groceries tab after 2h away -> Meals tab; after 10 min -> stays
     p.evaluate("h79.graw()"); p.wait_for_timeout(300)
-    p.evaluate("localStorage.setItem('mrLastActiveV1',String(Date.now()-10*60*1000))")
+    p.evaluate("h79.store('mrLastActiveV1',String(Date.now()-10*60*1000))")
     assert p.evaluate("h79.idle()") is False and p.evaluate("h79.view()[1]")
-    p.evaluate("localStorage.setItem('mrLastActiveV1',String(Date.now()-2*3600*1000))")
+    p.evaluate("h79.store('mrLastActiveV1',String(Date.now()-2*3600*1000))")
     assert p.evaluate("h79.idle()") is True
     assert p.evaluate("h79.view().join()")=="true,false,false,false"
     # an open dialog blocks the jump
     p.evaluate("h79.graw()"); p.wait_for_timeout(200)
     p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300)
-    p.evaluate("localStorage.setItem('mrLastActiveV1',String(Date.now()-2*3600*1000))")
+    p.evaluate("h79.store('mrLastActiveV1',String(Date.now()-2*3600*1000))")
     assert p.evaluate("h79.idle()") is False
     # back arrow closes the sheet and stays on Groceries
     assert p.locator('.compact-meal-dialog.bottom-sheet').count() == 1

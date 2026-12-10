@@ -613,6 +613,21 @@ function applyIngredientMasterFlips(changes,selections){
  return before;
 }
 function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:10,items})}catch(e){}}
+/* v682: helpers for the Edit groceries pop-up master-list button */
+function ingredientMasterState(line){const store=readIngredientMaster();if(!store)return null;const key=ingredientMasterKey(line),item=key?store.items[key]:null;return item?{key,on:item.on===true}:null}
+function setIngredientMasterFromEdit(line,on,inMemorySelections){
+ const store=readIngredientMaster(),key=ingredientMasterKey(line);if(!store||!key||!store.items[key])return false;
+ try{
+  const changes=new Map([[key,on]]),before=JSON.parse(captureState());before.ingredientMasterUndo=localStorage.getItem(INGREDIENT_MASTER_KEY);
+  const selections=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}'),changed=applyIngredientMasterFlips(changes,selections);
+  const items={};for(const [k,item]of Object.entries(store.items))items[k]=k===key?{...item,on,set:true,mine:true}:{...item};
+  before.groupUndoIngredientSelections=Object.fromEntries(Object.entries(changed));
+  snapshot(JSON.stringify(before));
+  saveIngredientMaster({version:1,rules:10,items});if(Object.keys(changed).length)localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
+  if(inMemorySelections)applyIngredientMasterFlips(changes,inMemorySelections);/* keeps the open pop-up's copy in step so its Save does not undo other recipes */
+  return true;
+ }catch(e){if(typeof showAppMessage==='function')showAppMessage('The master grocery list could not be changed. '+e.message);return false}
+}
 function openIngredientMaster(options={}){
  syncIngredientMaster();const store=readIngredientMaster();if(!store){showAppMessage('The master grocery list could not be opened.');return}
  const scan=ingredientMasterScan(),staged=new Map(),current=key=>staged.has(key)?staged.get(key):store.items[key]?.on===true;

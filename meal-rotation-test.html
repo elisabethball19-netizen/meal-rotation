@@ -3448,6 +3448,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-cat-items{padding-left:8px;border-bottom:1px solid #e3e6e8}
 .ingredient-master-cat[aria-expanded="true"]{position:sticky;top:0;z-index:2;background:#fff}/* v675: an open section header stays in view */
 .grocery-row-actions{display:flex;flex-direction:column;align-items:center;flex:0 0 34px;margin-left:auto}.grocery-row-actions>*{margin:0!important;flex:none!important}.grocery-row-actions>.grocery-source-edit[hidden]{display:none!important}.grocery-row-actions>.grocery-source-edit{min-height:28px!important;height:28px!important;margin-top:-8px!important}.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-row-actions{margin-top:-4px}
+.grocery-include-master{flex:0 0 40px;min-width:40px!important;color:#3f7a5c}.grocery-master-hint{margin:8px 0 0;font-size:13px}.grocery-include-row>.grocery-include-master{margin-left:auto}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -9171,9 +9172,9 @@ async function navigateAfterSettings(callback){if(!await confirmServingLeave())r
 /* v679 (her request): coming back after an hour or more away lands on the weekly plan (Meals tab); under an hour the last screen stays.
    Never jumps away from an open editor, recipe, dialog, selection or typed text. Timestamp is localStorage only (not in the version 2 export). */
 const LAST_ACTIVE_KEY='mrLastActiveV1',IDLE_RETURN_MS=60*60*1000;
-function markAppActive(){try{localStorage.setItem(LAST_ACTIVE_KEY,String(Date.now()))}catch(_){}}
+function markAppActive(){try{testStorage.setItem(LAST_ACTIVE_KEY,String(Date.now()))}catch(_){}}
 function returnToMealsAfterIdle(){
- let last=0;try{last=Number(localStorage.getItem(LAST_ACTIVE_KEY))||0}catch(_){}markAppActive();
+ let last=0;try{last=Number(testStorage.getItem(LAST_ACTIVE_KEY))||0}catch(_){}markAppActive();
  if(!last||Date.now()-last<IDLE_RETURN_MS)return false;
  if(editId!==null||recipeViewer||recipeBulkMode||document.querySelector('[aria-modal=true]'))return false;
  if([...document.querySelectorAll('textarea,input[type=text],input[type=search]')].some(el=>el.getClientRects().length&&el.value))return false;
@@ -9869,6 +9870,21 @@ function applyIngredientMasterFlips(changes,selections){
  return before;
 }
 function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:10,items})}catch(e){}}
+/* v682: helpers for the Edit groceries pop-up master-list button */
+function ingredientMasterState(line){const store=readIngredientMaster();if(!store)return null;const key=ingredientMasterKey(line),item=key?store.items[key]:null;return item?{key,on:item.on===true}:null}
+function setIngredientMasterFromEdit(line,on,inMemorySelections){
+ const store=readIngredientMaster(),key=ingredientMasterKey(line);if(!store||!key||!store.items[key])return false;
+ try{
+  const changes=new Map([[key,on]]),before=JSON.parse(captureState());before.ingredientMasterUndo=testStorage.getItem(INGREDIENT_MASTER_KEY);
+  const selections=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}'),changed=applyIngredientMasterFlips(changes,selections);
+  const items={};for(const [k,item]of Object.entries(store.items))items[k]=k===key?{...item,on,set:true,mine:true}:{...item};
+  before.groupUndoIngredientSelections=Object.fromEntries(Object.entries(changed));
+  snapshot(JSON.stringify(before));
+  saveIngredientMaster({version:1,rules:10,items});if(Object.keys(changed).length)testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
+  if(inMemorySelections)applyIngredientMasterFlips(changes,inMemorySelections);/* keeps the open pop-up's copy in step so its Save does not undo other recipes */
+  return true;
+ }catch(e){if(typeof showAppMessage==='function')showAppMessage('The master grocery list could not be changed. '+e.message);return false}
+}
 function openIngredientMaster(options={}){
  syncIngredientMaster();const store=readIngredientMaster();if(!store){showAppMessage('The master grocery list could not be opened.');return}
  const scan=ingredientMasterScan(),staged=new Map(),current=key=>staged.has(key)?staged.get(key):store.items[key]?.on===true;
@@ -14793,7 +14809,7 @@ function openTopIngredientChooser(meal,options={}){
   const title=document.createElement('h3');title.textContent='Edit groceries';title.style.marginTop='0';
   const intro=document.createElement('p');intro.className='muted grocery-include-intro';intro.hidden=true;
   const list=document.createElement('div');list.style.cssText='overflow-y:auto;min-height:0;flex:1 1 auto';
-  const checks=[];const manualReselections=new Set();
+  const checks=[];const manualReselections=new Set();const flippedKeys=new Set();let masterHint=null,anyMasterButton=false;const syncMasterHint=()=>{if(masterHint){let seen=false;try{seen=testStorage.getItem('mrMasterButtonHintV1')==='1'}catch(_){}masterHint.hidden=!(anyMasterButton&&!seen)}};/* v682: rows she flips while this pop-up is open may offer the master-list button */
   const renamedIngredients=[];
   // Shopping-only names staged until the outer Save (keyed by the recipe line; applied by ingredient token, never by name matching).
   const shoppingRenames=new Map();
@@ -14830,9 +14846,10 @@ function openTopIngredientChooser(meal,options={}){
     renderIngredientRowsBase();
     const removedKeys=[...new Set(meal.ingredients.map(line=>pendingShoppingNameKey(meal,line)).filter(k=>k&&hiddenStaged.has(k)))];
     if(removedKeys.length){const restore=document.createElement('button');restore.type='button';restore.className='smallbtn grocery-show-removed';restore.textContent='Show removed ('+removedKeys.length+')';restore.style.cssText='margin:10px 0 2px;align-self:flex-start';restore.onclick=()=>{removedKeys.forEach(k=>hiddenStaged.delete(k));const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll};list.append(restore)}
+    syncMasterHint();
   }
   function renderIngredientRowsBase(){
-    list.innerHTML='';checks.length=0;
+    list.innerHTML='';checks.length=0;anyMasterButton=false;
     meal.ingredients=(Array.isArray(meal.ingredients)?meal.ingredients:[]).map(x=>String(x).trim()).filter(Boolean);
     const orderedIngredients=meal.ingredients.map((line,index)=>({line,index})).filter(({line})=>!groceryNonIngredientLine(line)&&!hiddenStaged.has(pendingShoppingNameKey(meal,line)));
      /* v592: keep the recipe's ingredient order; lines never jump when ticked */
@@ -14847,7 +14864,7 @@ function openTopIngredientChooser(meal,options={}){
       label.className='grocery-include-row';label.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;touch-action:pan-y';
       label.title='';
       // Batch 2: inclusion is an on/off toggle (purchased state stays a checkbox on the grocery list).
-      const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+shown);cb.checked=groupLines.some(l=>selectedByMeal[key].some(item=>ingredientKey(item)===ingredientKey(l)));cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{if(cb.checked)groupLines.forEach(l=>manualReselections.add(ingredientKey(l)));rememberCheckedIngredients();const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll};
+      const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+shown);cb.checked=groupLines.some(l=>selectedByMeal[key].some(item=>ingredientKey(item)===ingredientKey(l)));cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{flippedKeys.add(ingredientKey(groupLines[0]));if(cb.checked)groupLines.forEach(l=>manualReselections.add(ingredientKey(l)));rememberCheckedIngredients();const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll};
       const text=document.createElement('span');text.textContent=ingredientDisplayText(shoppingRenames.has(line)?shoppingRenames.get(line):(pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||shown));text.style.cssText='flex:1;min-width:0';
       const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-include-edit';setIconButton(pencil,'rename','Edit shopping name for '+shown);
       pencil.onclick=async e=>{e.preventDefault();e.stopPropagation();const sources=shoppingSources(line),current=shoppingRenames.get(line)||pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||(sources[0]?groceryContributionText(sources[0]):groceryShoppingText(line));/* v625: the editor starts from the name shown in the list */const oneTimeMeal=meal.temporaryMeal===true||/^once-/.test(String(meal.id)),added=groceryAddedSet(meal),own=groupLines.every(l=>added.has(String(l).trim().toLowerCase()));/* v649 (her rule): delete only what she added here, or on a one-time meal; recipe lines are deleted in the meal editor */
@@ -14855,7 +14872,14 @@ function openTopIngredientChooser(meal,options={}){
        if(choice.action==='delete'){if(!(oneTimeMeal||own))return;rememberCheckedIngredients();const gone=new Set(groupLines.map(String));meal.ingredients=meal.ingredients.filter(x=>!gone.has(String(x)));selectedByMeal[key]=(selectedByMeal[key]||[]).filter(item=>!groupLines.some(l=>ingredientKey(item)===ingredientKey(l)));for(const l of groupLines)shoppingRenames.delete(l);const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll;return}/* v648: delete, staged until Save like Add */
        if(choice.action==='delete'){cb.checked=false;for(const l of groupLines){const hiddenKey=pendingShoppingNameKey(meal,l);if(hiddenKey)hiddenStaged.add(hiddenKey);selectedByMeal[key]=(selectedByMeal[key]||[]).filter(item=>ingredientKey(item)!==ingredientKey(l))}rememberCheckedIngredients();const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll;return}
        const value=String(choice.value).trim();if(!value)return;for(const l of groupLines){if(value===(sources[0]?groceryContributionText(sources[0]):groceryShoppingText(line))&&!savedShoppingName(l)&&!pendingShoppingNames()[pendingShoppingNameKey(meal,l)]?.text)shoppingRenames.delete(l);else shoppingRenames.set(l,value)}const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll};
-      label.append(cb,text,pencil);
+      /* v682 (her design): no pencil; tapping the ingredient name opens the edit box. A small master-list button appears at the right when she flips a row so it differs from the master grocery list. */
+      text.style.cursor='pointer';text.onclick=e=>pencil.onclick(e);
+      const masterState=flippedKeys.has(ingredientKey(groupLines[0]))&&typeof ingredientMasterState==='function'?ingredientMasterState(groupLines[0]):null;
+      let masterButton=null;
+      if(masterState&&masterState.on!==cb.checked){masterButton=document.createElement('button');masterButton.type='button';masterButton.className='iconbtn grocery-include-master';const verb=cb.checked?'on':'off';masterButton.title='Turn '+shown+' '+verb+' in your master grocery list';masterButton.setAttribute('aria-label','Turn '+shown+' '+verb+' in your master grocery list');masterButton.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>';
+        masterButton.onclick=e=>{e.preventDefault();e.stopPropagation();const on=cb.checked;if(!setIngredientMasterFromEdit(groupLines[0],on,selectedByMeal))return;try{testStorage.setItem('mrMasterButtonHintV1','1')}catch(_){}flippedKeys.delete(ingredientKey(groupLines[0]));if(typeof aiToast==='function')aiToast(ingredientDisplayText(shown)+' is now '+(on?'on':'off')+' in your master grocery list, for every recipe.',{width:'min(88vw,400px)'});const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll};
+        anyMasterButton=true}
+      label.append(cb,text,...(masterButton?[masterButton]:[]));
       let sx=0,sy=0,tracking=false,held=false,holdTimer=null;
       const cancelHold=()=>{clearTimeout(holdTimer);holdTimer=null};
       label.addEventListener('pointerdown',e=>{
@@ -15024,7 +15048,8 @@ function openTopIngredientChooser(meal,options={}){
   {/* v624: a typed but un-added ingredient is not lost when the check mark is tapped */const commit=save.onclick;save.onclick=async function(event){if(input.value.trim()&&overlay.isConnected){const keep=await askAddTypedIngredient(input.value.trim());if(keep===null)return;if(keep)addIngredient();else input.value=''}return commit?.call(this,event)}}
   const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent='Select which ingredients to automatically add to your shopping list whenever '+(String(meal.name||'').trim()||'this meal')+' is scheduled.';if(oneTime||meal.temporaryMeal)purpose.style.display='none';/* v651: a one-time meal never comes back */
   const saveNote=document.createElement('small');saveNote.className='muted grocery-save-note';saveNote.textContent='Recipe and grocery edits save separately.';/* v623: moved here from the side view */if(oneTime||meal.temporaryMeal)saveNote.style.display='none';/* v650: a one-time meal has no recipe */
-  box.append(title,purpose,saveNote,intro,list,addRow,actions);overlay.append(box);
+  masterHint=document.createElement('p');masterHint.className='muted grocery-master-hint';masterHint.hidden=true;masterHint.textContent='Tap the master list button to turn this item on or off in your master grocery list, for every recipe.';
+  box.append(title,purpose,saveNote,intro,list,masterHint,addRow,actions);overlay.append(box);syncMasterHint();
   const chooserOpenedAt=Date.now();
   overlay.addEventListener('click',e=>{
     // Ignore the synthetic click generated when the finger that opened this
