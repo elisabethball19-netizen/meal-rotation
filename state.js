@@ -846,7 +846,7 @@ const HIDDEN_TIPS_KEY='mealRotationHiddenTipsV1',tipGroups=new WeakMap();
 function tipStorage(){return typeof testStorage!=='undefined'?testStorage:localStorage}
 function readHiddenTips(){try{const v=JSON.parse(tipStorage().getItem(HIDDEN_TIPS_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return{}}}
 function writeHiddenTips(map){try{if(Object.keys(map).length)tipStorage().setItem(HIDDEN_TIPS_KEY,JSON.stringify(map));else tipStorage().removeItem(HIDDEN_TIPS_KEY)}catch(_){}}
-function dismissibleTip(host,el,id,companions=[]){
+function dismissibleTip(host,el,id,companions=[],onChange=null){
  if(!host||!el)return el;
  let group=tipGroups.get(host);
  if(!group){
@@ -856,7 +856,7 @@ function dismissibleTip(host,el,id,companions=[]){
   restore.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/></svg>';
   group.restore=restore;
   group.sync=()=>{const hidden=readHiddenTips(),any=group.tips.some(t=>hidden[t.id]);restore.hidden=!any;host.classList.toggle('tip-has-restore',any)};
-  restore.onclick=e=>{e.preventDefault();e.stopPropagation();const hidden=readHiddenTips();for(const t of group.tips){delete hidden[t.id];t.els.forEach(x=>{x.hidden=false})}writeHiddenTips(hidden);group.sync()};
+  restore.onclick=e=>{e.preventDefault();e.stopPropagation();const hidden=readHiddenTips();for(const t of group.tips){delete hidden[t.id];t.els.forEach(x=>{x.hidden=false})}writeHiddenTips(hidden);group.sync();for(const t of group.tips)t.onChange&&t.onChange()};
   host.append(restore);
  }
  const els=[el,...companions.filter(Boolean)],hidden=readHiddenTips();
@@ -864,9 +864,9 @@ function dismissibleTip(host,el,id,companions=[]){
  els.slice(1).forEach(item=>item.classList.add('tip-companion'));
  const x=document.createElement('button');x.type='button';x.className='tip-x';x.title='Hide this tip';x.setAttribute('aria-label','Hide this tip');
  x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
- x.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);els.forEach(item=>{item.hidden=true});group.sync()};
+ x.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);els.forEach(item=>{item.hidden=true});group.sync();onChange&&onChange()};
  el.append(x);
- group.tips.push({id,els});
+ group.tips.push({id,els,onChange});
  if(hidden[id])els.forEach(item=>{item.hidden=true});
  group.sync();
  return el;

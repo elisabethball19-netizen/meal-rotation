@@ -1419,3 +1419,5 @@ v678 PHONE TEST 1 of 1 PASS (18:53).
 
 
 v688 (Dec 10): dismissible tips. Small X on instruction text; a circled ? at the top-right of that screen brings back only that screen's tips. Hidden choices saved in mealRotationHiddenTipsV1 (included in backup export). Not included: Settings explainers, onboarding, warnings/errors. Awaiting phone test.
+
+v689 (Dec 10): the Edit groceries bottom tip (master list button) also has an X and is restored by the same ?. The confirmation message never has an X. Awaiting phone test.

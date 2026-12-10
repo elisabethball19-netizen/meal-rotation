@@ -9877,7 +9877,7 @@ const HIDDEN_TIPS_KEY='mealRotationHiddenTipsV1',tipGroups=new WeakMap();
 function tipStorage(){return typeof testStorage!=='undefined'?testStorage:localStorage}
 function readHiddenTips(){try{const v=JSON.parse(tipStorage().getItem(HIDDEN_TIPS_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return{}}}
 function writeHiddenTips(map){try{if(Object.keys(map).length)tipStorage().setItem(HIDDEN_TIPS_KEY,JSON.stringify(map));else tipStorage().removeItem(HIDDEN_TIPS_KEY)}catch(_){}}
-function dismissibleTip(host,el,id,companions=[]){
+function dismissibleTip(host,el,id,companions=[],onChange=null){
  if(!host||!el)return el;
  let group=tipGroups.get(host);
  if(!group){
@@ -9887,7 +9887,7 @@ function dismissibleTip(host,el,id,companions=[]){
   restore.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/></svg>';
   group.restore=restore;
   group.sync=()=>{const hidden=readHiddenTips(),any=group.tips.some(t=>hidden[t.id]);restore.hidden=!any;host.classList.toggle('tip-has-restore',any)};
-  restore.onclick=e=>{e.preventDefault();e.stopPropagation();const hidden=readHiddenTips();for(const t of group.tips){delete hidden[t.id];t.els.forEach(x=>{x.hidden=false})}writeHiddenTips(hidden);group.sync()};
+  restore.onclick=e=>{e.preventDefault();e.stopPropagation();const hidden=readHiddenTips();for(const t of group.tips){delete hidden[t.id];t.els.forEach(x=>{x.hidden=false})}writeHiddenTips(hidden);group.sync();for(const t of group.tips)t.onChange&&t.onChange()};
   host.append(restore);
  }
  const els=[el,...companions.filter(Boolean)],hidden=readHiddenTips();
@@ -9895,9 +9895,9 @@ function dismissibleTip(host,el,id,companions=[]){
  els.slice(1).forEach(item=>item.classList.add('tip-companion'));
  const x=document.createElement('button');x.type='button';x.className='tip-x';x.title='Hide this tip';x.setAttribute('aria-label','Hide this tip');
  x.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
- x.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);els.forEach(item=>{item.hidden=true});group.sync()};
+ x.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);els.forEach(item=>{item.hidden=true});group.sync();onChange&&onChange()};
  el.append(x);
- group.tips.push({id,els});
+ group.tips.push({id,els,onChange});
  if(hidden[id])els.forEach(item=>{item.hidden=true});
  group.sync();
  return el;
@@ -14840,7 +14840,7 @@ function openTopIngredientChooser(meal,options={}){
   const title=document.createElement('h3');title.textContent='Edit groceries';title.style.marginTop='0';
   const intro=document.createElement('p');intro.className='muted grocery-include-intro';intro.hidden=true;
   const list=document.createElement('div');list.style.cssText='overflow-y:auto;min-height:0;flex:1 1 auto';
-  const checks=[];const manualReselections=new Set();const flippedKeys=new Set();let masterHint=null,anyMasterButton=false;let masterMessage='';const syncMasterHint=()=>{if(masterHint){let seen=false;try{seen=testStorage.getItem('mrMasterButtonHintV1')==='1'}catch(_){}masterHint.textContent=masterMessage||'Tap the master list button to turn this item on or off in your master grocery list.';masterHint.hidden=!(masterMessage||anyMasterButton)}};const revealRow=key=>{const row=[...list.querySelectorAll('.grocery-include-row')].find(r=>r.dataset.groceryKey===key);if(row)row.scrollIntoView({block:'nearest'})};/* v684: the tip stays while a master button shows; the row she just changed is scrolled clear of it *//* v682: rows she flips while this pop-up is open may offer the master-list button */
+  const checks=[];const manualReselections=new Set();const flippedKeys=new Set();let masterHint=null,anyMasterButton=false;let masterMessage='';const syncMasterHint=()=>{if(masterHint){let seen=false;try{seen=testStorage.getItem('mrMasterButtonHintV1')==='1'}catch(_){}const tipOff=!!readHiddenTips()['edit-groceries-master-hint'];masterHint.querySelector('.grocery-master-text').textContent=masterMessage||'Tap the master list button to turn this item on or off in your master grocery list.';const hx=masterHint.querySelector('.tip-x');if(hx)hx.hidden=!!masterMessage;masterHint.hidden=!(masterMessage||(anyMasterButton&&!tipOff))}};const revealRow=key=>{const row=[...list.querySelectorAll('.grocery-include-row')].find(r=>r.dataset.groceryKey===key);if(row)row.scrollIntoView({block:'nearest'})};/* v684: the tip stays while a master button shows; the row she just changed is scrolled clear of it *//* v682: rows she flips while this pop-up is open may offer the master-list button */
   const renamedIngredients=[];
   // Shopping-only names staged until the outer Save (keyed by the recipe line; applied by ingredient token, never by name matching).
   const shoppingRenames=new Map();
@@ -15079,8 +15079,8 @@ function openTopIngredientChooser(meal,options={}){
   {/* v624: a typed but un-added ingredient is not lost when the check mark is tapped */const commit=save.onclick;save.onclick=async function(event){if(input.value.trim()&&overlay.isConnected){const keep=await askAddTypedIngredient(input.value.trim());if(keep===null)return;if(keep)addIngredient();else input.value=''}return commit?.call(this,event)}}
   const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent='Select which ingredients to automatically add to your shopping list whenever '+(String(meal.name||'').trim()||'this meal')+' is scheduled.';if(oneTime||meal.temporaryMeal)purpose.style.display='none';/* v651: a one-time meal never comes back */
   const saveNote=document.createElement('small');saveNote.className='muted grocery-save-note';saveNote.textContent='Recipe and grocery edits save separately.';/* v623: moved here from the side view */if(oneTime||meal.temporaryMeal)saveNote.style.display='none';/* v650: a one-time meal has no recipe */
-  masterHint=document.createElement('p');masterHint.className='muted grocery-master-hint';masterHint.hidden=true;masterHint.textContent='Tap the master list button to turn this item on or off in your master grocery list.';
-  box.append(title,purpose,saveNote,intro,list,masterHint,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose',[saveNote]);syncMasterHint();
+  masterHint=document.createElement('p');masterHint.className='muted grocery-master-hint';masterHint.hidden=true;{const mt=document.createElement('span');mt.className='grocery-master-text';mt.textContent='Tap the master list button to turn this item on or off in your master grocery list.';masterHint.append(mt)}
+  box.append(title,purpose,saveNote,intro,list,masterHint,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose',[saveNote]);dismissibleTip(box,masterHint,'edit-groceries-master-hint',[],()=>syncMasterHint());syncMasterHint();
   const chooserOpenedAt=Date.now();
   overlay.addEventListener('click',e=>{
     // Ignore the synthetic click generated when the finger that opened this

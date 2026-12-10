@@ -30,6 +30,11 @@ def run(browser, name):
     assert differs and btn.count() == 1, (text, master_before, was, btn.count())
     if differs:
         assert not p.locator('.grocery-master-hint').is_hidden(), 'tip shows while the master button shows'
+        # v689: the bottom tip has its own X; hiding it keeps it hidden, the ? brings it back
+        p.locator('.grocery-master-hint .tip-x').click(); p.wait_for_timeout(150)
+        assert p.locator('.grocery-master-hint').is_hidden() and p.locator('.tip-restore').is_visible()
+        p.locator('.tip-restore').click(); p.wait_for_timeout(150)
+        assert p.locator('.grocery-master-hint').is_visible(), 'tip returns with the ?'
         rb = p.locator('.grocery-include-row').nth(1).bounding_box(); hb = p.locator('.grocery-master-hint').bounding_box()
         assert rb['y'] + rb['height'] <= hb['y'] + 1, 'the flipped row is not covered by the tip'
         p.screenshot(path='/tmp/v682-' + name.split('.')[0] + '.png')
