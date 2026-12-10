@@ -851,10 +851,9 @@ function keepTipScroll(host,change){
  const box=[...host.children].find(c=>c.nodeType===1&&['auto','scroll'].includes(getComputedStyle(c).overflowY));
  if(!box){change();return}
  const top=box.getBoundingClientRect().top,row=[...box.querySelectorAll(':scope > *, :scope > * > *')].find(r=>r.getBoundingClientRect().bottom>top+1);
- const offset=row?row.getBoundingClientRect().top-top:0,before=box.scrollTop;
+ const screenTop=row?row.getBoundingClientRect().top:0,before=box.scrollTop;
  change();
- const after=box.getBoundingClientRect().top;
- if(row&&row.isConnected)box.scrollTop=before+(row.getBoundingClientRect().top-after)-offset;
+ if(row&&row.isConnected)box.scrollTop=before+(row.getBoundingClientRect().top-screenTop);/* keeps the row at the same place on the screen, not the same place in the list */
 }
 function dismissibleTip(host,el,id,companions=[],onChange=null){
  if(!host||!el)return el;
