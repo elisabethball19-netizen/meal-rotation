@@ -3452,7 +3452,6 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-actions{display:flex;align-items:center;justify-content:space-between}
 .ingredient-master-actions .ingredient-master-save{display:grid;place-items:center;min-height:44px;min-width:44px}
 .ingredient-master-empty{padding:8px 2px}
-.ingredient-master-dump{flex-shrink:0;align-self:flex-start;border:0;background:transparent;color:#2f6a4c;text-decoration:underline;font:inherit;font-size:14px;padding:4px 0}
 .app-toast-action{margin-left:8px;border:1px solid #ffffff99;background:transparent;color:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-weight:600}
 .ingredient-master-row .ingredient-master-name{flex:1 1 auto}
 .ingredient-master-row .ingredient-master-tag{flex:0 0 auto!important;width:auto!important}
