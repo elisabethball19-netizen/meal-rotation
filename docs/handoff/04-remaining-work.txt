@@ -1434,3 +1434,4 @@ v692 and v693 phone pass (Dec 10): tip hide/restore keeps its place and slides n
 v694 (Dec 10): (1) Edit groceries: the Edit ingredient box starts from the row text exactly as shown, asterisk included, so it can be removed. (2) Groceries "Group by meal": pencil removed; tapping the ingredient opens the edit box. Awaiting phone test. Note: tests/v620_shopping_rows_browser.py now fails at its recipe-title check since v687 (recipe top always collapsed hides the title icons); needs a test update, not an app bug.
 
 v694 phone (Dec 10): item 2 passed; note: the Edit grocery item note ('Changes apply only to your grocery list...') had no X. Fixed locally as v695 (not pushed until the checklist ends); the 'Also changes this ingredient in...' message stays without an X.
+v696 (Dec 10): the 'Also changes this ingredient in <recipe>' message in Edit grocery item also has an X (own hide id, same ?). Awaiting phone test.
