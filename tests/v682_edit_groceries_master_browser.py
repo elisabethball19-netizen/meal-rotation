@@ -41,6 +41,7 @@ def run(browser, name):
         btn.click(); p.wait_for_timeout(400)
         assert p.evaluate("h82.master(%r)" % text) == (not was), 'master follows this choice'
         assert p.locator('.grocery-include-master').count() == 0
+        assert p.locator('.grocery-master-hint .tip-x').is_hidden(), 'the confirmation has no X'
         msg = p.locator('.grocery-master-hint').inner_text()
         assert not p.locator('.grocery-master-hint').is_hidden() and 'is now turned ' + ('on' if not was else 'off') in msg and not any(ch.isdigit() for ch in msg), msg
         assert p.locator('.app-toast').count() == 0

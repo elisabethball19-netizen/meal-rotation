@@ -1421,3 +1421,6 @@ v678 PHONE TEST 1 of 1 PASS (18:53).
 v688 (Dec 10): dismissible tips. Small X on instruction text; a circled ? at the top-right of that screen brings back only that screen's tips. Hidden choices saved in mealRotationHiddenTipsV1 (included in backup export). Not included: Settings explainers, onboarding, warnings/errors. Awaiting phone test.
 
 v689 (Dec 10): the Edit groceries bottom tip (master list button) also has an X and is restored by the same ?. The confirmation message never has an X. Awaiting phone test.
+
+v689 phone failure (Dec 10): item 1 of 4 - the confirmation message ("... is now turned on/off") showed an X with a large grey circle. Expected: no X on confirmations. Fix written locally as v690 (not pushed; waiting for the rest of the checklist).
+v689/v690 phone checklist finished (Dec 10): items 2-4 pass; item 1 fix shipped as v690, awaiting phone test.
