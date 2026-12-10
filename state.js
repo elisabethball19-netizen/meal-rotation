@@ -426,6 +426,7 @@ function normalizeImportedBackup(d){
  // Explicit top-level fields override storage; absent fields preserve storage verbatim.
  for(const [field,key]of Object.entries({cookSessions:'mealRotationCookingSessionsV1',checkedIngredients:'mealRotationCheckedIngredientsV1',timeDisplayPrefs:'mealRotationTimeVisibilityV1'}))if(Object.hasOwn(d,field))cleaned[key]=JSON.stringify(d[field]);
  for(const [field,key]of Object.entries({masterOpenMode:'mealRotationMasterOpenModeV1',masterPinsOverride:'mealRotationMasterPinsOverrideV1',autoPinTopCategories:'mealRotationAutoPinTopCategoriesV1',applyPinsToAllTabs:'mealRotationApplyPinsAllTabsV1'}))if(Object.hasOwn(d,field))cleaned[key]=String(d[field]);
+ /* v674: an older backup's Rotate back copy is slimmed on restore (recipe content left out) so it fits */if(typeof cleaned.mealRotationLastRotationBeforeV1==='string'&&typeof slimRotationRecord==='function')try{cleaned.mealRotationLastRotationBeforeV1=JSON.stringify(slimRotationRecord(JSON.parse(cleaned.mealRotationLastRotationBeforeV1)))}catch(e){}
  return cleaned;
 }
 function restoreBackupStorage(data,operation=null){

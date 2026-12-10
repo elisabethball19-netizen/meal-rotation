@@ -1678,6 +1678,11 @@ function showNoPreviousRotation(){
  overlay.append(panel);overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove()});overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();overlay.remove()}});document.body.append(overlay);panel.querySelector('button').focus({preventScroll:true});
 }
 const ROTATION_BACK_KEY='mealRotationLastRotationBeforeV1';
+// v674: the Rotate back copy keeps scheduling details only; recipe content (ingredients, steps, notes, links, AI version) is left out
+// so the copy no longer doubles the app's storage. Rotate back never reads recipe content from it.
+const ROTATION_BACK_DROP=['ingredients','instructions','notes','recipeNotes','ingredientStepLinks','recipeImportReferences','aiAltVersion','url','sourceUrl','originalRecipeUrl','ingredientImportUrl'];
+function slimRotationRecord(record){if(!record||typeof record!=='object'||!Array.isArray(record.meals))return record;return {...record,meals:record.meals.map(meal=>{if(!meal||typeof meal!=='object')return meal;const copy={...meal};for(const key of ROTATION_BACK_DROP)delete copy[key];return copy})}}
+function slimStoredRotationBack(){try{const raw=localStorage.getItem(ROTATION_BACK_KEY);if(!raw)return;const slim=JSON.stringify(slimRotationRecord(JSON.parse(raw)));if(slim.length<raw.length)localStorage.setItem(ROTATION_BACK_KEY,slim)}catch(e){}}
 function rotateAllBack(){
  const previous=readPreviousRotation();if(!previous){showNoPreviousRotation();return}
  const slots=restorableRotationSlots(previous);if(!slots.length){showNoPreviousRotation();return}
@@ -2035,7 +2040,7 @@ function moveDisplayedMealsToBottom(selectedSlots=null,allTabs=false,markCooked=
  reconcileRotatedGroceryChecks(groceryBefore,affected.concat(hiddenRotated));
  resetGroceriesForNewTopMeals(beforeIds);
  topIngredientExpanded.clear();topIngredientManualHiddenOverride.clear();
- try{localStorage.setItem(ROTATION_BACK_KEY,JSON.stringify(rotationRecord))}catch(e){}
+ try{localStorage.setItem(ROTATION_BACK_KEY,JSON.stringify(slimRotationRecord(rotationRecord)))}catch(e){}
  persist();if(!transactional){renderTabs();renderList()}
 }
 // Cooking history is stored on the meal itself so existing data exports include it.
@@ -6364,7 +6369,7 @@ document.addEventListener('click',e=>{
 
 mealPersistence.showRecovery({normalize:normalizeImportedBackup,validate:validateBackupStorage,validateCore:d=>validateBackupStorage(normalizeImportedBackup(d))});
 if(!mealPersistence.recovery){
- try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==2)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}/* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error)}
+ try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==2)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}try{slimStoredRotationBack()}catch(error){}/* v674 *//* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error)}
  if(!mealPersistence.recovery){showRecipePhotoRestoreNotice();resumeRecipeViewer();if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0)}
 }
 
