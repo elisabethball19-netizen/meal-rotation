@@ -29,7 +29,9 @@ def run(browser, name):
     differs = (master_before is not None) and (master_before != (not was))
     assert differs and btn.count() == 1, (text, master_before, was, btn.count())
     if differs:
-        assert not p.locator('.grocery-master-hint').is_hidden(), 'first-time note shows'
+        assert not p.locator('.grocery-master-hint').is_hidden(), 'tip shows while the master button shows'
+        rb = p.locator('.grocery-include-row').nth(1).bounding_box(); hb = p.locator('.grocery-master-hint').bounding_box()
+        assert rb['y'] + rb['height'] <= hb['y'] + 1, 'the flipped row is not covered by the tip'
         p.screenshot(path='/tmp/v682-' + name.split('.')[0] + '.png')
         btn.click(); p.wait_for_timeout(400)
         assert p.evaluate("h82.master(%r)" % text) == (not was), 'master follows this choice'
