@@ -28,7 +28,7 @@ def run(browser, name):
     p.evaluate('v6.setup()')
     n = p.evaluate('v6.pause()'); assert n is not None and n >= 1, n
     p.evaluate('v6.addIngredient()')
-    assert p.evaluate('v6.resume()') == 1, 'ingredient added while paused: selector opens'
+    assert p.evaluate('v6.resume()') == 0, 'v668: the master grocery list chooses, no selector'
     c.close()
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('v6.saveOrder()'); p.wait_for_timeout(300)

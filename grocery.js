@@ -98,7 +98,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  const d=recipeBulkDialog('One-time add',null,true);d.overlay.classList.add('add-to-groceries-dialog');
  const intro=document.createElement('p');intro.className='muted add-to-groceries-intro';intro.textContent='The selected ingredients will be added to your shopping list, this week only.';
  const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:typeof groceryStapleLine==='function'&&groceryStapleLine(line)}));
- for(const r of rows)r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!r.staple;
+ for(const r of rows)r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!meal?.spiceMix&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(r.line):!r.staple;/* v668: master grocery list; a mix keeps its spices off */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
  const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add add-to-groceries-add';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();setIconButton(ok,'save','Add to shopping list');
  let typed=()=>'';const sync=()=>{const n=rows.filter(r=>r.checked).length;ok.disabled=!n&&!typed();ok.setAttribute('aria-label',n?'Add '+n+(n===1?' item':' items'):'Add to shopping list')};
@@ -499,3 +499,90 @@ function updateMealNavigationKeyboard(){
  document.body.classList.toggle('meal-keyboard-open',!!editing||!!(window.visualViewport&&window.visualViewport.height<window.innerHeight*.75));
 }
 document.addEventListener('focusin',updateMealNavigationKeyboard);document.addEventListener('focusout',()=>requestAnimationFrame(updateMealNavigationKeyboard));window.visualViewport?.addEventListener('resize',updateMealNavigationKeyboard);
+// v668 MASTER GROCERY LIST (her design 2026-12-09): one list of every ingredient across all recipes. Each item is on (goes on the
+// shopping list when a meal uses it) or off (always on hand). Defaults follow the existing staple rules; her flips change every
+// recipe's saved grocery choices (one Undo step). Recipes with no saved choices simply follow the list, so resuming or scheduling a
+// paused meal no longer opens the grocery pop-up. Stored in mealRotationIngredientMasterV1 = {version:1,items:{key:{on,label,isNew?}}}.
+const INGREDIENT_MASTER_KEY='mealRotationIngredientMasterV1';
+let ingredientMasterCache={raw:undefined,value:null};const ingredientMasterKeyCache=new Map();
+function readIngredientMaster(){let raw=null;try{raw=localStorage.getItem(INGREDIENT_MASTER_KEY)}catch(e){}if(raw===ingredientMasterCache.raw)return ingredientMasterCache.value;let value=null;try{const parsed=raw?JSON.parse(raw):null;if(parsed&&parsed.version===1&&parsed.items&&typeof parsed.items==='object'&&!Array.isArray(parsed.items))value=parsed}catch(e){}ingredientMasterCache={raw,value};return value}
+function saveIngredientMaster(value){const raw=JSON.stringify(value);localStorage.setItem(INGREDIENT_MASTER_KEY,raw);ingredientMasterCache={raw,value}}
+function ingredientMasterActive(){return !!readIngredientMaster()}
+// Item name: amounts, units, sizes and prep words go; 'minced' + 'garlic' is always minced garlic (her rule), and fresh garlic is its own item.
+const INGREDIENT_MASTER_DROP=/\b(?:fresh(?:ly)?|chopped|finely|thinly|roughly|coarsely|large|small|medium|extra[- ]virgin|packed|heaping|peeled|softened|melted|room temperature|to taste|divided|optional|plus more|for (?:serving|garnish(?:ing)?|topping)|minced)\b/g;
+function ingredientMasterLabel(line){
+ const raw=String(line??'').trim();if(!raw||raw.length>160)return '';
+ if(typeof syncIngredientHeading==='function'&&syncIngredientHeading(raw))return '';if(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(raw))return '';if(/:\s*$/.test(raw))return '';
+ let t=raw.normalize('NFKC').toLowerCase().replace(/[*_#]+/g,' ');
+ if(/\bminced\b/.test(t)&&/\bgarlic\b/.test(t))return 'minced garlic';
+ t=typeof shoppingSearchName==='function'?shoppingSearchName(t):t;
+ t=t.toLowerCase().replace(INGREDIENT_MASTER_DROP,' ').replace(/^(?:of|a|an)\s+/,'').replace(/[^a-z0-9&'\s-]+/g,' ').replace(/\s+/g,' ').trim();
+ t=t.replace(/^(?:cloves?|stalks?|sprigs?|heads?)\s+(?:of\s+)?/,'').replace(/\s+(?:cloves?|stalks?|sprigs?|heads?)$/,'').trim();
+ return /[a-z]{2,}/.test(t)?t:'';
+}
+function ingredientMasterSingular(word){if(/^(?:molasses|hummus|asparagus|couscous|swiss|grits|lemongrass|bass|watercress)$/.test(word)||word.length<4)return word;if(/ies$/.test(word))return word.slice(0,-3)+'y';if(/(?:ch|sh|x|ss|[^aeiou]o)es$/.test(word))return word.slice(0,-2);if(/[^su]s$/.test(word))return word.slice(0,-1);return word}
+function ingredientMasterKeyFromLabel(label){const words=label.split(' ');words[words.length-1]=ingredientMasterSingular(words[words.length-1]);return words.join(' ')}
+function ingredientMasterKey(line){const cacheKey=String(line??'');if(ingredientMasterKeyCache.has(cacheKey))return ingredientMasterKeyCache.get(cacheKey);const label=ingredientMasterLabel(line),key=label?ingredientMasterKeyFromLabel(label):'';if(ingredientMasterKeyCache.size>20000)ingredientMasterKeyCache.clear();ingredientMasterKeyCache.set(cacheKey,key);return key}
+function ingredientMasterDisplayName(key,label){const text=key==='garlic'?'garlic cloves':label||key;return text.charAt(0).toUpperCase()+text.slice(1)}
+function ingredientMasterRecipes(){return (typeof meals!=='undefined'?meals:[]).filter(m=>m&&!m.temporaryMeal&&!m._scheduledEditorDraft&&Array.isArray(m.ingredients))}
+// Every item used by the recipes: key -> {label, recipes (distinct recipe count)}.
+function ingredientMasterScan(){const found=new Map();for(const meal of ingredientMasterRecipes()){const id=typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id);for(const line of meal.ingredients){const key=ingredientMasterKey(line);if(!key)continue;let item=found.get(key);if(!item){item={label:ingredientMasterLabel(line),recipes:new Set()};found.set(key,item)}item.recipes.add(id)}}return found}
+function ingredientMasterDefaultOn(key,label,recipeCount=0){if(key==='minced garlic')return false;if(typeof groceryStapleLine==='function'&&groceryStapleLine(label||key))return false;const condiment=typeof GROCERY_CONDIMENTS!=='undefined'&&GROCERY_CONDIMENTS.find(c=>(label||key).includes(c));return !(condiment&&recipeCount>=3)}
+function ingredientMasterLineOn(line){const key=ingredientMasterKey(line);if(!key)return false;const item=readIngredientMaster()?.items?.[key];if(item)return item.on===true;return ingredientMasterDefaultOn(key,ingredientMasterLabel(line))}
+// Adds items that are not on the list yet. The first build (or an empty list) adds everything quietly; later additions are marked New.
+function syncIngredientMaster(){
+ const store=readIngredientMaster(),scan=ingredientMasterScan(),fresh=!store||!Object.keys(store.items).length,items=store?{...store.items}:{};let added=0;
+ for(const [key,item]of scan){if(items[key])continue;items[key]={on:ingredientMasterDefaultOn(key,item.label,item.recipes.size),label:item.label};if(!fresh){items[key].isNew=true;added++}}
+ if(!store||Object.keys(items).length!==Object.keys(store.items).length){try{saveIngredientMaster({version:1,items})}catch(e){return 0}}
+ return added;
+}
+let ingredientMasterSyncTimer=null;
+function ingredientMasterBusy(){return (typeof editId!=='undefined'&&editId!==null)||!!document.querySelector('[data-recipe-edit-draft="true"],.ingredient-master-dialog')||(typeof mealPersistence!=='undefined'&&(mealPersistence.paused||mealPersistence.recovery))}
+function scheduleIngredientMasterSync(delay=900){clearTimeout(ingredientMasterSyncTimer);ingredientMasterSyncTimer=setTimeout(()=>{if(ingredientMasterBusy()){scheduleIngredientMasterSync(2000);return}const added=syncIngredientMaster();if(added>0)showIngredientMasterNote(added)},delay)}
+function showIngredientMasterNote(count){if(typeof aiToast!=='function')return;aiToast(count+(count===1?' new ingredient was':' new ingredients were')+' added to your master grocery list.',{action:{label:'Review',run:()=>openIngredientMaster({focusNew:true})}})}
+// Turning an item on or off changes it in every recipe's saved choices. Returns {selections, before} where before holds old values (null = unset).
+function applyIngredientMasterFlips(changes,selections){
+ const before={};
+ for(const [id,list]of Object.entries(selections)){
+  if(!Array.isArray(list))continue;const meal=meals.find(m=>String(m.id)===id);if(!meal||meal.temporaryMeal||!Array.isArray(meal.ingredients))continue;
+  let next=[...list];
+  for(const line of meal.ingredients){const key=ingredientMasterKey(line);if(!key||!changes.has(key))continue;const present=next.some(item=>ingredientKey(item)===ingredientKey(line));if(changes.get(key)&&!present)next.push(String(line));if(!changes.get(key)&&present)next=next.filter(item=>ingredientKey(item)!==ingredientKey(line))}
+  if(JSON.stringify(next)!==JSON.stringify(list)){before[id]=list;selections[id]=next}
+ }
+ return before;
+}
+function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,items})}catch(e){}}
+function openIngredientMaster(options={}){
+ syncIngredientMaster();const store=readIngredientMaster();if(!store){showAppMessage('The master grocery list could not be opened.');return}
+ const scan=ingredientMasterScan(),staged=new Map(),current=key=>staged.has(key)?staged.get(key):store.items[key]?.on===true;
+ const entries=[...scan.keys()].filter(key=>store.items[key]).map(key=>({key,name:ingredientMasterDisplayName(key,store.items[key].label||scan.get(key).label),isNew:store.items[key].isNew===true})).sort((a,b)=>a.name.localeCompare(b.name));
+ const d=recipeBulkDialog('Master grocery list',null,true);d.overlay.classList.add('ingredient-master-dialog');
+ const intro=document.createElement('p');intro.className='muted ingredient-master-intro';intro.textContent='Turned on: added to your groceries when a meal uses it. Turn off what you always have on hand.';
+ const search=document.createElement('input');search.type='search';search.className='manual-grocery-field ingredient-master-search';search.placeholder='Search ingredients';search.setAttribute('aria-label','Search ingredients');
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list ingredient-master-list';
+ const row=entry=>{const label=document.createElement('label');label.className='recipe-bulk-choice ingredient-master-row'+(entry.isNew?' ingredient-master-new':'');label.dataset.key=entry.key;const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=current(entry.key);check.onchange=()=>{if(check.checked===(store.items[entry.key]?.on===true))staged.delete(entry.key);else staged.set(entry.key,check.checked);for(const other of list.querySelectorAll('.ingredient-master-row'))if(other!==label&&other.dataset.key===entry.key)other.querySelector('input').checked=check.checked;syncSave()};const text=document.createElement('span');text.className='ingredient-master-name';text.textContent=entry.name;label.append(check,text);if(entry.isNew){const tag=document.createElement('span');tag.className='ingredient-master-tag';tag.textContent='New';label.append(tag)}return label};
+ const heading=text=>{const h=document.createElement('div');h.className='ingredient-master-heading';h.textContent=text;return h};
+ const renderRows=()=>{const q=search.value.trim().toLowerCase(),shown=entries.filter(e=>!q||e.name.toLowerCase().includes(q));list.replaceChildren();const fresh=q?[]:shown.filter(e=>e.isNew);if(fresh.length){list.append(heading('New'));fresh.forEach(e=>list.append(row(e)));list.append(heading('All ingredients'))}shown.forEach(e=>list.append(row(e)));if(!shown.length){const empty=document.createElement('p');empty.className='muted ingredient-master-empty';empty.textContent=entries.length?'No ingredients match.':'Your recipes have no ingredients yet.';list.append(empty)}if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list)};
+ search.oninput=renderRows;
+ const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add ingredient-master-save';setIconButton(ok,'save','Save master grocery list');setIconButton(no,'cancel','Cancel');
+ const syncSave=()=>{ok.disabled=!staged.size};
+ const finish=()=>{clearIngredientMasterNew();d.close()};
+ no.onclick=finish;
+ ok.onclick=()=>{
+  if(!staged.size){finish();return}
+  try{
+   const before=JSON.parse(captureState());before.ingredientMasterUndo=localStorage.getItem(INGREDIENT_MASTER_KEY);
+   const selections=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}'),changedSelections=applyIngredientMasterFlips(staged,selections);
+   const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item,on:staged.has(key)?staged.get(key):item.on};delete items[key].isNew}
+   before.groupUndoIngredientSelections=Object.fromEntries(Object.entries(changedSelections).map(([id,list])=>[id,list]));
+   snapshot(JSON.stringify(before));
+   saveIngredientMaster({version:1,items});if(Object.keys(changedSelections).length)localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
+  }catch(e){showAppMessage('The master grocery list could not be saved. '+e.message);return}
+  d.close();if(typeof renderList==='function'&&typeof groceryTabActive!=='undefined'&&groceryTabActive)renderList({readOnly:true});else if(typeof render==='function')render();
+  if(typeof aiToast==='function')aiToast('Master grocery list saved.');
+ };
+ d.layer.guard=()=>{clearIngredientMasterNew();return true};
+ const actions=document.createElement('div');actions.className='meal-unified-actions ingredient-master-actions';actions.append(ok,no);
+ d.panel.append(intro,search,list,actions);renderRows();syncSave();
+ if(options.focusNew)list.querySelector('.ingredient-master-new')?.scrollIntoView({block:'nearest'});
+}

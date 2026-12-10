@@ -3438,3 +3438,21 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .plan-meal-card .inline-personal-action[aria-pressed="true"] svg{fill:currentColor;color:#637080}
 .plan-meal-card .inline-personal-action[aria-label^="Adjust"] svg{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
 .plan-meal-card .inline-personal-action[aria-label^="Adjust"][aria-pressed="true"] svg{color:#b07808;fill:#fff3c4}
+/* v668 master grocery list */
+.ingredient-master-dialog>div{height:calc(100dvh - 36px)}
+.ingredient-master-intro{margin:-6px 0 0;font-size:14px;line-height:1.35}
+.ingredient-master-search{flex-shrink:0}
+.ingredient-master-dialog .ingredient-master-list{flex:1 1 auto;max-height:none}
+.ingredient-master-dialog .recipe-bulk-choice>.preference-switch-control{flex:none;min-width:44px}
+.ingredient-master-row{align-items:center}
+.ingredient-master-name{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.ingredient-master-tag{margin-left:auto;flex:none;font-size:12px;font-weight:600;color:#2f6a4c;background:#e4f0e8;border-radius:999px;padding:2px 8px}
+.ingredient-master-heading{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#4a5563;margin:10px 0 2px}
+.ingredient-master-heading:first-child{margin-top:2px}
+.ingredient-master-actions{display:flex;align-items:center;justify-content:space-between}
+.ingredient-master-actions .ingredient-master-save{display:grid;place-items:center;min-height:44px;min-width:44px}
+.ingredient-master-empty{padding:8px 2px}
+.app-toast-action{margin-left:8px;border:1px solid #ffffff99;background:transparent;color:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-weight:600}
+.ingredient-master-row .ingredient-master-name{flex:1 1 auto}
+.ingredient-master-row .ingredient-master-tag{flex:0 0 auto!important;width:auto!important}
+.ingredient-master-actions .ingredient-master-save:disabled{opacity:.4}

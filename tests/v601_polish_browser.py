@@ -24,12 +24,12 @@ def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('v6.setup()')
     p.evaluate('v6.saved(false)')
-    assert p.evaluate('v6.resume()') == 1, 'never chosen: selector opens'
+    assert p.evaluate('v6.resume()') == 0, 'v668: the master grocery list chooses, no selector'
     p.evaluate('v6.saved(true)')
     assert p.evaluate('v6.resume()') == 0, 'chosen before: no selector'
     assert p.evaluate('v6.marker()') is not None
     p.evaluate('v6.addIngredient()')
-    assert p.evaluate('v6.resume()') == 1, 'ingredient added since: selector opens'
+    assert p.evaluate('v6.resume()') == 0, 'v668: the master grocery list chooses, no selector'
     # three-letter chips
     p.evaluate('v6.open()'); p.wait_for_timeout(400)
     chips = p.locator('.master-category-days .group-day-abbr:not(.group-day-every)').all_inner_texts()

@@ -1,0 +1,133 @@
+"""v668 Master grocery list: item names (minced garlic rule), staple defaults, recipes with no saved choices follow the list,
+no grocery pop-up on resume, New marker + note with Review, flips update saved choices in every recipe (one Undo / Redo),
+Groceries ... menu entry, One-time add starts from the list (a mix keeps its spices off), survives reload.
+Run: python3 tests/v668_master_grocery_browser.py  (screenshots in /tmp/v668)"""
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+
+OUT = Path(os.environ.get('V668_OUT', '/tmp/v668'))
+OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.mg={
+ add:o=>{const m={id:id++,cat:o.cat||cats[0],rotation:false,recipeStatus:'up-next',ingredients:[],instructions:[],url:'',...o};meals.push(m);persist();return m.id},
+ reset:()=>{localStorage.removeItem('mealRotationIngredientMasterV1');return syncIngredientMaster()},
+ key:l=>ingredientMasterKey(l),
+ items:()=>JSON.parse(localStorage.getItem('mealRotationIngredientMasterV1')||'null')?.items||null,
+ sel:(n,saved)=>grocerySelectionsForMeal(meals.find(m=>m.name===n),saved||JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')),
+ saved:id=>JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')[String(id)]||null,
+ setSaved:(id,v)=>{const s=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');s[String(id)]=v;localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(s))},
+ resume:n=>confirmRegularsMove([meals.find(m=>m.name===n)]),
+ open:()=>openIngredientMaster(),
+ oneTime:n=>openAddRecipeToGroceries(meals.find(m=>m.name===n)),
+ groceries:()=>{showTop=true;allMealsActive=false;groceryTabActive=true;renderList({readOnly:true})},
+ undo:()=>document.querySelector('button[aria-label="Undo"]:not([disabled])')?.click(),
+ redo:()=>document.querySelector('button[aria-label="Redo"]:not([disabled])')?.click()
+};'''
+
+
+def shot(p, name, label):
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-' + label + '.png')))
+
+
+def run(browser, name):
+    c, p, errors, prefix = sb.open_page(browser, name)
+    ev = p.evaluate
+    # item names
+    keys = {l: ev('l=>mg.key(l)', l) for l in ['2 cloves garlic, minced', '1 tbsp minced garlic', '1 tsp jarred minced garlic', '3 garlic cloves', '2 cloves garlic',
+                                               '2 tomatoes', '1 tomato, diced', '2 tbsp extra-virgin olive oil', 'Fresh basil', '1 tsp dried basil', 'SAUCE', '']}
+    assert keys['2 cloves garlic, minced'] == keys['1 tbsp minced garlic'] == keys['1 tsp jarred minced garlic'] == 'minced garlic', keys
+    assert keys['3 garlic cloves'] == keys['2 cloves garlic'] == 'garlic', keys
+    assert keys['2 tomatoes'] == keys['1 tomato, diced'] == 'tomato', keys
+    assert keys['2 tbsp extra-virgin olive oil'] == 'olive oil' and keys['Fresh basil'] == 'basil' and keys['1 tsp dried basil'] == 'dried basil', keys
+    assert keys['SAUCE'] == '' and keys[''] == '', keys
+    ev("mg.add({name:'Garlic Shrimp Pasta with Roasted Red Peppers and a Very Long Name',ingredients:['2 cloves garlic, minced','3 garlic cloves','1 lb shrimp','1 tsp salt','2 tbsp olive oil','Fresh basil','1 tsp dried basil','2 tomatoes','1 jar roasted red peppers packed in oil, drained and thinly sliced into strips']})")
+    p.wait_for_timeout(1300)
+    assert ev('mg.reset()') == 0, 'first build is quiet'
+    items = ev('mg.items()')
+    on = {k: v['on'] for k, v in items.items()}
+    assert on['minced garlic'] is False and on['garlic'] is True and on['shrimp'] is True and on['salt'] is False, on
+    assert on['olive oil'] is False and on['basil'] is True and on['dried basil'] is False and on['tomato'] is True, on
+    assert not any(v.get('isNew') for v in items.values())
+    # no saved choice: the list decides
+    sel = ev("mg.sel('Garlic Shrimp Pasta with Roasted Red Peppers and a Very Long Name',{})")
+    assert sel == ['3 garlic cloves', '1 lb shrimp', 'Fresh basil', '2 tomatoes', '1 jar roasted red peppers packed in oil, drained and thinly sliced into strips'], sel
+    # resume: no Edit groceries pop-up
+    ev("mg.resume('Garlic Shrimp Pasta with Roasted Red Peppers and a Very Long Name')"); p.wait_for_timeout(400)
+    assert p.locator('[role=dialog][aria-label="Edit groceries"]').count() == 0, 'no grocery pop-up on resume'
+    # a new recipe with a new ingredient: New marker + note with Review
+    ev("mg.add({name:'Herby Rice',ingredients:['1 cup rice','1 bunch cilantro, chopped']})")
+    p.wait_for_timeout(1400)
+    items = ev('mg.items()')
+    assert items['cilantro']['isNew'] is True and items['cilantro']['on'] is True, items.get('cilantro')
+    toast = p.locator('#aiToast')
+    assert 'new ingredient' in toast.inner_text() and 'master grocery list' in toast.inner_text(), toast.inner_text()
+    shot(p, name, '1-note')
+    toast.get_by_role('button', name='Review').click(); p.wait_for_timeout(400)
+    dlg = p.locator('.ingredient-master-dialog')
+    assert dlg.count() == 1
+    assert dlg.locator('.ingredient-master-heading').first.inner_text().strip().lower() == 'new'
+    assert dlg.locator('.ingredient-master-new .ingredient-master-name').first.inner_text() == 'Cilantro'
+    assert dlg.locator('.ingredient-master-save').is_disabled(), 'save muted until a change'
+    shot(p, name, '2-list-top')
+    # closing clears the New marker
+    dlg.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    assert 'isNew' not in ev('mg.items()')['cilantro']
+    # a recipe with a saved choice changes when an item is flipped (one Undo / Redo)
+    ev("mg.setSaved(1,['1 cup rice','1 lb chicken'])")
+    ev('mg.open()'); p.wait_for_timeout(300)
+    dlg.locator('.ingredient-master-search').fill('chick')
+    rows = dlg.locator('.ingredient-master-row')
+    assert rows.count() == 1 and rows.first.inner_text().strip() == 'Chicken', rows.count()
+    rows.first.locator('input').evaluate('x=>x.click()')
+    shot(p, name, '3-search')
+    assert not dlg.locator('.ingredient-master-save').is_disabled()
+    dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(500)
+    assert ev('mg.saved(1)') == ['1 cup rice'], ev('mg.saved(1)')
+    assert ev('mg.items()')['chicken']['on'] is False
+    ev('mg.undo()'); p.wait_for_timeout(500)
+    assert ev('mg.saved(1)') == ['1 cup rice', '1 lb chicken'], ('undo', ev('mg.saved(1)'))
+    assert ev('mg.items()')['chicken']['on'] is True
+    ev('mg.redo()'); p.wait_for_timeout(500)
+    assert ev('mg.saved(1)') == ['1 cup rice'], ('redo', ev('mg.saved(1)'))
+    assert ev('mg.items()')['chicken']['on'] is False
+    # Groceries ... menu has the entry
+    ev('mg.groceries()'); p.wait_for_timeout(400)
+    p.get_by_role('button', name='More grocery options').first.click(); p.wait_for_timeout(300)
+    entry = p.get_by_role('button', name='Master grocery list')
+    assert entry.count() == 1
+    shot(p, name, '4-menu')
+    entry.click(); p.wait_for_timeout(400)
+    assert p.locator('.ingredient-master-dialog').count() == 1
+    p.locator('.ingredient-master-dialog').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    # One-time add starts from the list
+    ev("mg.oneTime('Garlic Shrimp Pasta with Roasted Red Peppers and a Very Long Name')"); p.wait_for_timeout(400)
+    states = p.locator('.add-to-groceries-list .recipe-bulk-choice').evaluate_all('xs=>xs.map(x=>[x.querySelector(".add-to-groceries-text").textContent,x.querySelector("input").checked])')
+    st = dict(states)
+    assert st['2 cloves garlic, minced'] is False and st['3 garlic cloves'] is True and st['1 tsp salt'] is False and st['Fresh basil'] is True, st
+    p.locator('.add-to-groceries-dialog').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    # long-name screenshot of the list
+    ev('mg.open()'); p.wait_for_timeout(300)
+    dlg.locator('.ingredient-master-search').fill('pepper')
+    shot(p, name, '5-long-name')
+    box = dlg.locator('.ingredient-master-row').first.bounding_box()
+    assert box and box['x'] >= 0 and box['x'] + box['width'] <= 360, box
+    dlg.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    # survives a reload, no note when nothing is new
+    p.reload(); p.wait_for_timeout(2500)
+    assert ev('mg.items()')['chicken']['on'] is False
+    assert p.locator('#aiToast').count() == 0 or 'new ingredient' not in p.locator('#aiToast').inner_text()
+    assert not errors, errors
+    c.close()
+    print('PASS', name, 'v668 master grocery list', flush=True)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        exe = '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None
+        b = pw.chromium.launch(executable_path=exe, args=['--no-sandbox'])
+        for n in ['index.html', 'meal-rotation-test.html']:
+            run(b, n)
+        b.close()

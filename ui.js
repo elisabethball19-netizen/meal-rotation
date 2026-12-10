@@ -682,7 +682,7 @@ topPanel=document.createElement('div');topPanel.id='topSettingsPanel';topPanel.c
   populateAutoMoveSetting(weekGroup.content);
 }
 ;let settings=document.createElement('button');settings.id='settings';settings.className='iconbtn';settings.title='Settings and backups';settings.setAttribute('aria-label','Settings and backups');settings.setAttribute('aria-expanded','false');settings.innerHTML='<svg viewBox="0 0 24 24">'+appIconSvg.settings+'</svg>';actions.append(settings);let panel=document.createElement('div');panel.id='settingsPanel';panel.className='settings-panel hidden';const upperSplit=splitPlanSettings();
-const displayGroup=makeSettingsGroup('display','Display'),collapsedOptions=document.createElement('fieldset'),collapsedHeading=document.createElement('legend');collapsedOptions.className='collapsed-card-options';collapsedHeading.textContent='Show on collapsed meal cards';collapsedOptions.append(collapsedHeading);populateTimeSettings(collapsedOptions);populateCookedDateSetting(collapsedOptions);const subs=displaySubgroups(displayGroup.content);collapsedOptions.setAttribute('aria-label','Show on collapsed meal cards');collapsedHeading.hidden=true;subs.cards.content.append(collapsedOptions);populateMakeAheadSetting(subs.make.content);populateAutoIngredientSelectorSetting(subs.groceries.content);populateAutoCleanGrocerySetting(subs.groceries.content);populateShoppingLinksSetting(subs.groceries.content);const aiGroup=makeSettingsGroup('ai','Ask AI');/* v639: Ask AI is its own settings section */{const status=document.createElement('span');status.className='settings-substatus settings-group-status';const summary=aiGroup.details.querySelector('summary');summary.insertBefore(status,summary.querySelector('.settings-chevron'));const refreshStatus=()=>{status.textContent=aiFeaturesOn()?'':'Off'};aiGroup.content.addEventListener('change',refreshStatus);refreshStatus()}populateAiFeaturesSetting(aiGroup.content);populateAiTargetSetting(aiGroup.content);populateExploreSetting(aiGroup.content);populateHowWasItSetting(aiGroup.content);/* v637: moved here from Weekly schedule; the note under Explore is gone */
+const displayGroup=makeSettingsGroup('display','Display'),collapsedOptions=document.createElement('fieldset'),collapsedHeading=document.createElement('legend');collapsedOptions.className='collapsed-card-options';collapsedHeading.textContent='Show on collapsed meal cards';collapsedOptions.append(collapsedHeading);populateTimeSettings(collapsedOptions);populateCookedDateSetting(collapsedOptions);const subs=displaySubgroups(displayGroup.content);collapsedOptions.setAttribute('aria-label','Show on collapsed meal cards');collapsedHeading.hidden=true;subs.cards.content.append(collapsedOptions);populateMakeAheadSetting(subs.make.content);/* v668: resume pop-up replaced by the master grocery list */populateAutoCleanGrocerySetting(subs.groceries.content);populateShoppingLinksSetting(subs.groceries.content);const aiGroup=makeSettingsGroup('ai','Ask AI');/* v639: Ask AI is its own settings section */{const status=document.createElement('span');status.className='settings-substatus settings-group-status';const summary=aiGroup.details.querySelector('summary');summary.insertBefore(status,summary.querySelector('.settings-chevron'));const refreshStatus=()=>{status.textContent=aiFeaturesOn()?'':'Off'};aiGroup.content.addEventListener('change',refreshStatus);refreshStatus()}populateAiFeaturesSetting(aiGroup.content);populateAiTargetSetting(aiGroup.content);populateExploreSetting(aiGroup.content);populateHowWasItSetting(aiGroup.content);/* v637: moved here from Weekly schedule; the note under Explore is gone */
 
 
 
@@ -2475,6 +2475,7 @@ function openGroceryMoreMenu(expandAll,expandState){
  const open=expandState?expandState():{allOpen:false,allClosed:false};
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
+ row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
  centerMoreRows(dialog.box);
 }
 function renderGroceryViewToolbar(list){
@@ -4678,8 +4679,9 @@ function grocerySelectionsForMeal(meal,selections){
  if(meal.temporaryMeal){const own=Array.isArray(meal.ingredients)?meal.ingredients:[],saved=selections?.[String(meal.id)];return Array.isArray(saved)?own.filter(line=>saved.some(item=>ingredientKey(item)===ingredientKey(line))):own}
  const merged=new Map(),copies=mealLinkedCopies(meal),explicit=copies.some(copy=>Array.isArray(selections?.[String(copy.id)]));
  // An explicit choice (including an empty list) wins over defaults on new memberships.
+ /* v668: with no saved choice the master grocery list decides */const master=!explicit&&typeof ingredientMasterActive==='function'&&ingredientMasterActive();
  for(const copy of copies){
-  const saved=selections&&selections[String(copy.id)],entries=Array.isArray(saved)?saved:!explicit&&copy.groceryDefaultAll===true?groceryDefaultLines(copy):[];
+  const saved=selections&&selections[String(copy.id)],entries=Array.isArray(saved)?saved:master?(Array.isArray(copy.ingredients)?copy.ingredients:[]).filter(ingredientMasterLineOn):!explicit&&copy.groceryDefaultAll===true?groceryDefaultLines(copy):[];
   if(Array.isArray(entries))for(const entry of entries){const line=String(entry).trim();if(line)merged.set(ingredientKey(line),line)}
  }
  return [...merged.values()];
@@ -4715,7 +4717,7 @@ function groceriesAlreadyChosen(meal,real){
 async function confirmRegularsMove(list){
  // The meal moves first; the ingredient selector (when the setting is on) opens right after, so the move never looks like it failed.
  const done=new Set(),pending=[];for(const meal of list){const realMeal=meal&&(meals.find(m=>String(m.id)===String(meal.id))||meal);if(!meal||recipeStatus(realMeal)==='rotation'||groceriesAlreadyChosen(meal,realMeal))continue;const id=sharedRecipeIdentity(meal);if(done.has(id))continue;done.add(id);pending.push(meal)}
- if(pending.length&&autoIngredientSelectorOn())setTimeout(async()=>{for(const meal of pending)await openTopIngredientChooser(meal,{regularsMove:true})},50);
+ if(pending.length&&autoIngredientSelectorOn()&&!(typeof ingredientMasterActive==='function'&&ingredientMasterActive()))/* v668: the master grocery list chooses */setTimeout(async()=>{for(const meal of pending)await openTopIngredientChooser(meal,{regularsMove:true})},50);
  return true;
 }
 const AUTO_INGREDIENT_SELECTOR_KEY='mealRotationAutoIngredientSelectorV1';
@@ -6362,7 +6364,7 @@ document.addEventListener('click',e=>{
 
 mealPersistence.showRecovery({normalize:normalizeImportedBackup,validate:validateBackupStorage,validateCore:d=>validateBackupStorage(normalizeImportedBackup(d))});
 if(!mealPersistence.recovery){
- try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error)}
+ try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&!readIngredientMaster())syncIngredientMaster()}catch(error){console.error('Master grocery list skipped',error)}/* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();setTimeout(maybePromptStartNextWeek,800)}catch(error){mealPersistence.failStartup(error)}
  if(!mealPersistence.recovery){showRecipePhotoRestoreNotice();resumeRecipeViewer();if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0)}
 }
 

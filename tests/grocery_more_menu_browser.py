@@ -24,7 +24,7 @@ def run(browser, name):
     more = p.get_by_role('button', name='More grocery options')
     more.click(); p.wait_for_timeout(300)
     rows = p.locator('.compact-meal-dialog button.meal-option-row')
-    assert rows.all_inner_texts() == ['Select all', 'Deselect all', 'Expand all', 'Collapse all'], rows.all_inner_texts()
+    assert rows.all_inner_texts() == ['Select all', 'Deselect all', 'Expand all', 'Collapse all', 'Master grocery list'], rows.all_inner_texts()
     assert rows.nth(1).is_disabled()  # nothing is checked yet
     sb.shot(p, name, 'grocery-menu')
     p.get_by_role('button', name='Select all', exact=True).click(); p.wait_for_timeout(500)
