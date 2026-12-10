@@ -13,6 +13,7 @@ OUT = Path(os.environ.get('V668_OUT', '/tmp/v668'))
 OUT.mkdir(parents=True, exist_ok=True)
 sb.fixture.HOOK += r'''window.mg={
  add:o=>{const m={id:id++,cat:o.cat||cats[0],rotation:false,recipeStatus:'up-next',ingredients:[],instructions:[],url:'',...o};meals.push(m);persist();return m.id},
+ setStore:v=>localStorage.setItem('mealRotationIngredientMasterV1',v),
  reset:()=>{localStorage.removeItem('mealRotationIngredientMasterV1');return syncIngredientMaster()},
  key:l=>ingredientMasterKey(l),
  items:()=>JSON.parse(localStorage.getItem('mealRotationIngredientMasterV1')||'null')?.items||null,
@@ -44,6 +45,18 @@ def run(browser, name):
     assert keys['2 tomatoes'] == keys['1 tomato, diced'] == 'tomato', keys
     assert keys['2 tbsp extra-virgin olive oil'] == 'olive oil' and keys['Fresh basil'] == 'basil' and keys['1 tsp dried basil'] == 'dried basil', keys
     assert keys['SAUCE'] == '' and keys[''] == '', keys
+    web = {l: ev('l=>mg.key(l)', l) for l in ['4 teaspoon garlic powder', '\u25a2 4 tsp garlic powder', '8 tsp garlic powder', '1\u20442 cup frozen peas', '\u00bd cup heavy cream',
+                                              '1&nbsp;\u2044 2 pound unsalted butter', '&nbsp;the spice hunter whole penang', '2 medium-sized chicken thighs', '1 bulb garlic', '5 cloves garlic',
+                                              '3 cups high-protein bread flour', '1 1/4 cup ground flax']}
+    assert web['4 teaspoon garlic powder'] == web['\u25a2 4 tsp garlic powder'] == web['8 tsp garlic powder'] == 'garlic powder', web
+    assert web['1\u20442 cup frozen peas'] == 'frozen pea' and web['\u00bd cup heavy cream'] == 'heavy cream' and web['1&nbsp;\u2044 2 pound unsalted butter'] == 'unsalted butter', web
+    assert web['&nbsp;the spice hunter whole penang'] == 'the spice hunter whole penang' and web['2 medium-sized chicken thighs'] == 'chicken thigh', web
+    assert web['1 bulb garlic'] == web['5 cloves garlic'] == 'garlic' and web['3 cups high-protein bread flour'] == 'high-protein bread flour' and web['1 1/4 cup ground flax'] == 'ground flax', web
+    # a list built by the first rules is rebuilt, keeping a flipped item
+    ev("mg.setStore(JSON.stringify({version:1,items:{'4 teaspoon garlic powder':{on:true,label:'4 teaspoon garlic powder'},'1 2 cup heavy cream':{on:true,label:'1 2 cup heavy cream'}}}))")
+    ev("mg.add({name:'Old Rules',ingredients:['4 teaspoon garlic powder','\u00bd cup heavy cream']})"); p.wait_for_timeout(1300)
+    old = ev('mg.items()')
+    assert old['garlic powder']['on'] is True and old['heavy cream']['on'] is True and '4 teaspoon garlic powder' not in old, old
     ev("mg.add({name:'Garlic Shrimp Pasta with Roasted Red Peppers and a Very Long Name',ingredients:['2 cloves garlic, minced','3 garlic cloves','1 lb shrimp','1 tsp salt','2 tbsp olive oil','Fresh basil','1 tsp dried basil','2 tomatoes','1 jar roasted red peppers packed in oil, drained and thinly sliced into strips']})")
     p.wait_for_timeout(1300)
     assert ev('mg.reset()') == 0, 'first build is quiet'
