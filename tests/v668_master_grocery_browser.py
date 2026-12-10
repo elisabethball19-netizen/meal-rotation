@@ -165,6 +165,23 @@ def run(browser, name):
     box = dlg.locator('.ingredient-master-row').first.bounding_box()
     assert box and box['x'] >= 0 and box['x'] + box['width'] <= 360, box
     dlg.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    # v674 categories: closed headers with counts; turn off a whole aisle; Spices start off; a saved flip is remembered (set)
+    ev('mg.open()'); p.wait_for_timeout(300)
+    heads = dlg.locator('.ingredient-master-cat-name').all_inner_texts()
+    assert 'Produce' in heads and 'Meat & seafood' in heads and dlg.locator('.ingredient-master-cat-items').count() == 0, heads
+    prod = dlg.locator('.ingredient-master-cat').filter(has_text='Produce')
+    assert ' on' in prod.locator('.ingredient-master-cat-count').inner_text()
+    dlg.get_by_role('button', name='Turn off all Produce').click(); p.wait_for_timeout(200)
+    assert prod.locator('.ingredient-master-cat-count').inner_text().startswith('0 of'), prod.inner_text()
+    prod.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
+    assert dlg.locator('.ingredient-master-cat-items').count() == 1
+    shot(p, name, '7-categories')
+    dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(400)
+    it = ev('mg.items()')
+    assert it['tomato']['on'] is False and it['tomato'].get('set') is True and it['basil']['on'] is False, it['tomato']
+    assert ev('mg.dflt("1 tsp gochugaru")') is False and ev('mg.dflt("2 tbsp sesame oil")') is False and ev('mg.dflt("1 cup chocolate chips")') is False
+    ev('mg.undo()'); p.wait_for_timeout(400)
+    assert ev('mg.items()')['tomato']['on'] is True
     # survives a reload, no note when nothing is new
     p.reload(); p.wait_for_timeout(2500)
     assert ev('mg.items()')['chicken']['on'] is False
