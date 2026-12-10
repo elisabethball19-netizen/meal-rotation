@@ -24,6 +24,7 @@ sb.fixture.HOOK += r'''window.mg={
  oneTime:n=>openAddRecipeToGroceries(meals.find(m=>m.name===n)),
  groceries:()=>{showTop=true;allMealsActive=false;groceryTabActive=true;renderList({readOnly:true})},
  undo:()=>document.querySelector('button[aria-label="Undo"]:not([disabled])')?.click(),
+ addLine:(id,l)=>{const m=meals.find(x=>x.id===id);m.ingredients=[...m.ingredients,l];persist()},
  redo:()=>document.querySelector('button[aria-label="Redo"]:not([disabled])')?.click()
 };'''
 
@@ -70,6 +71,8 @@ def run(browser, name):
     assert dlg.count() == 1
     assert dlg.locator('.ingredient-master-heading').first.inner_text().strip().lower() == 'new'
     assert dlg.locator('.ingredient-master-new .ingredient-master-name').first.inner_text() == 'Cilantro'
+    names = dlg.locator('.ingredient-master-name').all_inner_texts()
+    assert names.count('Cilantro') == 1, ('new item only under New', names)
     assert dlg.locator('.ingredient-master-save').is_disabled(), 'save muted until a change'
     shot(p, name, '2-list-top')
     # closing clears the New marker
@@ -93,6 +96,14 @@ def run(browser, name):
     ev('mg.redo()'); p.wait_for_timeout(500)
     assert ev('mg.saved(1)') == ['1 cup rice'], ('redo', ev('mg.saved(1)'))
     assert ev('mg.items()')['chicken']['on'] is False
+    # a recipe with saved choices gains an ingredient: the note says how to add it
+    p.wait_for_timeout(1500); ev("document.getElementById('aiToast')?.remove()")
+    ev("mg.addLine(1,'2 limes')"); p.wait_for_timeout(1500)
+    t = p.locator('#aiToast').inner_text()
+    assert 'Chicken Curry' in t and 'Edit groceries' in t and 'added to your master grocery list' in t, t
+    tb = p.locator('#aiToast').bounding_box()
+    assert tb['width'] >= 300, tb
+    shot(p, name, '6-gap-note')
     # Groceries ... menu has the entry
     ev('mg.groceries()'); p.wait_for_timeout(400)
     p.get_by_role('button', name='More grocery options').first.click(); p.wait_for_timeout(300)
