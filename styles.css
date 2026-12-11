@@ -3478,7 +3478,8 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 #recipeViewer .recipe-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:26px 0 10px;}
 #recipeViewer .recipe-section-head h2{margin:0;}
 #recipeViewer .recipe-collapse-toggle,#recipeViewer .recipe-collapse-toggle:focus,#recipeViewer .recipe-collapse-toggle:focus-visible{outline:none;box-shadow:none;}
-#recipeViewer button.recipe-section-pencil{display:grid;place-items:center;width:44px;height:44px;min-width:44px;margin:-10px -10px -10px 0;padding:0;border:0;border-radius:8px;background:transparent;color:#8a949e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+#recipeViewer button.recipe-section-pencil{display:grid;place-items:center end;width:44px;height:44px;min-width:44px;margin:-10px 0;padding:0 2px 0 0;border:0;border-radius:8px;background:transparent;color:#8a949e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 #recipeViewer button.recipe-section-pencil svg{width:19px;height:19px;pointer-events:none;}
 #recipeViewer button.recipe-section-pencil:focus-visible{outline:2px solid #3f7a5c;outline-offset:2px;}
 #recipeViewer .recipe-adjust-icon[aria-pressed="true"]{color:#b07808;}
+#recipeViewer .recipe-adjust-icon[aria-pressed="true"] circle{fill:#fff3c4;}/* v705 (S10): filled like the small flag icon */

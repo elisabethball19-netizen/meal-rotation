@@ -1474,3 +1474,5 @@ v704 (fixes to v703 from her look at the screenshots, 2026-12-11): pencils now c
 v704 phone test (2026-12-11): item 1 of 5 PASS (circle icon, plain chevron, old bottom line gone). Change wanted (S10): flagged state of the top-row icon should be filled like the small Needs Adjusting icon. Logged, to be built after the checklist.
 
 2026-12-11 her notes after v704 phone-pass (collecting, build when she says go): S11 Tags header always shown with pencil; S12 Linked recipes below Notes; S13 too-wide recipe view (pencil overflow, my bug).
+
+v705 BUILT (her go 2026-12-11), awaiting her OK to push then phone test: S10 filled flagged icon; S11 Tags header + pencil always shown (not for the other AI version); S12 Linked recipes now between Notes and Tags; S13 pencil kept inside the edge (no sideways scroll; pane scrollWidth now equals clientWidth). Test: tests/v703_recipe_view_edits_browser.py extended. Not done: an empty Notes header with a pencil (she did not answer).
