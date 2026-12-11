@@ -1242,6 +1242,8 @@ function mergeAiReplacement(saved){
  const original=aiFindRecipe(saved?.aiReplacesRecipeId);if(!saved)return false;const mode=saved.aiReplaceMode==='replace'?'replace':'update';delete saved.aiReplacesRecipeId;delete saved.aiReplaceMode;if(!original){persist();return false}
  migrateVersionFlags(original);const patch={...clearedVersionFlags()};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(saved,key)?saved[key]:undefined;
  for(const key of ['prep','cook','total','marinate'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim())patch[key]=original[key];/* v662: an AI version with no time of its own keeps the original's (marinate time feeds the to-do reminders) */
+ for(const key of ['url','sourceUrl'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim())patch[key]=original[key];/* v701 (S6): the AI's version has no source link, keep the original's */
+ {let keptNotes=false;for(const key of ['notes','recipeNotes'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim()){patch[key]=original[key];keptNotes=true}patch.notesFromOriginal=keptNotes?true:undefined}/* v701 (S6): keep the original's notes and show a small tip */
  // Keep the true original: converting again replaces the converted text, never the saved original.
  if(mode==='update'&&original.aiAltVersion?.kind!=='original')patch.aiAltVersion={kind:'original',flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(original)};
  const oldLines=[...(original.ingredients||[])];assignSharedRecipeFields(original,patch);remapSelectionsAfterContentChange(original,oldLines,saved.id);
