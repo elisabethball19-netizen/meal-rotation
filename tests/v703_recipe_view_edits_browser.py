@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
-sb.fixture.HOOK += '''window.h103={prep:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);m.notes='Original note';m.labels=['Dinner','Weekend'];delete m.needsTweaking;delete m.needsTweakingNote;return m.id},open:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);openSavedMealRecipe(m)},link:()=>{const ms=meals.filter(x=>(x.ingredients||[]).length>1),m=ms[0],o=meals.find(x=>x!==m);m.linkedMealIds=[o.id];m.labels=[];m.notes='A note';delete m.needsTweaking;return o.name},get:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);return JSON.stringify({notes:m.notes,labels:m.labels,adj:m.needsTweaking,note:m.needsTweakingNote,flag:m.notesFromOriginal})}};'''
+sb.fixture.HOOK += '''window.h103={prep:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);m.notes='Original note';m.labels=['Dinner','Weekend'];delete m.needsTweaking;delete m.needsTweakingNote;return m.id},open:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);openSavedMealRecipe(m)},link:()=>{const ms=meals.filter(x=>(x.ingredients||[]).length>1),m=ms[0],o=meals.find(x=>x!==m);m.linkedMealIds=[o.id];m.labels=[];m.notes='A note';delete m.needsTweaking;return o.name},clearNotes:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);m.notes=''},get:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);return JSON.stringify({notes:m.notes,labels:m.labels,adj:m.needsTweaking,note:m.needsTweakingNote,flag:m.notesFromOriginal})}};'''
 
 
 def run(b, name):
@@ -58,6 +58,12 @@ def run(b, name):
     p.locator('#recipeSectionDialog input').fill('Soup'); p.locator('#recipeSectionDialog button[aria-label="Add this tag"]').evaluate('e=>e.click()')
     p.locator('#recipeSectionDialog button[aria-label="Save tags"]').evaluate('e=>e.click()'); p.wait_for_timeout(600)
     assert p.locator('.recipe-viewer-tags .recipe-tag-chip').all_inner_texts() == ['Soup']
+    p.evaluate('h103.clearNotes()'); p.evaluate('h103.open()'); p.wait_for_timeout(700)
+    np_ = p.locator('.recipe-section-head', has_text='Notes').locator('.recipe-section-pencil')
+    assert np_.count() == 1 and p.locator('.recipe-viewer-notes').count() == 0, 'Notes header and pencil with no notes'
+    np_.evaluate('e=>e.click()'); p.wait_for_timeout(400)
+    p.locator('#recipeSectionDialog textarea').fill('First note'); p.locator('#recipeSectionDialog button[aria-label="Save notes"]').evaluate('e=>e.click()'); p.wait_for_timeout(600)
+    assert 'First note' in p.locator('.recipe-viewer-notes').inner_text()
     for mode in range(2):
         over = p.evaluate("[...document.querySelectorAll('#recipeViewer .recipe-pane,#recipeViewer article')].map(e=>e.scrollWidth-e.clientWidth)")
         assert all(x <= 0 for x in over), over
