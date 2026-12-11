@@ -1482,3 +1482,5 @@ v706 (her go 2026-12-11): Notes header with its pencil now also shows when a rec
 v705/v706 PHONE-PASSED 2026-12-11 (5 of 5): S10 filled flagged icon, S13 no sideways overflow, S12 Linked recipes below Notes, S11 Tags header with no tags, empty Notes header. S8 and S9 phone-passed earlier today. Still open: S1 (on hold), S3, S4, S5, S7 (untested on phone), O1-O14, D1-D8.
 
 v707 (S14) pushed, awaiting phone test: right-hand icons aligned (centers within 1.5px, measured in test).
+
+v707 (S14) PHONE-PASSED 2026-12-11.
