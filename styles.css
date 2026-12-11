@@ -3483,3 +3483,5 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 #recipeViewer button.recipe-section-pencil:focus-visible{outline:2px solid #3f7a5c;outline-offset:2px;}
 #recipeViewer .recipe-adjust-icon[aria-pressed="true"]{color:#b07808;}
 #recipeViewer .recipe-adjust-icon[aria-pressed="true"] circle{fill:#fff3c4;}/* v705 (S10): filled like the small flag icon */
+#recipeViewer button.recipe-timer-icon.recipe-step-timer{place-items:center end;padding-right:2px;}
+#recipeViewer .recipe-footer-linked,#recipeViewer .recipe-original{padding-right:3px;}/* v707: every right-hand icon sits on the same vertical line */
