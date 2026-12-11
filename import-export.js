@@ -1246,7 +1246,7 @@ function mergeAiReplacement(saved){
  {let keptNotes=false;for(const key of ['notes','recipeNotes'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim()){patch[key]=original[key];keptNotes=true}patch.notesFromOriginal=keptNotes?true:undefined}/* v701 (S6): keep the original's notes and show a small tip */
  // Keep the true original: converting again replaces the converted text, never the saved original.
  if(mode==='update'&&original.aiAltVersion?.kind!=='original')patch.aiAltVersion={kind:'original',flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(original)};
- const oldLines=[...(original.ingredients||[])];assignSharedRecipeFields(original,patch);remapSelectionsAfterContentChange(original,oldLines,saved.id);
+ const oldLines=[...(original.ingredients||[])];const replacedMembers=assignSharedRecipeFields(original,patch);if(patch.notesFromOriginal&&typeof readHiddenTips==='function'){const hiddenTips=readHiddenTips();let tipChanged=false;for(const member of replacedMembers)if(hiddenTips['notes-for-original-recipe:'+member.id]){delete hiddenTips['notes-for-original-recipe:'+member.id];tipChanged=true}if(tipChanged)writeHiddenTips(hiddenTips)}/* v702: the note is hidden per recipe and returns after the next Replace */remapSelectionsAfterContentChange(original,oldLines,saved.id);
  if(typeof howWasItAfterAiAdjust==='function')howWasItAfterAiAdjust(original);meals=meals.filter(m=>m!==saved);persist();showServingUndoToast((mode==='replace'?'Replaced ':'Updated ')+original.name,null,()=>openSavedMealRecipe(original));return true;
 }
 // Opening the version dialog resets the viewer's scroll, so the spot is remembered when the link is tapped.

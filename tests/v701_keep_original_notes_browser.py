@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
-sb.fixture.HOOK += '''window.h101={merge:(notes,url)=>{const m=meals.find(x=>(x.ingredients||[]).length>1);m.notes='ORIGINAL NOTES';m.url='https://example.com/orig';m.sourceUrl='https://example.com/orig';const s={id:'ai-'+Math.random(),name:'AI copy',ingredients:['1 cup rice','2 eggs'],instructions:'1. Cook.',aiReplacesRecipeId:m.id,aiReplaceMode:'replace'};if(notes)s.notes=notes;if(url){s.url=url;s.sourceUrl=url}meals.push(s);mergeAiReplacement(s);return JSON.stringify({notes:m.notes,flag:m.notesFromOriginal,url:m.url,src:m.sourceUrl,ing:m.ingredients})},open:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);openSavedMealRecipe(m)}};'''
+sb.fixture.HOOK += '''window.h101={merge:(notes,url)=>{const m=meals.find(x=>(x.ingredients||[]).length>1);m.notes='ORIGINAL NOTES';m.url='https://example.com/orig';m.sourceUrl='https://example.com/orig';const s={id:'ai-'+Math.random(),name:'AI copy',ingredients:['1 cup rice','2 eggs'],instructions:'1. Cook.',aiReplacesRecipeId:m.id,aiReplaceMode:'replace'};if(notes)s.notes=notes;if(url){s.url=url;s.sourceUrl=url}meals.push(s);mergeAiReplacement(s);return JSON.stringify({notes:m.notes,flag:m.notesFromOriginal,url:m.url,src:m.sourceUrl,ing:m.ingredients})},hid:()=>Object.keys(readHiddenTips()).filter(k=>k.startsWith('notes-for-original-recipe')).join(),open:()=>{const m=meals.find(x=>(x.ingredients||[]).length>1);openSavedMealRecipe(m)}};'''
 
 
 def run(b, name):
@@ -22,6 +22,11 @@ def run(b, name):
     p.locator('.notes-original-tip .tip-x').evaluate('e=>e.click()'); p.wait_for_timeout(400)
     assert not p.locator('.notes-original-tip').is_visible(), 'X hides the tip'
     p.screenshot(path='/tmp/v701-hidden-' + name.split('.')[0] + '.png')
+    # v702: hidden for this recipe only, and back after the next Replace
+    other = p.evaluate('h101.hid()')
+    assert ':' in other and other != 'notes-for-original-recipe', other
+    r3 = json.loads(p.evaluate('h101.merge("","")')); p.evaluate('h101.open()'); p.wait_for_timeout(800)
+    assert p.locator('.notes-original-tip').is_visible(), 'tip returns after the next Replace'
     r2 = json.loads(p.evaluate('h101.merge("NEW NOTES","https://example.com/new")'))
     assert r2['notes'] == 'NEW NOTES' and not r2.get('flag') and r2['url'] == 'https://example.com/new', r2
     c.close(); print('PASS', name, flush=True)
