@@ -27,7 +27,7 @@ async def check(page_name, browser):
       showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=true;editId=null;render()}""")
     await pg.wait_for_timeout(500)
     order = await pg.evaluate("()=>[...document.querySelectorAll('[data-ai-card]')].map(c=>c.dataset.aiCard)")
-    assert order == ['idea', 'fridge', 'write', 'convert', 'like', 'out'], order
+    assert order == ['idea', 'fridge', 'write', 'convert', 'like', 'ask', 'out'], order
     # A job opens in place (no pop-up); another closes it; typed text survives a redraw
     await pg.locator('[data-ai-card="write"] .ai-job-card-head').click(); await pg.wait_for_timeout(300)
     assert await pg.locator('[data-ai-card="write"] .ai-job-card-body textarea').count() == 1
