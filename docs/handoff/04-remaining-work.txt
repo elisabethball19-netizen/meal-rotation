@@ -1510,3 +1510,5 @@ v710 note (S21): collapsed side name must stay on one line; open may wrap; top o
 v711 phone test: item 1 of 3 PASS with note S22 (side name rides a little higher than the chevron). Fix after the checklist.
 
 v711 phone test: item 3 of 3 PASS with note S23 (the ? icon location). Checklist done; S22 and S23 remain to fix.
+
+v712 (built, awaiting phone test): S22 side name centred on its chevron; S23 the side tip hides for ALL sides at once and a ? sits in the Sides row (next to +) to bring it back (her request 2026-12-11). Checks: v623 test passes (centre within 1px).
