@@ -54,6 +54,16 @@ def run(browser, name):
     assert 'Restore it any time' not in (p.locator('#aiToast').inner_text() if p.locator('#aiToast').count() else ''), 'no pop-up'
     assert row.locator('.side-always-tip').count() == 1 and 'only this time' in row.locator('.side-always-tip').inner_text(), 'v711: always tip'
     note.locator('.side-state-note-close').evaluate('e=>e.click()'); assert row.locator('.side-state-note').count() == 0, 'note closes'
+    # v711 S19/S23: hiding the always-serve tip hides it for every side; a ? in the Sides row brings it back
+    assert p.locator('.inline-sides-header [aria-label="Show side tips"]').count() == 0
+    row.locator('.side-always-tip .side-state-note-close').evaluate('e=>e.click()'); p.wait_for_timeout(400)
+    assert p.locator('.side-always-tip').count() == 0 and p.locator('.inline-sides-header [aria-label="Show side tips"]').count() == 1, 'tip hidden, ? in the Sides row'
+    p.locator('.inline-sides-header [aria-label="Show side tips"]').evaluate('e=>e.click()'); p.wait_for_timeout(400)
+    assert p.locator('.side-always-tip').count() == 1 and p.locator('.inline-sides-header [aria-label="Show side tips"]').count() == 0, 'tip back'
+    row = p.locator('.inline-side-row', has_text='Salsa Roja').first
+    # S22: name centred on the chevron
+    cen = ev("(()=>{const r=document.querySelector('.inline-side-row'),n=r.querySelector('.inline-side-name'),c=r.querySelector('.side-arrow-toggle svg')||r.querySelector('.side-arrow-toggle'),rg=document.createRange();rg.selectNodeContents(n);const a=rg.getBoundingClientRect(),b=c.getBoundingClientRect();return [Math.round((a.top+a.bottom)/2),Math.round((b.top+b.bottom)/2)]})()")
+    assert abs(cen[0] - cen[1]) <= 1, ('name vs chevron centre', cen)
     ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-cleared.png')))
     row.get_by_role('button', name='Restore side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
     assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'restored: on the list every week'
