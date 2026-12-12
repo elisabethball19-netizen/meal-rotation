@@ -3494,3 +3494,12 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .inline-side-row.side-sometimes-off .inline-side-name,.plan-side-line.side-sometimes-off,.plan-side-line.side-sometimes-off button{text-decoration:line-through;}
 .inline-sides-header+.inline-side-rows{margin-top:-10px;}/* v709: less space between the Sides header and the first side */
 .inline-side-heading:not(:has(.inline-side-trash)){padding-right:50px;}/* v710: a collapsed side keeps the trash's room, so the name wraps the same whether open or closed and does not jump */
+
+/* v711 (S19-S21) */
+.inline-side-heading:not(:has(.inline-side-trash)){padding-right:0;}
+.inline-side-heading{align-items:flex-start;}
+.inline-side-heading .inline-side-name{padding:6px 0;line-height:24px;}
+.side-always-tip{margin:0;font-size:12px;color:#5c6268;}
+.side-state-note{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.4;color:#5c6268;padding:4px 0 8px;}
+.side-state-note>span{flex:1;min-width:0;overflow-wrap:anywhere;}
+.side-state-note-close{flex:0 0 32px;min-height:32px;margin:-6px -6px 0 0;border:0;background:transparent;color:#5c6268;font-size:20px;line-height:1;}

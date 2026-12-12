@@ -49,9 +49,15 @@ def run(browser, name):
     assert row.locator('.inline-side-name').evaluate('e=>getComputedStyle(e).textDecorationLine') == 'line-through', 'cleared side is struck through'
     gap = ev("(()=>{const h=document.querySelector('.inline-sides-header strong').getBoundingClientRect(),n=document.querySelector('.inline-side-name').getBoundingClientRect();return Math.round(n.top-h.bottom)})()")
     assert gap <= 14, gap  # v709: tighter space under the Sides header
+    note = row.locator('.side-state-note')
+    assert note.count() == 1 and 'ingredients will not be added to your weekly shopping list until you restore it.' in note.inner_text(), 'v711: cleared note'
+    assert 'Restore it any time' not in (p.locator('#aiToast').inner_text() if p.locator('#aiToast').count() else ''), 'no pop-up'
+    assert row.locator('.side-always-tip').count() == 1 and 'only this time' in row.locator('.side-always-tip').inner_text(), 'v711: always tip'
+    note.locator('.side-state-note-close').evaluate('e=>e.click()'); assert row.locator('.side-state-note').count() == 0, 'note closes'
     ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-cleared.png')))
     row.get_by_role('button', name='Restore side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
     assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'restored: on the list every week'
+    assert 'ingredients added to shopping list.' in p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-state-note').inner_text(), 'v711: restored note'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' not in (row.get_attribute('class') or '')
     assert 'Clear side' in [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
