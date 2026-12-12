@@ -863,7 +863,7 @@ function dismissibleTip(host,el,id,companions=[],onChange=null){
   group={tips:[]};tipGroups.set(host,group);
   {const pos=host.isConnected?getComputedStyle(host).position:host.style.position;if(!pos||pos==='static')host.style.position='relative'}
   const restore=document.createElement('button');restore.type='button';restore.className='tip-restore';restore.title='Show tips for this screen';restore.setAttribute('aria-label','Show tips for this screen');restore.hidden=true;
-  restore.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/></svg>';
+  restore.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
   group.restore=restore;
   group.sync=()=>{const hidden=readHiddenTips(),any=group.tips.some(t=>hidden[t.id]);restore.hidden=!any;host.classList.toggle('tip-has-restore',any)};
   restore.onclick=e=>{e.preventDefault();e.stopPropagation();keepTipScroll(host,()=>{const hidden=readHiddenTips();for(const t of group.tips){delete hidden[t.id];t.els.forEach(x=>{x.hidden=false})}writeHiddenTips(hidden);group.sync();for(const t of group.tips)t.onChange&&t.onChange()})};

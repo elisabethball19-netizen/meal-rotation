@@ -53,18 +53,24 @@ def run(browser, name):
     assert note.count() == 1 and 'ingredients will not be added to your weekly shopping list until you restore it.' in note.inner_text(), 'v711: cleared note'
     assert 'Restore it any time' not in (p.locator('#aiToast').inner_text() if p.locator('#aiToast').count() else ''), 'no pop-up'
     assert row.locator('.side-always-tip').count() == 1 and 'only this time' in row.locator('.side-always-tip').inner_text(), 'v711: always tip'
+    row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-note-and-tip.png')))
     note.locator('.side-state-note-close').evaluate('e=>e.click()'); assert row.locator('.side-state-note:not(.side-always-tip)').count() == 0, 'note closes'
+    row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
+    assert row.locator('.side-state-note:not(.side-always-tip)').count() == 0, 'v714: a closed note stays closed after collapse/expand'
+    p.evaluate('window.scrollTo(0,0)'); p.wait_for_timeout(200); p.screenshot(path=str(OUT / (tag + '-bulb-notes.png')))
+    p.locator('.plan-tips-restore').evaluate('e=>e.click()'); p.wait_for_timeout(300)
     # v711 S19/S23: hiding the always-serve tip hides it for every side; a ? in the Sides row brings it back
-    assert p.locator('.inline-sides-header [aria-label="Show side tips"]').first.is_hidden()
+    assert p.locator('.side-tips-restore:visible').count() == 0
     ev("(()=>{const t=document.querySelector('.side-always-tip').cloneNode(true);t.id='cloneTip';document.body.append(t)})()")  # another expanded card elsewhere on screen
     row.locator('.side-always-tip .side-state-note-close').evaluate('e=>e.click()'); p.wait_for_timeout(400)
     assert ev("document.getElementById('cloneTip').hidden"), 'v713: hides on every card on screen'
     ev("document.getElementById('cloneTip').remove()")
-    assert p.locator('.side-always-tip:visible').count() == 0 and p.locator('.inline-sides-header [aria-label="Show side tips"]:visible').count() == 1, 'tip hidden, ? in the Sides row'
+    assert p.locator('.side-always-tip:visible').count() == 0 and p.locator('.side-tips-restore:visible').count() == 1, 'tip hidden, bulb by the calendar icon'
+    p.evaluate('window.scrollTo(0,0)'); p.wait_for_timeout(200); p.screenshot(path=str(OUT / (tag + '-bulb.png')))
     row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
     assert p.locator('.side-always-tip:visible').count() == 0, 'v713: tip stays closed after collapse and expand'
-    p.locator('.inline-sides-header [aria-label="Show side tips"]').evaluate('e=>e.click()'); p.wait_for_timeout(400)
-    assert p.locator('.side-always-tip:visible').count() == 1 and p.locator('.inline-sides-header [aria-label="Show side tips"]:visible').count() == 0, 'tip back'
+    p.locator('.plan-tips-restore').evaluate('e=>e.click()'); p.wait_for_timeout(400)
+    assert p.locator('.side-always-tip:visible').count() == 1 and p.locator('.side-tips-restore:visible').count() == 0, 'tip back'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     # S22: name centred on the chevron
     cen = ev("(()=>{const r=document.querySelector('.inline-side-row'),n=r.querySelector('.inline-side-name'),c=r.querySelector('.side-arrow-toggle svg')||r.querySelector('.side-arrow-toggle'),rg=document.createRange();rg.selectNodeContents(n);const a=rg.getBoundingClientRect(),b=c.getBoundingClientRect();return [Math.round((a.top+a.bottom)/2),Math.round((b.top+b.bottom)/2)]})()")

@@ -3507,3 +3507,9 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 /* v713 (S24/S25) */
 .plan-side-line.side-sometimes-off .plan-side-heading>button:first-child{position:relative;padding-left:.95em;}.plan-side-line.side-sometimes-off .plan-side-heading>button:first-child::before{position:absolute;left:0;text-decoration:none;}/* the dash sits outside the struck text */
 .side-always-tip[hidden],.side-tips-restore[hidden]{display:none!important;}
+
+/* v714 (S26): tips bulb beside the calendar icon; lighter and smaller */
+.meal-plan-title>.plan-tips-restore{flex:none;margin:-6px -14px -10px auto;color:#6f777f;width:40px;min-width:40px;}
+.meal-plan-title>.plan-tips-restore+.plan-ahead-open{margin-left:0;}
+.meal-plan-title>.plan-tips-restore svg{width:24px;height:24px;stroke-width:2;}
+.plan-tips-restore[hidden]{display:none!important;}

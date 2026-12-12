@@ -1516,3 +1516,5 @@ v712 (built, awaiting phone test): S22 side name centred on its chevron; S23 the
 v713 (built, awaiting phone test): S24 the always-serve tip hides/shows on EVERY side card on screen at once (cause: several cards can be open and only the tapped one was redrawn); S25 strikethrough on the weekly card front covers only the side name, the dash sits outside it.
 
 v713 phone test: item 2 of 2 PASS (strikethrough). Notes: S26 icon/lightbulb and placement idea (discussion first), S27 tip still reopens / not on all sides on her phone though tests pass.
+
+v714 (built, awaiting phone test): S26 circled-i tips icon replaces the ? on every tip restore (the top help ? is unchanged); the side-tips restore icon sits beside the plan calendar icon and brings back the always-serve tip AND the Clear/Restore notes; S27 closed notes and tips stay closed after collapse/expand and across all sides (one setting each: side-always-tip, side-state-notes).
