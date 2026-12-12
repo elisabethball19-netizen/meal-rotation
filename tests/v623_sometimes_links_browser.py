@@ -78,6 +78,9 @@ def run(browser, name):
     row.get_by_role('button', name='Restore side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
     assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'restored: on the list every week'
     assert 'ingredients added to shopping list.' in p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-state-note:not(.side-always-tip)').inner_text(), 'v714: restored note shows although the cleared note was closed'
+    rw = p.locator('.inline-side-row', has_text='Salsa Roja').first
+    rw.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); rw.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
+    assert 'ingredients added to shopping list.' in rw.inner_text(), 'v716: the restored note stays on its side after the card closes and reopens'
     p.locator('.plan-tips-restore').evaluate('e=>e.click()'); p.wait_for_timeout(300)
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' not in (row.get_attribute('class') or '')
