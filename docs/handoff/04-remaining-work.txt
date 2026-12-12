@@ -1530,3 +1530,5 @@ v716 note: she dislikes the trash icon on a side (looks like deleting the recipe
 v717 (built, awaiting phone test): S31 Clear meal / Clear side renamed Pause meal / Pause side (two-bar pause icon); Resume planned meal / Restore side renamed Resume meal / Resume side (play icon); the cleared note now says "until you resume it". S30 (X instead of the trash on a side) is still ON HOLD. Old tests that used the old labels were updated; the many old tests that fail at baseline still do.
 
 v718 (built, awaiting phone test): S30 done at her request: the trash icon on a side header is now an X icon (still removes the side with the Undo toast).
+
+v719 (built, awaiting phone test): S32 the X on a side header is smaller (20px) and the side name sits closer to its chevron (8px less gap), her phone test of v718.

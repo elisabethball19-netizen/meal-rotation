@@ -3513,3 +3513,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .meal-plan-title>.plan-tips-restore+.plan-ahead-open{margin-left:0;}
 .meal-plan-title>.plan-tips-restore svg{width:24px;height:24px;stroke-width:2;}
 .plan-tips-restore[hidden]{display:none!important;}
+
+/* v719: smaller X; name sits closer to its chevron */
+.inline-side-heading button.inline-side-trash svg{width:20px;height:20px;}
+.inline-side-heading .inline-side-name{margin-left:-8px;}
