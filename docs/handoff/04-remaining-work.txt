@@ -1556,3 +1556,4 @@ v721 (built, awaiting phone test): S34 Meal Groups rows: a long name with the li
 2026-12-12 09:50 v722 (built, awaiting phone test): S38 Choose meal -> Change meal on a scheduled meal (empty slots and deleted recipes keep Choose meal); S39 step 1: Settings > Display > Meal cards > Show labels on meal actions (default ON). Off = icons only: meal cards and Meal Groups rows in two rows of four, side cards in two rows of three; every icon keeps its aria-label. S40 logged for later: long-press name tip.
 
 2026-12-12 09:28 v722 phone test 1 of 3 PASS (Change meal). S41 logged: new icon for Change meal (not chosen).
+2026-12-12 10:15 v723 (built, awaiting phone test): she passed v722 (3 of 3) and said yes to bringing the icons-only rows closer together; row spacing 44px -> 36px (icons-only mode only). S42-style note: no new backlog item (done as part of S39).

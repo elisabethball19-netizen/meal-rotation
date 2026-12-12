@@ -29,6 +29,9 @@ def run(browser, name):
     print(tag, 'rows on:', rows_on, 'icons only:', grid)
     assert grid['rows'] == 2 and grid['n'] == 8, grid
     assert not grid['labelShown'], 'no label text shown'
+    pitch = ev("(()=>{const b=[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].filter(x=>x.offsetParent);return Math.round(b[4].getBoundingClientRect().top-b[0].getBoundingClientRect().top)})()")
+    print(tag, 'row pitch', pitch)
+    assert pitch <= 38, ('icon rows closer together', pitch)
     assert grid['named'], 'every icon keeps an accessible name'
     assert grid['w'] <= grid['vw'] + 1, 'no sideways overflow'
     p.locator('.plan-meal-card').filter(has_text='Salsa Roja').first.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-labels-off.png')))
