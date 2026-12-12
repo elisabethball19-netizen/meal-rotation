@@ -455,6 +455,10 @@ let mealTextSize=localStorage.getItem(mealTextSizeKey)||'normal';
 if(!['normal','large','extra'].includes(mealTextSize))mealTextSize='normal';
 function applyMealTextSize(){document.body.dataset.mealTextSize=mealTextSize;}
 applyMealTextSize();
+const ACTION_LABELS_KEY='mealRotationActionLabelsV1';
+function actionLabelsOn(){try{return localStorage.getItem(ACTION_LABELS_KEY)!=='off'}catch(e){return true}}
+function applyActionLabels(){document.body.classList.toggle('hide-action-labels',!actionLabelsOn())}
+applyActionLabels();/* v722 (S39): icons-only meal actions when labels are off */
 const mealPlansKey='mealRotationPlansV1';
 // Only brand-new installations receive the three starter plans. Existing saved
 // installations retain their own plan names, order, and visibility preference.
