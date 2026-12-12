@@ -28,6 +28,9 @@ def run(browser, name):
     grid = ev("(()=>{const g=document.querySelector('.plan-meal-card .shared-meal-action-grid'),b=[...g.children].filter(x=>x.offsetParent);return {n:b.length,rows:new Set(b.map(x=>Math.round(x.getBoundingClientRect().top))).size,labelShown:b.some(x=>[...x.querySelectorAll('span')].some(s=>s.offsetParent&&s.textContent.trim())),named:b.every(x=>(x.getAttribute('aria-label')||x.title||'').length>2),w:Math.round(document.documentElement.scrollWidth),vw:innerWidth}})()")
     print(tag, 'rows on:', rows_on, 'icons only:', grid)
     assert grid['rows'] == 2 and grid['n'] == 8, grid
+    order = ev("[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].map(b=>(b.getAttribute('aria-label')||'').split(':')[0])")
+    print(tag, order)
+    assert [o.split(' ')[0] for o in order[:4]] == ['Edit','Change','Edit','Ask'] and [o.split(' ')[0] for o in order[4:6]] == ['Pause','Scale'], order
     assert not grid['labelShown'], 'no label text shown'
     pitch = ev("(()=>{const b=[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].filter(x=>x.offsetParent);return Math.round(b[4].getBoundingClientRect().top-b[0].getBoundingClientRect().top)})()")
     print(tag, 'row pitch', pitch)
