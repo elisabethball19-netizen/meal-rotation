@@ -1496,3 +1496,5 @@ v708 (S15) PHONE-PASSED 2026-12-11 (2 of 2). O15 logged (sides expandable in Mea
 2026-12-11: S16 GO given (build with the spacing tightening between the Sides header and the first side). S17 (rename "simple side") and D10 (simple-side action options) logged.
 
 2026-12-11: S18 logged (how Mix it up sides display in the weekly view vs Meal Groups). S16 is being built (v709); v650_phone_fixes, followup126_edges, followup126_visual and sides_batch127 tests fail at baseline, not regressions; v623_sometimes_links test was rewritten for the new Clear/Restore side design.
+
+v709 (S16) BUILT and pushed, awaiting phone test: side card redesign. Heart moved into the action grid (Favorite), trash beside the side name (Undo toast), new Ask AI + Adjust, Clear side / Restore side (persistent, uses setLinkSometimes), "I make this every time" switch and "Make this week" removed, cleared side muted + strikethrough (also in the plan card side line), tighter space under the Sides header. Tests: tests/v623_sometimes_links_browser.py rewritten.

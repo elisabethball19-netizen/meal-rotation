@@ -37,29 +37,28 @@ def run(browser, name):
     row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' in row.get_attribute('class')
-    t = row.locator('.side-shop-toggle'); assert t.inner_text().strip() == 'I make this every time' and not t.locator('input').is_checked()
-    cart = row.locator('.side-week-cart'); assert cart.count() == 1 and cart.get_attribute('aria-pressed') == 'false'
-    ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-off.png')))
-    assert cart.inner_text().strip() == 'Make this week'
-    cart.click(); p.wait_for_timeout(500)
-    assert p.locator('.add-to-groceries-dialog').count() == 0, 'v624: no dialog'
-    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'made this week: saved choices on the list'
-    row = p.locator('.inline-side-row', has_text='Salsa Roja').first
-    assert 'side-sometimes-off' not in (row.get_attribute('class') or '') and row.locator('.side-week-cart').get_attribute('aria-pressed') == 'true'
+    # v709 (S16): Clear side / Restore side replaces the every-time switch and Make this week
+    assert 'I make this every time' not in row.inner_text() and 'Make this week' not in row.inner_text()
     labels = [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
-    assert labels == ['Edit recipe', 'Remove side', 'Edit groceries', 'Make this week'], labels
-    ev("document.getElementById('aiToast')?.remove()"); p.screenshot(path=str(OUT / (tag + '-side-on.png')))
-    row.locator('.side-week-cart').click(); p.wait_for_timeout(400)
-    assert ev('s=>sl.salsa(s)', sid) == [], 'tap again: off'
+    assert 'Restore side' in labels and 'Clear side' not in labels and 'Remove side' not in labels, labels
+    assert {'Edit recipe', 'Edit groceries', 'Favorite', 'Adjust'} <= set(labels), labels
+    assert row.locator('.inline-side-trash').count() == 1, 'trash beside the name'
+    assert row.locator('.inline-side-name').evaluate('e=>getComputedStyle(e).textDecorationLine') == 'line-through', 'cleared side is struck through'
+    gap = ev("(()=>{const h=document.querySelector('.inline-sides-header strong').getBoundingClientRect(),n=document.querySelector('.inline-side-name').getBoundingClientRect();return Math.round(n.top-h.bottom)})()")
+    assert gap <= 14, gap  # v709: tighter space under the Sides header
+    ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-cleared.png')))
+    row.get_by_role('button', name='Restore side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'restored: on the list every week'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
-    row.locator('.side-shop-toggle input').check(); p.wait_for_timeout(400)
-    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'every time again'
+    assert 'side-sometimes-off' not in (row.get_attribute('class') or '')
+    assert 'Clear side' in [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
+    ev("document.getElementById('aiToast')?.remove()"); p.screenshot(path=str(OUT / (tag + '-side-restored.png')))
+    row.get_by_role('button', name='Clear side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+    assert ev('s=>sl.salsa(s)', sid) == [], 'cleared: off the list'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
-    assert row.locator('.side-week-cart').count() == 0 and row.locator('.side-make-week-off').count() == 1, 'greyed Make this week'
-    ev("document.getElementById('aiToast')?.remove()"); w = row.locator('.side-make-week-off'); w.scroll_into_view_if_needed(); w.click(force=True); p.wait_for_timeout(200)
-    assert 'I make this every time' in (ev("document.getElementById('aiToast')?.textContent||''")), 'hint'
-    assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes']
-    ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-every.png')))
+    assert 'side-sometimes-off' in (row.get_attribute('class') or '')
+    row.locator('.inline-side-trash').evaluate('e=>e.click()'); p.wait_for_timeout(600)
+    assert p.locator('.inline-side-row', has_text='Salsa Roja').count() == 0, 'trash removes the side'
     assert not errors, errors
     print('PASS', name, 'v623 sometimes links')
 
