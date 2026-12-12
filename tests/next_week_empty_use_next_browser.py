@@ -1,4 +1,4 @@
-"""v442 checks on a copy of real data: (1) Clear meal on a pinned day only clears this week and the pin brings it back
+"""v442 checks on a copy of real data: (1) Pause meal on a pinned day only clears this week and the pin brings it back
 on Start next week; (2) 'Use next recipe' fills an empty day in the Next week view. Needs a backup JSON path as argv[1]."""
 import asyncio,json,sys
 from playwright.async_api import async_playwright

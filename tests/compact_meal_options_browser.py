@@ -60,12 +60,12 @@ def run(browser,filename,width):
  p.evaluate('compactTest.once()');aligned(p);p.evaluate("compactTest.menu('Breakfast')")
  d=p.get_by_role('dialog',name='One-time meal options',exact=True)
  assert d.locator('.meal-quick-actions button').all_text_contents()==['Select','Edit']
- assert d.locator('.meal-full-action').all_text_contents()==['Leave Saturday breakfast empty','Resume planned meal'];centered(d)
+ assert d.locator('.meal-full-action').all_text_contents()==['Leave Saturday breakfast empty','Resume meal'];centered(d)
  assert not d.locator('.meal-options-last-cooked').count()
  d.get_by_role('button',name='Edit',exact=True).tap();editor=p.get_by_role('dialog',name='Edit one-time meal',exact=True)
  editor.get_by_role('textbox',name='One-time meal name',exact=True).fill('Sandwiches');editor.get_by_role('button',name='Save one-time meal',exact=True).tap()
  p.reload();p.evaluate('promotionTest.my()');assert any(r[3]=='Sandwiches' for r in p.evaluate('compactTest.rows()'))
- p.evaluate("compactTest.menu('Breakfast')");p.get_by_role('button',name='Resume planned meal',exact=True).tap();assert not any(r[3]=='Sandwiches' for r in p.evaluate('compactTest.rows()'))
+ p.evaluate("compactTest.menu('Breakfast')");p.get_by_role('button',name='Resume meal',exact=True).tap();assert not any(r[3]=='Sandwiches' for r in p.evaluate('compactTest.rows()'))
  # No planned recipe in a truly empty group: omit Resume and recipe-only options.
  p.evaluate('compactTest.seed();compactTest.once()');p.evaluate("compactTest.menu('Breakfast')");d=p.get_by_role('dialog',name='One-time meal options',exact=True)
  assert d.locator('.meal-full-action').all_text_contents()==['Leave Saturday breakfast empty'];d.get_by_role('button',name='Close',exact=True).tap()

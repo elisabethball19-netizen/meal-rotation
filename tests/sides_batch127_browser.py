@@ -310,7 +310,7 @@ def redesign(browser, name):
     main = card(p, 2)
     main.locator('.meal-actions-toggle').click()
     labels = [t.strip() for t in main.locator('.shared-meal-action-grid button').all_inner_texts()]
-    assert labels == ['Edit recipe', 'Choose meal', 'Edit groceries', 'Clear meal'], labels
+    assert labels == ['Edit recipe', 'Choose meal', 'Edit groceries', 'Pause meal'], labels
     box = main.locator('.serving-sides-box')
     assert box.count() == 1
     grid_bottom = main.locator('.shared-meal-action-grid').evaluate('x=>x.getBoundingClientRect().bottom')
@@ -416,7 +416,7 @@ def redesign(browser, name):
     p.evaluate('batch127.home()')
     main = card(p, 2)
     main.locator('.meal-actions-toggle').click()
-    main.get_by_role('button', name='Clear meal', exact=True).click()
+    main.get_by_role('button', name='Pause meal', exact=True).click()
     p.wait_for_timeout(300)
     cleared = p.locator('.plan-meal-card.empty-plan-card[data-schedule-day="Tuesday"]').first
     if 'plan-card-expanded' not in (cleared.get_attribute('class') or ''):

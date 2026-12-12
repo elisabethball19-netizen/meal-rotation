@@ -38,7 +38,7 @@ def run(browser,filename,width):
  editor=p.get_by_role('dialog',name='Edit one-time meal',exact=True);editor.get_by_role('textbox',name='One-time meal name',exact=True).fill('Sandwiches');editor.get_by_role('button',name='Save one-time meal',exact=True).tap()
  assert ['Breakfast','Sandwiches'] in p.evaluate('emptyOnce.rows()')
  p.evaluate('emptyOnce.menu()');assert p.get_by_role('button',name='Select',exact=True).count()==1
- assert not p.get_by_role('button',name='Resume planned meal',exact=True).count()
+ assert not p.get_by_role('button',name='Resume meal',exact=True).count()
  p.get_by_role('button',name='Leave Saturday breakfast empty',exact=True).tap();assert p.evaluate("emptyOnce.slots()['Saturday::Breakfast'].kind")=='empty'
  p.locator('.empty-weekday-meal[data-category=Breakfast] .mealname').tap();p.get_by_role('button',name='Select Meal',exact=True).tap();p.get_by_role('button',name='Create New Recipe',exact=True).tap();p.get_by_role('checkbox',name='One-time meal',exact=True).check()
  p.get_by_role('textbox',name='Meal name',exact=True).fill('Sandwiches');p.get_by_role('button',name='Save one-time meal',exact=True).tap()

@@ -69,7 +69,7 @@ def existing_entries(b,name,width):
 def temporary_actions(b,name,width):
  c,p,errors,_=t.setup(b,name,width);p.evaluate('weekTest.check();weekTest.my()');before=domain(p)
  head=p.locator('button.weekday-heading[data-weekday=Tuesday]');head.focus();p.keyboard.press('Enter');d=picker(p,'Tuesday');reach(p,d.get_by_role('button',name='Leave Entire Day Empty This Week',exact=True));p.keyboard.press('Enter');assert not d.count();restored(p,'Tuesday');empty=domain(p);assert empty['recipes']==before['recipes'];assert [plan['weekdayCategories'] for plan in empty['plans']]==[plan['weekdayCategories'] for plan in before['plans']]
- p.keyboard.press('Enter');d=picker(p,'Tuesday');reach(p,d.get_by_role('button',name='Resume planned meals',exact=True));p.keyboard.press('Enter');assert not d.count();restored(p,'Tuesday');resumed=domain(p);assert resumed['recipes']==before['recipes'];assert resumed['sources']==before['sources'];assert resumed['selected']==before['selected'];t.clean(errors);c.close();print('PASS',name,width,'keyboard Leave Empty/Resume restores weekday focus after rendering and retains same-cycle groceries/assignments/recipes',flush=True)
+ p.keyboard.press('Enter');d=picker(p,'Tuesday');reach(p,d.get_by_role('button',name='Resume meals',exact=True));p.keyboard.press('Enter');assert not d.count();restored(p,'Tuesday');resumed=domain(p);assert resumed['recipes']==before['recipes'];assert resumed['sources']==before['sources'];assert resumed['selected']==before['selected'];t.clean(errors);c.close();print('PASS',name,width,'keyboard Leave Empty/Resume restores weekday focus after rendering and retains same-cycle groceries/assignments/recipes',flush=True)
 
 if __name__=='__main__':
  with sync_playwright() as pw:

@@ -106,8 +106,8 @@ def layout_and_actions(browser,name):
  expand(p).get_by_role('button',name='Edit recipe',exact=True).tap();p.locator('#cancel').tap();assert_state(p.evaluate('plan120.state()'),baseline)
  expand(p).get_by_role('button',name='Use next recipe',exact=True).tap();assert not any(e[0]=='Monday' and e[2]=='1' for e in p.evaluate('review120.actual()'));p.locator('#undo').tap();assert_state(p.evaluate('plan120.state()'),baseline)
  expand(p).get_by_role('button',name='Leave this meal empty',exact=True).tap();panel=expand(p)
- assert panel.locator('button').all_text_contents()==['Choose a meal','Resume planned meal'] and not p.get_by_role('dialog').count()
- p.screenshot(path='/workspace/work/review120/'+name+'-empty.png');panel.get_by_role('button',name='Resume planned meal',exact=True).tap()
+ assert panel.locator('button').all_text_contents()==['Choose a meal','Resume meal'] and not p.get_by_role('dialog').count()
+ p.screenshot(path='/workspace/work/review120/'+name+'-empty.png');panel.get_by_role('button',name='Resume meal',exact=True).tap()
  card(p).locator('.plan-linked-names button').tap();assert p.locator('#recipeViewer').is_visible();p.get_by_role('button',name='Close recipe',exact=True).tap()
  p.evaluate('review120.prefs(true)');panel=expand(p);assert card(p).locator('.plan-cooked-detail').is_hidden() and panel.locator('[data-recipe-favorite]').count()==1
  heart=panel.locator('[data-recipe-favorite]');heart.tap();assert expand(p).locator('[data-recipe-favorite]').get_attribute('aria-pressed')=='false'
@@ -305,7 +305,7 @@ def renewed_expansion(browser,name):
  card(p,'Sunday').get_by_role('button',name='Edit recipe',exact=True).tap();p.get_by_role('button',name='Edit meal name',exact=True).tap();p.locator('#name').fill('Another alternative revised');p.locator('#save').tap();assert card(p,'Sunday').evaluate("e=>e.classList.contains('plan-card-expanded')")
  p.screenshot(path='/workspace/work/renew120/'+name+'-sunday-expanded.png')
  card(p,'Sunday').get_by_role('button',name='Use next recipe',exact=True).tap();p.wait_for_function("!document.querySelector('.plan-meal-card[data-schedule-day=Sunday]').classList.contains('plan-card-expanded')");assert not card(p,'Saturday').evaluate("e=>e.classList.contains('plan-card-expanded')")
- row=expanded_card(p,'Sunday');row.get_by_role('button',name='Leave this meal empty',exact=True).tap();assert not card(p,'Sunday').evaluate("e=>e.classList.contains('plan-card-expanded')");row=expanded_card(p,'Sunday');row.get_by_role('button',name='Resume planned meal',exact=True).tap();assert not card(p,'Sunday').evaluate("e=>e.classList.contains('plan-card-expanded')")
+ row=expanded_card(p,'Sunday');row.get_by_role('button',name='Leave this meal empty',exact=True).tap();assert not card(p,'Sunday').evaluate("e=>e.classList.contains('plan-card-expanded')");row=expanded_card(p,'Sunday');row.get_by_role('button',name='Resume meal',exact=True).tap();assert not card(p,'Sunday').evaluate("e=>e.classList.contains('plan-card-expanded')")
  assert not errors,errors;c.close();print('PASS',name,'Sunday stable identity/scroll, favorite/date/edit save and cancellation, planning completion and empty/resume lifecycle',flush=True)
 
 def renewed_weeks(browser,name):

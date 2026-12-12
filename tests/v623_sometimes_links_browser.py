@@ -40,17 +40,17 @@ def run(browser, name):
     assert ev(top) == top_closed, 'v710: the side name does not jump when the card opens'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' in row.get_attribute('class')
-    # v709 (S16): Clear side / Restore side replaces the every-time switch and Make this week
+    # v709 (S16): Pause side / Resume side replaces the every-time switch and Make this week
     assert 'I make this every time' not in row.inner_text() and 'Make this week' not in row.inner_text()
     labels = [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
-    assert 'Restore side' in labels and 'Clear side' not in labels and 'Remove side' not in labels, labels
+    assert 'Resume side' in labels and 'Pause side' not in labels and 'Remove side' not in labels, labels
     assert {'Edit recipe', 'Edit groceries', 'Favorite', 'Adjust'} <= set(labels), labels
     assert row.locator('.inline-side-trash').count() == 1, 'trash beside the name'
     assert row.locator('.inline-side-name').evaluate('e=>getComputedStyle(e).textDecorationLine') == 'line-through', 'cleared side is struck through'
     gap = ev("(()=>{const h=document.querySelector('.inline-sides-header strong').getBoundingClientRect(),n=document.querySelector('.inline-side-name').getBoundingClientRect();return Math.round(n.top-h.bottom)})()")
     assert gap <= 14, gap  # v709: tighter space under the Sides header
     note = row.locator('.side-state-note:not(.side-always-tip)')
-    assert note.count() == 1 and 'ingredients will not be added to your weekly shopping list until you restore it.' in note.inner_text(), 'v711: cleared note'
+    assert note.count() == 1 and 'ingredients will not be added to your weekly shopping list until you resume it.' in note.inner_text(), 'v711: cleared note'
     assert 'Restore it any time' not in (p.locator('#aiToast').inner_text() if p.locator('#aiToast').count() else ''), 'no pop-up'
     assert row.locator('.side-always-tip').count() == 1 and 'only this time' in row.locator('.side-always-tip').inner_text(), 'v711: always tip'
     row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-note-and-tip.png')))
@@ -75,7 +75,7 @@ def run(browser, name):
     cen = ev("(()=>{const r=document.querySelector('.inline-side-row'),n=r.querySelector('.inline-side-name'),c=r.querySelector('.side-arrow-toggle svg')||r.querySelector('.side-arrow-toggle'),rg=document.createRange();rg.selectNodeContents(n);const a=rg.getBoundingClientRect(),b=c.getBoundingClientRect();return [Math.round((a.top+a.bottom)/2),Math.round((b.top+b.bottom)/2)]})()")
     assert abs(cen[0] - cen[1]) <= 1, ('name vs chevron centre', cen)
     ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-cleared.png')))
-    row.get_by_role('button', name='Restore side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+    row.get_by_role('button', name='Resume side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
     assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'restored: on the list every week'
     assert 'ingredients added to shopping list.' in p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-state-note:not(.side-always-tip)').inner_text(), 'v714: restored note shows although the cleared note was closed'
     rw = p.locator('.inline-side-row', has_text='Salsa Roja').first
@@ -84,9 +84,9 @@ def run(browser, name):
     p.locator('.plan-tips-restore').evaluate('e=>e.click()'); p.wait_for_timeout(300)
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' not in (row.get_attribute('class') or '')
-    assert 'Clear side' in [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
+    assert 'Pause side' in [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
     ev("document.getElementById('aiToast')?.remove()"); p.screenshot(path=str(OUT / (tag + '-side-restored.png')))
-    row.get_by_role('button', name='Clear side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+    row.get_by_role('button', name='Pause side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
     assert ev('s=>sl.salsa(s)', sid) == [], 'cleared: off the list'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' in (row.get_attribute('class') or '')

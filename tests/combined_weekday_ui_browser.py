@@ -53,7 +53,7 @@ def run(browser,name,width):
  # Header icon creates/selects a group without an extra full-width button or resume.
  p.evaluate('groupPickerTest.open()');d=p.get_by_role('dialog',name="Choose Saturday's meal groups",exact=True)
  plus=d.get_by_role('button',name='Create New Group',exact=True);assert plus.locator('svg').count()==1 and not plus.text_content()
- assert not d.get_by_role('button',name='Resume planned meals',exact=True).count()
+ assert not d.get_by_role('button',name='Resume meals',exact=True).count()
  assert plus.bounding_box()['x']<d.get_by_role('button',name='Close',exact=True).bounding_box()['x']
  plus.tap();prompt=p.get_by_role('dialog').filter(has_text='New group name');prompt.get_by_role('textbox').fill('Quick meals');prompt.get_by_role('button',name='Save',exact=True).tap()
  assert d.locator('input[value="Quick meals"]').is_checked();d.get_by_role('button',name='Close',exact=True).tap()
