@@ -34,7 +34,10 @@ def run(browser, name):
     # expand the main card and its Salsa side
     p.locator('.plan-meal-card').filter(has_text='Salsa Roja').first.locator('.plan-card-toggle, .plan-expand, button[aria-expanded]').first.click(); p.wait_for_timeout(600)
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
+    top = "(()=>{const r=document.querySelector('.inline-side-row'),h=document.querySelector('.inline-sides-header strong');return Math.round(r.querySelector('.inline-side-name').getBoundingClientRect().top-h.getBoundingClientRect().bottom)})()"
+    top_closed = ev(top)
     row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
+    assert ev(top) == top_closed, 'v710: the side name does not jump when the card opens'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' in row.get_attribute('class')
     # v709 (S16): Clear side / Restore side replaces the every-time switch and Make this week

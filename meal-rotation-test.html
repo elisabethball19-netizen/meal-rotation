@@ -3469,6 +3469,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .inline-side-heading button.inline-side-trash{flex:0 0 auto;color:#637080;margin-left:auto;}
 .inline-side-row.side-sometimes-off .inline-side-name,.plan-side-line.side-sometimes-off,.plan-side-line.side-sometimes-off button{text-decoration:line-through;}
 .inline-sides-header+.inline-side-rows{margin-top:-10px;}/* v709: less space between the Sides header and the first side */
+.inline-side-heading:not(:has(.inline-side-trash)){padding-right:50px;}/* v710: a collapsed side keeps the trash's room, so the name wraps the same whether open or closed and does not jump */
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
