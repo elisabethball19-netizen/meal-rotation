@@ -30,6 +30,8 @@ def run(browser, name):
     assert grid['rows'] == 2 and grid['n'] == 8, grid
     order = ev("[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].map(b=>(b.getAttribute('aria-label')||'').split(':')[0])")
     print(tag, order)
+    shuf = ev("(()=>{const b=[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].find(x=>/^Change meal/.test(x.getAttribute('aria-label')||''));return !!b&&b.innerHTML.includes('c4 0 6.5 12')})()")
+    assert shuf, 'v726: Change meal uses the shuffle icon'
     assert [o.split(' ')[0] for o in order[:4]] == ['Edit','Change','Edit','Ask'] and [o.split(' ')[0] for o in order[4:6]] == ['Pause','Scale'], order
     assert not grid['labelShown'], 'no label text shown'
     pitch = ev("(()=>{const b=[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].filter(x=>x.offsetParent);return Math.round(b[4].getBoundingClientRect().top-b[0].getBoundingClientRect().top)})()")
