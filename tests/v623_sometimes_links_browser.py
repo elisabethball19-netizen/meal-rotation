@@ -58,9 +58,8 @@ def run(browser, name):
     row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
     assert row.locator('.side-state-note:not(.side-always-tip)').count() == 0, 'v714: a closed note stays closed after collapse/expand'
     p.evaluate('window.scrollTo(0,0)'); p.wait_for_timeout(200); p.screenshot(path=str(OUT / (tag + '-bulb-notes.png')))
-    p.locator('.plan-tips-restore').evaluate('e=>e.click()'); p.wait_for_timeout(300)
     # v711 S19/S23: hiding the always-serve tip hides it for every side; a ? in the Sides row brings it back
-    assert p.locator('.side-tips-restore:visible').count() == 0
+    assert p.locator('.side-tips-restore:visible').count() == 1  # the closed cleared note keeps the bulb on
     ev("(()=>{const t=document.querySelector('.side-always-tip').cloneNode(true);t.id='cloneTip';document.body.append(t)})()")  # another expanded card elsewhere on screen
     row.locator('.side-always-tip .side-state-note-close').evaluate('e=>e.click()'); p.wait_for_timeout(400)
     assert ev("document.getElementById('cloneTip').hidden"), 'v713: hides on every card on screen'
@@ -78,7 +77,8 @@ def run(browser, name):
     ev("document.getElementById('aiToast')?.remove()"); row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-cleared.png')))
     row.get_by_role('button', name='Restore side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
     assert ev('s=>sl.salsa(s)', sid) == ['4 tomatoes'], 'restored: on the list every week'
-    assert 'ingredients added to shopping list.' in p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-state-note:not(.side-always-tip)').inner_text(), 'v711: restored note'
+    assert 'ingredients added to shopping list.' in p.locator('.inline-side-row', has_text='Salsa Roja').first.locator('.side-state-note:not(.side-always-tip)').inner_text(), 'v714: restored note shows although the cleared note was closed'
+    p.locator('.plan-tips-restore').evaluate('e=>e.click()'); p.wait_for_timeout(300)
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' not in (row.get_attribute('class') or '')
     assert 'Clear side' in [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]

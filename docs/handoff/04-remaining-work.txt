@@ -1520,3 +1520,5 @@ v713 phone test: item 2 of 2 PASS (strikethrough). Notes: S26 icon/lightbulb and
 v714 (built, awaiting phone test): S26 circled-i tips icon replaces the ? on every tip restore (the top help ? is unchanged); the side-tips restore icon sits beside the plan calendar icon and brings back the always-serve tip AND the Clear/Restore notes; S27 closed notes and tips stay closed after collapse/expand and across all sides (one setting each: side-always-tip, side-state-notes).
 
 v714 phone test: 4 of 4 PASS. S28 logged: cleared and restored notes should close independently.
+
+v715 (built, awaiting phone test): S28 Clear-side and Restore-side notes close independently (settings side-cleared-note, side-restored-note); the circled i brings back all side tips and notes.
