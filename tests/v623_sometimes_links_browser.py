@@ -61,6 +61,8 @@ def run(browser, name):
     assert ev("document.getElementById('cloneTip').hidden"), 'v713: hides on every card on screen'
     ev("document.getElementById('cloneTip').remove()")
     assert p.locator('.side-always-tip:visible').count() == 0 and p.locator('.inline-sides-header [aria-label="Show side tips"]:visible').count() == 1, 'tip hidden, ? in the Sides row'
+    row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
+    assert p.locator('.side-always-tip:visible').count() == 0, 'v713: tip stays closed after collapse and expand'
     p.locator('.inline-sides-header [aria-label="Show side tips"]').evaluate('e=>e.click()'); p.wait_for_timeout(400)
     assert p.locator('.side-always-tip:visible').count() == 1 and p.locator('.inline-sides-header [aria-label="Show side tips"]:visible').count() == 0, 'tip back'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
