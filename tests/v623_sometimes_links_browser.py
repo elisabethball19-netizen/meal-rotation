@@ -55,11 +55,14 @@ def run(browser, name):
     assert row.locator('.side-always-tip').count() == 1 and 'only this time' in row.locator('.side-always-tip').inner_text(), 'v711: always tip'
     note.locator('.side-state-note-close').evaluate('e=>e.click()'); assert row.locator('.side-state-note:not(.side-always-tip)').count() == 0, 'note closes'
     # v711 S19/S23: hiding the always-serve tip hides it for every side; a ? in the Sides row brings it back
-    assert p.locator('.inline-sides-header [aria-label="Show side tips"]').count() == 0
+    assert p.locator('.inline-sides-header [aria-label="Show side tips"]').first.is_hidden()
+    ev("(()=>{const t=document.querySelector('.side-always-tip').cloneNode(true);t.id='cloneTip';document.body.append(t)})()")  # another expanded card elsewhere on screen
     row.locator('.side-always-tip .side-state-note-close').evaluate('e=>e.click()'); p.wait_for_timeout(400)
-    assert p.locator('.side-always-tip').count() == 0 and p.locator('.inline-sides-header [aria-label="Show side tips"]').count() == 1, 'tip hidden, ? in the Sides row'
+    assert ev("document.getElementById('cloneTip').hidden"), 'v713: hides on every card on screen'
+    ev("document.getElementById('cloneTip').remove()")
+    assert p.locator('.side-always-tip:visible').count() == 0 and p.locator('.inline-sides-header [aria-label="Show side tips"]:visible').count() == 1, 'tip hidden, ? in the Sides row'
     p.locator('.inline-sides-header [aria-label="Show side tips"]').evaluate('e=>e.click()'); p.wait_for_timeout(400)
-    assert p.locator('.side-always-tip').count() == 1 and p.locator('.inline-sides-header [aria-label="Show side tips"]').count() == 0, 'tip back'
+    assert p.locator('.side-always-tip:visible').count() == 1 and p.locator('.inline-sides-header [aria-label="Show side tips"]:visible').count() == 0, 'tip back'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     # S22: name centred on the chevron
     cen = ev("(()=>{const r=document.querySelector('.inline-side-row'),n=r.querySelector('.inline-side-name'),c=r.querySelector('.side-arrow-toggle svg')||r.querySelector('.side-arrow-toggle'),rg=document.createRange();rg.selectNodeContents(n);const a=rg.getBoundingClientRect(),b=c.getBoundingClientRect();return [Math.round((a.top+a.bottom)/2),Math.round((b.top+b.bottom)/2)]})()")

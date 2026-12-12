@@ -1512,3 +1512,5 @@ v711 phone test: item 1 of 3 PASS with note S22 (side name rides a little higher
 v711 phone test: item 3 of 3 PASS with note S23 (the ? icon location). Checklist done; S22 and S23 remain to fix.
 
 v712 (built, awaiting phone test): S22 side name centred on its chevron; S23 the side tip hides for ALL sides at once and a ? sits in the Sides row (next to +) to bring it back (her request 2026-12-11). Checks: v623 test passes (centre within 1px).
+
+v713 (built, awaiting phone test): S24 the always-serve tip hides/shows on EVERY side card on screen at once (cause: several cards can be open and only the tapped one was redrawn); S25 strikethrough on the weekly card front covers only the side name, the dash sits outside it.

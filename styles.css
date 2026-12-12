@@ -3503,3 +3503,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .side-state-note{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.4;color:#5c6268;padding:4px 0 8px;}
 .side-state-note>span{flex:1;min-width:0;overflow-wrap:anywhere;}
 .side-state-note-close{flex:0 0 32px;min-height:32px;margin:-6px -6px 0 0;border:0;background:transparent;color:#5c6268;font-size:20px;line-height:1;}
+
+/* v713 (S24/S25) */
+.plan-side-line.side-sometimes-off .plan-side-heading>button:first-child{position:relative;padding-left:.95em;}.plan-side-line.side-sometimes-off .plan-side-heading>button:first-child::before{position:absolute;left:0;text-decoration:none;}/* the dash sits outside the struck text */
+.side-always-tip[hidden],.side-tips-restore[hidden]{display:none!important;}
