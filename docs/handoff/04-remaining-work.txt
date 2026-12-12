@@ -1557,3 +1557,4 @@ v721 (built, awaiting phone test): S34 Meal Groups rows: a long name with the li
 
 2026-12-12 09:28 v722 phone test 1 of 3 PASS (Change meal). S41 logged: new icon for Change meal (not chosen).
 2026-12-12 10:15 v723 (built, awaiting phone test): she passed v722 (3 of 3) and said yes to bringing the icons-only rows closer together; row spacing 44px -> 36px (icons-only mode only). S42-style note: no new backlog item (done as part of S39).
+2026-12-12 10:27 v724 (built, awaiting phone test): icons-only mode: icon columns 56px and left-aligned on meal cards, Meal Groups rows and side cards (side card: two rows of three, rows now line up; the Favorite/Adjust buttons were narrower than the others). Her request after phone-testing v723.

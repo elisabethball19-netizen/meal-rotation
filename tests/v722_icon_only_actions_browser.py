@@ -42,6 +42,8 @@ def run(browser, name):
     side = ev("(()=>{const g=document.querySelector('.inline-side-body .side-action-grid'),b=[...g.children].filter(x=>x.offsetParent);return {n:b.length,rows:new Set(b.map(x=>Math.round(x.getBoundingClientRect().top))).size,label:b.some(x=>[...x.querySelectorAll('span')].some(s=>s.offsetParent&&s.textContent.trim()))}})()")
     print(tag, 'side card:', side)
     assert side['rows'] == 2 and not side['label'], side
+    cx = ev("(()=>{const b=[...document.querySelectorAll('.inline-side-body .side-action-grid>button')].filter(x=>x.offsetParent).map(x=>{const r=x.querySelector('svg').getBoundingClientRect();return Math.round(r.left+r.width/2)});return [b.slice(0,3),b.slice(3)]})()")
+    assert all(abs(a-b)<=1 for a,b in zip(*cx)), ('side icon rows line up', cx)
     row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-side-icons.png')))
     # on again
     ev("ia.set('on')"); p.wait_for_timeout(300)
