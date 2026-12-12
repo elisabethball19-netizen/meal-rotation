@@ -1532,3 +1532,5 @@ v717 (built, awaiting phone test): S31 Clear meal / Clear side renamed Pause mea
 v718 (built, awaiting phone test): S30 done at her request: the trash icon on a side header is now an X icon (still removes the side with the Undo toast).
 
 v719 (built, awaiting phone test): S32 the X on a side header is smaller (20px) and the side name sits closer to its chevron (8px less gap), her phone test of v718.
+
+v720 (built, awaiting phone test): S33 the Sides title and + are centred in an EMPTY sides card (the -10px gap meant for the first side was also shrinking the empty card from the bottom; now applies only when there are sides).

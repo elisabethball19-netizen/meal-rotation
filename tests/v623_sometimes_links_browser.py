@@ -91,6 +91,9 @@ def run(browser, name):
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' in (row.get_attribute('class') or '')
     row.locator('.inline-side-trash').evaluate('e=>e.click()'); p.wait_for_timeout(600)
+    p.locator('.inline-sides-header').first.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-empty-sides.png')))
+    eb = ev("(()=>{const h=document.querySelector('.inline-sides-header'),b=h.parentElement,r=b.getBoundingClientRect(),t=h.querySelector('strong').getBoundingClientRect();return [Math.round((t.top+t.bottom)/2-r.top),Math.round(r.height/2)]})()")
+    assert abs(eb[0]-eb[1])<=2, ('v720: Sides title centred in an empty card', eb)
     assert p.locator('.inline-side-row', has_text='Salsa Roja').count() == 0, 'trash removes the side'
     assert not errors, errors
     print('PASS', name, 'v623 sometimes links')
