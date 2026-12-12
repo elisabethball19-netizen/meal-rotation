@@ -1534,3 +1534,5 @@ v718 (built, awaiting phone test): S30 done at her request: the trash icon on a 
 v719 (built, awaiting phone test): S32 the X on a side header is smaller (20px) and the side name sits closer to its chevron (8px less gap), her phone test of v718.
 
 v720 (built, awaiting phone test): S33 the Sides title and + are centred in an EMPTY sides card (the -10px gap meant for the first side was also shrinking the empty card from the bottom; now applies only when there are sides).
+
+v721 (built, awaiting phone test): S34 Meal Groups rows: a long name with the linked-recipes icon (Bok Choy With Garlic and Oyster Sauce, 15-Minute Green Beans and Bacon) wrapped the LAST WORD plus icon to its own third line; cause: the name button and the last-word+icon were separate flex items; now the name flows as text so "Oyster Sauce [icon]" stays together. Tapping the name behaves as before. Also answered: the green star next to a side is the How was it? rating prompt (Settings option), shown for a recipe whose day has passed.

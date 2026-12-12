@@ -3517,3 +3517,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 /* v719: smaller X; name sits closer to its chevron */
 .inline-side-heading button.inline-side-trash svg{width:20px;height:20px;}
 .inline-side-heading .inline-side-name{margin-left:-8px;}
+
+/* v721: a long name with a linked-recipes icon wraps like normal text, so the last word and the icon stay on the line with the word before them */
+.master-category-meal .shared-meal-name-line:has(>.linked-name-ending){display:block!important;}
+.master-category-meal .shared-meal-name-line:has(>.linked-name-ending)>.master-category-meal-name{display:contents!important;}
