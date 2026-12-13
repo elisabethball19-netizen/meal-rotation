@@ -17,6 +17,12 @@ MAINTENANCE RULES
 - Remove resolved items from active backlog; keep only brief useful evidence here.
 - Do not revive superseded Up Next/Back Burner statuses, stars, nested side confirmation chains, or standalone skip/rotate actions in the main meal popup.
 
+DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
+- 2026-12-11 Side card header uses an X, not a trash icon (S30): the trash looked like it deletes the recipe.
+- 2026-12-11 Clear/Restore side renamed Pause/Resume side (S31): her wording; the pause persists until resumed.
+- 2026-12-11 Side card redesign S16: persistent pause replaces the 'I make this every time' switch and 'Make this week' button; she accepts resume-then-pause for a single week.
+- 2026-12-12 Nothing is built from a note until she says go, even when I agree with it.
+
 PHONE TESTED 2026-11-21 (passed): issue #129 small UI batch - compact Meal Groups rows (after one tightening pass, v261), centered Ask AI choice buttons, one fixed '!' slot next to the day label, 'Groups' tab label with 5 tabs (4 tabs keep 'Meal Groups'), group opens with Regulars expanded / Off menu collapsed, row expand still works. Move these entries to the archive at the next trim.
 
 AWAITING PHONE TEST
