@@ -429,6 +429,11 @@ function createRecipeTab(meal,context,mode=recipeViewPrefs.mode,ratio=recipeView
  return {key:recipeTabKey(meal,context),mealId:String(meal.id),context,mode,ratio,landscapeRatio:recipeViewPrefs.landscapeRatio??.5,previewProgress:{ingredients:[],steps:[]},previewScale:recipeDefaultMultiplier(meal.id),coverScroll:0,paneScroll:[0,0],recipeContent:{ingredients:meal.ingredients,instructions:meal.instructions}};
 }
 let pendingRecipeViewProgress=null;
+/* v728 (S45, S46): linked recipes open with their parent, except a recipe she closed today (per parent) and a paused side. */
+const CLOSED_LINKED_KEY='mealRotationClosedLinkedTabsV1';
+function closedLinkedPairs(){try{const v=JSON.parse(localStorage.getItem(CLOSED_LINKED_KEY)||'{}');return v&&v.date===cookingLocalDate(new Date())&&Array.isArray(v.pairs)?v.pairs:[]}catch(e){return []}}
+function rememberClosedLinked(parentId,childId){const pairs=new Set(closedLinkedPairs());pairs.add(String(parentId)+'>'+String(childId));try{localStorage.setItem(CLOSED_LINKED_KEY,JSON.stringify({date:cookingLocalDate(new Date()),pairs:[...pairs]}))}catch(e){}}
+function autoOpenLinkedMeals(parent){const closed=new Set(closedLinkedPairs());return (parent.linkedMealIds||[]).map(id=>meals.find(m=>String(m.id)===String(id))).filter(child=>child&&!closed.has(String(parent.id)+'>'+String(child.id))&&!(typeof linkIsSometimes==='function'&&linkIsSometimes(parent.id,child.id)))}
 function installRecipeViewerTabs(view,meal,context,saved=null){
  const initial=createRecipeTab(meal,viewerRecipeContext(meal,context));
  // A version switch rebuilds the viewer: hand the progress kept for the version now showing to the new viewer (2026-11-24).
@@ -450,7 +455,7 @@ function installRecipeViewerTabs(view,meal,context,saved=null){
   const anchor=remapped.get(saved.anchor.key)||initial;
   view.tabCache=remapped;view.tabCache.set(anchor.key,anchor);view.anchorTab=anchor;view.tabs=saved.tabs.filter(t=>remapped.get(t.key)===t);if(!view.tabs.includes(anchor))view.tabs.unshift(anchor);view.activeTab=view.tabs.find(t=>t===saved.active)||anchor;view.restoreTabScroll=true;view.syncGeometryHold=true;
  }else{
-  for(const id of meal.linkedMealIds||[]){const child=meals.find(m=>String(m.id)===String(id));if(child)openLinkedRecipeTab(child,view.anchorTab,false)}
+  for(const child of autoOpenLinkedMeals(meal))openLinkedRecipeTab(child,view.anchorTab,false)
  }
 }
 function captureRecipeTab(view){
@@ -495,7 +500,7 @@ function addViewerRecipes(entries,selection=null,linkedSources=new Map()){
   const parent=linkedSources.get(String(meal.id)),sourceTab=parent&&view.tabs.find(tab=>tab.mealId===parent);
   if(sourceTab&&!view.tabs.some(tab=>tab.mealId===String(meal.id)))openLinkedRecipeTab(meal,sourceTab,false);
   const source=addViewerRecipe(meal,context);if(!source||selection)continue;
-  for(const id of meal.linkedMealIds||[]){if(view.tabs.some(t=>t.mealId===String(id)))continue;const child=meals.find(m=>String(m.id)===String(id));if(child)openLinkedRecipeTab(child,source,false)}
+  for(const child of autoOpenLinkedMeals(meal)){if(view.tabs.some(t=>t.mealId===String(child.id)))continue;openLinkedRecipeTab(child,source,false)}
  }
  if(!view.tabs.includes(active))switchRecipeTab(view.anchorTab);else renderRecipeTabs(view);return true;
 }
@@ -509,7 +514,7 @@ function openViewerRecipes(){
  const primary=view.anchorTab.mealId,open=new Set(view.tabs.map(tab=>tab.mealId)),selected=new Set([...open,...unique.map(meal=>String(meal.id))]),listed=new Set([...unique.map(meal=>String(meal.id)),...open]),excluded=new Set(),linkedSources=new Map();
  // Reflect linked opening in the draft checkboxes, never in the live viewer.
  // Explicit unchecking wins over automatic linking for this confirmation.
- function selectRecipe(id,scope=null){selected.add(id);listed.add(id);const meal=meals.find(m=>String(m.id)===id);if(!meal)return;for(const raw of meal.linkedMealIds||[]){const child=String(raw);if((scope&&!scope.has(child))||excluded.has(child)||selected.has(child)||!meals.some(m=>String(m.id)===child))continue;selected.add(child);listed.add(child);linkedSources.set(child,id)}}
+ function selectRecipe(id,scope=null){selected.add(id);listed.add(id);const meal=meals.find(m=>String(m.id)===id);if(!meal)return;const autoKids=new Set(autoOpenLinkedMeals(meal).map(c=>String(c.id)));for(const raw of meal.linkedMealIds||[]){const child=String(raw);if(!autoKids.has(child)||(scope&&!scope.has(child))||excluded.has(child)||selected.has(child)||!meals.some(m=>String(m.id)===child))continue;selected.add(child);listed.add(child);linkedSources.set(child,id)}}
  for(const meal of unique)selectRecipe(String(meal.id));
  const cover=document.createElement('div');cover.className='recipe-timer-dialog recipe-open-dialog';cover.setAttribute('role','dialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-label','Open Recipes');
  const panel=document.createElement('div'),header=document.createElement('div');header.className='recipe-open-heading';const title=document.createElement('strong');title.textContent='Open Recipes';const close=document.createElement('button');close.type='button';close.className='recipe-timer-icon';setRecipeToolbarIcon(close,'close','Close open recipes');header.append(title,close);
@@ -532,6 +537,7 @@ function openViewerRecipes(){
 function closeLinkedRecipeTab(tab){
  const view=recipeViewer;if(!view||tab===view.anchorTab)return;view.cancelTabDrag?.();
  if(view.linkEdit){recipeLinkMessage(view,'Save or cancel the current ingredient links before closing a recipe tab.');return}
+ for(const t of view.tabs){const pm=meals.find(m=>String(m.id)===t.mealId);if(pm&&(pm.linkedMealIds||[]).some(id=>String(id)===tab.mealId))rememberClosedLinked(t.mealId,tab.mealId)}/* v728 (S45) */
  if(tab===view.activeTab)switchRecipeTab(view.anchorTab);
  view.tabs=view.tabs.filter(t=>t!==tab);renderRecipeTabs(view);(view.tabStrip.hidden?view.close:view.tabStrip.querySelector('[role="tab"][aria-selected="true"]'))?.focus({preventScroll:true});
  // Cache the closed tab until the whole viewer closes, including its preview progress.
@@ -1256,7 +1262,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  window.visualViewport?.addEventListener('resize',resizeScaleMenu,{signal:events.signal});
  view.scaleCleanup=()=>events.abort();
  decoratePreferenceSwitches(menu);wrap.append(scale,menu);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
- const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[recipeFavoriteButton(meal),viewOther?null:edit,!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust,wrap]).filter(Boolean));header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,recipeFavoriteButton(meal),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust */;header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
  if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing version '+nums.other+' (not your default)':'Version '+nums.def;
