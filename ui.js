@@ -3507,42 +3507,40 @@ function appendHowWasItLine(body,plan,entry,date){
 function appendHowWasItSideLine(host,target,meal){const plan=mealPlans.find(p=>p.id===target?.planId);if(!plan||!meal||target.week)return;appendHowWasItLine(host,plan,{meal},cookingDateInWeek(target.day,mealPlanWeekStart(plan)))}
 function howWasItPlace(meal){return meal.cat?meal.cat+' · '+recipeStatusLabel(recipeStatus(meal)):meal.aiRecipe?'AI recipes':'Unassigned'}
 function openHowWasItDialog(meal){
+ /* v735 (S62): a static dialog. Three answers, comments always open, the Good-but choices sit under it and are muted until it is chosen. */
  const id=String(meal.id),d=recipeBulkDialog('How was '+(meal.name||'it')+'?',null,true);d.overlay.classList.add('how-was-it-dialog');
  if(meal.tryingV1?.reason==='adjusted'){const p=document.createElement('p');p.className='muted';p.textContent='Adjusted with AI since you last made it.';d.panel.append(p)}
  let answer='',place='stay';const list=document.createElement('div');list.className='recipe-delete-reasons how-was-it-answers';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','How was it?');
+ const canRotate=!meal.cat||groupUsesRotation(meal.cat),lovedText=canRotate?(recipeStatus(meal)==='rotation'?'Loved it, keep in rotation':'Loved it, move to rotation'):'Loved it';
  const extra=document.createElement('div');extra.className='how-was-it-extra';
- const noteWrap=document.createElement('label');noteWrap.className='recipe-delete-note';const noteText=document.createElement('span');const note=document.createElement('textarea');note.rows=2;note.maxLength=300;noteWrap.append(noteText,note);
- const places=document.createElement('div');places.className='how-was-it-places';places.setAttribute('role','radiogroup');places.setAttribute('aria-label','Where it goes');
- const groupWrap=document.createElement('label');groupWrap.className='how-was-it-group';const groupText=document.createElement('span');groupText.textContent='Which group?';const group=document.createElement('select');group.setAttribute('aria-label','Which group?');const blank=document.createElement('option');blank.value='';blank.textContent='Choose a group';group.append(blank);for(const cat of masterGroupDisplayOrder().filter(c=>cats.includes(c))){const o=document.createElement('option');o.value=cat;o.textContent=cat;group.append(o)}groupWrap.append(groupText,group);
- const adjust=document.createElement('button');adjust.type='button';adjust.className='how-was-it-ai';setIconButton(adjust,'sparkle','Adjust with AI');const adjustShown=adjust.style.display;
+ const noteWrap=document.createElement('label');noteWrap.className='recipe-delete-note';const noteText=document.createElement('span');noteText.textContent='Comments (optional)';const note=document.createElement('textarea');note.rows=2;note.maxLength=300;note.placeholder='e.g. too salty, needs more sauce';noteWrap.append(noteText,note);
+ const places=document.createElement('div');places.className='how-was-it-places is-muted';places.setAttribute('role','radiogroup');places.setAttribute('aria-label','Where it goes');
+ const placeInputs=[];for(const [value,text]of [['stay','Leave it where it is ('+howWasItPlace(meal)+')'],['up-next','Move to Paused']]){if(value==='up-next'&&meal.cat&&(recipeStatus(meal)!=='rotation'||!groupUsesRotation(meal.cat)))continue;const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-place';r.checked=place===value;r.onchange=()=>{place=value;sync()};placeInputs.push(r);l.append(r,document.createTextNode(text));places.append(l)}
+ let groupWrap=null,group=null;if(!meal.cat){groupWrap=document.createElement('label');groupWrap.className='how-was-it-group is-muted';const groupText=document.createElement('span');groupText.textContent='Which group?';group=document.createElement('select');group.setAttribute('aria-label','Which group?');const blank=document.createElement('option');blank.value='';blank.textContent='Choose a group';group.append(blank);for(const cat of masterGroupDisplayOrder().filter(c=>cats.includes(c))){const o=document.createElement('option');o.value=cat;o.textContent=cat;group.append(o)}groupWrap.append(groupText,group)}
+ const adjust=document.createElement('button');adjust.type='button';adjust.className='how-was-it-ai';setIconButton(adjust,'sparkle','Adjust with AI');const aiOn=typeof aiFeaturesOn==='function'&&aiFeaturesOn();if(!aiOn)adjust.style.display='none';
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
- const needsGroup=()=>!meal.cat&&(answer==='loved'||answer==='keep'||answer==='adjust'&&place==='up-next');
- const draw=()=>{extra.replaceChildren();error.textContent='';adjust.style.display=answer==='adjust'&&typeof aiFeaturesOn==='function'&&aiFeaturesOn()?adjustShown:'none';
-  if(answer==='adjust'){noteText.textContent='What would you change? (optional)';note.placeholder='e.g. too salty, needs more sauce';extra.append(noteWrap);places.replaceChildren();
-   for(const [value,text]of [['stay','Leave it where it is ('+howWasItPlace(meal)+')'],['up-next','Move to Paused']]){if(value==='up-next'&&meal.cat&&(recipeStatus(meal)!=='rotation'||!groupUsesRotation(meal.cat)))continue;const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-place';r.checked=place===value;r.onchange=()=>{place=value;draw()};l.append(r,document.createTextNode(text));places.append(l)}
-   if(places.children.length>1)extra.append(places)}
-  if(answer==='no'){noteText.textContent='What didn’t you like? (optional)';note.placeholder='e.g. too spicy, the kids skipped it';extra.append(noteWrap);const p=document.createElement('p');p.className='muted';p.textContent='It moves to Settings › Deleted recipes for 30 days.';extra.append(p)}
-  if(needsGroup())extra.append(groupWrap)};
- for(const [key,text]of [['loved','Loved it'],['keep','Keep it'],['adjust','Good, but…'],['no','Not for us']]){const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-answer';r.value=key;r.onchange=()=>{answer=key;draw()};l.append(r,document.createTextNode(text));list.append(l)}
+ const needsGroup=()=>!meal.cat&&((answer==='loved'&&canRotate)||answer==='adjust'&&place==='up-next');
+ const sync=()=>{error.textContent='';const good=answer==='adjust';places.classList.toggle('is-muted',!good);placeInputs.forEach(r=>{r.disabled=!good});if(groupWrap){groupWrap.classList.toggle('is-muted',!needsGroup());group.disabled=!needsGroup()}adjust.disabled=!(answer==='loved'||answer==='adjust');adjust.style.opacity=adjust.disabled?'.4':''};
+ const rows=[];for(const [key,text]of [['loved',lovedText],['adjust','Good, but…'],['no','Not for us. Delete from recipes.']]){const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='how-was-it-answer';r.value=key;r.onchange=()=>{answer=key;sync()};l.append(r,document.createTextNode(text));list.append(l);if(key==='adjust')list.append(places)}
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save answer');setIconButton(cancel,'cancel','Cancel');cancel.onclick=d.close;
  const commit=()=>{
   if(!answer)throw Error('Choose an answer.');if(needsGroup()&&!group.value)throw Error('Choose a group.');
   const current=meals.find(m=>String(m.id)===id);if(!current)throw Error('This recipe is no longer saved.');
   const text=note.value.trim().slice(0,300),date=cookingLocalDate(new Date());
-  if(answer==='no'){if(deleteRecipesToBin({ids:[id],reason:'disliked',note:text})===false)throw Error('The recipe could not be deleted.');renderList();return null}
-  const toRotation=answer==='loved'||answer==='keep',toIdeas=answer==='adjust'&&place==='up-next';
+  const toRotation=answer==='loved'&&canRotate,toIdeas=answer==='adjust'&&place==='up-next';
   if(!current.cat&&(toRotation||toIdeas))applyRecipeBulk([id],{category:group.value,status:toRotation?'rotation':'up-next',...(toIdeas?{upNextStar:true}:{})});
-  else if(toRotation&&recipeStatus(current)!=='rotation'&&groupUsesRotation(current.cat))promoteMealToRotation(current);
+  else if(toRotation&&recipeStatus(current)!=='rotation')promoteMealToRotation(current);
   else if(toIdeas)applyRecipeBulk([id],{status:'up-next',upNextStar:true});
   else snapshot();
   const record=meals.find(m=>String(m.id)===id);if(!record)return null;
   const patch={tryingV1:undefined,triedFeedbackV1:{answer,date,...(text?{note:text}:{})}};
-  if(answer==='loved')patch.favorite=true;if(answer==='adjust'){patch.needsTweaking=true;if(text)patch.needsTweakingNote=text}
+  if(answer==='adjust'){patch.needsTweaking=true;if(text)patch.needsTweakingNote=text}
   assignSharedRecipeFields(record,patch);persist();renderList();return record;
  };
- save.onclick=()=>{try{commit();d.close()}catch(e){error.textContent=e.message}};
+ save.onclick=async()=>{try{if(answer==='no'){const text=note.value.trim().slice(0,300);if(await appDialog('Delete this recipe?',null,'confirm',[],'It moves to Settings › Deleted recipes for 30 days.')!==true)return;if(deleteRecipesToBin({ids:[id],reason:'disliked',note:text})===false)throw Error('The recipe could not be deleted.');renderList();d.close();return}commit();d.close()}catch(e){error.textContent=e.message}};
  adjust.onclick=()=>{try{const text=note.value.trim(),record=commit();d.close();if(record)openAiCardFromRecipe('convert',record,{extra:text,chosenId:String(record.id),autoSend:true})}catch(e){error.textContent=e.message}};
- actions.append(save,adjust,cancel);d.panel.append(list,extra,error,actions);draw();
+ extra.append(noteWrap,...(groupWrap?[groupWrap]:[]));
+ actions.append(save,adjust,cancel);d.panel.append(list,extra,error,actions);sync();
 }
 // Saving the AI's changes after Adjust with AI clears Needs adjusting and asks again after the next cook.
 function howWasItAfterAiAdjust(original){if(original?.triedFeedbackV1?.answer!=='adjust'&&original?.needsTweaking!==true)return;assignSharedRecipeFields(original,{needsTweaking:undefined,needsTweakingNote:undefined,tryingV1:{reason:'adjusted',date:cookingLocalDate(new Date())}})}
