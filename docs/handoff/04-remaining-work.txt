@@ -1676,3 +1676,5 @@ v721 (built, awaiting phone test): S34 Meal Groups rows: a long name with the li
  4 of 5: Good but + Move to Paused: the meal's week card shows 'Resume meal' (play icon) instead of Pause; tapping it asks, then puts it back in rotation.
  5 of 5: S63 Ask AI page, open the 'Paste Claude's answer' box, close the keyboard with the Back button: the bottom bar comes back.
  Also still open: v730 item 10 (bare Marinate wording; re-check when one is due); S7 never phone-tested. Held/discussion: D13, D14, D15 (rounded press highlights), D16 (S36 rule A vs B), S1, S3, S4, S5, S17, S18; 'Loved it' comment is no longer stored (box disabled).
+
+2026-12-14 15:46 HOLD (her call): the v737 phone checklist (5 items) is on hold, nothing tested yet; carry all 5 items into the checklist of the next update (v738+), one at a time as before.
