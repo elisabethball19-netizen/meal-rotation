@@ -3534,7 +3534,7 @@ function openHowWasItDialog(meal){
   else snapshot();
   const record=meals.find(m=>String(m.id)===id);if(!record)return null;
   const patch={tryingV1:undefined,triedFeedbackV1:{answer,date,...(text?{note:text}:{})}};
-  if(answer==='adjust'){patch.needsTweaking=true;if(text&&!usingAi)patch.needsTweakingNote=text}/* with AI the comment only goes to the AI */
+  if(answer==='adjust'&&!usingAi){patch.needsTweaking=true;if(text)patch.needsTweakingNote=text}/* with AI the recipe is not marked Needs Adjusting; the AI adjusts it *//* with AI the comment only goes to the AI */
   assignSharedRecipeFields(record,patch);persist();renderList();return record;
  };
  save.onclick=async()=>{try{if(answer==='no'){const text=note.value.trim().slice(0,300);if(await appDialog('Delete this recipe?',null,'confirm',[],'It moves to Settings › Deleted recipes for 30 days.')!==true)return;if(deleteRecipesToBin({ids:[id],reason:'disliked',note:text})===false)throw Error('The recipe could not be deleted.');renderList();d.close();return}commit();d.close()}catch(e){error.textContent=e.message}};
