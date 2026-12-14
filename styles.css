@@ -2848,7 +2848,12 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .how-was-it-places{display:flex;flex-direction:column;gap:2px}
 .how-was-it-group{display:flex;flex-direction:column;gap:4px;font-size:14px}.how-was-it-group select{padding:8px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit}
 .how-was-it-ai{align-self:flex-start}
-.how-was-it-places{padding-left:34px;margin:-2px 0 4px}.how-was-it-places.is-muted,.how-was-it-group.is-muted{opacity:.45}/* v735 (S62): choices stay in place, muted until they apply */
+.how-was-it-places{padding-left:34px;margin:0}.how-was-it-places.is-muted,.how-was-it-group.is-muted,.how-was-it-dialog .recipe-delete-note.is-muted{opacity:.45}
+.how-was-it-dialog .how-was-it-answers>.recipe-bulk-choice:nth-of-type(2){border-bottom:0!important;padding-bottom:2px}
+.how-was-it-dialog .how-was-it-places .recipe-bulk-choice{border-bottom:0!important;min-height:36px;padding:4px 0}
+.how-was-it-dialog .how-was-it-places{border-bottom:1px solid #e5e8eb;padding-bottom:6px;margin-bottom:0}
+.how-was-it-dialog .how-was-it-answers>.recipe-bulk-choice:last-of-type{border-bottom:0!important}
+.how-was-it-dialog .how-was-it-extra{margin-top:12px}/* v735 (S62): choices stay in place, muted until they apply */
 .plan-meal-card.past-day-collapsed:not(.plan-card-expanded) .plan-card-content > .how-was-it-line{display:block!important}
 
 .inline-side-row>.how-was-it-line{margin:0 0 6px 40px;padding:2px 0;font-size:13px}

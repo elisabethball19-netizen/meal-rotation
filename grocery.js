@@ -490,7 +490,9 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   groceryTabActive=!groceryTabActive,aiTabActive=false;groceryTabOpen=groceryTabActive;if(groceryTabActive)allMealsActive=false;
   editId=null;renderList();
  }
-function updateMealNavigationKeyboard(){
+let mealKbBaseline=0,mealKbShrunk=false;/* v736 (S63): Android's Back button hides the keyboard but leaves the field focused, which kept the bottom bar hidden */
+function updateMealNavigationKeyboard(e){
+ const vv=window.visualViewport;if(vv){mealKbBaseline=Math.max(mealKbBaseline,window.innerHeight,vv.height);if(vv.height<mealKbBaseline*.8)mealKbShrunk=true;else if(mealKbShrunk&&e?.type==='resize'){mealKbShrunk=false;const a=document.activeElement;if(a?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button])'))a.blur()}}
  const target=document.activeElement,editing=target?.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]),[contenteditable=true]');
  document.body.classList.toggle('meal-keyboard-open',!!editing||!!(window.visualViewport&&window.visualViewport.height<window.innerHeight*.75));
 }

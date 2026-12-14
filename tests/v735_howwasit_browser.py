@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
-sb.fixture.HOOK += '''window.h735={open:i=>{const m=meals.filter(x=>x.name&&!x.leftoversCard)[i||0];window.h735m=m;openHowWasItDialog(m);return m.name+'|'+recipeStatus(m)},status:()=>{const m=meals.find(x=>x.id===h735m.id);return m?[recipeStatus(m),m.triedFeedbackV1&&m.triedFeedbackV1.answer,!!m.favorite,m.triedFeedbackV1&&m.triedFeedbackV1.note||'']:null},demote:()=>{const m=meals.find(x=>x.id===h735m.id);m.rotation=false;m.status='up-next'}};'''
+sb.fixture.HOOK += '''window.h735={open:i=>{const m=meals.filter(x=>x.name&&!x.leftoversCard)[i||0];window.h735m=m;openHowWasItDialog(m);return m.name+'|'+recipeStatus(m)},status:()=>{const m=meals.find(x=>x.id===h735m.id);return m?[recipeStatus(m),m.triedFeedbackV1&&m.triedFeedbackV1.answer,!!m.favorite,m.triedFeedbackV1&&m.triedFeedbackV1.note||'']:null},note:()=>meals.find(x=>x.id===h735m.id).needsTweakingNote,demote:()=>{const m=meals.find(x=>x.id===h735m.id);m.rotation=false;m.status='up-next'}};'''
 
 
 def run(b, name):
@@ -16,7 +16,7 @@ def run(b, name):
     panel = '.how-was-it-dialog'
     labels = p.evaluate("[...document.querySelectorAll('.how-was-it-answers>label')].map(l=>l.textContent.trim())"); print(tag, labels)
     assert len(labels) == 3 and not any('Keep it' == x for x in labels) and labels[1] == 'Good, but…' and labels[2] == 'Not for us. Delete from recipes.', labels
-    assert labels[0].startswith('Loved it'), labels
+    assert labels[0] == 'Loved it. Move to rotation.', labels
     h0 = p.evaluate("document.querySelector('.how-was-it-dialog .recipe-bulk-dialog, .how-was-it-dialog [role=dialog], .how-was-it-dialog>*').getBoundingClientRect().height")
     assert p.locator(panel + ' textarea').is_visible(), 'comments always open'
     muted0 = p.evaluate("[...document.querySelectorAll('.how-was-it-places input')].every(i=>i.disabled)&&document.querySelector('.how-was-it-places').classList.contains('is-muted')"); assert muted0, 'sub choices muted before Good but'
@@ -32,15 +32,33 @@ def run(b, name):
     p.locator(panel).wait_for(); p.locator(panel + ' [aria-label="Cancel"]').click(); p.wait_for_timeout(300)
     p.evaluate('h735.open(0)'); p.wait_for_timeout(300)
     lov = p.evaluate("document.querySelector('.how-was-it-answers>label').textContent.trim()"); print(tag, lov)
-    p.locator(panel + ' input[value=loved]').check(); p.locator(panel + ' textarea').fill('great with rice')
+    p.locator(panel + ' input[value=loved]').check()
+    assert p.evaluate("document.querySelector('.how-was-it-dialog textarea').disabled&&document.querySelector('.how-was-it-ai').disabled"), 'Loved it: no comment, no AI'
     p.locator(panel + ' [aria-label="Save answer"]').click(); p.wait_for_timeout(500)
     st = p.evaluate('h735.status()'); print(tag, st)
-    assert st[0] == 'rotation' and st[1] == 'loved' and st[2] is False and st[3] == 'great with rice', st
+    assert st[0] == 'rotation' and st[1] == 'loved' and st[2] is False and st[3] == '', st
+    # Good but: comment saved only without AI
+    p.evaluate("h735.open(1)"); p.wait_for_timeout(300)
+    p.locator(panel + ' input[value=adjust]').check(); p.locator(panel + ' textarea').fill('too salty')
+    assert p.evaluate("!document.querySelector('.how-was-it-ai').disabled"), 'AI enabled for Good but'
+    p.locator(panel + ' [aria-label="Save answer"]').click(); p.wait_for_timeout(400)
+    assert p.evaluate("h735.note()")=='too salty', 'note kept without AI'
+    p.evaluate("h735.open(2)"); p.wait_for_timeout(300); p.evaluate("window.openAiCardFromRecipe=()=>{}")
+    p.locator(panel + ' input[value=adjust]').check(); p.locator(panel + ' textarea').fill('less sauce')
+    p.locator(panel + ' .how-was-it-ai').click(); p.wait_for_timeout(400)
+    assert not p.evaluate("h735.note()"), 'note NOT kept when AI is used'
     # Not for us asks to confirm
-    p.evaluate('h735.open(1)'); p.wait_for_timeout(300)
+    p.evaluate('h735.open(3)'); p.wait_for_timeout(300)
     p.locator(panel + ' input[value=no]').check(); p.locator(panel + ' [aria-label="Save answer"]').click(); p.wait_for_timeout(500)
     assert 'Delete this recipe?' in p.evaluate('document.body.innerText'), 'delete confirmation'
     assert p.evaluate('h735.status()') is not None, 'not deleted before confirming'
+    # S63: field stays focused after the keyboard closes -> bar comes back
+    p.evaluate("document.querySelectorAll('[role=dialog],.modal-overlay').forEach(e=>e.remove())")
+    p.evaluate("document.body.insertAdjacentHTML('beforeend','<textarea id=kbt style=position:fixed;top:0;left:0></textarea>');document.getElementById('kbt').focus()"); p.wait_for_timeout(200)
+    assert p.evaluate("document.body.classList.contains('meal-keyboard-open')"), 'bar hidden while typing'
+    p.set_viewport_size({'width': 360, 'height': 380}); p.wait_for_timeout(300)
+    p.set_viewport_size({'width': 360, 'height': 700}); p.wait_for_timeout(500)
+    assert not p.evaluate("document.body.classList.contains('meal-keyboard-open')"), 'bar back after the keyboard closes'
     real = [e for e in errors if 'Failed to load resource' not in e]; assert not real, real
     c.close(); print('PASS', name, flush=True)
 
