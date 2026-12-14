@@ -5847,7 +5847,7 @@ function addRecipeToGroup(category,imported=null,startInRotation=false){
   meals.push(meal);newRecipeDraftId=meal.id;
   masterExpansionInitialized=true;masterExpandedCategories.add(category);
   if(category){const mixGroup=isSpiceMixGroupName(category);/* a new mix of your own sits In rotation; keep its section open so the editor shows */setMasterRecipeSectionOpen(category,mixGroup?true:!!startInRotation,true);if(!mixGroup)setMasterRecipeSectionOpen(category,!startInRotation,false)}
-  openEditor(meal.id,true);
+  openEditor(meal.id,!imported);/* v734 (S47): an AI/imported recipe opens for review without focusing the name field (no keyboard) */
 
  }finally{addingGroupRecipe=false}
 }
