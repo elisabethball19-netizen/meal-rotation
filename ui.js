@@ -3047,7 +3047,7 @@ function endRecipeBulk(render=true){recipeBulkMode=false;recipeOrganizeKind='sel
 function toggleRecipeBulk(meal,checked=null,group){const prior=recipeBulkSubgroup;selectRecipeBulkFromGroup(meal,group,checked??!recipeBulkIds.has(String(meal.id)));if(recipeOrganizeKind==='select'&&!recipeBulkIds.size){keepRowInPlace(mealRowSelector(meal),()=>endRecipeBulk());return}/* v652: nothing ticked = no bar */if(prior===null&&recipeBulkSubgroup!==null)bulkRecipeRender({readOnly:true});else updateRecipeBulkUI()}
 function bindRecipeBulkRow(row,meal){
  let hold=null,start=null;const stop=()=>{clearTimeout(hold);hold=null;start=null};
- row.addEventListener('pointerdown',e=>{if(recipeBulkMode){if(e.target.closest('.organize-drag-handle,.organize-row-status,.organize-row-delete'))return;recipeBulkSuppress=null;e.stopImmediatePropagation();return}if(recipeStatus(meal)==='up-next'&&groupUsesRotation(meal.cat))return;if(e.pointerType==='mouse'&&e.button!==0||e.target.closest('button,input,a,select'))return;start={x:e.clientX,y:e.clientY};hold=setTimeout(()=>{if(start)beginRecipeBulk(meal,row.closest('.master-category-card')?.dataset.category)},550)},{capture:true});
+ row.addEventListener('pointerdown',e=>{if(recipeBulkMode){if(e.target.closest('.organize-drag-handle,.organize-row-status,.organize-row-delete'))return;recipeBulkSuppress=null;e.stopImmediatePropagation();return}if(recipeStatus(meal)==='up-next'&&groupUsesRotation(meal.cat)||row.dataset.upNextStar!==undefined&&!groupUsesRotation(meal.cat))return;if(e.pointerType==='mouse'&&e.button!==0||e.target.closest('button,input,a,select'))return;start={x:e.clientX,y:e.clientY};hold=setTimeout(()=>{if(start)beginRecipeBulk(meal,row.closest('.master-category-card')?.dataset.category)},550)},{capture:true});
  row.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)stop()});for(const event of ['pointerup','pointercancel','pointerleave'])row.addEventListener(event,stop);
  row.addEventListener('click',e=>{if(!recipeBulkMode||e.target.closest('.organize-drag-handle,.organize-row-status,.organize-row-delete'))return;if(e.target.closest('.group-recipe-toggle'))return;/* v655: the chevron of a ticked open card closes it; it does not untick */if(recipeOrganizeKind!=='select'){e.preventDefault();e.stopImmediatePropagation();return}if(recipeBulkSuppress!==null){recipeBulkSuppress=null;e.preventDefault();e.stopImmediatePropagation();return}if(e.target.closest('.recipe-bulk-check'))return;if(e.target.closest('.ai-new-marker,.recipe-up-next-star,.recipe-personal-icon,.needs-tweaking-icon'))return;/* v660: sparkle, pin, heart and "!" do their own thing and keep the ticks */if(e.target.closest('.master-category-meal-name')){/* v659: tapping a name while selecting opens that recipe; the ticks stay */e.preventDefault();e.stopImmediatePropagation();openSavedMealRecipe(meal,null,captureMealEditorOrigin());return}e.preventDefault();e.stopImmediatePropagation();toggleRecipeBulk(meal,null,row.closest('.master-category-card')?.dataset.category)},{capture:true});
 }
@@ -3625,9 +3625,10 @@ function placeUpNextFirst(meal){
  let index=meal.upNextStar===true?0:rest.findIndex(id=>meals.find(m=>String(m.id)===id)?.upNextStar!==true);if(index<0)index=rest.length;
  rest.splice(index,0,...block);localStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(rest));
 }
+function upNextOrderable(meal){return recipeStatus(meal)==='up-next'||!groupUsesRotation(meal.cat)}/* v729 (S53): meals in a group that does not use the weekly rotation can be reordered by hand too */
 function reorderUpNextRecipe(meal,target,before){
- if(meal&&target&&recipeStatus(meal)==='up-next'&&recipeStatus(target)==='up-next'&&meal.upNextStar!==target.upNextStar){aiToast('Pinned meals stay above unpinned ones.');renderList();return}/* v646: say why a drag across the pinned line did nothing */
- if(!meal||!target||recipeStatus(meal)!=='up-next'||recipeStatus(target)!=='up-next')return;
+ if(meal&&target&&upNextOrderable(meal)&&upNextOrderable(target)&&meal.upNextStar!==target.upNextStar){aiToast('Pinned meals stay above unpinned ones.');renderList();return}/* v646: say why a drag across the pinned line did nothing */
+ if(!meal||!target||!upNextOrderable(meal)||!upNextOrderable(target))return;
  const state=captureState(),order=normalizedUpNextOrder(),ids=upNextPeerIds(meal),targets=upNextPeerIds(target),block=order.filter(id=>ids.has(id)),rest=order.filter(id=>!ids.has(id));
  const indexes=rest.map((id,i)=>targets.has(id)?i:-1).filter(i=>i>=0);if(!indexes.length)return;
  rest.splice(before?Math.min(...indexes):Math.max(...indexes)+1,0,...block);
@@ -3745,7 +3746,7 @@ function appendGroupInlineActions(row,info,nameLine,meal,category){
  if(!meal.leftoversCard&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const ai=document.createElement('button');ai.type='button';ai.className='meal-inline-action';setIconButton(ai,'sparkle','Ask AI about '+(meal.name||'this recipe'));ai.style.cssText='';actionLabel(ai,'Ask AI');ai.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openAiRecipeMenu(meal),key)};actions.append(ai)}if(category&&groupUsesRotation(category)){const move=recipeSectionMoveButton(meal);move.classList.add('meal-inline-action');actionLabel(move,recipeStatus(meal)==='rotation'?'Pause':'Resume');if(actions.children.length%2===0)pendingMove=move;else actions.append(move)}for(const b of extra)actions.append(b);if(pendingMove)actions.append(pendingMove);/* v665: when Pause/Resume would sit alone mid-grid it goes last, so there is no blank cell */panel.append(actions);row.append(panel);
 }
 function bindGroupMealPress(name,meal){
- if((recipeStatus(meal)==='up-next'||recipeStatus(meal)==='rotation'&&!showTop)&&groupUsesRotation(meal.cat)){name.style.cssText+=';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y';name.onclick=()=>openSavedMealRecipe(meal,null,captureMealEditorOrigin());name.oncontextmenu=e=>e.preventDefault();name.addEventListener('keydown',e=>{if(e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveUpNextRecipe(meal,e.key==='ArrowUp'?-1:1,masterRecipeOrder(meal.cat).filter(m=>recipeStatus(m)==='up-next'&&m.upNextStar===meal.upNextStar))}});return}
+ if((recipeStatus(meal)==='up-next'||recipeStatus(meal)==='rotation'&&!showTop)&&groupUsesRotation(meal.cat)||!groupUsesRotation(meal.cat)&&!showTop){name.style.cssText+=';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y';name.onclick=()=>openSavedMealRecipe(meal,null,captureMealEditorOrigin());name.oncontextmenu=e=>e.preventDefault();name.addEventListener('keydown',e=>{if(e.altKey&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveUpNextRecipe(meal,e.key==='ArrowUp'?-1:1,masterRecipeOrder(meal.cat).filter(m=>recipeStatus(m)==='up-next'&&m.upNextStar===meal.upNextStar))}});return}
  let timer=null,pressed=false,held=false,suppressClick=false,pressPoint=null;
  const stop=()=>{clearTimeout(timer);timer=null};
  name.style.userSelect='none';name.style.webkitUserSelect='none';name.style.webkitTouchCallout='none';name.style.touchAction='pan-y';
@@ -6428,7 +6429,7 @@ if(!mealPersistence.recovery){
 
 // Explicit move arrows reuse the app's touch-safe controls without claiming row gestures.
 function moveUpNextRecipe(meal,direction,visible,singleStep=true){
- const list=visible.filter(m=>recipeStatus(m)==='up-next'&&m.upNextStar===meal.upNextStar),at=list.indexOf(meal),target=list[singleStep?at+direction:direction<0?0:list.length-1];if(!target||target===meal)return;
+ const list=visible.filter(m=>upNextOrderable(m)&&m.upNextStar===meal.upNextStar),at=list.indexOf(meal),target=list[singleStep?at+direction:direction<0?0:list.length-1];if(!target||target===meal)return;
  reorderUpNextRecipe(meal,target,direction<0);
 }
 function installRecipeStatusEditor(meal){

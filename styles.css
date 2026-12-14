@@ -186,6 +186,7 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-group-drag-active{overflow-anchor:none;}
 .master-group-drag-active>.master-category-card{height:var(--group-closed-height);overflow:hidden;flex-shrink:0;}
 .master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}
+.master-categories:not([data-groups-layout="two"]) .master-group-section-body.master-group-drag-active{display:flex;flex-direction:column}/* v729 (S52): lets the held group move inside its section body */
 .master-group-dragging{opacity:.35;}
 .master-group-drag-ghost{box-shadow:0 3px 12px #0003;outline:1px solid #9bacc5;}
 .master-order-reset{align-self:flex-start;min-height:44px;margin:-6px 2px 0;padding:6px 2px;border:0;background:transparent;color:#637080;font:12px/1.4 system-ui;text-decoration:underline;cursor:pointer;}
@@ -2269,7 +2270,7 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 #editor .meal-editor-serve .serving-icon-row{justify-content:flex-start;gap:20px;padding-left:4px}
 /* Part 2a: favorites show as a faint, non-tappable heart behind the first letters of a group row's name. */
 .master-categories .shared-meal-name-line{position:relative}
-.favorite-watermark{position:absolute;left:-8px;top:50%;width:34px;height:34px;transform:translateY(-52%);pointer-events:none;z-index:0;color:#6b7a8f;opacity:.2}
+.favorite-watermark{position:absolute;left:-8px;top:12px;top:calc(.5lh + 2.7px);/* v729 (S35): stays level with the FIRST line of a wrapped name */width:34px;height:34px;transform:translateY(-52%);pointer-events:none;z-index:0;color:#6b7a8f;opacity:.2}
 .favorite-watermark svg{width:100%;height:100%;fill:currentColor;display:block}
 .favorite-watermark~*{position:relative;z-index:1}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

@@ -669,7 +669,7 @@ function currentMasterGroupOrder(){const shown=[...document.querySelectorAll('#l
 function installMasterGroupDragging(wrap,reset){
  const events=new AbortController(),signal=events.signal;let gesture=null,suppressClick=false;
  const on=(target,event,handler,options={})=>target.addEventListener(event,handler,{...options,signal});
- const cards=()=>[...wrap.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category));
+ const cardsIn=parent=>[...parent.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category));/* v729 (S52): groups sit inside the Weekly/Other section bodies, so a drag only moves cards inside its own body */
  const eligible=target=>{
   if(recipeBulkMode)return null;const card=target.closest('.master-category-card');if(!card||!cats.includes(card.dataset.category)||target.closest('.master-category-meal,.editor,[contenteditable="true"]'))return null;
   const control=target.closest('button,a,input,select,textarea,summary,[role="button"]');
@@ -683,10 +683,11 @@ function installMasterGroupDragging(wrap,reset){
   const drag=gesture;if(!drag)return;gesture=null;clearTimeout(drag.timer);cancelAnimationFrame(drag.frame);
   if(drag.phase==='drag'){
    const changed=JSON.stringify(drag.order)!==JSON.stringify(drag.before);
-   const accepted=!cancel&&(!changed||writeMasterGroupOrder(drag.order));
+   const full=masterOrderedGroups(masterDisplayOrder()),members=new Set(drag.before);let slot=0;const merged=full.map(group=>members.has(group)?drag.order[slot++]:group);/* the section's groups swap places in the full order; every other group keeps its place */
+   const accepted=!cancel&&(!changed||writeMasterGroupOrder(merged));
    const final=accepted?drag.order:drag.before,top=drag.card.getBoundingClientRect().top;
-   for(const category of final){const card=drag.nodes.find(card=>card.dataset.category===category);if(card){card.style.removeProperty('order');card.style.removeProperty('--group-closed-height');wrap.append(card)}}
-   wrap.classList.remove('master-group-drag-active');drag.card.classList.remove('master-group-dragging');drag.ghost?.remove();
+   for(const category of final){const card=drag.nodes.find(card=>card.dataset.category===category);if(card){card.style.removeProperty('order');card.style.removeProperty('--group-closed-height');drag.parent.append(card)}}
+   drag.parent.classList.remove('master-group-drag-active');drag.card.classList.remove('master-group-dragging');drag.ghost?.remove();
    if(reset)reset.hidden=!!groupReorderState||!weekdayGroupOrderNeedsReset();
    if(accepted&&changed){window.scrollBy({top:drag.card.getBoundingClientRect().top-top,behavior:'instant'})}else window.scrollTo({top:drag.originalScroll,behavior:'instant'});
    drag.focus?.isConnected&&drag.focus.focus({preventScroll:true});
@@ -710,12 +711,13 @@ function installMasterGroupDragging(wrap,reset){
  const activate=drag=>{
   if(gesture!==drag||drag.phase!=='pending'||!wrap.isConnected)return;
   clearTimeout(drag.timer);if(Math.abs(scrollY-drag.originalScroll)>3){drag.phase='scroll';return}
-  drag.phase='drag';suppressClick=true;drag.before=cards().map(card=>card.dataset.category);drag.order=[...drag.before];drag.nodes=cards();drag.focus=document.activeElement;
+  if(drag.blocked){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Weekly groups follow their weekday order.');return}
+  drag.parent=drag.card.parentElement;drag.phase='drag';suppressClick=true;drag.nodes=cardsIn(drag.parent);drag.before=drag.nodes.map(card=>card.dataset.category);drag.order=[...drag.before];drag.focus=document.activeElement;
   const box=drag.card.getBoundingClientRect(),header=drag.card.querySelector('.master-category-header'),head=header.getBoundingClientRect();
   drag.height=head.height+2;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));
   for(const card of drag.nodes)card.style.setProperty('--group-closed-height',card.querySelector('.master-category-header').offsetHeight+2+'px');
   // Clip bodies without detaching the held target or changing expansion state.
-  wrap.classList.add('master-group-drag-active');drag.card.classList.add('master-group-dragging');
+  drag.parent.classList.add('master-group-drag-active');drag.card.classList.add('master-group-dragging');
   window.scrollBy({top:drag.card.getBoundingClientRect().top-(drag.startY-drag.offset),behavior:'instant'});
   drag.correction=drag.startY-(drag.card.getBoundingClientRect().top+drag.height/2);
   drag.ghost=document.createElement('div');drag.ghost.className='master-category-card master-group-drag-ghost';drag.ghost.setAttribute('aria-hidden','true');drag.ghost.inert=true;drag.ghost.append(header.cloneNode(true));
@@ -725,7 +727,7 @@ function installMasterGroupDragging(wrap,reset){
  };
  const begin=(target,x,y,source,id)=>{
   suppressClick=false;const card=eligible(target);if(!card||editId!==null||document.querySelector('[role="dialog"]'))return;
-  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending'};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),550);
+  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending',blocked:card.parentElement?.parentElement?.dataset?.groupSection==='weekly'&&!(typeof groupReorderState!=='undefined'&&groupReorderState)};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),550);
  };
  const move=(x,y,event)=>{
   const drag=gesture;if(!drag)return;
