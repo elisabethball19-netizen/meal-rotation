@@ -86,8 +86,9 @@ def run(b, name):
     assert p.evaluate("(()=>{const b=[...document.querySelectorAll('.start-next-week-dialog .start-week-pin')].find(x=>(x.getAttribute('aria-label')||'').includes('Saturday'));return b.getAttribute('aria-pressed')})()") == 'true', 'one-off pinned'
     p.locator('.start-next-week-dialog .tip-x').click(); p.wait_for_timeout(300)
     assert 'Select the meals you cooked' not in p.evaluate("document.querySelector('.start-next-week-dialog').innerText"), 'tip closes'
-    ch = p.evaluate("(()=>{const r=document.querySelector('.start-next-week-dialog .tip-restore').getBoundingClientRect(),x=[...document.querySelectorAll('.start-next-week-dialog button')].find(b=>/close/i.test(b.getAttribute('aria-label')||b.textContent)&&b.getBoundingClientRect().top<r.bottom+40).getBoundingClientRect();return [r.left,r.right,x.left,x.right,r.width]})()")
+    ch = p.evaluate("(()=>{const r=document.querySelector('.start-next-week-dialog .tip-restore').getBoundingClientRect(),x=[...document.querySelectorAll('.start-next-week-dialog button')].find(b=>/close/i.test(b.getAttribute('aria-label')||b.textContent)&&b.getBoundingClientRect().top<r.bottom+40).getBoundingClientRect();return [r.left,r.right,x.left,x.right,r.width,(r.top+r.bottom)/2,(x.top+x.bottom)/2]})()")
     print(tag, 'chip vs X', ch); assert ch[1] <= ch[2] or ch[0] >= ch[3], ('restore chip overlaps the X', ch)
+    assert abs(ch[5] - ch[6]) <= 3, ('chip centred on the X row', ch)
     p.screenshot(path='/tmp/v731-chip-%s.png' % tag)
     # S50 / S51 to-do wording
     a = p.evaluate("h730.desc({description:'Marinate',autoPrep:'marinating'},0)"); b2 = p.evaluate("h730.desc({description:'Marinate',autoPrep:'marinating'},1)"); d = p.evaluate("h730.desc({description:'Defrost 1½ lb boneless chicken thighs',autoPrep:'defrost'},0)"); d2 = p.evaluate("h730.desc({description:'Defrost 1½ lb boneless chicken thighs',autoPrep:'defrost'},1)")

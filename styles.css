@@ -185,7 +185,7 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-category-card{touch-action:pan-y pinch-zoom;}
 .master-group-drag-active{overflow-anchor:none;}
 .master-group-drag-active>.master-category-card{height:var(--group-closed-height);overflow:hidden;flex-shrink:0;}
-.master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}.master-group-section .master-group-drag-active>.master-category-card>.master-category-header{top:auto}::selection{background:rgba(63,122,92,.28);color:inherit}.start-next-week-dialog .tip-restore{right:64px;top:16px}/* v731 (S60): beside the close X, not on it */
+.master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}.master-group-section .master-group-drag-active>.master-category-card>.master-category-header{top:auto}::selection{background:rgba(63,122,92,.28);color:inherit}.start-next-week-dialog .tip-restore{right:64px;top:24px}/* v731 (S60): beside the close X, not on it */
 #recipeViewer .recipe-title-actions .recipe-header-icon.recipe-favorite-toggle svg{width:21px;height:21px}/* v731: the heart fills its box, so it is drawn a little smaller to look as big as the others */
 html{-webkit-tap-highlight-color:rgba(63,122,92,.22)}.inline-side-row{scroll-margin-bottom:88px}
 body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .side-action-grid>button,body.hide-action-labels .group-inline-actions>button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}/* v731: press highlight in the app's sage green */

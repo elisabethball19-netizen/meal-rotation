@@ -2335,7 +2335,7 @@ function pinSvgMarkup(filled,size){return '<svg viewBox="-3 -3 30 30" width="'+s
  const cancel=()=>{clearTimeout(timer);timer=null},active=target=>document.body.classList.contains('hide-action-labels')&&target?.closest?.(sel);
  document.addEventListener('pointerdown',e=>{fired=false;cancel();if(e.pointerType==='mouse')return;const btn=active(e.target);if(!btn)return;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{timer=null;const name=(btn.querySelector(':scope>span')?.textContent||btn.getAttribute('aria-label')||btn.title||'').trim();if(name){fired=true;aiToast(name)}},450)},true);
  document.addEventListener('pointermove',e=>{if(timer&&start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8)cancel()},true);
- for(const type of ['pointerup','pointercancel'])document.addEventListener(type,cancel,true);
+ for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{cancel();if(fired)setTimeout(()=>document.getElementById('aiToast')?.remove(),900)},true);/* the name goes about 1 s after release */
  document.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
  document.addEventListener('contextmenu',e=>{if(active(e.target))e.preventDefault()},true);
 })();
