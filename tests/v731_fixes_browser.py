@@ -1,4 +1,4 @@
-"""v730: S48 version line under the bar, icon size/color, group names visible while dragging, selection color, S54 unscheduled weekly drag, S55 occasional label, S56 pin columns, S57 intro tip, S50/S51 prep wording."""
+"""v731 (extends v730 checks): S48 sticky head no gap, heart 21px, tap highlight, S58 one-off pin, S59 pin icon, S60 chip off the X, S43 side scroll, S40 long-press name. v730: S48 version line under the bar, icon size/color, group names visible while dragging, selection color, S54 unscheduled weekly drag, S55 occasional label, S56 pin columns, S57 intro tip, S50/S51 prep wording."""
 import sys, json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -24,7 +24,9 @@ def run(b, name):
     touch('touchEnd'); p.wait_for_timeout(700)
     st = p.evaluate(js); print(tag, 'S48', st)
     assert st['scroll'] > 100, st
-    assert abs(st['barTop']) <= 1.5 and abs(st['tabsTop'] - st['barBottom']) <= 2, st
+    assert abs(st['barTop']) <= 1.5 and abs(st['tabsTop'] - st['barBottom']) <= 0.5, st
+    assert p.evaluate("!!document.querySelector('#recipeViewer .recipe-sticky-head>.recipe-viewer-bar')&&!!document.querySelector('#recipeViewer .recipe-sticky-head>.recipe-tab-strip')"), 'sticky head wraps bar and tabs'
+    assert 'rgba(63, 122, 92' in p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('-webkit-tap-highlight-color')||getComputedStyle(document.documentElement).webkitTapHighlightColor"), 'tap highlight sage'
     assert st['noteTop'] >= st['tabsBottom'] - 2, ('version line must sit under the tabs', st)
     p.screenshot(path='/tmp/v730-locked-%s.png' % tag)
     # icon row: same size, same color
@@ -32,7 +34,7 @@ def run(b, name):
     ic = p.evaluate("[...document.querySelectorAll('#recipeViewer .recipe-title-actions button')].filter(e=>e.querySelector(':scope>svg')&&e.offsetWidth>0).map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector(':scope>svg').getBoundingClientRect();return [e.getAttribute('aria-label')||e.className,Math.round(r.width),Math.round(r.height),Math.round(s.width),getComputedStyle(e).color]})")
     print(tag, 'icons', ic)
     assert len(ic) >= 5, ic
-    assert len({tuple(x[1:]) for x in ic}) == 1, ('icons differ', ic)
+    assert len({tuple(x[1:4]) + (x[4],) for x in ic if 'favorites' not in x[0]}) == 1 and [x[3] for x in ic if 'favorites' in x[0]] == [21] and len({x[4] for x in ic}) == 1, ('icons differ', ic)
     p.screenshot(path='/tmp/v730-icons-%s.png' % tag)
     p.evaluate('h730.close()'); p.wait_for_timeout(400)
     # Meal Groups: names stay visible while a group is held and dragged; unscheduled weekly groups can be dragged
@@ -75,9 +77,18 @@ def run(b, name):
     assert p.locator('.start-next-week-dialog .tip-x').count() == 1, 'closable instruction box'
     cols = p.evaluate("(()=>{const l=document.querySelector('.start-week-checklist .start-week-choice');const c=l.cloneNode(true);c.classList.add('has-pin');l.parentElement.append(c);const g=getComputedStyle(c);return [g.gridTemplateColumns,g.columnGap]})()"); print(tag, 'pin cols', cols)
     assert cols[0].split()[2] == '22px' and cols[0].split()[3] == '26px', cols
-    p.screenshot(path='/tmp/v730-start-%s.png' % tag)
+    p.screenshot(path='/tmp/v731-start-%s.png' % tag)
+    pins = p.evaluate("[...document.querySelectorAll('.start-next-week-dialog .start-week-pin')].map(b=>[b.getAttribute('aria-label'),b.getAttribute('aria-pressed'),!!b.querySelector('g[transform]')])")
+    print(tag, 'pins', pins)
+    sat = [x for x in pins if name_occ in (x[0] or '') and 'Saturday' in (x[0] or '')]
+    assert sat and sat[0][2] and sat[0][1] == 'false', ('one-off row has the meal-card pin', pins)
+    p.locator('.start-next-week-dialog .start-week-pin[aria-label*="%s"]' % name_occ.replace('"', '')).first.click(); p.wait_for_timeout(300)
+    assert p.evaluate("(()=>{const b=[...document.querySelectorAll('.start-next-week-dialog .start-week-pin')].find(x=>(x.getAttribute('aria-label')||'').includes('Saturday'));return b.getAttribute('aria-pressed')})()") == 'true', 'one-off pinned'
     p.locator('.start-next-week-dialog .tip-x').click(); p.wait_for_timeout(300)
     assert 'Select the meals you cooked' not in p.evaluate("document.querySelector('.start-next-week-dialog').innerText"), 'tip closes'
+    ch = p.evaluate("(()=>{const r=document.querySelector('.start-next-week-dialog .tip-restore').getBoundingClientRect(),x=[...document.querySelectorAll('.start-next-week-dialog button')].find(b=>/close/i.test(b.getAttribute('aria-label')||b.textContent)&&b.getBoundingClientRect().top<r.bottom+40).getBoundingClientRect();return [r.left,r.right,x.left,x.right,r.width]})()")
+    print(tag, 'chip vs X', ch); assert ch[1] <= ch[2] or ch[0] >= ch[3], ('restore chip overlaps the X', ch)
+    p.screenshot(path='/tmp/v731-chip-%s.png' % tag)
     # S50 / S51 to-do wording
     a = p.evaluate("h730.desc({description:'Marinate',autoPrep:'marinating'},0)"); b2 = p.evaluate("h730.desc({description:'Marinate',autoPrep:'marinating'},1)"); d = p.evaluate("h730.desc({description:'Defrost 1½ lb boneless chicken thighs',autoPrep:'defrost'},0)"); d2 = p.evaluate("h730.desc({description:'Defrost 1½ lb boneless chicken thighs',autoPrep:'defrost'},1)")
     print(tag, a, '|', b2, '|', d, '|', d2)

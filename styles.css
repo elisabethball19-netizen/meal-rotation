@@ -185,7 +185,16 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-category-card{touch-action:pan-y pinch-zoom;}
 .master-group-drag-active{overflow-anchor:none;}
 .master-group-drag-active>.master-category-card{height:var(--group-closed-height);overflow:hidden;flex-shrink:0;}
-.master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}.master-group-section .master-group-drag-active>.master-category-card>.master-category-header{top:auto}::selection{background:rgba(63,122,92,.28);color:inherit}.start-next-week-dialog .start-week-checklist .start-week-choice.has-pin{grid-template-columns:22px minmax(0,1fr) 22px 26px;column-gap:6px}/* v730 (S56): pin sits next to the weekday so names get more room *//* v730: text selection (long-press highlight) uses the app's sage green, not the browser aqua *//* v730: the section header offset pushed every held group's name out of its card */
+.master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}.master-group-section .master-group-drag-active>.master-category-card>.master-category-header{top:auto}::selection{background:rgba(63,122,92,.28);color:inherit}.start-next-week-dialog .tip-restore{right:64px;top:16px}/* v731 (S60): beside the close X, not on it */
+#recipeViewer .recipe-title-actions .recipe-header-icon.recipe-favorite-toggle svg{width:21px;height:21px}/* v731: the heart fills its box, so it is drawn a little smaller to look as big as the others */
+html{-webkit-tap-highlight-color:rgba(63,122,92,.22)}.inline-side-row{scroll-margin-bottom:88px}
+body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .side-action-grid>button,body.hide-action-labels .group-inline-actions>button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}/* v731: press highlight in the app's sage green */
+#recipeViewer .recipe-sticky-head{position:sticky;top:0;z-index:3;background:#fff;flex:none}/* v731 (S48): title bar and tabs share one sticky block, so no text can show between them */
+#recipeViewer .recipe-sticky-head>.recipe-viewer-bar,#recipeViewer.recipe-header-collapsed .recipe-sticky-head>.recipe-viewer-bar{position:relative;top:auto}
+#recipeViewer .recipe-sticky-head>.recipe-tab-strip{position:relative;top:auto}
+#recipeViewer.recipe-split .recipe-sticky-head{position:relative}
+#recipeViewer.recipe-split div.recipe-version-note{top:0}
+.start-next-week-dialog .start-week-checklist .start-week-choice.has-pin{grid-template-columns:22px minmax(0,1fr) 22px 26px;column-gap:6px}/* v730 (S56): pin sits next to the weekday so names get more room *//* v730: text selection (long-press highlight) uses the app's sage green, not the browser aqua *//* v730: the section header offset pushed every held group's name out of its card */
 .master-categories:not([data-groups-layout="two"]) .master-group-section-body.master-group-drag-active{display:flex;flex-direction:column}/* v729 (S52): lets the held group move inside its section body */
 .master-group-dragging{opacity:.35;}
 .master-group-drag-ghost{box-shadow:0 3px 12px #0003;outline:1px solid #9bacc5;}
@@ -3045,7 +3054,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .manual-grocery-item .grocery-expand-spacer{flex:0 0 32px;width:32px;min-width:32px;visibility:hidden}.manual-grocery-item>.grocery-item-edit:first-of-type{margin-left:auto}.manual-grocery-item .grocery-shopping-link~.grocery-item-edit{margin-left:-8px!important}
 
 /* v530: Version 1 / Version 2 line; pinned; tinted while viewing the non-default version */
-#recipeViewer div.recipe-version-note{position:sticky;top:calc(var(--recipe-toolbar-height,0px) + var(--recipe-tabs-height,0px));z-index:2;/* v730 (S48): sits UNDER the title bar and tabs; at top:0 it covered the bar */background:#fff;gap:2px;margin:-4px 0 12px;padding:0 0 0 2px}
+#recipeViewer div.recipe-version-note{position:sticky;top:var(--recipe-head-height,calc(var(--recipe-toolbar-height,0px) + var(--recipe-tabs-height,0px)));z-index:2;/* v730 (S48): sits UNDER the title bar and tabs; at top:0 it covered the bar */background:#fff;gap:2px;margin:-4px 0 12px;padding:0 0 0 2px}
 #recipeViewer div.recipe-version-note.is-other{background:#fdf0d5;color:#7a4b00;border-radius:10px;padding:0 4px 0 12px}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-link{color:#7a4b00}
 .recipe-version-more{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;background:transparent;color:#56616d;border-radius:50%;flex:none}
