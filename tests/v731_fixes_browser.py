@@ -90,6 +90,8 @@ def run(b, name):
     print(tag, 'chip vs X', ch); assert ch[1] <= ch[2] or ch[0] >= ch[3], ('restore chip overlaps the X', ch)
     assert abs(ch[5] - ch[6]) <= 3, ('chip centred on the X row', ch)
     p.screenshot(path='/tmp/v731-chip-%s.png' % tag)
+    p.keyboard.press('Escape'); p.evaluate("document.querySelector('.start-next-week-dialog')?.querySelector('[aria-label*=lose]')?.click()"); p.wait_for_timeout(300)
+    assert p.locator('.plan-pin-mark').count() == 0, 'v733: no pin mark on week cards'
     # S50 / S51 to-do wording
     a = p.evaluate("h730.desc({description:'Marinate',autoPrep:'marinating'},0)"); b2 = p.evaluate("h730.desc({description:'Marinate',autoPrep:'marinating'},1)"); d = p.evaluate("h730.desc({description:'Defrost 1½ lb boneless chicken thighs',autoPrep:'defrost'},0)"); d2 = p.evaluate("h730.desc({description:'Defrost 1½ lb boneless chicken thighs',autoPrep:'defrost'},1)")
     print(tag, a, '|', b2, '|', d, '|', d2)
