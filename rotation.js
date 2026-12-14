@@ -669,7 +669,8 @@ function currentMasterGroupOrder(){const shown=[...document.querySelectorAll('#l
 function installMasterGroupDragging(wrap,reset){
  const events=new AbortController(),signal=events.signal;let gesture=null,suppressClick=false;
  const on=(target,event,handler,options={})=>target.addEventListener(event,handler,{...options,signal});
- const cardsIn=parent=>[...parent.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category));/* v729 (S52): groups sit inside the Weekly/Other section bodies, so a drag only moves cards inside its own body */
+ const weekdayLocked=(parent,card)=>parent?.parentElement?.dataset?.groupSection==='weekly'&&!(typeof groupReorderState!=='undefined'&&groupReorderState)&&weekdayAssignedGroups(cats).includes(card.dataset.category);/* v730 (S54): only weekly groups that HAVE a weekday are locked to weekday order */
+ const cardsIn=parent=>[...parent.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category)&&!weekdayLocked(parent,card));/* v729 (S52): groups sit inside the Weekly/Other section bodies, so a drag only moves cards inside its own body */
  const eligible=target=>{
   if(recipeBulkMode)return null;const card=target.closest('.master-category-card');if(!card||!cats.includes(card.dataset.category)||target.closest('.master-category-meal,.editor,[contenteditable="true"]'))return null;
   const control=target.closest('button,a,input,select,textarea,summary,[role="button"]');
@@ -711,7 +712,7 @@ function installMasterGroupDragging(wrap,reset){
  const activate=drag=>{
   if(gesture!==drag||drag.phase!=='pending'||!wrap.isConnected)return;
   clearTimeout(drag.timer);if(Math.abs(scrollY-drag.originalScroll)>3){drag.phase='scroll';return}
-  if(drag.blocked){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Weekly groups follow their weekday order.');return}
+  if(drag.blocked){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.');return}
   drag.parent=drag.card.parentElement;drag.phase='drag';suppressClick=true;drag.nodes=cardsIn(drag.parent);drag.before=drag.nodes.map(card=>card.dataset.category);drag.order=[...drag.before];drag.focus=document.activeElement;
   const box=drag.card.getBoundingClientRect(),header=drag.card.querySelector('.master-category-header'),head=header.getBoundingClientRect();
   drag.height=head.height+2;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));
@@ -727,7 +728,7 @@ function installMasterGroupDragging(wrap,reset){
  };
  const begin=(target,x,y,source,id)=>{
   suppressClick=false;const card=eligible(target);if(!card||editId!==null||document.querySelector('[role="dialog"]'))return;
-  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending',blocked:card.parentElement?.parentElement?.dataset?.groupSection==='weekly'&&!(typeof groupReorderState!=='undefined'&&groupReorderState)};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),550);
+  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending',blocked:weekdayLocked(card.parentElement,card)};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),550);
  };
  const move=(x,y,event)=>{
   const drag=gesture;if(!drag)return;

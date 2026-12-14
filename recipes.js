@@ -1262,7 +1262,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  window.visualViewport?.addEventListener('resize',resizeScaleMenu,{signal:events.signal});
  view.scaleCleanup=()=>events.abort();
  decoratePreferenceSwitches(menu);wrap.append(scale,menu);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
- const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,recipeFavoriteButton(meal),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust */;header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust */;header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
  if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing version '+nums.other+' (not your default)':'Version '+nums.def;
@@ -1576,12 +1576,18 @@ function recipeMakeAheadTasks(meal){
  }
  return tasks;
 }
+/* v730 (S51): the defrost reminder names the amount and cut from the recipe line, scaled and rounded exactly like the recipe's own ingredient (ingredientDisplayText), e.g. '1½ lb boneless chicken thighs'. */
+function defrostItemsText(meal,multiplier=1){
+ const sources=automaticPrepSources(meal),seen=new Set(),parts=[];
+ for(const line of sources.meats){const name=prepProteinName(line);if(!name||seen.has(name))continue;seen.add(name);const text=groceryShoppingText(ingredientDisplayText(line,multiplier)).toLowerCase();if(text)parts.push(text)}
+ return parts.join(' and ')||sources.names.join(' and ');
+}
 function projectedPreparationTasks(meal,scheduled,multiplier=1){
  const tasks=recipeMakeAheadTasks(meal),marinade=tasks.find(task=>task.autoPrep==='marinating'||/\b(?:marinat|marinad)\w*\b/i.test(task.description))||rawMakeAheadTasks(meal).find(task=>task?.autoPrep==='marinating'&&validRecipePrepTask(task))||automaticPrepSources(meal).marinade;
  return tasks.map(task=>{
   if(task.autoPrep!=='defrost'||task.autoEdited)return task;
   let daysBefore=1;if(marinade){const before=makeAheadDueDate(scheduled,marinade);before.setDate(before.getDate()-1);daysBefore=Math.max(1,Math.round((Date.UTC(scheduled.getFullYear(),scheduled.getMonth(),scheduled.getDate())-Date.UTC(before.getFullYear(),before.getMonth(),before.getDate()))/86400000))}
-  return {...task,...(task.autoTimingEdited?{}:{daysBefore}),description:'Defrost '+automaticPrepSources(meal).names.join(' and ')};
+  return {...task,...(task.autoTimingEdited?{}:{daysBefore}),description:'Defrost '+defrostItemsText(meal,multiplier)};
  });
 }
 function editedAutomaticTask(initial,draft){return {...draft,autoEdited:initial.autoEdited===true||draft.description!==initial.description,autoTimingEdited:initial.autoTimingEdited===true||draft.daysBefore!==initial.daysBefore||draft.hoursBefore!==initial.hoursBefore}}
@@ -1688,7 +1694,9 @@ function bindPreparationTaskPress(row,item){
 function makeAheadTaskDescription(item,todayContext=false){
  const planName=String(item.plan.name||'meal'),name=/^(breakfast|lunch|dinner|supper|snacks?|soups?|salads?)$/i.test(planName)?planName.toLocaleLowerCase():planName;
  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);const useTomorrow=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(tomorrow),useToday=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(new Date()),group=String(item.entry.cat||'').trim(),slot=showMealPlanTabs&&/^(soups?|salads?|breakfast|lunch|dinner|supper|snacks?)$/i.test(group)?group.toLocaleLowerCase():name;
- let context=(/^marinate$/i.test(String(item.task.description).trim())?' ':' for ')+(useToday?'today':useTomorrow?'tomorrow':item.entry.day)+(showMealPlanTabs?'’s '+slot:'');
+ const bareMarinate=/^marinate$/i.test(String(item.task.description).trim()),mealWord=showMealPlanTabs?slot:'dinner';
+ let context=(bareMarinate?' ':' for ')+(useToday?(item.task.autoPrep==='defrost'&&mealWord==='dinner'?'tonight':'today'):useTomorrow?'tomorrow':item.entry.day)+(showMealPlanTabs?'’s '+slot:'');
+ if(bareMarinate&&(useToday||useTomorrow))context=' '+(useToday?(mealWord==='dinner'?'tonight’s':'today’s'):'tomorrow’s')+' '+mealWord;/* v730 (S50): 'Marinate tonight’s dinner' */
  const displayedOffset=allMealsActive?overviewWeekOffset:rotationWeekOffset;
  if(item.preview&&!displayedOffset&&!useTomorrow&&!useToday)context+=' next week';
  return item.task.description+context;

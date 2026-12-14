@@ -197,7 +197,7 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-category-card{touch-action:pan-y pinch-zoom;}
 .master-group-drag-active{overflow-anchor:none;}
 .master-group-drag-active>.master-category-card{height:var(--group-closed-height);overflow:hidden;flex-shrink:0;}
-.master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}
+.master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}.master-group-section .master-group-drag-active>.master-category-card>.master-category-header{top:auto}::selection{background:rgba(63,122,92,.28);color:inherit}.start-next-week-dialog .start-week-checklist .start-week-choice.has-pin{grid-template-columns:22px minmax(0,1fr) 22px 26px;column-gap:6px}/* v730 (S56): pin sits next to the weekday so names get more room *//* v730: text selection (long-press highlight) uses the app's sage green, not the browser aqua *//* v730: the section header offset pushed every held group's name out of its card */
 .master-categories:not([data-groups-layout="two"]) .master-group-section-body.master-group-drag-active{display:flex;flex-direction:column}/* v729 (S52): lets the held group move inside its section body */
 .master-group-dragging{opacity:.35;}
 .master-group-drag-ghost{box-shadow:0 3px 12px #0003;outline:1px solid #9bacc5;}
@@ -2897,7 +2897,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .manual-grocery-item .grocery-expand-spacer{flex:0 0 32px;width:32px;min-width:32px;visibility:hidden}.manual-grocery-item>.grocery-item-edit:first-of-type{margin-left:auto}.manual-grocery-item .grocery-shopping-link~.grocery-item-edit{margin-left:-8px!important}
 
 /* v530: Version 1 / Version 2 line; pinned; tinted while viewing the non-default version */
-#recipeViewer div.recipe-version-note{position:sticky;top:0;z-index:2;background:#fff;gap:2px;margin:-4px 0 12px;padding:0 0 0 2px}
+#recipeViewer div.recipe-version-note{position:sticky;top:calc(var(--recipe-toolbar-height,0px) + var(--recipe-tabs-height,0px));z-index:2;/* v730 (S48): sits UNDER the title bar and tabs; at top:0 it covered the bar */background:#fff;gap:2px;margin:-4px 0 12px;padding:0 0 0 2px}
 #recipeViewer div.recipe-version-note.is-other{background:#fdf0d5;color:#7a4b00;border-radius:10px;padding:0 4px 0 12px}
 #recipeViewer div.recipe-version-note.is-other .recipe-version-link{color:#7a4b00}
 .recipe-version-more{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;background:transparent;color:#56616d;border-radius:50%;flex:none}
@@ -5534,7 +5534,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  window.visualViewport?.addEventListener('resize',resizeScaleMenu,{signal:events.signal});
  view.scaleCleanup=()=>events.abort();
  decoratePreferenceSwitches(menu);wrap.append(scale,menu);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
- const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,recipeFavoriteButton(meal),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust */;header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust */;header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
  if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing version '+nums.other+' (not your default)':'Version '+nums.def;
@@ -5848,12 +5848,18 @@ function recipeMakeAheadTasks(meal){
  }
  return tasks;
 }
+/* v730 (S51): the defrost reminder names the amount and cut from the recipe line, scaled and rounded exactly like the recipe's own ingredient (ingredientDisplayText), e.g. '1½ lb boneless chicken thighs'. */
+function defrostItemsText(meal,multiplier=1){
+ const sources=automaticPrepSources(meal),seen=new Set(),parts=[];
+ for(const line of sources.meats){const name=prepProteinName(line);if(!name||seen.has(name))continue;seen.add(name);const text=groceryShoppingText(ingredientDisplayText(line,multiplier)).toLowerCase();if(text)parts.push(text)}
+ return parts.join(' and ')||sources.names.join(' and ');
+}
 function projectedPreparationTasks(meal,scheduled,multiplier=1){
  const tasks=recipeMakeAheadTasks(meal),marinade=tasks.find(task=>task.autoPrep==='marinating'||/\b(?:marinat|marinad)\w*\b/i.test(task.description))||rawMakeAheadTasks(meal).find(task=>task?.autoPrep==='marinating'&&validRecipePrepTask(task))||automaticPrepSources(meal).marinade;
  return tasks.map(task=>{
   if(task.autoPrep!=='defrost'||task.autoEdited)return task;
   let daysBefore=1;if(marinade){const before=makeAheadDueDate(scheduled,marinade);before.setDate(before.getDate()-1);daysBefore=Math.max(1,Math.round((Date.UTC(scheduled.getFullYear(),scheduled.getMonth(),scheduled.getDate())-Date.UTC(before.getFullYear(),before.getMonth(),before.getDate()))/86400000))}
-  return {...task,...(task.autoTimingEdited?{}:{daysBefore}),description:'Defrost '+automaticPrepSources(meal).names.join(' and ')};
+  return {...task,...(task.autoTimingEdited?{}:{daysBefore}),description:'Defrost '+defrostItemsText(meal,multiplier)};
  });
 }
 function editedAutomaticTask(initial,draft){return {...draft,autoEdited:initial.autoEdited===true||draft.description!==initial.description,autoTimingEdited:initial.autoTimingEdited===true||draft.daysBefore!==initial.daysBefore||draft.hoursBefore!==initial.hoursBefore}}
@@ -5960,7 +5966,9 @@ function bindPreparationTaskPress(row,item){
 function makeAheadTaskDescription(item,todayContext=false){
  const planName=String(item.plan.name||'meal'),name=/^(breakfast|lunch|dinner|supper|snacks?|soups?|salads?)$/i.test(planName)?planName.toLocaleLowerCase():planName;
  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);const useTomorrow=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(tomorrow),useToday=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(new Date()),group=String(item.entry.cat||'').trim(),slot=showMealPlanTabs&&/^(soups?|salads?|breakfast|lunch|dinner|supper|snacks?)$/i.test(group)?group.toLocaleLowerCase():name;
- let context=(/^marinate$/i.test(String(item.task.description).trim())?' ':' for ')+(useToday?'today':useTomorrow?'tomorrow':item.entry.day)+(showMealPlanTabs?'’s '+slot:'');
+ const bareMarinate=/^marinate$/i.test(String(item.task.description).trim()),mealWord=showMealPlanTabs?slot:'dinner';
+ let context=(bareMarinate?' ':' for ')+(useToday?(item.task.autoPrep==='defrost'&&mealWord==='dinner'?'tonight':'today'):useTomorrow?'tomorrow':item.entry.day)+(showMealPlanTabs?'’s '+slot:'');
+ if(bareMarinate&&(useToday||useTomorrow))context=' '+(useToday?(mealWord==='dinner'?'tonight’s':'today’s'):'tomorrow’s')+' '+mealWord;/* v730 (S50): 'Marinate tonight’s dinner' */
  const displayedOffset=allMealsActive?overviewWeekOffset:rotationWeekOffset;
  if(item.preview&&!displayedOffset&&!useTomorrow&&!useToday)context+=' next week';
  return item.task.description+context;
@@ -7335,7 +7343,8 @@ function currentMasterGroupOrder(){const shown=[...document.querySelectorAll('#l
 function installMasterGroupDragging(wrap,reset){
  const events=new AbortController(),signal=events.signal;let gesture=null,suppressClick=false;
  const on=(target,event,handler,options={})=>target.addEventListener(event,handler,{...options,signal});
- const cardsIn=parent=>[...parent.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category));/* v729 (S52): groups sit inside the Weekly/Other section bodies, so a drag only moves cards inside its own body */
+ const weekdayLocked=(parent,card)=>parent?.parentElement?.dataset?.groupSection==='weekly'&&!(typeof groupReorderState!=='undefined'&&groupReorderState)&&weekdayAssignedGroups(cats).includes(card.dataset.category);/* v730 (S54): only weekly groups that HAVE a weekday are locked to weekday order */
+ const cardsIn=parent=>[...parent.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category)&&!weekdayLocked(parent,card));/* v729 (S52): groups sit inside the Weekly/Other section bodies, so a drag only moves cards inside its own body */
  const eligible=target=>{
   if(recipeBulkMode)return null;const card=target.closest('.master-category-card');if(!card||!cats.includes(card.dataset.category)||target.closest('.master-category-meal,.editor,[contenteditable="true"]'))return null;
   const control=target.closest('button,a,input,select,textarea,summary,[role="button"]');
@@ -7377,7 +7386,7 @@ function installMasterGroupDragging(wrap,reset){
  const activate=drag=>{
   if(gesture!==drag||drag.phase!=='pending'||!wrap.isConnected)return;
   clearTimeout(drag.timer);if(Math.abs(scrollY-drag.originalScroll)>3){drag.phase='scroll';return}
-  if(drag.blocked){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Weekly groups follow their weekday order.');return}
+  if(drag.blocked){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.');return}
   drag.parent=drag.card.parentElement;drag.phase='drag';suppressClick=true;drag.nodes=cardsIn(drag.parent);drag.before=drag.nodes.map(card=>card.dataset.category);drag.order=[...drag.before];drag.focus=document.activeElement;
   const box=drag.card.getBoundingClientRect(),header=drag.card.querySelector('.master-category-header'),head=header.getBoundingClientRect();
   drag.height=head.height+2;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));
@@ -7393,7 +7402,7 @@ function installMasterGroupDragging(wrap,reset){
  };
  const begin=(target,x,y,source,id)=>{
   suppressClick=false;const card=eligible(target);if(!card||editId!==null||document.querySelector('[role="dialog"]'))return;
-  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending',blocked:card.parentElement?.parentElement?.dataset?.groupSection==='weekly'&&!(typeof groupReorderState!=='undefined'&&groupReorderState)};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),550);
+  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending',blocked:weekdayLocked(card.parentElement,card)};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),550);
  };
  const move=(x,y,event)=>{
   const drag=gesture;if(!drag)return;
@@ -12278,16 +12287,16 @@ function clearedSlotMeal(plan,item){const slot=weekSchedule(plan).slots?.[tempor
 function openRotateOptions(allTabs=false,auto=false){
  // Reuse the existing active-plan scope; hidden plans are never included implicitly.
  if(allTabs)saveActiveMealPlan();const plans=advanceScopePlans(allTabs);if(!plans.length)return;
- const shown=plans.flatMap(plan=>{const all=displayedRotationSelectionEntries(plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides}:plan),rows=all.filter(item=>!(item.emptyWeek&&!item.emptyAssigned&&all.some(other=>other!==item&&!other.emptyWeek&&!other.linkedTo&&other.day===item.day&&other.cat===item.cat))).filter(item=>!item.emptyAssigned&&rotationSelectable(item,plan)&&!(item.emptyWeek&&item.cat!=='@day'&&!(plan.id===activePlanId?getDayCategories(item.day):[].concat(plan.weekdayCategories?.[item.day]||[])).includes(item.cat))),out=[];for(const day of orderedDays()){const own=rows.filter(item=>item.day===day);if(own.length)out.push(...own);else out.push({day,cat:'@day',dayPlaceholder:true,emptyWeek:true,scheduleOnly:true,meal:{id:'empty:'+plan.id+':'+day,name:'—',cat:'@day',ingredients:[]}})}return out.map(item=>({...item,planId:plan.id,planName:plan.name}))});
+ const shown=plans.flatMap(plan=>{const all=displayedRotationSelectionEntries(plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides}:plan),rows=all.filter(item=>!(item.emptyWeek&&!item.emptyAssigned&&all.some(other=>other!==item&&!other.emptyWeek&&!other.linkedTo&&other.day===item.day&&other.cat===item.cat))).filter(item=>!item.emptyAssigned&&rotationSelectable(item,plan)&&!(item.emptyWeek&&item.cat!=='@day'&&!(plan.id===activePlanId?getDayCategories(item.day):[].concat(plan.weekdayCategories?.[item.day]||[])).includes(item.cat))),out=[];for(const day of orderedDays()){const own=rows.filter(item=>item.day===day);if(own.length)out.push(...own);else out.push({day,cat:'@day',dayPlaceholder:true,occasionalName:all.find(x=>x.day===day&&!x.emptyWeek&&!x.linkedTo&&x.meal&&!String(x.meal.id).startsWith('empty:'))?.meal.name||'',emptyWeek:true,scheduleOnly:true,meal:{id:'empty:'+plan.id+':'+day,name:'—',cat:'@day',ingredients:[]}})}return out.map(item=>({...item,planId:plan.id,planName:plan.name}))});
  const d=recipeBulkDialog('Start next week');d.overlay.classList.add('start-next-week-dialog');
  const header=document.createElement('div');header.className='start-week-header';header.append(d.panel.firstElementChild);
  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close Start next week');close.onclick=d.close;header.append(close);d.panel.append(header);
- const helper=document.createElement('p');helper.textContent="Unselected meals will be reused in next week's meal plan.";d.panel.append(helper);
+ const helper=document.createElement('p');helper.textContent="Select the meals you cooked this week. Unselected meals will be reused in next week's meal plan.";d.panel.append(helper);dismissibleTip(d.panel,helper,'start-next-week-intro');/* v730 (S57): closable instruction box */
  const list=document.createElement('div');list.className='start-week-checklist';const boxes=[];let previousPlan=null;
  for(const item of shown){
   if(showMealPlanTabs&&item.planId!==previousPlan){const heading=document.createElement('h4');heading.textContent=item.planName;list.append(heading);previousPlan=item.planId}
   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;
-  label.className='start-week-choice';label.style.background=colorForDay(item.day);const recipe=document.createElement('span');recipe.textContent=item.dayPlaceholder?'—':item.emptyWeek||String(item.meal.id).startsWith('empty:')?'Empty meal':item.meal.name;const weekday=document.createElement('span');weekday.className='start-week-choice-day';weekday.textContent=item.day.slice(0,3).toUpperCase();const rowPlan=mealPlans.find(p=>p.id===item.planId);const canPin=!item.dayPlaceholder&&!!slotPinMealId(item)&&!!rowPlan;const pin=document.createElement('button');pin.type='button';pin.className='start-week-pin';const paintPin=()=>{const on=canPin&&slotPinned(rowPlan,item);pin.setAttribute('aria-pressed',String(on));pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+(item.meal.name||'meal')+' on '+item.day);pin.title=on?'Pinned: stays on next week\u2019s menu':'Pin this meal to keep it next week';pin.style.opacity=on?'1':'.45';label.style.opacity=on?'.6':'1';pin.innerHTML=pinSvgMarkup(on,22);check.disabled=on;if(on)check.checked=false};pin.innerHTML=pinSvgMarkup(false,22);pin.style.cssText='border:0;background:transparent;color:#2b3340;min-width:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation';pin.onclick=event=>{event.preventDefault();event.stopPropagation();const turningOff=slotPinned(rowPlan,item);setSlotPin(rowPlan,item,!turningOff);paintPin();if(turningOff)check.checked=true;renderList({readOnly:true})};if(canPin)label.classList.add('has-pin');label.append(check,recipe,...(canPin?[pin]:[]),weekday);list.append(label);if(canPin)paintPin();
+  label.className='start-week-choice';label.style.background=colorForDay(item.day);const recipe=document.createElement('span');recipe.textContent=item.dayPlaceholder?(item.occasionalName||'—'):item.emptyWeek||String(item.meal.id).startsWith('empty:')?'Empty meal':item.meal.name;const weekday=document.createElement('span');weekday.className='start-week-choice-day';weekday.textContent=item.day.slice(0,3).toUpperCase();const rowPlan=mealPlans.find(p=>p.id===item.planId);const canPin=!item.dayPlaceholder&&!!slotPinMealId(item)&&!!rowPlan;const pin=document.createElement('button');pin.type='button';pin.className='start-week-pin';const paintPin=()=>{const on=canPin&&slotPinned(rowPlan,item);pin.setAttribute('aria-pressed',String(on));pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+(item.meal.name||'meal')+' on '+item.day);pin.title=on?'Pinned: stays on next week\u2019s menu':'Pin this meal to keep it next week';pin.style.opacity=on?'1':'.45';label.style.opacity=on?'.6':'1';pin.innerHTML=pinSvgMarkup(on,22);check.disabled=on;if(on)check.checked=false};pin.innerHTML=pinSvgMarkup(false,22);pin.style.cssText='border:0;background:transparent;color:#2b3340;min-width:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation';pin.onclick=event=>{event.preventDefault();event.stopPropagation();const turningOff=slotPinned(rowPlan,item);setSlotPin(rowPlan,item,!turningOff);paintPin();if(turningOff)check.checked=true;renderList({readOnly:true})};if(canPin)label.classList.add('has-pin');label.append(check,recipe,...(canPin?[pin]:[]),weekday);list.append(label);if(canPin)paintPin();
   {const hidden=!canPin&&rowPlan&&item.emptyWeek&&!clearedPinnedEntry(rowPlan,item)&&clearedSlotMeal(rowPlan,item);if(hidden){recipe.textContent='Cleared this week';item.carryMealId=String(hidden.id)}}
   {const back=!canPin&&rowPlan&&clearedPinnedEntry(rowPlan,item);if(back){recipe.textContent='Cleared this week';recipe.after(pinIconNode('Pinned: back next week'));label.classList.add('has-pin');label.style.opacity='.6';check.checked=false;check.disabled=true}}
   {/* v647: a pinned day swapped this week keeps its slot; the pinned meal comes back next week */const swap=rowPlan&&!item.linkedTo&&!item.emptyWeek&&item.cat&&item.cat!=='@day'&&pinnedSwapRecord(rowPlan,item.day,item.cat),pm=swap&&pinnedSwapMeal(swap);if(pm){const note=document.createElement('small');note.className='start-week-pin-back';note.textContent='Pinned '+pm.name+' is back next week';note.style.cssText='display:block;font-size:12.5px;color:#5c6670';recipe.append(note);label.classList.add('has-pin');check.checked=false;check.disabled=true}}if(item.dayPlaceholder){check.checked=false;check.disabled=true}else boxes.push({item,check});

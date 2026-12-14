@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
-sb.fixture.HOOK += '''window.h729={open:off=>{weekdayCategories={};weekdayMealOverrides={};saveWeekdayCategories();saveWeekdayMealOverrides();const v=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');for(const c of off)v[groupIdentity(c,true)]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v));const m=meals.find(x=>x.cat==='Rice');m.favorite=true;m.name='15-Minute Green Beans and Bacon with Extra Garlic and a Long Name';openMasterCategories()},order:()=>[...document.querySelectorAll('#list .master-category-card')].map(c=>c.dataset.category),sections:()=>[...document.querySelectorAll('#list .master-group-section')].map(s=>s.dataset.groupSection+':'+[...s.querySelectorAll(':scope>.master-group-section-body>.master-category-card')].map(c=>c.dataset.category).join('/')).join(' ; '),saved:()=>localStorage.getItem('mealRotationGroupDisplayOrderV1'),rows:()=>[...document.querySelectorAll('#list .master-category-card.master-category-open .master-category-meal .master-category-meal-name')].map(n=>n.textContent),bulk:()=>recipeBulkMode,redraw:()=>renderList(),endBulk:()=>endRecipeBulk()};'''
+sb.fixture.HOOK += '''window.h729={assign:(d,c)=>{weekdayCategories={[d]:[c]};saveWeekdayCategories();renderList()},open:off=>{weekdayCategories={};weekdayMealOverrides={};saveWeekdayCategories();saveWeekdayMealOverrides();const v=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');for(const c of off)v[groupIdentity(c,true)]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v));const m=meals.find(x=>x.cat==='Rice');m.favorite=true;m.name='15-Minute Green Beans and Bacon with Extra Garlic and a Long Name';openMasterCategories()},order:()=>[...document.querySelectorAll('#list .master-category-card')].map(c=>c.dataset.category),sections:()=>[...document.querySelectorAll('#list .master-group-section')].map(s=>s.dataset.groupSection+':'+[...s.querySelectorAll(':scope>.master-group-section-body>.master-category-card')].map(c=>c.dataset.category).join('/')).join(' ; '),saved:()=>localStorage.getItem('mealRotationGroupDisplayOrderV1'),rows:()=>[...document.querySelectorAll('#list .master-category-card.master-category-open .master-category-meal .master-category-meal-name')].map(n=>n.textContent),bulk:()=>recipeBulkMode,redraw:()=>renderList(),endBulk:()=>endRecipeBulk()};'''
 
 
 def run(b, name):
@@ -32,7 +32,8 @@ def run(b, name):
     p.evaluate('h729.redraw()'); p.wait_for_timeout(500)
     assert p.evaluate('h729.sections()').startswith('weekly:Rice/Vegetables ; other:Sides/Potatoes'), 'order survives a redraw'
     p.screenshot(path='/tmp/v729-groups-%s.png' % tag)
-    # weekly group does not drag: toast instead
+    # a weekly group WITH a weekday does not drag: toast instead (v730: groups without a weekday can)
+    p.evaluate("h729.assign('Monday','Rice')"); p.wait_for_timeout(700)
     t = p.locator('#list .master-category-card[data-category="Rice"] .master-category-title strong').bounding_box()
     hold_drag(t['x'] + 10, t['y'] + t['height'] / 2, 60)
     assert p.locator('.master-group-drag-ghost').count() == 0
