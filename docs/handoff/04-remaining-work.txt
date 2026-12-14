@@ -1649,3 +1649,4 @@ v721 (built, awaiting phone test): S34 Meal Groups rows: a long name with the li
 2026-12-14 14:30 v731 PHONE-TEST item 8 of 9 (S40 long-press names): PASS but the name note stays about 5 s after she lifts her finger. Fix after the checklist: remove it shortly (about 1 s) after release.
 2026-12-14 14:32 v731 PHONE-TEST item 9 of 9 (sage press highlight elsewhere): PASS. CHECKLIST FINISHED. NEW wish from her: press highlights with rounded corners (now D15, discussion only; needs to know which highlight: tap highlight follows each element's own rounding).
 2026-12-14 14:35 v733 (built, awaiting phone test): pin mark hidden from every meal card in the week view (her decision; pins are managed in Start next week). S61 moved to discussion as D15.
+2026-12-14 14:37 v733 PHONE-TEST (pin mark hidden in week view): PASS. v731/v732/v733 batch fully passed.
