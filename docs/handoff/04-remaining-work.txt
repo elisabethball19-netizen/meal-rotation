@@ -1686,3 +1686,5 @@ PHONE CHECKLIST for v738 (ONE item at a time, 'k of 9', plain text): items 1-5 =
  7 of 9: Recipe > Ask AI > Change this recipe: send; the bar shows a paste box; paste Claude's recipe > Review recipe > choose a save mode > save; you land back on the recipe.
  8 of 9: Recipe > Ask AI > Would my family like it?: opens Claude right away, bar on the recipe; I'm out of an ingredient: sheet over the recipe, no bar.
  9 of 9: Recipe > small pencil beside Ingredients (then Steps): only that box shows, with the name above; change a line, check mark; the recipe shows the change and step links/timers still work.
+2026-12-14 18:06 v738 PHONE FAILURES (fix together after the checklist):
+ F1 (item 5, S63): bottom bar comes back (pass), BUT closing the keyboard makes the Ask AI page jump: with the keyboard open the Paste an answer box sits near the top; after closing, the page scrolls so the box drops to the lower half (she saw the list shift down by about the keyboard height). Expected: the page stays where it was when the keyboard closes.
