@@ -1746,3 +1746,4 @@ v741 PHONE CHECKLIST (ONE item at a time, 'k of 8'): 1 Meal Groups open row: Sid
 2026-12-15 14:58 v741 PHONE-TEST item 4 of 9 (Use for sides, Add side lists): PASS. Her decision: sides do not get sides, option A (hide the Sides box for groups with Use for sides ON), logged as S84, NOT built until the checklist is done.
 2026-12-15 15:00 v741 PHONE-TEST item 5 of 9 (tomato paste twice / Link Steps): FAIL (meatloaf tomato paste missing from the groceries) plus S85 (close popup with no changes). Logged, fix after the checklist.
 2026-12-15 15:01 v741 item 5 detail: the oregano Link Steps half PASSES (each oregano line links on its own); only the tomato paste half failed (S85, S86).
+2026-12-15 15:05 v741 PHONE-TEST item 6 of 9 (Undo second version): PASS. Test-app lag: she reported it (15:01), troubleshoot another time (her call); nothing built.
