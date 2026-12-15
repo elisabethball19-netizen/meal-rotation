@@ -1287,7 +1287,7 @@ function remapSelectionsAfterContentChange(meal,oldLines=[],dropId=null){
 }
 function mergeAiReplacement(saved){
  const original=aiFindRecipe(saved?.aiReplacesRecipeId);if(!saved)return false;const mode=saved.aiReplaceMode==='replace'?'replace':'update';delete saved.aiReplacesRecipeId;delete saved.aiReplaceMode;if(!original){persist();return false}
- migrateVersionFlags(original);const patch={...clearedVersionFlags()};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(saved,key)?saved[key]:undefined;
+ migrateVersionFlags(original);const patch={...clearedVersionFlags()};if(!original.aiAltVersion)patch.versionNamesV1=undefined;/* a new pair of versions starts unnamed */for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(saved,key)?saved[key]:undefined;
  for(const key of ['prep','cook','total','marinate'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim())patch[key]=original[key];/* v662: an AI version with no time of its own keeps the original's (marinate time feeds the to-do reminders) */
  for(const key of ['url','sourceUrl'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim())patch[key]=original[key];/* v701 (S6): the AI's version has no source link, keep the original's */
  {let keptNotes=false;for(const key of ['notes','recipeNotes'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim()){patch[key]=original[key];keptNotes=true}patch.notesFromOriginal=keptNotes?true:undefined}/* v701 (S6): keep the original's notes and show a small tip */
@@ -1319,7 +1319,7 @@ function switchRecipeVersion(meal){
  if(viewer){const restored=alt.previewStashV1?JSON.parse(JSON.stringify(alt.previewStashV1)):{ingredients:[],steps:[]};viewer.previewProgress=restored;pendingRecipeViewProgress={mealId:String(meal.id),progress:restored,scroll:alt.viewScrollV1||null}}else if(anyViewer)pendingRecipeViewProgress={mealId:String(meal.id),progress:null,scroll:alt.viewScrollV1||null}
 }
 // Discard the version being viewed: the saved other version becomes the recipe.
-function discardRecipeVersion(meal){migrateVersionFlags(meal);const alt=meal?.aiAltVersion;if(!alt)return;snapshot();const patch={...versionFlagPatch(alt)};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(alt,key)?alt[key]:undefined;patch.aiAltVersion=undefined;const oldLines=[...(meal.ingredients||[])];assignSharedRecipeFields(meal,patch);remapSelectionsAfterContentChange(meal,oldLines);persist()}
+function discardRecipeVersion(meal){migrateVersionFlags(meal);const alt=meal?.aiAltVersion;if(!alt)return;snapshot();const patch={...versionFlagPatch(alt)};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(alt,key)?alt[key]:undefined;patch.aiAltVersion=undefined;patch.versionNamesV1=undefined;const oldLines=[...(meal.ingredients||[])];assignSharedRecipeFields(meal,patch);remapSelectionsAfterContentChange(meal,oldLines);persist()}
 const refreshViewerAfterUndo=()=>{if(typeof recipeViewer!=='undefined'&&recipeViewer)renderRecipeViewer()};
 function unmergeRecipeVersion(meal){
  const alt=meal?.aiAltVersion;if(!alt||alt.merged!==true)return false;
@@ -1327,7 +1327,7 @@ function unmergeRecipeVersion(meal){
  for(const key of ['linkGroup','linkedMealIds','aiAltVersion','id','_scheduledEditorDraft'])delete copy[key];
  // v530: after a swap the default is Version 2; Version 1 (the kept recipe) goes back on this recipe, Version 2 leaves as its own.
  const swapped=alt.kind==='converted';const content=swapped?aiRecipeContent(meal):aiRecipeContent(alt);Object.assign(copy,content);delete copy.aiAltVersion;
- if(swapped){const patch={...versionFlagPatch(alt)};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(alt,key)?alt[key]:undefined;patch.aiAltVersion=undefined;const oldLines=[...(meal.ingredients||[])];assignSharedRecipeFields(meal,patch);remapSelectionsAfterContentChange(meal,oldLines)}else assignSharedRecipeFields(meal,{aiAltVersion:undefined});
+ if(swapped){const patch={...versionFlagPatch(alt)};for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(alt,key)?alt[key]:undefined;patch.aiAltVersion=undefined;patch.versionNamesV1=undefined;const oldLines=[...(meal.ingredients||[])];assignSharedRecipeFields(meal,patch);remapSelectionsAfterContentChange(meal,oldLines)}else assignSharedRecipeFields(meal,{aiAltVersion:undefined});
  const created={...copy,name:alt.mergedName||(meal.name+' (other version)'),id:id++,cat:meal.cat,rotation:meal.rotation,status:meal.status};meals.push(created);
  // Alphabetical place among its group's other recipes (not the bottom of the list).
  try{const order=normalizedUpNextOrder().filter(x=>x!==String(created.id)),at=order.map((x,i)=>[i,meals.find(m=>String(m.id)===x)]).filter(([,m])=>m&&m.cat===created.cat),cmp=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{sensitivity:'base'}),next=at.find(([,m])=>cmp(m.name,created.name)>0);order.splice(next?next[0]:at.length?at.at(-1)[0]+1:order.length,0,String(created.id));localStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(order))}catch(e){}
@@ -1341,14 +1341,21 @@ function recipeVersionNumbers(meal){const alt=meal?.aiAltVersion;if(!alt)return 
 function versionViewState(){let v=null;try{v=JSON.parse(localStorage.getItem(VERSION_VIEW_KEY)||'null')}catch(e){}return v&&v.day===cookingLocalDate(new Date())&&Array.isArray(v.ids)?v:{day:cookingLocalDate(new Date()),ids:[]}}
 function viewingOtherVersion(meal){return !!meal?.aiAltVersion&&versionViewState().ids.includes(String(meal.id))}
 function setViewingOtherVersion(meal,on){const v=versionViewState(),id=String(meal.id);v.ids=v.ids.filter(x=>x!==id);if(on)v.ids.push(id);try{localStorage.setItem(VERSION_VIEW_KEY,JSON.stringify(v))}catch(e){}}
-function deleteOtherRecipeVersion(meal){if(!meal?.aiAltVersion)return;snapshot();assignSharedRecipeFields(meal,{aiAltVersion:undefined});persist()}
+/* v741 (S77): optional names for the two versions ('Stovetop', 'Grill'), kept by version number so they stay with their content when the default changes. Shown on the recipe page and in the version dialog only. */
+function recipeVersionName(meal,n){const v=meal?.versionNamesV1;return v&&typeof v==='object'?String(v[n]||'').trim():''}
+function recipeVersionLabel(meal,n,lower=false){const name=recipeVersionName(meal,n);return name||(lower?'version ':'Version ')+n}
+function renameRecipeVersion(meal,n,name){const clean=String(name||'').trim().replace(/\s+/g,' ').slice(0,40),other=recipeVersionName(meal,n===1?2:1);if(clean&&clean.toLocaleLowerCase()===other.toLocaleLowerCase())throw Error('The other version is already called that.');snapshot();const next={...(meal.versionNamesV1||{})};if(clean)next[n]=clean;else delete next[n];assignSharedRecipeFields(meal,{versionNamesV1:Object.keys(next).length?next:undefined});persist()}
+function openRenameVersionDialog(meal,n,onDone){const d=recipeImportDialog('Rename '+recipeVersionLabel(meal,n,true)),input=document.createElement('input');input.type='text';input.className='ai-extra';input.maxLength=40;input.value=recipeVersionName(meal,n);input.placeholder='e.g. Stovetop or Grill';input.setAttribute('aria-label','Version name');d.panel.append(input);servingDialogFooter(d,'Save name',()=>{renameRecipeVersion(meal,n,input.value);d.close();onDone?.()});input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.panel.querySelector('.serving-dialog-footer button')?.click()}};setTimeout(()=>input.focus({preventScroll:true}),0)}
+function deleteOtherRecipeVersion(meal){if(!meal?.aiAltVersion)return;snapshot();assignSharedRecipeFields(meal,{aiAltVersion:undefined,versionNamesV1:undefined});persist()}
 function openRecipeVersionDialog(meal,onDone){
  const nums=recipeVersionNumbers(meal);if(!nums)return;const d=recipeImportDialog('Recipe versions');d.panel.classList.add('ai-version-dialog');
  const list=document.createElement('div');list.className='ai-choice-list';
  const add=(label,line,action)=>{const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;d.close();setViewingOtherVersion(meal,false);action();onDone?.()};list.append(b)};
- add('Make version '+nums.other+' the default','',()=>{switchRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' is now the default',refreshViewerAfterUndo)});
- add('Delete version '+nums.other,'',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast('Version '+nums.other+' deleted',refreshViewerAfterUndo)});
- add('Delete version '+nums.def,'',()=>{discardRecipeVersion(meal);showServingUndoToast('Version '+nums.def+' deleted',refreshViewerAfterUndo)});
+ const defLabel=recipeVersionLabel(meal,nums.def),otherLabel=recipeVersionLabel(meal,nums.other);
+ add('Make '+recipeVersionLabel(meal,nums.other,true)+' the default','',()=>{switchRecipeVersion(meal);showServingUndoToast(otherLabel+' is now the default',refreshViewerAfterUndo)});
+ for(const n of [nums.def,nums.other]){const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent='Rename '+recipeVersionLabel(meal,n,true);b.append(t);b.onclick=()=>{d.navigate=true;d.close();openRenameVersionDialog(meal,n,onDone)};list.append(b)}/* v741 (S77) */
+ add('Delete '+recipeVersionLabel(meal,nums.other,true),'',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast(otherLabel+' deleted',refreshViewerAfterUndo)});
+ add('Delete '+recipeVersionLabel(meal,nums.def,true),'',()=>{discardRecipeVersion(meal);showServingUndoToast(defLabel+' deleted',refreshViewerAfterUndo)});
  if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
  d.panel.append(list);
 }
