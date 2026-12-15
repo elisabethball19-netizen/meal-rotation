@@ -9035,7 +9035,7 @@ function deleteOtherRecipeVersion(meal){if(!meal?.aiAltVersion)return;snapshot()
 function openRecipeVersionDialog(meal,onDone){
  /* v742 (S77, her layout): 'Default' with a radio row per version (tap = make it the default), then a pencil (rename in the row) and a trash (delete) beside each */
  const nums=recipeVersionNumbers(meal);if(!nums)return;const d=recipeImportDialog('Recipe versions');d.panel.classList.add('ai-version-dialog');
- const heading=document.createElement('strong');heading.className='ai-version-heading';heading.textContent='Default';
+ const heading=document.createElement('strong');heading.className='ai-version-heading';heading.textContent='Select default';
  const list=document.createElement('div');list.className='recipe-bulk-choice-list ai-version-list';
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const leave=action=>{d.navigate=true;d.close();setViewingOtherVersion(meal,false);action();onDone?.()};
