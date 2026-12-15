@@ -13,7 +13,7 @@ with sync_playwright() as pw:
         c, p, e, prefix = t.setup(b, name); p.set_viewport_size({'width': 360, 'height': 740})
         p.evaluate('complete121.long()'); p.evaluate('h108.times()')
         r = t.row(p, 100); r.scroll_into_view_if_needed(); t.inline(p, 100); r = t.row(p, 100); p.wait_for_timeout(400)
-        g = r.evaluate("""r=>{const q=s=>r.querySelector(s),R=e=>e.getBoundingClientRect(),lk=q('.top-inline-linked button');return {a:Math.round(R(q('.group-last-cooked')).top-R(q('.times')).bottom),b:Math.round(R(q('.group-inline-actions')).top-R(q('.group-last-cooked')).bottom),mask:getComputedStyle(lk,'::after').webkitMaskImage||getComputedStyle(lk,'::after').maskImage,w:getComputedStyle(lk,'::after').width,over:r.scrollWidth-r.clientWidth}}""")
+        g = r.evaluate("""r=>{const q=s=>r.querySelector(s),R=e=>e.getBoundingClientRect(),lk=q('.group-sides-box button.inline-side-name')/* v740 (O15): the open row lists sides in the Sides box */;return {a:Math.round(R(q('.group-last-cooked')).top-R(q('.times')).bottom),b:Math.round(R(q('.group-inline-actions')).top-R(q('.group-last-cooked')).bottom),mask:getComputedStyle(lk,'::after').webkitMaskImage||getComputedStyle(lk,'::after').maskImage,w:getComputedStyle(lk,'::after').width,over:r.scrollWidth-r.clientWidth}}""")
         assert g['a'] <= 3 and g['b'] >= 8, g
         assert 'svg' in g['mask'] and g['w'] == '14px', g
         assert g['over'] <= 0, g
