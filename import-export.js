@@ -1025,7 +1025,7 @@ function buildAiJobRequest(job,data={}){
   if(state.rejected.length)out.push('','We said "not for us" to these, so avoid anything close to them: '+state.rejected.slice(-60).join('; '));
   out.push('','Make them varied (different proteins, cuisines and cooking methods) and realistic for a weeknight unless they are clearly a weekend project. Write ALL '+n+' recipes in exactly the format below, one after another, with nothing before or after. Right under each Title line add '+(byGroup.length?'one line starting "Group: " with the group name exactly as written above, then ':'')+'one line starting "Why: " that says in a few words why it suits us. '+AI_TAG_RULE);format()}
  else if(job==='group'){const g=String(data.group||'').trim(),have=(data.examples||[]).filter(Boolean);out.push('I\'d like new dinner recipes for my "'+g+'" meal group for my family to try.',...(have.length?['','Recipes I already have in this group (don\'t repeat them or close variations): '+have.join('; ')]:[]),'',...aiProfileLines({avoidRepeats:true}),'','This is a two-step conversation.','','Step 1 (your reply now): suggest 3 different recipes that fit this group, varied (different proteins and cooking methods) and realistic for a weeknight unless they are clearly a weekend project. For each, give only a number, the name and one line on why it fits us. Then stop and ask which ones I want. Do NOT write any full recipe yet.','','Step 2 (after I answer with a number, several numbers, or "all"): write each recipe I chose in exactly the format below, one after another, with nothing before or after. '+AI_TAG_RULE);format()}
- else if(job==='out'){out.push('I\'m cooking this right now and I\'m out of '+String(data.missing||'an ingredient').trim()+'. What\'s the best substitute I\'m likely to have at home, and how much should I use? Keep it short.','',source);if(familyTastes.restrictions.trim())out.push('','Our restrictions: '+familyTastes.restrictions.trim()+'.')}
+ else if(job==='out'){{const several=/ and /.test(String(data.missing||''));out.push('I\'m cooking this right now and I\'m out of '+String(data.missing||'an ingredient').trim()+'. What\'s the best substitute'+(several?' for each':'')+' I\'m likely to have at home, and how much should I use? Keep it short.','',source)}if(familyTastes.restrictions.trim())out.push('','Our restrictions: '+familyTastes.restrictions.trim()+'.')}
  return out.join('\n');
 }
 function buildAskAiRequest(mode,input){return buildAiJobRequest(mode==='fridge'?'fridge':'write',{input})}
@@ -1073,10 +1073,12 @@ const AI_TARGETS={claude:{name:'Claude',url:t=>'https://claude.ai/new?q='+encode
 function aiTargetKey(){try{const v=localStorage.getItem(AI_TARGET_KEY);return AI_TARGETS[v]?v:'claude'}catch(e){return 'claude'}}
 function aiTargetName(){return AI_TARGETS[aiTargetKey()].name}
 // Short self-removing message (used after sending an Ask AI request, since the dialog closes right away).
+// v739: a note (such as 'new ingredient added to your master grocery list') sits just above an Undo toast instead of covering it.
+function stackAppToasts(){requestAnimationFrame(()=>{const a=document.getElementById('aiToast'),u=document.querySelector('.serving-undo-toast');if(a&&u)a.style.setProperty('bottom',Math.ceil(innerHeight-u.getBoundingClientRect().top+8)+'px')})}
 function aiToast(message,options={}){
  if(!message)return;document.getElementById('aiToast')?.remove();const t=document.createElement('div');t.id='aiToast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.textContent=message;
  t.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:min(92vw,420px);background:#2f3a48;color:#fff;padding:11px 16px;border-radius:12px;font-size:15px;line-height:1.35;z-index:36000;box-shadow:0 6px 20px #0004;text-align:center';
- if(options.wide){t.style.maxWidth='78vw';t.style.width='max-content'}if(options.width){t.style.width=options.width;t.style.maxWidth=options.width}/* v668 *//* v625: a centered fixed note otherwise gets only half the screen */if(options.action){/* v668: a note can carry one button (Review) */t.classList.add('app-toast-with-action');const b=document.createElement('button');b.type='button';b.className='app-toast-action';b.textContent=options.action.label;b.onclick=()=>{t.remove();options.action.run()};t.append(' ',b)}document.body.append(t);setTimeout(()=>t.remove(),options.action?9000:6000);
+ if(options.wide){t.style.maxWidth='78vw';t.style.width='max-content'}if(options.width){t.style.width=options.width;t.style.maxWidth=options.width}/* v668 *//* v625: a centered fixed note otherwise gets only half the screen */if(options.action){/* v668: a note can carry one button (Review) */t.classList.add('app-toast-with-action');const b=document.createElement('button');b.type='button';b.className='app-toast-action';b.textContent=options.action.label;b.onclick=()=>{t.remove();options.action.run()};t.append(' ',b)}document.body.append(t);stackAppToasts();setTimeout(()=>t.remove(),options.action?9000:6000);
 }
 // Send: copy the request, then open the chosen AI (Claude: the saved project/chat link, or a new prefilled chat).
 async function sendAiRequest(text){
@@ -1111,7 +1113,7 @@ function openAiJobDialog(job,recipe=null,host=null){
  const sourceText=document.createElement('textarea');sourceText.className='ask-ai-input';sourceText.rows=4;sourceText.placeholder='Paste a recipe link or the recipe text';sourceText.setAttribute('aria-label','Recipe link or text');
  const extra=document.createElement('input');extra.type='text';extra.className='ai-extra';extra.placeholder='What should change? e.g. less spicy, quicker, no dairy';extra.setAttribute('aria-label','What should change');extra.setAttribute('aria-describedby','aiExtraHint');
  const missing=document.createElement('input');missing.type='text';missing.className='ai-extra';missing.placeholder='What are you out of?';missing.setAttribute('aria-label','What are you out of?');
- const chips=document.createElement('div');chips.className='ai-ingredient-chips';
+ const chips=document.createElement('div');chips.className='ai-ingredient-chips';const outTicked=new Set();const outMissing=()=>{const all=[...outTicked,missing.value.trim()].filter(Boolean);return all.length<2?all.join(''):all.slice(0,-1).join(', ')+' and '+all.at(-1)};
  const picker=aiRecipePicker(m=>{chosen=m;draft.chosenId=String(m.id);draw()});
  if(host){input.value=draft.input||'';sourceText.value=draft.sourceText||'';extra.value=draft.extra||'';missing.value=draft.missing||''}
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
@@ -1126,14 +1128,15 @@ function openAiJobDialog(job,recipe=null,host=null){
   else body.append(picker.box);
   if(job==='convert'){const hint=document.createElement('div');hint.id='aiExtraHint';hint.className='ai-extra-hint';hint.textContent='Leave blank to match your family’s restrictions and tastes.';body.append(extra,hint);dismissibleTip(body.closest('[role=dialog]')||body,hint,'ai-change-blank-hint')}
   if(job==='ask'&&(chosen||(sourceMode==='found'&&!fromRecipe))){input.placeholder='e.g. Would this be okay served with rice?';input.setAttribute('aria-label','Your question about the recipe');body.append(input)}
-  if(job==='out'&&chosen){body.append(missing);chips.replaceChildren();for(const line of (chosen.ingredients||[]).map(l=>String(typeof l==='string'?l:l?.text||'').trim()).filter(l=>l&&!/:\s*$/.test(l)).slice(0,14)){const chip=document.createElement('button');chip.type='button';chip.className='ai-ingredient-chip';chip.textContent=line;chip.onclick=()=>{missing.value=line;chips.querySelectorAll('.ai-ingredient-chip').forEach(c=>c.setAttribute('aria-pressed',String(c===chip)))};chip.setAttribute('aria-pressed','false');chips.append(chip)}body.append(chips)}
+  // v739 (F4, her request): checklist rows (same rows as the AI multi review), one ingredient per line; several can be ticked; the box is for anything not listed.
+  if(job==='out'&&chosen){body.append(missing);missing.placeholder='Or type what you’re out of';chips.className='ai-multi-list ai-out-list';chips.replaceChildren();outTicked.clear();for(const line of (chosen.ingredients||[]).map(l=>String(typeof l==='string'?l:l?.text||'').trim()).filter(l=>l&&!/:\s*$/.test(l))){const row=document.createElement('label');row.className='ai-multi-row ai-out-row';const check=document.createElement('input');check.type='checkbox';check.onchange=()=>{if(check.checked)outTicked.add(line);else outTicked.delete(line)};const text=document.createElement('span');text.className='ai-multi-text';text.textContent=line;row.append(check,text);chips.append(row)}body.append(chips)}
  }
  const request=()=>{
   if(job==='ask'&&!input.value.trim())throw Error('Type your question first.');
   if(job==='fridge'||job==='write'){if(!input.value.trim())throw Error(job==='fridge'?'List what you have first.':'Describe the recipe first.');return buildAiJobRequest(job,{input:input.value})}
   if(sourceMode==='found'&&!fromRecipe&&job!=='out'){if(!sourceText.value.trim())throw Error('Paste a recipe link or text first.');return buildAiJobRequest(job,{source:sourceText.value,extra:extra.value,question:input.value})}
-  if(!chosen)throw Error('Choose a recipe first.');if(job==='out'&&!missing.value.trim())throw Error('Say what you’re out of first.');
-  return buildAiJobRequest(job,{recipe:chosen,extra:extra.value,missing:missing.value,question:input.value});
+  if(!chosen)throw Error('Choose a recipe first.');if(job==='out'&&!outMissing())throw Error('Tick or type what you’re out of first.');
+  return buildAiJobRequest(job,{recipe:chosen,extra:extra.value,missing:job==='out'?outMissing():missing.value,question:input.value});
  };
  const send=async viaLink=>{error.textContent='';let text;try{text=request()}catch(e){error.textContent=e.message;return}
   if(job!=='out')setAiPending({job,recipeId:chosen&&!(sourceMode==='found'&&!fromRecipe)?String(chosen.id):null,recipeName:chosen&&!(sourceMode==='found'&&!fromRecipe)?chosen.name:'',at:Date.now()});
@@ -1162,35 +1165,44 @@ function openAiRecipeMenu(recipe){
 }
 // v738 (O13): one-tap send from a recipe (Would my family like it?); the recipe page shows the waiting bar.
 async function sendAiFromRecipe(job,recipe){
- const text=buildAiJobRequest(job,{recipe});setAiPending({job,recipeId:String(recipe.id),recipeName:recipe.name||'',at:Date.now()});recipeAiPasteOpen=false;
+ const text=buildAiJobRequest(job,{recipe});setAiPending({job,recipeId:String(recipe.id),recipeName:recipe.name||'',at:Date.now()});
  let note='';if(aiTargetKey()==='copy'){note=await copyAskAiText(text)?'Request copied. Paste it into your AI.':'Could not copy the request.'}else note=await sendAiRequest(text);
  aiToast(note);if(recipeViewer)renderRecipeViewer();
 }
-// v738 (O13): the answer step for a request sent from this recipe sits at the top of the recipe itself.
-let recipeAiPasteOpen=false;
-function recipeAiWaitingBar(meal){
- const pending=aiPending();if(!pending||!['convert','like','ask'].includes(pending.job)||String(pending.recipeId)!==String(meal?.id))return null;
- const card=document.createElement('div');card.className='ai-paste-card recipe-ai-waiting';
- const head=document.createElement('div');head.className='ai-paste-head';const title=document.createElement('strong');title.textContent=aiTargetKey()==='claude'?'Waiting for Claude’s answer':'Waiting for the AI’s answer';
- const clear=document.createElement('button');clear.type='button';clear.className='iconbtn ai-paste-clear';setIconButton(clear,'cancel','Clear waiting request');clear.onclick=()=>{setAiPending(null);recipeAiPasteOpen=false;renderRecipeViewer()};head.append(title,clear);
- const job=document.createElement('p');job.className='ai-paste-job';job.textContent=AI_JOBS[pending.job];card.append(head,job);
- if(pending.job!=='convert'&&!recipeAiPasteOpen){
-  const choices=document.createElement('div');choices.className='ai-like-choices';const paste=document.createElement('button'),done=document.createElement('button');paste.type=done.type='button';paste.className='smallbtn ai-like-paste';done.className='smallbtn ai-like-back';paste.textContent='Paste the new recipe';done.textContent='Done';
-  paste.onclick=()=>{recipeAiPasteOpen=true;renderRecipeViewer();requestAnimationFrame(()=>document.querySelector('.recipe-ai-waiting textarea')?.focus({preventScroll:true}))};
-  done.onclick=()=>{setAiPending(null);recipeAiPasteOpen=false;renderRecipeViewer()};choices.append(paste,done);card.append(choices);return card;
- }
- const answer=document.createElement('textarea');answer.rows=5;answer.placeholder='Paste the whole answer from '+aiTargetName();answer.setAttribute('aria-label','Paste the answer');
- const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
- const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action ai-review';review.textContent='Review recipe';
- review.onclick=async()=>{err.textContent='';try{splitAiAnswer(answer.value).forEach(askAiItemFromAnswer)}catch(e){err.textContent=e.message;return}
-  // Close the recipe view only once a save mode is chosen; saving or cancelling the review comes back to this recipe.
-  await reviewAiAnswer(answer.value,{beforeEdit:()=>{recipeAiPasteOpen=false;captureAiRecipeReturn()}})};
- const row=document.createElement('div');row.className='ai-review-row';row.append(review);card.append(answer,err,row);return card;
+// v739 (F2, her design 2026-12-14): the answer step for a request sent from a recipe is a pop-up over that recipe,
+// straight to the paste box. It opens when she comes back from the AI app, and once when she next opens that recipe;
+// X (or Back) closes it and clears the waiting request. The Ask AI tab still shows the same waiting card.
+function maybeOpenRecipeAiPopup(meal,returning){
+ const view=recipeViewer,pending=aiPending();if(!view||view.linkEdit||!pending||!['convert','like','ask'].includes(pending.job))return;
+ const target=meal||meals.find(m=>String(m.id)===String(view.mealId));if(!target||String(pending.recipeId)!==String(target.id)||viewingOtherVersion(target))return;
+ if(!returning&&pending.recipePopupShown)return;if(document.querySelector('.recipe-import-popup'))return;
+ setAiPending({...pending,recipePopupShown:true});setTimeout(()=>openRecipeAiPopup(target),0);
 }
-function captureAiRecipeReturn(){
- const view=recipeViewer;if(!view)return;cancelRecipeAdvance(view);view.importController?.abort();
- aiRecipeReturn={mealId:view.mealId,context:view.context,viewerTabs:snapshotRecipeTabs(view),navigationOrigin:view.navigationOrigin,appScroll:view.scroll,page:appViewSnapshot()};finishRecipeViewerClose(false);
- if(window.history.state?.mealRotationRecipeViewer){const state={...window.history.state};delete state.mealRotationRecipeViewer;window.history.replaceState(state,'')}
+function openRecipeAiPopup(meal,text=''){
+ const pending=aiPending();if(!recipeViewer||!pending||document.querySelector('.recipe-ai-popup'))return;
+ const d=recipeImportDialog(aiTargetKey()==='claude'?'Waiting for Claude’s answer':'Waiting for the AI’s answer');d.overlay.classList.add('recipe-ai-popup');
+ const job=document.createElement('p');job.className='ai-paste-job';job.textContent=AI_JOBS[pending.job];
+ const answer=document.createElement('textarea');answer.rows=6;answer.className='recipe-ai-popup-answer';answer.placeholder='If '+aiTargetName()+' gave you a recipe, paste the whole answer here';answer.setAttribute('aria-label','Paste the answer');answer.value=text;
+ const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
+ const update=document.createElement('button');update.type='button';update.className='smallbtn recipe-review-action ai-review';update.textContent='Update recipe';
+ const row=document.createElement('div');row.className='ai-review-row';row.append(update);
+ const watch=new MutationObserver(()=>{if(d.overlay.isConnected)return;watch.disconnect();if(!d.navigate)setAiPending(null)});watch.observe(document.body,{childList:true});
+ update.onclick=async()=>{err.textContent='';let items;try{items=splitAiAnswer(answer.value).map(askAiItemFromAnswer)}catch(e){err.textContent=e.message;return}
+  const keep=answer.value;d.navigate=true;d.close();if(!await saveAiAnswerFromRecipe(meal,items)&&recipeViewer)openRecipeAiPopup(meal,keep)};
+ d.panel.append(job,answer,err,row);
+}
+// v739 (F3, her call 2026-12-14): Update recipe keeps the save-mode choice, then saves straight away (no review editor)
+// and opens the new recipe. Same saves as the editor path: a second version or Replace go through mergeAiReplacement
+// (shared copies, grocery choices, kept times/notes/link); a new recipe goes to AI recipes. One Undo step.
+async function saveAiAnswerFromRecipe(meal,items){
+ const original=aiFindRecipe(aiPending()?.recipeId)||meal;if(!original)return false;
+ if(items.length>1){setAiPending(null);openAiMultiReview(items);return true}
+ const mode=await chooseAiSaveMode(original);if(!mode)return false;
+ const view=recipeViewer,context=view&&String(view.mealId)===String(original.id)?view.context:null,origin=view?.navigationOrigin||null;
+ const record=aiImportRecord(items[0]);snapshot();let open,note;
+ if(mode==='copy'){open={...record,id:id++,cat:'',aiRecipe:true,aiAdded:true,rotation:false};meals.push(open);persist();note='Saved '+open.name+' to AI recipes'}
+ else{const draft={...record,id:id++,name:original.name,cat:original.cat||'',rotation:original.rotation===true,aiReplacesRecipeId:String(original.id),aiReplaceMode:mode};meals.push(draft);if(!mergeAiReplacement(draft)){meals=meals.filter(m=>m!==draft);persist();return false}open=original;setViewingOtherVersion(original,false);note=(mode==='replace'?'Replaced ':'Updated ')+original.name}
+ setAiPending(null);openSavedMealRecipe(open,mode==='copy'?null:context,origin);showServingUndoToast(note);stackAppToasts();/* after the recipe opens, so the toast stays tappable */return true;
 }
 // One record per pasted recipe, built like the import review, Off menu, with step tags as links.
 // New AI recipes have no group: they carry an aiRecipe marker and appear in Meal Groups' AI recipes section (2026-11-24).
@@ -1502,9 +1514,9 @@ function openAiCardFromRecipe(job,recipe,prefill=null){
  requestAnimationFrame(()=>document.querySelector('[data-ai-card="'+job+'"]')?.scrollIntoView({block:'nearest'}));
 }
 // Coming back from the AI app with a request waiting: scroll to the paste box and focus it (2026-11-30).
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof recipeViewer!=='undefined'&&recipeViewer&&aiPending()){setTimeout(()=>document.querySelector('.recipe-ai-waiting')?.scrollIntoView({block:'nearest'}),250);return}if(document.hidden||typeof aiTabActive==='undefined'||!aiTabActive||!aiPending())return;setTimeout(()=>{const box=document.querySelector('.ai-paste-card textarea')||document.querySelector('.ai-paste-card');if(!box)return;box.scrollIntoView({block:'center'});if(box.tagName==='TEXTAREA')box.focus({preventScroll:true})},250)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof recipeViewer!=='undefined'&&recipeViewer&&aiPending()){setTimeout(()=>maybeOpenRecipeAiPopup(null,true),250);return}if(document.hidden||typeof aiTabActive==='undefined'||!aiTabActive||!aiPending())return;setTimeout(()=>{const box=document.querySelector('.ai-paste-card textarea')||document.querySelector('.ai-paste-card');if(!box)return;box.scrollIntoView({block:'center'});if(box.tagName==='TEXTAREA')box.focus({preventScroll:true})},250)});
 // Ask AI inputs stay above the on-screen keyboard (item 18, 2026-11-30).
-(()=>{const lift=el=>{const vv=window.visualViewport;if(!el||!el.closest||!el.closest('[data-ai-card],.ai-paste-card'))return;const r=el.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;if(r.bottom>h-12||r.top<0)el.scrollIntoView({block:'center'})};document.addEventListener('focusin',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)){setTimeout(()=>lift(e.target),350)}});if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{const el=document.activeElement;if(el&&/^(TEXTAREA|INPUT)$/.test(el.tagName))setTimeout(()=>lift(el),100)})})();
+(()=>{const lift=el=>{const vv=window.visualViewport;if(!el||!el.closest||!el.closest('[data-ai-card],.ai-paste-card'))return;const r=el.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;if(r.bottom>h-12||r.top<0)el.scrollIntoView({block:'center'})};document.addEventListener('focusin',e=>{if(/^(TEXTAREA|INPUT)$/.test(e.target.tagName)){setTimeout(()=>lift(e.target),350)}});if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{const el=document.activeElement;if(el&&/^(TEXTAREA|INPUT)$/.test(el.tagName))setTimeout(()=>{if(typeof mealKbShrunk!=='undefined'&&!mealKbShrunk)return;/* v739 (F1): only while the keyboard is open; re-centring as it closed made the page jump */lift(el)},100)})})();
 /* v679: keep pop-up dialogs (Ask AI "Change this recipe" etc.) above the phone keyboard: fit the dialog to the visible area while the keyboard is open */
 (()=>{const vv=window.visualViewport;if(!vv)return;const fit=()=>{const overlay=document.querySelector('.recipe-import-popup');if(!overlay)return;const panel=overlay.firstElementChild,keyboard=innerHeight-vv.height>120;if(keyboard){overlay.style.top=vv.offsetTop+'px';overlay.style.bottom='auto';overlay.style.height=vv.height+'px';if(panel)panel.style.maxHeight=(vv.height-16)+'px';const el=document.activeElement;if(el&&overlay.contains(el)&&/^(TEXTAREA|INPUT)$/.test(el.tagName))setTimeout(()=>el.scrollIntoView({block:'nearest'}),50)}else{overlay.style.top=overlay.style.bottom=overlay.style.height='';if(panel)panel.style.maxHeight=''}};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);document.addEventListener('focusin',()=>setTimeout(fit,300))})();
 function returnFromAiToRecipe(){

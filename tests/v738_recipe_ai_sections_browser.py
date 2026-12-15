@@ -35,55 +35,7 @@ def run(b, name):
     p.wait_for_timeout(400)
     p.evaluate("window.open=()=>null")
     mid = p.evaluate('h738.meal()')
-    # --- O13: Ask a question opens over the recipe and stays there.
-    p.evaluate('h738.view()'); p.wait_for_timeout(500)
-    p.evaluate('h738.menu()'); p.wait_for_timeout(300)
-    p.locator('.ai-recipe-menu .ai-choice', has_text='Ask a question').click(); p.wait_for_timeout(400)
-    assert p.evaluate('h738.state()')['viewer'] == str(mid), 'recipe view stays under the sheet'
-    box = p.locator('.ask-ai-dialog textarea.ask-ai-input')
-    box.fill('Would this be okay served with rice?'); shot(p, tag, '1-ask-sheet')
-    p.locator('.ask-ai-dialog .ai-send-actions .ai-primary').click(); p.wait_for_timeout(600)
-    s = p.evaluate('h738.state()'); print(tag, 'after ask send', s)
-    assert s['viewer'] == str(mid) and not s['ai'] and s['pending'] == 'ask' and s['bar'], s
-    labels = p.evaluate("[...document.querySelectorAll('.recipe-ai-waiting button')].map(b=>b.getAttribute('aria-label')||b.textContent)")
-    assert 'Paste the new recipe' in labels and 'Done' in labels, labels
-    shot(p, tag, '2-waiting-bar')
-    p.locator('.recipe-ai-waiting .ai-like-paste').click(); p.wait_for_timeout(300)
-    assert p.locator('.recipe-ai-waiting textarea').count() == 1
-    p.locator('.recipe-ai-waiting textarea').fill(ANSWER); shot(p, tag, '3-paste-box')
-    p.locator('.recipe-ai-waiting .ai-review').click(); p.wait_for_timeout(500)
-    assert p.evaluate('h738.state()')['viewer'] == str(mid), 'save-mode choice shows over the recipe'
-    p.locator('.ai-save-mode .ai-choice').first.click(); p.wait_for_timeout(1200)
-    s = p.evaluate('h738.state()'); print(tag, 'review editor', s)
-    assert s['edit'] is not None and s['viewer'] is None, s
-    p.locator('#editor #cancel').click(); p.wait_for_timeout(1500)
-    for btn in p.locator('[role=dialog] button', has_text='Discard').all():
-        btn.click(); p.wait_for_timeout(1000)
-    s = p.evaluate('h738.state()'); print(tag, 'after cancel', s)
-    assert s['viewer'] == str(mid), 'back on the recipe after the review'
-    # Would my family like it? sends in one tap, no sheet; Done clears.
-    p.evaluate('h738.view()'); p.wait_for_timeout(400)
-    p.evaluate('h738.menu()'); p.wait_for_timeout(300)
-    p.locator('.ai-recipe-menu .ai-choice', has_text='Would my family like it?').click(); p.wait_for_timeout(700)
-    s = p.evaluate('h738.state()'); assert s['pending'] == 'like' and s['bar'] and s['viewer'] == str(mid), s
-    assert p.locator('.ask-ai-dialog').count() == 0
-    p.locator('.recipe-ai-waiting .ai-like-back').click(); p.wait_for_timeout(300)
-    s = p.evaluate('h738.state()'); assert s['pending'] is None and not s['bar'], s
-    # Change this recipe: sheet over the recipe, then the bar shows the paste box straight away.
-    p.evaluate('h738.menu()'); p.wait_for_timeout(300)
-    p.locator('.ai-recipe-menu .ai-choice', has_text='Change this recipe').click(); p.wait_for_timeout(400)
-    p.locator('.ask-ai-dialog .ai-send-actions .ai-primary').click(); p.wait_for_timeout(600)
-    s = p.evaluate('h738.state()'); assert s['pending'] == 'convert' and s['viewer'] == str(mid), s
-    assert p.locator('.recipe-ai-waiting textarea').count() == 1, 'convert shows the paste box'
-    shot(p, tag, '4-convert-bar')
-    p.locator('.recipe-ai-waiting .ai-paste-clear').click(); p.wait_for_timeout(300)
-    assert p.evaluate('h738.state()')['pending'] is None
-    # Out of an ingredient: sheet over the recipe, nothing pending.
-    p.evaluate('h738.menu()'); p.wait_for_timeout(300)
-    p.locator('.ai-recipe-menu .ai-choice', has_text='out of an ingredient').click(); p.wait_for_timeout(400)
-    assert p.evaluate('h738.state()')['viewer'] == str(mid)
-    p.locator('.ask-ai-dialog input.ai-extra').fill('garlic'); p.locator('.ask-ai-dialog .ai-send-actions .ai-primary').click(); p.wait_for_timeout(500)
-    s = p.evaluate('h738.state()'); assert s['pending'] is None and s['viewer'] == str(mid), s
+    # O13 (Ask AI on the recipe page) moved to tests/v739_recipe_ai_popup_browser.py after the v739 redesign.
     # --- O14: section pencils.
     p.evaluate('h738.view()'); p.wait_for_timeout(500)
     assert p.locator('.recipe-section-pencil[aria-label="Edit ingredients"]').count() == 1

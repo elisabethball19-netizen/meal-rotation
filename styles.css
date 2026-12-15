@@ -2318,7 +2318,7 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 .meal-plan-title.has-plan-ahead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .meal-plan-title>.plan-ahead-open{flex:none;margin:-8px -6px -8px 0}
 .meal-title-tools{display:flex;align-items:center;gap:2px;flex:none;margin:-8px -6px -8px 0}
-.ask-ai-dialog .ask-ai-input,.ask-ai-dialog .ask-ai-answer textarea,.family-tastes-field textarea{width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:10px;padding:9px;font:inherit;font-size:16px;background:#fff}
+.ask-ai-dialog .ask-ai-input,.ask-ai-dialog .ask-ai-answer textarea,.family-tastes-field textarea,.recipe-ai-popup .recipe-ai-popup-answer{width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:10px;padding:9px;font:inherit;font-size:16px;background:#fff}
 .ask-ai-send{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ask-ai-send .smallbtn{min-height:44px;margin:0}
 .ask-ai-status{margin:6px 0 0;font-size:13px}.ask-ai-status:empty,.ask-ai-tastes-note[hidden]{display:none}.ask-ai-tastes-note{margin:6px 0 0;font-size:13px}
 .ask-ai-answer{display:block;margin-top:14px;border-top:1px solid #e5e7eb;padding-top:12px}.ask-ai-answer>span{display:block;font-weight:600;margin-bottom:6px}
@@ -2926,8 +2926,9 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .master-categories .master-recipe-section[data-recipe-section="all"] .master-category-meal:not(.group-recipe-expanded)>.master-meal-info{align-self:center!important}
 
 /* item 20: Would my family like it? waiting card choices */
-/* v738 (O13): waiting-answer bar at the top of a recipe */
-.recipe-ai-waiting{margin:0 0 12px}
+/* v739 (F2): waiting pop-up over the recipe; (F4) out-of-ingredient checklist rows, compact */
+.recipe-ai-popup .recipe-ai-popup-answer{margin-top:8px}
+.ai-out-list .ai-out-row{padding:8px 2px;align-items:center}.ai-out-list .ai-out-row input{margin-top:0}
 /* v738 (O14): editor opened from a recipe section pencil shows only that section */
 #editor .section-only-editor>*:not(.meal-editor-sections-top):not(.section-only-source),#editor .section-only-editor [data-editor-section=recipe]>summary,#editor .section-only-editor [data-editor-section=recipe]>.settings-group-content>*,#editor .section-only-host #delete,#editor .section-only-editor .meal-editor-subsection>summary .settings-chevron{display:none!important}
 #editor .section-only-ingredients #editorIngredientsSection,#editor .section-only-ingredients #recipeIngredientLinks:not(.hidden),#editor .section-only-steps #editorInstructionsSection{display:block!important}
