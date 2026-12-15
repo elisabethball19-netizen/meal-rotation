@@ -1760,3 +1760,4 @@ v744 PHONE CHECKLIST (ONE item at a time, 'k of 10', plain text): 1 Meal Groups 
 2026-12-15 15:47 v744 PHONE-TEST item 1 of 10 (Meal Groups main row): PASS.
 2026-12-15 15:48 v744 PHONE-TEST item 2 of 10 (open side indent, icons first line): PASS.
 2026-12-15 15:48 v744 PHONE-TEST item 3 of 10 (week card closed Mix it up spacing): PASS.
+2026-12-15 15:49 v744 PHONE-TEST item 4 of 10 (tap open Mix it up line to change groups): PASS. Her question: should it also work with the card collapsed? (discussion only, nothing built or logged yet)
