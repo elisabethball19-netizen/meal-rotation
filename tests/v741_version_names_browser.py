@@ -41,7 +41,8 @@ def run(b, name):
         p.locator('.recipe-version-more').first.click(); p.wait_for_timeout(400)
     def rename(old_label, new):
         open_dialog(); p.get_by_role('button', name='Rename ' + old_label).click(); p.wait_for_timeout(300)
-        box = p.locator('input[aria-label="Version name"]'); box.fill(new); p.get_by_role('button', name='Save name').click(); p.wait_for_timeout(400)
+        p.locator('input[aria-label="Version name"]').fill(new); p.get_by_role('button', name='Save name').click(); p.wait_for_timeout(300)
+        p.locator('.ai-version-dialog .recipe-import-heading .iconbtn').first.click(); p.wait_for_timeout(700); print('dialogs open', p.locator('.ai-version-dialog').count())
     rename('version 2', 'Stovetop' if first == '2' else 'Grill'); rename('version 1', 'Grill' if first == '2' else 'Stovetop')
     names = p.evaluate('h741names()'); print(tag, names, '|', note()); assert set(names.values()) == {'Stovetop', 'Grill'}, names
     assert 'Version' not in note(), note()
@@ -50,15 +51,24 @@ def run(b, name):
     open_dialog(); p.get_by_role('button', name='Rename Stovetop').click(); p.wait_for_timeout(300)
     p.locator('input[aria-label="Version name"]').fill('grill'); p.get_by_role('button', name='Save name').click(); p.wait_for_timeout(300)
     assert 'already called that' in p.locator('.recipe-bulk-error').last.inner_text(); p.get_by_role('button', name='Cancel').last.click(); p.wait_for_timeout(300)
-    open_dialog(); p.screenshot(path=str(OUT / (tag + '-3-dialog.png'))); p.keyboard.press('Escape'); p.wait_for_timeout(300)
-    if p.locator('.ai-version-dialog').count(): p.locator('.ai-version-dialog .recipe-import-heading .iconbtn').first.click(); p.wait_for_timeout(300)
+    if not p.locator('.ai-version-row').count(): open_dialog()
+    p.screenshot(path=str(OUT / (tag + '-3-dialog.png')))
+    assert p.locator('.ai-version-row input[type=radio]').count() == 2 and p.locator('.ai-version-row input[type=radio]:checked').count() == 1
+    p.get_by_role('button', name='Rename Stovetop').click(); p.wait_for_timeout(300)
+    p.locator('input[aria-label="Version name"]').fill('grill'); p.get_by_role('button', name='Save name').click(); p.wait_for_timeout(300)
+    assert 'already called that' in p.locator('.recipe-bulk-error').last.inner_text(); p.screenshot(path=str(OUT / (tag + '-4-rename-error.png')))
+    p.get_by_role('button', name='Cancel').last.click(); p.wait_for_timeout(300)
+    # a radio makes the other version the default
+    cur = note().split(' ')[0]; p.locator('.ai-version-row input[type=radio]:not(:checked)').click(); p.wait_for_timeout(700)
+    assert note().split(' ')[0] != cur, ('default changed', note())
+    names2 = p.evaluate('h741names()'); assert names2 == names, ('names stay with their versions', names, names2)
     # one tap on the other version's name switches the view
     before = note(); p.locator('.recipe-version-link').first.click(); p.wait_for_timeout(500)
     after = note(); print(tag, before, '->', after); assert 'Viewing' in after and 'not your default' in after, after
     p.screenshot(path=str(OUT / (tag + '-2-viewing-other.png')))
     p.locator('.recipe-version-link').first.click(); p.wait_for_timeout(400)
     # deleting a version clears the names
-    open_dialog(); p.get_by_role('button', name='Delete ').first.click(); p.wait_for_timeout(500)
+    open_dialog(); p.locator('.ai-version-icon[aria-label^="Delete"]').first.click(); p.wait_for_timeout(500)
     assert p.evaluate('h741names()') is None, p.evaluate('h741names()')
     assert not [e for e in errors if 'Failed to load resource' not in e], errors
     c.close(); print('PASS', name, flush=True)

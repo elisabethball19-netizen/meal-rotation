@@ -1345,19 +1345,27 @@ function setViewingOtherVersion(meal,on){const v=versionViewState(),id=String(me
 function recipeVersionName(meal,n){const v=meal?.versionNamesV1;return v&&typeof v==='object'?String(v[n]||'').trim():''}
 function recipeVersionLabel(meal,n,lower=false){const name=recipeVersionName(meal,n);return name||(lower?'version ':'Version ')+n}
 function renameRecipeVersion(meal,n,name){const clean=String(name||'').trim().replace(/\s+/g,' ').slice(0,40),other=recipeVersionName(meal,n===1?2:1);if(clean&&clean.toLocaleLowerCase()===other.toLocaleLowerCase())throw Error('The other version is already called that.');snapshot();const next={...(meal.versionNamesV1||{})};if(clean)next[n]=clean;else delete next[n];assignSharedRecipeFields(meal,{versionNamesV1:Object.keys(next).length?next:undefined});persist()}
-function openRenameVersionDialog(meal,n,onDone){const d=recipeImportDialog('Rename '+recipeVersionLabel(meal,n,true)),input=document.createElement('input');input.type='text';input.className='ai-extra';input.maxLength=40;input.value=recipeVersionName(meal,n);input.placeholder='e.g. Stovetop or Grill';input.setAttribute('aria-label','Version name');d.panel.append(input);servingDialogFooter(d,'Save name',()=>{renameRecipeVersion(meal,n,input.value);d.close();onDone?.()});input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.panel.querySelector('.serving-dialog-footer button')?.click()}};setTimeout(()=>input.focus({preventScroll:true}),0)}
 function deleteOtherRecipeVersion(meal){if(!meal?.aiAltVersion)return;snapshot();assignSharedRecipeFields(meal,{aiAltVersion:undefined,versionNamesV1:undefined});persist()}
 function openRecipeVersionDialog(meal,onDone){
+ /* v742 (S77, her layout): 'Default' with a radio row per version (tap = make it the default), then a pencil (rename in the row) and a trash (delete) beside each */
  const nums=recipeVersionNumbers(meal);if(!nums)return;const d=recipeImportDialog('Recipe versions');d.panel.classList.add('ai-version-dialog');
- const list=document.createElement('div');list.className='ai-choice-list';
- const add=(label,line,action)=>{const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent=label;b.append(t);if(line){const sub=document.createElement('span');sub.className='ai-choice-line';sub.textContent=line;b.append(sub)}b.setAttribute('aria-label',label);b.onclick=()=>{d.navigate=true;d.close();setViewingOtherVersion(meal,false);action();onDone?.()};list.append(b)};
- const defLabel=recipeVersionLabel(meal,nums.def),otherLabel=recipeVersionLabel(meal,nums.other);
- add('Make '+recipeVersionLabel(meal,nums.other,true)+' the default','',()=>{switchRecipeVersion(meal);showServingUndoToast(otherLabel+' is now the default',refreshViewerAfterUndo)});
- for(const n of [nums.def,nums.other]){const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent='Rename '+recipeVersionLabel(meal,n,true);b.append(t);b.onclick=()=>{d.navigate=true;d.close();openRenameVersionDialog(meal,n,onDone)};list.append(b)}/* v741 (S77) */
- add('Delete '+recipeVersionLabel(meal,nums.other,true),'',()=>{deleteOtherRecipeVersion(meal);showServingUndoToast(otherLabel+' deleted',refreshViewerAfterUndo)});
- add('Delete '+recipeVersionLabel(meal,nums.def,true),'',()=>{discardRecipeVersion(meal);showServingUndoToast(defLabel+' deleted',refreshViewerAfterUndo)});
- if(meal.aiAltVersion?.merged===true)add('Unmerge into two recipes','',()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});
- d.panel.append(list);
+ const heading=document.createElement('strong');heading.className='ai-version-heading';heading.textContent='Default';
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list ai-version-list';
+ const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
+ const leave=action=>{d.navigate=true;d.close();setViewingOtherVersion(meal,false);action();onDone?.()};
+ let editing=null;
+ const icon=(kind,title,run)=>{const b=document.createElement('button');b.type='button';b.className='iconbtn ai-version-icon';setIconButton(b,kind,title);b.onclick=e=>{e.preventDefault();run()};return b};
+ const draw=()=>{list.replaceChildren();error.textContent='';
+  for(const n of [1,2]){const row=document.createElement('div');row.className='recipe-bulk-choice ai-version-row';
+   if(editing===n){const input=document.createElement('input');input.type='text';input.className='ai-extra ai-version-input';input.maxLength=40;input.value=recipeVersionName(meal,n);input.placeholder='e.g. Stovetop or Grill';input.setAttribute('aria-label','Version name');
+    const save=()=>{try{renameRecipeVersion(meal,n,input.value);editing=null;draw();onDone?.()}catch(e){error.textContent=e.message}};
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};row.append(input,icon('save','Save name',save),icon('cancel','Cancel',()=>{editing=null;draw()}));list.append(row);setTimeout(()=>input.focus({preventScroll:true}),0);continue}
+   const label=document.createElement('label');label.className='ai-version-pick';const radio=document.createElement('input');radio.type='radio';radio.name='recipe-version-default';radio.checked=n===nums.def;
+   radio.onchange=()=>{if(n===nums.def)return;const was=recipeVersionLabel(meal,n);leave(()=>{switchRecipeVersion(meal);showServingUndoToast(was+' is now the default',refreshViewerAfterUndo)})};
+   const name=document.createElement('span');name.className='ai-version-name';name.textContent=recipeVersionLabel(meal,n);label.append(radio,name);
+   row.append(label,icon('rename','Rename '+recipeVersionLabel(meal,n,true),()=>{editing=n;draw()}),icon('delete','Delete '+recipeVersionLabel(meal,n,true),()=>{const was=recipeVersionLabel(meal,n);leave(()=>{if(n===nums.def)discardRecipeVersion(meal);else deleteOtherRecipeVersion(meal);showServingUndoToast(was+' deleted',refreshViewerAfterUndo)})}));list.append(row)}};
+ draw();d.panel.append(heading,list,error);
+ if(meal.aiAltVersion?.merged===true){const b=document.createElement('button');b.type='button';b.className='ai-choice';const t=document.createElement('span');t.className='ai-choice-title';t.textContent='Unmerge into two recipes';b.append(t);b.onclick=()=>leave(()=>{if(unmergeRecipeVersion(meal))showServingUndoToast('Recipes unmerged',refreshViewerAfterUndo)});d.panel.append(b)}
 }
 let aiTastesOpen=false,aiPasteOpen=false,aiLikePasteOpen=false,tidyFillReturnPending=false;
 // ---- v438: Ask AI part 2 - recipe ideas, one at a time ----
