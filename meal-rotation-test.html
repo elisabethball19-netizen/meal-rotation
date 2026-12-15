@@ -5943,8 +5943,11 @@ function scheduledMakeAheadTasks(includeUpcoming=true,upcoming=null){
    }
   }
  }
+ /* 2026-12-14: a saved (carried) reminder whose meal now has a different date (paused / moved to next week) is dropped; the live row for the new date decides if and when it shows. */
+ const liveDates=new Map();for(const row of rows){const id=JSON.stringify([row.plan.id,JSON.parse(row.key)[0],row.task.id]);if(!liveDates.has(id))liveDates.set(id,new Set());liveDates.get(id).add(row.scheduled)}
  for(const plan of mealPlans)for(const saved of plan.makeAheadPending||[]){
   if(!saved||typeof saved.key!=='string'||!saved.entry?.meal||!saved.task)continue;let item=saved;const parts=JSON.parse(item.key);
+  {const dates=liveDates.get(JSON.stringify([plan.id,parts[0],item.task.id]));if(dates&&!dates.has(item.scheduled))continue}
   if(item.task.autoPrep){const meal=meals.find(record=>String(record.id)===String(item.entry.meal.id));if(!automaticPrepEnabled(item.task.autoPrep)||!meal)continue;
    const context=cookingContext(plan.id,item.entry.day,item.entry.cat||meal.cat,meal,item.entry.linkedTo||JSON.parse(parts[0])[3]||null),task=projectedPreparationTasks(meal,parseCookingLocalDate(item.scheduled),occurrenceMultiplier(context)).find(task=>task.id===item.task.id);if(!task)continue;item={...item,task,due:cookingLocalDate(makeAheadDueDate(parseCookingLocalDate(item.scheduled),task))};
   }
