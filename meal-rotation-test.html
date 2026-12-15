@@ -17247,10 +17247,10 @@ function chooseServingRule(plan,parent,rule,avoid=[],offset=0){
  if(rule.type==='simple')return {...rule,ingredients:copySimpleSides(rule.ingredients),always:rule.always!==false};
  if(rule.type==='fixed')return {...rule,mealId:String(rule.recipeId),always:rule.always!==false};
  const state=plan.sideRuleStateV1?.[servingRuleStateKey(parent.meal,rule)]||{turn:0,used:{}},groups=rule.groupIds||[],used=JSON.parse(JSON.stringify(state.used||{})),projection=offset?{...plan,favoriteRotationScores:JSON.parse(JSON.stringify(plan.favoriteRotationScores||{}))}:plan;let last=state.lastMealId;
- for(let step=0;step<=offset;step++){const groupId=groups[((state.turn||0)+step)%groups.length],cat=sequenceGroup(groupId);if(!cat||!groupUsesRotation(cat))return {...rule,unavailable:'Choose a replacement for this side group',always:rule.always!==false};
-  const candidates=automaticRecipeCandidates(cat,[],meals,projection).filter(m=>sharedRecipeIdentity(m)!==sharedRecipeIdentity(parent.meal)&&!avoid.includes(String(m.id))),pool=candidates.length>1?candidates.filter(m=>String(m.id)!==String(last)):candidates,prior=used[groupId]||[],weighted=candidates.some(m=>m.favorite===true),next=weighted?pool[0]:(pool.find(m=>!prior.includes(String(m.id)))||pool[0]);
+ for(let step=0;step<=offset;step++){const groupId=groups[((state.turn||0)+step)%groups.length],cat=sequenceGroup(groupId);if(!cat)return {...rule,unavailable:'Choose a replacement for this side group',always:rule.always!==false};
+  const rotates=groupUsesRotation(cat),candidates=(rotates?automaticRecipeCandidates(cat,[],meals,projection):masterRecipeOrder(cat)).filter(m=>sharedRecipeIdentity(m)!==sharedRecipeIdentity(parent.meal)&&!avoid.includes(String(m.id))),pool=candidates.length>1?candidates.filter(m=>String(m.id)!==String(last)):candidates,prior=used[groupId]||[],weighted=candidates.some(m=>m.favorite===true),next=weighted?pool[0]:(pool.find(m=>!prior.includes(String(m.id)))||pool[0]);
   if(step===offset)return {...rule,...(next?{mealId:String(next.id),chosenGroupId:groupId}:{unavailable:'No eligible side recipes in '+cat}),always:rule.always!==false};
-  if(next){last=String(next.id);used[groupId]=[...(pool.every(m=>prior.includes(String(m.id)))?[]:prior),String(next.id)];advanceFavoriteRotation(projection,cat,next)}
+  if(next){last=String(next.id);used[groupId]=[...(pool.every(m=>prior.includes(String(m.id)))?[]:prior),String(next.id)];if(rotates)advanceFavoriteRotation(projection,cat,next)}
  }
 }
 
