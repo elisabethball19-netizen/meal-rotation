@@ -21,15 +21,16 @@ with sync_playwright() as pw:
         dlg = p.locator('.serving-add-dialog'); dlg.get_by_role('tab', name='Mix it up').click(); p.wait_for_timeout(200)
         dlg.locator('.serving-group-choice').filter(has_text='Potatoes').locator('input').check(); p.wait_for_timeout(200)
         dlg.get_by_role('button', name='Add selected side').click(); p.wait_for_timeout(700)
-        rows = card.locator('.inline-side-row'); mix = card.locator('.inline-side-row:has(.side-mix-note)'); assert mix.count() >= 1, mix.count()
-        # S82: closed: the line sits right under the name text.
-        def gap(row):
-            return row.evaluate("r=>{const n=r.querySelector('.inline-side-name').getBoundingClientRect(),m=r.querySelector('.side-mix-note').getBoundingClientRect();return m.top-n.bottom}")
-        closed = gap(mix.first); assert closed <= 8, ('closed gap', closed)
-        mix.first.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6-week-closed.png')))
-        mix.first.locator('.side-arrow-toggle').evaluate('e=>e.click()'); p.wait_for_timeout(500)
-        mix = card.locator('.inline-side-row:has(.side-mix-note)'); opened = gap(mix.first)
-        assert abs(opened - closed) <= 3, ('open vs closed gap', opened, closed)
+        mix = card.locator(".inline-side-row")
+        # S94: a closed side shows no Mix it up line; an opened one shows it close under the name (S82), underlined group names (S93).
+        assert card.locator('.side-mix-note').count() == 0, 'closed sides show no Mix it up line'
+        row = card.locator('.inline-side-row').last
+        row.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6-week-closed.png')))
+        row.locator('.side-arrow-toggle').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+        row = card.locator('.inline-side-row:has(.side-mix-note)'); assert row.count() == 1, row.count()
+        mix = row
+        opened = row.first.evaluate("r=>{const n=r.querySelector('.inline-side-name').getBoundingClientRect(),m=r.querySelector('.side-mix-note').getBoundingClientRect();return m.top-n.bottom}")
+        assert opened <= 8, ('open gap', opened)
         # S83: no 'One from' line on a week card; the Mix it up line opens the picker.
         assert card.locator('.side-rule-edit').count() == 0 and 'One from' not in card.inner_text(), 'no One from line'
         # S78: Last cooked and the first icon line up under the name.
@@ -38,6 +39,8 @@ with sync_playwright() as pw:
             x = mix.first.locator(sel).first.evaluate(LEFT); assert abs(x - nm) <= 3, (label, x, nm)
         over = card.evaluate('r=>{const w=r.getBoundingClientRect().right;return [...r.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>w+0.5).map(e=>e.className+":"+Math.round(e.getBoundingClientRect().right-w))}'); assert not over, over
         mix.first.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-7-week-open.png')))
+        und = mix.first.locator('button.side-mix-note').evaluate('e=>({u:[...e.querySelectorAll("u")].map(x=>x.textContent),t:e.textContent})')
+        assert len(und['u']) == 1 and und['t'] == 'Mix it up: ' + und['u'][0], und
         mix.first.locator('button.side-mix-note').evaluate('e=>e.click()'); p.wait_for_timeout(500)
         assert p.locator('.serving-add-dialog, [role=dialog]').count() >= 1 and p.get_by_text('Mix it up').count() >= 1, 'picker opens'
         assert not [x for x in errors if 'Failed to load resource' not in x], errors
