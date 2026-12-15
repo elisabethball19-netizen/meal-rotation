@@ -57,9 +57,18 @@ def run(b, name):
     # Not a recipe: error, the pop-up stays.
     p.locator('.recipe-ai-popup textarea').fill('Yes, it is fine with rice.'); p.locator('.recipe-ai-popup .ai-review').click(); p.wait_for_timeout(300)
     assert p.evaluate('h739.state()')['popup'] and p.locator('.recipe-ai-popup .recipe-bulk-error').inner_text().strip(), 'error shown'
-    # X closes and clears.
-    p.locator('.recipe-ai-popup .recipe-import-heading .iconbtn').click(); p.wait_for_timeout(400)
-    s = p.evaluate('h739.state()'); assert not s['popup'] and s['pending'] is None and s['viewer'] == str(mid), s
+    # v744 (S87): X closes the pop-up but keeps the request, her paste and a 'Waiting' line; tap opens it again, X on the line discards.
+    p.locator('.recipe-ai-popup .recipe-import-heading .iconbtn').click(); p.wait_for_timeout(500)
+    s = p.evaluate('h739.state()'); assert not s['popup'] and s['pending'] == 'ask' and s['viewer'] == str(mid), s
+    line = p.locator('.recipe-waiting-line'); assert line.count() == 1, 'waiting line shown'
+    assert 'Waiting for' in line.inner_text(), line.inner_text()
+    line.locator('.recipe-waiting-text').click(); p.wait_for_timeout(400)
+    assert p.evaluate('h739.state()')['popup'] and p.locator('.recipe-ai-popup textarea').input_value() == 'Yes, it is fine with rice.', 'paste kept'
+    assert p.locator('.recipe-waiting-line').count() == 0
+    p.locator('.recipe-ai-popup .recipe-import-heading .iconbtn').click(); p.wait_for_timeout(500)
+    shot(p, tag, '2-waiting-line')
+    p.locator('.recipe-waiting-line .recipe-waiting-x').click(); p.wait_for_timeout(300)
+    s = p.evaluate('h739.state()'); assert s['pending'] is None and p.locator('.recipe-waiting-line').count() == 0, s
     # Opens once when the recipe is opened while waiting; again on return from the AI app.
     p.evaluate('h739.pend(false)'); p.evaluate('h739.view()'); p.wait_for_timeout(500)
     s = p.evaluate('h739.state()'); assert s['popup'] and s['shown'], s

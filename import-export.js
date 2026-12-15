@@ -1175,18 +1175,23 @@ async function sendAiFromRecipe(job,recipe){
 function maybeOpenRecipeAiPopup(meal,returning){
  const view=recipeViewer,pending=aiPending();if(!view||view.linkEdit||!pending||!['convert','like','ask'].includes(pending.job))return;
  const target=meal||meals.find(m=>String(m.id)===String(view.mealId));if(!target||String(pending.recipeId)!==String(target.id)||viewingOtherVersion(target))return;
- if(!returning&&pending.recipePopupShown)return;if(document.querySelector('.recipe-import-popup'))return;
- setAiPending({...pending,recipePopupShown:true});setTimeout(()=>openRecipeAiPopup(target),0);
+ if(!returning&&(pending.recipePopupShown||pending.recipeDismissed))return;if(document.querySelector('.recipe-import-popup'))return;/* v744 (S87): once she has closed the pop-up it stays closed; the recipe shows a 'Waiting for Claude's answer' line instead */
+ setAiPending({...pending,recipePopupShown:true,recipeDismissed:false});setTimeout(()=>openRecipeAiPopup(target),0);
+}
+function recipeWaitingLine(meal){
+ const pending=aiPending();if(!pending||!['convert','like','ask'].includes(pending.job)||!pending.recipeDismissed||String(pending.recipeId)!==String(meal.id)||viewingOtherVersion(meal))return null;
+ const line=document.createElement('div');line.className='recipe-waiting-line';const open=document.createElement('button');open.type='button';open.className='recipe-waiting-text';open.textContent=aiTargetKey()==='claude'?'Waiting for Claude’s answer':'Waiting for the AI’s answer';open.onclick=()=>openRecipeAiPopup(meal);
+ const x=document.createElement('button');x.type='button';x.className='iconbtn recipe-waiting-x';setIconButton(x,'cancel','Discard the waiting request');x.onclick=()=>{setAiPending(null);line.remove()};line.append(open,x);return line;
 }
 function openRecipeAiPopup(meal,text=''){
- const pending=aiPending();if(!recipeViewer||!pending||document.querySelector('.recipe-ai-popup'))return;
+ const pending=aiPending();if(!recipeViewer||!pending||document.querySelector('.recipe-ai-popup'))return;document.querySelectorAll('.recipe-waiting-line').forEach(x=>x.remove());if(!text&&pending.recipeDraft)text=pending.recipeDraft;
  const d=recipeImportDialog(aiTargetKey()==='claude'?'Waiting for Claude’s answer':'Waiting for the AI’s answer');d.overlay.classList.add('recipe-ai-popup');
  const job=document.createElement('p');job.className='ai-paste-job';job.textContent=AI_JOBS[pending.job];
  const answer=document.createElement('textarea');answer.rows=6;answer.className='recipe-ai-popup-answer';answer.placeholder='If '+aiTargetName()+' gave you a recipe, paste the whole answer here';answer.setAttribute('aria-label','Paste the answer');answer.value=text;
  const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
  const update=document.createElement('button');update.type='button';update.className='smallbtn recipe-review-action ai-review';update.textContent='Update recipe';
  const row=document.createElement('div');row.className='ai-review-row';row.append(update);
- const watch=new MutationObserver(()=>{if(d.overlay.isConnected)return;watch.disconnect();if(!d.navigate)setAiPending(null)});watch.observe(document.body,{childList:true});
+ const watch=new MutationObserver(()=>{if(d.overlay.isConnected)return;watch.disconnect();if(!d.navigate){const now=aiPending();/* v744 (S87): closing keeps the request and her paste; the recipe page shows the waiting line */if(now){setAiPending({...now,recipeDismissed:true,recipePopupShown:true,recipeDraft:answer.value||''});if(recipeViewer&&String(recipeViewer.mealId)===String(meal.id)){rememberRecipeVersionScroll(meal);renderRecipeViewer()}}}});watch.observe(document.body,{childList:true});
  update.onclick=async()=>{err.textContent='';let items;try{items=splitAiAnswer(answer.value).map(askAiItemFromAnswer)}catch(e){err.textContent=e.message;return}
   const keep=answer.value;d.navigate=true;d.close();if(!await saveAiAnswerFromRecipe(meal,items)&&recipeViewer)openRecipeAiPopup(meal,keep)};
  d.panel.append(job,answer,err,row);

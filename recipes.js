@@ -1270,6 +1270,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
   const link=document.createElement('button');link.type='button';link.className='recipe-version-link';link.textContent=other?'Back to '+recipeVersionLabel(meal,nums.def,true):'View '+recipeVersionLabel(meal,nums.other,true);link.onclick=()=>{setViewingOtherVersion(meal,!other);if(recipeViewer)renderRecipeViewer()};
   const more=document.createElement('button');more.type='button';more.className='recipe-version-more';more.setAttribute('aria-label','Version options');more.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';more.onclick=()=>{rememberRecipeVersionScroll(meal);openRecipeVersionDialog(meal,()=>{if(recipeViewer)renderRecipeViewer()})};
   const sep=document.createElement('span');sep.className='recipe-version-sep';sep.textContent=' · ';if(other){const line2=document.createElement('span');line2.className='recipe-version-line2';line2.append(link,more);version.append(text,line2)}else version.append(text,sep,link,more);view.content.append(version)}
+ {const waiting=typeof recipeWaitingLine==='function'?recipeWaitingLine(meal):null;if(waiting)view.content.append(waiting)}/* v744 (S87) */
  return {title,scale};
 }
 
