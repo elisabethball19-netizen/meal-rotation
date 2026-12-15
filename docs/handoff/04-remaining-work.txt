@@ -1703,3 +1703,4 @@ PHONE CHECKLIST for v739 (ONE item at a time, 'k of 6', plain text):
  4 of 6: Same but cancel the save choice with X: the pop-up comes back with your paste still in it.
  5 of 6: Send a request from a recipe, close the recipe without pasting, open the recipe again: the pop-up opens once.
  6 of 6: Recipe > Ask AI > I'm out of an ingredient: one ingredient per line with checkboxes; tick two and send; Claude is asked about both.
+2026-12-14 18:41 v739 PHONE-TEST item 1 of 6: PASS with a FAILURE note G1: no jump now, but the page BLINKS when the keyboard closes. Likely cause: the browser shortens the scroll first and kbKeepView puts it back two frames later (rAF x2), so the moved page shows for a moment. Fix idea: add the spacer before the viewport grows (while the keyboard is still open, as soon as the field is near the page bottom) so the browser never clamps; restore in the same frame.
