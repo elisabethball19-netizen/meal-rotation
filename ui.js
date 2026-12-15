@@ -5647,8 +5647,8 @@ function collapseRecipeEditorField(field,title){
 }
 // Recipe-view pencil (2026-11-23): opens the same full editor as Meal Groups. The viewer (tabs, progress, scale,
 // scroll) is saved first and reopened as it was when the editor saves, cancels, deletes or Back is pressed.
-function openViewedRecipeEditor(){
- const view=recipeViewer;if(!view)return;
+function openViewedRecipeEditor(section){
+ const view=recipeViewer;if(!view)return;const only=section==='ingredients'||section==='steps'?section:null;
  if(view.linkEdit){recipeLinkMessage(view,'Save or cancel the current ingredient links before editing the recipe.');return}
  const meal=meals.find(m=>String(m.id)===view.mealId);if(!meal||document.querySelector('[data-viewer-recipe-draft]'))return;
  if(editId!==null||recipeEditorReturn)return openViewedRecipeQuickEditor();
@@ -5656,7 +5656,16 @@ function openViewedRecipeEditor(){
  const saved={mealId:view.mealId,context:view.context,viewerTabs:snapshotRecipeTabs(view),navigationOrigin:view.navigationOrigin,appScroll:view.scroll};
  finishRecipeViewerClose(false);recipeEditorReturn=saved;
  try{openEditor(meal.id)}catch(error){recipeEditorReturn=null;returnToSavedViewer(saved);throw error}
- if(editId===null){recipeEditorReturn=null;returnToSavedViewer(saved)}else revealViewedRecipeEditing();
+ if(editId===null){recipeEditorReturn=null;returnToSavedViewer(saved)}else{revealViewedRecipeEditing();if(only)showOnlyEditorSection(only)}
+}
+// v738 (O14): a recipe-view section pencil opens the normal editor (same save, links, timers, copies, groceries, Undo) with only that section showing.
+function showOnlyEditorSection(kind){
+ const fields=document.querySelector('#editor .meal-editor-fields'),meal=meals.find(m=>String(m.id)===String(editId));if(!fields||!meal)return;
+ fields.classList.add('section-only-editor','section-only-'+kind);fields.closest('.editor')?.classList.add('section-only-host');
+ const keep=$(kind==='steps'?'editorInstructionsSection':'editorIngredientsSection');if(keep){keep.open=true;keep.querySelector('summary')?.addEventListener('click',e=>{if(!e.target.closest('button'))e.preventDefault()})}
+ $(kind==='steps'?'instructionsPanel':'ingredientsPanel')?.classList.remove('hidden');
+ const line=document.createElement('p');line.className='spice-mix-editor-source muted section-only-source';line.textContent=meal.name||'Recipe';fields.prepend(line);
+ for(const ms of [200,500])setTimeout(()=>{if(!fields.isConnected)return;fields.scrollTop=0;const off=fields.getBoundingClientRect().top-spiceMixPinnedTop(fields)-14;if(Math.abs(off)>3)window.scrollBy({top:off,behavior:'instant'})},ms);
 }
 // Edit from the recipe view (v430): open Recipe with the ingredients as editable text and the steps open,
 // scrolled so Ingredients sits at the top. Other ways into the editor keep their closed sections.

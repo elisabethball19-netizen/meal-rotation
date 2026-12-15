@@ -2926,6 +2926,12 @@ body.recipe-organize-left .master-categories .master-category-meal:has(>.organiz
 .master-categories .master-recipe-section[data-recipe-section="all"] .master-category-meal:not(.group-recipe-expanded)>.master-meal-info{align-self:center!important}
 
 /* item 20: Would my family like it? waiting card choices */
+/* v738 (O13): waiting-answer bar at the top of a recipe */
+.recipe-ai-waiting{margin:0 0 12px}
+/* v738 (O14): editor opened from a recipe section pencil shows only that section */
+#editor .section-only-editor>*:not(.meal-editor-sections-top):not(.section-only-source),#editor .section-only-editor [data-editor-section=recipe]>summary,#editor .section-only-editor [data-editor-section=recipe]>.settings-group-content>*,#editor .section-only-host #delete,#editor .section-only-editor .meal-editor-subsection>summary .settings-chevron{display:none!important}
+#editor .section-only-ingredients #editorIngredientsSection,#editor .section-only-ingredients #recipeIngredientLinks:not(.hidden),#editor .section-only-steps #editorInstructionsSection{display:block!important}
+#editor .section-only-source{margin:0 0 4px;overflow-wrap:anywhere}
 .ai-like-choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.ai-like-choices button{flex:1 1 140px;min-height:44px}
 
 /* item 21 (2026-11-30, revised 14:11): the Meal Groups heading stays pinned; section headers pin just below it; an open group's header below that */

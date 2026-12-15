@@ -23,7 +23,7 @@ def run(b, name):
     # S9: pencils
     assert p.locator('.recipe-section-head', has_text='Notes').locator('.recipe-section-pencil').count() == 1
     assert p.locator('.recipe-section-head', has_text='Tags').locator('.recipe-section-pencil').count() == 1
-    assert p.locator('.recipe-section-pencil').evaluate_all('xs=>xs.map(x=>{const r=x.getBoundingClientRect();return r.width>=44&&r.height>=44})') == [True, True]
+    assert p.locator('.recipe-section-pencil').evaluate_all('xs=>xs.map(x=>{const r=x.getBoundingClientRect();return r.width>=44&&r.height>=44})') == [True, True, True, True]  # v738: Ingredients, Steps, Notes, Tags
     p.evaluate("document.querySelector('.recipe-section-head').scrollIntoView({block:'center'})"); p.wait_for_timeout(300)
     p.screenshot(path='/tmp/v703-sections-' + name.split('.')[0] + '.png')
     p.locator('.recipe-section-head', has_text='Notes').locator('.recipe-section-pencil').evaluate('e=>e.click()'); p.wait_for_timeout(500)
