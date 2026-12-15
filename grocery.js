@@ -492,7 +492,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
  }
 let mealKbBaseline=0,mealKbShrunk=false;/* v736 (S63): Android's Back button hides the keyboard but leaves the field focused, which kept the bottom bar hidden */
 function updateMealNavigationKeyboard(e){
- const vv=window.visualViewport;if(vv){mealKbBaseline=Math.max(mealKbBaseline,window.innerHeight,vv.height);if(vv.height<mealKbBaseline*.8){mealKbShrunk=true;kbTrackView()}else if(mealKbShrunk&&e?.type==='resize'){mealKbShrunk=false;kbKeepView();const a=document.activeElement;if(a?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button])'))a.blur()}}
+ const vv=window.visualViewport;if(vv){mealKbBaseline=Math.max(mealKbBaseline,window.innerHeight,vv.height);if(vv.height<mealKbBaseline*.8){mealKbShrunk=true;kbTrackView();kbPreSpacer()}else if(mealKbShrunk&&e?.type==='resize'){mealKbShrunk=false;kbKeepView();const a=document.activeElement;if(a?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button])'))a.blur()}}
  const target=document.activeElement,editing=target?.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]),[contenteditable=true]');
  document.body.classList.toggle('meal-keyboard-open',!!editing||!!(window.visualViewport&&window.visualViewport.height<window.innerHeight*.75));
 }
@@ -500,8 +500,10 @@ function updateMealNavigationKeyboard(e){
 // Keep the same view: a bottom spacer makes up the difference and shrinks away as she scrolls up.
 let kbViewTop=null;const kbSpacer=document.createElement('div');kbSpacer.className='keyboard-return-spacer';kbSpacer.setAttribute('aria-hidden','true');
 function kbTrackView(){const vv=window.visualViewport;if(vv&&mealKbBaseline&&vv.height<mealKbBaseline*.8&&!document.querySelector('#recipeViewer,.editor,[role=dialog]'))kbViewTop=scrollY+(window.visualViewport?.offsetTop||0)}
-function kbKeepView(){const top=kbViewTop;kbViewTop=null;if(top==null||document.querySelector('#recipeViewer,.editor,[role=dialog]'))return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(Math.abs(scrollY-top)<4)return;kbSpacer.remove();const max=document.documentElement.scrollHeight-innerHeight;if(top>max+1){kbSpacer.style.height=Math.ceil(top-max)+'px';document.body.append(kbSpacer)}scrollTo({top,behavior:'instant'})}))}
-function kbSpacerFit(){if(!kbSpacer.isConnected)return;const h=kbSpacer.offsetHeight,need=Math.max(0,Math.ceil(scrollY+innerHeight-(document.documentElement.scrollHeight-h)));if(need<h){if(need)kbSpacer.style.height=need+'px';else kbSpacer.remove()}}
+/* v741 (G1): the spacer goes in while the keyboard is still open, so closing it never lets the browser shorten the scroll (that made the page blink) */
+function kbPreSpacer(){const vv=window.visualViewport;if(!vv||!mealKbBaseline||document.querySelector('#recipeViewer,.editor,[role=dialog]'))return;const need=Math.ceil(mealKbBaseline-vv.height);if(need>0&&(!kbSpacer.isConnected||kbSpacer.offsetHeight<need)){kbSpacer.style.height=need+'px';if(!kbSpacer.isConnected)document.body.append(kbSpacer)}}
+function kbKeepView(){const top=kbViewTop;kbViewTop=null;if(top==null||document.querySelector('#recipeViewer,.editor,[role=dialog]'))return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(Math.abs(scrollY-top)<4){kbSpacerFit();return}kbSpacer.remove();const max=document.documentElement.scrollHeight-innerHeight;if(top>max+1){kbSpacer.style.height=Math.ceil(top-max)+'px';document.body.append(kbSpacer)}scrollTo({top,behavior:'instant'})}))}
+function kbSpacerFit(){if(!kbSpacer.isConnected||mealKbShrunk)return;const h=kbSpacer.offsetHeight,need=Math.max(0,Math.ceil(scrollY+innerHeight-(document.documentElement.scrollHeight-h)));if(need<h){if(need)kbSpacer.style.height=need+'px';else kbSpacer.remove()}}
 addEventListener('scroll',()=>{kbTrackView();kbSpacerFit()},{passive:true});window.visualViewport?.addEventListener('scroll',kbTrackView);
 document.addEventListener('focusin',updateMealNavigationKeyboard);document.addEventListener('focusout',()=>requestAnimationFrame(updateMealNavigationKeyboard));window.visualViewport?.addEventListener('resize',updateMealNavigationKeyboard);
 // v668 MASTER GROCERY LIST (her design 2026-12-09): one list of every ingredient across all recipes. Each item is on (goes on the

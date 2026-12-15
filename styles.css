@@ -3512,8 +3512,20 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .master-categories .group-inline-panel{margin-top:-6px;}
 .master-categories .group-inline-panel>.group-last-cooked{margin-bottom:12px!important;}
 .master-category-meal .top-inline-linked .recipe-personal-name>button::after{content:'';display:inline-block;width:14px;height:14px;margin-left:6px;vertical-align:-2px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9'/%3E%3Cpath d='M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9'/%3E%3Cpath d='M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center/contain no-repeat;}
-/* v740 (O15): a recipe side in a Meal Groups row keeps the open-recipe icon after its name (like the linked names it replaces) */
-.group-sides-box .inline-side-heading button.inline-side-name::after{content:'';display:inline-block;width:14px;height:14px;margin-left:6px;vertical-align:-1px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9'/%3E%3Cpath d='M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9'/%3E%3Cpath d='M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E") center/contain no-repeat;}
+/* v741 (S71/S72): no open-recipe icon on side names (tapping the name opens the recipe, like everywhere else). Sides box: same tint as the week card in Meal Groups; everything under an opened side's name is indented, on both pages. */
+/* lighter than the row like the week card (white wash); on a white row the faint grey base shows as light grey */
+.group-sides-box{background:linear-gradient(#ffffff70,#ffffff70),#00000010;border-radius:10px;padding:2px 10px 4px;margin-top:6px}
+.serving-sides-box .inline-side-body{padding-left:14px}.serving-sides-box .inline-side-body .side-action-grid{column-gap:2px}.serving-sides-box .inline-side-body .side-action-grid>button{gap:4px;padding-left:0!important;padding-right:2px!important}
+.group-sides-box .inline-side-row{padding:0}
+
+/* v741: Favorite and Adjust match the other action icons (dark grey, not near-black); pressed colours keep their own rules */
+body .shared-meal-action-grid>.inline-personal-action:not([aria-pressed="true"]),body .shared-meal-action-grid>.inline-personal-action:not([aria-pressed="true"]) svg{color:#444!important}
+/* v741: a little room on the right of the Meal Groups Sides box; Last cooked hugs the side's name and leaves room above the icons */
+.group-sides-box{margin-right:8px}
+.serving-sides-box .inline-side-row:has(>.inline-side-body)>.inline-side-heading{min-height:0;align-items:center}.serving-sides-box .inline-side-row:has(>.inline-side-body)>.inline-side-heading>.iconbtn{margin:-2px 0 -14px}/* an opened side's heading is as tall as its name (the buttons keep their 40px tap area), so Last cooked is spaced the same for one line or several */
+.serving-sides-box .inline-side-row:has(>.inline-side-body) .inline-side-heading .inline-side-name{padding-bottom:1px}.serving-sides-box .inline-side-body>.plan-side-details{margin:0 0 8px}
+.group-sides-box .inline-side-body>.plan-side-details{margin-bottom:10px}/* Meal Groups: the main meal there has more room under Last cooked */
+.inline-side-row>.side-mix-note{margin:0 0 6px 36px;font-size:12px;color:#5c6268;overflow-wrap:anywhere}
 /* v709 (S16): side card: trash beside the name, a cleared side is muted + struck through */
 .inline-side-heading button.inline-side-trash{flex:0 0 auto;color:#637080;margin-left:auto;}
 .inline-side-row.side-sometimes-off .inline-side-name,.plan-side-line.side-sometimes-off,.plan-side-line.side-sometimes-off button{text-decoration:line-through;}

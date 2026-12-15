@@ -17,7 +17,8 @@ function recipeAssociationItems(meal){
  const items=cookingItemTokens(meal),counts=new Map();
  for(const item of [...items.ingredients,...items.steps])if(item.token){const base=item.token.replace(/#\d+$/,'');counts.set(base,(counts.get(base)||0)+1)}
  const unique=item=>item.token&&counts.get(item.token.replace(/#\d+$/,''))===1;
- return {ingredients:items.ingredients.filter(i=>!syncIngredientHeading(i.text)&&unique(i)),steps:items.steps.filter(i=>i.type==='step'&&cleanInstructionBlock(i).type!=='section'&&unique(i))};
+ /* v741 (S68/S70): identical ingredient lines are interchangeable, so each copy can be linked on its own (identical steps still cannot) */
+ return {ingredients:items.ingredients.filter(i=>!syncIngredientHeading(i.text)&&i.token),steps:items.steps.filter(i=>i.type==='step'&&cleanInstructionBlock(i).type!=='section'&&unique(i))};
 }
 // Viewer-only ordering: keep stored ingredient arrays and cooking tokens unchanged.
 // Keep ingredient section headings attached to their original ingredients.
@@ -1086,7 +1087,7 @@ function openRecipeViewer(meal,context=null,pushHistory=true,savedTabs=null,navi
 }
 function finishRecipeViewerClose(resumeOrigin=true){
  cookingTimerDismissDialog?.();recipeViewer?.openRecipesDialog?.();stopCookingTimerSound('test');
- const view=recipeViewer;if(!view)return;closeCookingTimerCompletion();recipeViewer=null;view.importController?.abort();view.resizeObserver?.disconnect();view.tabResizeObserver?.disconnect();view.tabDragCleanup?.();view.dividerGestureCleanup?.();view.syncCleanup?.();view.guidedCleanup?.();view.scaleCleanup?.();clearRecipeLinkGestures(view);cancelRecipeAdvance(view);
+ const view=recipeViewer;if(!view)return;closeCookingTimerCompletion();recipeViewer=null;if(typeof aiPending==='function'){const waiting=aiPending();if(waiting&&waiting.recipePopupShown&&String(waiting.recipeId)===String(view.mealId))setAiPending({...waiting,recipePopupShown:false})}/* v741 (S66): closing the recipe re-arms the pop-up, so opening it again while a request waits shows it once more */view.importController?.abort();view.resizeObserver?.disconnect();view.tabResizeObserver?.disconnect();view.tabDragCleanup?.();view.dividerGestureCleanup?.();view.syncCleanup?.();view.guidedCleanup?.();view.scaleCleanup?.();clearRecipeLinkGestures(view);cancelRecipeAdvance(view);
 
  if(typeof releaseRecipeWakeLock==='function')releaseRecipeWakeLock(view);
  view.currentStepCleanup?.();view.cover.remove();document.body.style.overflow=view.overflow;

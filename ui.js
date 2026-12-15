@@ -734,7 +734,7 @@ restoreBtn.onclick=()=>{
    const legacyPreparation=await prepareOptionalBackupPhotos(d);if(legacyPreparation.cancelled)return;
    const legacyPhotoWarnings=legacyPreparation.warnings;snapshot();
    if(!writeMasterGroupOrder(null,false))throw Error('Group order could not be reset');
-   cats=d.cats;meals=d.meals.map(normalizeRecipeStatus);localStorage.removeItem(UP_NEXT_ORDER_KEY);localStorage.removeItem(GROUP_ROTATION_KEY);
+   cats=d.cats;meals=d.meals.map(normalizeRecipeStatus);localStorage.removeItem(UP_NEXT_ORDER_KEY);localStorage.removeItem(GROUP_ROTATION_KEY);localStorage.removeItem(SIDE_GROUPS_KEY);
    if(d.weekdayCategories&&typeof d.weekdayCategories==='object')weekdayCategories=d.weekdayCategories;
    if(typeof d.autoPinTopCategories==='boolean'){autoPinTopCategories=true;localStorage.setItem('mealRotationAutoPinTopCategoriesV1',String(autoPinTopCategories))}
    if(typeof d.applyPinsToAllTabs==='boolean'){applyPinsToAllTabs=d.applyPinsToAllTabs;localStorage.setItem('mealRotationApplyPinsAllTabsV1',String(applyPinsToAllTabs))}
@@ -2558,11 +2558,12 @@ function openMasterCategoryEditMenu(category,draft=null){
  const d=recipeBulkDialog('Edit group'),field=document.createElement('input');field.type='text';field.value=draft?.name??category;field.setAttribute('aria-label','Group name');field.className='recipe-bulk-new-group';
  const label=document.createElement('label');label.className='settings-display-option';const use=document.createElement('input');use.type='checkbox';use.className='preference-switch';use.setAttribute('role','switch');use.checked=draft?.use??groupUsesRotation(category);label.append(use,document.createTextNode('Use for weekly meals'));
  const autoLabel=document.createElement('label');autoLabel.className='settings-display-option group-auto-move-option';const auto=document.createElement('input');auto.type='checkbox';auto.className='preference-switch';auto.setAttribute('role','switch');auto.checked=draft?.auto??autoMoveGroupOn(category);autoLabel.append(auto,document.createTextNode('Automatically move pinned meals into rotation'));const autoHint=document.createElement('p');autoHint.className='muted group-auto-move-hint';const paintAuto=()=>{autoLabel.hidden=!use.checked;autoHint.hidden=!use.checked||!auto.checked||autoMoveSettings().on;autoHint.textContent='Also turn this on in Settings › Weekly schedule.'};use.addEventListener('change',paintAuto);auto.addEventListener('change',paintAuto);paintAuto();
+ const sidesLabel=document.createElement('label');sidesLabel.className='settings-display-option group-sides-option';const sidesSwitch=document.createElement('input');sidesSwitch.type='checkbox';sidesSwitch.className='preference-switch';sidesSwitch.setAttribute('role','switch');sidesSwitch.checked=draft?.sides??usesForSides(category);sidesLabel.append(sidesSwitch,document.createTextNode('Use for sides'));
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';
- for(const [kind,title,action]of [['save','Save group changes',()=>{try{saveMealGroupSettings(category,field.value.trim(),use.checked,use.checked&&auto.checked);d.close()}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{d.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
+ for(const [kind,title,action]of [['save','Save group changes',()=>{try{saveMealGroupSettings(category,field.value.trim(),use.checked,use.checked&&auto.checked,sidesSwitch.checked);d.close()}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{d.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
 const mixesGroup=isSpiceMixGroupName(category);/* v609: the Mixes group never goes on the plan, so no weekly switches */
- d.panel.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint]),error,actions);decoratePreferenceSwitches(d.panel);
+ d.panel.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint,sidesLabel]),error,actions);decoratePreferenceSwitches(d.panel);
 }
 // Meal Groups title-bar More menu: layout, reorder groups and (only while a custom order is active) reset group order.
 // v533 (onboarding plan D, her go 2026-12-01): "Show me some examples" - example groups with NO recipes, in sections by style.
@@ -2949,15 +2950,15 @@ function finishGroupReorder(commit){
  document.body.classList.remove('group-reorder-active');state.finishHistory?.();masterExpandedCategories.clear();for(const category of state.expanded)masterExpandedCategories.add(category);renderList({readOnly:true});scrollTo({top:state.scroll,behavior:'instant'});
  groupHistorySettled.then(()=>scrollTo({top:state.scroll,behavior:'instant'}));
 }
-function saveMealGroupSettings(category,name,use,auto=autoMoveGroupOn(category)){
+function saveMealGroupSettings(category,name,use,auto=autoMoveGroupOn(category),sides=usesForSides(category)){
  if(!name)throw Error('Enter a group name.');if(name!==category&&cats.some(cat=>cat!==category&&cat.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error('A group with that name already exists.');
- if(name===category&&use===groupUsesRotation(category)&&auto===autoMoveGroupOn(category))return;
+ if(name===category&&use===groupUsesRotation(category)&&auto===autoMoveGroupOn(category)&&sides===usesForSides(category))return;
  if(!use){const assignments=groupRotationAssignments(category);if(assignments.length)throw Error('Remove this group’s weekday assignments before turning off weekly meals. '+assignments.join('; '))}
  const before=JSON.parse(captureState()),storage=recipeBulkBackupAPI.capture(),expandedBefore=new Set(masterExpandedCategories),top=scrollY;recipeBulkBackupAPI.validate(storage);before.autoMoveUndo=autoMoveUndoState();
  try{
   bulkRecipeStorageDraft=new Map(Array.from({length:localStorage.length},(_,i)=>{const key=localStorage.key(i);return [key,localStorage.getItem(key)]}));
   if(name!==category)renameMealGroup(category,name,false,false);
-  const values=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');values[groupIdentity(name,true)]=use;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(values));persist();saveActiveMealPlan();setAutoMoveGroup(name,auto);
+  const values=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');values[groupIdentity(name,true)]=use;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(values));if(sides!==usesForSides(category)){const sv=JSON.parse(localStorage.getItem(SIDE_GROUPS_KEY)||'{}');sv[groupIdentity(name,true)]=sides;localStorage.setItem(SIDE_GROUPS_KEY,JSON.stringify(sv))}persist();saveActiveMealPlan();setAutoMoveGroup(name,auto);
   const proposed=recipeBulkBackupAPI.capture();recipeBulkBackupAPI.validate(proposed);bulkRecipeStorageDraft=null;recipeBulkBackupAPI.restore(proposed,{id:'group-settings:'+JSON.stringify([category,name,use]),kind:'group-settings',ownerId:null});snapshot(JSON.stringify(before));renderList({readOnly:true});
  }catch(error){masterExpandedCategories.clear();for(const group of expandedBefore)masterExpandedCategories.add(group);bulkRecipeStorageDraft=new Map(Object.entries(storage));try{restoreState(before);scrollTo({top,behavior:'instant'})}finally{bulkRecipeStorageDraft=null}throw error}finally{bulkRecipeStorageDraft=null}
 }
@@ -4884,6 +4885,9 @@ function openTopIngredientChooser(meal,options={}){
     // Lines split across steps ("2 tsp curry" + "1 tsp curry, remaining") show as one row, like the grocery list.
     const splitGroups=new Map(),byKey=new Map();for(const {line} of orderedIngredients){const k=groceryQuantityParts(line)?.key;if(!k)continue;if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(line)}
     for(const group of byKey.values())if(group.length>1&&group.some(l=>/,\s*remaining\s*$/i.test(l)))for(const l of group)splitGroups.set(l,group);
+    /* v741 (S68/S70): the same line listed twice is one row (its quantities add up), so its switch can turn both off again */
+    const sameLine=new Map();for(const {line} of orderedIngredients){const k=ingredientKey(line);if(!sameLine.has(k))sameLine.set(k,[]);sameLine.get(k).push(line)}
+    for(const group of sameLine.values())if(group.length>1&&!splitGroups.has(group[0]))for(const l of group)splitGroups.set(l,group);
     const shownFor=group=>{const qs=group.map(groceryQuantityParts),base=group[0].replace(/,\s*remaining\s*$/i,'');return qs.every(q=>q&&q.unit===qs[0].unit&&q.lo===q.hi)?scaleRecipeIngredient(base,qs.reduce((a,q)=>a+q.lo,0)/qs[0].lo):base};
     const shownGroups=new Set();
     orderedIngredients.forEach(({line,index})=>{
@@ -4892,7 +4896,7 @@ function openTopIngredientChooser(meal,options={}){
       label.className='grocery-include-row';label.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;touch-action:pan-y';
       label.title='';label.dataset.groceryKey=ingredientKey(groupLines[0]);
       // Batch 2: inclusion is an on/off toggle (purchased state stays a checkbox on the grocery list).
-      const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+shown);cb.checked=groupLines.some(l=>selectedByMeal[key].some(item=>ingredientKey(item)===ingredientKey(l)));cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{masterMessage='';flippedKeys.add(ingredientKey(groupLines[0]));if(cb.checked)groupLines.forEach(l=>manualReselections.add(ingredientKey(l)));rememberCheckedIngredients();const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll;revealRow(ingredientKey(groupLines[0]))};
+      const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+shown);cb.checked=groupLines.some(l=>selectedByMeal[key].some(item=>ingredientKey(item)===ingredientKey(l)));cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{masterMessage='';flippedKeys.add(ingredientKey(groupLines[0]));if(cb.checked)groupLines.forEach(l=>manualReselections.add(ingredientKey(l)));rememberCheckedIngredients();const scroll=list.scrollTop,held=list.offsetHeight;list.style.minHeight=held+'px';list.style.overflowAnchor='none';/* v741 (S67): hold the list's height while its rows are rebuilt so the phone cannot clamp or shift the scroll */renderIngredientRows();list.scrollTop=scroll;revealRow(ingredientKey(groupLines[0]));requestAnimationFrame(()=>{list.style.minHeight=''})};
       const text=document.createElement('span');text.textContent=ingredientDisplayText(shoppingRenames.has(line)?shoppingRenames.get(line):(pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||shown));text.style.cssText='flex:1;min-width:0';
       const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-include-edit';setIconButton(pencil,'rename','Edit shopping name for '+shown);
       pencil.onclick=async e=>{e.preventDefault();e.stopPropagation();const sources=shoppingSources(line),current=shoppingRenames.get(line)||pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||ingredientDisplayText(shown);/* v625: the editor starts from the name shown in the list; v694: exactly as the row shows it, asterisk included */const oneTimeMeal=meal.temporaryMeal===true||/^once-/.test(String(meal.id)),added=groceryAddedSet(meal),own=groupLines.every(l=>added.has(String(l).trim().toLowerCase()));/* v649 (her rule): delete only what she added here, or on a one-time meal; recipe lines are deleted in the meal editor */

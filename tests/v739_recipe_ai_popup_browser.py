@@ -64,8 +64,13 @@ def run(b, name):
     p.evaluate('h739.pend(false)'); p.evaluate('h739.view()'); p.wait_for_timeout(500)
     s = p.evaluate('h739.state()'); assert s['popup'] and s['shown'], s
     p.evaluate("document.querySelector('.recipe-ai-popup .recipe-import-heading .iconbtn').click()"); p.wait_for_timeout(300)
-    p.evaluate('h739.pend(true)'); p.evaluate('h739.view()'); p.wait_for_timeout(500)
-    assert not p.evaluate('h739.state()')['popup'], 'already shown once: not on open'
+    p.evaluate('h739.pend(true)'); p.wait_for_timeout(300)
+    assert not p.evaluate('h739.state()')['popup'], 'already shown once for this open: not again'
+    # v741 (S66): closing the recipe re-arms the pop-up, so the next open shows it once more.
+    p.evaluate('h739.close()'); p.wait_for_timeout(400); p.evaluate('h739.view()'); p.wait_for_timeout(600)
+    assert p.evaluate('h739.state()')['popup'], 'opens again after the recipe was closed'
+    p.evaluate("document.querySelector('.recipe-ai-popup .recipe-import-heading .iconbtn')?.click()"); p.wait_for_timeout(300)
+    p.evaluate('h739.pend(true)')
     p.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))"); p.wait_for_timeout(600)
     assert p.evaluate('h739.state()')['popup'], 'opens on return from the AI app'
     # F3: cancel the save mode -> back in the pop-up with the text kept.
@@ -121,9 +126,12 @@ def run(b, name):
     box.focus(); p.set_viewport_size({'width': 360, 'height': 380}); p.wait_for_timeout(500)
     box.evaluate("e=>e.scrollIntoView({block:'start'})"); p.wait_for_timeout(300)
     top = p.evaluate('scrollY+(visualViewport?.offsetTop||0)')
+    p.evaluate("window.h741frames=[];(function f(n){h741frames.push(Math.round(scrollY));if(n>0)requestAnimationFrame(()=>f(n-1))})(40)")  # v741 (G1): every frame after the keyboard closes
     p.set_viewport_size({'width': 360, 'height': 740}); p.wait_for_timeout(700)
     after = p.evaluate('scrollY'); print(tag, 'kb top', top, 'after', after)
     assert abs(after - top) <= 4, (top, after)
+    frames = p.evaluate('h741frames'); print(tag, 'frames', sorted(set(frames)))
+    assert max(frames) - min(frames) <= 4, ('page moved between frames (blink)', sorted(set(frames)))
     p.evaluate('scrollBy(0,-400)'); p.wait_for_timeout(300)
     assert p.evaluate("!document.querySelector('.keyboard-return-spacer')||document.querySelector('.keyboard-return-spacer').offsetHeight<400"), 'spacer shrinks'
     real = [e for e in errors if 'Failed to load resource' not in e]; assert not real, real

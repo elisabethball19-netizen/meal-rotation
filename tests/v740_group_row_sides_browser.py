@@ -43,7 +43,7 @@ with sync_playwright() as pw:
         labels = body.locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label")||b.textContent)')
         assert any('Edit recipe' in x for x in labels) and any('Pause side' in x for x in labels), labels
         assert box.locator('.inline-side-trash').count() == 1
-        over = r.evaluate('r=>r.scrollWidth-r.clientWidth'); assert over <= 0, over
+        over = r.evaluate('r=>{const w=r.getBoundingClientRect().right;return [...r.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>w+0.5).map(e=>e.className+":"+Math.round(e.getBoundingClientRect().right-w))}'); assert not over, over
         body.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-side-open.png')))
         # Pause / Resume is the same per-link setting as on the week card.
         box.get_by_role('button', name='Pause side', exact=True).click(); p.wait_for_timeout(300)
