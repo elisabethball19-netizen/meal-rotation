@@ -1,5 +1,5 @@
 """2026-12-14: a carried (saved) prep reminder is dropped when its meal now has a different date (paused / moved to
-next week); one whose meal is gone from the plan entirely is kept (late defrost rule). Run: python3 tests/prep_moved_pending_browser.py
+next week); one whose meal was removed from the displayed week is dropped too; one dated before the displayed week (rolled meal) is kept. Run: python3 tests/prep_moved_pending_browser.py
 """
 from playwright.sync_api import sync_playwright
 import start_week_window_browser as s
@@ -7,18 +7,19 @@ import start_week_window_browser as s
 s.fixture.HOOK += '''window.pm={check:()=>{sw130.seed();makeAheadDisplayPrefs.showMakeAheadReminders=true;makeAheadDisplayPrefs.automaticSourdough=true;
  const plan=mealPlans[0],entry=getDisplayedWeekdayMealsForPlan(plan)[0];entry.meal.ingredients=['1 sourdough bread loaf'];entry.meal.instructions=[{type:'step',text:'Feed the starter two days ahead. Make the bread.'}];
  const live=scheduledMakeAheadTasks().filter(row=>row.task.autoPrep==='sourdough-feed'&&String(row.entry.meal.id)===String(entry.meal.id));if(!live.length)return {error:'no live sourdough row'};
- const row=live[0],parts=JSON.parse(row.key),stale=[parts[0],'2026-11-01',parts[2],parts[3]],gone=['["no-such-occurrence"]','2026-11-20',parts[2],parts[3]];
+ const row=live[0],parts=JSON.parse(row.key),stale=[parts[0],'2026-11-01',parts[2],parts[3]],gone=['["no-such-occurrence"]','2026-11-10',parts[2],parts[3]],removed=['["no-such-occurrence"]','2026-11-20',parts[2],parts[3]];
  const mk=(key,scheduled)=>({key:JSON.stringify(key),due:'2026-11-18',scheduled,task:{...row.task},entry:{day:row.entry.day,cat:row.entry.cat,linkedTo:row.entry.linkedTo,meal:{id:row.entry.meal.id,name:row.entry.meal.name}}});
  plan.makeAheadPending=[mk(stale,'2026-11-01')];const moved=scheduledMakeAheadTasks().filter(r=>r.key===JSON.stringify(stale)).length;
- plan.makeAheadPending=[mk(gone,'2026-11-20')];const kept=scheduledMakeAheadTasks().filter(r=>r.key===JSON.stringify(gone)).length;
+ plan.makeAheadPending=[mk(gone,'2026-11-10')];const kept=scheduledMakeAheadTasks().filter(r=>r.key===JSON.stringify(gone)).length;
+ plan.makeAheadPending=[mk(removed,'2026-11-20')];const removedN=scheduledMakeAheadTasks().filter(r=>r.key===JSON.stringify(removed)).length;
  plan.makeAheadPending=[mk([parts[0],row.scheduled,parts[2],parts[3]],row.scheduled)];const same=scheduledMakeAheadTasks().filter(r=>r.key===row.key).length;
- return {live:live.length,moved,kept,same}}};'''
+ return {live:live.length,moved,kept,removed:removedN,same}}};'''
 
 
 def run(browser, name):
     c, p, errors, prefix = s.fixture.setup(browser, name, navigation_timeout=30000)
     r = p.evaluate('pm.check()')
-    assert r.get('moved') == 0 and r.get('kept') == 1 and r.get('same') == 1, r
+    assert r.get('moved') == 0 and r.get('kept') == 1 and r.get('removed') == 0 and r.get('same') == 1, r
     assert not errors, errors
     c.close()
     print('PASS', name, 'stale carried reminder dropped when its meal moved dates', flush=True)
