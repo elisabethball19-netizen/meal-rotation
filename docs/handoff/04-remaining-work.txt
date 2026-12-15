@@ -1766,3 +1766,4 @@ v744 PHONE CHECKLIST (ONE item at a time, 'k of 10', plain text): 1 Meal Groups 
 2026-12-15 15:56 v745 PHONE-TEST item 5 of 10 (Sides box hidden for a Use for sides group): PASS. NEW S95 logged in the BACKLOG INDEX (pause on a Mix it up side).
 2026-12-15 15:56 v745 PHONE-TEST item 6 of 10 (Edit group auto-move muted/disabled when not used for weekly meals): PASS.
 2026-12-15 15:58 v745 PHONE-TEST item 7 of 10 (weekday dialog static list + closable note): PASS. NEW S96 (info icon runs into the dialog title), logged in the BACKLOG INDEX; fix with the rest after the checklist.
+2026-12-15 15:58 v745 PHONE-TEST item 8 of 10 (close Edit groceries unchanged, no save pop-up): PASS.
