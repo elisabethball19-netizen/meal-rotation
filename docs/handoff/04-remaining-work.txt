@@ -1935,3 +1935,5 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 13:30 DECIDED 13:13: to-do tap leaves any card in the upper two thirds of the visible page where it is (just highlight); lower cards scroll to the middle. Built v788 (SW v788), AWAITING phone test; supersedes the v787 middle rule.
 2026-12-16 13:35 v788 phone tests 1-2 of 2: PASS (to-do tap: upper two thirds stays still; lower cards center). Phone-confirmed.
 2026-12-16 13:40 S130 built v789 (SW v789): tab renamed 'Swap days' (decided 13:15 go). AWAITING phone test (1 item: open Change meal, tab reads 'Swap days'). Tests updated: v766, v777, v782.
+2026-12-16 13:55 v790 PHONE-TEST item 1 of 4 (edit a linked line keeps links): PASS.
+2026-12-16 13:58 v790 PHONE-TEST item 2 of 4 (delete a linked line): FAIL. Chile Colorado step 1 had chicken broth, 2 dried ancho chiles and 6 dried guajillo chiles linked; she deleted the guajillo line and only the chicken broth stayed linked (expected: broth + ancho chiles). Fix after the checklist.
