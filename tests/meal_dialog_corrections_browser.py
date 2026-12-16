@@ -138,6 +138,6 @@ def quick_and_identity_cases(b,name):
 
 if __name__=='__main__':
  with sync_playwright() as pw:
-  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+  b=pw.chromium.launch(args=['--no-sandbox'])
   for name in ['index.html','meal-rotation-test.html']:quick_and_identity_cases(b,name);empty_destination_cases(b,name);pending_side_cases(b,name);duplicate_cases(b,name);direct_side_cases(b,name);menu_skip_layout(b,name);data_and_routes(b,name)
   b.close()

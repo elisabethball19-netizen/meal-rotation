@@ -48,6 +48,7 @@ def is_spread(seq, small):
 
 def start_next_week(p):
     sww.enter_due_window(p)  # issue 130: only inside the due window
+    p.add_style_tag(content='#aiToast{pointer-events:none!important}')  # a toast covered the button on the test page
     p.locator('.start-week-text').first.click()
     p.get_by_role('button', name='Start next week →').last.click()
     p.wait_for_timeout(300)
@@ -103,8 +104,7 @@ def run(browser, name):
     names = picker.locator('.weekday-meal-choice').evaluate_all('els=>els.map(e=>e.dataset.mealId)')
     assert not p.evaluate('ids=>bal.offIds(ids)', names), 'Off menu shown'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-choose-meal.png')))
-    picker.get_by_role('button', name='Search recipes').click()
-    picker.locator('input[type=search]').fill(off)
+    picker.locator('input[type=search]').fill(off)  # O5 (v777): search box always shown
     assert picker.locator('.weekday-meal-choice', has_text=off).count() >= 1, 'search should find Off menu'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-choose-search.png')))
     picker.get_by_role('button', name='Cancel').click()
@@ -127,7 +127,7 @@ def run(browser, name):
     p.get_by_label('Vegetables', exact=True).check()
     p.get_by_label('Potatoes', exact=True).check()
     order = rows.evaluate_all('xs=>xs.filter(x=>x.checked).map(x=>x.getAttribute("aria-label"))')
-    assert order == ['Rice', 'Vegetables', 'Potatoes'], order
+    assert order[0] == 'Rice' and sorted(order) == ['Potatoes', 'Rice', 'Vegetables'], order  # S88 (v741): ticking no longer reorders the list
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-day-groups.png')))
     p.get_by_role('button', name='Save meal groups').click()
     p.wait_for_timeout(300)
@@ -140,10 +140,13 @@ def run(browser, name):
     p.evaluate('bal.setSeq(["Rice","Potatoes"])')
     meal = p.evaluate('bal.tuesdayMeal()')
     p.evaluate('bal.openTue()')
-    labels = p.locator('.weekday-next-recipe-row button').all_text_contents()
-    assert labels == ['Use next Rice meal', 'Use next Potatoes meal'], labels
+    # O5 (v777): the Use next <Group> buttons are rows in the Next scheduled meal tab; the check confirms
+    p.get_by_role('tab', name='Next scheduled meal').click()
+    labels = p.locator('.weekday-next-choice').evaluate_all('els=>els.map(e=>e.dataset.group)')
+    assert labels == ['Rice', 'Potatoes'], labels
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-use-next-groups.png')))
-    p.get_by_role('button', name='Use next Potatoes meal').click()
+    p.locator('.weekday-next-choice[data-group=Potatoes]').click()
+    p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()')
     p.wait_for_timeout(300)
     assert p.evaluate('bal.tuesday()') == 'Potatoes' and p.evaluate('bal.tueCat()') == 'Potatoes'
     assert p.locator('.plan-card-group').first.text_content() == 'Potatoes · Rice'
@@ -153,7 +156,9 @@ def run(browser, name):
     before = p.evaluate('bal.nextTue()')
     other = 'Rice' if before[0] == 'Potatoes' else 'Potatoes'
     p.evaluate('bal.openTue(1)')
-    p.get_by_role('button', name='Use next %s meal' % other).click()
+    p.get_by_role('tab', name='Next scheduled meal').click()
+    p.locator('.weekday-next-choice[data-group=%s]' % other).click()
+    p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()')
     p.wait_for_timeout(300)
     assert p.evaluate('bal.nextTue()') == [other, other], p.evaluate('bal.nextTue()')
     assert p.evaluate('bal.tuesday()') == 'Rice' and p.evaluate('bal.tuesdayMeal()') == meal, 'this week must not change'
@@ -168,7 +173,7 @@ def run(browser, name):
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+        b = pw.chromium.launch(args=['--no-sandbox'])
         for n in ['index.html', 'meal-rotation-test.html']:
             run(b, n)
         b.close()

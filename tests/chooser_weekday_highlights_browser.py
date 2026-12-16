@@ -183,7 +183,7 @@ def shared_recipe_badges(browser,filename,width):
 
 if __name__=='__main__':
  with sync_playwright() as pw:
-  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+  b=pw.chromium.launch(args=['--no-sandbox'])
   for filename in ['index.html','meal-rotation-test.html']:
    for width in [320,360]:shared_recipe_badges(b,filename,width)
    for width in [320,360]:

@@ -329,7 +329,7 @@ def renewed_weeks(browser,name):
 
 if __name__=='__main__':
  with sync_playwright() as pw:
-  browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+  browser=pw.chromium.launch(args=['--no-sandbox'])
   for name in ['index.html','meal-rotation-test.html']:
    renewed_controls(browser,name);touch_slots(browser,name);slot_management(browser,name);renewed_todo(browser,name);renewed_expansion(browser,name);renewed_weeks(browser,name)
   browser.close()

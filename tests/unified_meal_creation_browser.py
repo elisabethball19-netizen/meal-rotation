@@ -74,7 +74,7 @@ def run(browser,name,width):
 
 if __name__=='__main__':
  with sync_playwright() as pw:
-  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+  b=pw.chromium.launch(args=['--no-sandbox'])
   try:
    for name in ['index.html','meal-rotation-test.html']:
     for width in [320,390]:run(b,name,width)

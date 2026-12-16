@@ -120,7 +120,7 @@ def single_and_filtered(browser,filename):
 
 if __name__=='__main__':
  with sync_playwright() as p:
-  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+  b=p.chromium.launch(args=['--no-sandbox'])
   for f in ['index.html','meal-rotation-test.html']:
    for width in [280,320,360,390]:run(b,f,width)
    single_and_filtered(b,f)

@@ -49,10 +49,10 @@ with sync_playwright() as pw:
         assert T == [['Monday','Soup','100',False],['Tuesday','@day',None,False],['Wednesday','Soup','9201',True],['Thursday','Soup','9202',False],['Friday','Tacos','9301',False],['Saturday','Tacos','9302',False],['Sunday','@day',None,False]], T  # S126: every day; own day muted
         assert len([x for x in p.evaluate('h766.targets("Monday","Soup","100")') if not x[3]]) == 6, 'past days can swap (S121)'
         p.evaluate('h766.setScale("Wednesday","Soup","9201",2)'); p.evaluate('h766.addSide("Wednesday","9201","Garlic bread")'); p.evaluate('h766.checkOne("Wednesday","9201")')
-        # Change meal dialog: the Swap button sits on the Use next row (one group that day)
+        # Change meal dialog: Swap day on the first action row; Use next recipe moved to the Next scheduled meal tab (O5, v777)
         p.evaluate('h766.choose("Wednesday","Soup","9201")'); p.wait_for_timeout(500)
         row = p.locator('.weekday-next-recipe-row').first
-        assert row.get_by_role('button', name='Swap with another day').count() == 1 and row.get_by_role('button', name='Use next recipe').count() == 1 and abs(row.get_by_role('button', name='Swap with another day').bounding_box()['y'] - row.get_by_role('button', name='Use next recipe').bounding_box()['y']) < 2, 'same line'
+        assert row.get_by_role('button', name='Swap with another day').count() == 1 and p.get_by_role('button', name='Use next recipe').count() == 0 and p.get_by_role('tab', name='Next scheduled meal').count() == 1
         p.screenshot(path=str(OUT / (tag + '-1-change-meal.png')))
         row.get_by_role('button', name='Swap with another day').click(); p.wait_for_timeout(500)
         assert p.locator('.week-swap-row').count() == 7 and p.locator('.week-swap-row[disabled]').count() == 1
