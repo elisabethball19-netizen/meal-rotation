@@ -218,6 +218,8 @@ function recipeIngredientMatches(meal){
 // v790 (O6 stage 1, background only; stage 2 adds the banner): steps that look like a spice mix: 3+ measured dry items, at least 2 of them real spices.
 function recipeMixCandidates(meal){
  if(!meal||meal.spiceMix)return [];
+ /* v794 (O6 stage 2): one detector. Find spice mixes, the tip and the Use banner all go by spiceMixCandidate (ui.js). */
+ if(typeof spiceMixCandidate==='function'){const c=spiceMixCandidate(meal);return c?[{step:null,ingredients:c.tokens}]:[]}
  const items=recipeAssociationItems(meal),matches=recipeIngredientMatches(meal),text=new Map(items.ingredients.map(i=>[i.token,i.text])),out=[];
  for(const step of items.steps){
   const tokens=(matches.get(step.token)||[]).filter(t=>{const l=text.get(t);return l&&parseRecipeQuantity(l)&&(recipeDrySeasoning(l)||recipeSugarLine(l))});

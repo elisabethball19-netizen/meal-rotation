@@ -1,0 +1,140 @@
+"""v794 O6 stage 2: reuse a saved spice mix. A recipe uses a mix when it has every spice in the mix with each spice's
+share within 25% (amounts may differ); one extra spice is allowed and stays its own line. Recipe view banner
+'Use <mix> (about X)?' + Use / X (X hides it for that recipe), one-time rename offer, folded row in the reusing recipe,
+'Used in' on the mix (view, Mixes row, editor), Find spice mixes offers 'Use <mix>' instead of a duplicate, delete warns,
+Undo. Run: python3 tests/o6_stage2_mix_match_browser.py  (screenshots in /tmp/mix_match)"""
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import find_spice_mixes_browser as fm  # noqa: E402  (mixT hooks)
+
+sb = fm.sb
+OUT = Path(os.environ.get('MIX_MATCH_OUT', '/tmp/mix_match'))
+OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.mm={
+ match:n=>{const r=spiceMixMatch(meals.find(m=>m.name===n));return r?[r.mix.name,r.extra]:null},
+ users:n=>spiceMixUserNames(meals.find(m=>m.name===n)),
+ mixes:()=>meals.filter(m=>m.spiceMix).map(m=>m.name).sort(),
+ undo:()=>document.getElementById('undo').click(),
+ del:n=>{confirmDeleteRecipes([String(meals.find(m=>m.name===n).id)]);return 1}
+};'''
+STEP = fm.STEP
+LONG = 'Crispy Baja-Style Fish Tacos with Chipotle Crema and Quick Pickled Red Onions'
+
+
+def run(browser, name):
+    c, p, errors, prefix = sb.open_page(browser, name)
+    ev = p.evaluate
+    p.set_default_timeout(8000)
+    add = lambda o: ev('o=>mixT.add(o)', o)
+    add({'name': 'Shrimp Tacos', 'ingredients': ['1 lb shrimp', '1 tsp chili powder', '1 tsp ground cumin', '½ tsp garlic powder', '½ tsp smoked paprika', '½ tsp salt', '8 corn tortillas'],
+         'instructions': STEP('Toss the shrimp with the chili powder, cumin, garlic powder, smoked paprika and salt.', 'Serve in warm tortillas.')})
+    # same spices, double the amounts, kosher salt, plus one extra (cayenne)
+    add({'name': LONG, 'ingredients': ['1 1/2 lb cod', '2 tsp chili powder', '2 tsp cumin', '1 tsp garlic powder', '1 tsp smoked paprika', '1 tsp kosher salt', '¼ tsp cayenne pepper', '1 tbsp oil'],
+         'instructions': STEP('Rub the cod with the chili powder, cumin, garlic powder, smoked paprika, salt and cayenne pepper.', 'Fry in the oil.')})
+    # proportions too far off (chili powder triple)
+    add({'name': 'Beef Bowls', 'ingredients': ['1 lb beef', '3 tsp chili powder', '1 tsp cumin', '½ tsp garlic powder', '½ tsp smoked paprika', '½ tsp salt'],
+         'instructions': STEP('Brown the beef with the chili powder, cumin, garlic powder, smoked paprika and salt.')})
+    # two extra spices
+    add({'name': 'Pork Tacos', 'ingredients': ['1 lb pork', '1 tsp chili powder', '1 tsp cumin', '½ tsp garlic powder', '½ tsp smoked paprika', '½ tsp salt', '1 tsp oregano', '½ tsp cinnamon'],
+         'instructions': STEP('Rub the pork with the chili powder, cumin, garlic powder, smoked paprika, salt, oregano and cinnamon.')})
+    # a missing spice (no smoked paprika) never matches
+    add({'name': 'Chicken Tacos', 'ingredients': ['1 lb chicken', '1 tsp chili powder', '1 tsp cumin', '½ tsp garlic powder', '½ tsp salt'],
+         'instructions': STEP('Season the chicken with the chili powder, cumin, garlic powder and salt.')})
+    # a third match, for Find spice mixes and for X
+    add({'name': 'Turkey Tacos', 'ingredients': ['1 lb turkey', '1 tbsp chili powder', '1 tbsp cumin', '1 1/2 tsp garlic powder', '1 1/2 tsp smoked paprika', '1 1/2 tsp salt'],
+         'instructions': STEP('Brown the turkey with the chili powder, cumin, garlic powder, smoked paprika and salt.')})
+    add({'name': 'Veggie Tacos', 'ingredients': ['1 lb squash', '2 tsp chili powder', '2 tsp cumin', '1 tsp garlic powder', '1 tsp smoked paprika', '1 tsp salt'],
+         'instructions': STEP('Roast the squash with the chili powder, cumin, garlic powder, smoked paprika and salt.')})
+    ev("mixT.saveRaw('Shrimp Tacos','Shrimp Taco Mix')")
+    assert ev(f"mm.match({LONG!r})") == ['Shrimp Taco Mix', '¼ tsp cayenne pepper'], ev(f"mm.match({LONG!r})")
+    for n in ['Beef Bowls', 'Pork Tacos', 'Chicken Tacos']:
+        assert ev(f"mm.match({n!r})") is None, n
+    assert ev("mm.match('Turkey Tacos')") == ['Shrimp Taco Mix', ''] and ev("mm.match('Shrimp Tacos')") is None
+
+    # Banner in the recipe view
+    ev("mixT.resetTip()"); ev(f"mixT.open({LONG!r})"); p.wait_for_timeout(700)
+    tip = p.locator('#recipeViewer .spice-mix-use-tip')
+    assert tip.count() == 1, p.locator('#recipeViewer').inner_text()[:400]
+    assert tip.locator('.spice-mix-tip-text').inner_text() == 'Use Shrimp Taco Mix (about 2½ tbsp) plus the cayenne pepper?', tip.inner_text()
+    assert p.locator('#recipeViewer .spice-mix-tip:not(.spice-mix-use-tip)').count() == 0, 'Use banner replaces the Make mix tip'
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-1-banner.png')))
+    tip.get_by_role("button", name="Use", exact=True).click(); p.wait_for_timeout(500)
+    # Rename offered once, suggestion from the shared word
+    d = p.locator('.spice-mix-rename-dialog')
+    assert d.count() == 1 and d.locator('input').input_value() == 'Taco Mix', d.inner_text()
+    assert 'Used in: Shrimp Tacos, ' + LONG in d.inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-2-rename.png')))
+    d.get_by_label('Rename mix').click(); p.wait_for_timeout(500)
+    assert ev('mm.mixes()') == ['Taco Mix']
+    fold = p.locator('#recipeViewer .spice-mix-fold')
+    assert fold.count() == 1 and fold.locator('.spice-mix-head').inner_text() == '2½ tbsp Taco Mix', fold.inner_text()
+    assert fold.locator('.spice-mix-lines li').count() == 5 and 'cayenne' not in fold.inner_text()
+    assert 'cayenne pepper' in p.locator('#recipeViewer .recipe-viewer-ingredients').first.inner_text(), 'the extra spice stays a line'
+    assert p.locator('#recipeViewer .spice-mix-tip').count() == 0
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-3-fold.png')))
+    ev('mixT.close()'); p.wait_for_timeout(300)
+
+    # X hides the banner for that recipe only
+    ev("mixT.open('Veggie Tacos')"); p.wait_for_timeout(600)
+    p.locator('#recipeViewer .spice-mix-use-tip .spice-mix-tip-close').click(); p.wait_for_timeout(200)
+    ev('mixT.close()'); p.wait_for_timeout(300); ev("mixT.open('Veggie Tacos')"); p.wait_for_timeout(600)
+    assert p.locator('#recipeViewer .spice-mix-use-tip').count() == 0
+    ev('mixT.close()'); p.wait_for_timeout(300); ev("mixT.open('Turkey Tacos')"); p.wait_for_timeout(600)
+    assert p.locator('#recipeViewer .spice-mix-use-tip').count() == 1, 'other recipes still get it'
+    ev('mixT.close()'); p.wait_for_timeout(300)
+
+    # Find spice mixes offers 'Use Taco Mix' and links instead of making a duplicate; no second rename offer
+    ev('mixT.groups()'); p.wait_for_timeout(300)
+    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    rd = p.locator('.spice-mix-dialog')
+    card = rd.locator('.spice-mix-card').filter(has_text='Turkey Tacos')
+    assert card.locator('.spice-mix-names').inner_text() == 'Use Taco Mix', card.inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-4-review.png')))
+    card.locator('.spice-mix-tick').check(); rd.get_by_label('Save ticked mixes').click(); p.wait_for_timeout(700)
+    assert ev('mm.mixes()') == ['Taco Mix'] and p.locator('.spice-mix-rename-dialog').count() == 0
+    assert ev("mm.users('Taco Mix')") == ['Shrimp Tacos', LONG, 'Turkey Tacos'], ev("mm.users('Taco Mix')")
+    row = p.locator('.spice-mix-row-used')
+    assert row.count() == 1 and row.inner_text().startswith('Used in: Shrimp Tacos'), row.count()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-5-mixes-row.png')))
+
+    # Mix view shows Used in; editor line too
+    ev("mixT.open('Taco Mix')"); p.wait_for_timeout(600)
+    assert 'Used in: Shrimp Tacos, ' + LONG + ', Turkey Tacos' in p.locator('#recipeViewer .spice-mix-used').inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-6-mix-view.png')))
+    ev('mixT.close()'); p.wait_for_timeout(300)
+    ev("mixT.editMix('Taco Mix')"); p.wait_for_timeout(900)
+    assert p.locator('#editor .spice-mix-editor-source').inner_text().startswith('Used in: Shrimp Tacos'), p.locator('#editor .spice-mix-editor-source').inner_text()
+    p.locator('#cancel').click(); p.wait_for_timeout(500)
+
+    # Delete warns
+    p.evaluate("mm.del('Taco Mix')"); p.wait_for_timeout(400)
+    dd = p.locator('.recipe-delete-dialog')
+    assert 'Taco Mix is used in Shrimp Tacos' in dd.inner_text(), dd.inner_text()
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-7-delete.png')))
+    dd.get_by_label('Cancel deletion').click(); p.wait_for_timeout(300)
+
+    # Undo takes back the Find spice mixes link, then the rename, then the Use
+    ev('mm.undo()'); p.wait_for_timeout(400)
+    assert ev("mm.users('Taco Mix')") == ['Shrimp Tacos', LONG]
+    ev('mm.undo()'); p.wait_for_timeout(400)
+    assert ev('mm.mixes()') == ['Shrimp Taco Mix']
+    ev('mm.undo()'); p.wait_for_timeout(400)
+    assert ev("mm.users('Shrimp Taco Mix')") == ['Shrimp Tacos']
+    p.reload(); p.wait_for_timeout(1500)
+    assert ev("mm.users('Shrimp Taco Mix')") == ['Shrimp Tacos']
+    assert not errors, errors
+    c.close()
+    print('PASS', name, 'v794 O6 stage 2 mix matching', flush=True)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        exe = '/usr/bin/chromium' if os.path.exists('/usr/bin/chromium') else None
+        b = pw.chromium.launch(executable_path=exe, args=['--no-sandbox'])
+        for n in ['index.html', 'meal-rotation-test.html']:
+            run(b, n)
+        b.close()
