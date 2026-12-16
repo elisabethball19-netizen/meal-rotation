@@ -541,7 +541,7 @@ function renderPlanMealCard(plan,entry,{preview=false,linked=[],tasks=null}={}){
   if(preview)appendFutureMealActions(body,card,plan,entry);
   if(!preview){appendExpandableMealActions(body,card,entry);bindWeekMealGestures(card,name,day,entry,name.onclick);if(!meal.temporaryMeal)bindMealSwipe(body,meal)}
  }else{
-  const message=document.createElement('span');message.className='mealname';message.textContent='—';title.append(message);if(preview)appendFutureMealActions(body,card,plan,entry);
+  const message=document.createElement('span');message.className='mealname';message.textContent='—';const none=document.createElement('span');none.className='empty-plan-note';none.textContent='No scheduled meal';title.append(message,none);/* v776 (her request 08:48): an opened empty card says so */if(preview)appendFutureMealActions(body,card,plan,entry);
   if(!preview)appendSharedMealActions(body,card,plan,entry,false);
  }if(!preview)setPlanCardExpanded(card,expandedPlanCards.has(card.dataset.cardIdentity));return card;
 }

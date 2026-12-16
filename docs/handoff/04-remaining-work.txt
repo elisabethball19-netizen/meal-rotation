@@ -18,6 +18,7 @@ MAINTENANCE RULES
 - Do not revive superseded Up Next/Back Burner statuses, stars, nested side confirmation chains, or standalone skip/rotate actions in the main meal popup.
 
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
+2026-12-16 08:48 An empty meal card shows '—' while closed and 'No scheduled meal' in light text while open (WHY: the open card looked blank).
 2026-12-16 08:13 Swap list: no check buttons, rows flush left (WHY: the colored row is already the button; a check on every row reads as 'already selected' and makes long names wrap more).
 2026-12-16 07:42 Other meals: no Favorite (WHY: favorites only matter for rotation scheduling); Pin/Unpin is an action in the opened row, in Favorite's spot (row 3, column 1); the X shows only on an opened row; a pinned meal shows a small dark-gray filled pin at the far right while closed, an unpinned one shows nothing (WHY: simpler and consistent with sides).
 2026-12-16 07:32 Swap day works on past days too, and past days are listed as swap targets (WHY: no reason to block it; a missing button looked broken; no extra wording).
@@ -1886,3 +1887,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 08:48 v774 pushed (SW v774): S128 reminders skip sides switched off this week (scheduledMakeAheadTasks, live and carried rows). Verified on her backup: 'Pickle onions' gone, other reminders unchanged. make_ahead_reminders, prep_moved_pending, today_todo tests fail before and after (old), not repaired.
 2026-12-16 08:45 v773/v774 phone test 1 of 3 notes: (a) Sunday, emptied by a swap, had no Restore meal (Thursday, emptied by Leave empty, has it); (b) Saturday's Change meal put Use next recipe on its own line; (c) Leftovers (after Back to pinned) had no Swap day.
 2026-12-16 08:55 v775 pushed (SW v775): (a) a slot left empty by Swap day (empty choice, no meal) shows Restore meal, which gives back the planned meal; (b) Swap day and Use next recipe share the first row, Back to pinned gets its own row; (c) the Leftovers card can be swapped. Verified on her backup (Leftovers Saturday<->Friday; Wednesday emptied then restored). test v766 passes.
+2026-12-16 08:58 v776 pushed (SW v776): opened empty meal card says 'No scheduled meal' (light gray, regular weight); closed card keeps the dash.

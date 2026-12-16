@@ -2098,6 +2098,7 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 .plan-meal-card>.plan-date,.plan-meal-card:not(.plan-card-expanded)>.plan-date,.plan-meal-card.plan-card-expanded>.plan-date{justify-content:center;padding-top:0;padding-bottom:0}
 
 .plan-meal-card.plan-card-expanded.empty-plan-card .plan-card-recipe>.mealname{display:none!important}
+.plan-meal-card .plan-card-recipe>.empty-plan-note{display:none}.plan-meal-card.plan-card-expanded.empty-plan-card .plan-card-recipe>.empty-plan-note{display:block;color:#7a8590;font-size:calc(15px * var(--meal-text-factor, 1));font-weight:400}/* v776 */
 .week-swap-dialog .week-swap-row span{font-weight:400}/* O3 */
 .week-swap-dialog button.week-swap-row{display:flex!important;align-items:center;gap:12px;text-align:left!important;padding:10px 14px!important}.week-swap-dialog .week-swap-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.week-swap-dialog button.week-swap-off{opacity:.45}/* S125, S126 (v770) */
 .weekday-next-recipe-row{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:8px}.weekday-next-recipe-row .smallbtn{min-height:44px;margin:0;white-space:nowrap}
