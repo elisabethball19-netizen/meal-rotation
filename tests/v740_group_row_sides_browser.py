@@ -41,15 +41,15 @@ with sync_playwright() as pw:
         assert body.count() == 1
         assert body.locator('.side-always-toggle').count() == 0
         labels = body.locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label")||b.textContent)')
-        assert any('Edit recipe' in x for x in labels) and any('Pause side' in x for x in labels), labels
+        assert any('Edit recipe' in x for x in labels) and any('Skip side' in x for x in labels), labels
         assert box.locator('.inline-side-trash').count() == 1
         over = r.evaluate('r=>{const w=r.getBoundingClientRect().right;return [...r.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>w+0.5).map(e=>e.className+":"+Math.round(e.getBoundingClientRect().right-w))}'); assert not over, over
         body.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-side-open.png')))
         # Pause / Resume is the same per-link setting as on the week card.
-        box.get_by_role('button', name='Pause side', exact=True).click(); p.wait_for_timeout(300)
+        box.get_by_role('button', name='Skip side', exact=True).click(); p.wait_for_timeout(300)
         r = t.row(p, 100); assert r.locator('.inline-side-row.side-sometimes-off').count() == 1
         p.screenshot(path=str(OUT / (tag + '-3-paused.png')))
-        r.locator('.group-sides-box').get_by_role('button', name='Resume side', exact=True).click(); p.wait_for_timeout(300)
+        r.locator('.group-sides-box').get_by_role('button', name='Restore side', exact=True).click(); p.wait_for_timeout(300)
         # Past days keep their sides; today or later follow the recipe.
         p.evaluate('h740.freezeAll()')
         before = p.evaluate('h740.occ()')

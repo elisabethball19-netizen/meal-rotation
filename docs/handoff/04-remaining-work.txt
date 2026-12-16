@@ -1790,3 +1790,5 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 17:30 v750 S99 PHONE-TEST (side calendar icons): PASS. S99 phone-confirmed.
 2026-12-15 17:54 S100 (her decision): LABELLED week-card actions read Edit, Groceries / Change, Scale / Skip, Ask AI / Favorite, Adjust; sides Edit, Groceries / Pause, Ask AI / Favorite, Adjust (shared side code, so Meal Groups sides too). Icons-only layout unchanged. Priority she and I agreed: main and side match before labelled and icons-only match. Meal Groups main row not changed.
 2026-12-15 v751 BUILT (SW v751): S100 as above; side labels 13.5px so Resume side fits at 360px. Week-card and Meal Groups side tests pass. AWAITING PHONE TEST.
+2026-12-15 18:08 v751 her note: side buttons should read Skip side / Restore side (her decision, replaces Pause/Resume side; behaviour unchanged: off until restored). She asked about swapping Groceries and Favorite for spacing (discussion, not built).
+2026-12-15 v752 BUILT (SW v752): Skip side / Restore side wording and note text. AWAITING PHONE TEST (with the v751 order).
