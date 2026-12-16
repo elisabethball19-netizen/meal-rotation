@@ -24,6 +24,9 @@ t.base.HOOK += """window.h766={
  setup:()=>{for(let i=1;i<=4;i++){meals.push({id:9200+i,cat:'Soup',name:'Soup '+i,rotation:true,ingredients:['1 onion '+i,'2 carrots '+i],prep:'',cook:'',total:'',url:''});meals.push({id:9300+i,cat:'Tacos',name:'Taco '+i,rotation:true,ingredients:['1 lb beef '+i,'8 tortillas '+i],prep:'',cook:'',total:'',url:''})}
   weekdayCategories={Monday:['Soup'],Tuesday:[],Wednesday:['Soup'],Thursday:['Soup'],Friday:['Tacos'],Saturday:['Tacos'],Sunday:[]};weekdayMealOverrides={};saveActiveMealPlan();persist();renderList()},
  undo:()=>undo(),
+ s127:()=>{const pl=mealPlans.find(p=>p.id===activePlanId);setSlotPin(pl,recipePlanEntries(activePlanId).find(e=>e.day==='Saturday'&&e.linkedTo==null),true);applyManualWeekdayMeal('Saturday','@day',meals.find(m=>m.id===9303),null,true,{quiet:true});renderList()},
+ sat:()=>[recipePlanEntries(activePlanId).filter(e=>e.day==='Saturday'&&e.linkedTo==null).map(e=>String(e.meal.id)),previewMealPlanAdvance(null,null,activePlanId).entries.filter(e=>e.day==='Saturday'&&e.linkedTo==null).map(e=>String(e.meal.id))],
+ chooseOcc:()=>openWeekdayMealChooser('Saturday',null,meals.find(m=>m.id===9303),true),
  occ:()=>{weekdayCategories.Saturday=[];const pl=mealPlans.find(p=>p.id===activePlanId);pl.occasionalMeals={...(pl.occasionalMeals||{}),Saturday:'9304'};saveActiveMealPlan();persist();renderList()},
  nextOcc:()=>previewMealPlanAdvance(null,null,activePlanId).entries.filter(e=>e.linkedTo==null&&e.occasional).map(e=>[e.day,e.cat,String(e.meal.id)]),
  chooseEmpty:(d,c)=>openWeekdayMealChooser(d,c,null),
@@ -101,6 +104,14 @@ with sync_playwright() as pw:
         p.screenshot(path=str(OUT / (tag + '-5-next-week-sheet.png')))
         p.locator('.week-swap-row', has_text='Friday').click(); p.wait_for_timeout(700)
         n1 = p.evaluate('h766.next()'); assert ['Wednesday','Soup',fri[2]] in n1 and ['Friday','Tacos',wed[2]] in n1, (n0, n1)
+        # S127: a one-off on a pinned day with no meal group lasts this week only, and Change meal offers Back to pinned
+        p.evaluate('h766.week(0)'); p.evaluate('h766.occ()'); p.wait_for_timeout(300)
+        p.evaluate("h766.s127()"); p.wait_for_timeout(300)
+        sat = lambda: p.evaluate("h766.sat()")
+        assert sat() == [['9303'],['9304']], sat()
+        p.evaluate("h766.chooseOcc()"); p.wait_for_timeout(400)
+        p.locator('.weekday-back-to-pinned').click(); p.wait_for_timeout(600)
+        assert sat() == [['9304'],['9304']], sat()
         # S120: Other meals rename shows a check instead of the pin
         p.evaluate('h766.week(0)'); p.evaluate('h766.extra()'); p.wait_for_timeout(400)
         card = p.locator('.extra-meals-card'); card.scroll_into_view_if_needed()
