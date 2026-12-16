@@ -1845,3 +1845,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 21:40 v762 PHONE-TEST item 2 of 6 (Other meals headings in Groceries by meal): PASS.
 2026-12-15 21:42 v762 PHONE-TEST item 3 of 6 (drag reorder + Undo): PASS. NEW S115: returning to the weekly page shows every card collapsed.
 2026-12-15 21:43 v762 PHONE-TEST item 4 of 6 (typed item Groceries and Ask AI; ingredient reaches Groceries): PASS.
+2026-12-15 21:54 v762 PHONE-TEST item 5 of 6 (typed item Ask AI opens Write a recipe with the name): PASS.
