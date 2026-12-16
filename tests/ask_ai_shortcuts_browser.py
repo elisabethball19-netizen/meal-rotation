@@ -20,7 +20,7 @@ def run(browser, name):
     assert b.count() >= 1, 'sparkle on the expanded group row'
     b.first.click(); p.wait_for_timeout(500)
     assert p.locator('.ai-recipe-menu').count() == 1, 'same Ask AI menu'
-    p.locator('.ai-recipe-menu').locator('xpath=ancestor::*[@role="dialog"]').first.locator('button[aria-label^="Close"], button[aria-label^="Cancel"]').first.click(); p.wait_for_timeout(400)
+    p.locator('.ai-recipe-menu').locator('xpath=ancestor-or-self::*[@role="dialog"]').first.locator('button[aria-label^="Close"], button[aria-label^="Cancel"]').first.click(); p.wait_for_timeout(400)
     assert p.locator('.ai-recipe-menu').count() == 0
     p.evaluate('aas.meals()'); p.wait_for_timeout(400)
     p.locator('.plan-meal-card').first.locator('button[aria-expanded="false"]').last.click(); p.wait_for_timeout(500)
@@ -39,6 +39,6 @@ def run(browser, name):
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+        b = pw.chromium.launch(args=['--no-sandbox'])
         for n in ['index.html', 'meal-rotation-test.html']: run(b, n)
         b.close()
