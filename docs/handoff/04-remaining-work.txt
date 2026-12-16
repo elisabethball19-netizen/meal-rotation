@@ -1796,3 +1796,5 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 v753 BUILT (SW v753): 'Groceries' label; side labels back to normal size. Checked at 360px; week-card and Meal Groups side tests pass. AWAITING PHONE TEST (with the order and Skip/Restore side).
 2026-12-15 18:15 S100 her decision: labelled Meal Groups order is Edit, Groceries / Schedule, One-time add / Pause, Ask AI / Favorite, Adjust (icons-only unchanged). BUG: side Adjust icon had no dot. Her screenshot was still on an older version.
 2026-12-15 v754 BUILT (SW v754): the swaps and the dot fix. Checked at 360px; week-card and Meal Groups side tests pass. AWAITING PHONE TEST (with v753 order and wording).
+2026-12-15 18:23 S100 her decision: icons-only Meal Groups order follows the weekly positions: Edit, One-time add, Groceries, Ask AI / Schedule, Pause, Favorite, Adjust. (Her message named r1c2 twice; sparkle placed at r1c4, its weekly spot; stated to her.)
+2026-12-15 v755 BUILT (SW v755). Checked at 360px; Meal Groups side tests pass. AWAITING PHONE TEST (with v753-v754 items).

@@ -3601,3 +3601,11 @@ body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>butt
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="One-time add"]{order:4}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:6}
+/* v755 (S100): icons-only Meal Groups order follows the week card's positions */
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button{order:7}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="One-time add"]{order:2}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:3}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:4}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:5}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:6}
