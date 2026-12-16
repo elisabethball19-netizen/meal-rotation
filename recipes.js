@@ -1385,7 +1385,7 @@ function restoreRecipeLinkViewport(view,ingredientsPane,instructionsPane,coverSc
  ingredientsPane.scrollTop=paneScroll[0]||0;instructionsPane.scrollTop=paneScroll[1]||0;view.cover.scrollTop=coverScroll;
 }
 
-function needsTweakingIconSvg(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>'}
+function needsTweakingIconSvg(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01" stroke-linecap="round"/></svg>'}
 function needsTweakingIndicator(meal,updated=null){
  if(meal.needsTweaking!==true)return null;
  const button=document.createElement('button');button.type='button';button.className='needs-tweaking-icon';button.innerHTML=needsTweakingIconSvg();button.title='Needs Adjusting: '+(meal.name||'Recipe');button.setAttribute('aria-label',button.title);

@@ -3563,6 +3563,14 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Scale"]{order:4}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore side"]{order:5}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Ask AI"]{order:6}
+/* v754 (S100): labelled Meal Groups order matches the week card; icons-only keeps its order */
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button{order:7}
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:2}
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:3}
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="One-time add"]{order:4}
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:6}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -5721,7 +5729,7 @@ function restoreRecipeLinkViewport(view,ingredientsPane,instructionsPane,coverSc
  ingredientsPane.scrollTop=paneScroll[0]||0;instructionsPane.scrollTop=paneScroll[1]||0;view.cover.scrollTop=coverScroll;
 }
 
-function needsTweakingIconSvg(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>'}
+function needsTweakingIconSvg(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01" stroke-linecap="round"/></svg>'}
 function needsTweakingIndicator(meal,updated=null){
  if(meal.needsTweaking!==true)return null;
  const button=document.createElement('button');button.type='button';button.className='needs-tweaking-icon';button.innerHTML=needsTweakingIconSvg();button.title='Needs Adjusting: '+(meal.name||'Recipe');button.setAttribute('aria-label',button.title);
