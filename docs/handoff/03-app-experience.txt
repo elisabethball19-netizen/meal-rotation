@@ -243,3 +243,4 @@ Recipe versions: a version name input has a fully visible outline. Ask AI recipe
 
 v756 (S102, phone-confirmed): Edit recipe has no Serve with. Existing recipes show no Meal Groups or rotation choice (use Meal Groups select: Move, Pause); new and newly imported recipes show both.
 v757 (awaiting phone test): Edit recipe section content is indented; ABC sits at the far right of the serves line; no Needs Adjusting checkbox (use the card's Adjust button).
+v758 (awaiting phone test): the recipe name in Edit recipe is a wrapping text box; the ! hides while typing; section chevrons and icons stay clear of the scroll bar.
