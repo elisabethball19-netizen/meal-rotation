@@ -1807,3 +1807,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 v756 BUILT and pushed (SW v756; her go 19:22, push 19:27): S102 shorter Edit recipe dialog; the check button stays put after editing a long name. New test v756_short_editor passes, v602 repaired; most other related older tests already failed before this change (not repaired). AWAITING PHONE TEST.
 2026-12-15 19:31 v756 PHONE-TEST item 1 of 4 (short edit dialog on an existing recipe): PASS. NEW S103 (indent the expanded section content), logged in the BACKLOG INDEX.
 2026-12-15 19:32 v756 PHONE-TEST item 2 of 4 (change prep time, group/status/sides kept): PASS. NEW D17 (dislikes the time-entry interface), logged in the BACKLOG INDEX.
+2026-12-15 19:34 v756 PHONE-TEST item 3 of 4 (new recipe keeps Meal Groups and rotation, no Serve with): PASS.
