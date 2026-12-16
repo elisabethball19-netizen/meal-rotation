@@ -2402,6 +2402,7 @@ function appendExtraMealsCard(list,plan){
    const [fav,adjust]=servingPersonalButtons(meal),labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
    grid.append(makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),...(labelled?[scale,ai]:[ai,scale]).filter(Boolean));
    if(meal.cat&&groupUsesRotation(meal.cat))grid.append(fav);/* her rule 20:22: Favorite only for weekly meals */grid.append(adjust);
+   if(typeof groupServingSideDetails==='function')body.append(groupServingSideDetails(meal));/* times and Last cooked, like a side */
    if(extraScale(item)!==1){const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='Scaled '+extraScale(item)+'×';body.append(note)}
    body.append(grid);row.append(body)}
   rows.append(row);
