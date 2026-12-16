@@ -49,7 +49,7 @@ with sync_playwright() as pw:
         r0 = p.locator('.weekday-swap-inline button.week-swap-row').first
         r0.click(); p.wait_for_timeout(200)
         st = r0.evaluate('b=>{const s=getComputedStyle(b);return [s.boxShadow,b.getBoundingClientRect().height]}')
-        assert '0px 3px 9px' in st[0], ('same shadow as the to-do highlight', st)
+        assert '0px 3px 9px' in st[0] and '-2px 6px' in st[0], ('to-do shadow plus a lighter top layer', st)
         cw = r0.evaluate('b=>{const q=getComputedStyle(b);return b.clientWidth-parseFloat(q.paddingLeft)-parseFloat(q.paddingRight)}')
         assert cw >= 250, ('room for Tuesday - Garlic-Oregano Meatloaf on one line', cw)
         assert st[1] < 60, ('swap rows stay one line at 360px', st)
