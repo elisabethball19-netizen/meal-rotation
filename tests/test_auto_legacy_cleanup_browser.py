@@ -1,4 +1,5 @@
 """User-authorized TEST-only one-shot cleanup; synthetic data, no production access."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import copy,json,tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright

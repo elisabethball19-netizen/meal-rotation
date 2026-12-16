@@ -1,4 +1,5 @@
 """Bounded alarm ownership, global volume and temporary Needs Adjusting expansion."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import copy,json
 from pathlib import Path
 from playwright.sync_api import sync_playwright

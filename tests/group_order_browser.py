@@ -1,4 +1,5 @@
 """Issue #14: isolated Android group order/drag, persistence, lifecycle and backup tests."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import json,tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright

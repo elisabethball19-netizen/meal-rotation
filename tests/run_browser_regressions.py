@@ -4,6 +4,7 @@ Usage: python3 tests/run_browser_regressions.py tests/phase1_data_safety_browser
 Requires the same Python Playwright test dependency as the existing suites.
 Only test responses are inlined; application files and real browser storage are untouched.
 """
+import app_source  # noqa: F401  (see tests/app_source.py)
 import re
 import runpy
 import shutil

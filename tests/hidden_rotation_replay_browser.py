@@ -3,6 +3,7 @@
 Only synthetic backup fixtures are available here. The retained-pin variation
 models the saved shape in PR #82; it is not represented as backups (20)/(21).
 """
+import app_source  # noqa: F401  (see tests/app_source.py)
 import copy
 import json
 from pathlib import Path

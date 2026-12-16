@@ -1,4 +1,5 @@
 """Promotion and protected manual slots, with synthetic data in isolated storage."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import copy,json
 from pathlib import Path
 from section_visibility_fixture import reveal_recipe

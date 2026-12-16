@@ -4,6 +4,7 @@ This is a minimal synthetic fixture, not the user's full backup. Unreported
 recipe dates, Pernil ID, and Saturday snapshot variants are explicit test data.
 It verifies both flag provenance and the forward/back lifetime of retention.
 """
+import app_source  # noqa: F401  (see tests/app_source.py)
 import copy
 import json
 from pathlib import Path

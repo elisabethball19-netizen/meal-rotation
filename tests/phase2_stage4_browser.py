@@ -1,4 +1,5 @@
 """Stage 4 onboarding, terminology, removal semantics and group safety. Synthetic data."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import copy,json,re
 from playwright.sync_api import sync_playwright,expect
 import phase2_stage3_browser as s3

@@ -1,4 +1,5 @@
 """Import cleanup regressions in Chromium. Hooks are injected only into routed test pages."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright

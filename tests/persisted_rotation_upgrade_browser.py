@@ -4,6 +4,7 @@ The constructed legacy empty-flag probe remains an expectedFailure.
 Full pre-#79 and pre-#80 saved-history upgrades must pass.
 These fixtures are synthetic; none contains the user's saved app data.
 """
+import app_source  # noqa: F401  (see tests/app_source.py)
 import json
 import unittest
 from pathlib import Path

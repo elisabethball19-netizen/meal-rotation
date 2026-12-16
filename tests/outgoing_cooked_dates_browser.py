@@ -1,4 +1,5 @@
 """Outgoing planning-week cooked dates; synthetic clocks, schedules and storage."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import copy,json
 from datetime import datetime
 from pathlib import Path

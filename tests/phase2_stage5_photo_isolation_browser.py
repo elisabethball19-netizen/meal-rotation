@@ -1,4 +1,5 @@
 """Same-origin production/test image isolation, reset, selection UI and image handling."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import json,sys
 from pathlib import Path
 from PIL import Image

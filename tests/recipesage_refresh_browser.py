@@ -1,6 +1,7 @@
 """Isolated mobile refresh, atomic safety backup, matching and preservation checks.
 Optional --backup/--export paths are private fixtures and never enter the repository.
 """
+import app_source  # noqa: F401  (see tests/app_source.py)
 import argparse, copy, json, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright

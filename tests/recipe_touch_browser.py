@@ -1,4 +1,5 @@
 """Issue #11: touch ownership/cancellation regressions and slim divider, isolated data."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import json,subprocess,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -1,4 +1,5 @@
 """Compact Weekday Setup: real controls, synthetic data, production/test storage isolation."""
+import app_source  # noqa: F401  (see tests/app_source.py)
 import json,copy,tempfile,subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright
