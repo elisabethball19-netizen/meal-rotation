@@ -1151,6 +1151,8 @@ function openAiJobDialog(job,recipe=null,host=null){
   // Sent from a week card (no recipe open): go to Ask AI so the waiting-answer card is there when you come back.
   else if(job!=='out'&&fromRecipe)setTimeout(()=>{if(recipeViewer){recipeViewer.scroll=0;if(window.history.state?.mealRotationRecipeViewer)window.addEventListener('popstate',()=>setTimeout(()=>window.scrollTo(0,0),0),{once:true});closeRecipeViewer()}showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();const top=()=>window.scrollTo(0,0);top();requestAnimationFrame(()=>{top();requestAnimationFrame(top)});setTimeout(top,350)},0);
   else if(job!=='out'&&aiTabActive)setTimeout(()=>renderList({readOnly:true}),0);
+  /* v763: sent from a pop-up over the week (an Other meals item): go to Ask AI, where the paste box is */
+  else if(job!=='out')setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0);
  };
  open.onclick=()=>send(true);copy.onclick=()=>send(false);for(const [field,key] of [[input,'input'],[sourceText,'sourceText'],[extra,'extra'],[missing,'missing']])field.addEventListener('input',()=>{error.textContent='';draft[key]=field.value});
  draw();d.panel.append(body,error,status,actions);setTimeout(()=>(job==='fridge'||job==='write'||(job==='ask'&&(fromRecipe||chosen))?input:fromRecipe?(job==='out'?missing:extra):picker).focus?.({preventScroll:true}),60);

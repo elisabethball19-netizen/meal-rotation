@@ -2192,6 +2192,8 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 .ai-paste-card textarea,.ai-tastes textarea,.ai-tastes input,.ask-ai-dialog textarea,.ai-extra,.ai-recipe-picker input{width:100%;box-sizing:border-box;border:1px solid #c9d0d8;border-radius:10px;padding:10px;font:inherit;font-size:16px;background:#fff}
 .ai-review-row,.ai-send-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .ai-send-actions .smallbtn,.ai-review-row .smallbtn{min-height:44px;margin:0}
+/* v763: Open in / Copy request stay on one line */
+.ask-ai-dialog .ai-send-actions{flex-wrap:nowrap;gap:8px}.ask-ai-dialog .ai-send-actions .smallbtn{flex:1 1 auto;min-width:0;padding-left:8px;padding-right:8px}
 .smallbtn.ai-primary,.smallbtn.ai-review{border:1px solid #b6d3c4!important;background:#ecf7f2!important;border-radius:12px;padding:10px 22px;font-weight:600}
 .ai-tastes{padding:0}
 .ai-tastes-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:10px 14px;border:0;background:transparent;font:inherit;font-weight:600;color:inherit}
@@ -8925,6 +8927,8 @@ function openAiJobDialog(job,recipe=null,host=null){
   // Sent from a week card (no recipe open): go to Ask AI so the waiting-answer card is there when you come back.
   else if(job!=='out'&&fromRecipe)setTimeout(()=>{if(recipeViewer){recipeViewer.scroll=0;if(window.history.state?.mealRotationRecipeViewer)window.addEventListener('popstate',()=>setTimeout(()=>window.scrollTo(0,0),0),{once:true});closeRecipeViewer()}showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();const top=()=>window.scrollTo(0,0);top();requestAnimationFrame(()=>{top();requestAnimationFrame(top)});setTimeout(top,350)},0);
   else if(job!=='out'&&aiTabActive)setTimeout(()=>renderList({readOnly:true}),0);
+  /* v763: sent from a pop-up over the week (an Other meals item): go to Ask AI, where the paste box is */
+  else if(job!=='out')setTimeout(()=>{showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;editId=null;render();window.scrollTo(0,0)},0);
  };
  open.onclick=()=>send(true);copy.onclick=()=>send(false);for(const [field,key] of [[input,'input'],[sourceText,'sourceText'],[extra,'extra'],[missing,'missing']])field.addEventListener('input',()=>{error.textContent='';draft[key]=field.value});
  draw();d.panel.append(body,error,status,actions);setTimeout(()=>(job==='fridge'||job==='write'||(job==='ask'&&(fromRecipe||chosen))?input:fromRecipe?(job==='out'?missing:extra):picker).focus?.({preventScroll:true}),60);
