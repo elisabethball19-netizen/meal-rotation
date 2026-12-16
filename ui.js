@@ -2325,6 +2325,12 @@ function extraMealName(item){return extraMealRecipe(item)?.name||item?.name||'Me
 function extraMealsSnapshot(){const state=JSON.parse(captureState());state.manualGroceriesUndo=manualGroceryItems();snapshot(JSON.stringify(state))}
 function saveExtraMeals(plan,list){if(list.length)plan.extraMealsV1=list;else delete plan.extraMealsV1;if(plan.id===activePlanId)saveActiveMealPlan(false);else try{localStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}))}catch(e){}persist()}
 function extraMealGroceryItems(item,texts){const meal=extraMealRecipe(item);return texts.map(text=>({id:newGroceryId('manual'),text,checked:false,extraMealId:item.id,...(meal?{recipeId:String(meal.id),recipeName:meal.name||''}:{})}))}
+/* v761 (O16): the recipe's ingredients that the master grocery list (or the staple rule) switches on, like One-time add's defaults */
+function extraDefaultLines(meal){const hidden=hiddenShoppingLines();return (Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(l=>String(l||'').trim()).filter(l=>l&&!syncIngredientHeading(l)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(l))&&!hidden[pendingShoppingNameKey(meal,l)]).filter(l=>typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(l):!(typeof groceryStapleLine==='function'&&groceryStapleLine(l)))}
+function extraScale(item){return Number(item?.scale)>0?Number(item.scale):1}
+/* Replace this extra's unchecked shopping items with its current list (checked ones were bought and stay) */
+function setExtraGroceries(plan,item,lines,texts){const list=extraMeals(plan).map(x=>x.id===item.id?{...x,groceryLines:lines,groceries:texts}:x);for(const x of list)if(x.id===item.id&&!lines.length){delete x.groceryLines;delete x.groceries}
+ saveManualGroceryItems([...manualGroceryItems().filter(g=>!(g.extraMealId===item.id&&!g.checked)),...extraMealGroceryItems(item,texts)]);saveExtraMeals(plan,list)}
 function addExtraMeal(plan){
  const parent={id:'__extra_meal__',name:''},exclude=extraMeals(plan).filter(x=>x.mealId).map(x=>String(x.mealId));
  openAddSideDialog(parent,null,exclude,side=>{
@@ -2332,11 +2338,31 @@ function addExtraMeal(plan){
   const item={id:'extra-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))};
   if(side.type==='simple')item.name=String(side.name||'').trim();else item.mealId=String(side.mealId);
   if(!item.name&&!item.mealId)return;
-  extraMealsSnapshot();saveExtraMeals(current,[...extraMeals(current),item]);renderList({readOnly:true});
-  const meal=extraMealRecipe(item),hasLines=(meal?.ingredients||[]).some(line=>String(line||'').trim());
-  if(meal&&hasLines)openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id),{onConfirm:chosen=>{try{const texts=chosen.map(r=>r.text);saveManualGroceryItems([...manualGroceryItems(),...extraMealGroceryItems(item,texts)]);const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(live){live.groceries=texts;saveExtraMeals(mealPlans.find(p=>p.id===plan.id),extraMeals(mealPlans.find(p=>p.id===plan.id)))}if(typeof aiToast==='function')aiToast('Added '+texts.length+(texts.length===1?' item':' items')+' to your shopping list.')}catch(e){showAppMessage('Could not add to your shopping list. '+e.message)}}});
+  extraMealsSnapshot();saveExtraMeals(current,[...extraMeals(current),item]);
+  const meal=extraMealRecipe(item),lines=meal?extraDefaultLines(meal):[];/* her decision 20:37: no pop-up; the master grocery list decides */
+  if(lines.length){try{setExtraGroceries(current,item,lines,lines.map(l=>scaleRecipeIngredient(l,recipeDefaultMultiplier(meal.id))));if(recipeDefaultMultiplier(meal.id)!==1)saveExtraMeals(current,extraMeals(current).map(x=>x.id===item.id?{...x,scale:recipeDefaultMultiplier(meal.id)}:x));if(typeof aiToast==='function')aiToast('Added '+lines.length+(lines.length===1?' item':' items')+' to your shopping list.')}catch(e){showAppMessage('Could not add to your shopping list. '+e.message)}}
+  renderList({readOnly:true});
  },null,{title:'Add another meal',simpleNote:'for this week',placeholder:'Search recipes or type a meal',empty:'Type a name to add it for this week.',groups:()=>masterOrderedGroups([...cats]).filter(cat=>meals.some(m=>m.cat===cat)),noMix:true,save:'Add meal'});
 }
+function openExtraMealGroceries(plan,item){
+ const meal=extraMealRecipe(item);if(!meal)return;const scale=extraScale(item),chosen=new Set((item.groceryLines||[]).map(l=>ingredientKey(l)));
+ openAddRecipeToGroceries(meal,scale,{title:'Groceries',intro:'The selected ingredients go on your shopping list'+(item.pinned?' each week.':' this week.'),tipKey:'extra-meal-groceries-intro',preset:item.groceryLines?chosen:null,emptyOk:true,onConfirm:rows=>{extraMealsSnapshot();setExtraGroceries(plan,item,rows.map(r=>r.line),rows.map(r=>r.text));renderList({readOnly:true})}});
+}
+function openExtraMealScale(plan,item){
+ const meal=extraMealRecipe(item);if(!meal)return;
+ const d=recipeBulkDialog('Scale '+(meal.name||'meal'),null,true);d.panel.classList.add('serving-add-dialog');
+ const grid=document.createElement('div');grid.className='recipe-scale-grid';const input=document.createElement('input');grid.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;margin:2px 0 0';
+ const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
+ for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{input.value=String(value);input.setCustomValidity('');sync()};grid.append(b)}
+ const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(extraScale(item));input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';input.oninput=()=>{input.setCustomValidity('');sync()};custom.append(input);custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
+ d.panel.append(grid,custom);sync();
+ servingDialogFooter(d,'Apply recipe scale',()=>{const value=input.value.trim()?Number(input.value):NaN;if(!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
+  d.close();const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(!live)return;extraMealsSnapshot();
+  const lines=live.groceryLines||[];saveExtraMeals(plan,extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const n={...x};if(value===1)delete n.scale;else n.scale=value;return n}));
+  if(lines.length)setExtraGroceries(plan,{...live,scale:value},lines,lines.map(l=>scaleRecipeIngredient(l,value)));renderList({readOnly:true})});
+}
+function renameExtraMeal(plan,item,name){const value=String(name||'').trim();if(!value||value===item.name)return;extraMealsSnapshot();saveExtraMeals(plan,extraMeals(plan).map(x=>x.id===item.id?{...x,name:value}:x))}
+let extraMealOpen=null,extraMealEditing=null;
 function removeExtraMeal(plan,item){
  extraMealsSnapshot();saveManualGroceryItems(manualGroceryItems().filter(g=>!(g.extraMealId===item.id&&!g.checked)));
  saveExtraMeals(plan,extraMeals(plan).filter(x=>x.id!==item.id));renderList({readOnly:true});
@@ -2353,16 +2379,30 @@ function rollExtraMeals(plans){
 }
 function appendExtraMealsCard(list,plan){
  if(!plan)return;const items=extraMeals(plan);
- const card=document.createElement('section');card.className='extra-meals-card';card.setAttribute('aria-label','Other meals this week');
- const head=document.createElement('div');head.className='extra-meals-head';const title=document.createElement('strong');title.textContent='Other meals';
- const add=document.createElement('button');add.type='button';add.className='iconbtn extra-meals-add';setIconButton(add,'add','Add another meal');add.onclick=()=>addExtraMeal(plan);head.append(title,add);card.append(head);
+ /* v761: built like the Sides box (same rows, chevrons, X and action buttons) */
+ const card=document.createElement('section');card.className='extra-meals-card serving-sides-box';card.setAttribute('aria-label','Other meals this week');
+ const head=document.createElement('div');head.className='inline-sides-header extra-meals-head';const title=document.createElement('strong');title.textContent='Other meals';
+ head.append(title,makeServingIcon('Add another meal','add',()=>addExtraMeal(plan)));card.append(head);
+ const rows=document.createElement('div');rows.className='inline-side-rows';card.append(rows);
  for(const item of items){
-  const row=document.createElement('div');row.className='extra-meal-row';row.dataset.extraId=item.id;const meal=extraMealRecipe(item);
-  const name=document.createElement(meal?'button':'span');name.className='extra-meal-name';name.textContent=extraMealName(item);
-  if(meal){name.type='button';name.setAttribute('aria-label','Open recipe: '+meal.name);name.onclick=()=>openRecipeViewer(meal)}
-  const pin=document.createElement('button');pin.type='button';pin.className='iconbtn extra-meal-pin';const on=!!item.pinned;pin.setAttribute('aria-pressed',String(on));pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+extraMealName(item));pin.title=on?'Pinned: stays next week':'Pin to keep it next week';pin.innerHTML=pinSvgMarkup(on,20);pin.onclick=()=>toggleExtraMealPin(plan,item);
-  const x=document.createElement('button');x.type='button';x.className='iconbtn extra-meal-remove';setIconButton(x,'cancel','Remove '+extraMealName(item));x.onclick=()=>removeExtraMeal(plan,item);
-  row.append(name,pin,x);card.append(row);
+  const meal=extraMealRecipe(item),open=!!meal&&extraMealOpen===item.id,editing=!meal&&extraMealEditing===item.id;
+  const row=document.createElement('section');row.className='inline-side-row extra-meal-row';row.dataset.extraId=item.id;const heading=document.createElement('div');heading.className='inline-side-heading';
+  if(meal){const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn side-arrow-toggle nested-arrow';setIconButton(toggle,'right','Actions for '+meal.name);toggle.dataset.open=String(open);toggle.setAttribute('aria-expanded',String(open));toggle.onclick=()=>{extraMealOpen=open?null:item.id;extraMealEditing=null;keepPlanCardScroll();renderList({readOnly:true});if(!open)setTimeout(()=>document.querySelector('.extra-meal-row[data-extra-id="'+CSS.escape(item.id)+'"]')?.scrollIntoView({block:'nearest',behavior:'smooth'}),260)};heading.append(toggle)}
+  else{const spacer=document.createElement('span');spacer.className='extra-meal-spacer';spacer.setAttribute('aria-hidden','true');heading.append(spacer)}
+  let name;
+  if(editing){name=document.createElement('input');name.type='text';name.value=item.name||'';name.setAttribute('aria-label','Meal name');name.enterKeyHint='done';let done=false;const finish=save=>{if(done)return;done=true;extraMealEditing=null;if(save)renameExtraMeal(plan,item,name.value);renderList({readOnly:true})};name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}};name.onblur=()=>finish(true);setTimeout(()=>{name.focus({preventScroll:true});name.select()},0)}
+  else{name=document.createElement('button');name.type='button';name.textContent=extraMealName(item);if(meal){name.setAttribute('aria-label','Open recipe: '+meal.name);name.onclick=()=>openRecipeViewer(meal)}else{name.setAttribute('aria-label','Edit name: '+extraMealName(item));name.onclick=()=>{extraMealEditing=item.id;extraMealOpen=null;renderList({readOnly:true})}}}
+  name.classList.add('inline-side-name','extra-meal-name');heading.append(name);
+  const pin=document.createElement('button');pin.type='button';pin.className='iconbtn extra-meal-pin';const on=!!item.pinned;pin.setAttribute('aria-pressed',String(on));pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+extraMealName(item));pin.title=on?'Pinned: stays next week':'Pin to keep it next week';pin.innerHTML=pinSvgMarkup(on,20);pin.onclick=e=>{e.preventDefault();e.stopPropagation();keepPlanCardScroll();toggleExtraMealPin(plan,item)};
+  const x=document.createElement('button');x.type='button';x.className='iconbtn inline-side-trash extra-meal-remove';setIconButton(x,'cancel','Remove '+extraMealName(item));x.onclick=e=>{e.preventDefault();e.stopPropagation();keepPlanCardScroll();removeExtraMeal(plan,item)};
+  heading.append(pin,x);row.append(heading);
+  if(open){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';
+   grid.append(makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),makeServingButton('Scale','scale',()=>openExtraMealScale(plan,item)));
+   if(typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn()))grid.append(makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)));
+   const [fav,adjust]=servingPersonalButtons(meal);if(meal.cat&&groupUsesRotation(meal.cat))grid.append(fav);/* her rule 20:22: Favorite only for weekly meals */grid.append(adjust);
+   if(extraScale(item)!==1){const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='Scaled '+extraScale(item)+'×';body.append(note)}
+   body.append(grid);row.append(body)}
+  rows.append(row);
  }
  list.append(card);
 }
