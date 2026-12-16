@@ -6318,7 +6318,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
    importRow.append(button);
   }
   nameSlot.before(importRow); // v436: above the name - import first, or type a name below
- }if(keyboard)info.append(keyboard);const rotationControl=root.querySelector('#recipeStatus');if(rotationControl)info.append(rotationControl);if(cooked)info.append(cooked);
+ }if(keyboard)times.append(keyboard);const rotationControl=root.querySelector('#recipeStatus');if(rotationControl)info.append(rotationControl);if(cooked)info.append(cooked);
  if(newRecipeDraftId!==meal.id&&!meal._scheduledEditorDraft){const cookedEdit=document.createElement('button');cookedEdit.type='button';cookedEdit.className='meal-editor-last-cooked';const live=()=>meals.find(record=>record.id===meal.id)||meal;const sync=()=>{setLastCookedValue(cookedEdit,live());cookedEdit.setAttribute('aria-label',cookedEdit.textContent+' — Edit last cooked date')};sync();cookedEdit.onclick=()=>editMealCookedDate(live(),sync);info.append(cookedEdit)}
  function refresh(){
   nameText.data=nameInput.value.trim()||'Untitled meal';warning.hidden=!$('editNeedsTweaking').checked;if(importRow.isConnected)importRow.hidden=root.wholeRecipeIsEmpty?!root.wholeRecipeIsEmpty():false;

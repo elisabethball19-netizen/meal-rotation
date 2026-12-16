@@ -3609,3 +3609,8 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[ari
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:4}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:5}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:6}
+
+/* S103: content opened under a section heading is indented beneath it */
+#editor .editor:not(.section-only-editor) .meal-editor-section:not([data-editor-section=serve])>.settings-group-content{padding-left:24px}
+/* D17: ABC sits right after the serves chip, so the card does not grow while typing a time */
+#editor .meal-card-times>.time-keyboard-tools{margin:0;flex:0 0 auto;align-self:center}
