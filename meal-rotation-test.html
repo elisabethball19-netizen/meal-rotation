@@ -3504,7 +3504,13 @@ body .shared-meal-action-grid>.inline-personal-action:not([aria-pressed="true"])
 .serving-sides-box .inline-side-row:is(:has(>.inline-side-body),:has(>.side-mix-note)) .inline-side-heading .inline-side-name{padding-bottom:1px}.serving-sides-box .inline-side-body>.plan-side-details{margin:0 0 8px}
 .group-sides-box .inline-side-body>.plan-side-details{margin-bottom:10px}/* Meal Groups: the main meal there has more room under Last cooked */
 .inline-side-row>.side-mix-note{margin:0 0 6px 36px;font-size:12px;color:#5c6268;overflow-wrap:anywhere}
-.recipe-waiting-line{display:flex;align-items:center;gap:4px;margin:-16px 0 6px;color:#5c6268;font-size:14px}.recipe-waiting-text{background:none;border:0;padding:3px 0;min-height:0;font:inherit;color:inherit;text-align:left;cursor:pointer;flex:0 1 auto;overflow-wrap:anywhere}.recipe-waiting-x{flex:0 0 auto;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;color:#5c6268}.recipe-waiting-x svg{width:18px;height:18px}
+.recipe-waiting-line{display:flex;align-items:center;gap:4px;margin:4px 0;color:#5c6268;font-size:14px}.recipe-waiting-text{background:none;border:0;padding:3px 0;min-height:0;font:inherit;color:inherit;text-align:left;cursor:pointer;flex:0 1 auto;overflow-wrap:anywhere}.recipe-waiting-x{flex:0 0 auto;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;color:#5c6268}.recipe-waiting-x svg{width:18px;height:18px}
+/* v747 (S97): same small gap above and below the Waiting line, with or without a version note */
+#recipeViewer .recipe-waiting-line .recipe-waiting-x{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
+#recipeViewer .recipe-version-note:has(+.recipe-waiting-line){margin-bottom:0}
+#recipeViewer .recipe-version-note+.recipe-waiting-line{margin-top:-3px}
+#recipeViewer.recipe-split .recipe-version-note+.recipe-waiting-line{margin-top:-7px}
+#recipeViewer .recipe-version-note.is-other+.recipe-waiting-line,#recipeViewer.recipe-split .recipe-version-note.is-other+.recipe-waiting-line{margin-top:4px}
 .master-categories .shared-meal-name-line>.group-row-actions{top:min(50%,15px)}/* v744: in Meal Groups the day tag and chevron sit on the first line of a wrapped meal name */
 .serving-sides-box .side-mix-note u{text-underline-offset:2px}
 .recipe-bulk-dialog .weekday-group-tip{margin:0}/* v746 (S98): less white space around the closable note */

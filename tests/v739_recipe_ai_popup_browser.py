@@ -65,9 +65,9 @@ def run(b, name):
     # S97: with a version note and the split view the line sits close under the note and clear of the Ingredients pane.
     p.evaluate('h739.alt()'); p.evaluate('h739.view()'); p.wait_for_timeout(600)
     p.evaluate('h739.split()'); p.wait_for_timeout(500)
-    g = p.evaluate('''()=>{const b=s=>document.querySelector(s).getBoundingClientRect();return [b('.recipe-version-note').bottom,b('.recipe-waiting-line').top,b('.recipe-waiting-line').bottom,b('.recipe-panes').top]}''')
-    assert g[1] <= g[0] and g[0] - g[1] <= 8, ('line close under the version note', g)
-    assert 2 <= g[3] - g[2] <= 14, ('line clear of the panes', g)
+    g = p.evaluate('''()=>{const q=s=>document.querySelector(s),txt=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()},t=txt(q('.recipe-waiting-text'));
+      return [t.top-txt(q('.recipe-version-link')).bottom,q('.recipe-panes').getBoundingClientRect().top-t.bottom,q('.recipe-waiting-line').getBoundingClientRect().height]}''')
+    assert 7 <= g[0] <= 14 and 7 <= g[1] <= 14 and abs(g[0] - g[1]) <= 3 and g[2] <= 32, ('even small gaps above and below the Waiting line', g)
     line = p.locator('.recipe-waiting-line'); assert line.count() == 1, 'waiting line shown'
     assert 'Waiting for' in line.inner_text(), line.inner_text()
     line.locator('.recipe-waiting-text').click(); p.wait_for_timeout(400)
