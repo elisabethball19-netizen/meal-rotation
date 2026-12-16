@@ -240,3 +240,5 @@ Meal Groups rows: an opened side's details are indented under its name; the chev
 Weekday dialog ("Choose <day>'s meal groups"): the group list keeps a fixed order (ticking never moves a group); the note is closable and its info icon never touches the title; spacing around the note is tight.
 Edit groceries: closing with no changes shows no "Save changes before closing?" pop-up (a recipe that lists one ingredient twice counts as unchanged).
 Recipe versions: a version name input has a fully visible outline. Ask AI recipe request: closing the paste pop-up keeps the request, the paste text and a "Waiting for Claude's answer" line (tap the text to reopen the pop-up; the X at its end discards the request); the line sits close under the version note and clear of the Ingredients pane (v746, awaiting her recheck).
+
+v756 (S102, awaiting phone test): Edit recipe has no Serve with. Existing recipes show no Meal Groups or rotation choice (use Meal Groups select: Move, Pause); new and newly imported recipes show both.
