@@ -1829,3 +1829,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 20:34 v760 PHONE-TEST item 2 of 5 (add a typed meal): PASS. Note: tap a typed item's name to edit it; added to O16.
 2026-12-15 20:36 v760 PHONE-TEST item 3 of 5 (add a recipe): FAIL (picker). Opening a group (Drinks) in the + dialog did not scroll it into view; after scrolling by hand and tapping a drink, the list jumped and the group went out of view again. Expected: an opened group scrolls into view, and picking a recipe keeps the scroll position. Same dialog as Add side, so the fix covers sides too. Fix after the checklist.
 2026-12-15 20:37 v760 item 3 of 5: grocery pop-up opened and the ingredients reached Groceries (works). Her decision: drop the pop-up and use the master grocery list's choices automatically; added to O16.
+2026-12-15 20:38 v760 PHONE-TEST item 4 of 5 (pin fills): PASS.
