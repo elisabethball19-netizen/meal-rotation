@@ -1636,11 +1636,13 @@ function makeAheadTaskComplete(plan,key){
   // differs. A different date never matches, so prep for a moved meal shows again.
   return checked&&parts[0]===target[0]&&parts[1]===target[1]&&parts[3]===target[3]}catch(_){return false}});
 }
+function makeAheadSideOff(plan,entries,entry,date){if(typeof linkIsSometimes!=='function')return false;const parent=entry.linkedTo??entries.find(p=>p.day===entry.day&&p.cat!==entry.cat&&(p.meal.linkedMealIds||[]).some(id=>String(id)===String(entry.meal.id)))?.meal.id;return parent!=null&&linkIsSometimes(parent,entry.meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent,date))}
 function scheduledMakeAheadTasks(includeUpcoming=true,upcoming=null){
  const start=cookingPlanningWeekStart(),rows=[],seen=new Set(),current=mealPlans.map(plan=>({plan:plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan,entries:null}));
  for(const source of current.concat(includeUpcoming?(upcoming||previewNextWeekPlans()):[])){
   const plan=source.plan,entries=source.entries||getDisplayedWeekdayMealsForPlan(plan),calendar=rotationCalendarForPlan(plan,entries),real=mealPlans.find(item=>item.id===plan.id)||plan;
   for(const entry of entries){const occurrence=rotationOccurrenceKey({...entry,planId:plan.id}),scheduled=parseCookingLocalDate(calendar.occurrences?.[occurrence])||cookingDateInWeek(entry.day,parseCookingLocalDate(calendar.weekStart)||start);if(!scheduled)continue;
+   if(makeAheadSideOff(plan,entries,entry,cookingLocalDate(scheduled)))continue;/* v774 (her report 08:39): a side not made this week brings no reminders, as with its groceries */
    const context=source.preview?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),sameDate=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},real.rotationCalendar))===cookingLocalDate(scheduled),multiplier=source.preview?projectedOccurrenceMultiplier(plan,entry,source.retainedKeys):occurrenceMultiplier(context);
    for(const task of projectedPreparationTasks(entry.meal,scheduled,multiplier)){
     const due=makeAheadDueDate(scheduled,task);
@@ -1660,6 +1662,7 @@ function scheduledMakeAheadTasks(includeUpcoming=true,upcoming=null){
   if(item.task.autoPrep){const meal=meals.find(record=>String(record.id)===String(item.entry.meal.id));if(!automaticPrepEnabled(item.task.autoPrep)||!meal)continue;
    const context=cookingContext(plan.id,item.entry.day,item.entry.cat||meal.cat,meal,item.entry.linkedTo||JSON.parse(parts[0])[3]||null),task=projectedPreparationTasks(meal,parseCookingLocalDate(item.scheduled),occurrenceMultiplier(context)).find(task=>task.id===item.task.id);if(!task)continue;item={...item,task,due:cookingLocalDate(makeAheadDueDate(parseCookingLocalDate(item.scheduled),task))};
   }
+  if(item.entry.linkedTo!=null&&makeAheadSideOff(plan,[],item.entry,item.scheduled))continue;
   const identity=JSON.stringify([plan.id,parts[0],item.scheduled,item.task.id]);if(seen.has(identity)||makeAheadTaskComplete(plan,item.key))continue;seen.add(identity);rows.push({...item,plan,preview:item.preview===true||parts[2]==='preview',complete:false});
  }
  return rows;
