@@ -1979,7 +1979,7 @@ function renderRecipeViewer(){
  const canEditSections=!viewingOtherVersion(realMeal);
  const sectionPencil=(label,kind)=>{if(!canEditSections)return null;const b=document.createElement('button');b.type='button';b.className='recipe-section-pencil';setRecipeToolbarIcon(b,'edit',label);b.onclick=e=>{e.preventDefault();e.stopPropagation();openRecipeSectionEditor(realMeal,kind)};return b};/* v703 (S9): small pencils beside Notes and Tags */
  const tapItem=(item,kind)=>{
-  const el=document.createElement('button');el.className='cooking-item';el.textContent=kind==='ingredients'?ingredientDisplayText(item.text,multiplier):item.text;
+  const el=document.createElement('button');el.className='cooking-item';el.textContent=kind==='ingredients'?ingredientDisplayText(item.text,multiplier):mixParts?.stepText?mixParts.stepText(item.text):item.text;/* v795: a step calls for the mix */
   {el.type='button';el.dataset.cookingToken=item.token;const marked=!!session?.[kind].includes(item.token);el.classList.toggle('cooking-complete',marked);el.setAttribute('aria-pressed',String(marked));el.onclick=()=>{if(v.linkEdit){if(kind==='steps')beginRecipeLinkEdit(v,item.token);return}toggleCookingItem(kind,item.token)}}
   if(kind==='steps'){el.classList.toggle('recipe-link-selected',v.linkEdit?.step===item.token||v.activeTab.sourceNavigation?.stepToken===item.token);bindRecipeStepLongPress(v,el,item.token)}
   return el;

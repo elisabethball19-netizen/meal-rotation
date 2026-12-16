@@ -3622,8 +3622,8 @@ async function confirmDeleteRecipes(ids){
  const noteWrap=document.createElement('label');noteWrap.className='recipe-delete-note';const noteText=document.createElement('span');noteText.textContent='What didn’t you like? (optional)';const note=document.createElement('textarea');note.rows=2;note.maxLength=300;note.placeholder='e.g. too spicy, the kids skipped it';noteWrap.append(noteText,note);
  for(const [key,text]of [['disliked','Didn’t like it'],['cleanup','Just cleaning up']]){const label=document.createElement('label');label.className='recipe-bulk-choice';const radio=document.createElement('input');radio.type='radio';radio.name='recipe-delete-reason';radio.value=key;radio.checked=reason===key;radio.onchange=()=>{reason=key;noteWrap.hidden=key!=='disliked'};label.append(radio,document.createTextNode(text));why.append(label)}
  noteWrap.hidden=reason!=='disliked';
- const info=document.createElement('p');info.className='muted recipe-bulk-note';info.textContent='You can restore '+them+' from Settings › Deleted recipes for 30 days.'+(chosen.some(m=>m.linkGroup)?' Unselected shared recipes will not be deleted.':'')+chosen.filter(m=>m.spiceMix&&typeof spiceMixUserNames==='function'&&spiceMixUserNames(m).length>1).map(m=>' '+m.name+' is used in '+spiceMixUserNames(m).join(', ')+'.').join('');/* v794 */
- const actions=document.createElement('div');actions.className='meal-unified-actions';const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';setIconButton(yes,'save','Confirm deletion');setIconButton(no,'cancel','Cancel deletion');let settled=false;const finish=value=>{if(settled)return;settled=true;d.close();resolve(value)};yes.onclick=()=>finish({ids:expanded,reason,note:reason==='disliked'?note.value.trim():''});no.onclick=()=>finish(null);actions.append(yes,no);d.panel.append(why,noteWrap,info,actions);const observer=new MutationObserver(()=>{if(!d.overlay.isConnected){observer.disconnect();if(!settled){settled=true;resolve(null)}}});observer.observe(document.body,{childList:true});no.focus({preventScroll:true});});
+ const info=document.createElement('p');info.className='muted recipe-bulk-note';info.textContent='You can restore '+them+' from Settings › Deleted recipes for 30 days.';/* v795: warnings get their own line; the restore note is closable */const warn=document.createElement('p');warn.className='muted recipe-delete-warning';warn.textContent=[chosen.some(m=>m.linkGroup)?'Unselected shared recipes will not be deleted.':'',...chosen.filter(m=>m.spiceMix&&typeof spiceMixUserNames==='function'&&spiceMixUserNames(m).length>1).map(m=>m.name+' is used in '+spiceMixUserNames(m).join(', ')+'.')].filter(Boolean).join(' ');warn.hidden=!warn.textContent;
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';setIconButton(yes,'save','Confirm deletion');setIconButton(no,'cancel','Cancel deletion');let settled=false;const finish=value=>{if(settled)return;settled=true;d.close();resolve(value)};yes.onclick=()=>finish({ids:expanded,reason,note:reason==='disliked'?note.value.trim():''});no.onclick=()=>finish(null);actions.append(yes,no);d.panel.append(why,noteWrap,info,warn,actions);if(typeof dismissibleTip==='function')dismissibleTip(d.panel,info,'recipe-delete-restore-note');const observer=new MutationObserver(()=>{if(!d.overlay.isConnected){observer.disconnect();if(!settled){settled=true;resolve(null)}}});observer.observe(document.body,{childList:true});no.focus({preventScroll:true});});
 }
 async function deleteRecipeBulk(){const choice=await confirmDeleteRecipes(bulkRecipeSelected().map(m=>String(m.id)));if(!choice)return;try{deleteRecipesToBin(choice)}catch(error){await showAppMessage('Bulk delete could not be completed: '+error.message)}}
 
@@ -7176,7 +7176,7 @@ function openSpiceMixReview(only=null,after=null){
  const d=recipeBulkDialog(title,null,true);d.overlay.classList.add('spice-mix-dialog');
  const intro=document.createElement('p');intro.className='muted spice-mix-intro';
  intro.textContent=single?'Save these spices as a bulk mix in your Mixes group.':'Select which recipes you’d like to create bulk mixes for.';
- const body=document.createElement('div');body.className='spice-mix-body';d.panel.append(intro,body);
+ const body=document.createElement('div');body.className='spice-mix-body';d.panel.append(intro,body);if(!single&&typeof dismissibleTip==='function')dismissibleTip(d.panel,intro,'find-spice-mixes-intro');/* v795: closable like other notes */
  const picks=new Map(),shown=new Set();let save;
  const chosen=()=>[...picks.values()].filter(p=>p.ticked&&shown.has(p.cand.key));
  const sync=()=>{if(save){const none=!chosen().length;save.disabled=none;save.setAttribute('aria-disabled',String(none))}};
@@ -7233,6 +7233,24 @@ function spiceMixOpenSourceButton(realMeal){
  const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===realMeal.spiceMix?.source);if(!src)return null;
  const go=document.createElement('button');go.type='button';go.className='spice-mix-open spice-mix-open-source';go.setAttribute('aria-label','Open '+(src.name||'the recipe'));go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';go.onclick=()=>openLinkedRecipeTab(src);return go;
 }
+// v795 (her request): in recipe view a step that lists the mix's spices together calls for the mix instead
+// ('..., garlic, oregano, cumin, salt and pepper.' -> '..., garlic and the Taco Mix.'). Display only; saved steps, links and
+// ticks are unchanged. A step whose spices are not one unbroken list stays as written.
+function spiceMixStepText(text,lines,mixName){
+ const t=String(text||''),found=[];
+ for(const line of lines){const words=spiceMixShortName(line).replace(/[^a-z' -]/g,' ').split(/\s+/).filter(Boolean);let hit=null;
+  for(let k=0;k<words.length&&!hit;k++){const re=new RegExp('(^|[^a-z])('+words.slice(k).map(w=>w.replace(/[^a-z']/g,'')+'s?').join('\\s+')+')(?![a-z])','gi');let m;
+   while((m=re.exec(t))){const start=m.index+m[1].length,end=start+m[2].length;if(!found.some(f=>start<f.end&&end>f.start)){hit={start,end};break}}}
+  if(!hit)return t;found.push(hit)}
+ found.sort((a,b)=>a.start-b.start);let hadAnd=false;
+ for(let i=1;i<found.length;i++){const gap=t.slice(found[i-1].end,found[i].start);if(!/^[\s,]*(?:(?:and|&|the|dried|ground)\b[\s,]*)*$/i.test(gap))return t;if(/\band\b|&/i.test(gap))hadAnd=true}
+ let before=t.slice(0,found[0].start),after=t.slice(found.at(-1).end);
+ const listBefore=/,\s*$/.test(before);
+ if(listBefore&&hadAnd)before=before.replace(/,\s*$/,' and ');
+ if(!listBefore&&/^,?\s+and\b/i.test(after))after=after.replace(/^,\s+and\b/i,' and');
+ if(!/\bthe\s*$/i.test(before))before+= 'the ';
+ return before+mixName+after;
+}
 function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
  let before=null,top=null;
  if(realMeal.spiceMix){before=document.createElement('div');before.className='spice-mix-batch';
@@ -7270,5 +7288,6 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
    chev.onclick=()=>{const now=sub.hidden;sub.hidden=!now;chev.setAttribute('aria-expanded',String(now));label();const all=spiceMixOpenState();if(now)all[key]=true;else delete all[key];try{localStorage.setItem(SPICE_MIX_OPEN_KEY,JSON.stringify(all))}catch(e){}};
    head.append(main,go,chev);li.append(head,sub);ul.append(li);return true}
   return false};
- return {before,top,claim};
+ const stepText=fold?(text=>spiceMixStepText(text,fold.items.map(i=>i.text),fold.mix.name)):null;
+ return {before,top,claim,stepText};
 }

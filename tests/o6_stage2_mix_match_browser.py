@@ -16,6 +16,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 sb.fixture.HOOK += r'''window.mm={
  match:n=>{const r=spiceMixMatch(meals.find(m=>m.name===n));return r?[r.mix.name,r.extra]:null},
  users:n=>spiceMixUserNames(meals.find(m=>m.name===n)),
+ step:(t,l,n)=>spiceMixStepText(t,l,n),
  mixes:()=>meals.filter(m=>m.spiceMix).map(m=>m.name).sort(),
  undo:()=>document.getElementById('undo').click(),
  del:n=>{confirmDeleteRecipes([String(meals.find(m=>m.name===n).id)]);return 1}
@@ -74,6 +75,12 @@ def run(browser, name):
     assert fold.locator('.spice-mix-lines li').count() == 5 and 'cayenne' not in fold.inner_text()
     assert 'cayenne pepper' in p.locator('#recipeViewer .recipe-viewer-ingredients').first.inner_text(), 'the extra spice stays a line'
     assert p.locator('#recipeViewer .spice-mix-tip').count() == 0
+    # v795: the step calls for the mix (display only)
+    step1 = p.locator('#recipeViewer .recipe-viewer-steps .cooking-item').first.inner_text()
+    assert step1 == 'Rub the cod with the Taco Mix and cayenne pepper.', step1
+    assert ev(f"mixT.get({LONG!r})")['instructions'][0]['text'].startswith('Rub the cod with the chili powder'), 'saved step unchanged'
+    head = fold.locator('.spice-mix-head').bounding_box(); chev = fold.locator('.spice-mix-chevron').bounding_box()
+    assert abs(chev['y'] - head['y']) <= 4, (head, chev)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-3-fold.png')))
     ev('mixT.close()'); p.wait_for_timeout(300)
 
@@ -86,6 +93,16 @@ def run(browser, name):
     assert p.locator('#recipeViewer .spice-mix-use-tip').count() == 1, 'other recipes still get it'
     ev('mixT.close()'); p.wait_for_timeout(300)
 
+    L = ['1 tsp dried oregano', '½ tsp ground cumin', '1 tsp kosher salt', '½ tsp black pepper']
+    cases = [('Whisk together the ají panca paste, vinegar, avocado oil, garlic, oregano, cumin, salt and pepper. Set aside 3 tbsp.',
+              'Whisk together the ají panca paste, vinegar, avocado oil, garlic and the Anticucho Mix. Set aside 3 tbsp.'),
+             ('Mix the salt, oregano, black pepper, cumin, and baking powder.', 'Mix the Anticucho Mix and baking powder.'),
+             ('Season with salt and oregano, add the oil, then the cumin and pepper.', 'Season with salt and oregano, add the oil, then the cumin and pepper.'),
+             ('Add the seasonings.', 'Add the seasonings.'),
+             ('Combine oregano, cumin, salt, pepper and oil.', 'Combine the Anticucho Mix and oil.')]
+    for t, want in cases:
+        got = ev('([t,l])=>mm.step(t,l,"Anticucho Mix")', [t, L])
+        assert got == want, (t, got)
     # Find spice mixes offers 'Use Taco Mix' and links instead of making a duplicate; no second rename offer
     ev('mixT.groups()'); p.wait_for_timeout(300)
     p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
@@ -93,6 +110,7 @@ def run(browser, name):
     rd = p.locator('.spice-mix-dialog')
     card = rd.locator('.spice-mix-card').filter(has_text='Turkey Tacos')
     assert card.locator('.spice-mix-names').inner_text() == 'Use Taco Mix', card.inner_text()
+    assert rd.locator('.spice-mix-intro .tip-x').count() == 1, 'intro is closable (dismissibleTip)'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-4-review.png')))
     card.locator('.spice-mix-tick').check(); rd.get_by_label('Save ticked mixes').click(); p.wait_for_timeout(700)
     assert ev('mm.mixes()') == ['Taco Mix'] and p.locator('.spice-mix-rename-dialog').count() == 0
@@ -113,7 +131,8 @@ def run(browser, name):
     # Delete warns
     p.evaluate("mm.del('Taco Mix')"); p.wait_for_timeout(400)
     dd = p.locator('.recipe-delete-dialog')
-    assert 'Taco Mix is used in Shrimp Tacos' in dd.inner_text(), dd.inner_text()
+    assert dd.locator('.recipe-delete-warning').inner_text().startswith('Taco Mix is used in Shrimp Tacos'), dd.inner_text()
+    assert dd.locator('.tip-x').count() == 1, 'restore note is closable'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-7-delete.png')))
     dd.get_by_label('Cancel deletion').click(); p.wait_for_timeout(300)
 

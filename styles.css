@@ -1559,7 +1559,7 @@ input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px
 .recipe-bulk-selected-names{max-height:160px;white-space:normal;flex-shrink:1;}
 .recipe-bulk-selected-names>div{padding:4px 0;overflow-wrap:anywhere;}
 .recipe-bulk-fields>.recipe-bulk-value{margin-top:10px;}
-.recipe-bulk-note{font-size:13px;line-height:1.4;margin:0;}
+.recipe-bulk-note{font-size:13px;line-height:1.4;margin:0;}.recipe-delete-warning{font-size:13px;line-height:1.4;margin:0;}
 .bulk-new-group-row{display:flex;gap:8px;flex-shrink:0;}.bulk-new-group-row[hidden]{display:none;}.bulk-new-group-row input{min-width:0;flex:1;font:inherit;padding:8px;border:1px solid #ccc;border-radius:7px;}
 .recipe-bulk-actions{gap:2px;}.recipe-bulk-actions .recipe-bulk-labeled-action{min-width:42px!important;padding:4px!important;font-size:11px;}
 .recipe-bulk-field[hidden]{display:none;}
@@ -3281,10 +3281,10 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .spice-mix-dialog .spice-mix-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
 .spice-mix-dialog .spice-mix-intro,.spice-mix-dialog>div>.meal-unified-actions{flex:none}
 .spice-mix-dialog>div>.meal-unified-actions{display:flex;justify-content:center;gap:12px}
-#recipeViewer .spice-mix-head-row{display:flex;align-items:center;gap:2px}
+#recipeViewer .spice-mix-head-row{display:flex;align-items:flex-start;gap:2px}/* v795: icons level with the first line of a wrapped mix name */
 #recipeViewer .spice-mix-head{flex:1 1 auto;width:auto;min-width:0;font-weight:400}
 #recipeViewer .spice-mix-open,#recipeViewer .spice-mix-chevron{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-height:31px;padding:0;border:0;background:transparent;color:#4b5563;cursor:pointer}
-#recipeViewer .spice-mix-open{color:#327453}
+#recipeViewer .spice-mix-open{color:#327453}#recipeViewer .spice-mix-chevron{height:31px}/* v795: same box as the open icon so both sit on the first line */
 #recipeViewer .spice-mix-chevron svg{transition:transform .15s}#recipeViewer .spice-mix-chevron[aria-expanded=true] svg{transform:rotate(180deg)}
 #recipeViewer .spice-mix-lines{padding-left:22px}
 #recipeViewer .spice-mix-lines[hidden]{display:none!important}
