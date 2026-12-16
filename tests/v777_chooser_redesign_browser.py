@@ -65,6 +65,7 @@ with sync_playwright() as pw:
         card.locator('button[aria-expanded=false]').first.click(); p.wait_for_timeout(500)
         assert card.locator('[aria-label="Change meal"]').count() == 1, 'card opened'
         assert card.locator('[aria-label=Scale]').count() == 0 and card.locator('.inline-personal-action').count() == 0, 'no Scale, Favorite or Adjust on a one-time meal (her 10:31)'
+        assert card.locator('.meal-options-last-cooked').count() == 0, 'no Last cooked on a one-time meal (her 10:49)'
         p.screenshot(path=str(OUT / (tag + '-3b-one-time-card.png')))
         p.evaluate('h777.undo()'); p.wait_for_timeout(500); assert E() == start, E()
         # exact saved name: no Add rows
