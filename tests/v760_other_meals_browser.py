@@ -12,6 +12,7 @@ t.base.HOOK += """window.h760={
  groceries:()=>manualGroceryItems().filter(g=>g.extraMealId),
  checkAll:()=>saveManualGroceryItems(manualGroceryItems().map(g=>g.extraMealId?{...g,checked:true}:g)),
  many:()=>{for(const cat of cats.slice(0,4))for(let i=0;i<14;i++)meals.push({id:5000+meals.length,cat,name:cat+' drink number '+i,rotation:true,prep:'',cook:'',total:'',url:''});persist()},
+ icons:on=>{localStorage.setItem(ACTION_LABELS_KEY,on?'off':'on');renderList({readOnly:true})},
  weekly:r=>groupUsesRotation(meals.find(m=>m.id===r).cat),
  roll:()=>{rollExtraMeals([mealPlans.find(p=>p.id===activePlanId)]);renderList({readOnly:true})},
  valid:()=>{try{validateAppData?validateAppData:null}catch(e){}return true}
@@ -43,6 +44,10 @@ with sync_playwright() as pw:
         assert any('Edit recipe' in x for x in labels) and any('Groceries' in x for x in labels) and any('Scale' in x for x in labels) and any('Adjust' in x for x in labels), labels
         fav = any('avorite' in x for x in labels); weekly = p.evaluate('r=>h760.weekly(r)', rid); assert fav == weekly, (fav, weekly)
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-open.png')))
+        p.evaluate('h760.icons(true)'); p.wait_for_timeout(400); p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-icons.png')))
+        order = p.locator('.extra-meal-row').nth(1).locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
+        p.evaluate('h760.icons(false)'); p.wait_for_timeout(300)
+        assert [x.split(':')[0].split(' about')[0] for x in order][:5] == ['Edit recipe', 'Groceries', 'Ask AI', 'Scale', order[4].split(':')[0]], order
         # Scale 2x changes the grocery amounts
         p.locator('.extra-meal-row').nth(1).get_by_role('button', name='Scale', exact=True).click(); p.wait_for_timeout(300)
         p.locator('.recipe-scale-option[data-multiplier="2"]').click(); p.get_by_role('button', name='Apply recipe scale').click(); p.wait_for_timeout(400)
