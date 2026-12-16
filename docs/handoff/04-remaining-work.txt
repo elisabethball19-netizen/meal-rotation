@@ -75,7 +75,7 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 14. Controls that do nothing look muted (for example Expand/Collapse all). [v420]
 15. Dialog bottoms use icons, not text buttons, where the app already does. [v463]
 16. Text selection / hold highlight is the app's sage green (rgba 63,122,92), never the browser's aqua blue. [v729 item 9]
-17. Every icon in one row has the same box, glyph size and color: new buttons reuse the row's own class (the heart was built with another class and looked smaller and lighter). [v728 item 2]
+17. Every icon in one row has the same box, glyph size and color: new buttons reuse the row's own class (the heart was built with another class and looked smaller and lighter). [v728 item 2] Also across matching rows (an Other meal and a simple side): before handoff, MEASURE glyph sizes and icon spacing in both, do not eyeball. [her request 2026-12-16 07:53: the rename check was 25px on Other meals vs 20px on sides]
 18. Content opened under a section heading is indented beneath it, never further left than the heading. [S103]
 19. A list row shows its action icons (X, pin) only once opened, like a side; a state worth seeing while closed shows as a small dark-gray filled icon at the far right (pinned Other meal), and nothing when off. [her request 2026-12-16 07:41-07:45]
 
@@ -1869,3 +1869,5 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 07:38 v766 phone tests 5, 6, 7 of 7 PASS; item 7 note: the check on a simple side sat farther from its X than on Other meals.
 2026-12-16 07:50 v767 BUILT and pushed (SW v767): simple side rename check moved closer to its X (same spacing as Other meals); S121 past days can be swapped (button and list); S122 swap list rows use each day's color; S123 Swap day on an empty day lists the days with a meal and moves the picked meal in. tests/v766_swap_days_browser.py updated and passes in both apps; v760 passes. AWAITING PHONE TEST.
 2026-12-16 07:55 v768 BUILT and pushed (SW v768): S124 Other meals pin and X moved under the opened row (Pin/Unpin action, no Favorite, small dark-gray pin mark on closed pinned rows); UI rule 19 added. tests v760 (updated for the new layout) and v766 pass in both apps. v767 and v768 AWAITING PHONE TEST together.
+2026-12-16 07:53 v767/v768 phone test 1 of 7 PASS (side check spacing), with follow-up: check a hair closer to X on both, Other meals rename check was larger (25px) than the side's (20px).
+2026-12-16 08:05 v769 pushed (SW v769): Other meals rename check 20px like a side; check-to-X spacing 38px on both (was 42). UI rule 17 extended (measure across matching rows).
