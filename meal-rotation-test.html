@@ -3554,6 +3554,18 @@ body.hide-action-labels .inline-side-body .side-action-grid>button{width:100%!im
 .side-state-note>span{flex:1;min-width:0;overflow-wrap:anywhere;}
 .side-state-note-close{flex:0 0 32px;min-height:32px;margin:-6px -6px 0 0;border:0;background:transparent;color:#5c6268;font-size:20px;line-height:1;}
 .plan-meal-card .week-name-tail{white-space:nowrap}.plan-meal-card .mealname .week-name-needs{display:inline-flex!important;vertical-align:middle;margin:-4px 0 -4px 4px!important;width:24px;min-width:24px;height:24px;min-height:24px;padding:4px!important;align-self:auto!important}
+
+/* v751: labelled week-card and side actions in her order; the icons-only layout keeps its order */
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button{order:7}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label^="Edit recipe"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit side"]{order:1}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit groceries"]{order:2}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Change meal"]{order:3}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Scale"]{order:4}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Pause side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Resume side"]{order:5}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Ask AI"]{order:6}
+body:not(.hide-action-labels) .serving-sides-box .inline-side-body .side-action-grid{margin-right:-8px;width:calc(100% + 8px)!important}
+body:not(.hide-action-labels) .serving-sides-box .inline-side-body .side-action-grid>button{gap:3px;padding-right:0!important;font-size:13.5px!important}
+body:not(.hide-action-labels) .serving-sides-box .inline-side-body .side-action-grid>button span{font-size:13.5px!important}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
