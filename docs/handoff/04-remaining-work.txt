@@ -1813,3 +1813,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 19:37 She added S104 (empty open Tags) and S105 (! over the name while editing). Her go: build S103 and move ABC beside the serves chip (part of D17).
 2026-12-15 19:41 v757 BUILT and pushed (SW v757): S103, ABC placement, Needs Adjusting checkbox removed from Edit recipe. v757_editor_indent passes; editor_batch5 could not run (missing browser). AWAITING PHONE TEST.
 2026-12-15 19:43 v757 PHONE-TEST item 1 of 3 (indented section content): PASS with follow-up S106 (icons under the scroll bar; expected them a bit left). Fix after the checklist.
+2026-12-15 19:43 v757 PHONE-TEST item 2 of 3 (ABC at the far right of the serves line): PASS.
