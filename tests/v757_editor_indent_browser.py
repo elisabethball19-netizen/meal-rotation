@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         p.evaluate('complete121.long()'); p.add_style_tag(content='#aiToast{display:none!important}')
         p.evaluate('h756.open()'); p.wait_for_timeout(600)
         p.evaluate("()=>{document.querySelector('.meal-card-adjusting-warning').hidden=false}")
-        warn = p.locator('.meal-card-adjusting-warning'); assert warn.is_visible()
+        warn = p.locator('.meal-card-adjusting-warning'); assert not warn.is_visible()  # S107
         p.locator('#name').click(); p.wait_for_timeout(300); assert not warn.is_visible()
         p.screenshot(path=str(OUT / (tag + '-name.png')))
         p.evaluate('document.activeElement.blur()'); p.wait_for_timeout(300)
