@@ -3583,7 +3583,9 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 /* S103: content opened under a section heading is indented beneath it */
 #editor .editor:not(.section-only-editor) .meal-editor-section:not([data-editor-section=serve])>.settings-group-content{padding-left:24px}
 /* D17: ABC sits right after the serves chip, so the card does not grow while typing a time */
-#editor .meal-card-times>.time-keyboard-tools{margin:0;flex:0 0 auto;align-self:center}
+#editor .meal-card-times>.time-keyboard-tools{margin:0 0 0 auto;flex:0 0 auto;align-self:center}
+/* Needs Adjusting is set from the card's Adjust button, not in Edit recipe */
+#editor #editorNeedsTweaking{display:none!important}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';

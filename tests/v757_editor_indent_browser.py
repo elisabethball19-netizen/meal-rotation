@@ -17,6 +17,9 @@ with sync_playwright() as pw:
         abc, serves = p.locator('#timeKeyboardMode').bounding_box(), p.locator('.meal-card-time-field').nth(3).bounding_box()
         assert abc['x'] >= serves['x'] + serves['width'] and abs(abc['y'] + abc['height'] / 2 - serves['y'] - serves['height'] / 2) < 6, (abc, serves)
         p.screenshot(path=str(OUT / (tag + '-abc.png')))
+        row = p.locator('.meal-card-times').bounding_box()
+        assert abs(abc['x'] + abc['width'] - row['x'] - row['width']) < 2, (abc, row)
+        assert not p.locator('#editorNeedsTweaking').is_visible()
         p.evaluate('document.activeElement.blur()'); p.wait_for_timeout(300)
         for key in ['recipe', 'notes', 'tags']:
             p.evaluate("k=>{for(const d of document.querySelectorAll('#editor .meal-editor-section'))d.open=d.dataset.editorSection===k}", key); p.wait_for_timeout(400)
