@@ -65,14 +65,26 @@ with sync_playwright() as pw:
         # S113: a typed item opens to Groceries and Ask AI; its own ingredient list joins the grocery list
         p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400)
         tl = p.locator('.extra-meal-row').first.locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
-        assert tl[0] == 'Groceries' and any('Ask AI' in x for x in tl[1:]), tl
+        assert tl == ['Edit side', 'Groceries'], tl  # v764 (S117): exactly a simple side
         p.evaluate("()=>h760.setIngredients('Friday dessert: chocolate chip cookies')"); p.wait_for_timeout(300)
         names = {g['name'] for g in p.evaluate('h760.groceries()')}; assert 'Friday dessert: chocolate chip cookies' in names, names
         p.evaluate("()=>h760.setIngredients(null)"); p.evaluate('h760.week()'); p.wait_for_timeout(300)
         # typed name: tap to edit in place
-        p.locator('.extra-meal-row').first.locator('.extra-meal-name').click(); p.wait_for_timeout(300)
+        assert p.locator('.extra-meal-row').first.locator('button.extra-meal-name').count() == 0, 'the name is plain text'
+        if p.locator('.extra-meal-row').first.locator('.inline-side-body').count() == 0: p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
+        p.locator('.extra-meal-row').first.get_by_role('button', name='Edit side').click(); p.wait_for_timeout(300)
         p.locator('input.extra-meal-name').fill('Friday dessert: brownies'); p.keyboard.press('Enter'); p.wait_for_timeout(300)
         assert p.evaluate('h760.plan()')[0]['name'] == 'Friday dessert: brownies'
+        # S114: opened row: times line sits right under the name
+        r1 = p.locator('.extra-meal-row').nth(1)
+        if r1.locator('.inline-side-body').count() == 0: r1.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
+        gap = p.evaluate("()=>{const r=document.querySelectorAll('.extra-meal-row')[1];return r.querySelector('.plan-side-details').getBoundingClientRect().top-r.querySelector('.extra-meal-name').getBoundingClientRect().bottom}")
+        assert gap < 4, gap
+        # S115: leaving Meals and coming back collapses everything
+        p.get_by_role('button', name='Groceries', exact=True).last.click() if False else p.locator('#mealBottomNav [data-destination=grocery]').click(); p.wait_for_timeout(300)
+        p.locator('#mealBottomNav [data-destination=top]').click(); p.wait_for_timeout(400)
+        assert p.locator('.extra-meal-row .inline-side-body').count() == 0, 'collapsed on return'
+        p.locator('.extra-meal-row').nth(1).locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
         # pin the recipe
         p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin').click(); p.wait_for_timeout(300)
         assert p.evaluate('h760.plan()')[1].get('pinned') is True
