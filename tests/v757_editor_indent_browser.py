@@ -15,7 +15,7 @@ with sync_playwright() as pw:
         p.evaluate('h756.open()'); p.wait_for_timeout(600)
         p.evaluate("()=>{document.querySelector('.meal-card-adjusting-warning').hidden=false}")
         warn = p.locator('.meal-card-adjusting-warning'); assert warn.is_visible()
-        p.get_by_role('button', name='Edit meal name').click(); p.wait_for_timeout(300); assert not warn.is_visible()
+        p.locator('#name').click(); p.wait_for_timeout(300); assert not warn.is_visible()
         p.screenshot(path=str(OUT / (tag + '-name.png')))
         p.evaluate('document.activeElement.blur()'); p.wait_for_timeout(300)
         p.get_by_role('button', name='Edit prep time').click(); p.wait_for_timeout(300)

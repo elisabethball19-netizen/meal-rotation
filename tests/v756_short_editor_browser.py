@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         for sel in ['.meal-group-editor-heading', '#categoryRows', '#recipeStatus', '[data-editor-section=serve]']:
             assert not shown(p, sel), sel
         p.screenshot(path=str(OUT / (tag + '-existing.png')))
-        p.get_by_role('button', name='Edit meal name').click(); p.locator('#name').fill(p.evaluate('h756.name()') + ' x'); p.locator('#save').click(); p.wait_for_timeout(800)
+        p.locator('#name').click(); p.locator('#name').fill(p.evaluate('h756.name()') + ' x'); p.locator('#save').click(); p.wait_for_timeout(800)
         assert p.evaluate('h756.name()').endswith(' x')
         assert p.evaluate('h756.state()') == before, (before, p.evaluate('h756.state()'))
         p.evaluate('h756.add()'); p.wait_for_timeout(800)
