@@ -3625,10 +3625,10 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 /* S107: no Needs Adjusting ! in the name box; the card's Adjust button shows the flag */
 #editor .meal-card-adjusting-warning{display:none!important}
 /* O4: Other meals card under the last weekday */
-.extra-meals-card{margin:6px 0 0;padding:4px 6px 6px 14px;border-radius:12px;background:#ecece9;color:#242424}
+.extra-meals-card{margin:6px 0 0;padding:4px 6px 6px 14px;border-radius:12px;background:#eef3ef;color:#242424}
 .extra-meals-head{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .extra-meals-head strong{font-size:calc(16px * var(--meal-text-factor,1));font-weight:650}
-.extra-meal-row{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;align-items:center;min-height:40px;border-top:1px solid #dcdcd8}
+.extra-meal-row{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;align-items:center;min-height:40px;border-top:1px solid #d6e1d9}
 .extra-meal-name{all:unset;font-size:calc(15px * var(--meal-text-factor,1));line-height:1.3;padding:8px 0;overflow-wrap:anywhere;cursor:pointer}
 span.extra-meal-name{cursor:default}
 .extra-meal-row .iconbtn,.extra-meals-head .iconbtn{width:40px;height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#2b3340;padding:0}
