@@ -17,6 +17,8 @@ t.base.HOOK += """window.h777={
  seq:()=>{const plan=mealPlans.find(p=>p.id===activePlanId);plan.alternatingGroupsV1={Friday:{day:'Friday',groups:['Tacos','Soup'].map(g=>groupIdentity(g,true)),position:0}};saveActiveMealPlan();persist();renderList()},
  choose:(day,cat)=>{const e=(rotationWeekOffset?previewMealPlanAdvance(null,null,activePlanId).entries:recipePlanEntries(activePlanId)).find(e=>e.day===day&&e.cat===cat&&e.linkedTo==null);openWeekdayMealChooser(day,cat,e?e.meal:null,cat==='@day')},
  groceries:id=>openTopIngredientChooser(meals.find(m=>m.id===id)),
+ extra:()=>{const pl=mealPlans.find(p=>p.id===activePlanId);pl.extraMealsV1=[{id:'x1',name:'Ruby Berry and Root Juice for the whole week',pinned:true}];saveActiveMealPlan();renderList({readOnly:true})},
+ pinned:()=>!!mealPlans.find(p=>p.id===activePlanId).extraMealsV1[0].pinned,
  undo:()=>document.getElementById('undo').click(),
 };"""
 def opened(p):
@@ -43,6 +45,8 @@ with sync_playwright() as pw:
         nid = m.first.get_attribute('data-meal-id'); assert nid != wed[2]
         expect = p.evaluate('(a)=>chooserDryRun(()=>skipScheduledMealChoice(a[0],a[1],meals.find(m=>String(m.id)===a[2])).next)?.id', ['Wednesday', 'Soup', wed[2]]) if tag == 'index' else None
         if expect is not None: assert str(expect) == nid, (expect, nid)
+        assert d.locator('[data-meal-id="%s"] .master-meal-weekdays' % wed[2]).count() == 0, 'no WED on the day being chosen (her 10:24)'
+        assert d.locator('[data-meal-id="9202"] .master-meal-weekdays').inner_text() == 'THU', 'other days keep their label'
         lb, rb = d.locator('.weekday-meal-picker-list').bounding_box(), m.first.bounding_box(); assert rb['y'] >= lb['y'] - 1 and rb['y'] + rb['height'] <= lb['y'] + lb['height'] + 1, 'scrolled into view'
         p.screenshot(path=str(OUT / (tag + '-1-choose.png')))
         m.first.click(); p.wait_for_timeout(200); save(d); p.wait_for_timeout(700)
@@ -57,6 +61,11 @@ with sync_playwright() as pw:
         p.screenshot(path=str(OUT / (tag + '-3-add-rows.png')))
         save(d); p.wait_for_timeout(700)
         w = [x for x in E() if x[0] == 'Wednesday'][0]; assert w[3].startswith("Grandma's Sunday chili"), w
+        card = p.locator('.plan-meal-card', has_text="Grandma's Sunday chili").first
+        card.locator('button[aria-expanded=false]').first.click(); p.wait_for_timeout(500)
+        assert card.locator('[aria-label="Change meal"]').count() == 1, 'card opened'
+        assert card.locator('[aria-label=Scale]').count() == 0 and card.locator('.inline-personal-action').count() == 0, 'no Scale, Favorite or Adjust on a one-time meal (her 10:31)'
+        p.screenshot(path=str(OUT / (tag + '-3b-one-time-card.png')))
         p.evaluate('h777.undo()'); p.wait_for_timeout(500); assert E() == start, E()
         # exact saved name: no Add rows
         p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(400); d = opened(p)
@@ -77,7 +86,11 @@ with sync_playwright() as pw:
         assert not d.locator('input[type=search]').is_visible() and d.get_by_role('button', name='Save').is_disabled()
         assert p.evaluate('[...document.querySelectorAll(".weekday-meal-picker .week-swap-row")].every(b=>b.style.background===b.style.borderColor&&b.style.background)'), 'day colors'
         p.screenshot(path=str(OUT / (tag + '-2-swap-tab.png')))
-        d.locator('.week-swap-row', has_text='Friday').click(); p.wait_for_timeout(700)
+        d.locator('.week-swap-row', has_text='Friday').click(); p.wait_for_timeout(300)
+        assert E() == start, 'tap only selects (her 10:26)'
+        assert d.locator('.week-swap-picked').count() == 1 and 'Friday' in d.locator('.week-swap-picked').inner_text() and not d.get_by_role('button', name='Save').is_disabled()
+        p.screenshot(path=str(OUT / (tag + '-2b-swap-picked.png')))
+        save(d); p.wait_for_timeout(700)
         now = E(); assert ['Wednesday','Tacos','9301','Taco 1'] in [x for x in now] or [x for x in now if x[0]=='Wednesday'][0][2] == '9301', now
         assert p.locator('.serving-undo-toast').count() == 1
         p.evaluate('h777.undo()'); p.wait_for_timeout(500); assert E() == start, E()
@@ -118,5 +131,13 @@ with sync_playwright() as pw:
         assert boxes and all(x['y'] + x['height'] <= 420 for x in boxes), boxes
         p.screenshot(path=str(OUT / (tag + '-8-keyboard-groceries.png')))
         p.set_viewport_size({'width': 360, 'height': 740})
+        # 9 Other meals: tap the pin on a closed row to unpin it (her 10:35), Undo puts it back
+        p.evaluate('document.querySelectorAll("[aria-label=\'Edit groceries\']").forEach(e=>e.remove())')
+        p.evaluate('h777.extra()'); p.wait_for_timeout(400)
+        mark = p.locator('.extra-meal-pin-mark'); assert mark.count() == 1; mark.scroll_into_view_if_needed()
+        p.screenshot(path=str(OUT / (tag + '-9-pin-closed.png')))
+        mark.click(); p.wait_for_timeout(400)
+        assert not p.evaluate('h777.pinned()') and p.locator('.extra-meal-row .serving-action-grid, .extra-meal-row .inline-side-body').count() == 0, 'unpinned, row stays closed'
+        p.locator('.serving-undo-toast button').first.click(); p.wait_for_timeout(400); assert p.evaluate('h777.pinned()'), 'Undo'
         print(name, 'OK'); c.close()
     b.close()
