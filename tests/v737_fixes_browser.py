@@ -15,7 +15,7 @@ def run(b, name):
     id = p.evaluate('h737.pauseCard()'); p.wait_for_timeout(700)
     p.evaluate("document.querySelector('.plan-meal-card[data-meal-id=\"%s\"] .plan-card-toggle, .plan-meal-card[data-meal-id=\"%s\"] button[aria-expanded]')?.click()" % (id, id)); p.wait_for_timeout(500)
     labels = p.evaluate("[...document.querySelectorAll('.plan-meal-card[data-meal-id=\"%s\"] .shared-meal-action-grid button')].map(b=>b.getAttribute('aria-label')||b.textContent.trim())" % id); print(tag, labels)
-    assert 'Resume meal' in labels and 'Pause meal' not in labels, labels
+    assert 'Restore meal' in labels and 'Skip meal' not in labels, labels
     p.evaluate('h737.open(1)'); p.wait_for_timeout(300); p.evaluate("window.openAiCardFromRecipe=()=>{}")
     p.locator(panel + ' input[value=adjust]').check(); p.locator(panel + ' textarea').fill('less sauce')
     p.locator(panel + ' .how-was-it-ai').click(); p.wait_for_timeout(400)

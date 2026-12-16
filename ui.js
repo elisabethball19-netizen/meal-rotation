@@ -1416,7 +1416,7 @@ function openWeekEmptyActions(day,cat,context=emptyWeekSlotContext(mealPlans.fin
  const dialog=compactMealDialog(day+' · Empty this week','Empty meal options',{sheet:true});
  const act=action=>()=>{if(valid())action()};
  compactMealButton(dialog,'Select Meal',act(()=>{const assigned=getDayCategories(day),destination=cat==='@day'&&assigned.length===1?assigned[0]:cat;openWeekdayMealChooser(day,destination==='@day'?null:destination,null,destination==='@day',{slotContext:context})}));
- if(underlyingSlotMeal(plan,day,cat))compactMealButton(dialog,'Resume meal',act(()=>resumeWeekSlot(day,cat)));
+ if(underlyingSlotMeal(plan,day,cat))compactMealButton(dialog,'Restore meal',act(()=>resumeWeekSlot(day,cat)));
 }
 
 function reorderableWeekEntries(){const entries=getDisplayedWeekdayMeals();return entries.filter(entry=>!(entry.linkedTo!=null&&!rotationGroupScheduled(mealPlans.find(p=>p.id===activePlanId),entry.day,entry.cat)&&entries.some(parent=>parent.day===entry.day&&String(parent.meal.id)===String(entry.linkedTo))))}
@@ -4438,7 +4438,7 @@ function openTopMealActionMenu(day,category,meal,fromLinkedGroup=false,cookingOv
  if(meal.temporaryMeal){
   const dialog=compactMealDialog(meal.name,'One-time meal options',{sheet:true});dialog.box.classList.add('meal-options-compact');const row=(label,action)=>compactMealButton(dialog,label,action).classList.add('meal-option-row');
   row('Change meal',select);row('Edit recipe',()=>openOneTimeMealEditor(day,category,meal));row('Edit groceries',()=>openTopIngredientChooser(meal));
-  if(underlyingSlotMeal(plan,day,category))compactMealButton(dialog,'Resume meal',()=>resumeWeekSlot(day,category));
+  if(underlyingSlotMeal(plan,day,category))compactMealButton(dialog,'Restore meal',()=>resumeWeekSlot(day,category));
   {const planned=plannedMealOnDay(plan,day,meal);if(planned)compactMealButton(dialog,'Back to original',()=>backToOriginalMeal(plan.id,planned))}
   for(const item of hiddenLinkedSides(plan,day,category,meal))compactMealButton(dialog,'Restore '+item.side.name,()=>restoreHiddenLinkedSide(day,category,meal,item.side.id));
   return;
@@ -4460,7 +4460,7 @@ function openTopMealActionMenu(day,category,meal,fromLinkedGroup=false,cookingOv
  if(entry){const key=simpleSideOccurrenceKey(plan,entry);row('Add or edit sides',()=>navigateAfterSettings(()=>openOccurrenceServeWith(plan.id,entry,key)))}
  if(!meal.leftoversCard){row('Edit recipe',edit);row('Edit groceries',()=>openTopIngredientChooser(meal))}/* v649 */
  if(!day){row('Open recipe',()=>openSavedMealRecipe(meal,null,navigationOrigin));row('Schedule meal',()=>openScheduleMealDialog(meal))}
- if(day&&underlyingSlotMeal(plan,day,category)&&weekSchedule(plan).slots[temporarySlotKey(day,category)])row('Resume meal',()=>resumeWeekSlot(day,category));
+ if(day&&underlyingSlotMeal(plan,day,category)&&weekSchedule(plan).slots[temporarySlotKey(day,category)])row('Restore meal',()=>resumeWeekSlot(day,category));
  for(const item of hiddenLinkedSides(plan,day,category,meal))row('Restore '+item.side.name,()=>restoreHiddenLinkedSide(day,category,meal,item.side.id));
  {const planned=day&&plannedMealOnDay(plan,day,meal);if(planned)row('Back to original',()=>backToOriginalMeal(plan.id,planned))}
 }
