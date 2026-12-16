@@ -6149,8 +6149,8 @@ function navigateToPreparationMeal(item){
   if(activePlanId!==target.plan.id)loadMealPlan(target.plan.id,false);
   showTop=true;groceryTabActive=false,aiTabActive=false;allMealsActive=false;rotationWeekOffset=target.offset;editId=null;render();
   requestAnimationFrame(()=>{const meal=[...document.querySelectorAll('#list [data-rotation-occurrence]')].find(node=>node.dataset.rotationOccurrence===occurrence);
-   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');/* v786 (her 13:05): a card already in view is only highlighted; otherwise scroll so it sits near the middle of the visible page, not at the very top */
-   {const el=card||meal,r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&r.bottom<=bottom;if(!inView){const want=Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2));scrollTo({top:want,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}
+   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');/* v787 (her 13:11): a card at or above the middle of the visible page is only highlighted; otherwise scroll so it sits near the middle of the visible page, not at the very top */
+   {const el=card||meal,r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom/2;if(!inView){const want=Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2));scrollTo({top:want,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}
    meal.focus({preventScroll:true});if(card){let quiet;const highlight=()=>{clearTimeout(quiet);window.removeEventListener('scroll',settle);if(!card.isConnected)return;card.classList.add('preparation-meal-target');setTimeout(()=>card.classList.remove('preparation-meal-target'),2200)},settle=()=>{clearTimeout(quiet);quiet=setTimeout(highlight,140)};window.addEventListener('scroll',settle,{passive:true});settle()};
   });
  });
