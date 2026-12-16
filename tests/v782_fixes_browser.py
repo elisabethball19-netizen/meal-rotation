@@ -5,7 +5,7 @@ import os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 exec((Path(__file__).parent / 'v777_chooser_redesign_browser.py').read_text().split("with sync_playwright")[0].replace("OUT = Path(os.environ.get('V777_OUT', '/tmp/v777'))", "OUT = Path('/tmp/v782')"))
-t.base.HOOK += """window.h781={many:()=>{for(let i=1;i<=14;i++)meals.push({id:9300+i,cat:'Soup',name:'Extra soup '+i,rotation:true,ingredients:['1 onion'],prep:'',cook:'',total:'',instructions:['Cook'],lastCooked:'2026-11-0'+(i%9+1)+'T12:00:00',needsTweaking:i%2==0});persist();renderList()},
+t.base.HOOK += """window.h781={aipage:()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=true;editId=null;renderList({readOnly:true})},icon:n=>appIconSvg[n],many:()=>{for(let i=1;i<=14;i++)meals.push({id:9300+i,cat:'Soup',name:'Extra soup '+i,rotation:true,ingredients:['1 onion'],prep:'',cook:'',total:'',instructions:['Cook'],lastCooked:'2026-11-0'+(i%9+1)+'T12:00:00',needsTweaking:i%2==0});persist();renderList()},
  ai:()=>{const m=meals[0];m.name='Crispy sheet-pan chicken thighs with roasted garlic and lemon';openAiRecipeMenu(m)}};"""
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -43,6 +43,17 @@ with sync_playwright() as pw:
         assert tr() == 0, 'search in use stays visible'
         p.evaluate('document.activeElement.blur()')
         p.get_by_role('button', name='Cancel').evaluate('b=>b.click()'); p.wait_for_timeout(400)
+        # Swap day: picked row shadow on all sides, 6px side padding, long day rows stay on one line
+        p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(500)
+        p.get_by_role('tab', name='Swap day').click(); p.wait_for_timeout(300)
+        r0 = p.locator('.weekday-swap-inline button.week-swap-row').first
+        r0.click(); p.wait_for_timeout(200)
+        st = r0.evaluate('b=>{const s=getComputedStyle(b);return [s.boxShadow,b.getBoundingClientRect().height]}')
+        assert '0px 0px 6px' in st[0].replace(' 0px 0px 6px', ' 0px 0px 6px') or st[0].endswith('0px 0px 6px'), st
+        assert st[1] < 60, ('swap rows stay one line at 360px', st)
+        assert p.evaluate("getComputedStyle(document.querySelector('.weekday-meal-picker-list')).overflowX") in ('auto', 'hidden'), 'list clips sideways, rows padded 6px'
+        assert p.evaluate("getComputedStyle(document.querySelector('.weekday-chooser-top').parentElement).clipPath").startswith('inset('), 'pane clips with clip-path (focus ring not cut at the sides)'
+        p.get_by_role('button', name='Cancel').evaluate('b=>b.click()'); p.wait_for_timeout(400)
         # Ask AI sheet rows
         p.evaluate('h781.ai()'); p.wait_for_timeout(500)
         rows = p.locator('.ai-recipe-menu .ai-choice')
@@ -52,4 +63,15 @@ with sync_playwright() as pw:
         assert rows.nth(0).evaluate('b=>getComputedStyle(b).borderTopWidth') == '0px'
         assert p.locator('.ai-recipe-menu .ai-job-icon').count() == 5 and 'Would I like it?' in p.locator('.ai-recipe-menu').inner_text()
         p.screenshot(path=str(OUT / (tag + '_ai.png')))
+        # icon geometry: thumb no bigger than the pencil/star, ? centered in the bubble
+        g = p.evaluate("""()=>{const box=n=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.style.cssText='position:absolute;left:-999px;width:24px;height:24px';s.innerHTML=h781.icon(n);document.body.append(s);const b=s.getBBox(),r=s.getBoundingClientRect();const paths=[...s.querySelectorAll('path')].map(x=>x.getBBox());s.remove();return {w:b.width,h:b.height,paths:paths.map(q=>[q.x+q.width/2,q.y+q.height/2])}};
+            const th=document.createElementNS('http://www.w3.org/2000/svg','svg');th.setAttribute('viewBox','0 0 24 24');th.innerHTML=h781.icon('thumb');th.style.cssText='position:absolute;left:-999px;width:24px;height:24px';document.body.append(th);const tg=th.querySelector('g').getBoundingClientRect();th.remove();
+            return {thumbH:tg.height,pen:box('rename'),star:box('star'),bubble:box('bubble')}}""")
+        assert g['thumbH'] <= max(g['pen']['h'], g['star']['h']) + 2, g
+        assert abs(g['bubble']['paths'][0][0] - g['bubble']['paths'][1][0]) < 0.6, ('? centered horizontally in the bubble', g['bubble'])
+        # Ask AI page: all eight job cards carry an icon (top three too)
+        p.evaluate('h781.aipage()'); p.wait_for_timeout(500)
+        assert p.locator('.ai-job-card-head .ai-job-icon').count() == 8, p.locator('.ai-job-card-head .ai-job-icon').count()
+        assert p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"), 'no sideways scroll on the Ask AI page'
+        p.screenshot(path=str(OUT / (tag + '_aipage.png')), full_page=True)
         print(name, 'PASS')

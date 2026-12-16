@@ -4911,7 +4911,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  const scrollToNext=()=>{const row=list.querySelector('[data-next-primary=true]');if(row)list.scrollTop=Math.max(0,row.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop-Math.max(8,(list.clientHeight-row.offsetHeight)/2))};
  /* v782 (her 11:01 'jumpy', 11:55 go): tabs + search sit over the list (list padded below them) and slide up/down by exactly the scroll distance, via transform only */
   const topBox=document.createElement('div');topBox.className='weekday-chooser-top';topBox.style.cssText='position:absolute;top:0;left:0;right:0;z-index:3;display:flex;flex-direction:column;gap:10px;background:#fff;padding-bottom:10px';topBox.append(...(swapTargets.length?[tabs]:[]),...chooseParts);
-  const pane=document.createElement('div');pane.style.cssText='position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden';pane.append(list,topBox);
+  const pane=document.createElement('div');pane.style.cssText='position:relative;flex:1;min-height:0;display:flex;flex-direction:column;clip-path:inset(0 -10px)';pane.append(list,topBox);
   let topOffset=0,lastY=0;
   function place(){list.style.paddingTop=topBox.offsetHeight+'px'}
   function showTop(){topOffset=0;topBox.style.transform=''}
