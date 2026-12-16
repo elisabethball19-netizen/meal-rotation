@@ -5758,6 +5758,7 @@ function returnToEditedRecipe(){
 }
 
 // Move the existing controls intact; collapse never re-renders or resets a draft.
+function editorKeepsPlacement(meal){return newRecipeDraftId===meal.id||!!scheduledMealEditor||!!meal.spiceMix||!!meal.leftoversCard}/* S102: Meal Groups + status only while a recipe is new; existing ones change both from Meal Groups */
 function organizeMealEditor(){
  const root=document.querySelector('#editor .editor'),actions=root.querySelector(':scope>.actions'),fields=document.createElement('div'),sections=document.createElement('div'),content={};
  fields.className='meal-editor-fields';sections.className='meal-editor-sections';
@@ -5787,6 +5788,8 @@ function organizeMealEditor(){
  for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);
  {const rec=sections.querySelector('[data-editor-section=recipe]'),head=fields.querySelector('#categoryRows')?.previousElementSibling;if(rec&&head){const top=document.createElement('div');top.className='meal-editor-sections meal-editor-sections-top';top.append(rec);head.before(top)}}/* v566: Recipe sits right under the name card, above Meal Groups */
  actions.before(fields);installMealEditorLayout(root,fields);
+ sections.querySelector('[data-editor-section=serve]').style.display='none';/* S102: sides are added from the week card or Meal Groups */
+ if(!editorKeepsPlacement(meal)){const rows=fields.querySelector('#categoryRows');for(const el of [rows?.previousElementSibling,rows])el?.style.setProperty('display','none','important')}
  {const mixMeal=typeof decorateSpiceMixEditor==='function'?meals.find(m=>String(m.id)===String(editId)):null;if(mixMeal?.spiceMix)decorateSpiceMixEditor(fields,mixMeal);if(mixMeal?.leftoversCard)fields.classList.add('leftovers-card-editor')/* v648: name (and group) only */}/* v608 */
 }
 // The toolbar belongs to this bounded editor, never to the surrounding page.
@@ -6292,9 +6295,9 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  function bind(input,button,title,caption){
   input.hidden=true;input.setAttribute('aria-label',title);button.onclick=()=>open();
   const slot=input.parentElement?.classList.contains('meal-card-time-field')?input.parentElement:null;
-  const close=()=>{if(input.hidden)return;input.hidden=true;button.hidden=false;if(slot)slot.style.minWidth='';root.querySelector('.time-keyboard-tools')?.classList.add('hidden');refresh()};
+  const close=()=>{if(input.hidden)return;input.hidden=true;button.hidden=false;if(slot)slot.style.minWidth='';if(input.id==='name'&&input.parentElement)input.parentElement.style.minHeight='';root.querySelector('.time-keyboard-tools')?.classList.add('hidden');refresh()};
   // Keep the chip at its closed width while typing, so the row never re-wraps under a tap (v430).
-  const open=()=>{for(const other of bindings)other.close();if(slot&&!button.hidden)slot.style.minWidth=button.getBoundingClientRect().width+'px';input.hidden=false;button.hidden=true;input.focus({preventScroll:true});input.select()};
+  const open=()=>{for(const other of bindings)other.close();if(slot&&!button.hidden)slot.style.minWidth=button.getBoundingClientRect().width+'px';if(input.id==='name'&&!button.hidden)input.parentElement.style.minHeight=input.parentElement.offsetHeight+'px';/* S102: a long name keeps its height, so the check never moves under a tap */input.hidden=false;button.hidden=true;input.focus({preventScroll:true});input.select()};
   input.revealCardField=open;input.addEventListener('blur',event=>{if(!event.relatedTarget?.closest?.('.time-keyboard-tools'))close()});input.addEventListener('keydown',event=>{if(['Enter','Escape'].includes(event.key)){event.preventDefault();event.stopPropagation();close();button.focus({preventScroll:true})}});
   bindings.push({input,button,caption,close,open});return open;
  }
@@ -6463,7 +6466,7 @@ function installRecipeStatusEditor(meal){
   radio.onchange=()=>{if(!radio.checked)return;group.dataset.status=status;control.checked=status==='rotation'};label.append(radio,document.createTextNode(title));group.append(label);
  }
  group.dataset.status=recipeStatus(meal);old.replaceWith(group);document.querySelector('#editor .time-keyboard-tools').after(group);
- const syncStatusVisible=()=>{const cats=[...new Set((typeof editorMembershipDraft!=='undefined'?editorMembershipDraft:[]).filter(i=>!i.removed&&i.cat).map(i=>i.cat))];if(!cats.length&&meal.cat)cats.push(meal.cat);const hide=cats.length>0&&cats.every(c=>!groupUsesRotation(c))||mealEditorReturnView?.view==='groups'&&!groupUsesRotation(meal.cat);group.hidden=hide;group.style.display=hide?'none':''};syncStatusVisible();const rowsHost=$('categoryRows');if(rowsHost)new MutationObserver(syncStatusVisible).observe(rowsHost,{childList:true,subtree:true,characterData:true});
+ const syncStatusVisible=()=>{const cats=[...new Set((typeof editorMembershipDraft!=='undefined'?editorMembershipDraft:[]).filter(i=>!i.removed&&i.cat).map(i=>i.cat))];if(!cats.length&&meal.cat)cats.push(meal.cat);const hide=!editorKeepsPlacement(meal)||cats.length>0&&cats.every(c=>!groupUsesRotation(c))||mealEditorReturnView?.view==='groups'&&!groupUsesRotation(meal.cat);group.hidden=hide;group.style.display=hide?'none':''};syncStatusVisible();const rowsHost=$('categoryRows');if(rowsHost)new MutationObserver(syncStatusVisible).observe(rowsHost,{childList:true,subtree:true,characterData:true});
  const observer=new MutationObserver(()=>{for(const radio of group.querySelectorAll('input[type=radio]'))radio.disabled=control.disabled});observer.observe(control,{attributes:true,attributeFilter:['disabled']});new MutationObserver((_,watch)=>{if(!group.isConnected){observer.disconnect();watch.disconnect()}}).observe($('editor'),{childList:true,subtree:true});
 }
 

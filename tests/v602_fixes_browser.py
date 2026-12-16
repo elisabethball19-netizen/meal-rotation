@@ -19,7 +19,7 @@ sb.fixture.HOOK += '''window.v6={
  reorder:()=>{beginGroupReorder('',false)},finish:ok=>finishGroupReorder(ok),
  savedOrder:()=>v6.store().getItem('mealRotationGroupDisplayOrderV1'),
  open:()=>{showTop=false;masterCategoriesView=true;render()},
- edit:()=>{const m=meals.filter(x=>x.cat).slice(-1)[0];openEditor(m.id,false);return m.cat}
+ edit:()=>{const cat=meals.filter(x=>x.cat).slice(-1)[0].cat;addRecipeToGroup(cat);return cat}/* S102: only new recipes show Meal Groups */
 };'''
 
 
