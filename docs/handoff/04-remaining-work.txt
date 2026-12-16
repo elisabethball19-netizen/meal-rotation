@@ -1775,3 +1775,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 16:17 v746 PHONE-TEST item 1 of 4 (Pause/Resume on a Mix it up side): PASS.
 2026-12-15 16:18 v746 PHONE-TEST item 2 of 4 (weekday dialog title vs info icon): PASS.
 2026-12-15 16:18 v746 PHONE-TEST item 3 of 4 (weekday dialog note spacing): PASS.
+2026-12-15 16:40 v746 item 4 of 4 (Waiting line spacing): her phone screenshot showed the line too far below the version note and crowding Ingredients in the split view; fixed margins to -16px 0 6px (line sits close under the note, 6px above the panes; test asserts it in the split view). Awaiting her recheck.

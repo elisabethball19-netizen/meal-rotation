@@ -15,6 +15,8 @@ ANSWER = ('Title: ' + LONG + '\nPrep time: 10 minutes\nCook time: 30 minutes\nSe
 sb.fixture.HOOK += '''window.h739reqs=[];copyAskAiText=async t=>{h739reqs.push(t);return true};window.open=()=>null;
 window.h739={
  meal:()=>{try{(typeof testStorage!=='undefined'?testStorage:localStorage).setItem(AI_FEATURES_KEY,'on')}catch(e){}const m=meals.find(x=>x.name&&!x.leftoversCard&&x.cat&&!x.spiceMix&&(x.ingredients||[]).length>1);m.name=%r;persist();window.h739m=m;return m.id},
+ alt:()=>{h739m.aiAltVersion={flagsV1:true,savedAt:new Date().toISOString(),ingredients:['2 cups rice'],instructions:[{type:'step',text:'Boil.'}]};persist()},
+ split:()=>{toggleRecipeHeaderCollapse(false);recipeViewer.cover.classList.add('recipe-split')},
  view:()=>openSavedMealRecipe(meals.find(x=>x.id===h739m.id),null,captureMealEditorOrigin()),
  menu:()=>openAiRecipeMenu(meals.find(x=>x.id===h739m.id)),
  state:()=>({viewer:recipeViewer?String(recipeViewer.mealId):null,edit:editId,pending:aiPending()?.job||null,shown:!!aiPending()?.recipePopupShown,popup:!!document.querySelector('.recipe-ai-popup')}),
@@ -60,6 +62,12 @@ def run(b, name):
     # v744 (S87): X closes the pop-up but keeps the request, her paste and a 'Waiting' line; tap opens it again, X on the line discards.
     p.locator('.recipe-ai-popup .recipe-import-heading .iconbtn').click(); p.wait_for_timeout(500)
     s = p.evaluate('h739.state()'); assert not s['popup'] and s['pending'] == 'ask' and s['viewer'] == str(mid), s
+    # S97: with a version note and the split view the line sits close under the note and clear of the Ingredients pane.
+    p.evaluate('h739.alt()'); p.evaluate('h739.view()'); p.wait_for_timeout(600)
+    p.evaluate('h739.split()'); p.wait_for_timeout(500)
+    g = p.evaluate('''()=>{const b=s=>document.querySelector(s).getBoundingClientRect();return [b('.recipe-version-note').bottom,b('.recipe-waiting-line').top,b('.recipe-waiting-line').bottom,b('.recipe-panes').top]}''')
+    assert g[1] <= g[0] and g[0] - g[1] <= 8, ('line close under the version note', g)
+    assert 2 <= g[3] - g[2] <= 14, ('line clear of the panes', g)
     line = p.locator('.recipe-waiting-line'); assert line.count() == 1, 'waiting line shown'
     assert 'Waiting for' in line.inner_text(), line.inner_text()
     line.locator('.recipe-waiting-text').click(); p.wait_for_timeout(400)
