@@ -3586,6 +3586,11 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 #editor .meal-card-times>.time-keyboard-tools{margin:0 0 0 auto;flex:0 0 auto;align-self:center}
 /* Needs Adjusting is set from the card's Adjust button, not in Edit recipe */
 #editor #editorNeedsTweaking{display:none!important}
+/* S106: section chevrons and icons stay clear of the scroll bar */
+#editor .editor:not(.section-only-editor) .meal-editor-sections{padding-right:12px}
+#editor .editor:not(.section-only-editor) .meal-editor-fields>.meal-group-editor-heading{padding-right:12px!important}
+/* S105: the ! steps aside while the name is being typed */
+#editor .meal-card-name-field:has(input:not([hidden])) .meal-card-adjusting-warning{display:none!important}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
