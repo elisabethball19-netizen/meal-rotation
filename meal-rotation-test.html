@@ -3508,6 +3508,8 @@ body .shared-meal-action-grid>.inline-personal-action:not([aria-pressed="true"])
 /* v747 (S97): same small gap above and below the Waiting line, with or without a version note */
 #recipeViewer .recipe-waiting-line .recipe-waiting-x{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
 #recipeViewer .recipe-version-note:has(+.recipe-waiting-line){margin-bottom:0}
+/* v748 (S97): full-page view keeps the Waiting line pinned under the title bar (and the version note) */
+#recipeViewer:not(.recipe-split) .recipe-waiting-line{position:sticky;z-index:2;top:calc(var(--recipe-head-height,calc(var(--recipe-toolbar-height,0px) + var(--recipe-tabs-height,0px))) + var(--waiting-note-height,4px));background:#fff;box-shadow:0 4px 0 #fff,0 -4px 0 #fff}
 #recipeViewer .recipe-version-note+.recipe-waiting-line{margin-top:-3px}
 #recipeViewer.recipe-split .recipe-version-note+.recipe-waiting-line{margin-top:-7px}
 #recipeViewer .recipe-version-note.is-other+.recipe-waiting-line,#recipeViewer.recipe-split .recipe-version-note.is-other+.recipe-waiting-line{margin-top:4px}
@@ -5595,7 +5597,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
   const link=document.createElement('button');link.type='button';link.className='recipe-version-link';link.textContent=other?'Back to '+recipeVersionLabel(meal,nums.def,true):'View '+recipeVersionLabel(meal,nums.other,true);link.onclick=()=>{setViewingOtherVersion(meal,!other);if(recipeViewer)renderRecipeViewer()};
   const more=document.createElement('button');more.type='button';more.className='recipe-version-more';more.setAttribute('aria-label','Version options');more.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';more.onclick=()=>{rememberRecipeVersionScroll(meal);openRecipeVersionDialog(meal,()=>{if(recipeViewer)renderRecipeViewer()})};
   const sep=document.createElement('span');sep.className='recipe-version-sep';sep.textContent=' · ';if(other){const line2=document.createElement('span');line2.className='recipe-version-line2';line2.append(link,more);version.append(text,line2)}else version.append(text,sep,link,more);view.content.append(version)}
- {const waiting=typeof recipeWaitingLine==='function'?recipeWaitingLine(meal):null;if(waiting)view.content.append(waiting)}/* v744 (S87) */
+ {const waiting=typeof recipeWaitingLine==='function'?recipeWaitingLine(meal):null;if(waiting){view.content.append(waiting);const note=waiting.previousElementSibling;if(note?.classList.contains('recipe-version-note')&&typeof ResizeObserver==='function')new ResizeObserver(()=>waiting.style.setProperty('--waiting-note-height',note.offsetHeight+(note.classList.contains('is-other')?4:-7)+'px')).observe(note)}}/* v744 (S87), v748: pinned below the version note */
  return {title,scale};
 }
 
