@@ -13,6 +13,7 @@ t.base.HOOK += """window.h760={
  checkAll:()=>saveManualGroceryItems(manualGroceryItems().map(g=>g.extraMealId?{...g,checked:true}:g)),
  many:()=>{for(const cat of cats.slice(0,4))for(let i=0;i<14;i++)meals.push({id:5000+meals.length,cat,name:cat+' drink number '+i,rotation:true,prep:'',cook:'',total:'',url:''});persist()},
  icons:on=>{localStorage.setItem(ACTION_LABELS_KEY,on?'off':'on');renderList({readOnly:true})},
+ set:l=>{mealPlans.find(p=>p.id===activePlanId).extraMealsV1=l;renderList({readOnly:true})},
  weekly:r=>groupUsesRotation(meals.find(m=>m.id===r).cat),
  roll:()=>{rollExtraMeals([mealPlans.find(p=>p.id===activePlanId)]);renderList({readOnly:true})},
  valid:()=>{try{validateAppData?validateAppData:null}catch(e){}return true}
@@ -67,6 +68,7 @@ with sync_playwright() as pw:
         assert p.evaluate('h760.plan()')[1].get('pinned') is True
         assert p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin').get_attribute('aria-pressed') == 'true'
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-4-card.png')))
+        xs = p.evaluate("()=>[...document.querySelectorAll('.extra-meal-name')].map(e=>Math.round(e.getBoundingClientRect().left))"); assert len(set(xs)) == 1, xs
         over = p.evaluate("()=>{const c=document.querySelector('.extra-meals-card').getBoundingClientRect().right;return [...document.querySelectorAll('.extra-meals-card *')].filter(x=>x.getBoundingClientRect().right>c+0.5).length}")
         assert over == 0
         # recipe name opens the recipe

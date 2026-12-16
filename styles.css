@@ -3630,6 +3630,9 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 .extra-meals-card .extra-meal-row:first-child{border-top:0}
 .extra-meals-card .inline-side-heading{display:flex;align-items:flex-start!important;gap:0;min-height:0}
 .extra-meals-card .inline-side-heading>.iconbtn{margin:-1px 0 0!important;min-height:38px;height:38px}/* v761: arrow, pin and X sit on the name's first line */
+.extra-meals-card .inline-side-heading>.side-arrow-toggle{margin:-4px 4px 0 0!important}/* v761: chevron a little higher and off the name */
+.extra-meals-card .extra-meal-spacer{flex-basis:44px;width:44px;min-width:44px}
+
 .extra-meals-card .extra-meal-spacer{flex:0 0 36px;width:36px}
 .extra-meals-card .extra-meal-name{flex:1 1 auto;min-width:0;text-align:left;border:0;background:transparent;padding:8px 4px 8px 0;font:inherit;font-size:calc(15px * var(--meal-text-factor,1));line-height:1.3;color:inherit;overflow-wrap:anywhere;cursor:pointer}
 .extra-meals-card input.extra-meal-name{cursor:text;border:1px solid #8c969f;border-radius:6px;background:#fff;padding:6px 8px;margin:4px 4px 4px 0}
