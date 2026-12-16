@@ -1801,3 +1801,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 18:25 v755 PHONE-TEST (icons-only Meal Groups order): PASS. Still to confirm: labelled order and wording (v753-v754) and the side Adjust dot.
 2026-12-15 18:26 v755 PHONE-TEST (labelled order, Groceries / Skip side wording, Adjust dot): PASS. S100 phone-confirmed; no tests waiting.
 2026-12-15 S101 TEST CLEANUP, shared fix only (her go: "Just the shared fix"): tests/app_source.py lets test hooks load again (test files only, no app change). Full run of 302: 99 pass / 203 fail, same count as before; tests now fail later, on their own checks. batch9_modal_scroll failed once, passed on rerun (flaky). Left for later: the local-web-server tests and the individual failures. Nothing to phone test.
+2026-12-15 DECISION: repair outdated tests only when their feature changes, with a few-minutes limit (rule added to CLAUDE.md).

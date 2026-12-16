@@ -26,6 +26,7 @@ The latest explicit user instruction and approved task take precedence. These do
 - Collaboration (standing user instruction, 2026-12-12): consider her proposals and update requests on their merits and give constructive criticism when there is some; feel free to expand on her ideas and to present your own. Suggestions are discussion only: log or build nothing from them until she says go.
 - Opinion or discussion questions get discussion only; build only on an explicit go-ahead. When the user says they have several things, collect them all before building.
 - UI conventions: toggles on the right side use a down chevron (flips up when open); left-side nested toggles use a small right arrow (turns down when open). Switches sit to the left of their label.
+- Stale tests (standing user instruction, 2026-12-15): when you change a feature, find the tests in `tests/` that cover it, run them, and repair outdated ones, including ones already failing (hooks load via `tests/app_source.py`). If a test shows a real app problem, tell her before fixing it. If repairing an old test would take more than a few minutes, skip it, tell her, and carry on. Do not work on unrelated tests.
 - Read the assigned issue or prompt for scope. Do not implement the whole backlog. Mark code-complete work as awaiting phone testing until confirmed.
 - Update only affected lasting decisions/backlog statuses; do not append conflicting corrections or rewrite every document.
 - 
