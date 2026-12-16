@@ -18,7 +18,7 @@ MAINTENANCE RULES
 - Do not revive superseded Up Next/Back Burner statuses, stars, nested side confirmation chains, or standalone skip/rotate actions in the main meal popup.
 
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
-2026-12-15 Week card: 'Pause meal' is now 'Skip meal' (calendar with an X); 'Resume meal' is 'Restore meal'. Sides and Meal Groups keep Pause/Resume (WHY: skipping drops the meal for that day only; pause means off until resumed).
+2026-12-15 Week card: 'Pause meal' is now 'Skip meal' (calendar with an X); 'Resume meal' is 'Restore meal'. Sides keep the words Pause/Resume side but use the same calendar icons (her 17:20 note). Meal Groups rotation keeps the pause icon (WHY: skipping drops the meal for that day only; pause means off until resumed).
 2026-12-15 Sides: no 'Always serve this side with' switch anywhere (week card too); every side is standing and the X removes it, so the week and Meal Groups side cards can share code (WHY: if you do not want it again, delete it after the meal is made; cleaner card, one code path). Meal Groups Sides box gets the week card's tint; content under a side name is indented. She wants screenshots before any push of this build.
 2026-12-15 'Use for sides' (S74 option a): a per-group switch in the Edit group dialog decides which groups both Add side tabs list; unset groups follow the groups already used for sides. Mix it up list keeps a fixed order (S73).
 2026-12-15 Side look (her screenshots 12:22-12:59): Meal Groups Sides box is LIGHTER than its row (white wash; light grey on a white row), with a little right margin; side action icons start flush left with Last cooked; Favorite/Adjust icons dark grey like the others; Last cooked is spaced the same under every meal and side (1px above / 6px below on the weekly card).
@@ -49,7 +49,7 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-13 Marinate to-do wording will be 'Marinate tonight's dinner' (short, matches the other to-dos; naming the ingredient would need a guess).
 
 UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before ANY UI change; add a rule only when a correction teaches something new, with the source in brackets)
-- Pause icon only for something that stays off until resumed; a one-day removal uses the calendar with an X (her note 2026-12-15).
+- Pause icon is for moving a recipe out of rotation; removing a meal or side from the plan uses the calendar with an X (her notes 2026-12-15).
 1. Reuse an existing component (menu, radio list, dialog, icon style); never invent a new control type. [CLAUDE.md]
 2. All right-hand icons in a view sit on ONE vertical line, and nothing may poke past the right edge or make the pane scroll sideways. [S13, S14]
 3. A name is centred on its chevron/icons; collapsed names stay on ONE line when possible; an open card may wrap but the name top must not jump. [S21, S22]
@@ -1785,3 +1785,5 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 v748 BUILT (SW v748): the Waiting line stays pinned under the title bar (and version note) in full-page view. Scroll checked at 360px; v739, v741_version_names, v744_followups pass. AWAITING PHONE TEST.
 2026-12-15 17:12 v748 S97 PHONE-TEST (full-page scroll): PASS. S97 phone-confirmed.
 2026-12-15 v749 BUILT (SW v749; her go 17:12): S99 Skip meal (calendar-X) / Restore meal (calendar-check). v744/v741 week-card tests pass, card checked at 360px. Several older tests fail the same way before and after this change (not fixed). AWAITING PHONE TEST.
+2026-12-15 17:20 v749 S99 PHONE-TEST (Skip/Restore meal): PASS. Her note: the sides icon needs updating too.
+2026-12-15 v750 BUILT (SW v750): S99 side Pause/Resume buttons use the calendar-X / calendar-check icons; wording and behaviour unchanged. AWAITING PHONE TEST.
