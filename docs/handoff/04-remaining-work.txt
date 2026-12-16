@@ -1792,3 +1792,5 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 v751 BUILT (SW v751): S100 as above; side labels 13.5px so Resume side fits at 360px. Week-card and Meal Groups side tests pass. AWAITING PHONE TEST.
 2026-12-15 18:08 v751 her note: side buttons should read Skip side / Restore side (her decision, replaces Pause/Resume side; behaviour unchanged: off until restored). She asked about swapping Groceries and Favorite for spacing (discussion, not built).
 2026-12-15 v752 BUILT (SW v752): Skip side / Restore side wording and note text. AWAITING PHONE TEST (with the v751 order).
+2026-12-15 18:10 S100 her decision: the 'Edit groceries' button reads 'Groceries' on main meals and sides (no swap with Favorite).
+2026-12-15 v753 BUILT (SW v753): 'Groceries' label; side labels back to normal size. Checked at 360px; week-card and Meal Groups side tests pass. AWAITING PHONE TEST (with the order and Skip/Restore side).

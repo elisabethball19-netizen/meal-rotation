@@ -3588,11 +3588,8 @@ body.hide-action-labels .inline-side-body .side-action-grid>button{width:100%!im
 /* v751: labelled week-card and side actions in her order; the icons-only layout keeps its order */
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button{order:7}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label^="Edit recipe"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit side"]{order:1}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit groceries"]{order:2}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Groceries"]{order:2}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Change meal"]{order:3}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Scale"]{order:4}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore side"]{order:5}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Ask AI"]{order:6}
-body:not(.hide-action-labels) .serving-sides-box .inline-side-body .side-action-grid{margin-right:-8px;width:calc(100% + 8px)!important}
-body:not(.hide-action-labels) .serving-sides-box .inline-side-body .side-action-grid>button{gap:3px;padding-right:0!important;font-size:13.5px!important}
-body:not(.hide-action-labels) .serving-sides-box .inline-side-body .side-action-grid>button span{font-size:13.5px!important}
