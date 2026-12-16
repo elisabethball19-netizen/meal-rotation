@@ -242,3 +242,4 @@ Edit groceries: closing with no changes shows no "Save changes before closing?" 
 Recipe versions: a version name input has a fully visible outline. Ask AI recipe request: closing the paste pop-up keeps the request, the paste text and a "Waiting for Claude's answer" line (tap the text to reopen the pop-up; the X at its end discards the request); the line sits close under the version note and clear of the Ingredients pane (v746, awaiting her recheck).
 
 v756 (S102, phone-confirmed): Edit recipe has no Serve with. Existing recipes show no Meal Groups or rotation choice (use Meal Groups select: Move, Pause); new and newly imported recipes show both.
+v757 (awaiting phone test): Edit recipe section content is indented; ABC sits at the far right of the serves line; no Needs Adjusting checkbox (use the card's Adjust button).
