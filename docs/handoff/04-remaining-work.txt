@@ -1856,3 +1856,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 22:19 v765 BUILT and pushed (SW v765): O17, S118 rename text centred, S119 one card open at a time (week cards and Other meals). Test app: Other meals code now uses test storage (it wrote to the real app's keys). v765_grocery_week_choice, v760, v756, v757 pass; 30 older grocery tests failed before and after. AWAITING PHONE TEST.
 2026-12-15 22:21 v765 PHONE-TEST item 1 of 4 (Edit groceries note + this-week change): PASS.
 2026-12-15 22:22 v765 PHONE-TEST item 2 of 4 (older saved choices give way to the master list): SKIPPED (she could not think of a recipe); covered by the automated test only.
+2026-12-15 22:23 v765 PHONE-TEST item 3 of 4 (one card open at a time): PASS.
