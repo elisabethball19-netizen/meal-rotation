@@ -24,6 +24,8 @@ t.base.HOOK += """window.h766={
  setup:()=>{for(let i=1;i<=4;i++){meals.push({id:9200+i,cat:'Soup',name:'Soup '+i,rotation:true,ingredients:['1 onion '+i,'2 carrots '+i],prep:'',cook:'',total:'',url:''});meals.push({id:9300+i,cat:'Tacos',name:'Taco '+i,rotation:true,ingredients:['1 lb beef '+i,'8 tortillas '+i],prep:'',cook:'',total:'',url:''})}
   weekdayCategories={Monday:['Soup'],Tuesday:[],Wednesday:['Soup'],Thursday:['Soup'],Friday:['Tacos'],Saturday:['Tacos'],Sunday:[]};weekdayMealOverrides={};saveActiveMealPlan();persist();renderList()},
  undo:()=>undo(),
+ chooseEmpty:(d,c)=>openWeekdayMealChooser(d,c,null),
+ gap:(a,b)=>{const x=document.querySelector(a).getBoundingClientRect(),y=document.querySelector(b).getBoundingClientRect();return Math.round((y.left+y.width/2)-(x.left+x.width/2))},
  empty:(d,c)=>leaveWeekEmpty(d,c),
  extra:()=>{const pl=mealPlans.find(p=>p.id===activePlanId);pl.extraMealsV1=[{id:'x1',name:'Chocolate chip cookies for the school bake sale on Friday'}];extraMealOpen='x1';extraMealEditing='x1';saveActiveMealPlan();renderList({readOnly:true})},
  extraName:()=>mealPlans.find(p=>p.id===activePlanId).extraMealsV1[0].name,
@@ -39,8 +41,8 @@ with sync_playwright() as pw:
         E = lambda: p.evaluate('h766.entries()')
         start = E(); queue0 = p.evaluate('h766.queue()'); next0 = p.evaluate('h766.next()')
         T = p.evaluate('h766.targets("Wednesday","Soup","9201")')
-        assert T == [['Thursday','Soup','9202'],['Friday','Tacos','9301'],['Saturday','Tacos','9302']], T
-        assert p.evaluate('h766.targets("Monday","Soup","100")') == [], 'past day: no swap'
+        assert T == [['Monday','Soup','100'],['Thursday','Soup','9202'],['Friday','Tacos','9301'],['Saturday','Tacos','9302']], T
+        assert len(p.evaluate('h766.targets("Monday","Soup","100")')) == 4, 'past days can swap (S121)'
         p.evaluate('h766.setScale("Wednesday","Soup","9201",2)'); p.evaluate('h766.addSide("Wednesday","9201","Garlic bread")'); p.evaluate('h766.checkOne("Wednesday","9201")')
         # Change meal dialog: the Swap button sits on the Use next row (one group that day)
         p.evaluate('h766.choose("Wednesday","Soup","9201")'); p.wait_for_timeout(500)
@@ -48,9 +50,10 @@ with sync_playwright() as pw:
         assert row.get_by_role('button', name='Swap with another day').count() == 1 and row.get_by_role('button', name='Use next recipe').count() == 1 and abs(row.get_by_role('button', name='Swap with another day').bounding_box()['y'] - row.get_by_role('button', name='Use next recipe').bounding_box()['y']) < 2, 'same line'
         p.screenshot(path=str(OUT / (tag + '-1-change-meal.png')))
         row.get_by_role('button', name='Swap with another day').click(); p.wait_for_timeout(500)
-        assert p.locator('.week-swap-row').count() == 3
+        assert p.locator('.week-swap-row').count() == 4
+        assert p.evaluate('[...document.querySelectorAll(".week-swap-row")].every(b=>b.style.background===b.style.borderColor&&b.style.background)'), 'day colors (S122)'
         p.screenshot(path=str(OUT / (tag + '-2-swap-sheet.png')))
-        p.locator('.week-swap-row').nth(1).click(); p.wait_for_timeout(700)
+        p.locator('.week-swap-row', has_text='Friday').click(); p.wait_for_timeout(700)
         now = E(); assert ['Wednesday','Soup','9301','Taco 1'] in now and ['Friday','Tacos','9201','Soup 1'] in now, now
         assert p.evaluate('h766.scale("Friday","9201")') == 2, 'scale moved'
         assert p.evaluate('h766.scale("Wednesday","9301")') == 1
@@ -69,10 +72,17 @@ with sync_playwright() as pw:
         T = p.evaluate('h766.targets("Wednesday","Soup","9201")'); assert ['Thursday','Soup',None] in T, T
         p.evaluate('h766.choose("Wednesday","Soup","9201")'); p.wait_for_timeout(400)
         p.get_by_role('button', name='Swap with another day').click(); p.wait_for_timeout(400)
-        p.locator('.week-swap-row').first.click(); p.wait_for_timeout(600)
+        p.locator('.week-swap-row', has_text='Thursday').click(); p.wait_for_timeout(600)
         now = E(); assert ['Thursday','Soup','9201','Soup 1'] in now and not any(x[0]=='Wednesday' for x in now), now
         assert p.evaluate('h766.scale("Thursday","9201")') == 2
         p.screenshot(path=str(OUT / (tag + '-4-moved-to-empty.png')))
+        # S123: from the now-empty Wednesday, pull Friday's meal in
+        p.evaluate('openWeekdayMealChooser("Wednesday","Soup",null)') if False else p.evaluate('h766.chooseEmpty("Wednesday","Soup")'); p.wait_for_timeout(500)
+        p.get_by_role('button', name='Swap with another day').click(); p.wait_for_timeout(400)
+        assert p.locator('.week-swap-row', has_text='empty').count() == 0 and p.locator('.week-swap-row').count() >= 2
+        p.screenshot(path=str(OUT / (tag + '-4b-from-empty.png')))
+        p.locator('.week-swap-row', has_text='Friday').click(); p.wait_for_timeout(600)
+        now = E(); assert ['Wednesday','Soup','9301','Taco 1'] in now and not any(x[0]=='Friday' and x[1]=='Tacos' for x in now), now
         # next week
         p.evaluate('h766.week(1)'); p.wait_for_timeout(500)
         n0 = p.evaluate('h766.next()'); wed = [x for x in n0 if x[0]=='Wednesday'][0]; fri = [x for x in n0 if x[0]=='Friday' and x[1]=='Tacos'][0]
