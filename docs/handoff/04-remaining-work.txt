@@ -18,6 +18,7 @@ MAINTENANCE RULES
 - Do not revive superseded Up Next/Back Burner statuses, stars, nested side confirmation chains, or standalone skip/rotate actions in the main meal popup.
 
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
+2026-12-15 19:50 Extra meals this week (O4, design agreed, NOT built, waiting for her go): a gray 'Other meals' card under the last weekday; + opens the meal search and also takes a typed name; a recipe offers its ingredients like a meal; clears at Start next week except pinned items (she makes some every week); no change to group rotation; each row is name, recipe link and X, no day or cooked checkbox (WHY: one screen, no special tab).
 2026-12-15 Recipe name in Edit recipe (v758): always a wrapping text box, tap any word to edit (WHY: she could not read a long name on one line, and it stops the check jumping). The ! hides while typing.
 2026-12-15 Edit recipe (v757): section content indented; ABC at the far right of the serves line (rest of D17 still open); no Needs Adjusting checkbox in this dialog, the card's Adjust button sets it (WHY: cleaner dialog).
 2026-12-15 Edit recipe dialog (S102, built v756; one-time meals, spice mixes and Leftovers keep their group field): 'Serve with' comes out for all recipes; Meal Groups and rotation status stay only for new and newly imported recipes (WHY: the dialog is cumbersome, and sides, groups and pausing can be changed elsewhere).
