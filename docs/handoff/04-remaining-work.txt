@@ -1835,3 +1835,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 21:04 v761 PHONE-TEST item 1 of 6 (picker scroll): PASS. NEW S108: drag to reorder Other meals; logged.
 2026-12-15 21:08 v761 PHONE-TEST item 2 of 6 (recipe added with no pop-up, ingredients on Groceries): PASS. NEW S109: in the grouped-by-recipe Groceries view they show under Additional items; she wants them under their own collapsible meal heading.
 2026-12-15 21:10 v761 PHONE-TEST item 3 of 6 (opened recipe: details and actions): PASS. NEW S110 (spacing around times to match sides). She asked whether Favorite and Adjust should swap on meal cards and sides (discussion, not built).
+2026-12-15 21:12 v761 PHONE-TEST item 4 of 6 (Scale 2x doubles grocery amounts): PASS. Favorite/Adjust swap: she accepted keeping the current order (no reply asking for the swap).
