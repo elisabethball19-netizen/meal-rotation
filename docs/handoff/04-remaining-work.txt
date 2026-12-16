@@ -1774,3 +1774,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 16:35 v746 follow-up: Meal Groups row checkbox now lines up with the chevron by measurement (and re-aligns once the icons settle); replaces the fixed +3px.
 2026-12-15 16:17 v746 PHONE-TEST item 1 of 4 (Pause/Resume on a Mix it up side): PASS.
 2026-12-15 16:18 v746 PHONE-TEST item 2 of 4 (weekday dialog title vs info icon): PASS.
+2026-12-15 16:18 v746 PHONE-TEST item 3 of 4 (weekday dialog note spacing): PASS.
