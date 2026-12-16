@@ -1827,3 +1827,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 20:27 v760 BUILT and pushed (SW v760; her choice 1): O4 Other meals card (sage tint). v760_other_meals passes; 20 older Start next week / Add side tests unchanged. O16 next as v761. AWAITING PHONE TEST.
 2026-12-15 20:33 v760 PHONE-TEST item 1 of 5 (Other meals card shows under Sunday): PASS.
 2026-12-15 20:34 v760 PHONE-TEST item 2 of 5 (add a typed meal): PASS. Note: tap a typed item's name to edit it; added to O16.
+2026-12-15 20:36 v760 PHONE-TEST item 3 of 5 (add a recipe): FAIL (picker). Opening a group (Drinks) in the + dialog did not scroll it into view; after scrolling by hand and tapping a drink, the list jumped and the group went out of view again. Expected: an opened group scrolls into view, and picking a recipe keeps the scroll position. Same dialog as Add side, so the fix covers sides too. Fix after the checklist.
