@@ -62,11 +62,16 @@ def run(browser, name):
     p.evaluate('sync6.manual()')
     manual = p.evaluate('sync6.matches()')[1]
     assert manual == ['1 tsp salt'] if len(manual) == 1 else False, manual
-    # Two different lines sharing a name (main list + Sauce section) are never both auto-highlighted.
+    # Two lines sharing a name (main list + Sauce section): since v790 (O6) each step takes the copy from the section it works on;
+    # 'the remaining soy sauce' takes the line marked divided.
     p.evaluate('([i,s])=>sync6.fixture(i,s)', [['1 lb chicken thighs', '2 tbsp soy sauce, divided', 'Sauce:', '1 tbsp honey', '1 tbsp soy sauce'],
                                              ['Marinate the chicken with 1 tbsp soy sauce.', 'Whisk honey with the remaining soy sauce.']])
-    amb = p.evaluate('sync6.matches()')
-    assert amb == [['1 lb chicken thighs'], ['1 tbsp honey']], amb
+    amb = [sorted(x) for x in p.evaluate('sync6.matches()')]
+    assert amb == [['1 lb chicken thighs', '2 tbsp soy sauce, divided'], ['1 tbsp honey', '2 tbsp soy sauce, divided']], amb
+    p.evaluate('([i,s])=>sync6.fixture(i,s)', [['1 lb chicken thighs', '2 tbsp soy sauce', 'Sauce:', '1 tbsp honey', '1 tbsp soy sauce'],
+                                             ['Marinate the chicken with the soy sauce.', 'For the sauce, whisk honey with soy sauce.']])
+    amb = [sorted(x) for x in p.evaluate('sync6.matches()')]
+    assert amb == [['1 lb chicken thighs', '2 tbsp soy sauce'], ['1 tbsp honey', '1 tbsp soy sauce']], amb
     # Amounts that don't add up stay whole at the first step, marked for checking.
     p.evaluate('([i,s])=>sync6.fixture(i,s)', [['3 tbsp olive oil', '1 onion'], ['Heat 1 tbsp olive oil.', 'Add the onion and 1 tbsp olive oil.']])
     rows = p.evaluate("sync6.sortRows()")

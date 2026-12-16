@@ -69,6 +69,22 @@ function migrateSavedIngredientFractions(){
   localStorage.setItem(flag,'true');
  }catch(e){ /* Leave the migration pending if storage is unavailable. */ }
 }
+// v790 (O6 stage 1): recipes already cooked keep the earlier automatic step matching (her call 2026-12-10).
+// The stamp is the recipe's content signature, so any later change to its ingredients or steps moves it to the new linker.
+function recipeContentSignature(meal){const s=JSON.stringify([meal?.ingredients||[],meal?.instructions??null]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+s.length}
+function migrateStepLinkerCookedRecipes(){
+ const flag='mealRotationStepLinkerV2MigratedV1';
+ if(localStorage.getItem(flag)==='true')return;
+ try{
+  const raw=localStorage.getItem('mealRotationDataV1');
+  if(raw){const data=JSON.parse(raw);if(Array.isArray(data.meals)){
+   const cooked=new Set(data.meals.filter(m=>m&&m.lastCooked&&m.linkGroup).map(m=>String(m.linkGroup)));let changed=false;
+   for(const meal of data.meals)if(meal&&(meal.lastCooked||meal.linkGroup&&cooked.has(String(meal.linkGroup)))){meal.stepLinkerV1=recipeContentSignature(meal);changed=true}
+   if(changed)localStorage.setItem('mealRotationDataV1',JSON.stringify(data));
+  }}
+  localStorage.setItem(flag,'true');
+ }catch(e){ /* Leave the migration pending if storage is unavailable. */ }
+}
 // Optional immutable images. This layer never writes recipe/localStorage data.
 const recipePhotoStorage=(()=>{
  // Legacy backup/restore compatibility only; no recipe-photo display, resizing or upload UI.

@@ -236,7 +236,7 @@ function openRecipeImportReview(targets,previewCleanup=true){
      linked.push(match.id);
     }
     target.linkedMealIds=[...new Set(linked)].filter(id=>String(id)!==String(target.id));
-    if(target.instructions!==row.meal.instructions&&Array.isArray(target.ingredientStepLinks))target.ingredientStepLinks=validRecipeIngredientLinks(target);
+    if(target.instructions!==row.meal.instructions&&Array.isArray(target.ingredientStepLinks))target.ingredientStepLinks=remapRecipeIngredientLinks(row.meal,target,target.ingredientStepLinks);
     assignSharedRecipeFields(target,sharedRecipeChanges(row.meal,target),next);
    }
    if(controller.signal.aborted||!overlay.isConnected)return;

@@ -6001,7 +6001,7 @@ function openViewedRecipeQuickEditor(){
   if(draft.instructions!==instructionEditorText(original.instructions))patch.instructions=instructionBlocks(draft.instructions);
   if(draft.notes!==String(original.notes||''))patch.notes=draft.notes;
   if(draft.url!==recipeDisplaySourceUrl(original)){const value=draft.url.trim();patch.recipeSourceHidden=!value;if(value){patch.url=value;patch.originalRecipeUrl=value}}
-  if(patch.ingredients||patch.instructions)if(Array.isArray(current.ingredientStepLinks))patch.ingredientStepLinks=validRecipeIngredientLinks({...current,...patch});
+  if(patch.ingredients||patch.instructions)if(Array.isArray(current.ingredientStepLinks))patch.ingredientStepLinks=remapRecipeIngredientLinks(current,{...current,...patch});
   const ids=sharedRecipeMembers(current).map(m=>String(m.id));
   applyRecipeBulk([String(current.id)],{}, {render:false,viewerEdit:{sourceId:String(current.id),fields:patch,owner}});
   for(const tab of view.tabCache.values())if(ids.includes(tab.mealId)){const record=meals.find(m=>String(m.id)===tab.mealId);tab.previewProgress=compatiblePreviewProgress(tab.previewProgress,tab.recipeContent,record);tab.recipeContent={ingredients:record.ingredients,instructions:record.instructions}}
