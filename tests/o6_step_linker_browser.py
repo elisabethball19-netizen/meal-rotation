@@ -96,6 +96,8 @@ def run(browser, name):
     assert a[5] == sorted(['Lime wedges', '4 hoagie rolls']), a[5]
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['1 lb pork or chicken'], ['Brown the chicken.', 'Serve the chicken.']])
     assert p.evaluate('o6.auto()') == [['1 lb pork or chicken'], []], p.evaluate('o6.auto()')
+    p.evaluate('([i,s])=>o6.set(i,s,[])', [["1 1/2 tsp Johnny's seasoning salt", '1 lb chicken'], ['Add the chicken and seasoning salt.']])
+    assert p.evaluate('o6.auto()') == [["1 1/2 tsp Johnny's seasoning salt", '1 lb chicken']], p.evaluate('o6.auto()')
     # 8. Background mix detection: 3+ measured dry items with at least 2 real spices.
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['1 tsp cumin', '1 tsp paprika', '1 tsp salt', '1 lb chicken'], ['Rub the cumin, paprika and salt on the chicken.']])
     assert p.evaluate('o6.mix()') == 1

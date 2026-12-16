@@ -4614,6 +4614,8 @@ function recipeIngredientMatches(meal){
    if(words.length>1&&words.length<=3&&['roll','bun','tortilla','bread','pita','naan','bagel','baguette'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
    // v792: 'ginger paste or freshly grated ginger' / 'palm sugar or brown sugar': each choice is a name.
    {const line=String(ingredientLine(ingredient.text)).split(/[,;(]/)[0];if(/\s+or\s+/i.test(line))for(const part of line.split(/\s+or\s+/i)){const altWords=syncIngredientNameWords(part),alt=altWords.join(' ');if(altWords.length&&meat.has(altWords[0])&&altWords.slice(1).every(w=>cuts.has(w)))meatTokens.add(ingredient.token);if(alt.length>=4&&!ambiguous.has(alt)&&alt!==phrase)add(alt,ingredient.token)}}
+   // v793: a brand before the food ('Johnny's seasoning salt') is not needed in a step ('seasoning salt').
+   if(words.length>3&&words[1]==='s'){const rest=words.slice(2).join(' ');if(rest.length>=4&&!ambiguous.has(rest))add(rest,ingredient.token,true)}
    // v792: 'Resting juices from the steak' is 'the steak juices' in a step.
    {const from=String(ingredientLine(ingredient.text)).match(/^(?:resting\s+|reserved\s+)?([a-z ]+?)\s+from\s+the\s+([a-z]+)\s*$/i);if(from){const w=syncIngredientWords(from[2]+' '+from[1]).join(' ');if(w.length>=4)add(w,ingredient.token)}}
    // v792: 'Neutral oil, for the grates' belongs to the step that oils the grate.

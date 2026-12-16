@@ -1950,3 +1950,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 14:41 v792 PHONE-TEST item 1 of 3 (Crying Tiger all steps, steak only at step 1): PASS.
 2026-12-16 14:42 v792 PHONE-TEST item 2 of 3 (Italian Beef step 3 rolls): FAIL. Hoagie rolls did not light up at step 3 (chuck roast correctly did not). On her backup data with no saved links the linker gives step 3 = hoagie rolls, so check whether step 3 now has a saved (hand) link on her phone, e.g. from the v791 item 3 test.
 2026-12-16 14:43 v792 item 2 of 3: PASS in the test app (rolls light up at step 3). The main-app miss is most likely a saved link on step 3 there; not a linker bug unless a fresh backup shows otherwise.
+2026-12-16 14:44 v792 PHONE-TEST item 3 of 3 (pork or chicken only at step 2): PASS; miss: 'Johnny's seasoning salt' not linked to 'seasoning salt'. Checklist done. v793 BUILT: a brand ending in 's before the food is dropped for matching; AWAITING PHONE TEST.
