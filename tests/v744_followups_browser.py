@@ -36,7 +36,8 @@ with sync_playwright() as pw:
         mt = r.locator('.master-category-meal-name').first.evaluate('e=>e.getBoundingClientRect().top'); chev = r.locator('.group-recipe-toggle svg').first.evaluate('e=>{const b=e.getBoundingClientRect();return (b.top+b.bottom)/2}')
         assert chev - mt <= 17, ('main row chevron on the first line', chev - mt)
         p.wait_for_timeout(600)  # alignRowChecks runs on an animation frame
-        chk = r.locator('.recipe-bulk-check').first.evaluate('e=>{const b=e.getBoundingClientRect();return (b.top+b.bottom)/2}'); assert abs(chk - chev) <= 1.5, ('checkbox lines up with the chevron', chk, chev)
+        both = r.evaluate('e=>{const c=e.querySelector(".recipe-bulk-check").getBoundingClientRect(),v=e.querySelector(".group-recipe-toggle svg").getBoundingClientRect();return [(c.top+c.bottom)/2,(v.top+v.bottom)/2]}'); chk, chev2 = both
+        assert abs(chk - chev2) <= 1.0, ('checkbox lines up with the chevron', chk, chev2)
         over = r.evaluate('r=>{const w=r.getBoundingClientRect().right;return [...r.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>w+0.5).map(e=>e.className+":"+Math.round(e.getBoundingClientRect().right-w))}'); assert not over, over
         body.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-side-open.png')))
         # a dot never starts a wrapped line: at 280px the times wrap and the first segment on each line has its dot clipped away
