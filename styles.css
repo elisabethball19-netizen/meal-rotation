@@ -3650,6 +3650,8 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 .extra-meals-card .inline-side-body>.plan-side-details{margin:0 0 8px}
 .extra-meals-card .inline-side-row:has(>.inline-side-body)>.inline-side-heading .inline-side-name{padding-bottom:1px}
 .extra-meal-ghost .inline-side-body{display:none}
+/* v765 (S118): the rename box text sits centred (Other meals and simple sides) */
+.inline-side-heading input.inline-side-name{padding:6px 8px!important;line-height:1.3!important;box-sizing:border-box}
 /* v764 (S114): on an opened row the arrow, pin and X do not push the times line down (as on a side) */
 .extra-meals-card .inline-side-row:has(>.inline-side-body)>.inline-side-heading>.iconbtn{margin:-1px 0 -14px!important}
 .extra-meals-card .inline-side-row:has(>.inline-side-body)>.inline-side-heading>.side-arrow-toggle{margin:-4px 4px -14px 0!important}

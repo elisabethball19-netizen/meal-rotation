@@ -237,6 +237,7 @@ function groceryPeriodSchedules(period=groceryPeriod){
  const upcoming=period==='next'||period==='both'?previewNextWeekPlans():[];
  const result=(period==='next'?[]:current).concat(upcoming);if(cacheable&&groceryCheckSchedules)groceryCheckSchedules.set(period,result);return result;
 }
+function actualPlanFor(plan){return mealPlans.find(item=>item.id===plan.id)||plan}/* O17: preview plans carry the real plan's id */
 function getGroceryContributions(allPlans=false,period='rotation'){
  let selected={};try{selected=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){}
  const result=[],observed=new Set(),legacyOwners=new Map(),ingredientTokens=new Map(),setupFrom=typeof setupGroceryFrom==='function'?setupGroceryFrom():'';
@@ -252,7 +253,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
    const linkedParent=linkedTo??entries.find(parent=>parent.day===day&&parent.cat!==entry.cat&&(parent.meal.linkedMealIds||[]).some(id=>String(id)===String(meal.id)))?.meal.id;
    const sometimesKey=linkedParent!=null&&linkIsSometimes(linkedParent,meal.id)?sometimesWeekKey(plan.id,day,meal.id,linkedParent,scheduledDate):null;
    if(sometimesKey&&!sometimesWeekOn(sometimesKey))continue;/* v623: not making this side this week */
-   const selectedKeys=new Set((sometimesKey&&sometimesWeekLines(sometimesKey)||grocerySelectionsForMeal(meal,selected)).map(ingredientKey)),actualPlan=mealPlans.find(item=>item.id===plan.id),sameDate=actualPlan&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},actualPlan.rotationCalendar))===scheduledDate,multiplier=preview?projectedOccurrenceMultiplier(plan,entry,retainedKeys):occurrenceMultiplier(context),counts=new Map();
+   const selectedKeys=new Set((sometimesKey&&sometimesWeekLines(sometimesKey)||grocerySelectionsForMeal(meal,selected,groceryWeekKey(actualPlanFor(plan),scheduledDate))).map(ingredientKey)),actualPlan=mealPlans.find(item=>item.id===plan.id),sameDate=actualPlan&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},actualPlan.rotationCalendar))===scheduledDate,multiplier=preview?projectedOccurrenceMultiplier(plan,entry,retainedKeys):occurrenceMultiplier(context),counts=new Map();
    if(!ingredientTokens.has(meal))ingredientTokens.set(meal,cookingItemTokens(meal).ingredients);
    for(const [ingredientIndex,raw]of (Array.isArray(meal.ingredients)?meal.ingredients:[]).entries()){
     const original=String(raw??'').trim(),oldKey=ingredientKey(original);if(!oldKey||!selectedKeys.has(oldKey)||syncIngredientHeading(original)||groceryNonIngredientLine(original))continue;
@@ -276,7 +277,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
     const shopFrom=item.shopFrom||cookingLocalDate(new Date(parseCookingLocalDate(item.date).getTime()-7*864e5));if(today<shopFrom)continue;
     // A one-time (typed) plan carries its own grocery lines.
     const meal=item.mealId==null?{id:'planned:'+item.id,name:item.name,ingredients:item.ingredients,temporaryMeal:true}:meals.find(m=>String(m.id)===String(item.mealId));if(!meal)continue;
-    const keys=new Set((item.mealId==null?meal.ingredients:grocerySelectionsForMeal(meal,selected)).map(ingredientKey)),tokens=cookingItemTokens(meal).ingredients,counts=new Map(),occurrence=JSON.stringify(['planned',String(plan.id),item.date,String(meal.id)]),when=parseCookingLocalDate(item.date);
+    const keys=new Set((item.mealId==null?meal.ingredients:grocerySelectionsForMeal(meal,selected,groceryWeekKey(plan,item.date))).map(ingredientKey)),tokens=cookingItemTokens(meal).ingredients,counts=new Map(),occurrence=JSON.stringify(['planned',String(plan.id),item.date,String(meal.id)]),when=parseCookingLocalDate(item.date);
     for(const [ingredientIndex,raw]of (Array.isArray(meal.ingredients)?meal.ingredients:[]).entries()){
      const original=String(raw??'').trim(),oldKey=ingredientKey(original);if(!oldKey||!keys.has(oldKey)||syncIngredientHeading(original)||groceryNonIngredientLine(original))continue;
      const normalized=ingredientKey(compactIngredientFractions(original)),index=counts.get(normalized)||0;counts.set(normalized,index+1);
