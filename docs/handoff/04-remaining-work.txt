@@ -1819,3 +1819,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 v757 PHONE-TEST item 3 of 3 (no Needs Adjusting checkbox): PASS. v757 checklist complete.
 2026-12-15 19:48 v758 BUILT and pushed (SW v758): wrapping name box, S105, S106. Editor tests v756/v757 pass; older name-field tests already failed before. AWAITING PHONE TEST.
 2026-12-15 19:51 v758 PHONE-TEST item 1 of 3 (wrapping name box): PASS with follow-up S107 (no ! in the name box). Fix after the checklist.
+2026-12-15 19:52 v758 PHONE-TEST item 2 of 3 (chevrons and icons clear of the scroll bar): PASS.
