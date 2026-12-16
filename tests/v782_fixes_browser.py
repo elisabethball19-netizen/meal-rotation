@@ -49,7 +49,9 @@ with sync_playwright() as pw:
         r0 = p.locator('.weekday-swap-inline button.week-swap-row').first
         r0.click(); p.wait_for_timeout(200)
         st = r0.evaluate('b=>{const s=getComputedStyle(b);return [s.boxShadow,b.getBoundingClientRect().height]}')
-        assert '0px 0px 6px' in st[0].replace(' 0px 0px 6px', ' 0px 0px 6px') or st[0].endswith('0px 0px 6px'), st
+        assert '0px 3px 9px' in st[0], ('same shadow as the to-do highlight', st)
+        cw = r0.evaluate('b=>{const q=getComputedStyle(b);return b.clientWidth-parseFloat(q.paddingLeft)-parseFloat(q.paddingRight)}')
+        assert cw >= 250, ('room for Tuesday - Garlic-Oregano Meatloaf on one line', cw)
         assert st[1] < 60, ('swap rows stay one line at 360px', st)
         assert p.evaluate("getComputedStyle(document.querySelector('.weekday-meal-picker-list')).overflowX") in ('auto', 'hidden'), 'list clips sideways, rows padded 6px'
         assert p.evaluate("getComputedStyle(document.querySelector('.weekday-chooser-top').parentElement).clipPath").startswith('inset('), 'pane clips with clip-path (focus ring not cut at the sides)'
@@ -74,4 +76,7 @@ with sync_playwright() as pw:
         assert p.locator('.ai-job-card-head .ai-job-icon').count() == 8, p.locator('.ai-job-card-head .ai-job-icon').count()
         assert p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"), 'no sideways scroll on the Ask AI page'
         p.screenshot(path=str(OUT / (tag + '_aipage.png')), full_page=True)
+        p.evaluate("""()=>{const d=document.createElement('div');d.id='iconsheet';d.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:8px;display:flex;gap:14px';for(const n of ['grocery','grocery-add','cartx','linespen','rename','star']){const s=document.createElement('span');s.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="#444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+h781.icon(n)+'</svg>';d.append(s)}document.body.append(d)}""")
+        p.locator('#iconsheet').screenshot(path=str(OUT / (tag + '_icons.png')))
+        p.evaluate("document.getElementById('iconsheet').remove()")
         print(name, 'PASS')
