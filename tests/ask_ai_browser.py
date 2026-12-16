@@ -100,7 +100,7 @@ def run(browser, name):
     go_ai(p)
     assert p.locator('.ask-ai-page h2').text_content() == 'Ask AI'
     jobs = p.locator('.ai-job').all_text_contents()
-    assert jobs == ['What’s in my fridge', 'Write a recipe', 'Change a recipe', 'Would my family like it?', 'Out of an ingredient'], jobs
+    assert jobs == ['What’s in my fridge', 'Write a recipe', 'Change a recipe', 'Would I like it?', 'Out of an ingredient'], jobs
     assert p.locator('#mealBottomNav button[data-destination=ai]').get_attribute('aria-current') == 'page'
     shot(p, tag, 'page')
 

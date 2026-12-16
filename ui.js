@@ -4909,13 +4909,16 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  const chooseParts=[...(nextRow.childElementCount?[nextRow]:[]),...(swapRow?[swapRow]:[]),...(pinRow.childElementCount?[pinRow]:[]),search],tabs=document.createElement('div');tabs.className='serving-add-modes weekday-chooser-modes';tabs.setAttribute('role','tablist');tabs.style.cssText='margin:0;flex-shrink:0';
  const drawTabs=()=>{tabs.replaceChildren();for(const [value,label]of [['choose','Choose a meal'],['swap','Swap day']]){const tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(mode===value));tab.textContent=label;tab.onclick=()=>{if(mode===value)return;mode=value;showTop();drawTabs();for(const part of chooseParts)part.style.display=value==='swap'?'none':'';const idle=value==='swap'&&!swapPick;save.disabled=idle;save.style.opacity=idle?'.35':'';list.scrollTop=0;renderChoices();if(value==='choose')scrollToNext()};tabs.append(tab)}};drawTabs();
  const scrollToNext=()=>{const row=list.querySelector('[data-next-primary=true]');if(row)list.scrollTop=Math.max(0,row.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop-Math.max(8,(list.clientHeight-row.offsetHeight)/2))};
- /* v781 (her 10:51): the tabs and search slide out of the way when she scrolls down the list and come back on any scroll up */
-  const topBox=document.createElement('div');topBox.className='weekday-chooser-top';topBox.style.cssText='display:flex;flex-direction:column;gap:10px;flex-shrink:0';topBox.append(...(swapTargets.length?[tabs]:[]),...chooseParts);
-  let topHidden=false,topGap=0,lastY=0,travel=0;
-  function showTop(){if(!topHidden)return;topHidden=false;topBox.style.display='flex';list.scrollTop=Math.max(0,list.scrollTop-topGap);lastY=list.scrollTop;travel=0}
-  list.addEventListener('scroll',()=>{if(mode!=='choose')return;const y=list.scrollTop,dy=y-lastY;lastY=y;if(!dy)return;if(dy>0){travel=Math.max(0,travel)+dy;if(!topHidden&&travel>28&&y>40&&!search.contains(document.activeElement)&&list.scrollHeight>list.clientHeight+topBox.offsetHeight+60){topGap=topBox.offsetHeight+10;topHidden=true;topBox.style.display='none';list.scrollTop=y+topGap;lastY=list.scrollTop;travel=0}}else{travel=Math.min(0,travel)+dy;if(topHidden&&travel<-6)showTop()}},{passive:true});
-  box.append(header,topBox,list,actions);overlay.append(box);
- overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close()}});document.body.append(overlay);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);fit();renderChoices();heldHeight=box.getBoundingClientRect().height;fit();scrollToNext();lastY=list.scrollTop;trackGroupPopup(overlay,close,true);
+ /* v782 (her 11:01 'jumpy', 11:55 go): tabs + search sit over the list (list padded below them) and slide up/down by exactly the scroll distance, via transform only */
+  const topBox=document.createElement('div');topBox.className='weekday-chooser-top';topBox.style.cssText='position:absolute;top:0;left:0;right:0;z-index:3;display:flex;flex-direction:column;gap:10px;background:#fff;padding-bottom:10px';topBox.append(...(swapTargets.length?[tabs]:[]),...chooseParts);
+  const pane=document.createElement('div');pane.style.cssText='position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden';pane.append(list,topBox);
+  let topOffset=0,lastY=0;
+  function place(){list.style.paddingTop=topBox.offsetHeight+'px'}
+  function showTop(){topOffset=0;topBox.style.transform=''}
+  list.addEventListener('scroll',()=>{const y=list.scrollTop,dy=y-lastY;lastY=y;if(mode!=='choose'||topBox.contains(document.activeElement)){showTop();return}topOffset=Math.min(Math.max(0,Math.min(topBox.offsetHeight,topOffset+dy)),Math.max(0,y));topBox.style.transform=topOffset?'translateY(-'+topOffset+'px)':''},{passive:true});
+  topBox.addEventListener('focusin',showTop);if(window.ResizeObserver)new ResizeObserver(place).observe(topBox);
+  box.append(header,pane,actions);overlay.append(box);
+ overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close()}});document.body.append(overlay);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);fit();place();renderChoices();heldHeight=box.getBoundingClientRect().height;fit();scrollToNext();lastY=list.scrollTop;trackGroupPopup(overlay,close,true);
 }
 
 // The expanded Top Recipes list edits the same saved ingredient records as the
