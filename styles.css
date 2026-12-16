@@ -3644,3 +3644,8 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 .extra-meal-pin[aria-pressed=true]{color:#2b3340}
 .extra-meal-pin[aria-pressed=true] svg{fill:currentColor!important}
 .extra-meals-card .extra-meal-scale-note{margin:0 0 4px;font-size:13px}
+/* v762 (S110): times and Last cooked spaced like a side's */
+.extra-meals-card .inline-side-body>.plan-side-details{margin:0 0 8px}
+.extra-meals-card .inline-side-row:has(>.inline-side-body)>.inline-side-heading .inline-side-name{padding-bottom:1px}
+.extra-meal-ghost .inline-side-body{display:none}
+.grocery-extra-section .grocery-meal-heading{background:#eef3ef}
