@@ -99,7 +99,7 @@ with sync_playwright() as pw:
         p.screenshot(path=str(OUT / (tag + '-6-other-rename.png')))
         card.locator('.extra-meal-save').click(); p.wait_for_timeout(500)
         assert p.evaluate('h766.extraName()') == 'Brownies for the school bake sale'
-        assert p.locator('.extra-meals-card .extra-meal-save').count() == 0 and p.locator('.extra-meals-card .extra-meal-pin').count() == 1
+        assert p.locator('.extra-meals-card .extra-meal-save').count() == 0 and p.locator('.extra-meals-card .extra-meal-pin-action').count() == 1
         assert not e, e
         print(name, 'OK'); c.close()
     b.close()

@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         r1 = p.locator('.extra-meal-row').nth(1); r1.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
         labels = p.locator('.extra-meal-row').nth(1).locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label")||b.textContent)')
         assert any('Edit recipe' in x for x in labels) and any('Groceries' in x for x in labels) and any('Scale' in x for x in labels) and any('Adjust' in x for x in labels), labels
-        fav = any('avorite' in x for x in labels); weekly = p.evaluate('r=>h760.weekly(r)', rid); assert fav == weekly, (fav, weekly)
+        fav = any('avorite' in x for x in labels); assert not fav, labels  # v767: never Favorite on Other meals
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-open.png')))
         p.evaluate('h760.icons(true)'); p.wait_for_timeout(400); p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-icons.png')))
         order = p.locator('.extra-meal-row').nth(1).locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
@@ -65,7 +65,7 @@ with sync_playwright() as pw:
         # S113: a typed item opens to Groceries and Ask AI; its own ingredient list joins the grocery list
         p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400)
         tl = p.locator('.extra-meal-row').first.locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
-        assert tl == ['Edit side', 'Groceries'], tl  # v764 (S117): exactly a simple side
+        assert tl == ['Edit side', 'Groceries', 'Pin'], tl  # v767: a simple side's actions plus Pin
         p.evaluate("()=>h760.setIngredients('Friday dessert: chocolate chip cookies')"); p.wait_for_timeout(300)
         names = {g['name'] for g in p.evaluate('h760.groceries()')}; assert 'Friday dessert: chocolate chip cookies' in names, names
         p.evaluate("()=>h760.setIngredients(null)"); p.evaluate('h760.week()'); p.wait_for_timeout(300)
@@ -86,9 +86,13 @@ with sync_playwright() as pw:
         assert p.locator('.extra-meal-row .inline-side-body').count() == 0, 'collapsed on return'
         p.locator('.extra-meal-row').nth(1).locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
         # pin the recipe
-        p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin').click(); p.wait_for_timeout(300)
+        p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin-action').click(); p.wait_for_timeout(300)
         assert p.evaluate('h760.plan()')[1].get('pinned') is True
-        assert p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin').get_attribute('aria-pressed') == 'true'
+        assert p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin-action').get_attribute('aria-pressed') == 'true'
+        # v767: Pin sits where Favorite would be (row 3, column 1); no Favorite; X only on the opened row
+        labels = p.locator('.extra-meal-row').nth(1).locator('.inline-side-body .meal-inline-action').all_inner_texts()
+        assert labels[4] == 'Unpin' and 'Favorite' not in labels, labels
+        assert p.locator('.extra-meal-row').nth(0).locator('.extra-meal-remove').count() == 0 and p.locator('.extra-meal-row').nth(0).locator('.extra-meal-pin-mark').count() == 0 and p.locator('.extra-meal-row').nth(1).locator('.extra-meal-remove').count() == 1
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-4-card.png')))
         xs = p.evaluate("()=>[...document.querySelectorAll('.extra-meal-name')].map(e=>Math.round(e.getBoundingClientRect().left))"); assert len(set(xs)) == 1, xs
         over = p.evaluate("()=>{const c=document.querySelector('.extra-meals-card').getBoundingClientRect().right;return [...document.querySelectorAll('.extra-meals-card *')].filter(x=>x.getBoundingClientRect().right>c+0.5).length}")
@@ -110,6 +114,7 @@ with sync_playwright() as pw:
         assert p.locator('.recipe-viewer, [aria-label="Edit Recipe"]').count() > 0, 'recipe opens'
         p.go_back(); p.wait_for_timeout(500); p.evaluate('h760.week()'); p.wait_for_timeout(300)
         # remove the typed one, then Undo
+        p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
         p.locator('.extra-meal-row').first.locator('.extra-meal-remove').click(); p.wait_for_timeout(300)
         assert len(p.evaluate('h760.plan()')) == 1
         p.locator('#undo').click(); p.wait_for_timeout(500)
@@ -119,6 +124,7 @@ with sync_playwright() as pw:
         items = p.evaluate('h760.plan()'); assert len(items) == 1 and items[0]['mealId'] == str(rid), items
         g = p.evaluate('h760.groceries()'); assert len(g) == n and not any(x['checked'] for x in g), g
         # removing it takes its unchecked groceries off the list
+        p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
         p.locator('.extra-meal-row').first.locator('.extra-meal-remove').click(); p.wait_for_timeout(300)
         assert p.evaluate('h760.plan()') == [] and p.evaluate('h760.groceries()') == []
         assert not e, e
