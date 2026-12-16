@@ -31,6 +31,15 @@ with sync_playwright() as pw:
         mix = row
         opened = row.first.evaluate("r=>{const n=r.querySelector('.inline-side-name').getBoundingClientRect(),m=r.querySelector('.side-mix-note').getBoundingClientRect();return m.top-n.bottom}")
         assert opened <= 8, ('open gap', opened)
+        # S95 (v746): a Mix it up side can be paused and resumed like other sides.
+        assert row.first.get_by_role('button', name='Pause side').count() == 1, 'pause offered on a Mix it up side'
+        row.first.get_by_role('button', name='Pause side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+        row = card.locator('.inline-side-row').last
+        assert row.get_by_role('button', name='Resume side').count() == 1, 'resume offered after pausing'
+        row.get_by_role('button', name='Resume side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+        row = card.locator('.inline-side-row').last
+        assert row.get_by_role('button', name='Pause side').count() == 1, 'paused state cleared'
+        mix = row
         # S83: no 'One from' line on a week card; the Mix it up line opens the picker.
         assert card.locator('.side-rule-edit').count() == 0 and 'One from' not in card.inner_text(), 'no One from line'
         # S78: Last cooked and the first icon line up under the name.

@@ -35,6 +35,7 @@ with sync_playwright() as pw:
         for sel in ('.side-arrow-toggle svg', '.inline-side-trash svg'): assert abs(ctr(sel) - (top + 21)) <= 3, ('icon on the name first line', sel, ctr(sel), top + 21)
         mt = r.locator('.master-category-meal-name').first.evaluate('e=>e.getBoundingClientRect().top'); chev = r.locator('.group-recipe-toggle svg').first.evaluate('e=>{const b=e.getBoundingClientRect();return (b.top+b.bottom)/2}')
         assert chev - mt <= 17, ('main row chevron on the first line', chev - mt)
+        p.wait_for_timeout(600)  # alignRowChecks runs on an animation frame
         chk = r.locator('.recipe-bulk-check').first.evaluate('e=>{const b=e.getBoundingClientRect();return (b.top+b.bottom)/2}'); assert abs(chk - chev) <= 1.5, ('checkbox lines up with the chevron', chk, chev)
         over = r.evaluate('r=>{const w=r.getBoundingClientRect().right;return [...r.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>w+0.5).map(e=>e.className+":"+Math.round(e.getBoundingClientRect().right-w))}'); assert not over, over
         body.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-side-open.png')))
@@ -68,6 +69,10 @@ with sync_playwright() as pw:
         assert order() == before, ('ticking must not reorder', before, order())
         tip = d.locator('.tip-line'); assert tip.count() == 1 and tip.locator('.tip-x').count() == 1, 'closable note'
         p.screenshot(path=str(OUT / (tag + '-5-weekday-dialog.png')))
+        gaps = d.evaluate('d=>{const P=d.children[0],k=[...P.children].filter(e=>e.getBoundingClientRect().height>0).map(e=>e.getBoundingClientRect());return [k[1].top-k[0].bottom,k[2].top-k[1].bottom]}')
+        assert max(gaps) <= 14, ('S98 white space around the note', gaps)
         tip.locator('.tip-x').click(); p.wait_for_timeout(200); assert tip.is_hidden(), 'note closed'
+        t0 = d.evaluate('d=>{const s=d.querySelector("strong"),r=d.querySelector(".tip-restore").getBoundingClientRect(),b=document.createRange();b.selectNodeContents(s);const q=[...b.getClientRects()].pop();return [q.right,r.left,r.width]}')
+        assert t0[2] > 0 and t0[0] <= t0[1] - 2, ('S96 info icon clear of the title', t0)
         assert not [x for x in e if 'Failed to load resource' not in x], e
         c.close(); print('PASS', name, flush=True)
