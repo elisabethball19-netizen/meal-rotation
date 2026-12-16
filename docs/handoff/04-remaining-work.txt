@@ -1874,3 +1874,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 07:55 v766 swap issue: Saturday (pinned meal, day with no meal group) is missing from the swap list. Logged as O18; fix after the current checklist.
 2026-12-16 07:57 v767/v768 phone test 2 of 7 PASS (Swap day on past Tuesday). New wish S125 (check box in front of each swap row, flush left).
 2026-12-16 08:00 v767/v768 phone tests 3, 4 of 7 PASS (day colors; swap from an empty day).
+2026-12-16 08:00 v767/v768 phone test 5 of 7 PASS except: the closed-row pin mark on Other meals was smaller and darker than the pinned meal pin in Meal Groups (paused group). Expected: same size and color (20px, #637080). Fixed locally, goes out with the after-checklist batch.
