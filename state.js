@@ -69,17 +69,20 @@ function migrateSavedIngredientFractions(){
   localStorage.setItem(flag,'true');
  }catch(e){ /* Leave the migration pending if storage is unavailable. */ }
 }
-// v790 (O6 stage 1): recipes already cooked keep the earlier automatic step matching (her call 2026-12-10).
-// The stamp is the recipe's content signature, so any later change to its ingredients or steps moves it to the new linker.
+// v790 (O6 stage 1) stamped cooked recipes to keep the earlier matching; v791 (her call 2026-12-16 14:08) retires that: no recipe is stamped any more.
+// The signature stays for recipeLegacyLinker, which is false for every unstamped recipe.
 function recipeContentSignature(meal){const s=JSON.stringify([meal?.ingredients||[],meal?.instructions??null]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return (h>>>0).toString(36)+'.'+s.length}
-function migrateStepLinkerCookedRecipes(){
- const flag='mealRotationStepLinkerV2MigratedV1';
+// v791 (O6, her call 2026-12-16 14:08): one time, every saved step link (hand-set, imported or from Ask AI) is cleared so every recipe uses the
+// new automatic linker; links set after this are never changed. Safety net: the cleared links are kept in mealRotationStepLinksBackupV1 (by recipe id).
+function migrateClearSavedStepLinks(){
+ const flag='mealRotationStepLinksResetV1';
  if(localStorage.getItem(flag)==='true')return;
  try{
   const raw=localStorage.getItem('mealRotationDataV1');
   if(raw){const data=JSON.parse(raw);if(Array.isArray(data.meals)){
-   const cooked=new Set(data.meals.filter(m=>m&&m.lastCooked&&m.linkGroup).map(m=>String(m.linkGroup)));let changed=false;
-   for(const meal of data.meals)if(meal&&(meal.lastCooked||meal.linkGroup&&cooked.has(String(meal.linkGroup)))){meal.stepLinkerV1=recipeContentSignature(meal);changed=true}
+   const kept={};let changed=false;
+   for(const meal of data.meals){if(!meal)continue;if(Object.hasOwn(meal,'ingredientStepLinks')){if(Array.isArray(meal.ingredientStepLinks)&&meal.ingredientStepLinks.length)kept[String(meal.id)]=meal.ingredientStepLinks;delete meal.ingredientStepLinks;changed=true}if(Object.hasOwn(meal,'stepLinkerV1')){delete meal.stepLinkerV1;changed=true}}
+   if(Object.keys(kept).length&&!localStorage.getItem('mealRotationStepLinksBackupV1'))localStorage.setItem('mealRotationStepLinksBackupV1',JSON.stringify({savedAt:new Date().toISOString(),links:kept}));
    if(changed)localStorage.setItem('mealRotationDataV1',JSON.stringify(data));
   }}
   localStorage.setItem(flag,'true');

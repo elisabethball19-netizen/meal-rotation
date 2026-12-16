@@ -114,7 +114,7 @@ function syncIngredientNameWords(value){
  // Dietary/fat descriptors ("dairy-free, soy-free", "full-fat", "unsweetened") don't change which food a step means.
  text=text.replace(/\b[a-z]+[- ]free\b\s*,?/gi,' ').replace(/\b(?:full|low|reduced|non)[- ]fat\b\s*,?/gi,' ').replace(/\b(?:unsweetened|sweetened|unsalted|salted)\b/gi,' ').split(/[,;]/)[0];
  // Trailing usage/quantity notes aren't part of a name (e.g. "salt to start").
- text=text.replace(/\b(?:to\s+(?:taste|start|finish|serve)|as\s+(?:needed|required|desired)|plus\s+(?:more|extra)|for\s+(?:serving|garnish|garnishing|topping)|or\s+(?:more|less)|cut\s+(?:into|in)|(?:sliced|diced|chopped|crushed)\s+into)\b.*$/i,'');
+ text=text.replace(/\b(?:to\s+(?:taste|start|finish|serve)|as\s+(?:needed|required|desired)|plus\b|for\s+(?:serving|garnish|garnishing|topping)|or\s+(?:more|less)|cut\s+(?:into|in)|(?:sliced|diced|chopped|crushed)\s+into)\b.*$/i,'');
  const words=syncIngredientMatchWords(text);
  // Units are stripped from the quantity prefix, not from food names such as cloves.
  while(words.length>1&&syncIngredientUnits.has(words[0]))words.shift();
@@ -156,6 +156,8 @@ function recipeIngredientMatches(meal){
   if(words.length>1&&['broth','stock','noodle','pasta'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
   // Short names must be explicit, familiar food names rather than measurement fragments.
   if(words.length===1&&['egg','ham','tea'].includes(phrase))add(phrase,ingredient.token);
+  // v791: '1/2 cup pepperoncini plus 2 tbsp brine' also names the brine.
+  {const plus=String(ingredientLine(ingredient.text)).match(/\bplus\s+(?:\d[\d\s\/.\u00bc-\u00be\u2150-\u215e-]*|a\s+|some\s+)(.+)$/i);if(plus&&!/^(?:more|extra)\b/i.test(plus[1])){const extra=syncIngredientNameWords(plus[1]).join(' ');if(extra.length>=4&&!ambiguous.has(extra))add(extra,ingredient.token)}}
   // v790 (O6): steps usually say just 'pepper', 'salt' or 'steak'.
   if(!legacy){
    if(words.length===2&&words[1]==='pepper'&&['black','white'].includes(words[0]))add('pepper',ingredient.token,true);

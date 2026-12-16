@@ -1,6 +1,5 @@
 """v790 O6 stage 1: step linker. Edited lines keep their links; a removed ingredient drops out alone; repeated names pick the
-step's section; 'seasonings'/'spices' and 'remaining ingredients' link only what no step uses; cooked recipes keep the old
-matching until edited (one-time stamp); background spice-mix detection.
+step's section; 'seasonings'/'spices' and 'remaining ingredients' link only what no step uses; v791 one-time clear of all saved links (kept as a safety net); background spice-mix detection.
 Run: python3 tests/o6_step_linker_browser.py"""
 import sys
 from pathlib import Path
@@ -20,10 +19,10 @@ sb.fixture.HOOK += r'''window.o6={
  legacy:()=>{const m=meals.find(m=>m.id===2);m.stepLinkerV1=recipeContentSignature(m)},
  addLine:line=>{const m=meals.find(m=>m.id===2);m.ingredients=[...m.ingredients,line]},
  mix:()=>recipeMixCandidates(meals.find(m=>m.id===2)).length,
- migrate:()=>{const st=typeof testStorage!=='undefined'?testStorage:localStorage,d=JSON.parse(st.getItem('mealRotationDataV1'));d.meals.forEach((m,i)=>{delete m.stepLinkerV1;if(i===0)m.lastCooked='2026-12-01T20:00:00.000Z';else delete m.lastCooked});st.setItem('mealRotationDataV1',JSON.stringify(d));st.removeItem('mealRotationStepLinkerV2MigratedV1');
-  migrateStepLinkerCookedRecipes();const after=JSON.parse(st.getItem('mealRotationDataV1')).meals;const first=after[0].stepLinkerV1,others=after.slice(1).some(m=>m.stepLinkerV1);
-  const again=JSON.parse(st.getItem('mealRotationDataV1'));again.meals[1].lastCooked='x';st.setItem('mealRotationDataV1',JSON.stringify(again));migrateStepLinkerCookedRecipes();
-  return [first===recipeContentSignature(after[0]),others,!!JSON.parse(st.getItem('mealRotationDataV1')).meals[1].stepLinkerV1,st.getItem('mealRotationStepLinkerV2MigratedV1')]}
+ migrate:()=>{const st=typeof testStorage!=='undefined'?testStorage:localStorage,d=JSON.parse(st.getItem('mealRotationDataV1'));d.meals[0].ingredientStepLinks=[{step:'s',ingredients:['i']}];d.meals[1].stepLinkerV1='x';st.setItem('mealRotationDataV1',JSON.stringify(d));st.removeItem('mealRotationStepLinksResetV1');st.removeItem('mealRotationStepLinksBackupV1');
+  migrateClearSavedStepLinks();const after=JSON.parse(st.getItem('mealRotationDataV1')).meals,backup=JSON.parse(st.getItem('mealRotationStepLinksBackupV1')||'null');
+  const again=JSON.parse(st.getItem('mealRotationDataV1'));again.meals[0].ingredientStepLinks=[{step:'t',ingredients:[]}];st.setItem('mealRotationDataV1',JSON.stringify(again));migrateClearSavedStepLinks();
+  return [after.some(m=>'ingredientStepLinks'in m||'stepLinkerV1'in m),JSON.stringify(backup.links[String(after[0].id)]),!!JSON.parse(st.getItem('mealRotationDataV1')).meals[0].ingredientStepLinks,st.getItem('mealRotationStepLinksResetV1')]}
 };'''
 
 TIGER_ING = ['Steak marinade:', '1 1/2 lb sirloin steak', '1 tbsp coconut aminos', '2 tsp fish sauce', 'Ground black pepper',
@@ -77,9 +76,12 @@ def run(browser, name):
     assert p.evaluate('o6.auto()')[0] == ['1 lb chicken'], 'legacy recipe ignores collective words'
     p.evaluate('o6.addLine("1 bay leaf")')
     assert '1 tsp cumin' in p.evaluate('o6.auto()')[0], 'an edited recipe uses the new linker'
-    # 7. One-time migration stamps only cooked recipes, once.
-    first_ok, others, late, flag = p.evaluate('o6.migrate()')
-    assert first_ok and not others and not late and flag == 'true', (first_ok, others, late, flag)
+    # 7. v791 one-time reset: every saved link and stamp is cleared, the old links are kept as a safety net, and links saved later stay.
+    any_left, kept, later, flag = p.evaluate('o6.migrate()')
+    assert not any_left and kept == '[{"step":"s","ingredients":["i"]}]' and later and flag == 'true', (any_left, kept, later, flag)
+    # 7b. v791: 'pepperoncini plus 2 tbsp brine' matches both words.
+    p.evaluate('([i,s])=>o6.set(i,s,[])', [['1/2 cup sliced pepperoncini plus 2 tbsp brine', '1 cup broth'], ['Add broth, pepperoncini, brine.', 'Serve.']])
+    assert p.evaluate('o6.auto()')[0] == ['1 cup broth', '1/2 cup sliced pepperoncini plus 2 tbsp brine'], p.evaluate('o6.auto()')
     # 8. Background mix detection: 3+ measured dry items with at least 2 real spices.
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['1 tsp cumin', '1 tsp paprika', '1 tsp salt', '1 lb chicken'], ['Rub the cumin, paprika and salt on the chicken.']])
     assert p.evaluate('o6.mix()') == 1
