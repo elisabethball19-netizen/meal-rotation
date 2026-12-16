@@ -59,7 +59,7 @@ def run(browser, name):
     p.evaluate('([i,s])=>o6.set(i,s,[])', [TIGER_ING, TIGER_STEPS])
     auto = p.evaluate('o6.auto()')
     assert auto[0] == sorted(['1 tbsp coconut aminos', '2 tsp fish sauce', 'Ground black pepper', '1 1/2 lb sirloin steak']), auto[0]
-    assert auto[2] == sorted(['1 small shallot, minced', '2 tbsp coconut aminos', '1 tsp fish sauce']), auto[2]  # 'steak juices' is not the steak
+    assert auto[2] == sorted(['1 small shallot, minced', '2 tbsp coconut aminos', '1 tsp fish sauce', 'Resting juices from the steak']), auto[2]  # v792: 'steak juices' = the resting juices, never the steak
     # 5. Collective words: 'spices' = dry seasonings no step uses (earlier OR later); 'remaining ingredients' = the rest, no garnish.
     ing = ['1 lb chicken', '1 tsp cumin', '1 tsp paprika', '1/2 tsp salt', '1 cup broth', '2 tbsp honey', 'Cilantro, to garnish']
     steps = ['Toss the chicken with the spices.', 'Add the remaining ingredients.', 'Stir in the paprika.']
@@ -82,6 +82,20 @@ def run(browser, name):
     # 7b. v791: 'pepperoncini plus 2 tbsp brine' matches both words.
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['1/2 cup sliced pepperoncini plus 2 tbsp brine', '1 cup broth'], ['Add broth, pepperoncini, brine.', 'Serve.']])
     assert p.evaluate('o6.auto()')[0] == ['1 cup broth', '1/2 cup sliced pepperoncini plus 2 tbsp brine'], p.evaluate('o6.auto()')
+    # 9. v792 phone fixes: section named without 'sauce', 'the oil' by section, 'for the grates', lime wedges, rolls, 'or' choices, steak juices, meat only at its first step.
+    ing = ['Steak marinade:', '1 lb sirloin steak', '1 tbsp fish sauce', 'Neutral oil, for the grates', 'Nam Jim Jaew sauce:', '1 tsp lime juice', '1 tsp palm sugar or brown sugar',
+           'Rice sauce:', '1 tbsp neutral oil', '1 tsp ginger paste or freshly grated ginger', 'Resting juices from the steak', 'To serve:', 'Lime wedges', '4 hoagie rolls']
+    steps = ['Rub the steak with the fish sauce.', 'Wipe the grate with oiled paper towel.', 'Grill the steak.',
+             'Stir together all the Nam Jim Jaew ingredients.', 'For the rice sauce, heat the oil, add the ginger and the steak juices.', 'Squeeze lime over the steak and serve on rolls.']
+    p.evaluate('([i,s])=>o6.set(i,s,[])', [ing, steps])
+    a = p.evaluate('o6.auto()')
+    assert a[0] == sorted(['1 lb sirloin steak', '1 tbsp fish sauce']), a[0]
+    assert a[1] == ['Neutral oil, for the grates'] and a[2] == [], a[1:3]
+    assert a[3] == sorted(['1 tsp lime juice', '1 tsp palm sugar or brown sugar']), a[3]
+    assert a[4] == sorted(['1 tbsp neutral oil', '1 tsp ginger paste or freshly grated ginger', 'Resting juices from the steak']), a[4]
+    assert a[5] == sorted(['Lime wedges', '4 hoagie rolls']), a[5]
+    p.evaluate('([i,s])=>o6.set(i,s,[])', [['1 lb pork or chicken'], ['Brown the chicken.', 'Serve the chicken.']])
+    assert p.evaluate('o6.auto()') == [['1 lb pork or chicken'], []], p.evaluate('o6.auto()')
     # 8. Background mix detection: 3+ measured dry items with at least 2 real spices.
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['1 tsp cumin', '1 tsp paprika', '1 tsp salt', '1 lb chicken'], ['Rub the cumin, paprika and salt on the chicken.']])
     assert p.evaluate('o6.mix()') == 1

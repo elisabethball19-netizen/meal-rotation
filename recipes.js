@@ -133,7 +133,7 @@ function syncIngredientSpecificity(alias,text,index){
  return !qualifiers[family].has(before);
 }
 function recipeIngredientMatches(meal){
- const legacy=recipeLegacyLinker(meal),sectionOf=new Map(),serving=new Set(),cutAliases=new Set();let servingPart=false;
+ const legacy=recipeLegacyLinker(meal),sectionOf=new Map(),serving=new Set(),cutAliases=new Set(),meatTokens=new Set();let servingPart=false;
  const all=cookingItemTokens(meal),items=recipeAssociationItems(meal),allowed=new Set(items.ingredients.map(i=>i.token));
  const ambiguous=new Set(['sauce','oil','mixture','ingredient','filling','topping','dressing','marinade','powder','fresh','ground']);
  const aliases=new Map(),groups=new Map(),groupCounts=new Map();let group='';
@@ -166,7 +166,17 @@ function recipeIngredientMatches(meal){
    if(words.length===2&&words[0]==='garlic'&&words[1]==='clove')add('garlic',ingredient.token);
    if(words.length>1&&words.length<=3&&['potato','carrot','tomato','rice','bean','pea','cauliflower','broccoli','zucchini','mushroom','shrimp','cabbage','spinach'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
    if(words.length===2&&words[1]==='onion'&&['white','yellow','red','sweet','brown','spanish','vidalia'].includes(words[0]))add('onion',ingredient.token,true);
-   if(['beef','pork','lamb','roast','steak','brisket','shank','chuck','shoulder','tenderloin','loin','rib'].includes(words.at(-1))||words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w))){add('meat',ingredient.token,true);cutAliases.add('meat')}
+   if(['beef','pork','lamb','roast','steak','brisket','shank','chuck','shoulder','tenderloin','loin','rib'].includes(words.at(-1))||words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w))||words.length===1&&meat.has(words[0])){add('meat',ingredient.token,true);cutAliases.add('meat');meatTokens.add(ingredient.token)}
+   // v792: 'the oil' finds the oil line (several oils go by section); 'lime' finds lime wedges; 'rolls' finds hoagie rolls.
+   if(words.length>1&&words.length<=3&&words.at(-1)==='oil')add('oil',ingredient.token,true);
+   if(words.length===2&&['wedge','slice','quarter'].includes(words[1]))add(words[0],ingredient.token,true);
+   if(words.length>1&&words.length<=3&&['roll','bun','tortilla','bread','pita','naan','bagel','baguette'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
+   // v792: 'ginger paste or freshly grated ginger' / 'palm sugar or brown sugar': each choice is a name.
+   {const line=String(ingredientLine(ingredient.text)).split(/[,;(]/)[0];if(/\s+or\s+/i.test(line))for(const part of line.split(/\s+or\s+/i)){const altWords=syncIngredientNameWords(part),alt=altWords.join(' ');if(altWords.length&&meat.has(altWords[0])&&altWords.slice(1).every(w=>cuts.has(w)))meatTokens.add(ingredient.token);if(alt.length>=4&&!ambiguous.has(alt)&&alt!==phrase)add(alt,ingredient.token)}}
+   // v792: 'Resting juices from the steak' is 'the steak juices' in a step.
+   {const from=String(ingredientLine(ingredient.text)).match(/^(?:resting\s+|reserved\s+)?([a-z ]+?)\s+from\s+the\s+([a-z]+)\s*$/i);if(from){const w=syncIngredientWords(from[2]+' '+from[1]).join(' ');if(w.length>=4)add(w,ingredient.token)}}
+   // v792: 'Neutral oil, for the grates' belongs to the step that oils the grate.
+   {const use=String(ingredient.text).match(/\bfor\s+(?:the\s+)?([a-z][a-z ]{2,20}?)\s*(?:$|[,;(])/i);if(use){const w=syncIngredientWords(use[1]).join(' ');if(w.length>=4&&!ambiguous.has(w)&&!/\b(?:serving|garnish|sauce|marinade|dressing|glaze|topping|filling|dipping|later|brushing)\b/.test(w))add(w,ingredient.token,true)}}
   }
  }
  const sectionOrder=[...new Set(items.ingredients.map(i=>sectionOf.get(i.token)??''))];let context;
@@ -187,12 +197,14 @@ function recipeIngredientMatches(meal){
   }
   const selected=[];for(const span of spans.sort((a,b)=>(b.end-b.start)-(a.end-a.start)))if(!selected.some(s=>span.start<s.end&&span.end>s.start)){selected.push(span);span.tokens.forEach(t=>found.add(t))}
   const raw=' '+syncIngredientWords(cleanInstructionBlock(step).text).join(' ')+' ';
-  for(const [heading,tokens] of groups){if(groupCounts.get(heading)!==1)continue;const name=syncIngredientWords(heading).join(' ');if(raw.includes(' '+name+' ingredient ')||raw.includes(' ingredient for '+name+' ')||raw.includes(' ingredient for the '+name+' '))tokens.forEach(t=>found.add(t))}
+  for(const [heading,tokens] of groups){if(groupCounts.get(heading)!==1)continue;const hw=syncIngredientWords(heading),names=[hw.join(' ')];/* v792: 'Nam Jim Jaew sauce:' is named 'the Nam Jim Jaew ingredients' */if(!legacy&&hw.length>1&&['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning'].includes(hw.at(-1)))names.push(hw.slice(0,-1).join(' '));if(names.some(name=>raw.includes(' '+name+' ingredient ')||raw.includes(' ingredient for '+name+' ')||raw.includes(' ingredient for the '+name+' ')))tokens.forEach(t=>found.add(t))}
   matches.set(step.token,[...found]);
   if(!legacy){const s=topSection(found);if(s!==undefined)context=s}
  }
  // v790 (O6): 'remaining ingredients' / 'rest of the ingredients' links every ingredient no step uses yet (not serving or garnish items); 'seasonings' / 'spices' links the unlinked dry seasonings. Steps with saved links are never changed.
  if(!legacy){
+  // v792 (her rule 2026-12-16 14:15): meat links only to the first step that mentions it.
+  {const seen=new Set();for(const step of items.steps){const list=matches.get(step.token)||[];if(!manual.has(step.token)){const kept=list.filter(t=>!(meatTokens.has(t)&&seen.has(t)));if(kept.length!==list.length)matches.set(step.token,kept)}list.forEach(t=>{if(meatTokens.has(t))seen.add(t)})}}
   const linked=new Set([...matches.values()].flat());
   for(const step of items.steps){if(manual.has(step.token))continue;const kind=recipeCollectiveKind(cleanInstructionBlock(step).text);if(!kind)continue;
    const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);
