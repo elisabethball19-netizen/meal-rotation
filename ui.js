@@ -396,15 +396,19 @@ function swapWeekMeals(planId,a,b){servingTransaction(()=>{
  for(const source of getGroceryContributions(true))for(const m of moves){if(String(source.planId)!==String(planId)||source.day!==m.to.day)continue;const saved=groceries.get(gkey(m,source));if(!saved)continue;groceryOccurrenceChecks.checks[source.id]=saved.checked;if(saved.amount&&source.quantity)(groceryOccurrenceChecks.quantities??={})[source.id]={...saved.amount};else if(groceryOccurrenceChecks.quantities)delete groceryOccurrenceChecks.quantities[source.id]}
  saveGroceryOccurrenceChecks();
 })}
+/* O5 (v777): one swap step and one row look, used by the Swap sheet and the Change meal 'Swap day' tab */
+function applyWeekSwap(planId,day,cat,meal,week,t,done){if(activePlanId!==planId||rotationWeekOffset!==week||!meal&&!t.entry)return;const own={day,cat,entry:meal?{meal}:null},[a,to]=meal?[own,t]:[t,own];if(week)swapNextWeekMeals(planId,a,to);else swapWeekMeals(planId,a,to);expandedPlanCards.clear();done?.();renderList({readOnly:true});showServingUndoToast(meal&&t.entry?'Meals swapped':(meal||t.entry.meal).name+' moved to '+to.day)}
 function openWeekSwapPicker(planId,day,cat,meal,week,done){
  const targets=weekSwapTargets(planId,day,cat,meal?meal.id:null,week);if(!targets.length)return;
  const dialog=compactMealDialog('Swap with another day',meal?'Swap '+meal.name+' with another day':'Move a meal to '+day,{sheet:true});dialog.box.classList.add('meal-options-compact','week-swap-dialog');
- for(const t of targets){const b=compactMealButton(dialog,'',()=>{if(activePlanId!==planId||rotationWeekOffset!==week||!meal&&!t.entry)return;const own={day,cat,entry:meal?{meal}:null},[a,to]=meal?[own,t]:[t,own];if(week)swapNextWeekMeals(planId,a,to);else swapWeekMeals(planId,a,to);expandedPlanCards.clear();done?.();renderList({readOnly:true});showServingUndoToast(meal&&t.entry?'Meals swapped':(meal||t.entry.meal).name+' moved to '+to.day)});
+ for(const t of targets)decorateWeekSwapRow(compactMealButton(dialog,'',()=>applyWeekSwap(planId,day,cat,meal,week,t,done)),t);
+ dialog.box.querySelector('.week-swap-row')?.focus({preventScroll:true});
+}
+function decorateWeekSwapRow(b,t){
   b.classList.add('meal-option-row','week-swap-row');b.style.background=colorForDay(t.day);b.style.borderColor=colorForDay(t.day);const label=document.createElement('strong');label.textContent=t.day+(t.many?' · '+t.cat:'');const name=document.createElement('span');name.textContent=' · '+(t.entry?t.entry.meal.name:'empty');if(!t.entry)name.className='muted';
   /* S125 (v770, her decision 08:13): rows flush left, no check buttons (the colored row is the button) */
   const text=document.createElement('span');text.className='week-swap-text';text.append(label,name);b.append(text);b.setAttribute('aria-label','Swap with '+t.day+(t.many?' '+t.cat:'')+': '+(t.entry?t.entry.meal.name:'empty'));
-  if(t.disabled){b.disabled=true;b.classList.add('week-swap-off')}}
- dialog.box.querySelector('.week-swap-row')?.focus({preventScroll:true});
+  if(t.disabled){b.disabled=true;b.classList.add('week-swap-off')}return b;
 }
 function advanceGroupSequences(plan,retained=new Set()){
  for(const seq of Object.values(plan.alternatingGroupsV1||{})){
@@ -4795,7 +4799,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  const title=document.createElement('h3');title.textContent='Choose '+day+"'s "+(assigned.length>1?category+' ':'')+'meal';title.style.cssText='margin:0;min-width:0;flex:1;overflow-wrap:anywhere';
  const searchButton=document.createElement('button');searchButton.type='button';searchButton.setAttribute('aria-label','Search recipes');searchButton.title='Search recipes';searchButton.setAttribute('aria-expanded','false');searchButton.style.cssText='border:0;background:transparent;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;color:#444';header.append(title);/* O5 (v777): no magnifier; the search box is always there */
  const search=document.createElement('input');search.type='search';search.placeholder=pickerWeek?'Search recipes':'Search recipes or type a meal';search.setAttribute('aria-label',search.placeholder);search.className='serving-add-search weekday-chooser-search';search.enterKeyHint='done';search.style.flexShrink='0';search.style.marginBottom='0';
- let mode='choose',nextPick=0,pendingAdd=null;const nextOptions=[];/* O5 (v777): 'Next scheduled meal' choices and the typed 'Add' rows */
+ let mode='choose',pendingAdd=null;const nextOptions=[];/* O5 (v777): the day's next meals (marked in the list) and the typed 'Add' rows */
  const list=document.createElement('div');list.className='weekday-meal-picker-list';list.style.cssText='overflow-y:auto;min-height:0;flex:1;overscroll-behavior:contain';
  function recipeButton(meal,showGroup=false){
   const flagged=meal.needsTweaking===true,button=document.createElement(flagged?'div':'button');if(!flagged)button.type='button';else{button.setAttribute('role','group');button.setAttribute('aria-label',meal.name||'Recipe')}button.className='weekday-meal-choice';button.dataset.mealId=String(meal.id);const selected=String(meal.id)===String(pendingMeal?.id);if(!flagged)button.setAttribute('aria-pressed',String(selected));
@@ -4806,7 +4810,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
   
   if(showGroup){const group=document.createElement('small');group.textContent=meal.cat;group.style.cssText='display:block;color:#666;font-size:12px;margin-top:3px';button.append(group)}
   const cooked=lastCookedLabel(meal);if(cooked){const info=document.createElement('span');info.className='weekday-choice-cooked';info.textContent=cooked;info.style.cssText='display:block;font-size:12px;color:#69717a;margin-top:3px';button.append(info)}
-  appendScheduledRecipeWeekdays(button,meal,highlights.scheduledDaysByMeal);
+  appendScheduledRecipeWeekdays(button,meal,highlights.scheduledDaysByMeal);markNextMeal(button,meal);
   button.onclick=()=>{pendingMeal=meal;pendingAdd=null;renderChoices()};return button;
  }
  function addRow(kind,text){/* reuses the Add a side picker's 'Add' row */
@@ -4816,12 +4820,17 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
   const label=document.createElement('span'),title=document.createElement('span'),note=document.createElement('small');title.textContent='Add “'+text+'”';note.textContent=kind==='once'?'as a one-time meal':'as a new recipe';note.style.cssText='color:#69717a;font-size:12px';label.style.minWidth='0';label.append(title,note);button.append(plus,label);
   button.onclick=()=>{pendingAdd=kind;pendingMeal=null;renderChoices()};return button;
  }
- function renderNextChoices(){
-  const pick=nextOptions[nextPick];highlights=scheduledRecipeHighlights(pick?{day,category:pick.cat,meal:pick.meal,occasional}:null);list.replaceChildren();
-  nextOptions.forEach((option,index)=>{const row=recipeButton(option.meal,nextOptions.length>1),on=index===nextPick;row.classList.add('weekday-next-choice');row.dataset.group=option.cat;if(row.tagName==='BUTTON')row.setAttribute('aria-pressed',String(on));row.querySelector('.weekday-meal-choice-name')?.setAttribute('aria-pressed',String(on));const group=nextOptions.length>1&&row.querySelector('small');if(group)group.textContent=option.cat;row.onclick=()=>{nextPick=index;renderChoices()};list.append(row)});
+ /* O5 (v777, her 09:55-09:57): no Next scheduled meal button; the next meal of each of the day's groups is outlined in the list with a small note,
+    and the dialog opens scrolled to the one Use next recipe would give. Choosing it works like Use next recipe (skip, rotation kept). */
+ const nextOptionFor=meal=>nextOptions.find(option=>String(option.meal.id)===String(meal?.id));
+ function markNextMeal(button,meal){const option=nextOptionFor(meal);if(!option)return;button.classList.add('weekday-next-marked');if(option===nextOptions[0])button.dataset.nextPrimary='true';const note=document.createElement('span');note.className='weekday-next-note';note.textContent=nextOptions.length>1?'Next '+option.cat+' meal':'Next scheduled meal';button.append(note)}
+ function renderSwapChoices(){
+  list.replaceChildren();const rows=document.createElement('div');rows.className='week-swap-dialog weekday-swap-inline';
+  for(const t of swapTargets){const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';decorateWeekSwapRow(b,t);b.onclick=()=>{if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;close();applyWeekSwap(pickerPlanId,day,swapCat,currentMeal,pickerWeek,t)};rows.append(b)}
+  list.append(rows);
  }
  function renderChoices(){
-  if(mode==='next'){const scroll=list.scrollTop;renderNextChoices();list.scrollTop=scroll;return}
+  if(mode==='swap'){renderSwapChoices();return}
   const scroll=list.scrollTop;highlights=scheduledRecipeHighlights(pendingMeal&&String(pendingMeal.id)!==String(currentMeal?.id)?{day,category,meal:pendingMeal,occasional}:null);list.replaceChildren();
   if(normalizeSearchText(search.value)){
    const found=new Map();for(const cat of order)for(const meal of masterRecipeOrder(cat).filter(meal=>mealMatchesSearch(meal,search.value))){const key=mealLinkedCopies(meal).map(copy=>String(copy.id)).sort().join('|')||String(meal.id);if(!found.has(key))found.set(key,[]);found.get(key).push(meal)}
@@ -4831,7 +4840,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
    for(const meal of matches)list.append(recipeButton(meal,true));
    if(!matches.length&&!canAdd){const empty=document.createElement('p');empty.textContent='No matching meals.';empty.style.color='#666';list.append(empty)}
   }else for(const cat of order){
-   const entries=pickerBrowseRecipes(cat,[currentMeal,pendingMeal]),open=expanded.has(cat);if(!entries.length&&!assigned.includes(cat))continue;
+   const entries=pickerBrowseRecipes(cat,[currentMeal,pendingMeal,...nextOptions.map(option=>option.meal)]),open=expanded.has(cat);if(!entries.length&&!assigned.includes(cat))continue;
    const card=document.createElement('div');card.className='master-category-card';card.dataset.group=cat;card.style.marginBottom='6px';
    const toggle=document.createElement('button');toggle.type='button';toggle.className='master-category-title';toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',cat+' ('+entries.length+' recipes)');toggle.style.cssText='width:100%;min-height:44px;padding:10px;gap:8px';
    const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 24 24');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="'+(open?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/>';
@@ -4851,7 +4860,8 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  const save=document.createElement('button');save.type='button';setIconButton(save,'save','Save');save.onclick=async()=>{
   if(busy||!overlay.isConnected)return;
   if(activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek){close();return}
-  if(mode==='next'){const option=nextOptions[nextPick];if(option)await option.run();return}
+  if(mode==='swap')return;
+  {const option=nextOptionFor(pendingMeal);if(option&&!pendingAdd&&String(pendingMeal.id)!==String(currentMeal?.id)){await option.run();return}}
   if(pendingAdd){const name=search.value.trim();if(!name)return;
    if(pendingAdd==='recipe'){const target={planId:activePlanId,day,category,occasional};overlay.style.display='none';const opened=openCreateScheduledRecipe(target,{complete:close,cancel:()=>{overlay.style.display='flex'}});if(!opened){overlay.style.display='flex';return}const field=$('name');if(field){field.value=name;field.dispatchEvent(new Event('input',{bubbles:true}))}return}
    let saved=false;try{withSchedulingPlan(pickerPlanId,()=>{saved=saveOneTimeMeal(day,category,name)})}catch(error){await showAppMessage('Meal could not be changed: '+error.message);return}if(saved){expandedPlanCards.delete(options.cardIdentity);close();renderList()}return}
@@ -4892,13 +4902,15 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
   if(candidate){const nextEmpty=document.createElement('button');nextEmpty.type='button';nextEmpty.className='smallbtn';nextEmpty.textContent='Use next recipe';nextEmpty.onclick=()=>{if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek)return;busy=true;try{applyRecipeBulk([String(candidate.id)],{},{mealSelection:{planId:pickerPlanId,week:1,day,category,mealId:String(candidate.id),automatic:true}});expandedPlanCards.delete(options.cardIdentity);close()}catch(error){showAppMessage(error.message)}finally{busy=false}};nextOptions.unshift({cat:category,meal:candidate,run:nextEmpty.onclick})}}
  if(pickerWeek&&currentMeal){const nextRecipe=document.createElement('button');nextRecipe.type='button';nextRecipe.className='smallbtn';nextRecipe.textContent=groupChoices.length?'Use next '+category+' meal':'Use next recipe';nextRecipe.onclick=()=>{if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;try{const source=previewMealPlanAdvance(null,null,pickerPlanId),entry=source.entries.find(e=>e.day===day&&e.cat===category&&!e.linkedTo&&String(e.meal?.id)===String(currentMeal.id)),next=futureReplacement(source,entry,currentMeal.id);applyRecipeBulk([String(next.id)],{},{mealSelection:{planId:pickerPlanId,week:1,day,category,mealId:String(next.id),automatic:true}});expandedPlanCards.delete(options.cardIdentity);close()}catch(error){showAppMessage(error.message)}};try{const source=previewMealPlanAdvance(null,null,pickerPlanId),entry=source.entries.find(e=>e.day===day&&e.cat===category&&!e.linkedTo&&String(e.meal?.id)===String(currentMeal.id)),next=entry&&futureReplacement(source,entry,currentMeal.id);if(next)nextOptions.unshift({cat:category,meal:next,run:nextRecipe.onclick})}catch(_){}}
  /* O3 (v766): Swap with another day; on the Use next row when the day has one group, on its own line below them otherwise */
- let swapRow=null;const swapCat=occasional||!category?'@day':category;if(weekSwapTargets(pickerPlanId,day,swapCat,currentMeal?currentMeal.id:null,pickerWeek).length){const swap=document.createElement('button');swap.type='button';swap.className='smallbtn weekday-swap-day';swap.textContent='Swap day';swap.setAttribute('aria-label','Swap with another day');swap.onclick=()=>{if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;close();openWeekSwapPicker(pickerPlanId,day,swapCat,currentMeal,pickerWeek)};nextRow.prepend(swap)}/* v772 (her request 08:34): Swap day comes first so it stays put when Use next recipe is missing */
+ let swapRow=null;const swapCat=occasional||!category?'@day':category,swapTargets=weekSwapTargets(pickerPlanId,day,swapCat,currentMeal?currentMeal.id:null,pickerWeek);/* O5 (v777, her 09:52): Swap day is a tab; its days show in the dialog */
+ for(const option of nextOptions)expanded.add(option.cat);/* v772 (her request 08:34): Swap day comes first so it stays put when Use next recipe is missing */
  const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=close;actions.append(save);actions.append(cancel);const empty=document.createElement('button');empty.type='button';empty.className='smallbtn';empty.textContent='Leave '+day+(showMealPlanTabs?'’s '+(mealPlans.find(plan=>plan.id===pickerPlanId)?.name||'meal').toLocaleLowerCase():'')+' empty';empty.onclick=()=>{if(busy||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;busy=true;empty.disabled=true;try{const plan=mealPlans.find(plan=>plan.id===pickerPlanId),entry=recipePlanEntries(pickerPlanId).find(entry=>(!options.occurrenceKey||simpleSideOccurrenceKey(plan,entry)===options.occurrenceKey)&&entry.day===day&&(occasional?entry.occasional:entry.cat===category)&&String(entry.meal.id)===String(currentMeal?.id));if(entry){skipMealOccurrence(pickerPlanId,entry,simpleSideOccurrenceKey(plan,entry));expandedPlanCards.delete(options.cardIdentity);renderList({readOnly:true})}close()}catch(error){busy=false;empty.disabled=false;showAppMessage(error.message)}};if(!pickerWeek)quick.append(empty);const heading=document.createElement('h4');heading.textContent='Choose a different meal';heading.style.margin='4px 0 0';const pinRow=document.createElement('div');pinRow.className='weekday-next-recipe-row weekday-pin-row';pinRow.append(...nextRow.querySelectorAll(':scope>.weekday-back-to-pinned'));/* v775 (her request 08:45): Swap day and Use next recipe share the first line */
- /* O5 (v777, her 'Go with B'): tabs 'Choose a meal' | 'Next scheduled meal' when the day has a next meal to offer; Swap day and Back to pinned stay on Choose a meal */
- const chooseParts=[...(nextRow.childElementCount?[nextRow]:[]),...(swapRow?[swapRow]:[]),...(pinRow.childElementCount?[pinRow]:[]),search],tabs=document.createElement('div');tabs.className='serving-add-modes weekday-chooser-modes';tabs.setAttribute('role','tablist');tabs.style.cssText='margin:0;flex-shrink:0;grid-template-columns:auto auto';
- const drawTabs=()=>{tabs.replaceChildren();for(const [value,label]of [['choose','Choose a meal'],['next','Next scheduled meal']]){const tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(mode===value));tab.textContent=label;tab.style.cssText='white-space:nowrap;padding:0 10px';tab.onclick=()=>{if(mode===value)return;mode=value;drawTabs();for(const part of chooseParts)part.style.display=value==='next'?'none':'';list.scrollTop=0;renderChoices()};tabs.append(tab)}};drawTabs();
- box.append(header,...(nextOptions.length?[tabs]:[]),...chooseParts,list,actions);overlay.append(box);
- overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close()}});document.body.append(overlay);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);fit();renderChoices();heldHeight=box.getBoundingClientRect().height;fit();trackGroupPopup(overlay,close,true);
+ /* O5 (v777, her 'Go with B' and 09:52): tabs 'Choose a meal' | 'Swap day' (only when another day can swap); Back to pinned stays on Choose a meal */
+ const chooseParts=[...(nextRow.childElementCount?[nextRow]:[]),...(swapRow?[swapRow]:[]),...(pinRow.childElementCount?[pinRow]:[]),search],tabs=document.createElement('div');tabs.className='serving-add-modes weekday-chooser-modes';tabs.setAttribute('role','tablist');tabs.style.cssText='margin:0;flex-shrink:0';
+ const drawTabs=()=>{tabs.replaceChildren();for(const [value,label]of [['choose','Choose a meal'],['swap','Swap day']]){const tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(mode===value));tab.textContent=label;tab.onclick=()=>{if(mode===value)return;mode=value;drawTabs();for(const part of chooseParts)part.style.display=value==='swap'?'none':'';save.disabled=value==='swap';save.style.opacity=value==='swap'?'.35':'';list.scrollTop=0;renderChoices();if(value==='choose')scrollToNext()};tabs.append(tab)}};drawTabs();
+ const scrollToNext=()=>{const row=list.querySelector('[data-next-primary=true]');if(row)list.scrollTop=Math.max(0,row.getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop-Math.max(8,(list.clientHeight-row.offsetHeight)/2))};
+ box.append(header,...(swapTargets.length?[tabs]:[]),...chooseParts,list,actions);overlay.append(box);
+ overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close()}});document.body.append(overlay);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);fit();renderChoices();heldHeight=box.getBoundingClientRect().height;fit();scrollToNext();trackGroupPopup(overlay,close,true);
 }
 
 // The expanded Top Recipes list edits the same saved ingredient records as the

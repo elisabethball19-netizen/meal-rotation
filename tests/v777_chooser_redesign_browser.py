@@ -1,7 +1,7 @@
 """v777 (O5, her 'Go with B'): Change meal chooser like Add a side. Always-visible search ('Search recipes or type a meal'),
 no magnifier and no +; a typed new name offers 'Add ... as a one-time meal' / 'as a new recipe'; tabs 'Choose a meal' |
-'Next scheduled meal' (previewed choice, the check confirms; one row per group on a day with several groups; next week too);
-no tabs on a day with nothing to offer; Swap day stays on Choose a meal.
+'Swap day' (days listed in the dialog); the next scheduled meal of each of the day's groups is outlined with a note and the
+list opens scrolled to the one Use next recipe gives; choosing it + check works like Use next recipe (this week, next week).
 Run: python3 tests/v777_chooser_redesign_browser.py (360px shots in /tmp/v777)"""
 import os, sys
 from pathlib import Path
@@ -30,25 +30,23 @@ with sync_playwright() as pw:
         p.evaluate('h777.setup()'); p.evaluate('h777.week(0)'); p.wait_for_timeout(400)
         E = lambda: p.evaluate('h777.entries()')
         start = E(); wed = [x for x in start if x[0] == 'Wednesday'][0]
-        # 1 header: title only, search shown, tabs
+        save = lambda d: d.get_by_role('button', name='Save').evaluate('b=>b.click()')
+        # 1 top of the dialog: title, two tabs, search
         p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(500)
         d = opened(p)
         assert d.locator('[aria-label="Search recipes"]').count() == 0 and d.locator('[aria-label="Create New Meal"]').count() == 0, 'no magnifier, no +'
         s = d.locator('input[type=search]'); assert s.is_visible() and s.get_attribute('placeholder') == 'Search recipes or type a meal'
-        tabs = d.get_by_role('tab'); assert tabs.all_inner_texts() == ['Choose a meal', 'Next scheduled meal'], tabs.all_inner_texts()
-        assert d.get_by_role('button', name='Swap with another day').is_visible()
-        assert d.get_by_role('button', name='Use next recipe').count() == 0
+        assert d.get_by_role('tab').all_inner_texts() == ['Choose a meal', 'Swap day'], d.get_by_role('tab').all_inner_texts()
+        assert d.locator('.smallbtn:visible').count() == 0, 'no buttons above the search'
+        # 2 next scheduled meal outlined, scrolled to; choosing it = Use next recipe
+        m = d.locator('.weekday-next-marked'); assert m.count() == 1 and m.first.locator('.weekday-next-note').inner_text() == 'Next scheduled meal'
+        nid = m.first.get_attribute('data-meal-id'); assert nid != wed[2]
+        expect = p.evaluate('(a)=>chooserDryRun(()=>skipScheduledMealChoice(a[0],a[1],meals.find(m=>String(m.id)===a[2])).next)?.id', ['Wednesday', 'Soup', wed[2]]) if tag == 'index' else None
+        if expect is not None: assert str(expect) == nid, (expect, nid)
+        lb, rb = d.locator('.weekday-meal-picker-list').bounding_box(), m.first.bounding_box(); assert rb['y'] >= lb['y'] - 1 and rb['y'] + rb['height'] <= lb['y'] + lb['height'] + 1, 'scrolled into view'
         p.screenshot(path=str(OUT / (tag + '-1-choose.png')))
-        # 2 Next scheduled meal: one previewed row, check schedules exactly it
-        d.get_by_role('tab', name='Next scheduled meal').click(); p.wait_for_timeout(300)
-        rows = d.locator('.weekday-next-choice'); assert rows.count() == 1
-        preview = rows.first.get_attribute('data-meal-id'); assert preview and preview != wed[2], preview
-        assert rows.first.get_attribute('aria-pressed') == 'true'
-        assert not s.is_visible() and not d.get_by_role('button', name='Swap with another day').is_visible(), 'choose-only parts hidden'
-        assert E() == start, 'preview changed nothing'
-        p.screenshot(path=str(OUT / (tag + '-2-next.png')))
-        d.get_by_role('button', name='Save').click(); p.wait_for_timeout(700)
-        now = E(); assert [x for x in now if x[0] == 'Wednesday'][0][2] == preview, (preview, now)
+        m.first.click(); p.wait_for_timeout(200); save(d); p.wait_for_timeout(700)
+        now = E(); assert [x for x in now if x[0] == 'Wednesday'][0][2] == nid, (nid, now)
         p.evaluate('h777.undo()'); p.wait_for_timeout(500); assert E() == start, E()
         # 3 typed new name: two Add rows; one-time meal
         p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(400); d = opened(p); s = d.locator('input[type=search]')
@@ -57,7 +55,7 @@ with sync_playwright() as pw:
         assert 'as a one-time meal' in adds.nth(0).inner_text() and 'as a new recipe' in adds.nth(1).inner_text()
         adds.nth(0).click(); p.wait_for_timeout(200); assert adds.nth(0).get_attribute('aria-pressed') == 'true'
         p.screenshot(path=str(OUT / (tag + '-3-add-rows.png')))
-        d.get_by_role('button', name='Save').click(); p.wait_for_timeout(700)
+        save(d); p.wait_for_timeout(700)
         w = [x for x in E() if x[0] == 'Wednesday'][0]; assert w[3].startswith("Grandma's Sunday chili"), w
         p.evaluate('h777.undo()'); p.wait_for_timeout(500); assert E() == start, E()
         # exact saved name: no Add rows
@@ -66,41 +64,47 @@ with sync_playwright() as pw:
         assert d.locator('.weekday-add-row').count() == 0 and d.locator('[data-meal-id="9303"]').count() == 1
         # as a new recipe: editor opens with the name filled; X brings the chooser back
         d.locator('input[type=search]').fill('Sheet pan gnocchi'); p.wait_for_timeout(300)
-        d.locator('.weekday-add-row[data-add=recipe]').click(); d.get_by_role('button', name='Save').click(); p.wait_for_timeout(700)
-        assert p.evaluate("document.getElementById('name')?.value") == 'Sheet pan gnocchi', p.evaluate("document.getElementById('name')?.value")
+        d.locator('.weekday-add-row[data-add=recipe]').click(); save(d); p.wait_for_timeout(700)
+        assert p.evaluate("document.getElementById('name')?.value") == 'Sheet pan gnocchi'
         p.screenshot(path=str(OUT / (tag + '-4-new-recipe.png')))
         p.evaluate("document.getElementById('cancel').click()"); p.wait_for_timeout(500)
         assert opened(p).is_visible(), 'chooser back after cancel'
         opened(p).get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300); assert E() == start
-        # 4 day with no group and no meal: no tabs
+        # 4 Swap day tab: days listed in the dialog, check muted, tap swaps
+        p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(400); d = opened(p)
+        d.get_by_role('tab', name='Swap day').click(); p.wait_for_timeout(300)
+        assert d.locator('.week-swap-row').count() == 7 and d.locator('.week-swap-row[disabled]').count() == 1
+        assert not d.locator('input[type=search]').is_visible() and d.get_by_role('button', name='Save').is_disabled()
+        assert p.evaluate('[...document.querySelectorAll(".weekday-meal-picker .week-swap-row")].every(b=>b.style.background===b.style.borderColor&&b.style.background)'), 'day colors'
+        p.screenshot(path=str(OUT / (tag + '-2-swap-tab.png')))
+        d.locator('.week-swap-row', has_text='Friday').click(); p.wait_for_timeout(700)
+        now = E(); assert ['Wednesday','Tacos','9301','Taco 1'] in [x for x in now] or [x for x in now if x[0]=='Wednesday'][0][2] == '9301', now
+        assert p.locator('.serving-undo-toast').count() == 1
+        p.evaluate('h777.undo()'); p.wait_for_timeout(500); assert E() == start, E()
+        # 5 day with no group and no meal: nothing outlined
         p.evaluate('h777.choose("Tuesday","@day")'); p.wait_for_timeout(400); d = opened(p)
-        assert d.get_by_role('tab').count() == 0, 'no tabs'
+        assert d.locator('.weekday-next-marked').count() == 0
         p.screenshot(path=str(OUT / (tag + '-5-no-group.png')))
-        opened(p).get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
-        # 5 day with two groups: one row per group
-        p.evaluate('h777.seq()'); p.wait_for_timeout(300); start = E(); fri = [x for x in start if x[0] == 'Friday'][0]
+        d.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+        # 6 day with two groups: both outlined, the one Use next recipe gives is scrolled to; choosing the other switches group
+        p.evaluate('h777.seq()'); p.wait_for_timeout(300); start = E()
         p.evaluate('h777.choose("Friday","Tacos")'); p.wait_for_timeout(400); d = opened(p)
-        d.get_by_role('tab', name='Next scheduled meal').click(); p.wait_for_timeout(300)
-        rows = d.locator('.weekday-next-choice'); assert rows.count() == 2, rows.count()
-        assert [rows.nth(i).get_attribute('data-group') for i in range(2)] == ['Tacos', 'Soup']
-        soup = rows.nth(1).get_attribute('data-meal-id'); assert rows.nth(1).locator('small').first.inner_text() == 'Soup'
+        m = d.locator('.weekday-next-marked'); assert m.count() == 2, m.count()
+        notes = sorted(m.locator('.weekday-next-note').all_inner_texts()); assert notes == ['Next Soup meal', 'Next Tacos meal'], notes
+        prim = d.locator('[data-next-primary=true]'); assert prim.count() == 1 and prim.locator('.weekday-next-note').inner_text() == 'Next Tacos meal'
         p.screenshot(path=str(OUT / (tag + '-6-two-groups.png')))
-        rows.nth(1).click(); p.wait_for_timeout(200); assert rows.nth(1).get_attribute('aria-pressed') == 'true'
-        assert E() == start
-        d.get_by_role('button', name='Save').click(); p.wait_for_timeout(800)
-        f = [x for x in E() if x[0] == 'Friday'][0]; assert f[1] == 'Soup' and f[2] == soup, (soup, f)
+        soup = d.locator('.weekday-next-marked', has_text='Next Soup meal'); sid = soup.get_attribute('data-meal-id'); soup.click(); p.wait_for_timeout(200)
+        assert E() == start; save(d); p.wait_for_timeout(800)
+        f = [x for x in E() if x[0] == 'Friday'][0]; assert f[1] == 'Soup' and f[2] == sid, (sid, f)
         p.evaluate('h777.undo()'); p.wait_for_timeout(500)
-        # 6 next week: preview matches what is scheduled
-        p.evaluate('h777.week(1)'); p.wait_for_timeout(400); n0 = p.evaluate('h777.next()')
+        # 7 next week: the outlined meal is what gets scheduled
+        p.evaluate('h777.week(1)'); p.wait_for_timeout(400)
         p.evaluate('h777.choose("Thursday","Soup")'); p.wait_for_timeout(400); d = opened(p)
         assert d.locator('input[type=search]').get_attribute('placeholder') == 'Search recipes'
-        d.get_by_role('tab', name='Next scheduled meal').click(); p.wait_for_timeout(300)
-        rows = d.locator('.weekday-next-choice'); assert rows.count() == 1; nid = rows.first.get_attribute('data-meal-id')
-        assert p.evaluate('h777.next()') == n0
-        d.get_by_role('button', name='Save').click(); p.wait_for_timeout(800)
+        m = d.locator('.weekday-next-marked'); assert m.count() == 1; nid = m.first.get_attribute('data-meal-id'); m.first.click(); save(d); p.wait_for_timeout(800)
         th = [x for x in p.evaluate('h777.next()') if x[0] == 'Thursday'][0]; assert th[2] == nid, (nid, th)
         p.evaluate('h777.week(0)'); p.wait_for_timeout(300)
-        # 7 keyboard: with the screen shortened (keyboard open) the check and X stay on screen, chooser and Edit groceries
+        # 8 keyboard: with the screen shortened (keyboard open) the check and X stay on screen, chooser and Edit groceries
         p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(300); d = opened(p)
         d.locator('input[type=search]').focus(); p.set_viewport_size({'width': 360, 'height': 420}); p.wait_for_timeout(400)
         bx = d.get_by_role('button', name='Save').bounding_box(); assert bx and bx['y'] + bx['height'] <= 420, bx

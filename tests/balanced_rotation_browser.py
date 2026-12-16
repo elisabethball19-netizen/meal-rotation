@@ -140,12 +140,11 @@ def run(browser, name):
     p.evaluate('bal.setSeq(["Rice","Potatoes"])')
     meal = p.evaluate('bal.tuesdayMeal()')
     p.evaluate('bal.openTue()')
-    # O5 (v777): the Use next <Group> buttons are rows in the Next scheduled meal tab; the check confirms
-    p.get_by_role('tab', name='Next scheduled meal').click()
-    labels = p.locator('.weekday-next-choice').evaluate_all('els=>els.map(e=>e.dataset.group)')
-    assert labels == ['Rice', 'Potatoes'], labels
+    # O5 (v777): the Use next <Group> buttons became outlined next meals in the list; choose one, then the check
+    labels = sorted(p.locator('.weekday-next-marked .weekday-next-note').all_inner_texts())
+    assert labels == ['Next Potatoes meal', 'Next Rice meal'], labels
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-use-next-groups.png')))
-    p.locator('.weekday-next-choice[data-group=Potatoes]').click()
+    p.locator('.weekday-next-marked', has_text='Next Potatoes meal').click()
     p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()')
     p.wait_for_timeout(300)
     assert p.evaluate('bal.tuesday()') == 'Potatoes' and p.evaluate('bal.tueCat()') == 'Potatoes'
@@ -156,8 +155,7 @@ def run(browser, name):
     before = p.evaluate('bal.nextTue()')
     other = 'Rice' if before[0] == 'Potatoes' else 'Potatoes'
     p.evaluate('bal.openTue(1)')
-    p.get_by_role('tab', name='Next scheduled meal').click()
-    p.locator('.weekday-next-choice[data-group=%s]' % other).click()
+    p.locator('.weekday-next-marked', has_text='Next %s meal' % other).click()
     p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()')
     p.wait_for_timeout(300)
     assert p.evaluate('bal.nextTue()') == [other, other], p.evaluate('bal.nextTue()')
