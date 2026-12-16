@@ -1842,3 +1842,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-15 21:35 v762 PHONE-TEST item 1 of 6 (Other meal Groceries = Edit groceries): PASS.
 2026-12-15 21:37 NEW O17: master list always decides; Edit groceries changes are this week only. Logged, not built.
 2026-12-15 21:37 v762 note S114: gap between an opened Other meal's name and its times line; should match the week card. Fix after the checklist.
+2026-12-15 21:40 v762 PHONE-TEST item 2 of 6 (Other meals headings in Groceries by meal): PASS.
