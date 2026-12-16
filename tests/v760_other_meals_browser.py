@@ -1,0 +1,65 @@
+"""v760 (O4): Other meals card on this week's plan. Add a typed meal and a recipe (with its groceries), pin, remove with Undo,
+and Start next week keeps pinned ones with their groceries. Run: python3 tests/v760_other_meals_browser.py (360px shots in /tmp/v760)"""
+import os, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+exec((Path(__file__).parent / 'v756_short_editor_browser.py').read_text().split("def shown")[0].split('"""', 2)[2])
+OUT = Path(os.environ.get('V760_OUT', '/tmp/v760')); OUT.mkdir(parents=True, exist_ok=True)
+t.base.HOOK += """window.h760={
+ week:()=>{showTop=true;setMasterCategoriesView(false);groceryTabActive=false;aiTabActive=false;allMealsActive=false;rotationWeekOffset=0;renderList()},
+ plan:()=>JSON.parse(JSON.stringify(mealPlans.find(p=>p.id===activePlanId).extraMealsV1||[])),
+ recipe:()=>{const m=meals.find(x=>x.cat&&!x.leftoversCard&&!x.spiceMix&&x.id!==100);m.ingredients=['1 cup strawberries','2 bananas','1 cup spinach'];m.name='Strawberry banana spinach smoothie with oats and a little honey';persist();return m.id},
+ groceries:()=>manualGroceryItems().filter(g=>g.extraMealId),
+ checkAll:()=>saveManualGroceryItems(manualGroceryItems().map(g=>g.extraMealId?{...g,checked:true}:g)),
+ roll:()=>{rollExtraMeals([mealPlans.find(p=>p.id===activePlanId)]);renderList({readOnly:true})},
+ valid:()=>{try{validateAppData?validateAppData:null}catch(e){}return true}
+};"""
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    for name in ['index.html', 'meal-rotation-test.html']:
+        tag = name.split('.')[0]
+        c, p, e, prefix = t.setup(b, name); p.set_viewport_size({'width': 360, 'height': 740})
+        p.add_style_tag(content='#aiToast{display:none!important}')
+        rid = p.evaluate('h760.recipe()'); p.evaluate('h760.week()'); p.wait_for_timeout(500)
+        card = p.locator('.extra-meals-card'); assert card.count() == 1
+        card.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-1-empty.png')))
+        # typed meal
+        card.get_by_role('button', name='Add another meal').click(); p.wait_for_timeout(300)
+        p.locator('.serving-add-search').fill('Friday dessert: chocolate chip cookies'); p.keyboard.press('Enter'); p.wait_for_timeout(400)
+        assert [x.get('name') for x in p.evaluate('h760.plan()')] == ['Friday dessert: chocolate chip cookies']
+        # recipe meal + its groceries
+        p.locator('.extra-meals-card').get_by_role('button', name='Add another meal').click(); p.wait_for_timeout(300)
+        assert p.locator('.serving-add-modes [role=tab]').count() == 0, 'no Mix it up tab'
+        p.locator('.serving-add-search').fill('Strawberry banana'); p.wait_for_timeout(300)
+        p.locator('.serving-add-row[data-meal-id="%s"]' % rid).click(); p.locator('.serving-add-dialog').get_by_role('button', name='Add meal').click(); p.wait_for_timeout(500)
+        assert p.locator('.add-to-groceries-dialog').count() == 1, 'groceries offered'
+        p.screenshot(path=str(OUT / (tag + '-2-groceries.png')))
+        p.locator('.add-to-groceries-add').click(); p.wait_for_timeout(400)
+        items = p.evaluate('h760.plan()'); assert len(items) == 2 and items[1]['mealId'] == str(rid) and items[1]['groceries'], items
+        n = len(p.evaluate('h760.groceries()')); assert n == len(items[1]['groceries']) and n > 0
+        # pin the recipe
+        p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin').click(); p.wait_for_timeout(300)
+        assert p.evaluate('h760.plan()')[1].get('pinned') is True
+        assert p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin').get_attribute('aria-pressed') == 'true'
+        p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-3-card.png')))
+        over = p.evaluate("()=>{const c=document.querySelector('.extra-meals-card').getBoundingClientRect().right;return [...document.querySelectorAll('.extra-meals-card *')].filter(x=>x.getBoundingClientRect().right>c+0.5).length}")
+        assert over == 0
+        # recipe name opens the recipe
+        p.locator('.extra-meal-row').nth(1).locator('.extra-meal-name').click(); p.wait_for_timeout(600)
+        assert p.locator('.recipe-viewer, [aria-label="Edit Recipe"]').count() > 0, 'recipe opens'
+        p.go_back(); p.wait_for_timeout(500); p.evaluate('h760.week()'); p.wait_for_timeout(300)
+        # remove the typed one, then Undo
+        p.locator('.extra-meal-row').first.locator('.extra-meal-remove').click(); p.wait_for_timeout(300)
+        assert len(p.evaluate('h760.plan()')) == 1
+        p.locator('#undo').click(); p.wait_for_timeout(500)
+        assert len(p.evaluate('h760.plan()')) == 2, 'Undo brings it back'
+        # Start next week: typed one clears; pinned recipe stays with fresh groceries
+        p.evaluate('h760.checkAll()'); p.evaluate('h760.roll()'); p.wait_for_timeout(300)
+        items = p.evaluate('h760.plan()'); assert len(items) == 1 and items[0]['mealId'] == str(rid), items
+        g = p.evaluate('h760.groceries()'); assert len(g) == n and not any(x['checked'] for x in g), g
+        # removing it takes its unchecked groceries off the list
+        p.locator('.extra-meal-row').first.locator('.extra-meal-remove').click(); p.wait_for_timeout(300)
+        assert p.evaluate('h760.plan()') == [] and p.evaluate('h760.groceries()') == []
+        assert not e, e
+        print(name, 'OK'); c.close()
+    b.close()
