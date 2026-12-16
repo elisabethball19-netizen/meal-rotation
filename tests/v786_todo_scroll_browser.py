@@ -29,7 +29,7 @@ with sync_playwright() as pw:
         seen = {d: r for d, r in results.items() if r}
         assert seen, results
         inview = [r for r in seen.values() if r['y'] == 0]
-        assert all(r['mid'] <= r['navTop']/2 + 2 for r in inview), ('only cards above the middle stay put', inview)
+        assert all(r['mid'] <= r['navTop']*2/3 + 2 for r in inview), ('only cards above the middle stay put', inview)
         moved = [r for r in seen.values() if r['y'] > 0]
         assert inview, ('some day is highlighted without scrolling', seen)
         for r in moved:

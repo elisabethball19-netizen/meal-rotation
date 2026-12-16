@@ -1931,3 +1931,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 
 2026-12-16 13:20 v786 pushed (SW v786), AWAITING phone test: to-do tap no longer scrolls an in-view card; out-of-view card centers. Noted S130 (tab wording 'Swap days'), not built until she says go. Test: tests/v786_todo_scroll_browser.py (both apps pass).
 2026-12-16 13:25 v786 phone item 1: PASS but she prefers: a card at/above the middle of the visible page stays put (just highlighted); a card lower than the middle scrolls to the middle. DECIDED 13:11, built v787 (SW v787), AWAITING phone test. Supersedes the 13:05 'in view = no scroll' wording.
+2026-12-16 13:30 DECIDED 13:13: to-do tap leaves any card in the upper two thirds of the visible page where it is (just highlight); lower cards scroll to the middle. Built v788 (SW v788), AWAITING phone test; supersedes the v787 middle rule.
