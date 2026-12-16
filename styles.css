@@ -3648,4 +3648,7 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 .extra-meals-card .inline-side-body>.plan-side-details{margin:0 0 8px}
 .extra-meals-card .inline-side-row:has(>.inline-side-body)>.inline-side-heading .inline-side-name{padding-bottom:1px}
 .extra-meal-ghost .inline-side-body{display:none}
-.grocery-extra-section .grocery-meal-heading{background:#eef3ef}
+/* v762: Other meals headings fill the top of their box like the day headings, in the Other meals card colour */
+.grocery-meal-section.grocery-extra-section{padding:0;overflow:hidden}
+.grocery-extra-section>.grocery-meal-heading{background:#eef3ef;padding:6px 6px 6px 12px}
+.grocery-extra-section>div:not(.grocery-meal-heading){padding:2px 10px 8px}
