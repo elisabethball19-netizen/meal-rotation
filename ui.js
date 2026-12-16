@@ -3979,8 +3979,9 @@ const ideasRecipeNameCollator=new Intl.Collator(undefined,{sensitivity:'base'});
 // Browse lists in pickers (2026-11-19): only Weekly groups' Regulars; anything in keep (the day's current or
 // pending meal) always stays visible. Search still covers every recipe.
 function pickerBrowseRecipes(category,keep=[]){const ids=new Set(keep.filter(Boolean).map(m=>String(m.id))),weekly=groupUsesRotation(category);return masterRecipeOrder(category).filter(m=>ids.has(String(m.id))||weekly&&recipeStatus(m)==='rotation')}
-function masterRecipeOrder(category,highlights=scheduledRecipeHighlights()){
- const entries=meals.filter(meal=>meal.cat===category);if(category&&!groupUsesRotation(category)){const order=normalizedUpNextOrder();return entries.sort((a,b)=>Number(b.upNextStar===true)-Number(a.upNextStar===true)||upNextRank(a,order)-upNextRank(b,order))};const rotation=entries.filter(meal=>recipeStatus(meal)==='rotation'),order=normalizedUpNextOrder(),ideas=entries.filter(meal=>recipeStatus(meal)==='up-next').sort((a,b)=>upNextRank(a,order)-upNextRank(b,order));
+function masterRecipeOrder(category,highlights){
+ /* v771: a non-weekly group's order never needs this week's highlights; computing them here looped forever when a side rule asked for it while the week was being built */
+ const entries=meals.filter(meal=>meal.cat===category);if(category&&!groupUsesRotation(category)){const order=normalizedUpNextOrder();return entries.sort((a,b)=>Number(b.upNextStar===true)-Number(a.upNextStar===true)||upNextRank(a,order)-upNextRank(b,order))};highlights??=scheduledRecipeHighlights();const rotation=entries.filter(meal=>recipeStatus(meal)==='rotation'),order=normalizedUpNextOrder(),ideas=entries.filter(meal=>recipeStatus(meal)==='up-next').sort((a,b)=>upNextRank(a,order)-upNextRank(b,order));
  for(const m of entries)if(m.queuedCatV1!==undefined&&recipeStatus(m)!=='rotation')delete m.queuedCatV1;
  const rank=new Map(regularsQueue(category).map((m,i)=>[m,i]));
  return [...rotation.sort((a,b)=>(rank.get(a)??Infinity)-(rank.get(b)??Infinity)),...ideas];
