@@ -3299,7 +3299,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .spice-mix-notice .spice-mix-tip-text{flex:1 1 200px}.spice-mix-notice .spice-mix-tip-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
 #recipeViewer .spice-mix-stock{margin:8px 0 0}#recipeViewer .spice-mix-made-note{margin:6px 0 0;font-size:14px}
 #recipeViewer .recipe-section-head>.spice-mix-head-slot{margin-left:auto}#recipeViewer .recipe-section-head>.tip-restore{position:static;flex:none;margin:0}
-#recipeViewer .spice-mix-stock-status{margin:0 0 8px}#recipeViewer .spice-mix-stock-status .spice-mix-made-edit{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;min-height:0;min-width:0;padding:0;margin:0 0 0 6px}
+#recipeViewer .spice-mix-stock-status{margin:0 0 8px}#recipeViewer .spice-mix-stock-status .spice-mix-stock-link{display:inline;border:0;background:none;padding:0;margin:0;min-height:0;min-width:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .add-to-groceries-dialog .spice-mix-stepper .spice-mix-step-btn{flex:none;min-width:36px;width:36px}.add-to-groceries-dialog .spice-mix-stepper .spice-mix-count{min-width:20px;font-size:18px}.add-to-groceries-dialog .spice-mix-stepper{display:flex;align-items:center;gap:4px;font-size:14px;margin:0 0 8px;white-space:nowrap}
 .spice-mix-notice .spice-mix-notice-name{border:0;background:none;padding:0;margin:0;font:inherit;color:#1f5c40;text-decoration:underline;cursor:pointer;min-height:0}
 .manual-grocery-item .grocery-row-actions{flex-direction:row-reverse;flex-basis:auto}

@@ -7354,8 +7354,20 @@ function spiceMixStockBlock(mix,multiplier){
 }
 function spiceMixStockStatus(mix){
  const s=mix.spiceMix?.stock;if(!s)return null;const left=spiceMixLeftTsp(mix),p=document.createElement('p');p.className='spice-mix-stock-status';
- p.textContent='Made '+new Date(s.made+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+(left>0?'about '+spiceMixAmountText(left)+' left':'none left');
- const pen=document.createElement('button');pen.type='button';pen.className='recipe-section-pencil spice-mix-made-edit';setRecipeToolbarIcon(pen,'edit','Change the made date');pen.onclick=()=>openSpiceMixMadeDate(mix);p.append(pen);return p;
+ /* v802 (S141/S143): underlined like a Last cooked date; tap to change */
+ const link=(text,label,run,cls)=>{const b=document.createElement('button');b.type='button';b.className='spice-mix-stock-link '+cls;b.textContent=text;b.setAttribute('aria-label',label+': '+text);b.onclick=run;return b};
+ p.append('Made ',link(new Date(s.made+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}),'Change the made date',()=>openSpiceMixMadeDate(mix),'spice-mix-made-edit'),' · ',
+  ...(left>0?['about ',link(spiceMixAmountText(left),'Change the amount left',()=>openSpiceMixLeft(mix),'spice-mix-left-edit'),' left']:[link('none','Change the amount left',()=>openSpiceMixLeft(mix),'spice-mix-left-edit'),' left']));return p;
+}
+function openSpiceMixLeft(mix){
+ const s=mix.spiceMix?.stock;if(!s)return;const d=recipeBulkDialog('Amount left');
+ const field=document.createElement('input');field.type='text';field.className='manual-grocery-field';field.setAttribute('aria-label','Amount left');field.placeholder='For example ½ cup or 3 tbsp';field.value=spiceMixAmountText(spiceMixLeftTsp(mix))||'0';
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';setIconButton(ok,'save','Save amount');setIconButton(no,'cancel','Cancel');
+ field.oninput=()=>field.setCustomValidity('');
+ ok.onclick=()=>{const text=field.value.trim(),q=parseRecipeQuantity(text+' x'),m=q&&q.rest.match(/^([a-z]+)\.?\s+x$/i),per=m&&SPICE_MIX_UNITS[m[1].toLowerCase()],tsp=/^(?:0|none)$/i.test(text)?0:per?q.lo*per:null;
+  if(tsp===null){field.setCustomValidity('Enter an amount with tsp, tbsp or cup.');field.reportValidity();return}
+  if(text!==(spiceMixAmountText(spiceMixLeftTsp(mix))||'0')){const before=captureState();mix.spiceMix={...mix.spiceMix,stock:{...s,tsp:tsp+spiceMixValidUses(mix).reduce((a,u)=>a+u.tsp,0),lowAsked:false}};snapshot(before);persist()}d.close();renderRecipeViewer()};
+ no.onclick=()=>d.close();actions.append(ok,no);d.panel.append(field,actions);
 }
 function openSpiceMixMadeDate(mix){
  const s=mix.spiceMix?.stock;if(!s)return;const d=recipeBulkDialog('Made it on');
@@ -7377,15 +7389,16 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
   headReady=()=>dismissibleTip(headSlot.parentElement,stock.note,'spice-mix-made-it');status=spiceMixStockStatus(realMeal);
 
   }
- const fold=spiceMixFold(realMeal,items);
+ const otherVersion=typeof viewingOtherVersion==='function'&&viewingOtherVersion(realMeal);/* v802 (S144): mixes belong to the default version */
+ const fold=otherVersion?null:spiceMixFold(realMeal,items);
  let tip=null;
- const useMatch=!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixUseDismissed().has(sharedRecipeIdentity(realMeal))?spiceMixMatch(realMeal):null;
+ const useMatch=!otherVersion&&!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixUseDismissed().has(sharedRecipeIdentity(realMeal))?spiceMixMatch(realMeal):null;
  if(useMatch){/* v794 (O6 stage 2): a saved mix fits this recipe: offer it (same slim tip as Make mix) */const mix=useMatch.mix,amt=spiceMixAmountText(useMatch.tsp*multiplier);
   top=document.createElement('div');top.className='spice-mix-tip spice-mix-use-tip';const p=document.createElement('span');p.className='spice-mix-tip-text';p.textContent='Use '+mix.name+(amt?' (about '+amt+')':'')+(useMatch.extra?' plus the '+spiceMixShortName(useMatch.extra):'')+'?';
   const use=document.createElement('button');use.type='button';use.className='tidy-set-btn spice-mix-make spice-mix-use';use.textContent='Use';use.onclick=()=>{let offer=false;try{offer=useSpiceMix(realMeal,mix)}catch(e){showAppMessage('The mix could not be used: '+e.message);return}renderRecipeViewer();if(offer)offerSpiceMixRename(mix);else aiToast('Using '+mix.name+'.')};
   const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close: don’t use '+mix.name+' here');x.onclick=()=>{const all=spiceMixUseDismissed();all.add(sharedRecipeIdentity(realMeal));try{localStorage.setItem(SPICE_MIX_USE_DISMISS_KEY,JSON.stringify([...all]))}catch(e){}top.remove()};
   const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(use,x);top.append(p,acts)}
- else if(!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixTipDone()&&!spiceMixDismissed().has(sharedRecipeIdentity(realMeal))){const cand=spiceMixCandidate(realMeal);if(cand){tip=cand;
+ else if(!otherVersion&&!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixTipDone()&&!spiceMixDismissed().has(sharedRecipeIdentity(realMeal))){const cand=spiceMixCandidate(realMeal);if(cand){tip=cand;
   top=document.createElement('div');top.className='spice-mix-tip';const p=document.createElement('span');p.className='spice-mix-tip-text';p.textContent='Mix these spices ahead? Save them as a bulk mix.';
   const make=document.createElement('button');make.type='button';make.className='tidy-set-btn spice-mix-make';make.textContent='Make mix';make.onclick=()=>{finishSpiceMixTip();const el=top;openSpiceMixReview([cand]);el.remove()};
   const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close spice mix tip');x.onclick=()=>{finishSpiceMixTip();top.remove()};

@@ -78,6 +78,13 @@ def run(browser, name):
     p.locator('#recipeViewer .spice-mix-made').click(); p.wait_for_timeout(500)
     p.locator('#recipeViewer .spice-mix-made-note .tip-x').click(); p.wait_for_timeout(200)
     assert not p.locator('#recipeViewer .spice-mix-made-note').is_visible()
+    p.locator('#recipeViewer .spice-mix-left-edit').click(); p.wait_for_timeout(300)
+    p.locator('input[aria-label="Amount left"]').fill('3 tbsp'); shot('6-left')
+    p.get_by_role('button', name='Save amount').click(); p.wait_for_timeout(400)
+    assert ev('ms.info()')['left'] == 9
+    assert p.locator('#recipeViewer .spice-mix-made-edit').count() == 1
+    shot('7-status')
+    ev('ms.setLeft(24)')
     ev('mixT.close()'); p.wait_for_timeout(300)
 
     # Cooked: counted once per occurrence; clearing the date takes it back

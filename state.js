@@ -626,6 +626,9 @@ function friendlyScaledAmount(value,rest,single){
 }
 function scaleRecipeIngredient(line,multiplier){
  if(multiplier===1||syncIngredientHeading(line))return String(line);
+ /* v802 (S142): '2 tsp Maggi or ½ tsp MSG' scales both amounts */
+ const alt=String(line).match(/^(.+?)(\s+or\s+)((?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s*(?:[-–—]|to)\s*[\d¼½¾⅓⅔⅛⅜⅝⅞\/.]+)?\s+(?:tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|g|grams?|ml|lbs?|pounds?)\b.*)$/i);
+ if(alt&&parseRecipeQuantity(alt[1]))return scaleRecipeIngredient(alt[1],multiplier)+alt[2]+scaleRecipeIngredient(alt[3],multiplier);
  const quantity=parseRecipeQuantity(line);if(!quantity||!Number.isFinite(quantity.lo*multiplier)||!Number.isFinite(quantity.hi*multiplier))return String(line);
  if(quantity.hi===quantity.lo){const friendly=friendlyScaledAmount(quantity.lo*multiplier,quantity.rest);if(friendly)return quantity.leading+formatRecipeQuantity(friendly.value)+' '+friendly.text}
  return quantity.leading+formatRecipeQuantity(quantity.lo*multiplier)+(quantity.hi!==quantity.lo?'–'+formatRecipeQuantity(quantity.hi*multiplier):'')+' '+quantity.rest;
