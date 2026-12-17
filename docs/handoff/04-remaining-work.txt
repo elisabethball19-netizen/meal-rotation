@@ -1980,3 +1980,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 17:00 item 1: Choose opened the Shrimp Taco Mix ingredient list (that part works).
 2026-12-16 17:02 item 2 of 4: Made it shows date, amount left and Undo toast (screenshot, Cajun mix). Undo not yet reported.
 2026-12-16 17:04 item 2 of 4: PASS (Undo removed the Made line). See S135/S137.
+2026-12-16 17:08 item 3 of 4: PASS (use counted when Last cooked set).
