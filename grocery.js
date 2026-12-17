@@ -115,7 +115,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  typed=()=>input.value.trim();input.oninput=sync;addBtn.onclick=addOne;input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();addOne()}};addRow.append(input,addBtn);
  const triAll=createTriToggle({className:'smallbtn add-to-groceries-all',width:34,height:20,scope:list,get:()=>rows.map(r=>r.checked),apply:states=>{rows.forEach((r,i)=>{r.checked=states[i]});renderRows();list.dispatchEvent(new Event('change'))}});
  ok.onclick=async()=>{if(input.value.trim()){const keep=await askAddTypedIngredient(input.value.trim());if(keep===null)return;if(keep)addOne();else input.value=''}const chosen=rows.filter(r=>r.checked);if(!chosen.length&&!options.emptyOk)return;if(options.onConfirm){d.close();options.onConfirm(chosen);return}try{const current=manualGroceryItems();saveManualGroceryItems([...current,...chosen.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false,recipeId:String(meal.id),recipeName:meal.name||''}))])}catch(e){showAppMessage('Could not add to your shopping list. '+e.message);return}
-  d.close();if(typeof aiToast==='function')aiToast('Added '+chosen.length+(chosen.length===1?' item':' items')+' to your shopping list.');if(typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})};
+  d.close();if(typeof aiToast==='function')aiToast('Added '+chosen.length+(chosen.length===1?' item':' items')+' to your shopping list.');options.onAdded?.();if(typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})};
  const actions=document.createElement('div');actions.className='meal-unified-actions add-to-groceries-actions';const left=document.createElement('div');left.className='add-to-groceries-switches';left.append(triAll);actions.append(left,ok);
  if(options.onRemove){const remove=document.createElement('button');remove.type='button';remove.className='add-to-groceries-remove';setIconButton(remove,'delete','Not making it this week');remove.onclick=()=>{d.close();options.onRemove()};actions.append(remove)}
  actions.append(no);d.panel.append(intro,list,addRow,actions);dismissibleTip(d.panel,intro,options.tipKey||'add-to-groceries-intro');sync();
@@ -439,6 +439,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
     const target=document.createElement('label');target.className='grocery-checkbox-target';target.append(check);const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(line.line):null;const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.replaceChildren(target,details,actions);container.append(row);
    });
    if(grouped)[...rows.querySelectorAll(':scope>.grocery-meal-section')].sort((x,y)=>String(x.dataset.sortDate).localeCompare(String(y.dataset.sortDate))||Number(x.dataset.sortPlan||0)-Number(y.dataset.sortPlan||0)).forEach(section=>rows.append(section));/* v574: sections follow the week, Breakfast before Lunch before Dinner */
+   appendSpiceMixNotices(rows,updateRows);
    appendManualGroceries(rows,updateRows);
   }
   const chooseMeals=document.createElement('button');chooseMeals.type='button';chooseMeals.className='iconbtn grocery-choose-meals';

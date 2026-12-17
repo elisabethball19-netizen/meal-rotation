@@ -3293,6 +3293,9 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 #recipeViewer .spice-mix-tip-text{flex:1 1 200px}
 #recipeViewer .spice-mix-tip-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
 #recipeViewer .spice-mix-batch{margin:0 0 8px}
+.spice-mix-notice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin:4px 0 10px;padding:6px 10px;border:1px solid #cfe3d7;border-radius:10px;background:#f5faf7;color:#242424;font-size:15px}
+.spice-mix-notice .spice-mix-tip-text{flex:1 1 200px}.spice-mix-notice .spice-mix-tip-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+#recipeViewer .spice-mix-stock{margin:8px 0 0}#recipeViewer .spice-mix-stock-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}#recipeViewer .spice-mix-made-note{margin:6px 0 0;font-size:14px}
 #recipeViewer .spice-mix-stepper{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;font-size:16px;white-space:nowrap}
 #recipeViewer .spice-mix-step-btn{width:36px;height:36px;border:1.5px solid #327453;border-radius:18px;background:#f0f8f4;color:#327453;font-size:22px;font-weight:600;line-height:1;padding:0;cursor:pointer}
 #recipeViewer .spice-mix-step-btn:active{background:#dcefe4}

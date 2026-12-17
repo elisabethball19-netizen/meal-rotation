@@ -2294,6 +2294,7 @@ function recordRotatedMealsCooked(selected,calendars=new Map(),now=new Date()){
   const key=rotationOccurrenceKey(item),date=outgoingOccurrenceDate(item,calendars.get(item.planId),now);
   if(!date||cookingLocalDate(date)>cookingLocalDate(now)){skipped.push(item.meal.name||'Untitled meal');continue}
   const id=identity(item.meal);if(!groups.has(id))groups.set(id,[]);groups.get(id).push({key,date:cookingLocalDate(date)});
+  spiceMixRecordUse(item.meal,cookingLocalDate(date),occurrenceMultiplier(cookingContext(item.planId,item.day,item.cat,item.meal,item.linkedTo??item.parentId)),key);
  }
  const updates=[];
  for(const meal of meals){
@@ -2368,7 +2369,7 @@ function editMealCookedDate(meal,onChanged=null,context=null){
  dateWrap.onclick=event=>{if(event.target===field)return;try{field.showPicker()}catch(e){field.focus()}};panel.append(dateWrap);
  const actions=document.createElement('div');actions.className='meal-unified-actions';actions.style.marginTop='10px';
  const button=(label,type,fn)=>{const el=document.createElement('button');el.type='button';setIconButton(el,type,label);el.style.width='52px';el.style.height='48px';el.onclick=fn;actions.append(el)};
- button('Save','save',()=>{if(!field.value)return;const date=new Date(field.value+'T12:00:00');if(Number.isNaN(date.getTime()))return;snapshot();for(const m of meals)if(m.id===meal.id||(meal.linkGroup&&m.linkGroup===meal.linkGroup))m.lastCooked=date.toISOString();if(context){cookingSession(context,true);const next=JSON.parse(JSON.stringify(cookingSessions));next.occurrences[cookingOccurrenceKey(context)].cookedDate=field.value;writeCookingSessions(next)}refreshAutomaticCookedOrder(meal);persist();d.close();renderList();onChanged?.()});
+ button('Save','save',()=>{if(!field.value)return;const date=new Date(field.value+'T12:00:00');if(Number.isNaN(date.getTime()))return;snapshot();for(const m of meals)if(m.id===meal.id||(meal.linkGroup&&m.linkGroup===meal.linkGroup))m.lastCooked=date.toISOString();spiceMixRecordUse(meal,field.value,context?occurrenceMultiplier(context):recipeDefaultMultiplier(meal.id));if(context){cookingSession(context,true);const next=JSON.parse(JSON.stringify(cookingSessions));next.occurrences[cookingOccurrenceKey(context)].cookedDate=field.value;writeCookingSessions(next)}refreshAutomaticCookedOrder(meal);persist();d.close();renderList();onChanged?.()});
  button('Clear date','delete',async()=>{if(await appDialog('Are you sure you want to delete '+(meal.lastCooked?lastCookedLabel(meal).replace(/^Last cooked /,''):'this date')+'?',null,'yesno')!==true)return;snapshot();for(const m of meals)if(m.id===meal.id||(meal.linkGroup&&m.linkGroup===meal.linkGroup))delete m.lastCooked;if(context&&cookingSession(context)){const next=JSON.parse(JSON.stringify(cookingSessions));delete next.occurrences[cookingOccurrenceKey(context)].cookedDate;writeCookingSessions(next)}refreshAutomaticCookedOrder(meal);persist();d.close();renderList();onChanged?.()});
  button('Cancel','cancel',()=>d.close()); panel.append(actions);overlay.append(panel);
  overlay.addEventListener('click',e=>{if(e.target===overlay)d.close()});
@@ -7266,6 +7267,63 @@ function spiceMixStepText(text,lines,mixName){
  if(!/\bthe\s*$/i.test(before))before+= 'the ';
  return before+mixName+after;
 }
+// v798 (O19): bulk mix stock. 'Made it' stores the jar on the mix (spiceMix.stock), so Undo and backups carry it.
+// A use is recorded when a meal is marked cooked and only counts while the recipe's Last cooked date still reaches it,
+// so Rotate back and Clear date take it back by themselves. The app only asks; it never adds groceries by itself.
+function spiceMixRecipeTsp(recipe,mix){let lines=null;try{lines=spiceMixFold(recipe,cookingItemTokens(recipe))}catch(e){}return spiceMixLinesTsp(lines&&lines.mix===mix?lines.items.map(i=>i.text):spiceMixLines(mix))}
+function spiceMixDate(value){const d=value?new Date(value):null;return d&&!Number.isNaN(d.getTime())?cookingLocalDate(d):''}
+function spiceMixValidUses(mix){const s=mix.spiceMix?.stock;if(!s)return [];return (Array.isArray(s.uses)?s.uses:[]).filter(u=>{const all=meals.filter(m=>!m.spiceMix&&!m._scheduledEditorDraft&&sharedRecipeIdentity(m)===u.r);return !all.length||all.some(m=>spiceMixDate(m.lastCooked)>=u.d)})}
+function spiceMixLeftTsp(mix){const s=mix.spiceMix?.stock;return s?Math.max(0,s.tsp-spiceMixValidUses(mix).reduce((a,u)=>a+u.tsp,0)):0}
+function spiceMixRecordUse(meal,date,multiplier,occurrence=''){
+ const real=meals.find(m=>String(m.id)===String(meal?.id));if(!real||!date)return;const r=sharedRecipeIdentity(real);
+ for(const mix of spiceMixesFor(real)){const s=mix.spiceMix.stock;if(!s||date<s.made)continue;
+  const uses=Array.isArray(s.uses)?s.uses:[];if(uses.some(u=>u.r===r&&u.d===date&&(!occurrence||!u.o||u.o===occurrence)))continue;
+  const tsp=spiceMixRecipeTsp(real,mix)*multiplier;if(!(tsp>0))continue;
+  mix.spiceMix={...mix.spiceMix,stock:{...s,uses:[...uses,{r,d:date,o:occurrence,tsp}]}}}
+}
+function spiceMixMade(mix,multiplier){
+ const tsp=spiceMixLinesTsp(spiceMixLines(mix))*multiplier;if(!(tsp>0))return false;const before=captureState();
+ mix.spiceMix={...mix.spiceMix,buyAsked:true,stock:{made:cookingLocalDate(new Date()),tsp,uses:[]}};snapshot(before);persist();return true;
+}
+// This week's planned meals that use the mix and are not yet counted as cooked.
+function spiceMixPlannedTsp(mix){
+ const s=mix.spiceMix?.stock;if(!s)return 0;const uses=spiceMixValidUses(mix),keys=new Set(spiceMixUserKeys(mix)),seen=new Set();let sum=0;
+ for(const {plan,entries} of groceryPeriodSchedules('rotation')){
+  if(!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;
+  for(const entry of entries){const real=meals.find(m=>String(m.id)===String(entry.meal?.id));if(!real||real.spiceMix)continue;const r=sharedRecipeIdentity(real);if(!keys.has(r))continue;
+   const date=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar)),o=JSON.stringify([plan.id,entry.day,String(real.id),date]);
+   if(seen.has(o)||date<s.made||uses.some(u=>u.r===r&&u.d===date))continue;seen.add(o);
+   sum+=spiceMixRecipeTsp(real,mix)*occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo))}}
+ return sum;
+}
+// 'One use' is the biggest amount any recipe using the mix takes (recipes in rotation first), so the reminder comes early.
+function spiceMixOneUseTsp(mix){const keys=new Set(spiceMixUserKeys(mix)),users=meals.filter(m=>!m.spiceMix&&!m._scheduledEditorDraft&&keys.has(sharedRecipeIdentity(m))),on=users.filter(m=>recipeStatus(m)==='rotation');return Math.max(0,...(on.length?on:users).map(m=>spiceMixRecipeTsp(m,mix)*recipeDefaultMultiplier(m.id)))}
+// 'buy' (never made, used by a recipe in rotation), 'low', or ''.
+function spiceMixNotice(mix){
+ if(!mix.spiceMix||mix._scheduledEditorDraft||!spiceMixUserNames(mix).length)return '';const s=mix.spiceMix.stock;
+ if(!s)return !mix.spiceMix.buyAsked&&spiceMixStatus(mix)==='rotation'?'buy':'';
+ if(s.lowAsked)return '';const one=spiceMixOneUseTsp(mix);return one>0&&spiceMixLeftTsp(mix)-spiceMixPlannedTsp(mix)<one-.001?'low':'';
+}
+function spiceMixAnswerNotice(mix,kind){mix.spiceMix=kind==='low'?{...mix.spiceMix,stock:{...mix.spiceMix.stock,lowAsked:true}}:{...mix.spiceMix,buyAsked:true};persist()}
+function appendSpiceMixNotices(rows,refresh){
+ if(groceryPeriod!=='current'&&groceryPeriod!=='both')return;
+ for(const mix of meals){let kind='';try{kind=spiceMixNotice(mix)}catch(e){}if(!kind)continue;
+  const box=document.createElement('div');box.className='spice-mix-tip spice-mix-notice';box.dataset.kind=kind;
+  const p=document.createElement('span');p.className='spice-mix-tip-text';p.textContent=kind==='low'?mix.name+' may be running low. Buy the ingredients?':'Buy the ingredients for '+mix.name+'?';
+  const buy=document.createElement('button');buy.type='button';buy.className='tidy-set-btn spice-mix-make';buy.textContent='Choose';
+  buy.onclick=()=>openAddRecipeToGroceries(mix,recipeDefaultMultiplier(mix.id),{title:'Ingredients for '+mix.name,onAdded:()=>{spiceMixAnswerNotice(mix,kind);refresh()}});
+  const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close the '+mix.name+' reminder');x.onclick=()=>{const before=captureState();snapshot(before);spiceMixAnswerNotice(mix,kind);refresh()};
+  const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(buy,x);box.append(p,acts);rows.append(box)}
+}
+// 'Made it' block under the batch stepper on a mix page.
+function spiceMixStockBlock(mix,multiplier){
+ const box=document.createElement('div');box.className='spice-mix-stock';const row=document.createElement('div');row.className='spice-mix-stock-row';
+ const made=document.createElement('button');made.type='button';made.className='tidy-set-btn spice-mix-made';made.textContent='Made it';
+ made.onclick=()=>{if(!spiceMixMade(mix,multiplier))return;renderRecipeViewer();showServingUndoToast('Saved: you made '+mix.name+'.',()=>renderRecipeViewer())};row.append(made);
+ const s=mix.spiceMix.stock;if(s){const left=spiceMixLeftTsp(mix),status=document.createElement('span');status.className='spice-mix-stock-status muted';status.textContent='Made '+new Date(s.made+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+(left>0?'about '+spiceMixAmountText(left)+' left':'none left');row.append(status)}
+ const note=document.createElement('p');note.className='spice-mix-made-note muted';note.textContent='Tap Made it when you fill the jar. The app then tracks how much is left and asks on your shopping list when it runs low.';
+ box.append(row,note);dismissibleTip(box,note,'spice-mix-made-it');return box;
+}
 function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
  let before=null,top=null;
  if(realMeal.spiceMix){before=document.createElement('div');before.className='spice-mix-batch';
@@ -7274,7 +7332,7 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
   const count=document.createElement('output');count.className='spice-mix-count';count.textContent=String(n);count.setAttribute('aria-label',n+(n===1?' batch':' batches'));const tail=document.createElement('span');tail.textContent=n===1?'batch':'batches';
   minus.onclick=()=>setViewedRecipeScale(Math.max(1,n-1),{remember:true});plus.onclick=()=>setViewedRecipeScale(Math.min(99,n+1),{remember:true});
   row.append(lead,minus,count,plus,tail);const total=spiceMixAmountText(spiceMixLinesTsp(Array.isArray(meal.ingredients)?meal.ingredients:[])*multiplier);
-  const sum=document.createElement('p');sum.className='spice-mix-total';sum.textContent=total?'About '+total+' in all':'';before.append(row,sum);
+  const sum=document.createElement('p');sum.className='spice-mix-total';sum.textContent=total?'About '+total+' in all':'';before.append(row,sum,spiceMixStockBlock(realMeal,multiplier));
 
   }
  const fold=spiceMixFold(realMeal,items);
