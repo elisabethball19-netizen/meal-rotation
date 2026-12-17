@@ -401,6 +401,8 @@ Hold an Ideas recipe, then drag to reorder it within its starred or unstarred po
 
 The group editor’s **Add meals** button opens **Add meals to [group]**, retaining its existing grouped search, Copy/Move, selection and confirmation controls with outline chevrons. Multiple-membership chain indicators are removed; memberships and actual linked-recipe controls remain.
 
+Running the browser tests in a cloud session: the tests launch Chromium from `/usr/bin/chromium`, which a fresh cloud workspace does not have. Link it first with `ln -sf $(python3 -c "from playwright.sync_api import sync_playwright as s;print(s().start().chromium.executable_path)") /usr/bin/chromium`, and set `PYTHONDONTWRITEBYTECODE=1` so the tracked `tests/__pycache__` files are not modified.
+
 `python3 tests/batch1_ideas_browser.py` runs focused disposable Chromium touch-browser fixtures against both existing apps. Physical Android touch behavior and installed-app update behavior still need a phone check.
 
 ## Compact Ideas and content editors
