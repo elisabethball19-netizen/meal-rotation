@@ -2042,3 +2042,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 22:39 v812 phone test 6 of 7 FAIL: swap Skip meal / Save as recipe. S159 logged (Settings check long-press highlight bleeds).
 2026-12-16 22:47 v813 built after her go (bed): fixes for v812 tests 3, 5, 6, S156-S159 and a Meal Groups + that stayed locked after backing out of a week-card recipe. Tests v812/v811/v808/v757 PASS. Checklist on hold.
 v814 PHONE CHECKLIST (2026-12-17): 1 add to-do PASS (notes S163, S164, D19); 2 edit/delete PASS; 3 recipe link FAIL on the colored name card only; 4 meal rename FAIL (keyboard covers it; S166).
+v815 PHONE CHECKLIST (2026-12-17): 1 open Linked steps PASS (wording S167); 2 change a step PASS; 3 automatic/X/Back PASS; 4 AI recipe: links appear, vinegar "or" lines missed in 2 steps (logged as linker miss).
