@@ -5965,7 +5965,7 @@ function showOnlyEditorSection(kind){
  const keep=$(kind==='steps'?'editorInstructionsSection':'editorIngredientsSection');if(keep){keep.open=true;keep.querySelector('summary')?.addEventListener('click',e=>{if(!e.target.closest('button'))e.preventDefault()})}
  $(kind==='steps'?'instructionsPanel':'ingredientsPanel')?.classList.remove('hidden');
  const line=document.createElement('p');line.className='spice-mix-editor-source muted section-only-source';line.textContent=meal.name||'Recipe';fields.prepend(line);
- for(const ms of [200,500])setTimeout(()=>{if(!fields.isConnected)return;fields.scrollTop=0;const off=fields.getBoundingClientRect().top-spiceMixPinnedTop(fields)-14;if(Math.abs(off)>3)window.scrollBy({top:off,behavior:'instant'})},ms);
+ for(const ms of [200,500])setTimeout(()=>{if(!fields.isConnected||mealEditorIsPage())return;fields.scrollTop=0;const off=fields.getBoundingClientRect().top-spiceMixPinnedTop(fields)-14;if(Math.abs(off)>3)window.scrollBy({top:off,behavior:'instant'})},ms);
 }
 // Edit from the recipe view (v430): open Recipe with the ingredients as editable text and the steps open,
 // scrolled so Ingredients sits at the top. Other ways into the editor keep their closed sections.
@@ -6206,7 +6206,7 @@ function positionMealEditor(focusNewMeal=false){
  stopMealEditorPositioning();
  const targetId=editId;let frame=0;const timers=[];
  function align(){
-  if(editId!==targetId)return;
+  if(editId!==targetId||mealEditorIsPage())return;/* v808: a full-page editor needs no scrolling */
   const row=mealEditorRow();if(!row)return;
   // Reserve the space occupied by this group's sticky heading, including
   // visual-viewport offsets while a mobile keyboard is opening or closing.
@@ -6629,8 +6629,21 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  root.addEventListener('input',refresh);root.addEventListener('change',refresh);root.refreshCard=refresh;
  const originalRefresh=root.refreshIndicators;root.refreshIndicators=()=>{originalRefresh?.();refresh()};refresh();if(!meal.name?.trim())nameOpen();
 }
+/* v808 (O22): a recipe opens in a full-page editor (not a one-time meal dialog, a spice mix or the Leftovers card) */
+function mealEditorIsPage(){const m=meals.find(x=>x.id===editId);return !!m&&!scheduledMealEditor?.dialog&&!m.spiceMix&&!m.leftoversCard}
+function setupFullPageEditor(){
+ const editor=$('editor'),root=editor.querySelector('.editor'),fields=root?.querySelector('.meal-editor-fields');if(!fields||root.dataset.fullPage)return;root.dataset.fullPage='1';
+ if(!fields.querySelector('.meal-editor-page-title')){const h=document.createElement('h2');h.className='meal-editor-page-title';h.textContent=newRecipeDraftId===editId?'New recipe':'Edit recipe';fields.prepend(h)}
+ const keep=[...root.querySelectorAll('details[data-editor-section=recipe],details[data-editor-section=notes],details[data-editor-section=tags],#editorIngredientsSection,#editorInstructionsSection,#editorNotesSection,#editorTagsSection')];
+ for(const d of keep){d.open=true;d.classList.add('meal-editor-fixed-open');d.querySelector(':scope>summary')?.addEventListener('click',e=>{if(!e.target.closest('button'))e.preventDefault()})}
+ $('instructionsPanel')?.classList.remove('hidden');$('ingredientsPanel')?.classList.remove('hidden');$('recipeIngredientLinks')?.showIngredientText?.();
+ const grow=t=>{if(!t.isConnected||!t.offsetWidth)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+ for(const t of fields.querySelectorAll('#ingredients,#recipeInstructions,#recipeNotes')){t.classList.add('meal-editor-grow');t.addEventListener('input',()=>grow(t));let w=0;new ResizeObserver(()=>{if(t.offsetWidth!==w){w=t.offsetWidth;grow(t)}}).observe(t);requestAnimationFrame(()=>grow(t))}
+}
 function placeEditorInline(){
- if(scheduledMealEditor?.dialog){scheduledMealEditor.dialog.panel.append($('editor'));return}
+ if(scheduledMealEditor?.dialog){$('editor').classList.remove('meal-editor-page');scheduledMealEditor.dialog.panel.append($('editor'));return}
+ if(mealEditorIsPage()){const e=$('editor');e.classList.add('meal-editor-page');if(e.parentNode!==document.body||e.nextElementSibling!==$('list'))document.body.insertBefore(e,$('list'));setupFullPageEditor();return}
+ $('editor').classList.remove('meal-editor-page');
  const editor=$('editor'),row=document.querySelector('[data-meal-editor-anchor="'+editId+'"]')||mealEditorRow();
  if(row&&row.parentNode&&!editor.contains(row))row.insertAdjacentElement('afterend',editor);
  else if(editor.parentNode!==document.body)document.body.insertBefore(editor,$('list'));

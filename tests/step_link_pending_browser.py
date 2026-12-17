@@ -14,7 +14,7 @@ sb.fixture.HOOK += '''window.splT={links:()=>JSON.stringify(meals.find(m=>m.id==
 def open_picker(p):
     p.evaluate('([i,s])=>sync6.fixture(i,s)', [pc.ING, pc.STEPS])
     p.evaluate('sync6.pick()'); p.evaluate('sync6.editor()')
-    p.locator('#editorIngredientsSection > summary').click(position={'x': 12, 'y': 12}); p.wait_for_timeout(300)
+    p.get_by_role('button', name='Show ingredients by step').click(); p.wait_for_timeout(300)  # v808: the full-page editor opens on the text box
     pc.chip(p, 'Cilantro').click()
     pick = p.locator('.step-chip-picker'); assert pick.is_visible()
     return pick

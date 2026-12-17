@@ -3665,6 +3665,33 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 .grocery-meal-section.grocery-extra-section{padding:0;overflow:hidden}
 .grocery-extra-section>.grocery-meal-heading{background:#eef3ef;padding:6px 6px 6px 12px}
 .grocery-extra-section>div:not(.grocery-meal-heading){padding:2px 10px 8px}
+
+/* v808 (O22): full-page recipe editor */
+#editor.meal-editor-page:has(>.editor){position:fixed;inset:0;z-index:5000;background:#fff;overflow-y:auto;overscroll-behavior:contain;}
+body:has(#editor.meal-editor-page>.editor){overflow:hidden;}
+#editor.meal-editor-page>.editor{max-height:none!important;min-height:100%;box-sizing:border-box;overflow:visible;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;padding:0 16px!important;max-width:760px;margin-inline:auto!important;}
+#editor.meal-editor-page .meal-editor-fields{overflow:visible!important;max-height:none!important;padding:0 0 16px;}
+body:has(#editor.meal-editor-page>.editor) #test-banner{display:none;}
+#editor.meal-editor-page .editor>.actions{position:sticky;bottom:0;background:#fff;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));}
+#editor.meal-editor-page .editor.meal-editor-keyboard-open>.actions{position:static!important;}
+#editor.meal-editor-page .meal-editor-page-title{margin:0;padding:16px 0 10px;font-size:18px;font-weight:600;text-align:center;}
+#editor.meal-editor-page details.meal-editor-fixed-open>summary{cursor:default;}
+#editor.meal-editor-page details.meal-editor-fixed-open>summary .settings-chevron,#editor.meal-editor-page details.meal-editor-fixed-open>summary .meal-editor-summary{display:none;}
+#editor.meal-editor-page details[data-editor-section=recipe]>summary{display:none;}
+#editor.meal-editor-page details[data-editor-section=recipe]{border-top:0;}
+#editor.meal-editor-page details[data-editor-section=recipe]>summary{display:none!important;}
+#editor.meal-editor-page details[data-editor-section=recipe]>.settings-group-content{padding-left:0!important;padding-right:0!important;}
+#editor.meal-editor-page :is(#editorIngredientsSection,#editorInstructionsSection)>summary{font-size:17px!important;--text-base-size:17px;font-weight:600!important;}
+#editor.meal-editor-page .meal-card-edit-mode{border-bottom:0!important;margin-bottom:4px;}
+#editor.meal-editor-page :is(#editorIngredientsSection,#editorInstructionsSection){border-top:0;}
+#editor.meal-editor-page .meal-card-times{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;align-items:stretch;}
+#editor.meal-editor-page .meal-card-times>.meal-card-time-field{min-width:0!important;}
+#editor.meal-editor-page .meal-card-times>.time-keyboard-tools{grid-column:3;justify-self:end;align-self:center;margin:0;}
+#editor.meal-editor-page>.editor>.meal-editor-fields{flex:1 0 auto;}
+#editor.meal-editor-page .section-only-editor{padding-top:16px!important;}
+#editor.meal-editor-page .section-only-source{font-size:15px;margin:0 0 4px;}
+#editor.meal-editor-page .meal-editor-section.meal-editor-fixed-open>summary{padding-left:0!important;font-size:17px!important;--text-base-size:17px;font-weight:600!important;}
+#editor.meal-editor-page textarea.meal-editor-grow{resize:none;overflow:hidden;min-height:96px;font-size:17px;line-height:1.5;padding:10px 12px;border-radius:10px;}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -16605,7 +16632,7 @@ function showOnlyEditorSection(kind){
  const keep=$(kind==='steps'?'editorInstructionsSection':'editorIngredientsSection');if(keep){keep.open=true;keep.querySelector('summary')?.addEventListener('click',e=>{if(!e.target.closest('button'))e.preventDefault()})}
  $(kind==='steps'?'instructionsPanel':'ingredientsPanel')?.classList.remove('hidden');
  const line=document.createElement('p');line.className='spice-mix-editor-source muted section-only-source';line.textContent=meal.name||'Recipe';fields.prepend(line);
- for(const ms of [200,500])setTimeout(()=>{if(!fields.isConnected)return;fields.scrollTop=0;const off=fields.getBoundingClientRect().top-spiceMixPinnedTop(fields)-14;if(Math.abs(off)>3)window.scrollBy({top:off,behavior:'instant'})},ms);
+ for(const ms of [200,500])setTimeout(()=>{if(!fields.isConnected||mealEditorIsPage())return;fields.scrollTop=0;const off=fields.getBoundingClientRect().top-spiceMixPinnedTop(fields)-14;if(Math.abs(off)>3)window.scrollBy({top:off,behavior:'instant'})},ms);
 }
 // Edit from the recipe view (v430): open Recipe with the ingredients as editable text and the steps open,
 // scrolled so Ingredients sits at the top. Other ways into the editor keep their closed sections.
@@ -16846,7 +16873,7 @@ function positionMealEditor(focusNewMeal=false){
  stopMealEditorPositioning();
  const targetId=editId;let frame=0;const timers=[];
  function align(){
-  if(editId!==targetId)return;
+  if(editId!==targetId||mealEditorIsPage())return;/* v808: a full-page editor needs no scrolling */
   const row=mealEditorRow();if(!row)return;
   // Reserve the space occupied by this group's sticky heading, including
   // visual-viewport offsets while a mobile keyboard is opening or closing.
@@ -17269,8 +17296,21 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  root.addEventListener('input',refresh);root.addEventListener('change',refresh);root.refreshCard=refresh;
  const originalRefresh=root.refreshIndicators;root.refreshIndicators=()=>{originalRefresh?.();refresh()};refresh();if(!meal.name?.trim())nameOpen();
 }
+/* v808 (O22): a recipe opens in a full-page editor (not a one-time meal dialog, a spice mix or the Leftovers card) */
+function mealEditorIsPage(){const m=meals.find(x=>x.id===editId);return !!m&&!scheduledMealEditor?.dialog&&!m.spiceMix&&!m.leftoversCard}
+function setupFullPageEditor(){
+ const editor=$('editor'),root=editor.querySelector('.editor'),fields=root?.querySelector('.meal-editor-fields');if(!fields||root.dataset.fullPage)return;root.dataset.fullPage='1';
+ if(!fields.querySelector('.meal-editor-page-title')){const h=document.createElement('h2');h.className='meal-editor-page-title';h.textContent=newRecipeDraftId===editId?'New recipe':'Edit recipe';fields.prepend(h)}
+ const keep=[...root.querySelectorAll('details[data-editor-section=recipe],details[data-editor-section=notes],details[data-editor-section=tags],#editorIngredientsSection,#editorInstructionsSection,#editorNotesSection,#editorTagsSection')];
+ for(const d of keep){d.open=true;d.classList.add('meal-editor-fixed-open');d.querySelector(':scope>summary')?.addEventListener('click',e=>{if(!e.target.closest('button'))e.preventDefault()})}
+ $('instructionsPanel')?.classList.remove('hidden');$('ingredientsPanel')?.classList.remove('hidden');$('recipeIngredientLinks')?.showIngredientText?.();
+ const grow=t=>{if(!t.isConnected||!t.offsetWidth)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+ for(const t of fields.querySelectorAll('#ingredients,#recipeInstructions,#recipeNotes')){t.classList.add('meal-editor-grow');t.addEventListener('input',()=>grow(t));let w=0;new ResizeObserver(()=>{if(t.offsetWidth!==w){w=t.offsetWidth;grow(t)}}).observe(t);requestAnimationFrame(()=>grow(t))}
+}
 function placeEditorInline(){
- if(scheduledMealEditor?.dialog){scheduledMealEditor.dialog.panel.append($('editor'));return}
+ if(scheduledMealEditor?.dialog){$('editor').classList.remove('meal-editor-page');scheduledMealEditor.dialog.panel.append($('editor'));return}
+ if(mealEditorIsPage()){const e=$('editor');e.classList.add('meal-editor-page');if(e.parentNode!==document.body||e.nextElementSibling!==$('list'))document.body.insertBefore(e,$('list'));setupFullPageEditor();return}
+ $('editor').classList.remove('meal-editor-page');
  const editor=$('editor'),row=document.querySelector('[data-meal-editor-anchor="'+editId+'"]')||mealEditorRow();
  if(row&&row.parentNode&&!editor.contains(row))row.insertAdjacentElement('afterend',editor);
  else if(editor.parentNode!==document.body)document.body.insertBefore(editor,$('list'));

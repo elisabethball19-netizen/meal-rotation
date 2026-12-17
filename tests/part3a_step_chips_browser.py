@@ -30,8 +30,9 @@ def run(browser, name):
     p.evaluate('([i,s])=>sync6.fixture(i,s)', [ING, STEPS])
     p.evaluate('sync6.pick()')
     p.evaluate('sync6.editor()')
-    p.locator('#editorIngredientsSection > summary').click(position={'x': 12, 'y': 12})
     p.wait_for_timeout(400)
+    assert p.locator('#ingredients').is_visible(), 'v808: the full-page editor opens on the text box'
+    p.get_by_role('button', name='Show ingredients by step').click(); p.wait_for_timeout(400)
     assert p.locator('#ingredientStepView').is_visible()
     assert not p.locator('#ingredients').is_visible(), 'text box hidden in step view'
     assert p.locator('#recipeIngredientLinks').is_hidden() and p.get_by_role('button', name='Sort by steps').count() == 0

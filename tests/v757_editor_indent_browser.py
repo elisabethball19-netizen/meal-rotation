@@ -30,7 +30,7 @@ with sync_playwright() as pw:
             p.evaluate("k=>{for(const d of document.querySelectorAll('#editor .meal-editor-section'))d.open=d.dataset.editorSection===k}", key); p.wait_for_timeout(400)
             sec = p.locator('[data-editor-section=%s]' % key)
             pad = sec.locator(':scope>.settings-group-content').evaluate('x=>parseFloat(getComputedStyle(x).paddingLeft)')
-            assert pad == 24, (key, pad)
+            assert pad == (0 if key == 'recipe' else 24), (key, pad)  # v808: Recipe has no heading in the full-page editor
             gap = p.evaluate("k=>{const f=document.querySelector('#editor .meal-editor-fields').getBoundingClientRect().right;return f-Math.max(...[...document.querySelectorAll('[data-editor-section='+k+'] :is(button,.settings-chevron)')].filter(x=>x.offsetWidth).map(x=>x.getBoundingClientRect().right))}", key)
             assert gap >= 8, (key, gap)  # the phone scroll bar is 4px
             sec.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-' + key + '.png')))
