@@ -7389,8 +7389,8 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
   headReady=()=>dismissibleTip(headSlot.parentElement,stock.note,'spice-mix-made-it');status=spiceMixStockStatus(realMeal);
 
   }
- const otherVersion=typeof viewingOtherVersion==='function'&&viewingOtherVersion(realMeal);/* v802 (S144): mixes belong to the default version */
- const fold=otherVersion?null:spiceMixFold(realMeal,items);
+ const otherVersion=typeof viewingOtherVersion==='function'&&viewingOtherVersion(realMeal);/* v803 (S145): a saved mix shows in any version whose spices match; new mixes and offers only from the default */
+ const fold=spiceMixFold(realMeal,items);
  let tip=null;
  const useMatch=!otherVersion&&!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixUseDismissed().has(sharedRecipeIdentity(realMeal))?spiceMixMatch(realMeal):null;
  if(useMatch){/* v794 (O6 stage 2): a saved mix fits this recipe: offer it (same slim tip as Make mix) */const mix=useMatch.mix,amt=spiceMixAmountText(useMatch.tsp*multiplier);
