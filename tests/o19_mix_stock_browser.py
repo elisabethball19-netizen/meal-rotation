@@ -41,16 +41,19 @@ def run(browser, name):
     assert ev('ms.info()')['notice'] == '', 'paused recipe: no buy notice'
     ev(f'ms.rotate({NAME!r})')
     assert ev('ms.info()')['notice'] == 'buy'
+    ev('ms.groceries()'); p.wait_for_timeout(500)
+    assert p.locator('.spice-mix-notice').count() == 0, 'not on this week: no notice'
+    ev(f'ms.plan({NAME!r})')
 
     # Buy notice: only on this week's list; nothing is added until she picks
     ev("ms.period('next')"); ev('ms.groceries()'); p.wait_for_timeout(500)
     assert p.locator('.spice-mix-notice').count() == 0
     ev("ms.period('current')"); ev('ms.groceries()'); p.wait_for_timeout(500)
     n = p.locator('.spice-mix-notice')
-    assert n.count() == 1 and n.locator('.spice-mix-tip-text').inner_text() == 'Buy the ingredients for Shrimp Taco Mix?'
+    assert n.count() == 1 and n.locator('.spice-mix-tip-text').inner_text() == 'Add the ingredients for Shrimp Taco Mix to your shopping list?'
     assert ev('ms.manual()') == []
     shot('1-buy')
-    n.get_by_role('button', name='Choose').click(); p.wait_for_timeout(500)
+    n.locator('.spice-mix-notice-yes').click(); p.wait_for_timeout(500)
     dlg = p.locator('.add-to-groceries-dialog')
     shot('2-choose')
     boxes = dlg.locator('.recipe-bulk-choice input')
@@ -90,7 +93,7 @@ def run(browser, name):
     ev(f'ms.setLeft({planned + 2.5})'); assert ev('ms.info()')['notice'] == 'low', ev('ms.info()')
     ev('ms.groceries()'); p.wait_for_timeout(500)
     n = p.locator('.spice-mix-notice[data-kind=low]')
-    assert n.locator('.spice-mix-tip-text').inner_text() == 'Shrimp Taco Mix may be running low. Buy the ingredients?'
+    assert n.locator('.spice-mix-tip-text').inner_text() == 'Shrimp Taco Mix may be running low. Add the ingredients to your shopping list?'
     shot('5-low')
     before = ev('ms.manual()')
     n.locator('.spice-mix-tip-close').click(); p.wait_for_timeout(400)
@@ -100,6 +103,7 @@ def run(browser, name):
     assert info['stock'] and info['notice'] == '', info
     # This week's planned meals count toward 'low'; Start next week (mark cooked) records the use
     days = ev(f'ms.plan({NAME!r})')
+    ev('ms.groceries()')
     assert days, days
     planned = ev('ms.info()')['planned']
     assert planned == 3 * len(days), (planned, days)
