@@ -173,7 +173,7 @@ function recipeIngredientMatches(meal){
    if(words.length===2&&['wedge','slice','quarter'].includes(words[1]))add(words[0],ingredient.token,true);
    if(words.length>1&&words.length<=3&&['roll','bun','tortilla','bread','pita','naan','bagel','baguette'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
    // v792: 'ginger paste or freshly grated ginger' / 'palm sugar or brown sugar': each choice is a name.
-   {const line=String(ingredientLine(ingredient.text)).split(/[,;(]/)[0];if(/\s+or\s+/i.test(line))for(const part of line.split(/\s+or\s+/i)){const altWords=syncIngredientNameWords(part),alt=altWords.join(' ');if(altWords.length&&meat.has(altWords[0])&&altWords.slice(1).every(w=>cuts.has(w)))meatTokens.add(ingredient.token);if(alt.length>=4&&!ambiguous.has(alt)&&alt!==phrase)add(alt,ingredient.token)}}
+   {const line=String(ingredientLine(ingredient.text)).split(/[,;(]/)[0];if(/\s+or\s+/i.test(line))for(const part of line.split(/\s+or\s+/i)){const altWords=syncIngredientNameWords(part),alt=altWords.join(' ');if(altWords.length&&meat.has(altWords[0])&&altWords.slice(1).every(w=>cuts.has(w)))meatTokens.add(ingredient.token);if(alt.length>=4&&!ambiguous.has(alt)&&alt!==phrase)add(alt,ingredient.token)}{const lasts=line.split(/\s+or\s+/i).map(part=>syncIngredientNameWords(part).at(-1));const shared=lasts[0];if(lasts.length>1&&shared&&shared.length>=4&&!ambiguous.has(shared)&&lasts.every(w=>w===shared))add(shared,ingredient.token,true)/* v816: 'cane vinegar or white vinegar' is just 'vinegar' in a step */}}
    // v793: a brand before the food ('Johnny's seasoning salt') is not needed in a step ('seasoning salt').
    if(words.length>3&&words[1]==='s'){const rest=words.slice(2).join(' ');if(rest.length>=4&&!ambiguous.has(rest))add(rest,ingredient.token,true)}
    // v792: 'Resting juices from the steak' is 'the steak juices' in a step.
@@ -335,7 +335,7 @@ function typedAmountLine(amount,base,later){
  return typed+(hasUnit||!unit?'':' '+unit)+' '+name+(later?', remaining':'');
 }
 function installRecipeIngredientLinkEditor(meal){
- /* O24 (her go 2026-12-17 10:28): the editor's step chips are gone; "Linked steps" on the Steps header opens the recipe view's
+ /* O24 (her go 2026-12-17 10:28): the editor's step chips are gone; "Link steps" on the Steps header opens the recipe view's
     link screen (split view, checkable ingredients on top, steps below, automatic picks preselected). Nothing is saved until the
     recipe's check. The hidden #recipeIngredientLinks element keeps its save/recovery hooks; links stay in meal.ingredientStepLinks. */
  const root=$('recipeIngredientLinks');if(!root)return;root.hidden=true;root.classList.add('hidden');
@@ -347,7 +347,7 @@ function installRecipeIngredientLinkEditor(meal){
  root.hasPendingPicker=()=>false;root.commitPendingPicker=()=>null;root.showIngredientText=()=>{};
  for(const el of [field,stepsField])el.addEventListener('change',follow);
  const summary=$('editorInstructionsSection')?.querySelector(':scope>summary');if(!summary||meal.spiceMix||meal.leftoversCard)return;
- const open=document.createElement('button');open.type='button';open.className='editor-linked-steps';open.textContent='Linked steps';
+ const open=document.createElement('button');open.type='button';open.className='editor-linked-steps';open.textContent='Link steps';
  const refresh=()=>{const items=recipeAssociationItems(draftMeal()),ready=items.steps.length>0&&items.ingredients.length>0;open.setAttribute('aria-disabled',String(!ready));open.title=ready?'Choose the ingredients for each step':'Add ingredients and steps first'};
  for(const el of [field,stepsField])el.addEventListener('input',refresh);refresh();
  open.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();refresh();if(open.getAttribute('aria-disabled')==='true'){showAppMessage('Add ingredients and steps first.');return}
@@ -361,8 +361,8 @@ function openEditorStepLinker(meal,links,onSave){
  const matches=list=>recipeIngredientMatches({...meal,ingredientStepLinks:list});
  const first=tokens.steps.find(s=>linkable.has(s.token))?.token;if(!first){showAppMessage('Add ingredients and steps first.');return}
  const pending={},state={step:first,automatic:!links.some(l=>l.step===first),selected:new Set(matches(links).get(first)||[]),message:''};
- const d=recipeBulkDialog('Linked steps',null,true);d.overlay.classList.add('editor-step-linker');d.panel.id='editorStepLinker';
- const title=d.panel.querySelector('strong');title.textContent=meal.name||'Linked steps';title.className='editor-step-linker-title';
+ const d=recipeBulkDialog('Link steps',null,true);d.overlay.classList.add('editor-step-linker');d.panel.id='editorStepLinker';
+ const title=d.panel.querySelector('strong');title.textContent=meal.name||'Link steps';title.className='editor-step-linker-title';
  const panes=document.createElement('div');panes.className='recipe-panes';
  const top=document.createElement('section');top.className='recipe-pane recipe-ingredients-pane';top.setAttribute('aria-label','Ingredients');
  const divider=document.createElement('div');divider.className='recipe-divider';divider.setAttribute('role','separator');divider.setAttribute('aria-label','Resize ingredient and step sections');divider.setAttribute('aria-orientation','horizontal');
@@ -382,7 +382,7 @@ function openEditorStepLinker(meal,links,onSave){
  const save=()=>{
   pending[state.step]=state.automatic?null:[...state.selected];
   const out=links.filter(l=>!Object.hasOwn(pending,l.step));for(const [step,list]of Object.entries(pending))if(list!==null)out.push({step,ingredients:list});
-  const valid=validRecipeIngredientLinks(meal,out);if(valid.length!==out.length){state.message='These links are no longer valid. Cancel and open Linked steps again.';render();return}
+  const valid=validRecipeIngredientLinks(meal,out);if(valid.length!==out.length){state.message='These links are no longer valid. Cancel and open Link steps again.';render();return}
   d.close();onSave(valid);
  };
  const auto=()=>{state.automatic=true;state.message='';state.selected=new Set(matches(links.filter(l=>l.step!==state.step)).get(state.step)||[]);render()};
@@ -1702,7 +1702,7 @@ function openPreparationDraftDialog(meal,task,onSave,onDelete=null){
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');const actions=document.createElement('div');actions.className='meal-unified-actions';
  const button=(icon,label,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=action;actions.append(b)};
  button('save','Save to-do',()=>{const draft=editor.readDraft()[0];if(!draft||!editor.validDraft()){error.textContent='Enter a task and a valid lead time.';return}d.close();onSave(draft)});
- if(onDelete)button('delete','Delete to-do',()=>{d.close();onDelete()});
+ if(onDelete)button('delete','Delete to-do',async()=>{const ask=appDialog('Delete this to-do?',null,'yesno');const shade=document.body.lastElementChild;if(shade)shade.style.zIndex='37000';/* above the to-do window */if(await ask!==true)return;d.close();onDelete()});/* v816 (S164) */
  button('cancel','Cancel to-do',()=>d.close());
  d.panel.append(error,actions);fitOneTimeMealViewport(d.overlay,d.panel);const field=editor.querySelector('.make-ahead-description');field.focus({preventScroll:true});field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';
 }
@@ -1725,7 +1725,7 @@ function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
   const fields=document.createElement('div');fields.className='prep-task-fields';fields.hidden=!options.single;
   const summary=document.createElement('div');summary.className='prep-task-summary';const caption=document.createElement('span');const pencil=document.createElement('button');pencil.type='button';pencil.className='meal-editor-inline-icon';setIconButton(pencil,'rename','Edit preparation task');pencil.onclick=()=>{if(options.single){fields.hidden=!fields.hidden;if(!fields.hidden){resize();description.focus({preventScroll:true})}return}const current=row.readDraft();openPreparationDraftDialog(meal,current,next=>{if(JSON.stringify(next)===JSON.stringify(current))return;taskRow(next,row);row.remove();changed()},()=>{row.remove();changed()})};
   const resize=()=>{if(!fields.hidden){description.style.height='auto';description.style.height=Math.min(220,Math.max(40,description.scrollHeight))+'px'}};
-  const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();if(options.single)summary.append(caption,pencil,remove);else summary.append(caption,pencil);fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
+  const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined);if(!options.single)summary.setAttribute('aria-label','Edit preparation task: '+caption.textContent)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();if(options.single)summary.append(caption,pencil,remove);else{summary.append(caption);summary.classList.add('prep-task-tap');summary.tabIndex=0;summary.setAttribute('role','button');summary.onclick=()=>pencil.onclick();summary.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pencil.onclick()}}}/* v816 (D19): tap the whole row to edit; no pencil */fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
  }
  const saved=options.single?rawMakeAheadTasks(meal):[...rawMakeAheadTasks(meal).filter(task=>task&&typeof task==='object'&&!task.autoPrep),...projectedPreparationTasks(meal,parseCookingLocalDate(cookingLocalDate(new Date()))).filter(task=>task.autoPrep)];saved.forEach(task=>taskRow(task));if(!saved.length&&options.single)taskRow();
  /* v812: one + beside the To-dos header adds a row (no + on each row) */

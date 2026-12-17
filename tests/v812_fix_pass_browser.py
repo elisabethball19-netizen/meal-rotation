@@ -43,10 +43,9 @@ def run(b,name):
     card=p.locator('.plan-meal-card',has_text='Family night').first
     if not card.get_by_role('button',name='Edit meal').is_visible(): card.locator('.plan-card-toggle, .plan-expand, button[aria-expanded]').first.click(); p.wait_for_timeout(300)
     card.get_by_role('button',name='Edit meal').click(); p.wait_for_timeout(400)
-    card=p.locator('.plan-meal-card').filter(has=p.locator('.one-time-rename')).first
-    assert card.get_by_role('button',name='Save name').is_visible() and card.get_by_role('button',name='Cancel rename').is_visible()
-    card.screenshot(path='/tmp/v812-rename.png')
-    card.locator('.one-time-rename input').fill('Zzz'); card.get_by_role('button',name='Cancel rename').click(); p.wait_for_timeout(400)
+    dlg=p.locator('.name-edit-dialog'); assert dlg.get_by_role('button',name='Save name').is_visible() and dlg.get_by_role('button',name='Cancel rename').is_visible()  # v816 S166: rename is a small window
+    dlg.screenshot(path='/tmp/v812-rename.png')
+    dlg.locator('input').fill('Zzz'); dlg.get_by_role('button',name='Cancel rename').click(); p.wait_for_timeout(400)
     assert p.locator('.plan-meal-card',has_text='Family night').count()>=1 and p.locator('.plan-meal-card',has_text='Zzz').count()==0
     # save as recipe: meal group + visible
     card=p.locator('.plan-meal-card',has_text='Family night').first

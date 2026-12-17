@@ -3841,3 +3841,12 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 #editorStepLinker .recipe-link-automatic[aria-pressed="true"]{font-weight: 600;}
 #editorStepLinker .recipe-link-message{font-size: 13px; line-height: 1.4; color: rgb(82, 101, 126); margin: 4px 0px 8px;}
 #editorStepLinker .recipe-viewer-steps li + li{margin-top: 5px;}
+
+/* v816: to-do rows tap to edit (D19); small name window (S166); tinted name card centres the link row (S161); wrapping time buttons (S165) */
+#editor #recipeMakeAhead .prep-task-tap{cursor:pointer;border-radius:7px;min-height:40px;align-items:center;padding:4px 2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#editor #recipeMakeAhead .prep-task-tap:active{background:rgba(63,122,92,.14)}
+#editor #recipeMakeAhead .prep-task-tap:focus-visible{outline:2px solid #3f7a5c;outline-offset:1px}
+.preparation-task-dialog .prep-task-fields{padding:3px}
+.name-edit-dialog input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;font-size:16px}
+#editor.meal-editor-page .meal-card-time-field .meal-card-field-button{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;height:100%}
+#editor.meal-editor-page:has(.meal-card-edit-mode:not(.meal-editor-plain-card)) .recipe-source-row{margin-top:8px;margin-bottom:-18px}

@@ -21,7 +21,7 @@ def run(b,name):
     mid=p.evaluate('o24.meal()'); p.evaluate('i=>o24b.open(i)',mid); p.wait_for_timeout(900)
     assert p.locator('#editor .step-chip, #editor .ingredient-text-toggle, #ingredientStepView').count()==0,'chips gone'
     assert p.locator('#ingredients').is_visible()
-    ls=p.locator('#editorInstructionsSection .editor-linked-steps'); assert ls.is_visible() and ls.inner_text()=='Linked steps'
+    ls=p.locator('#editorInstructionsSection .editor-linked-steps'); assert ls.is_visible() and ls.inner_text()=='Link steps'
     p.locator('#editorInstructionsSection').scroll_into_view_if_needed(); OUT.mkdir(exist_ok=True); p.screenshot(path=f'/tmp/o24/{tag}-o24-editor.png')
     hb=p.evaluate("(()=>{const s=document.querySelector('#editorInstructionsSection>summary').getBoundingClientRect(),l=document.querySelector('.editor-linked-steps').getBoundingClientRect(),i=document.getElementById('instructionPhotoButton').getBoundingClientRect(),g=document.getElementById('ingredientPhotoButton').getBoundingClientRect();return [Math.round(l.right),Math.round(i.left),Math.round(i.right),Math.round(g.right),Math.round(s.top+s.height/2-(l.top+l.height/2))]})()"); print(hb)
     ls.click(); p.wait_for_timeout(500)

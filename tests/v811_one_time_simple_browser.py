@@ -17,9 +17,8 @@ def run(b,name):
     labels=[t.strip() for t in card.locator('.shared-meal-action-grid button').all_inner_texts()]; assert {'Edit meal','Groceries','Save as recipe','Change meal'}<=set(labels) and 'Edit recipe' not in labels, labels
     card.screenshot(path='/tmp/v811-ot-card.png')
     card.get_by_role('button',name='Edit meal').click(); p.wait_for_timeout(400)
-    card=p.locator('.plan-meal-card').filter(has=p.locator('.one-time-rename')).first
-    inp=card.locator('.one-time-rename input'); assert inp.is_visible(); card.screenshot(path='/tmp/v811-ot-rename.png')
-    inp.fill('Pizza night'); card.get_by_role('button',name='Save name').click(); p.wait_for_timeout(500)
+    dlg=p.locator('.name-edit-dialog'); inp=dlg.locator('input'); assert inp.is_visible(); dlg.screenshot(path='/tmp/v811-ot-rename.png')  # v816 S166: small window
+    inp.fill('Pizza night'); dlg.get_by_role('button',name='Save name').click(); p.wait_for_timeout(500)
     assert p.evaluate('d=>ot.entry(d)',day)['name']=='Pizza night'
     card=p.locator('.plan-meal-card',has_text='Pizza night').first
     if not card.get_by_role('button',name='Groceries').is_visible(): card.locator('.plan-card-toggle, .plan-expand, button[aria-expanded]').first.click(); p.wait_for_timeout(400)

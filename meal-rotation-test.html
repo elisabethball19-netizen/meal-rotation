@@ -3767,7 +3767,7 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 .preparation-task-dialog #preparationTaskDraft{border:0;background:transparent;margin:0;padding:0}
 .preparation-task-dialog #preparationTaskDraft>.settings-group-content{padding:0}
 
-/* O24: Edit recipe "Linked steps" = the recipe view's link screen (rules copied from #recipeViewer split view) */
+/* O24: Edit recipe "Link steps" = the recipe view's link screen (rules copied from #recipeViewer split view) */
 #editor.meal-editor-page .editor-linked-steps,#editor .editor-linked-steps{margin-left:auto;flex:none;border:0;background:transparent;color:#2d6448;font:inherit;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:2px;min-height:36px;padding:4px 6px;cursor:pointer}
 #editor .editor-linked-steps[aria-disabled=true]{color:#637080;opacity:.55}
 .editor-step-linker.recipe-timer-dialog{padding:0;background:#fff;align-items:stretch}
@@ -3812,6 +3812,15 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 #editorStepLinker .recipe-link-automatic[aria-pressed="true"]{font-weight: 600;}
 #editorStepLinker .recipe-link-message{font-size: 13px; line-height: 1.4; color: rgb(82, 101, 126); margin: 4px 0px 8px;}
 #editorStepLinker .recipe-viewer-steps li + li{margin-top: 5px;}
+
+/* v816: to-do rows tap to edit (D19); small name window (S166); tinted name card centres the link row (S161); wrapping time buttons (S165) */
+#editor #recipeMakeAhead .prep-task-tap{cursor:pointer;border-radius:7px;min-height:40px;align-items:center;padding:4px 2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#editor #recipeMakeAhead .prep-task-tap:active{background:rgba(63,122,92,.14)}
+#editor #recipeMakeAhead .prep-task-tap:focus-visible{outline:2px solid #3f7a5c;outline-offset:1px}
+.preparation-task-dialog .prep-task-fields{padding:3px}
+.name-edit-dialog input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;font-size:16px}
+#editor.meal-editor-page .meal-card-time-field .meal-card-field-button{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;height:100%}
+#editor.meal-editor-page:has(.meal-card-edit-mode:not(.meal-editor-plain-card)) .recipe-source-row{margin-top:8px;margin-bottom:-18px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4787,7 +4796,7 @@ function recipeIngredientMatches(meal){
    if(words.length===2&&['wedge','slice','quarter'].includes(words[1]))add(words[0],ingredient.token,true);
    if(words.length>1&&words.length<=3&&['roll','bun','tortilla','bread','pita','naan','bagel','baguette'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
    // v792: 'ginger paste or freshly grated ginger' / 'palm sugar or brown sugar': each choice is a name.
-   {const line=String(ingredientLine(ingredient.text)).split(/[,;(]/)[0];if(/\s+or\s+/i.test(line))for(const part of line.split(/\s+or\s+/i)){const altWords=syncIngredientNameWords(part),alt=altWords.join(' ');if(altWords.length&&meat.has(altWords[0])&&altWords.slice(1).every(w=>cuts.has(w)))meatTokens.add(ingredient.token);if(alt.length>=4&&!ambiguous.has(alt)&&alt!==phrase)add(alt,ingredient.token)}}
+   {const line=String(ingredientLine(ingredient.text)).split(/[,;(]/)[0];if(/\s+or\s+/i.test(line))for(const part of line.split(/\s+or\s+/i)){const altWords=syncIngredientNameWords(part),alt=altWords.join(' ');if(altWords.length&&meat.has(altWords[0])&&altWords.slice(1).every(w=>cuts.has(w)))meatTokens.add(ingredient.token);if(alt.length>=4&&!ambiguous.has(alt)&&alt!==phrase)add(alt,ingredient.token)}{const lasts=line.split(/\s+or\s+/i).map(part=>syncIngredientNameWords(part).at(-1));const shared=lasts[0];if(lasts.length>1&&shared&&shared.length>=4&&!ambiguous.has(shared)&&lasts.every(w=>w===shared))add(shared,ingredient.token,true)/* v816: 'cane vinegar or white vinegar' is just 'vinegar' in a step */}}
    // v793: a brand before the food ('Johnny's seasoning salt') is not needed in a step ('seasoning salt').
    if(words.length>3&&words[1]==='s'){const rest=words.slice(2).join(' ');if(rest.length>=4&&!ambiguous.has(rest))add(rest,ingredient.token,true)}
    // v792: 'Resting juices from the steak' is 'the steak juices' in a step.
@@ -4949,7 +4958,7 @@ function typedAmountLine(amount,base,later){
  return typed+(hasUnit||!unit?'':' '+unit)+' '+name+(later?', remaining':'');
 }
 function installRecipeIngredientLinkEditor(meal){
- /* O24 (her go 2026-12-17 10:28): the editor's step chips are gone; "Linked steps" on the Steps header opens the recipe view's
+ /* O24 (her go 2026-12-17 10:28): the editor's step chips are gone; "Link steps" on the Steps header opens the recipe view's
     link screen (split view, checkable ingredients on top, steps below, automatic picks preselected). Nothing is saved until the
     recipe's check. The hidden #recipeIngredientLinks element keeps its save/recovery hooks; links stay in meal.ingredientStepLinks. */
  const root=$('recipeIngredientLinks');if(!root)return;root.hidden=true;root.classList.add('hidden');
@@ -4961,7 +4970,7 @@ function installRecipeIngredientLinkEditor(meal){
  root.hasPendingPicker=()=>false;root.commitPendingPicker=()=>null;root.showIngredientText=()=>{};
  for(const el of [field,stepsField])el.addEventListener('change',follow);
  const summary=$('editorInstructionsSection')?.querySelector(':scope>summary');if(!summary||meal.spiceMix||meal.leftoversCard)return;
- const open=document.createElement('button');open.type='button';open.className='editor-linked-steps';open.textContent='Linked steps';
+ const open=document.createElement('button');open.type='button';open.className='editor-linked-steps';open.textContent='Link steps';
  const refresh=()=>{const items=recipeAssociationItems(draftMeal()),ready=items.steps.length>0&&items.ingredients.length>0;open.setAttribute('aria-disabled',String(!ready));open.title=ready?'Choose the ingredients for each step':'Add ingredients and steps first'};
  for(const el of [field,stepsField])el.addEventListener('input',refresh);refresh();
  open.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();refresh();if(open.getAttribute('aria-disabled')==='true'){showAppMessage('Add ingredients and steps first.');return}
@@ -4975,8 +4984,8 @@ function openEditorStepLinker(meal,links,onSave){
  const matches=list=>recipeIngredientMatches({...meal,ingredientStepLinks:list});
  const first=tokens.steps.find(s=>linkable.has(s.token))?.token;if(!first){showAppMessage('Add ingredients and steps first.');return}
  const pending={},state={step:first,automatic:!links.some(l=>l.step===first),selected:new Set(matches(links).get(first)||[]),message:''};
- const d=recipeBulkDialog('Linked steps',null,true);d.overlay.classList.add('editor-step-linker');d.panel.id='editorStepLinker';
- const title=d.panel.querySelector('strong');title.textContent=meal.name||'Linked steps';title.className='editor-step-linker-title';
+ const d=recipeBulkDialog('Link steps',null,true);d.overlay.classList.add('editor-step-linker');d.panel.id='editorStepLinker';
+ const title=d.panel.querySelector('strong');title.textContent=meal.name||'Link steps';title.className='editor-step-linker-title';
  const panes=document.createElement('div');panes.className='recipe-panes';
  const top=document.createElement('section');top.className='recipe-pane recipe-ingredients-pane';top.setAttribute('aria-label','Ingredients');
  const divider=document.createElement('div');divider.className='recipe-divider';divider.setAttribute('role','separator');divider.setAttribute('aria-label','Resize ingredient and step sections');divider.setAttribute('aria-orientation','horizontal');
@@ -4996,7 +5005,7 @@ function openEditorStepLinker(meal,links,onSave){
  const save=()=>{
   pending[state.step]=state.automatic?null:[...state.selected];
   const out=links.filter(l=>!Object.hasOwn(pending,l.step));for(const [step,list]of Object.entries(pending))if(list!==null)out.push({step,ingredients:list});
-  const valid=validRecipeIngredientLinks(meal,out);if(valid.length!==out.length){state.message='These links are no longer valid. Cancel and open Linked steps again.';render();return}
+  const valid=validRecipeIngredientLinks(meal,out);if(valid.length!==out.length){state.message='These links are no longer valid. Cancel and open Link steps again.';render();return}
   d.close();onSave(valid);
  };
  const auto=()=>{state.automatic=true;state.message='';state.selected=new Set(matches(links.filter(l=>l.step!==state.step)).get(state.step)||[]);render()};
@@ -6316,7 +6325,7 @@ function openPreparationDraftDialog(meal,task,onSave,onDelete=null){
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');const actions=document.createElement('div');actions.className='meal-unified-actions';
  const button=(icon,label,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=action;actions.append(b)};
  button('save','Save to-do',()=>{const draft=editor.readDraft()[0];if(!draft||!editor.validDraft()){error.textContent='Enter a task and a valid lead time.';return}d.close();onSave(draft)});
- if(onDelete)button('delete','Delete to-do',()=>{d.close();onDelete()});
+ if(onDelete)button('delete','Delete to-do',async()=>{const ask=appDialog('Delete this to-do?',null,'yesno');const shade=document.body.lastElementChild;if(shade)shade.style.zIndex='37000';/* above the to-do window */if(await ask!==true)return;d.close();onDelete()});/* v816 (S164) */
  button('cancel','Cancel to-do',()=>d.close());
  d.panel.append(error,actions);fitOneTimeMealViewport(d.overlay,d.panel);const field=editor.querySelector('.make-ahead-description');field.focus({preventScroll:true});field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';
 }
@@ -6339,7 +6348,7 @@ function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
   const fields=document.createElement('div');fields.className='prep-task-fields';fields.hidden=!options.single;
   const summary=document.createElement('div');summary.className='prep-task-summary';const caption=document.createElement('span');const pencil=document.createElement('button');pencil.type='button';pencil.className='meal-editor-inline-icon';setIconButton(pencil,'rename','Edit preparation task');pencil.onclick=()=>{if(options.single){fields.hidden=!fields.hidden;if(!fields.hidden){resize();description.focus({preventScroll:true})}return}const current=row.readDraft();openPreparationDraftDialog(meal,current,next=>{if(JSON.stringify(next)===JSON.stringify(current))return;taskRow(next,row);row.remove();changed()},()=>{row.remove();changed()})};
   const resize=()=>{if(!fields.hidden){description.style.height='auto';description.style.height=Math.min(220,Math.max(40,description.scrollHeight))+'px'}};
-  const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();if(options.single)summary.append(caption,pencil,remove);else summary.append(caption,pencil);fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
+  const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined);if(!options.single)summary.setAttribute('aria-label','Edit preparation task: '+caption.textContent)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();if(options.single)summary.append(caption,pencil,remove);else{summary.append(caption);summary.classList.add('prep-task-tap');summary.tabIndex=0;summary.setAttribute('role','button');summary.onclick=()=>pencil.onclick();summary.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pencil.onclick()}}}/* v816 (D19): tap the whole row to edit; no pencil */fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
  }
  const saved=options.single?rawMakeAheadTasks(meal):[...rawMakeAheadTasks(meal).filter(task=>task&&typeof task==='object'&&!task.autoPrep),...projectedPreparationTasks(meal,parseCookingLocalDate(cookingLocalDate(new Date()))).filter(task=>task.autoPrep)];saved.forEach(task=>taskRow(task));if(!saved.length&&options.single)taskRow();
  /* v812: one + beside the To-dos header adds a row (no + on each row) */
@@ -11909,7 +11918,19 @@ let oneTimeRenaming=null;
 function oneTimeKey(plan,entry){return String(plan?.id)+'|'+entry.day+'|'+(entry.cat||'@day')}
 function oneTimeDetails(meal){const d=JSON.parse(JSON.stringify(meal||{}));for(const k of ['id','name','ingredients','temporaryMeal','rotation','cat'])delete d[k];return d}
 function updateOneTimeMeal(plan,entry,name,ingredients){const meal=entry.meal;let ok=false;withSchedulingPlan(plan.id,()=>{ok=saveOneTimeMeal(entry.day,entry.cat==='@day'?null:entry.cat,name,ingredients,meal.id,oneTimeDetails(meal))});return ok}
-function startOneTimeRename(plan,entry){oneTimeRenaming=oneTimeKey(plan,entry);if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();renderList({readOnly:true})}
+/* v816 (S166): renaming a typed-in meal, a side or an Other meal opens a small window (the keyboard no longer covers an inline box) */
+function openNameDialog(title,current,onSave){
+ if(document.querySelector('.name-edit-dialog'))return;
+ const d=recipeBulkDialog(title,null,true);d.overlay.classList.add('name-edit-dialog');
+ const input=document.createElement('input');input.type='text';input.value=current||'';input.setAttribute('aria-label','Name');input.enterKeyHint='done';
+ const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');const actions=document.createElement('div');actions.className='meal-unified-actions';
+ const button=(icon,label,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=action;actions.append(b)};
+ const save=()=>{const value=input.value.replace(/\s+/g,' ').trim();if(!value){error.textContent='Enter a name.';return}d.close();onSave(value)};
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};
+ button('save','Save name',save);button('cancel','Cancel rename',()=>d.close());
+ d.panel.append(input,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);input.focus({preventScroll:true});input.select();
+}
+function startOneTimeRename(plan,entry){openNameDialog('Rename meal',entry.meal.name||'',value=>{if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();if(value!==entry.meal.name)updateOneTimeMeal(plan,entry,value,entry.meal.ingredients||[]);renderList({readOnly:true})})}
 function openOneTimeGroceries(plan,entry){const meal=entry.meal;/* v812: a one-time meal keeps plain text lines; the pop-up edits {id,text} items */openSimpleSideGroceries({name:meal.name,ingredients:(meal.ingredients||[]).map(x=>typeof x==='string'?{id:simpleSideId(),text:x}:{...x,text:String(x.text||'')})},next=>{updateOneTimeMeal(plan,entry,meal.name,next.filter(x=>x.off!==true).map(x=>x.text));renderList({readOnly:true})})}
 function saveOneTimeAsRecipe(plan,entry){const day=entry.day,cat=entry.cat;return openCreateScheduledRecipe({planId:plan.id,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,entry.meal,true)}
 function oneTimeRenameField(plan,entry,name){
@@ -13023,7 +13044,7 @@ function appendExtraMealsCard(list,plan){
   const on=!!item.pinned,pin=makeServingButton(on?'Unpin':'Pin','rename',()=>toggleExtraMealPin(plan,item));pin.classList.add('extra-meal-pin-action');pin.setAttribute('aria-pressed',String(on));{const svg=pin.querySelector('svg');if(svg)svg.outerHTML=pinSvgMarkup(on,22)}
   const x=document.createElement('button');x.type='button';x.className='iconbtn inline-side-trash extra-meal-remove';setIconButton(x,'cancel','Remove '+extraMealName(item));x.onclick=e=>{e.preventDefault();e.stopPropagation();keepPlanCardScroll();removeExtraMeal(plan,item)};
   if(editing){/* S120: while renaming, the pin turns into a check that saves */const ok=document.createElement('button');ok.type='button';ok.className='iconbtn extra-meal-pin extra-meal-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();name.dispatchEvent(new Event('blur'))};heading.append(ok,x)}else if(open)heading.append(x);else if(on){/* v767 (her request 07:44): a pinned meal shows a filled pin at the far right while closed; an unpinned one shows nothing */const mark=document.createElement('button');mark.type='button';mark.className='extra-meal-pin-mark';mark.setAttribute('aria-label','Unpin '+(item.name||'meal'));mark.innerHTML=pinSvgMarkup(true,20);/* v779 (her 10:35): tap the pin to unpin without opening the row */mark.onclick=e=>{e.preventDefault();e.stopPropagation();toggleExtraMealPin(plan,item);showServingUndoToast('Unpinned '+(item.name||'meal'))};heading.append(mark)}row.append(heading);
-  if(open&&!meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';grid.append(makeServingButton('Edit side','rename',()=>{extraMealEditing=item.id;extraMealOpen=item.id;renderList({readOnly:true})}),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),pin);/* v764 (S117): exactly a simple side's actions */body.append(grid);row.append(body)}/* S113 */
+  if(open&&!meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';grid.append(makeServingButton('Edit side','rename',()=>openNameDialog('Rename meal',item.name||'',value=>{keepPlanCardScroll();renameExtraMeal(plan,item,value);renderList({readOnly:true})})),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),pin);/* v764 (S117): exactly a simple side's actions */body.append(grid);row.append(body)}/* S113 */
   if(open&&meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';
    /* same order as the week card without Change and Skip: labelled Edit, Groceries / Scale, Ask AI / Favorite, Adjust; icons-only Edit, Groceries, Ask AI / Scale, Favorite, Adjust */
    const scale=makeServingButton('Scale','scale',()=>openExtraMealScale(plan,item)),ai=typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null;
@@ -18500,7 +18521,7 @@ function renderServingDraft(host,session,refresh){
    if(side.type==='rotating'&&session.groupRow){/* v744 (S83): week cards drop this line; the Mix it up line under the name opens the same group picker */const rule=document.createElement('button');rule.type='button';rule.className='side-rule-edit';rule.textContent='One from: '+(side.groupIds||[]).map(id=>sequenceGroup(id)||'Deleted group').join(' → ');rule.onclick=()=>chooseServingGroups(session.parent,side,next=>{Object.assign(side,next);changed()});body.append(rule)}
    const row2=document.createElement('div');row2.className='serving-icon-row side-action-grid shared-meal-action-grid';/* v623: labeled like the main card */
    // Recipe sides edit the recipe; simple sides edit the name. The cart opens the ingredient list.
-   if(!(session.groupRow&&side.type==='rotating')){row2.append(meal?makeServingButton('Edit recipe','rename',()=>{if(auto)commitServingSession(session);openEditor(meal.id,false,captureMealEditorOrigin())}):makeServingButton('Edit side','rename',()=>{session.editing=side.id;refresh()}));
+   if(!(session.groupRow&&side.type==='rotating')){row2.append(meal?makeServingButton('Edit recipe','rename',()=>{if(auto)commitServingSession(session);openEditor(meal.id,false,captureMealEditorOrigin())}):makeServingButton('Edit side','rename',()=>openNameDialog('Rename side',side.name||'',value=>{keepPlanCardScroll();side.name=value;session.dirty=true;session.onChange?.();if(auto)commitServingSession(session);refresh()})));
    row2.append(makeServingButton('Groceries','grocery',meal?()=>{if(auto)commitServingSession(session);openTopIngredientChooser(meal)}:()=>openSimpleSideGroceries(side,next=>{side.ingredients=next;session.dirty=true;if(auto){if(String(side.name||'').trim())commitServingSession(session)}else session.onChange?.();refresh()})))}
    const onceParent=session.parent?.temporaryMeal===true||/^once-/.test(String(session.parent?.id||''));/* v650: a one-time meal's sides are made that one time; no Make this week */
    if(meal&&!meal.deletedRecipe){/* v709 (S16): the same recipe actions as the main card; Clear side / Restore side replaces the every-time switch and Make this week */

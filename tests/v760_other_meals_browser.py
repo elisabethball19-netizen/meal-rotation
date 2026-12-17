@@ -73,7 +73,7 @@ with sync_playwright() as pw:
         assert p.locator('.extra-meal-row').first.locator('button.extra-meal-name').count() == 0, 'the name is plain text'
         if p.locator('.extra-meal-row').first.locator('.inline-side-body').count() == 0: p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
         p.locator('.extra-meal-row').first.get_by_role('button', name='Edit side').click(); p.wait_for_timeout(300)
-        p.locator('input.extra-meal-name').fill('Friday dessert: brownies'); p.keyboard.press('Enter'); p.wait_for_timeout(300)
+        p.locator('.name-edit-dialog input').fill('Friday dessert: brownies'); p.keyboard.press('Enter')  # v816 S166: rename window; p.wait_for_timeout(300)
         assert p.evaluate('h760.plan()')[0]['name'] == 'Friday dessert: brownies'
         # S114: opened row: times line sits right under the name
         r1 = p.locator('.extra-meal-row').nth(1)

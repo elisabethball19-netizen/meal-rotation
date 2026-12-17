@@ -42,10 +42,11 @@ with sync_playwright() as pw:
         assert p.evaluate('h765.open()') == 0 and p.locator('.extra-meal-row .inline-side-body').count() == 1
         p.locator('.plan-meal-card').first.locator('.plan-card-toggle, [aria-expanded]').first.click(); p.wait_for_timeout(500)
         assert p.evaluate('h765.open()') == 1 and p.locator('.extra-meal-row .inline-side-body').count() == 0
-        # S118: rename box text centred
+        # S118: rename box text centred (v816: now in the rename window)
         p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
         p.locator('.extra-meal-row').first.get_by_role('button', name='Edit side').click(); p.wait_for_timeout(300)
-        pad = p.evaluate("()=>{const s=getComputedStyle(document.querySelector('input.extra-meal-name'));return [s.paddingTop,s.paddingBottom]}")
+        # v816 S166: rename window
+        pad = p.evaluate("()=>{const s=getComputedStyle(document.querySelector('.name-edit-dialog input'));return [s.paddingTop,s.paddingBottom]}")
         assert pad[0] == pad[1], pad
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path='/tmp/v760/%s-rename.png' % name.split('.')[0])
         assert not e, e
