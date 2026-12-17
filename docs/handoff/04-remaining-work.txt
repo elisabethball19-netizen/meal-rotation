@@ -1993,3 +1993,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 17:38 D18 (her words): not decided, think later. Idea: top up the existing jar by adding more of certain ingredients so it matches the new default; she generally cooks only the default version, so an old mix would be wasted.
 2026-12-16 17:39 v801 phone test 5 of 7 (swap option): PASS.
 2026-12-16 17:40 v801 phone test 6 of 7 (EACH spelled out): PASS.
+2026-12-16 17:41 v801 phone test 7 of 7 (Eggs icons): PASS. CHECKLIST DONE, v801 phone-confirmed for the tested scope. Open fixes waiting for her go: S141, S142, S143, S144; D18 to discuss later.
