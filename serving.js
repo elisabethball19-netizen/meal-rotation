@@ -151,7 +151,7 @@ function openSimpleSideGroceries(side,onSave){
  let asking=false;const requestClose=async()=>{if(JSON.stringify(items)===original){overlay.remove();return}if(asking)return;asking=true;try{const yes=await appDialog('Save changes before closing?',null,'yesno');if(!overlay.isConnected)return;if(yes)finish();else overlay.remove()}finally{asking=false}};
  cancel.onclick=requestClose;trackGroupPopup(overlay,requestClose);
  box.append(title,purpose,list,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose');const opened=Date.now();overlay.addEventListener('click',e=>{if(e.target===overlay&&Date.now()-opened>650)requestClose()});
- render();document.body.append(overlay);return overlay;
+ render();document.body.append(overlay);if(typeof fitOneTimeMealViewport==='function')fitOneTimeMealViewport(overlay,box);/* v812: keep the check and X above the phone keyboard */return overlay;
 }
 function commitServingSession(session){
  if(!session||session.recipeEditor)return true;if(session.groupRow)return commitGroupServingSession(session);const drafts=session.sides.filter(s=>s.type==='simple'&&!String(s.name||'').trim()),saved=session.sides.filter(s=>!drafts.includes(s));

@@ -81,9 +81,9 @@ STEP LINKER MISSES (O20)
 LINKER MISSES (O20, ongoing; one line each: date, recipe, step, linked, expected, status). Open: 2026-12-16 Italian Beef step 3 rolls in the main app (most likely a saved link; passes in the test app). FIXED v796: 2026-12-16 Drummies step 4 ('wire rack over a baking sheet') linked 2¼ tsp baking powder (expected nothing): 'baking powder' was shortened to 'baking'; that short form is now blocked. Her backup: 12 automatic links dropped, all steps that only say baking sheet/pan/tray/cups or 'before baking'; no other links changed. FIXED v797: 2026-12-16 Drummies step 1 ('Pat the drumsticks very dry') did not link 12 chicken drumsticks: poultry cuts (drumstick, thigh, breast, wing, leg, tender) now name the line and count as meat. Her backup: 6 steps changed, all following the meat-first-mention rule (Drummies 1, Ramsay's Sticky Drumsticks 2, Ranch Wings 2 gain; Grilled Ranch Drumsticks 2, Parmesan Ranch Tenders 4, Ranch Drumsticks 3 lose a later mention).
 
 CURRENT PHONE TEST (failures wait here until the checklist is done)
-- v811 test 3: one photo icon gives no camera choice on her phone (fix after the checklist).
-- v811 test 4 follow-ups: no + on each to-do row; one + beside the To-dos header (her pick 22:04); to-do rows indented under the header.
-- v811 editor page: no divider lines between sections (one shows above Tags); the same space between every section.
-- v811 test 5 follow-up: one-time rename shows check + X like the Other meals rename (no chevron while renaming).
-- v811 test 6: one-time Groceries item not saved (blank on reopen, not on the list); keyboard covers the check and X.
-- v811 notes after test 7: one-time action order like a regular meal; New recipe from a week card can not add a meal group; to-do box one line tall until it wraps.
+- v811 test 3: one photo icon gives no camera choice on her phone (fix after the checklist). [BUILT v812, awaiting phone test]
+- v811 test 4 follow-ups: no + on each to-do row; one + beside the To-dos header (her pick 22:04); to-do rows indented under the header. [BUILT v812, awaiting phone test]
+- v811 editor page: no divider lines between sections (one shows above Tags); the same space between every section. [BUILT v812, awaiting phone test]
+- v811 test 5 follow-up: one-time rename shows check + X like the Other meals rename (no chevron while renaming). [BUILT v812, awaiting phone test]
+- v811 test 6: one-time Groceries item not saved (blank on reopen, not on the list); keyboard covers the check and X. [BUILT v812, awaiting phone test]
+- v811 notes after test 7: one-time action order like a regular meal; New recipe from a week card can not add a meal group; to-do box one line tall until it wraps. [BUILT v812, awaiting phone test]

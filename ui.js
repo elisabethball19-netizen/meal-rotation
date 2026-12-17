@@ -1440,14 +1440,15 @@ function oneTimeKey(plan,entry){return String(plan?.id)+'|'+entry.day+'|'+(entry
 function oneTimeDetails(meal){const d=JSON.parse(JSON.stringify(meal||{}));for(const k of ['id','name','ingredients','temporaryMeal','rotation','cat'])delete d[k];return d}
 function updateOneTimeMeal(plan,entry,name,ingredients){const meal=entry.meal;let ok=false;withSchedulingPlan(plan.id,()=>{ok=saveOneTimeMeal(entry.day,entry.cat==='@day'?null:entry.cat,name,ingredients,meal.id,oneTimeDetails(meal))});return ok}
 function startOneTimeRename(plan,entry){oneTimeRenaming=oneTimeKey(plan,entry);if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();renderList({readOnly:true})}
-function openOneTimeGroceries(plan,entry){const meal=entry.meal;openSimpleSideGroceries({name:meal.name,ingredients:JSON.parse(JSON.stringify(meal.ingredients||[]))},next=>{updateOneTimeMeal(plan,entry,meal.name,next);renderList({readOnly:true})})}
+function openOneTimeGroceries(plan,entry){const meal=entry.meal;/* v812: a one-time meal keeps plain text lines; the pop-up edits {id,text} items */openSimpleSideGroceries({name:meal.name,ingredients:(meal.ingredients||[]).map(x=>typeof x==='string'?{id:simpleSideId(),text:x}:{...x,text:String(x.text||'')})},next=>{updateOneTimeMeal(plan,entry,meal.name,next.filter(x=>x.off!==true).map(x=>x.text));renderList({readOnly:true})})}
 function saveOneTimeAsRecipe(plan,entry){const day=entry.day,cat=entry.cat;return openCreateScheduledRecipe({planId:plan.id,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,entry.meal,true)}
 function oneTimeRenameField(plan,entry,name){
  const meal=entry.meal,wrap=document.createElement('span');wrap.className='one-time-rename';const input=document.createElement('input');input.type='text';input.value=meal.name||'';input.setAttribute('aria-label','Meal name');input.enterKeyHint='done';
  let done=false;const finish=save=>{if(done)return;done=true;oneTimeRenaming=null;const value=input.value.trim();if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();if(save&&value&&value!==meal.name)updateOneTimeMeal(plan,entry,value,meal.ingredients||[]);renderList({readOnly:true})};
- input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}};input.onblur=()=>finish(true);input.onclick=e=>e.stopPropagation();
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}};input.onblur=()=>{setTimeout(()=>finish(true),120)};input.onclick=e=>e.stopPropagation();
  const ok=document.createElement('button');ok.type='button';ok.className='iconbtn one-time-rename-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();finish(true)};
- wrap.append(input,ok);name.replaceWith(wrap);setTimeout(()=>{input.focus({preventScroll:true});input.select()},0);
+ const no=document.createElement('button');no.type='button';no.className='iconbtn one-time-rename-cancel';setIconButton(no,'cancel','Cancel rename');no.onpointerdown=e=>e.preventDefault();no.onclick=e=>{e.preventDefault();e.stopPropagation();finish(false)};/* v812: check and X like Other meals */
+ wrap.append(input,ok,no);name.replaceWith(wrap);setTimeout(()=>{input.focus({preventScroll:true});input.select()},0);
 }
 function openOneTimeMealEditor(day,cat,current=null){return openCreateScheduledRecipe({planId:activePlanId,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,current)}
 function slotEmptyLabel(day,cat){return 'Leave '+day+(getDayCategories(day).length>1&&cat&&cat!=='@day'?' '+cat.toLocaleLowerCase():'')+' empty'}
@@ -1489,6 +1490,8 @@ function makeBottomSheet(box,close){
  const up=()=>{if(startY==null)return;startY=null;box.style.transition='';if(dy>70)close();else box.style.transform=''};
  for(const el of [handle,header].filter(Boolean)){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 }
+/* v812: the one photo icon asks Take photo / Choose photo */
+function openPhotoSourceMenu(onCamera,onGallery){const d=compactMealDialog('Add a photo','Photo source',{sheet:true});d.box.classList.add('meal-options-compact');compactMealButton(d,'Take photo',onCamera);compactMealButton(d,'Choose photo',onGallery);return d}
 function compactMealButton(dialog,label,action){
  const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action';button.textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button);return button;
 }
@@ -5375,7 +5378,7 @@ function openTopIngredientChooser(meal,options={}){
   const cameraInput=document.createElement('input');cameraInput.type='file';cameraInput.accept='image/*';cameraInput.setAttribute('capture','environment');cameraInput.hidden=true;
   photoInput.onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)importGroceryFromPhoto(f)};
   cameraInput.onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)importGroceryFromPhoto(f)};
-  importIcon('Import ingredients from photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',()=>photoInput.click());
+  importIcon('Import ingredients from photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',()=>openPhotoSourceMenu(()=>cameraInput.click(),()=>photoInput.click()));
   if(false)importIcon('Take photo of ingredients',/* v810 (S154): one photo icon */'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',()=>cameraInput.click());
   importRow.append(photoInput,cameraInput);
   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:5px;justify-content:space-between;flex-wrap:nowrap;margin-top:14px;width:100%;flex:0 0 auto';
@@ -6163,7 +6166,7 @@ async function importInstructionsFromPhoto(file,mealId){
  }catch(e){progress.close();if(!progress.signal.aborted&&editId===mealId)await showAppMessage('Cooking instructions could not be read from this photo. Your existing draft has been kept.')}finally{clearTimeout(timer);progress.close()}
 }
 function installInstructionPhotoControls(meal){
- for(const [button,input] of [['instructionPhotoButton','instructionGalleryInput'],['instructionCameraButton','instructionCameraInput']]){$(button).onclick=()=>$(input).click();$(input).onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importInstructionsFromPhoto(file,meal.id)}}
+ for(const [button,input] of [['instructionPhotoButton','instructionGalleryInput'],['instructionCameraButton','instructionCameraInput']]){$(button).onclick=()=>button==='instructionPhotoButton'?openPhotoSourceMenu(()=>$('instructionCameraInput').click(),()=>$('instructionGalleryInput').click()):$(input).click();$(input).onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importInstructionsFromPhoto(file,meal.id)}}
 }
 
 let addingGroupRecipe=false,newRecipeDraftId=null;
@@ -6512,7 +6515,7 @@ async function importFromIngredientPhoto(file){
 }
 $('ingredientGalleryInput').onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importFromIngredientPhoto(file)};
 $('ingredientCameraInput').onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importFromIngredientPhoto(file)};
-$('ingredientPhotoButton').onclick=()=>$('ingredientGalleryInput').click();
+$('ingredientPhotoButton').onclick=()=>openPhotoSourceMenu(()=>$('ingredientCameraInput').click(),()=>$('ingredientGalleryInput').click());
 $('ingredientCameraButton').onclick=()=>$('ingredientCameraInput').click();
 installRecipeIngredientLinkEditor(m);
 const indicatorRoot=document.querySelector('#editor .editor');
@@ -6637,7 +6640,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
   for(const [kind,source,title] of [['link','ingredientLinkButton','Import recipe from a website link'],['photo','ingredientPhotoButton','Import recipe from a photo']]/* v810 (S154): one photo icon */){
    const button=document.createElement('button');button.type='button';button.className='ingredient-tool';button.title=title;button.setAttribute('aria-label',title);button.innerHTML=$(source)?.innerHTML||'';
    if(kind==='link')button.onclick=()=>root.wholeRecipeImport?.('link');
-   else{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(kind==='camera')input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};button.onclick=()=>input.click();importRow.append(input)}
+   else{const mk=cam=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(cam)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};importRow.append(input);return input},gal=mk(false),cam=mk(true);button.onclick=()=>openPhotoSourceMenu(()=>cam.click(),()=>gal.click())}
    importRow.append(button);
   }
   nameSlot.before(importRow); // v436: above the name - import first, or type a name below

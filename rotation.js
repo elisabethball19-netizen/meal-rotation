@@ -602,7 +602,7 @@ function decorateScheduledMealEditor(){
  const ctx=scheduledMealEditor;if(!ctx||editId!==ctx.draftId)return;
  let check=$('scheduledOneTime');if(!check&&ctx.oneTime){/* v811 (S155): one-time meals are made by name from Change meal; no One-time box here */check=document.createElement('input');check.type='checkbox';check.id='scheduledOneTime';check.checked=ctx.oneTime;const label=document.createElement('label');label.className='meal-checkbox-option';label.append(check,document.createTextNode('One-time meal'));const card=document.querySelector('#editor .meal-card-edit-mode');if(card)card.after(label);else $('name').after(label)}
  if(check)check.onchange=()=>{ctx.oneTime=check.checked;if(ctx.dialog)ctx.dialog.panel.querySelector('strong').textContent=ctx.current&&ctx.oneTime?'Edit one-time meal':ctx.oneTime?'Add One-Time Meal':'Create New Meal'};
- const groupLabel=$('categoryRows')?.previousElementSibling;if(groupLabel?.tagName==='LABEL')groupLabel.textContent='Meal Group';
+ const groupLabel=$('categoryRows')?.previousElementSibling;if(groupLabel?.tagName==='LABEL'){/* v812: keep the + (picker) that sits inside the label */const t=[...groupLabel.childNodes].find(n=>n.nodeType===3);if(t)t.textContent='Meal Group';else groupLabel.prepend('Meal Group')}
  $('cancel').onclick=()=>finishScheduledMealEditor(false);
  $('delete').onclick=()=>{if(ctx.current&&!ctx.asRecipe){const target=ctx.target;finishScheduledMealEditor(false);withSchedulingPlan(target.planId,()=>resumeWeekSlot(target.day,target.category))}else finishScheduledMealEditor(false)};
 }

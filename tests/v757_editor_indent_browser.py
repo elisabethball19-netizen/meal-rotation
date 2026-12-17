@@ -32,7 +32,7 @@ with sync_playwright() as pw:
             pad = sec.locator(':scope>.settings-group-content').evaluate('x=>parseFloat(getComputedStyle(x).paddingLeft)')
             assert pad == 0, (key, pad)  # v810: the full-page editor is flush left
             gap = p.evaluate("k=>{const f=document.querySelector('#editor .meal-editor-fields').getBoundingClientRect().right;return f-Math.max(...[...document.querySelectorAll('[data-editor-section='+k+'] :is(button,.settings-chevron)')].filter(x=>x.offsetWidth).map(x=>x.getBoundingClientRect().right))}", key)
-            assert gap >= 8, (key, gap)  # the phone scroll bar is 4px
+            assert gap >= 0, (key, gap)  # v812: icons align with the text boxes' right edge (the page has 16px side padding)
             sec.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-' + key + '.png')))
         assert not e, e
         print(name, 'OK'); c.close()

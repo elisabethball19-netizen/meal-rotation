@@ -3724,6 +3724,23 @@ body:has(#editor.meal-editor-page>.editor) #test-banner{display:none;}
 /* v811 (S155): one-time meal renamed in place on its card */
 .one-time-rename{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
 .one-time-rename input{flex:1;min-width:0;font:inherit;font-size:1em;padding:4px 8px;border:1px solid #888;border-radius:8px;background:#fff;}
+
+/* v812: one-time rename check + X; To-dos tidy */
+.one-time-rename-save,.one-time-rename-cancel{flex:0 0 auto;}
+.plan-meal-card:has(.one-time-rename) .meal-actions-toggle{display:none!important;}
+.prep-task-fields>.make-ahead-description{min-height:40px;}
+#editor .prep-task-row{padding-left:14px;}
+#editor.meal-editor-page #recipeMakeAhead>summary{justify-content:space-between;}
+#editor.meal-editor-page #recipeMakeAhead>summary .todo-header-add{margin-left:auto;}
+
+/* v812 (UI rule 24): no divider lines; the same space above every section header */
+#editor.meal-editor-page #recipeIngredientLinks{border-top:0!important;margin:0!important;}
+#editor.meal-editor-page .meal-editor-sections{margin:0!important;padding:0!important;border:0!important;}
+#editor.meal-editor-page .meal-editor-fields>.master-category-meal,#editor.meal-editor-page .meal-card-edit-mode,#editor.meal-editor-page .meal-card-edit-mode .master-meal-info{padding-bottom:0!important;margin-bottom:0!important;}
+#editor.meal-editor-page .editor summary{border-top:0!important;border-bottom:0!important;}
+#editor.meal-editor-page #editorNotesSection{margin-bottom:0!important;padding-bottom:0!important;}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit meal"]{order:1}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Save as recipe"]{order:6}/* v812: one-time actions in the regular meal's order */
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -6243,7 +6260,7 @@ function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
  const changed=()=>box.dispatchEvent(new Event('change',{bubbles:true}));
  function taskRow(task={},after=null){
   const row=document.createElement('div');row.className='make-ahead-task-editor prep-task-row';row.dataset.taskId=task.id||'prep-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  const description=document.createElement('textarea');description.rows=3;description.className='make-ahead-description';description.placeholder='What to prepare';description.setAttribute('aria-label','What to prepare');description.value=task.description||'';
+  const description=document.createElement('textarea');description.rows=1;description.className='make-ahead-description';description.placeholder='What to prepare';description.setAttribute('aria-label','What to prepare');description.value=task.description||'';
   const timing=document.createElement('div');timing.className='make-ahead-lead';
   const number=document.createElement('input');number.type='number';number.inputMode='decimal';number.min='0';number.step='any';number.className='make-ahead-days';number.setAttribute('aria-label','Remind me this long ahead');number.value=String(task.hoursBefore??task.daysBefore??0);
   const unit=document.createElement('input');unit.type='hidden';unit.value=task.hoursBefore!==undefined?'hours':'days';
@@ -6254,12 +6271,14 @@ function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
   row.readDraft=()=>{const record={...task,id:row.dataset.taskId,description:description.value.trim()};if(!untouched()||task.id===undefined){delete record.hoursBefore;record.daysBefore=unit.value==='days'?Number(number.value):0;if(unit.value==='hours')record.hoursBefore=Number(number.value)}return record};
   row.validDraft=()=>!description.value.trim()||task.id!==undefined&&untouched()||number.value.trim()!==''&&validMakeAheadLead(row.readDraft())&&(unit.value!=='hours'||Number(number.value)>0);
   const remove=document.createElement('button');remove.type='button';remove.className='meal-editor-inline-icon';setIconButton(remove,'delete','Remove preparation task');remove.onclick=()=>{row.remove();if(!body.querySelector('.make-ahead-task-editor'))taskRow();changed()};
-  const add=document.createElement('button');add.type='button';add.className='meal-editor-inline-icon';setIconButton(add,'add','Add preparation task');add.onclick=()=>{const next=taskRow({},row);next.querySelector('.make-ahead-description').focus({preventScroll:true});changed()};const fields=document.createElement('div');fields.className='prep-task-fields';fields.hidden=!!task.id&&!options.single;
+  const fields=document.createElement('div');fields.className='prep-task-fields';fields.hidden=!!task.id&&!options.single;
   const summary=document.createElement('div');summary.className='prep-task-summary';const caption=document.createElement('span');const pencil=document.createElement('button');pencil.type='button';pencil.className='meal-editor-inline-icon';setIconButton(pencil,'rename','Edit preparation task');pencil.onclick=()=>{fields.hidden=!fields.hidden;if(!fields.hidden){resize();description.focus({preventScroll:true})}};
-  const resize=()=>{if(!fields.hidden){description.style.height='auto';description.style.height=Math.min(220,Math.max(64,description.scrollHeight))+'px'}};
-  const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();summary.append(caption,pencil,remove,add);fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
+  const resize=()=>{if(!fields.hidden){description.style.height='auto';description.style.height=Math.min(220,Math.max(40,description.scrollHeight))+'px'}};
+  const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();summary.append(caption,pencil,remove);fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
  }
  const saved=options.single?rawMakeAheadTasks(meal):[...rawMakeAheadTasks(meal).filter(task=>task&&typeof task==='object'&&!task.autoPrep),...projectedPreparationTasks(meal,parseCookingLocalDate(cookingLocalDate(new Date()))).filter(task=>task.autoPrep)];saved.forEach(task=>taskRow(task));if(!saved.length)taskRow();
+ /* v812: one + beside the To-dos header adds a row (no + on each row) */
+ {const head=box.querySelector(':scope>summary');if(head&&!options.single){const add=document.createElement('button');add.type='button';add.className='meal-editor-inline-icon todo-header-add';setIconButton(add,'add','Add preparation task');add.onclick=e=>{e.preventDefault();e.stopPropagation();box.open=true;const rows=body.querySelectorAll('.make-ahead-task-editor'),next=taskRow({},rows[rows.length-1]||null);next.querySelector('.make-ahead-description').focus({preventScroll:true});changed()};head.append(add)}}
  before.before(box);
  box.readDraft=()=>{const drafts=[...body.querySelectorAll('.make-ahead-task-editor')].map(row=>row.readDraft()).filter(t=>t.description);return options.single?drafts:preparationTaskDraft(meal,saved,drafts)};
  box.validDraft=()=>[...body.querySelectorAll('.make-ahead-task-editor')].every(row=>row.validDraft());return box;
@@ -7655,7 +7674,7 @@ function decorateScheduledMealEditor(){
  const ctx=scheduledMealEditor;if(!ctx||editId!==ctx.draftId)return;
  let check=$('scheduledOneTime');if(!check&&ctx.oneTime){/* v811 (S155): one-time meals are made by name from Change meal; no One-time box here */check=document.createElement('input');check.type='checkbox';check.id='scheduledOneTime';check.checked=ctx.oneTime;const label=document.createElement('label');label.className='meal-checkbox-option';label.append(check,document.createTextNode('One-time meal'));const card=document.querySelector('#editor .meal-card-edit-mode');if(card)card.after(label);else $('name').after(label)}
  if(check)check.onchange=()=>{ctx.oneTime=check.checked;if(ctx.dialog)ctx.dialog.panel.querySelector('strong').textContent=ctx.current&&ctx.oneTime?'Edit one-time meal':ctx.oneTime?'Add One-Time Meal':'Create New Meal'};
- const groupLabel=$('categoryRows')?.previousElementSibling;if(groupLabel?.tagName==='LABEL')groupLabel.textContent='Meal Group';
+ const groupLabel=$('categoryRows')?.previousElementSibling;if(groupLabel?.tagName==='LABEL'){/* v812: keep the + (picker) that sits inside the label */const t=[...groupLabel.childNodes].find(n=>n.nodeType===3);if(t)t.textContent='Meal Group';else groupLabel.prepend('Meal Group')}
  $('cancel').onclick=()=>finishScheduledMealEditor(false);
  $('delete').onclick=()=>{if(ctx.current&&!ctx.asRecipe){const target=ctx.target;finishScheduledMealEditor(false);withSchedulingPlan(target.planId,()=>resumeWeekSlot(target.day,target.category))}else finishScheduledMealEditor(false)};
 }
@@ -11826,14 +11845,15 @@ function oneTimeKey(plan,entry){return String(plan?.id)+'|'+entry.day+'|'+(entry
 function oneTimeDetails(meal){const d=JSON.parse(JSON.stringify(meal||{}));for(const k of ['id','name','ingredients','temporaryMeal','rotation','cat'])delete d[k];return d}
 function updateOneTimeMeal(plan,entry,name,ingredients){const meal=entry.meal;let ok=false;withSchedulingPlan(plan.id,()=>{ok=saveOneTimeMeal(entry.day,entry.cat==='@day'?null:entry.cat,name,ingredients,meal.id,oneTimeDetails(meal))});return ok}
 function startOneTimeRename(plan,entry){oneTimeRenaming=oneTimeKey(plan,entry);if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();renderList({readOnly:true})}
-function openOneTimeGroceries(plan,entry){const meal=entry.meal;openSimpleSideGroceries({name:meal.name,ingredients:JSON.parse(JSON.stringify(meal.ingredients||[]))},next=>{updateOneTimeMeal(plan,entry,meal.name,next);renderList({readOnly:true})})}
+function openOneTimeGroceries(plan,entry){const meal=entry.meal;/* v812: a one-time meal keeps plain text lines; the pop-up edits {id,text} items */openSimpleSideGroceries({name:meal.name,ingredients:(meal.ingredients||[]).map(x=>typeof x==='string'?{id:simpleSideId(),text:x}:{...x,text:String(x.text||'')})},next=>{updateOneTimeMeal(plan,entry,meal.name,next.filter(x=>x.off!==true).map(x=>x.text));renderList({readOnly:true})})}
 function saveOneTimeAsRecipe(plan,entry){const day=entry.day,cat=entry.cat;return openCreateScheduledRecipe({planId:plan.id,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,entry.meal,true)}
 function oneTimeRenameField(plan,entry,name){
  const meal=entry.meal,wrap=document.createElement('span');wrap.className='one-time-rename';const input=document.createElement('input');input.type='text';input.value=meal.name||'';input.setAttribute('aria-label','Meal name');input.enterKeyHint='done';
  let done=false;const finish=save=>{if(done)return;done=true;oneTimeRenaming=null;const value=input.value.trim();if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();if(save&&value&&value!==meal.name)updateOneTimeMeal(plan,entry,value,meal.ingredients||[]);renderList({readOnly:true})};
- input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}};input.onblur=()=>finish(true);input.onclick=e=>e.stopPropagation();
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}};input.onblur=()=>{setTimeout(()=>finish(true),120)};input.onclick=e=>e.stopPropagation();
  const ok=document.createElement('button');ok.type='button';ok.className='iconbtn one-time-rename-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();finish(true)};
- wrap.append(input,ok);name.replaceWith(wrap);setTimeout(()=>{input.focus({preventScroll:true});input.select()},0);
+ const no=document.createElement('button');no.type='button';no.className='iconbtn one-time-rename-cancel';setIconButton(no,'cancel','Cancel rename');no.onpointerdown=e=>e.preventDefault();no.onclick=e=>{e.preventDefault();e.stopPropagation();finish(false)};/* v812: check and X like Other meals */
+ wrap.append(input,ok,no);name.replaceWith(wrap);setTimeout(()=>{input.focus({preventScroll:true});input.select()},0);
 }
 function openOneTimeMealEditor(day,cat,current=null){return openCreateScheduledRecipe({planId:activePlanId,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,current)}
 function slotEmptyLabel(day,cat){return 'Leave '+day+(getDayCategories(day).length>1&&cat&&cat!=='@day'?' '+cat.toLocaleLowerCase():'')+' empty'}
@@ -11875,6 +11895,8 @@ function makeBottomSheet(box,close){
  const up=()=>{if(startY==null)return;startY=null;box.style.transition='';if(dy>70)close();else box.style.transform=''};
  for(const el of [handle,header].filter(Boolean)){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 }
+/* v812: the one photo icon asks Take photo / Choose photo */
+function openPhotoSourceMenu(onCamera,onGallery){const d=compactMealDialog('Add a photo','Photo source',{sheet:true});d.box.classList.add('meal-options-compact');compactMealButton(d,'Take photo',onCamera);compactMealButton(d,'Choose photo',onGallery);return d}
 function compactMealButton(dialog,label,action){
  const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action';button.textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button);return button;
 }
@@ -16004,7 +16026,7 @@ function openTopIngredientChooser(meal,options={}){
   const cameraInput=document.createElement('input');cameraInput.type='file';cameraInput.accept='image/*';cameraInput.setAttribute('capture','environment');cameraInput.hidden=true;
   photoInput.onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)importGroceryFromPhoto(f)};
   cameraInput.onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)importGroceryFromPhoto(f)};
-  importIcon('Import ingredients from photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',()=>photoInput.click());
+  importIcon('Import ingredients from photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',()=>openPhotoSourceMenu(()=>cameraInput.click(),()=>photoInput.click()));
   if(false)importIcon('Take photo of ingredients',/* v810 (S154): one photo icon */'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',()=>cameraInput.click());
   importRow.append(photoInput,cameraInput);
   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:5px;justify-content:space-between;flex-wrap:nowrap;margin-top:14px;width:100%;flex:0 0 auto';
@@ -16861,7 +16883,7 @@ async function importInstructionsFromPhoto(file,mealId){
  }catch(e){progress.close();if(!progress.signal.aborted&&editId===mealId)await showAppMessage('Cooking instructions could not be read from this photo. Your existing draft has been kept.')}finally{clearTimeout(timer);progress.close()}
 }
 function installInstructionPhotoControls(meal){
- for(const [button,input] of [['instructionPhotoButton','instructionGalleryInput'],['instructionCameraButton','instructionCameraInput']]){$(button).onclick=()=>$(input).click();$(input).onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importInstructionsFromPhoto(file,meal.id)}}
+ for(const [button,input] of [['instructionPhotoButton','instructionGalleryInput'],['instructionCameraButton','instructionCameraInput']]){$(button).onclick=()=>button==='instructionPhotoButton'?openPhotoSourceMenu(()=>$('instructionCameraInput').click(),()=>$('instructionGalleryInput').click()):$(input).click();$(input).onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importInstructionsFromPhoto(file,meal.id)}}
 }
 
 let addingGroupRecipe=false,newRecipeDraftId=null;
@@ -17210,7 +17232,7 @@ async function importFromIngredientPhoto(file){
 }
 $('ingredientGalleryInput').onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importFromIngredientPhoto(file)};
 $('ingredientCameraInput').onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importFromIngredientPhoto(file)};
-$('ingredientPhotoButton').onclick=()=>$('ingredientGalleryInput').click();
+$('ingredientPhotoButton').onclick=()=>openPhotoSourceMenu(()=>$('ingredientCameraInput').click(),()=>$('ingredientGalleryInput').click());
 $('ingredientCameraButton').onclick=()=>$('ingredientCameraInput').click();
 installRecipeIngredientLinkEditor(m);
 const indicatorRoot=document.querySelector('#editor .editor');
@@ -17335,7 +17357,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
   for(const [kind,source,title] of [['link','ingredientLinkButton','Import recipe from a website link'],['photo','ingredientPhotoButton','Import recipe from a photo']]/* v810 (S154): one photo icon */){
    const button=document.createElement('button');button.type='button';button.className='ingredient-tool';button.title=title;button.setAttribute('aria-label',title);button.innerHTML=$(source)?.innerHTML||'';
    if(kind==='link')button.onclick=()=>root.wholeRecipeImport?.('link');
-   else{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(kind==='camera')input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};button.onclick=()=>input.click();importRow.append(input)}
+   else{const mk=cam=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(cam)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};importRow.append(input);return input},gal=mk(false),cam=mk(true);button.onclick=()=>openPhotoSourceMenu(()=>cam.click(),()=>gal.click())}
    importRow.append(button);
   }
   nameSlot.before(importRow); // v436: above the name - import first, or type a name below
@@ -18282,7 +18304,7 @@ function openSimpleSideGroceries(side,onSave){
  let asking=false;const requestClose=async()=>{if(JSON.stringify(items)===original){overlay.remove();return}if(asking)return;asking=true;try{const yes=await appDialog('Save changes before closing?',null,'yesno');if(!overlay.isConnected)return;if(yes)finish();else overlay.remove()}finally{asking=false}};
  cancel.onclick=requestClose;trackGroupPopup(overlay,requestClose);
  box.append(title,purpose,list,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose');const opened=Date.now();overlay.addEventListener('click',e=>{if(e.target===overlay&&Date.now()-opened>650)requestClose()});
- render();document.body.append(overlay);return overlay;
+ render();document.body.append(overlay);if(typeof fitOneTimeMealViewport==='function')fitOneTimeMealViewport(overlay,box);/* v812: keep the check and X above the phone keyboard */return overlay;
 }
 function commitServingSession(session){
  if(!session||session.recipeEditor)return true;if(session.groupRow)return commitGroupServingSession(session);const drafts=session.sides.filter(s=>s.type==='simple'&&!String(s.name||'').trim()),saved=session.sides.filter(s=>!drafts.includes(s));

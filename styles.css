@@ -3753,3 +3753,20 @@ body:has(#editor.meal-editor-page>.editor){overflow:hidden;}
 /* v811 (S155): one-time meal renamed in place on its card */
 .one-time-rename{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
 .one-time-rename input{flex:1;min-width:0;font:inherit;font-size:1em;padding:4px 8px;border:1px solid #888;border-radius:8px;background:#fff;}
+
+/* v812: one-time rename check + X; To-dos tidy */
+.one-time-rename-save,.one-time-rename-cancel{flex:0 0 auto;}
+.plan-meal-card:has(.one-time-rename) .meal-actions-toggle{display:none!important;}
+.prep-task-fields>.make-ahead-description{min-height:40px;}
+#editor .prep-task-row{padding-left:14px;}
+#editor.meal-editor-page #recipeMakeAhead>summary{justify-content:space-between;}
+#editor.meal-editor-page #recipeMakeAhead>summary .todo-header-add{margin-left:auto;}
+
+/* v812 (UI rule 24): no divider lines; the same space above every section header */
+#editor.meal-editor-page #recipeIngredientLinks{border-top:0!important;margin:0!important;}
+#editor.meal-editor-page .meal-editor-sections{margin:0!important;padding:0!important;border:0!important;}
+#editor.meal-editor-page .meal-editor-fields>.master-category-meal,#editor.meal-editor-page .meal-card-edit-mode,#editor.meal-editor-page .meal-card-edit-mode .master-meal-info{padding-bottom:0!important;margin-bottom:0!important;}
+#editor.meal-editor-page .editor summary{border-top:0!important;border-bottom:0!important;}
+#editor.meal-editor-page #editorNotesSection{margin-bottom:0!important;padding-bottom:0!important;}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit meal"]{order:1}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Save as recipe"]{order:6}/* v812: one-time actions in the regular meal's order */
