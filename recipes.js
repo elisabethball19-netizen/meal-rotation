@@ -557,7 +557,7 @@ function installRecipeViewerTabs(view,meal,context,saved=null){
    tab.context=definiteRecipeContext(tab.context);tab.key=tab.context?recipeTabKey(current,tab.context):(tab.previewKey||recipeTabKey(current,null));remapped.set(tab.key,tab);
   }
   const anchor=remapped.get(saved.anchor.key)||initial;
-  view.tabCache=remapped;view.tabCache.set(anchor.key,anchor);view.anchorTab=anchor;view.tabs=saved.tabs.filter(t=>remapped.get(t.key)===t);if(!view.tabs.includes(anchor))view.tabs.unshift(anchor);view.activeTab=view.tabs.find(t=>t===saved.active)||anchor;view.restoreTabScroll=true;view.syncGeometryHold=true;
+  view.tabCache=remapped;view.tabCache.set(anchor.key,anchor);view.anchorTab=anchor;view.anchorClosed=!!saved.anchorClosed;view.tabs=saved.tabs.filter(t=>remapped.get(t.key)===t);if(!view.tabs.includes(anchor))view.tabs.unshift(anchor);view.activeTab=view.tabs.find(t=>t===saved.active)||anchor;view.restoreTabScroll=true;view.syncGeometryHold=true;
  }else{
   for(const child of autoOpenLinkedMeals(meal))openLinkedRecipeTab(child,view.anchorTab,false)
  }
@@ -567,7 +567,7 @@ function captureRecipeTab(view){
  if(recipeViewingMode()==='full')tab.coverScroll=view.cover.scrollTop;else{view.rememberSplitViewport?.();tab.paneScroll=[...view.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop)}tab.focusToken=document.activeElement?.dataset.cookingToken;
  for(const pane of view.content.querySelectorAll('.recipe-pane'))pane.scrollTo({top:pane.scrollTop,behavior:'instant'});
 }
-function snapshotRecipeTabs(view){view.cancelTabDrag?.();captureRecipeTab(view);return {tabs:[...view.tabs],cache:new Map(view.tabCache),active:view.activeTab,anchor:view.anchorTab,scheduleOrigin:view.scheduleOrigin}}
+function snapshotRecipeTabs(view){view.cancelTabDrag?.();captureRecipeTab(view);return {tabs:[...view.tabs],cache:new Map(view.tabCache),active:view.activeTab,anchor:view.anchorTab,anchorClosed:view.anchorClosed,scheduleOrigin:view.scheduleOrigin}}
 function switchRecipeTab(tab){
  const view=recipeViewer;if(!view||tab===view.activeTab)return;view.cancelTabDrag?.();
  if(view.linkEdit){recipeLinkMessage(view,'Save or cancel the current ingredient links before switching recipe tabs.');return}
@@ -580,7 +580,7 @@ function openLinkedRecipeTab(child,source=recipeViewer?.activeTab,activate=true)
  const view=recipeViewer;if(!view||!source||!meals.some(m=>String(m.id)===String(child?.id)))return;view.cancelTabDrag?.();
  if(view.linkEdit){recipeLinkMessage(view,'Save or cancel the current ingredient links before opening another recipe tab.');return}
  // A link back to the anchor always selects the definite anchor of this deck.
- if(String(child.id)===view.anchorTab.mealId){if(activate)switchRecipeTab(view.anchorTab);return}
+ if(String(child.id)===view.anchorTab.mealId){if(activate){view.anchorClosed=false;if(view.anchorTab===view.activeTab)renderRecipeTabs(view);else switchRecipeTab(view.anchorTab)}return}
  const context=linkedRecipeContext(source,child),previewKey='preview:'+JSON.stringify([source.context?cookingOccurrenceKey(source.context):view.anchorTab.key,String(child.id)]),key=context?recipeTabKey(child,context):previewKey;
  let tab=view.tabCache.get(key);if(!tab){tab=createRecipeTab(child,context);tab.key=key;tab.previewKey=previewKey;view.tabCache.set(key,tab)}
  if(!view.tabs.includes(tab))view.tabs.push(tab);
@@ -599,6 +599,7 @@ function addViewerRecipes(entries,selection=null,linkedSources=new Map()){
  const view=recipeViewer;if(!view)return false;
  if(view.linkEdit){recipeLinkMessage(view,'Save or cancel the current ingredient links before opening another recipe tab.');return false}
  captureRecipeTab(view);const active=view.activeTab;
+ if(selection)view.anchorClosed=false;
  if(selection)view.tabs=view.tabs.filter(tab=>tab===view.anchorTab||selection.has(tab.mealId));
  for(const {meal,context}of entries){
   const parent=linkedSources.get(String(meal.id)),sourceTab=parent&&view.tabs.find(tab=>tab.mealId===parent);
@@ -638,12 +639,14 @@ function openViewerRecipes(){
  view.openRecipesDialog=dismiss;close.onclick=cancel.onclick=dismiss;confirm.onclick=()=>{if(recipeViewer!==view){dismiss();return}selected.add(primary);const entries=[...selected].map(id=>meals.find(meal=>String(meal.id)===id)).filter(Boolean).map(meal=>({meal,context:contextFor(meal)}));if(addViewerRecipes(entries,selected,linkedSources))dismiss()};search.oninput=()=>{list.scrollTop=0;display()};cover.onclick=e=>{if(e.target===cover)dismiss()};cover.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();dismiss()}if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not([disabled]),input:not([disabled])')].filter(el=>el.getClientRects().length),first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};document.body.append(cover);display();close.focus({preventScroll:true});
 }
 
+/* v804 (S147): the main recipe's tab can be closed too; it stays the deck's anchor, just not shown */
+function shownRecipeTabs(view){return view.tabs.filter(t=>!(view.anchorClosed&&t===view.anchorTab))}
 function closeLinkedRecipeTab(tab){
- const view=recipeViewer;if(!view||tab===view.anchorTab)return;view.cancelTabDrag?.();
+ const view=recipeViewer;if(!view||shownRecipeTabs(view).length<2&&tab===view.anchorTab)return;view.cancelTabDrag?.();
  if(view.linkEdit){recipeLinkMessage(view,'Save or cancel the current ingredient links before closing a recipe tab.');return}
  for(const t of view.tabs){const pm=meals.find(m=>String(m.id)===t.mealId);if(pm&&(pm.linkedMealIds||[]).some(id=>String(id)===tab.mealId))rememberClosedLinked(t.mealId,tab.mealId)}/* v728 (S45) */
- if(tab===view.activeTab)switchRecipeTab(view.anchorTab);
- view.tabs=view.tabs.filter(t=>t!==tab);renderRecipeTabs(view);(view.tabStrip.hidden?view.close:view.tabStrip.querySelector('[role="tab"][aria-selected="true"]'))?.focus({preventScroll:true});
+ if(tab===view.activeTab)switchRecipeTab(shownRecipeTabs(view).find(t=>t!==tab)||view.anchorTab);
+ if(tab===view.anchorTab)view.anchorClosed=true;else view.tabs=view.tabs.filter(t=>t!==tab);renderRecipeTabs(view);(view.tabStrip.hidden?view.close:view.tabStrip.querySelector('[role="tab"][aria-selected="true"]'))?.focus({preventScroll:true});
  // Cache the closed tab until the whole viewer closes, including its preview progress.
 }
 // Reordering changes this viewer's tab array/DOM only, never recipe relationships.
@@ -745,12 +748,12 @@ function layoutRecipeTabNames(view,reveal=false){
 
 function renderRecipeTabs(view){
  const strip=view.tabStrip;if(!strip)return;view.cancelTabDrag?.();const left=strip.scrollLeft,focusKey=document.activeElement?.dataset.recipeTab,wasHidden=strip.hidden,scroll=view.cover.scrollTop,panes=[...view.content.querySelectorAll('.recipe-pane')],paneScroll=panes.map(p=>p.scrollTop);
- strip.replaceChildren();strip.hidden=view.tabs.length<2;
- view.tabs.forEach((tab,index)=>{
+ const shown=shownRecipeTabs(view);strip.replaceChildren();strip.hidden=shown.length<2;
+ shown.forEach((tab,index)=>{
   const meal=meals.find(m=>String(m.id)===tab.mealId),name=meal?.name||'Recipe unavailable',item=document.createElement('div');item.className='recipe-tab';item.dataset.recipeTabKey=tab.key;item.classList.toggle('recipe-tab-anchor',tab===view.anchorTab);item.classList.toggle('active',tab===view.activeTab);
   const select=document.createElement('button');select.type='button';select.setAttribute('role','tab');select.setAttribute('aria-selected',String(tab===view.activeTab));select.setAttribute('aria-controls','recipeViewerPanel');select.tabIndex=tab===view.activeTab?0:-1;select.id='recipeViewerTab'+index;select.dataset.recipeTab=tab.key;select.textContent=name;select.dataset.fullName=name;select.title=name;select.setAttribute('aria-label',name);
-  select.onclick=()=>switchRecipeTab(tab);select.onkeydown=e=>{const index=view.tabs.indexOf(tab),offset={ArrowLeft:-1,ArrowRight:1,Home:-index,End:view.tabs.length-1-index}[e.key];if(offset===undefined)return;e.preventDefault();const next=view.tabs[(index+offset+view.tabs.length)%view.tabs.length];switchRecipeTab(next);[...strip.querySelectorAll('[role="tab"]')].find(b=>b.dataset.recipeTab===next.key)?.focus({preventScroll:true})};item.append(select);
-  if(tab!==view.anchorTab){const close=document.createElement('button');close.type='button';close.className='recipe-tab-close';setRecipeToolbarIcon(close,'close','Close '+name+' tab');close.onclick=()=>closeLinkedRecipeTab(tab);item.append(close)}
+  select.onclick=()=>switchRecipeTab(tab);select.onkeydown=e=>{const index=shown.indexOf(tab),offset={ArrowLeft:-1,ArrowRight:1,Home:-index,End:shown.length-1-index}[e.key];if(offset===undefined)return;e.preventDefault();const next=shown[(index+offset+shown.length)%shown.length];switchRecipeTab(next);[...strip.querySelectorAll('[role="tab"]')].find(b=>b.dataset.recipeTab===next.key)?.focus({preventScroll:true})};item.append(select);
+  {const close=document.createElement('button');close.type='button';close.className='recipe-tab-close';setRecipeToolbarIcon(close,'close','Close '+name+' tab');close.onclick=()=>closeLinkedRecipeTab(tab);item.append(close)}
   strip.append(item);if(tab===view.activeTab)view.content.setAttribute('aria-labelledby',select.id);
  });
  strip.scrollLeft=left;layoutRecipeTabNames(view,true);
