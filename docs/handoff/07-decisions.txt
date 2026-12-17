@@ -75,3 +75,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 2026-12-16 22:36 She agreed the recipe link moves to just under the name card in the full-page editor (S158).
 2026-12-17: S160 To-do add/edit move to a small window with check/trash/X; row trash icon removed (logged, not built).
 2026-12-17: She gave the go to build S160-S162 (built v814).
+2026-12-17: To-do rows will drop the pencil and open on tapping the row, with no underline (D19, not built yet).
