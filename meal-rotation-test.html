@@ -3670,11 +3670,17 @@ body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.rec
 const TEST_PREFIX='mealRotationTestSandboxV1:';
 const testStorage={
  getItem(key){return window.localStorage.getItem(TEST_PREFIX+key)},
- setItem(key,value){window.localStorage.setItem(TEST_PREFIX+key,String(value))},
- removeItem(key){window.localStorage.removeItem(TEST_PREFIX+key)},
- get length(){return Object.keys(window.localStorage).filter(k=>k.startsWith(TEST_PREFIX)).length},
- key(index){return Object.keys(window.localStorage).filter(k=>k.startsWith(TEST_PREFIX))[index]?.slice(TEST_PREFIX.length)??null}
+ setItem(key,value){const full=TEST_PREFIX+key,known=testStorageKeys&&window.localStorage.getItem(full)!==null;window.localStorage.setItem(full,String(value));if(!known)testStorageKeys=null},
+ removeItem(key){window.localStorage.removeItem(TEST_PREFIX+key);testStorageKeys=null},
+ get length(){return testStorageKeyList().length},
+ key(index){return testStorageKeyList()[index]??null}
 };
+/* O21 (v805): the test key list is built once and reused until a key is added or removed. Rebuilding it on every
+   key(i) call made each full read quadratic in the number of saved keys (both apps share this site's storage),
+   which froze the test app for seconds on a full phone. */
+var testStorageKeys=null;
+function testStorageKeyList(){if(!testStorageKeys){const keys=[],s=window.localStorage;for(let i=0;i<s.length;i++){const k=s.key(i);if(k&&k.startsWith(TEST_PREFIX))keys.push(k.slice(TEST_PREFIX.length))}testStorageKeys=keys}return testStorageKeys}
+window.addEventListener('storage',()=>{testStorageKeys=null});
 document.getElementById('test-reset').addEventListener('click',async()=>{
  if(!confirm('Reset the TEST app to its initial setup? All test meals, settings, and selections will be deleted. Your working app will not be affected.'))return;
  // Suspend recipe autosave before clearing storage and reloading.
