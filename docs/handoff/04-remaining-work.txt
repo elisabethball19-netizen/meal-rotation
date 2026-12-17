@@ -92,3 +92,5 @@ CURRENT PHONE TEST (failures wait here until the checklist is done)
 - S157 (NEW 2026-12-16 22:32, her notes on v812 test 3; not built until she says go) To-dos in the editor: (a) a brand-new task row has no edit pencil (its box is already open); (b) the to-do rows sit a little closer together.
 - v812 test 5 FAIL (22:36, fix after the checklist): one-time rename check and X are bigger than the Other meals rename's (her screenshots); match their size.
 - S158 (NEW 2026-12-16 22:36, her OK on my suggestion; build on her go) full-page editor: move the saved recipe link (and its pencil) to just under the name card, above Ingredients.
+- v812 test 6 FAIL (22:39, fix after the checklist): one-time card order should put Save as recipe before Skip meal (swap them).
+- S159 (NEW 2026-12-16 22:39, her screenshot; not built until she says go) Settings panel: long-pressing the check (bottom bar) shows a green press highlight that is a flat rectangle spilling past the panel edge and over the bottom bar; keep the highlight inside the button (look at the X side for the same).

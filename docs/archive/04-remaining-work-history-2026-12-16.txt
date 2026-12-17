@@ -2039,3 +2039,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 22:25 v812 phone test 2 of 7 PASS (one-time groceries).
 2026-12-16 22:32 v812 phone test 3 of 7 FAIL: keyboard covers the new task's text box. Notes S157: no pencil on a new task; rows closer together.
 2026-12-16 22:36 v812 phone test 5 of 7 FAIL: rename check/X bigger than Other meals'. S158 logged (recipe link position).
+2026-12-16 22:39 v812 phone test 6 of 7 FAIL: swap Skip meal / Save as recipe. S159 logged (Settings check long-press highlight bleeds).
