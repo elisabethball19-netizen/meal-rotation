@@ -83,3 +83,4 @@ LINKER MISSES (O20, ongoing; one line each: date, recipe, step, linked, expected
 CURRENT PHONE TEST (failures wait here until the checklist is done)
 - v811 test 3: one photo icon gives no camera choice on her phone (fix after the checklist).
 - v811 test 4 follow-ups: no + on each to-do row; one add control (choice pending); to-do rows indented under the header.
+- v811 editor page: no divider lines between sections (one shows above Tags); the same space between every section.
