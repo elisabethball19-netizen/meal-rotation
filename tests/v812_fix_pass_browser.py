@@ -7,6 +7,8 @@ sb.fixture.HOOK += r'''window.v12={
  make:()=>{const plan=mealPlans.find(p=>p.id===activePlanId);const e=getDisplayedWeekdayMealsForPlan(plan).find(x=>!x.linkedTo);withSchedulingPlan(plan.id,()=>saveOneTimeMeal(e.day,e.cat==='@day'?null:e.cat,'Family night',['2 lb ground beef']));showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;render();return e.day},
  ing:d=>{const plan=mealPlans.find(p=>p.id===activePlanId);const e=recipePlanEntries(plan.id).find(x=>x.day===d&&x.meal.temporaryMeal);return e&&e.meal.ingredients},
  groc:()=>getGroceryContributions(true).map(s=>s.original),
+ st:()=>[newRecipeDraftId,addingGroupRecipe,!!scheduledMealEditor,editId],
+ back:()=>{closeMealEditorWithPrompt();return 0},
  open:()=>{const m=meals.find(x=>!x.temporaryMeal&&!x._scheduledEditorDraft);openEditor(m.id,false)}
 };'''
 def run(b,name):
@@ -17,6 +19,8 @@ def run(b,name):
     assert p.locator('#recipeMakeAhead .prep-task-summary button[aria-label="Add preparation task"]').count()==0
     n=p.locator('#recipeMakeAhead .make-ahead-task-editor').count(); p.locator('#recipeMakeAhead .todo-header-add').click(); p.wait_for_timeout(200)
     assert p.locator('#recipeMakeAhead .make-ahead-task-editor').count()==n+1
+    assert p.locator('#recipeMakeAhead .make-ahead-task-editor').last.locator('.prep-task-summary button[aria-label="Edit preparation task"]').count()==0
+    ys=p.evaluate("[$('url').getBoundingClientRect().top,$('editorIngredientsSection').getBoundingClientRect().top]") if False else p.evaluate("(()=>{const a=document.querySelector('.recipe-source-action').getBoundingClientRect().top,b=document.getElementById('editorIngredientsSection').getBoundingClientRect().top;return [a,b]})()"); assert ys[0]<ys[1], ys
     h=p.evaluate("document.querySelector('#recipeMakeAhead .make-ahead-description').offsetHeight"); assert h<=48,h
     p.locator('#ingredientsPanel [aria-label*="photo" i], #editorIngredientsSection .ingredient-tool[aria-label*="photo" i]').first.click(); p.wait_for_timeout(300)
     labels=p.locator('.compact-meal-dialog button').all_inner_texts(); assert 'Take photo' in labels and 'Choose photo' in labels, labels
@@ -48,6 +52,11 @@ def run(b,name):
     card.get_by_role('button',name='Save as recipe').click(); p.wait_for_timeout(900)
     assert p.locator('#editor .meal-group-picker-button').first.is_visible()
     p.screenshot(path='/tmp/v812-newrecipe.png')
+    # Back out of a week-card recipe must end its draft so the Meal Groups + still works
+    p.evaluate('v12.back()'); p.wait_for_timeout(1000)
+    for _ in range(2):
+        if p.locator('[role=dialog]').filter(has_text='Save meal changes').count(): p.get_by_role('button',name='No').first.click(); p.wait_for_timeout(700)
+    assert p.evaluate('v12.st()')==[None,False,False,None], p.evaluate('v12.st()')
     assert not errors, errors
     print('PASS',name,'v812'); c.close()
 with sync_playwright() as pw:
