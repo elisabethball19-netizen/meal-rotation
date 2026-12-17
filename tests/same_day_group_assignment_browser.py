@@ -20,7 +20,7 @@ f.EXTRA+='''window.sameDay={
 
 def choose(p,cat,id):
  p.evaluate('sameDay.chooser',cat);d=p.get_by_role('dialog',name="Choose Saturday's meal",exact=True)
- d.get_by_role('button',name='Search recipes',exact=True).tap();d.get_by_role('searchbox').fill({537:'Korean Slow-Cooker Beef Bowls',22:'Spaghetti',23:'Tortilla Soup'}[id]);d.locator(f'[data-meal-id="{id}"]').tap();d.get_by_role('button',name='Save',exact=True).tap();return d
+ d.get_by_role('searchbox').fill({537:'Korean Slow-Cooker Beef Bowls',22:'Spaghetti',23:'Tortilla Soup'}[id]);d.locator(f'[data-meal-id="{id}"]').tap();d.get_by_role('button',name='Save',exact=True).tap();return d
 
 def picks(p):return dict(p.evaluate('sameDay.rows()'))
 def order(p):assert p.evaluate('sameDay.displayed()')==['Weekend','Breakfast','Lunch']
@@ -29,7 +29,7 @@ def run(browser,name,width):
  c,p,errors,prefix=f.setup(browser,name,width);p.evaluate('sameDay.seed()');library=p.evaluate('sameDay.library()');order(p)
  choose(p,'Lunch',23);assert picks(p)=={'Weekend':'537','Breakfast':'once-sandwiches','Lunch':'23'};order(p)
  p.evaluate('sameDay.clear()');before=p.evaluate('sameDay.state()');d=choose(p,'Lunch',537)
- confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned',exact=True);assert confirm.is_visible()
+ confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned');assert confirm.is_visible()
  assert p.evaluate('sameDay.state()')==before
  confirm.get_by_role('button',name='Close',exact=True).tap();assert p.evaluate('sameDay.state()')==before
  d.get_by_role('button',name='Cancel',exact=True).tap();choose(p,'Weekend',22)
@@ -38,13 +38,13 @@ def run(browser,name,width):
  p.reload();p.evaluate('promotionTest.my()');assert picks(p)=={'Weekend':'22','Breakfast':'once-sandwiches'};order(p)
  for once in [True,False]:
   # Same-day keep-both is an intentional duplicate in two independent slots.
-  p.evaluate('sameDay.seed',once);d=choose(p,'Lunch',537);confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned',exact=True)
+  p.evaluate('sameDay.seed',once);d=choose(p,'Lunch',537);confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned')
   confirm.get_by_role('button',name='No — Keep both meals',exact=True).tap();assert picks(p)['Weekend']==picks(p)['Lunch']=='537';order(p)
   p.reload();p.evaluate('promotionTest.my()');assert picks(p)['Weekend']==picks(p)['Lunch']=='537';order(p)
   choose(p,'Weekend',22);assert picks(p)['Lunch']=='537' and picks(p)['Weekend']=='22';order(p)
   assert p.evaluate('sameDay.library()')==library
   # Explicit same-day move leaves the source slot empty without rotating its queue.
-  p.evaluate('sameDay.seed',once);d=choose(p,'Lunch',537);confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned',exact=True)
+  p.evaluate('sameDay.seed',once);d=choose(p,'Lunch',537);confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned')
   confirm.get_by_role('button',name='Yes — Move meal',exact=True).tap();assert 'Weekend' not in picks(p) and picks(p)['Lunch']=='537';order(p)
   assert p.evaluate("sameDay.plan().weekSchedule.slots['Saturday::Weekend'].kind")=='empty'
   assert p.evaluate('sameDay.library()')==library
@@ -56,7 +56,7 @@ def run(browser,name,width):
  p.evaluate('sameDay.restore()');p.reload();p.evaluate('promotionTest.my()');order(p)
  # Linked recipes stay attached to their original parent without displacing another group.
  p.evaluate('sameDay.seed();sameDay.linked()');choose(p,'Lunch',23);order(p);assert p.locator('.top-inline-linked').count()==1
- p.evaluate('sameDay.clear()');d=choose(p,'Lunch',537);confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned',exact=True);confirm.press('Escape');d.get_by_role('button',name='Cancel',exact=True).tap()
+ p.evaluate('sameDay.clear()');d=choose(p,'Lunch',537);confirm=p.get_by_role('dialog',name='Korean Slow-Cooker Beef Bowls is already planned');confirm.press('Escape');d.get_by_role('button',name='Cancel',exact=True).tap()
  choose(p,'Weekend',22);assert 'Lunch' not in picks(p);order(p)
  p.evaluate('promotionTest.validate()');assert not errors,errors
  if prefix:assert p.evaluate("localStorage.getItem('mealRotationDataV1')")=='WORKING SENTINEL'

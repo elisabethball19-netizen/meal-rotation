@@ -30,7 +30,7 @@ def sources(p):return {s['id']:s for s in p.evaluate('duplicateTest.sources()')}
 def recipe(p,day,cat='Weekend',plan='original'):return next(r for r in rows(p) if r['day']==day and r['cat']==cat and r['planId']==plan)
 def pick(p,id=2):
  p.evaluate('duplicateTest.open()');d=p.get_by_role('dialog',name="Choose Tuesday's meal",exact=True)
- d.get_by_role('button',name='Search recipes',exact=True).tap();d.get_by_role('searchbox').fill('Lentils' if id==2 else 'Saturday stew')
+ d.get_by_role('searchbox').fill('Lentils' if id==2 else 'Saturday stew')
  d.locator(f'[data-meal-id="{id}"]').tap();d.get_by_role('button',name='Save',exact=True).tap();return d
 
 def run(browser,filename,width,mode,choice):
@@ -38,11 +38,11 @@ def run(browser,filename,width,mode,choice):
  before=state(p);before_rows=compose(p);before_sources=sources(p);saved=p.evaluate('slotTest.storage()');history=p.evaluate('duplicateTest.history()')
  d=pick(p,1 if choice=='same' else 2)
  if choice in ['same','automatic']:
-  assert not p.get_by_role('dialog',name='Lentils is already planned',exact=True).count()
+  assert not p.get_by_role('dialog',name='Lentils is already planned').count()
   assert recipe(p,'Tuesday')['id']==(1 if choice=='same' else 2)
   if choice=='same':assert p.evaluate('slotTest.storage()')==saved
  else:
-  confirm=p.get_by_role('dialog',name='Lentils is already planned',exact=True);assert confirm.is_visible()
+  confirm=p.get_by_role('dialog',name='Lentils is already planned');assert confirm.is_visible()
   assert compose(p)==before_rows and p.evaluate('slotTest.storage()')==saved
   yes=confirm.get_by_role('button',name="Yes — Replace Sunday's meal",exact=True)
   if mode=='multi':
@@ -105,7 +105,7 @@ def run(browser,filename,width,mode,choice):
  print('PASS',filename,width,mode,choice,'prompt/cancel, occurrence groceries/shared quantities, links, retained progress/settings/assignments/history',flush=True);ctx.close()
 def choose_friday(browser,filename,width):
  ctx,p,errors,prefix=fixture.setup(browser,filename,width,'standard');p.evaluate('duplicateTest.prepare','multi');p.evaluate('slotTest.seed()');original=compose(p);old=sources(p)
- pick(p);d=p.get_by_role('dialog',name='Lentils is already planned',exact=True);d.get_by_role('combobox').select_option(label='Friday · Weekend');d.get_by_role('button',name="Yes — Replace Friday's meal",exact=True).tap()
+ pick(p);d=p.get_by_role('dialog',name='Lentils is already planned');d.get_by_role('combobox').select_option(label='Friday · Weekend');d.get_by_role('button',name="Yes — Replace Friday's meal",exact=True).tap()
  assert recipe(p,'Sunday')['id']==2 and recipe(p,'Friday')['id']!=2 and recipe(p,'Tuesday')['id']==2
  for id,s in sources(p).items():
   if s['planId']=='original' and s['day']=='Sunday':assert s['checked']==old[id]['checked']
@@ -117,7 +117,7 @@ def choose_friday(browser,filename,width):
 def undo_and_partial(browser,filename):
  for action in ['undo','partial']:
   ctx,p,errors,_=fixture.setup(browser,filename,360,'standard');p.evaluate('duplicateTest.prepare','linked');p.evaluate('slotTest.seed()');before=compose(p);old=sources(p)
-  pick(p);p.get_by_role('dialog',name='Lentils is already planned',exact=True).get_by_role('button',name="Yes — Replace Sunday's meal",exact=True).tap();moved=sources(p)
+  pick(p);p.get_by_role('dialog',name='Lentils is already planned').get_by_role('button',name="Yes — Replace Sunday's meal",exact=True).tap();moved=sources(p)
   if action=='undo':
    p.evaluate('duplicateTest.undo()');assert compose(p)==before
    assert {k:s['checked'] for k,s in sources(p).items()}=={k:s['checked'] for k,s in old.items()}

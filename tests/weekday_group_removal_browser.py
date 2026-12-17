@@ -63,7 +63,7 @@ def run(b,name,day,mode):
  if mode=='occupied_empty' and day=='Saturday':
   current=next(r[1] for r in rows if r[0]=='Breakfast');chosen=4 if current=='3' else 3
   p.evaluate("promotionTest.chooser('Saturday','Breakfast')");picker=p.get_by_role('dialog',name="Choose Saturday's meal",exact=True)
-  picker.get_by_role('button',name='Search recipes',exact=True).click();picker.get_by_role('searchbox').fill('Breakfast meal '+str(chosen-2));picker.locator('[data-meal-id="'+str(chosen)+'"]').click();picker.get_by_role('button',name='Save',exact=True).click()
+  picker.get_by_role('searchbox').fill('Breakfast meal '+str(chosen-2));picker.locator('[data-meal-id="'+str(chosen)+'"]').click();picker.get_by_role('button',name='Save',exact=True).click()
   keep=p.get_by_role('button',name='No — Keep both meals',exact=True)
   if keep.count():keep.click()
   assert next(r[1] for r in p.evaluate('groupRemoval.rows',day) if r[0]=='Breakfast')==str(chosen)

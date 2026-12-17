@@ -50,7 +50,7 @@ def undo_temporary(browser,name,kind):
 
 def choose_recipe(p,day,id):
  dialog=p.get_by_role('dialog',name=f"Choose {day}'s meal",exact=True)
- dialog.get_by_role('button',name='Search recipes',exact=True).click();dialog.get_by_role('searchbox').fill('Third Main')
+ dialog.get_by_role('searchbox').fill('Third Main')
  dialog.locator(f'[data-meal-id="{id}"]').click();dialog.get_by_role('button',name='Save',exact=True).click()
 
 def unconfigured(browser,name):
@@ -110,8 +110,8 @@ def unconfigured_idea_and_duplicates(browser,name):
   if single:p.evaluate('correctionTest.single()')
   p.evaluate('weekTest.once(null,"Sunday");weekTest.check();weekTest.my()');before=copy.deepcopy(stage.plan(p)['weekSchedule']);checks=progress(p)
   once=next(e for e in stage.rows(p) if e['day']=='Sunday');p.evaluate('e=>correctionTest.open(e.day,e.cat,e.id)',once);p.get_by_role('dialog',name='One-time meal options').get_by_role('button',name='Change meal',exact=True).click()
-  d=p.get_by_role('dialog',name="Choose Sunday's meal",exact=True);d.get_by_role('button',name='Search recipes',exact=True).click();d.get_by_role('searchbox').fill('Thai Garlic Pork');d.locator('[data-meal-id="1"]').click();d.get_by_role('button',name='Save',exact=True).click()
-  confirm=p.get_by_role('dialog',name='Thai Garlic Pork is already planned',exact=True)
+  d=p.get_by_role('dialog',name="Choose Sunday's meal",exact=True);d.get_by_role('searchbox').fill('Thai Garlic Pork');d.locator('[data-meal-id="1"]').click();d.get_by_role('button',name='Save',exact=True).click()
+  confirm=p.get_by_role('dialog',name='Thai Garlic Pork is already planned')
   label={'cancel':'Close','no':'No — Keep both meals','yes':"Yes — Replace Tuesday's meal"}[decision];confirm.get_by_role('button',name=label,exact=True).click()
   if decision=='cancel':assert stage.plan(p)['weekSchedule']==before and progress(p)==checks
   else:

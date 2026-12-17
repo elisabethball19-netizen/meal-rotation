@@ -46,7 +46,7 @@ def ui(b,name,width):
  print('PASS',name,width,'hearts in Groups/Rotation/Viewer/Overview, favorite chooser filter, no schedule/grocery mutation, persistence and separate storage',flush=True);c.close()
 def duplicate_choice(b,name,choice):
  c,p,errors,_=f.setup(b,name,320,'multiple');p.evaluate('favoriteTest.flag(2)');p.evaluate('favoriteTest.link()');p.evaluate('promotionTest.check()');original=compose(p);before=f.sources(p)
- p.evaluate("promotionTest.chooser('Saturday','Weekend')");d=p.get_by_role('dialog',name="Choose Saturday's meal",exact=True);d.locator('[data-meal-id="2"]').tap();d.get_by_role('button',name='Save',exact=True).tap();confirm=p.get_by_role('dialog',name='Spaghetti is already planned',exact=True)
+ p.evaluate("promotionTest.chooser('Saturday','Weekend')");d=p.get_by_role('dialog',name="Choose Saturday's meal",exact=True);d.locator('[data-meal-id="2"]').tap();d.get_by_role('button',name='Save',exact=True).tap();confirm=p.get_by_role('dialog',name='Spaghetti is already planned')
  if choice=='cancel':
   confirm.get_by_role('button',name='Close',exact=True).tap();assert compose(p)==original and f.sources(p)==before;d.get_by_role('button',name='Cancel',exact=True).tap()
  else:

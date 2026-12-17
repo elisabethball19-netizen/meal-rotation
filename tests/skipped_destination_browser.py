@@ -28,7 +28,7 @@ def open_picker(p):
 
 def select(p,picker,id):
  if not picker.locator('[data-meal-id="'+str(id)+'"]').count():
-  picker.get_by_role('button',name='Search recipes',exact=True).tap();picker.get_by_role('searchbox',name='Search recipes',exact=True).fill(next(x['name'] for x in p.evaluate('riceFixture.records()') if x['id']==id))
+  picker.get_by_role('searchbox',name='Search recipes',exact=True).fill(next(x['name'] for x in p.evaluate('riceFixture.records()') if x['id']==id))
  picker.locator('[data-meal-id="'+str(id)+'"]').tap()
 
 def rows(p):return sorted(p.evaluate('riceFixture.rows()'),key=str)

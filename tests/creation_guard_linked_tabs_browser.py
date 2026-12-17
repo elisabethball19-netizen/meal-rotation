@@ -27,7 +27,7 @@ def run(browser,name,width):
  assert not d.get_by_role('button',name='Create New Recipe',exact=True).text_content()
  assert not d.get_by_role('button',name='Favorites only',exact=True).count()
  once=d.get_by_role('button',name='Add One-Time Meal',exact=True);assert once.count()==1 and once.evaluate('(e)=>getComputedStyle(e).textAlign')=='center'
- d.get_by_role('button',name='Search recipes',exact=True).tap();d.get_by_role('searchbox').fill('Tortilla Soup');d.locator('[data-meal-id="23"]').tap()
+ d.get_by_role('searchbox').fill('Tortilla Soup');d.locator('[data-meal-id="23"]').tap()
  state=p.evaluate('sameDay.state()');d.get_by_role('button',name='Create New Recipe',exact=True).tap();editor=p.get_by_role('dialog',name='Create New Recipe',exact=True)
  editor.get_by_role('textbox',name='Meal name',exact=True).fill('Canceled dish');editor.get_by_role('button',name='Cancel',exact=True).tap()
  assert d.is_visible() and d.get_by_role('searchbox').input_value()=='Tortilla Soup';assert d.locator('[data-meal-id="23"]').get_attribute('aria-pressed')=='true'

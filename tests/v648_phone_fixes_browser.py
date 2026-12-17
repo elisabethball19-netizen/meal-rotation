@@ -92,7 +92,7 @@ def run(browser, name):
     d, slot = ev('v13.slot()')
     ev('([d,c])=>v13.chooser(d,c)', [d, slot]); p.wait_for_timeout(500)
     dlg = p.locator('[role=dialog]').last
-    dlg.locator('button[aria-label="Search recipes"]').click(); p.keyboard.type('Left'); p.wait_for_timeout(400)
+    dlg.locator('input[type=search]').first.click(); p.keyboard.type('Left'); p.wait_for_timeout(400)
     assert 'Leftovers' in dlg.inner_text() and 'No matching meals' not in dlg.inner_text(), 'chooser search finds Leftovers'
     p.screenshot(path=str(SHOTS / (tag + '-5-chooser-search.png')))
     # typing Leftovers as a new one-time meal keeps the card in Other

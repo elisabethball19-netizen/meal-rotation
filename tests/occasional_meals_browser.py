@@ -20,9 +20,9 @@ def plan(p,day='Monday'):
  h(p,day).tap();return p.get_by_role('dialog',name=f"Plan {day}'s meal",exact=True)
 def choose(p,id=2,day='Monday',decision=None):
  d=plan(p,day);d.get_by_role('button',name='Choose a meal',exact=True).tap();c=p.get_by_role('dialog',name=f"Choose {day}'s meal",exact=True)
- c.get_by_role('button',name='Search recipes',exact=True).tap();c.get_by_role('searchbox').fill('Occasional curry' if id==2 else 'Thai Garlic Pork');c.locator(f'[data-meal-id="{id}"]').tap();c.get_by_role('button',name='Save',exact=True).tap()
+ c.get_by_role('searchbox').fill('Occasional curry' if id==2 else 'Thai Garlic Pork');c.locator(f'[data-meal-id="{id}"]').tap();c.get_by_role('button',name='Save',exact=True).tap()
  if decision:
-  d=p.get_by_role('dialog',name=('Occasional curry' if id==2 else 'Thai Garlic Pork')+' is already planned',exact=True)
+  d=p.get_by_role('dialog',name=('Occasional curry' if id==2 else 'Thai Garlic Pork')+' is already planned')
   if d.get_by_role('combobox').count():d.get_by_role('combobox').select_option(label='Tuesday · Rice')
   d.get_by_role('button',name=decision,exact=True).tap()
  return c

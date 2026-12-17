@@ -31,7 +31,7 @@ def compare(p):
  for a,b in zip(actual,master):
   assert a['id']==b['id'] and a['days']==b['days']
   if a['days']:assert a['color']==b['color']
- d.get_by_role('button',name='Search recipes',exact=True).tap();d.get_by_role('searchbox').fill('cooked older');assert d.locator('.weekday-meal-choice').count()==1 and d.locator('.weekday-meal-choice').get_attribute('data-meal-id')=='33';d.get_by_role('searchbox').fill('');assert rows.evaluate_all('(es)=>es.map(e=>Number(e.dataset.mealId))')==expected
+ d.get_by_role('searchbox').fill('cooked older');assert d.locator('.weekday-meal-choice').count()==1 and d.locator('.weekday-meal-choice').get_attribute('data-meal-id')=='33';d.get_by_role('searchbox').fill('');assert rows.evaluate_all('(es)=>es.map(e=>Number(e.dataset.mealId))')==expected
  d.get_by_role('button',name='Cancel',exact=True).tap()
 def setting(p,value,save=True):
  p.get_by_role('button',name='Settings and backups',exact=True).tap()

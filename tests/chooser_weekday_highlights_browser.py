@@ -73,7 +73,7 @@ def run(browser,filename,width,tabs,active):
 
  d.locator('[data-meal-id="3"]').tap();compare(p,3)
  assert d.locator('[data-meal-id="3"]').get_attribute('aria-pressed')=='true'
- d.get_by_role('button',name='Search recipes',exact=True).tap();search=d.get_by_role('searchbox');search.fill('recipe rice')
+ search=d.get_by_role('searchbox');search.fill('recipe rice')
  assert d.locator('.weekday-meal-choice').evaluate_all('(es)=>es.map(e=>e.dataset.mealId)')==p.evaluate("highlightTest.order('Rice')")
  # Search must keep the same pending weekday feedback as grouped rows.
  row=d.locator('[data-meal-id="3"]');assert ('TUE' if active=='original' else 'WED') in row.locator('.master-meal-weekdays').inner_text()
@@ -118,7 +118,7 @@ def feedback(browser,filename,width,tabs):
   if id==2:assert row(2).evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(237, 194, 179)' and days(3)==('WED' if tabs else '')
   if id==3:assert days(3)==('WED · FRI' if tabs else 'FRI') and days(2)==''
   assert p.evaluate('slotTest.storage()')==saved and compose(p)==before
- d.get_by_role('button',name='Search recipes',exact=True).tap();d.get_by_role('searchbox').fill('carne asada');assert days(2)=='FRI';d.get_by_role('searchbox').fill('');expand(d)
+ d.get_by_role('searchbox').fill('carne asada');assert days(2)=='FRI';d.get_by_role('searchbox').fill('');expand(d)
  assert d.locator('.weekday-meal-choice').evaluate_all('(es)=>es.every(e=>(getComputedStyle(e).padding===((e.querySelector(".master-meal-weekdays"))?"5px 8px 5px 13px":"5px 8px"))&&getComputedStyle(e).borderWidth==="0px")')
  if filename.startswith('meal-') and width==360 and tabs:p.screenshot(path='/tmp/chooser-selection-friday.png')
  d.get_by_role('button',name='Cancel',exact=True).tap();assert p.evaluate('slotTest.storage()')==saved and compose(p)==before
@@ -128,7 +128,7 @@ def feedback(browser,filename,width,tabs):
  p.reload();p.evaluate('highlightTest.groups()');p.evaluate('highlightTest.friday()');d=chooser(p);expand(d);assert days(2)=='FRI';saved=p.evaluate('slotTest.storage()')
  # A duplicate prompt's X cancels the new pick and restores the original visual choice.
  row(1).tap();assert days(1)=='TUE · FRI' and days(2)==''
- d.get_by_role('button',name='Save',exact=True).tap();p.get_by_role('dialog',name='Rice recipe 1 is already planned',exact=True).get_by_role('button',name='Close',exact=True).tap()
+ d.get_by_role('button',name='Save',exact=True).tap();p.get_by_role('dialog',name='Rice recipe 1 is already planned').get_by_role('button',name='Close',exact=True).tap()
  assert row(2).get_attribute('aria-pressed')=='true' and days(2)=='FRI' and days(1)=='TUE'
  assert p.evaluate('slotTest.storage()')==saved;d.get_by_role('button',name='Cancel',exact=True).tap()
  # A new one-time meal uses Monday's existing color and all other day badges stay intact.

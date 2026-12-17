@@ -74,7 +74,7 @@ def run(browser, name):
     d = 'Saturday'
     ev('(d)=>v16.dayChooser(d)', d); p.wait_for_timeout(500)
     dlg = p.locator('[role=dialog]').last
-    dlg.locator('button[aria-label="Search recipes"]').click(); p.keyboard.type('Left'); p.wait_for_timeout(300)
+    dlg.locator('input[type=search]').first.click(); p.keyboard.type('Left'); p.wait_for_timeout(300)
     dlg.locator('.weekday-meal-choice').first.click(); dlg.locator('button[aria-label="Save"], button[aria-label="Choose meal"]').first.click(); p.wait_for_timeout(600)
     assert ev('(d)=>v16.dayInfo(d)', d) == [['Other', 'Leftovers']]
     # Leftovers on a day: no Edit recipe / Edit groceries in Meal options

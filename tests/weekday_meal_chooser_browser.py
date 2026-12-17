@@ -15,7 +15,7 @@ def recipe(p,day='Saturday',cat='Mains',plan='original'):return next(r for r in 
 def source_order(p,cat):return [m['id'] for m in state(p)['meals'] if m['cat']==cat]
 def outside(d):d.get_by_role('button',name='Other (3 recipes)',exact=True).tap()
 def search(d,q):
- if not d.get_by_role('searchbox',name='Search recipes').is_visible():d.get_by_role('button',name='Search recipes').tap()
+ pass  # v777: the search box is always visible
  d.get_by_role('searchbox',name='Search recipes').fill(q)
 
 def run(browser,filename,width):
