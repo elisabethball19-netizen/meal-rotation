@@ -1,0 +1,11 @@
+#!/bin/bash
+# Runs every tests/*.py, two at a time, and writes "name exit-code seconds" lines to /tmp/suite/results.txt
+# (output of each test in /tmp/suite/NAME.out). Needs: /usr/bin/chromium, and a local server for some tests:
+#   (cd <repo> && python3 -m http.server 8765 &)
+cd "$(dirname "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1
+mkdir -p /tmp/suite; rm -f /tmp/suite/results.txt
+run(){ f=$1; n=$(basename "$f" .py); s=$(date +%s); timeout 150 python3 "$f" >/tmp/suite/$n.out 2>&1; echo "$n $? $(( $(date +%s)-s ))" >> /tmp/suite/results.txt; }
+export -f run
+ls tests/*.py | xargs -P 2 -I{} bash -c 'run {}'
+echo DONE >> /tmp/suite/results.txt
