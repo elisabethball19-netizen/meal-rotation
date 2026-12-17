@@ -73,11 +73,12 @@ def run(browser, name):
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-review.png')))
     # Not a mix hides Fajitas and remembers it; Shrimp tick survives the redraw
     card.locator('.spice-mix-tick').check()
-    # v799: the three-position switch: mixed -> all -> none -> back to the hand-picked set
-    tri = d.get_by_label('Turn all recipes on or off'); ticks = lambda: d.locator('.spice-mix-tick').evaluate_all('a=>a.map(x=>x.checked)')
-    start = ticks(); tri.click(); assert all(ticks()) and not save.is_disabled()
-    tri.click(); assert not any(ticks()) and save.is_disabled()
-    tri.click(); assert ticks() == start, ticks()
+    # v800: select all / deselect all icons, muted when there is nothing to change
+    every = d.get_by_label('Select all', exact=True); none = d.get_by_label('Deselect all', exact=True)
+    ticks = lambda: d.locator('.spice-mix-tick').evaluate_all('a=>a.map(x=>x.checked)')
+    start = ticks(); every.click(); assert all(ticks()) and every.is_disabled() and not save.is_disabled()
+    none.click(); assert not any(ticks()) and none.is_disabled() and save.is_disabled()
+    card.locator('.spice-mix-tick').check(); assert ticks() == start and not every.is_disabled() and not none.is_disabled()
     old = p.viewport_size; p.set_viewport_size({'width': 360, 'height': 700}); ev("document.getElementById('aiToast')?.remove()"); p.wait_for_timeout(200)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-tri.png'))); p.set_viewport_size(old)
     d.get_by_label('Not a mix: Chicken Fajitas').click(); p.wait_for_timeout(200)

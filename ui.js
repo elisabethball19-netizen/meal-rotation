@@ -7207,8 +7207,11 @@ function openSpiceMixReview(only=null,after=null){
    if(!single){const reveal=()=>{const card=[...document.querySelectorAll('.master-category-card')].find(c=>c.dataset.category===group);card?.scrollIntoView({block:'start'})};requestAnimationFrame(()=>requestAnimationFrame(reveal));setTimeout(reveal,350)/* v609: the closing dialog and a later render could undo the first scroll */}}
   aiToast([n?'Saved '+n+(n===1?' mix':' mixes')+' to '+group+'.':'',report.used?'Used a saved mix for '+report.used+(report.used===1?' recipe.':' recipes.'):''].filter(Boolean).join(' '));
   if(report.renames?.length)offerSpiceMixRename(report.renames[0],after);else after?.()};
- if(!single){/* v799 (her request): the shared select-all switch, like One-time add */const list=()=>[...shown].map(k=>picks.get(k));
-  actions.classList.add('spice-mix-triactions');actions.append(createTriToggle({className:'iconbtn spice-mix-all',width:34,height:20,scope:body,label:'Turn all recipes on or off',get:()=>list().map(p=>p.ticked),apply:states=>{list().forEach((p,i)=>{p.ticked=states[i]});const scroll=body.scrollTop;draw();body.scrollTop=scroll}}))}
+ if(!single){/* v800 (her request): two icons, select all and deselect all (not the three-position switch) */
+  const all=[true,false].map(on=>{const btn=document.createElement('button');btn.type='button';btn.className='iconbtn spice-mix-all';btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/>'+(on?'<path d="m7 12 3 3 7-7"/>':'')+'</svg>';/* her words: check boxes, ticked and empty */btn.title=on?'Select all':'Deselect all';btn.setAttribute('aria-label',btn.title);
+   btn.onclick=()=>{for(const k of shown)picks.get(k).ticked=on;const scroll=body.scrollTop;draw();body.scrollTop=scroll};return btn});
+  const mute=()=>{const st=[...shown].map(k=>picks.get(k).ticked);all[0].disabled=st.every(Boolean);all[1].disabled=!st.some(Boolean)};
+  body.addEventListener('change',mute);new MutationObserver(mute).observe(body,{childList:true});actions.classList.add('spice-mix-selectactions');actions.append(...all)}
  actions.append(save,x);d.panel.append(actions);draw();
 }
 // Recipe view parts: the folded mix row in a source recipe, the one-time tip, and the batch stepper on a mix.

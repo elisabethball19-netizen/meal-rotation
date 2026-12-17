@@ -19,7 +19,8 @@ MAINTENANCE RULES
 
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
 2026-12-16 16:11 Unchecking a step unchecks every ingredient linked to it, also ones ticked by hand (all recipes, not only mixes). WHY: the mix row stayed checked after its step was unchecked.
-2026-12-16 16:39 Find spice mixes gets select all / deselect all: the shared three-position switch, left of the check and X (v799, awaiting phone test). WHY: she wants to tick or clear the whole list at once.
+2026-12-16 16:42 Feedback from now on: gather it, do NOT build until she says so. WHY: so changes are made together when she is ready.
+2026-12-16 16:41 Find spice mixes gets two check box icons (ticked = select all, empty = deselect all), beside the check and X (v800, awaiting phone test); NOT the three-position switch (her words). WHY: she wants to tick or clear the whole list directly.
 2026-12-16 16:16 Mix page: 'Use' heading instead of 'Steps', with one line per recipe using it ('About 2 tbsp per batch of Drummies' + open icon, the recipe's own amount); no 'Used in' line there (kept in the Mixes row and editor); no 'How to use' box in the editor for a mix made from recipes (a hand-made mix keeps it).
 2026-12-16 15:51 A mix is In rotation when ANY recipe that uses it is in rotation (Paused only when all are). WHY: Drummies is in rotation but its mix sat under Paused.
 2026-12-16 15:54 An open mix row closes by itself once all its spices are checked (by finishing the step or tapping the row); unchecking leaves it closed. WHY: once the step is done the open list is clutter.
