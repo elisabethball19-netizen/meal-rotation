@@ -44,7 +44,7 @@ Root AGENTS.md is the short entry point.
 docs/handoff/01-app-vision.txt = lasting goals.
 docs/handoff/02-development-preferences.txt = collaboration/work rules.
 docs/handoff/03-app-experience.txt = latest accepted product behavior.
-docs/handoff/04-remaining-work.txt = project state and actionable backlog.
+docs/handoff/04-remaining-work.txt = open items, one line each (06 UI rules, 07 decisions, 08 unconfirmed/older notes, docs/archive = history).
 
 Read only relevant documents for small tasks; don't repeatedly load the full history.
 Documents hold lasting decisions. GitHub issues hold precise implementation batches.

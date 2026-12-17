@@ -7,7 +7,7 @@ Read only what the assigned issue or prompt names. Do NOT load the docs/ folder 
 - [Vision](docs/handoff/01-app-vision.txt): product goals (planning/discussion only).
 - [Development preferences](docs/handoff/02-development-preferences.txt): workflow/data rules (planning, handoff, or when the issue asks).
 - [App experience](docs/handoff/03-app-experience.txt): accepted behavior; search it for the feature you touch.
-- [Remaining work](docs/handoff/04-remaining-work.txt): short active list (open, held and awaiting-phone-test items).
+- [Remaining work](docs/handoff/04-remaining-work.txt): one line per open item (see CLAUDE.md for the other docs).
 - `docs/archive/` is history only: never read it unless an issue names it.
 
 The latest explicit user instruction and approved task take precedence. These documents describe product intent and reported evidence, not a fresh audit. Historical docs may describe superseded stages.
