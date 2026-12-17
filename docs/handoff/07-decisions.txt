@@ -1,4 +1,5 @@
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
+2026-12-16 21:22 Make ahead is renamed 'To-dos' everywhere (part of S154; not built). WHY: these tasks show on Today's To-Do, so the same word says where they go.
 2026-12-16 20:31 O22 go: Edit recipe opens full page; Ingredients, Steps, Notes and Tags always open; text boxes grow to fit; check, trash, X fixed at the bottom; times keep their chips (3 a row). One-time meal dialogs, spice mixes and the Leftovers card keep the card editor. Ingredients open as the text box; the list icon shows them by step. WHY: the card was crowded.
 2026-12-16 20:31 O22 design liked (full-page editor; check, trash, X at the bottom like the rest of the app; times then Serves). WHY: the card editor is crowded. Not yet a build go.
 2026-12-16 19:56 S150 go: a recipe checked in Open Recipes opens as the front tab. WHY: she opened it to look at it.
