@@ -151,7 +151,7 @@ function recipeIngredientMatches(meal){
   // Spice/paste names with leading descriptors ("mild yellow curry powder") are often written shorter in steps ("curry powder").
   if(words.length>2&&['paste','powder'].includes(words.at(-1))){const tail=words.slice(-2).join(' ');if(tail.length>=4&&!ambiguous.has(tail))add(tail,ingredient.token,true)}
   // Generic food references are allowed only for constrained forms/cuts and a unique candidate.
-  const meat=new Set(['beef','pork','chicken','lamb','turkey','duck']),cuts=new Set(['chuck','roast','steak','shank','brisket','rib','loin','tenderloin','breast','thigh','fillet','mince','bone','in','out','cubed']);
+  const meat=new Set(['beef','pork','chicken','lamb','turkey','duck']),cuts=new Set(['chuck','roast','steak','shank','brisket','rib','loin','tenderloin','breast','thigh','fillet','mince','bone','in','out','cubed','drumstick','wing','leg','tender']);
   if(words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w)))add(words[0],ingredient.token,true);
   if(words.length>1&&['broth','stock','noodle','pasta'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
   // Short names must be explicit, familiar food names rather than measurement fragments.
@@ -163,6 +163,7 @@ function recipeIngredientMatches(meal){
    if(words.length===2&&words[1]==='pepper'&&['black','white'].includes(words[0]))add('pepper',ingredient.token,true);
    if(words.length===2&&words[1]==='salt'&&['kosher','sea','table','fine','flaky','coarse','pink'].includes(words[0]))add('salt',ingredient.token,true);
    if(words.length>1&&words.length<=3&&['steak','roast','brisket','tenderloin'].includes(words.at(-1))){add(words.at(-1),ingredient.token,true);cutAliases.add(words.at(-1))}
+   /* v797 (O20 miss, Drummies step 1): 'Pat the drumsticks dry' names '12 chicken drumsticks' */if(words.length>1&&words.length<=3&&meat.has(words[0])&&['drumstick','thigh','breast','wing','leg','tender'].includes(words.at(-1))){add(words.at(-1),ingredient.token,true);cutAliases.add(words.at(-1))}
    if(words.length===2&&words[0]==='garlic'&&words[1]==='clove')add('garlic',ingredient.token);
    if(words.length>1&&words.length<=3&&['potato','carrot','tomato','rice','bean','pea','cauliflower','broccoli','zucchini','mushroom','shrimp','cabbage','spinach'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
    if(words.length===2&&words[1]==='onion'&&['white','yellow','red','sweet','brown','spanish','vidalia'].includes(words[0]))add('onion',ingredient.token,true);
@@ -1290,7 +1291,7 @@ function toggleCookingItem(kind,token){
     if(index>=0)newlyCompleted=steps.slice(0,index+1).map(s=>s.token).filter(t=>!session.steps.includes(t));
    }
    session.steps=[...new Set([...session.steps,...newlyCompleted])];
-  }else session.steps=session.steps.filter(t=>t!==token);
+  }else{session.steps=session.steps.filter(t=>t!==token);/* v797 (her rule): unchecking a step unchecks the ingredients linked to it, also ones ticked by hand (a mix row) */prepareIngredientChoices(session);for(const t of recipeIngredientMatches(meal).get(token)||[])if(session.ingredientOverrides[t]===true)delete session.ingredientOverrides[t];materializeIngredientChoices(session)}
   const automatic=completing&&recipeViewPrefs.autoCompleteIngredients;
   if(automatic||session.autoIngredients?.length)updateAutomaticCookingIngredients(session,meal,automatic?newlyCompleted:null);
  }
@@ -1989,13 +1990,13 @@ function renderRecipeViewer(){
  section('Ingredients',realMeal.spiceMix||realMeal.leftoversCard?null:sectionPencil('Edit ingredients','ingredients'));const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';if(mixParts?.before)destination.append(mixParts.before);
  for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
- destination=instructionsPane;if(!realMeal.spiceMix||items.steps.length)section('Steps',realMeal.spiceMix||realMeal.leftoversCard?null:sectionPencil('Edit steps','steps'));if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
- for(const originalItem of items.steps){const item=cleanInstructionBlock(originalItem);if(item.type==='section'){const h=document.createElement('h3');h.textContent=item.text;destination.append(h);ol=null;continue}
+ destination=instructionsPane;const mixUses=realMeal.spiceMix&&typeof spiceMixUseRows==='function'?spiceMixUseRows(realMeal):null;/* v797: a mix page lists how much to use in each recipe */if(mixUses?.length){section('Use');destination.append(spiceMixUseList(mixUses))}else if(!realMeal.spiceMix||items.steps.length)section(realMeal.spiceMix?'Use':'Steps',realMeal.spiceMix||realMeal.leftoversCard?null:sectionPencil('Edit steps','steps'));if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
+ for(const originalItem of mixUses?.length?[]:items.steps){const item=cleanInstructionBlock(originalItem);if(item.type==='section'){const h=document.createElement('h3');h.textContent=item.text;destination.append(h);ol=null;continue}
   if(!ol){ol=document.createElement('ol');ol.className='recipe-viewer-steps';destination.append(ol)}
   const li=document.createElement('li');li.append(tapItem(item,'steps'));addRecipeCookingTimer(li,meal,item,stepCount+1);
   ol.append(li);stepCount++;
  }
- if(realMeal.spiceMix&&typeof spiceMixOpenSourceButton==='function'){const go=spiceMixOpenSourceButton(realMeal);if(go){const last=ol?.lastElementChild;if(last)last.append(go);else destination.append(go)}}/* v609: the open-recipe icon sits after the steps text */
+ if(realMeal.spiceMix&&!mixUses?.length&&typeof spiceMixOpenSourceButton==='function'){const go=spiceMixOpenSourceButton(realMeal);if(go){const last=ol?.lastElementChild;if(last)last.append(go);else destination.append(go)}}/* v609: the open-recipe icon sits after the steps text */
  if(!stepCount&&!realMeal.spiceMix){const p=document.createElement('p');p.className='muted recipe-import-status';p.setAttribute('role','status');p.textContent=v.importMessage||'Instructions have not been imported. You can add them in Edit meal or view the original recipe.';destination.append(p)}
  const linked=[...new Set((Array.isArray(meal.linkedMealIds)?meal.linkedMealIds:[]).map(String))].map(id=>meals.find(m=>String(m.id)===String(id))).filter(m=>m&&m.id!==meal.id);
  if(meal.recipeImportReferences?.length){const review=document.createElement('button');review.type='button';review.className='recipe-linked-link';review.textContent='Review related recipe references ('+meal.recipeImportReferences.length+')';review.onclick=()=>{if(v.linkEdit){recipeLinkMessage(v,'Save or cancel ingredient links before reviewing related recipes.');return}openRecipeImportReview([meal],false)};destination.append(review)}

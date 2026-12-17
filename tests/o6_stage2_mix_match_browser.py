@@ -91,7 +91,13 @@ def run(browser, name):
     fold = p.locator('#recipeViewer .spice-mix-fold')
     assert fold.locator('.spice-mix-head').evaluate("e=>e.classList.contains('cooking-complete')"), 'step checks the mix'
     assert not fold.locator('.spice-mix-lines').is_visible(), 'closed again'
+    # v797: unchecking the step unchecks the mix, also after the mix row was tapped by hand
     p.locator('#recipeViewer .recipe-viewer-steps .cooking-item').first.click(); p.wait_for_timeout(400)
+    assert not p.locator('#recipeViewer .spice-mix-head').evaluate("e=>e.classList.contains('cooking-complete')")
+    p.locator('#recipeViewer .spice-mix-head').click(); p.wait_for_timeout(300)
+    p.locator('#recipeViewer .recipe-viewer-steps .cooking-item').first.click(); p.wait_for_timeout(300)
+    p.locator('#recipeViewer .recipe-viewer-steps .cooking-item').first.click(); p.wait_for_timeout(400)
+    assert not p.locator('#recipeViewer .spice-mix-head').evaluate("e=>e.classList.contains('cooking-complete')"), 'hand-ticked mix follows its step'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-3-fold.png')))
     ev('mixT.close()'); p.wait_for_timeout(300)
 
@@ -136,11 +142,17 @@ def run(browser, name):
     ev("mm.setStatus('Turkey Tacos','up-next')")
     # Mix view shows Used in; editor line too
     ev("mixT.open('Taco Mix')"); p.wait_for_timeout(600)
-    assert 'Used in: Shrimp Tacos, ' + LONG + ', Turkey Tacos' in p.locator('#recipeViewer .spice-mix-used').inner_text()
+    # v797: 'Use' heading with one line per recipe (its own amount), no 'Used in' line on the mix page
+    v = p.locator('#recipeViewer')
+    assert v.get_by_role('heading', name='Use').count() == 1 and v.get_by_role('heading', name='Steps').count() == 0
+    rows = [x.strip() for x in v.locator('.spice-mix-use-list .spice-mix-use-line').all_inner_texts()]
+    assert rows == ['About 1 tbsp per batch of Shrimp Tacos.', 'About 2½ tbsp per batch of ' + LONG + '.', 'About 3½ tbsp per batch of Turkey Tacos.'], rows
+    assert v.locator('.spice-mix-use-list .spice-mix-open-source').count() == 3 and v.locator('.spice-mix-used').count() == 0
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-6-mix-view.png')))
     ev('mixT.close()'); p.wait_for_timeout(300)
     ev("mixT.editMix('Taco Mix')"); p.wait_for_timeout(900)
     assert p.locator('#editor .spice-mix-editor-source').inner_text().startswith('Used in: Shrimp Tacos'), p.locator('#editor .spice-mix-editor-source').inner_text()
+    assert not p.locator('#editor #editorInstructionsSection').is_visible(), 'no How to use box for a mix made from recipes'
     p.locator('#cancel').click(); p.wait_for_timeout(500)
 
     # Delete warns

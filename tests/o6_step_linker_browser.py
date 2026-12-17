@@ -101,6 +101,9 @@ def run(browser, name):
     # v796 (O20 miss, Drummies step 4): 'baking powder' is never shortened to 'baking' ('a baking sheet')
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['2 1/4 tsp baking powder', '12 drumsticks'], ['Toss the drumsticks with the baking powder.', 'Arrange on a wire rack over a baking sheet.']])
     assert p.evaluate('o6.auto()') == [['12 drumsticks', '2 1/4 tsp baking powder'], []], p.evaluate('o6.auto()')
+    # v797 (O20 miss, Drummies step 1): a poultry cut names the line; meat still links only to its first step
+    p.evaluate('([i,s])=>o6.set(i,s,[])', [['12 chicken drumsticks', '1 tsp salt'], ['Pat the drumsticks very dry.', 'Season with the salt.', 'Toss the drumsticks.']])
+    assert p.evaluate('o6.auto()') == [['12 chicken drumsticks'], ['1 tsp salt'], []], p.evaluate('o6.auto()')
     # 8. Background mix detection: 3+ measured dry items with at least 2 real spices.
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['1 tsp cumin', '1 tsp paprika', '1 tsp salt', '1 lb chicken'], ['Rub the cumin, paprika and salt on the chicken.']])
     assert p.evaluate('o6.mix()') == 1

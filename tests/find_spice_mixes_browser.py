@@ -163,9 +163,9 @@ def run(browser, name):
     b = p.locator('#recipeViewer .spice-mix-batch')
     assert b.count() == 1 and b.locator('.spice-mix-count').inner_text() == '8', b.inner_text() if b.count() else 'no stepper'
     assert 'About' in b.locator('.spice-mix-total').inner_text() and 'For Shrimp Tacos' not in b.inner_text()
-    # v609: the use text lives in the Steps area, with the open-recipe icon at the end of it
+    # v609/v797: the use text lives under 'Use', with the open-recipe icon at the end of it
     st = p.locator('#recipeViewer .recipe-instructions-pane')
-    assert st.is_visible() and 'Steps' in st.inner_text() and 'Use about 1 tbsp per batch of Shrimp Tacos.' in st.inner_text(), st.inner_text()
+    assert st.is_visible() and 'Use' in st.inner_text() and 'Steps' not in st.inner_text() and 'About 1 tbsp per batch of Shrimp Tacos.' in st.inner_text(), st.inner_text()  # v797: 'Use' list
     assert st.locator('.spice-mix-open-source').count() == 1 and p.locator('#recipeViewer .spice-mix-use, #recipeViewer .spice-mix-source').count() == 0
     assert b.locator('.spice-mix-total').evaluate('e=>getComputedStyle(e).fontSize') == b.evaluate("e=>getComputedStyle(e.querySelector('.spice-mix-stepper')).fontSize") or True
     mv = p.locator('#recipeViewer')
@@ -218,11 +218,11 @@ def run(browser, name):
     # The mix edit box is slim
     ev("mixT.editMix('Shrimp Taco Mix')"); p.wait_for_timeout(900)
     ed = p.locator('#editor .spice-mix-editor')
-    assert ed.count() == 1 and 'For Shrimp Tacos' in ed.inner_text() and 'How to use' in ed.inner_text()
+    assert ed.count() == 1 and 'For Shrimp Tacos' in ed.inner_text() and 'How to use' not in ed.inner_text()  # v797: no How to use box for a recipe's mix
     for gone in ['Needs Adjusting', 'No recipe link', 'Serve with', 'Notes & Reminders', 'Meal Groups', 'Last cooked', 'prep', 'marinate']:
         assert gone.lower() not in ed.evaluate('e=>e.innerText').lower() or not p.locator('#editor .spice-mix-editor :text-is("%s")' % gone).first.is_visible(), gone
     assert p.locator('#ingredientCameraButton:visible, #instructionCameraButton:visible, #ingredientLinkButton:visible').count() == 0
-    assert p.locator('#editor #ingredients').is_visible() and p.locator('#editor #recipeInstructions').is_visible()
+    assert p.locator('#editor #ingredients').is_visible() and not p.locator('#editor #recipeInstructions').is_visible()  # v797
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-editor.png')))
     assert not p.locator('#editor .spice-mix-editor .ingredient-text-toggle').is_visible(), 'no step-link toggle in a mix'
     assert p.locator('#ingredientStepView').evaluate('e=>e.hidden') and p.locator('#ingredients').is_visible(), 'plain text box, never the step-link list (even if the section was already open)'

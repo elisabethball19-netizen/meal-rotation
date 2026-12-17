@@ -7028,7 +7028,7 @@ function decorateSpiceMixEditor(fields,meal){
  const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===meal.spiceMix?.source),name=src?.name||meal.spiceMix?.sourceName||'';
  const users=spiceMixUserNames(meal);/* v794 */if(name||users.length){const line=document.createElement('p');line.className='spice-mix-editor-source muted';line.textContent=users.length>1?'Used in: '+users.join(', '):'For '+name;const card=fields.querySelector('.meal-card-edit-mode');(card||fields.firstElementChild)?.after(line)}
  for(const d of fields.querySelectorAll('details.meal-editor-section[data-editor-section=recipe], #editorIngredientsSection, #editorInstructionsSection'))d.open=true;
- const steps=fields.querySelector('#editorInstructionsSection>summary');if(steps?.firstChild?.nodeType===3)steps.firstChild.textContent='How to use';
+ if(meal.spiceMix?.source){const box=fields.querySelector('#editorInstructionsSection');if(box)box.hidden=true}/* v797: its Use list builds itself */const steps=fields.querySelector('#editorInstructionsSection>summary');if(steps?.firstChild?.nodeType===3)steps.firstChild.textContent='How to use';
  /* v609: show the plain text boxes however the sections were remembered; the layout can re-hide a panel a moment later, so re-assert */
  for(const ms of [0,120,400])setTimeout(()=>{if(!fields.isConnected)return;for(const id of ['ingredientsPanel','instructionsPanel'])fields.querySelector('#'+id)?.classList.remove('hidden');for(const d of fields.querySelectorAll('#editorIngredientsSection,#editorInstructionsSection'))d.open=true},ms);
   /* v609: open at the name (focus can scroll the page past it); only in the first moments so scrolling stays the person's */
@@ -7229,6 +7229,21 @@ function toggleSpiceMixIngredients(tokens){
  if(view.context){if(!writeCookingSessions(next))return}else view.previewProgress=session;renderRecipeViewer();
 }
 function spiceMixUseLine(meal){try{const step=instructionBlocks(meal.instructions).find(b=>b.type!=='section'&&String(b.text||'').trim());return String(step?.text||'').replace(/^Mix everything together and store in an airtight jar\.\s*/i,'').trim()}catch(e){return ''}}
+// v797: rows for a mix page's Use list: one per recipe using it, with that recipe's own amount.
+function spiceMixUseRows(mix){
+ const out=[],seen=new Set();
+ for(const k of spiceMixUserKeys(mix)){const r=meals.find(x=>!x.spiceMix&&!x._scheduledEditorDraft&&sharedRecipeIdentity(x)===k);if(!r||seen.has(k))continue;seen.add(k);
+  let tsp=0;try{const fold=spiceMixFold(r,cookingItemTokens(r));tsp=fold?spiceMixLinesTsp(fold.items.map(i=>i.text)):0}catch(e){}
+  out.push({recipe:r,amount:spiceMixAmountText(tsp)})}
+ return out;
+}
+function spiceMixUseList(rows){
+ const ul=document.createElement('ul');ul.className='recipe-viewer-steps spice-mix-use-list';
+ for(const {recipe,amount}of rows){const li=document.createElement('li');const t=document.createElement('span');t.className='spice-mix-use-line';t.textContent=(amount?'About '+amount+' per batch of ':'For ')+spiceMixSourceLabel(recipe.name)+(amount?'.':'');
+  const go=document.createElement('button');go.type='button';go.className='spice-mix-open spice-mix-open-source';go.setAttribute('aria-label','Open '+(recipe.name||'the recipe'));go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';go.onclick=()=>openLinkedRecipeTab(recipe);
+  li.append(t,go);ul.append(li)}
+ return ul;
+}
 function spiceMixOpenSourceButton(realMeal){
  const src=meals.find(m=>!m.spiceMix&&sharedRecipeIdentity(m)===realMeal.spiceMix?.source);if(!src)return null;
  const go=document.createElement('button');go.type='button';go.className='spice-mix-open spice-mix-open-source';go.setAttribute('aria-label','Open '+(src.name||'the recipe'));go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';go.onclick=()=>openLinkedRecipeTab(src);return go;
@@ -7260,7 +7275,7 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
   minus.onclick=()=>setViewedRecipeScale(Math.max(1,n-1),{remember:true});plus.onclick=()=>setViewedRecipeScale(Math.min(99,n+1),{remember:true});
   row.append(lead,minus,count,plus,tail);const total=spiceMixAmountText(spiceMixLinesTsp(Array.isArray(meal.ingredients)?meal.ingredients:[])*multiplier);
   const sum=document.createElement('p');sum.className='spice-mix-total';sum.textContent=total?'About '+total+' in all':'';before.append(row,sum);
-  {const names=spiceMixUserNames(realMeal);if(names.length>1){const used=document.createElement('p');used.className='muted spice-mix-used';used.textContent='Used in: '+names.join(', ');before.append(used)}}/* v794 */
+
   }
  const fold=spiceMixFold(realMeal,items);
  let tip=null;

@@ -3300,7 +3300,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 #recipeViewer .spice-mix-count{min-width:24px;text-align:center;font-weight:700;font-size:20px}
 #recipeViewer .spice-mix-total{display:block;margin:4px 0 0;font:inherit;color:inherit}
 #recipeViewer .spice-mix-open-source{position:absolute;right:0;top:2px;display:inline-flex;border:0;background:none;color:#2f6f4a;padding:6px}
-#recipeViewer .recipe-viewer-steps li:has(>.spice-mix-open-source){position:relative;padding-right:40px}/* the icon stays at the end of the step and keeps the number */
+#recipeViewer .recipe-viewer-steps li:has(>.spice-mix-open-source){position:relative;padding-right:40px}#recipeViewer .spice-mix-use-list{list-style:none;padding-left:0}#recipeViewer .spice-mix-use-list>li{position:relative;padding-right:40px;margin:0 0 10px}/* v797 *//* the icon stays at the end of the step and keeps the number */
 #recipeViewer .spice-mix-use{margin:6px 0 0;font-size:16px}
 #recipeViewer .spice-mix-source{display:inline-flex;align-items:center;gap:2px;padding:6px 0}
 #recipeViewer .spice-mix-source svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none}
