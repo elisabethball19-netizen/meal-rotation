@@ -1995,3 +1995,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 17:40 v801 phone test 6 of 7 (EACH spelled out): PASS.
 2026-12-16 17:41 v801 phone test 7 of 7 (Eggs icons): PASS. CHECKLIST DONE, v801 phone-confirmed for the tested scope. Open fixes waiting for her go: S141, S142, S143, S144; D18 to discuss later.
 2026-12-16 v802 (BUILT, AWAITING PHONE TEST; her go 17:41): S141/S143 underlined made date and amount left on the mix page, tap to edit; S142 second amount after 'or' scales; S144 mix fold/tips only in the default version (existing Carne Asada Mix not changed, D18 pending). Checks: o19, o6 mix match, find_spice_mixes, v617, v801, v741 PASS; recipe_versions, occurrence_scaling, version_switch_progress fail the same before and after (not repaired).
+2026-12-16 17:55 v802 phone test 1 of 4 (underlined made date): PASS.
