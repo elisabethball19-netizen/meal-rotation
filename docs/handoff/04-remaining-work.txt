@@ -90,3 +90,5 @@ CURRENT PHONE TEST (failures wait here until the checklist is done)
 - S156 (NEW 2026-12-16 22:24, her note on v812 test 1; not built until she says go) full-page editor: cap the Ingredients and Steps boxes a bit lower than half the screen (now 50dvh) so there is page left under the thumb to drag the page up (her screenshot: box fills the screen).
 - v812 test 3 FAIL (22:32, fix after the checklist): tapping + on To-dos adds the row but the keyboard opens over the new task's text box (scroll it above the keyboard).
 - S157 (NEW 2026-12-16 22:32, her notes on v812 test 3; not built until she says go) To-dos in the editor: (a) a brand-new task row has no edit pencil (its box is already open); (b) the to-do rows sit a little closer together.
+- v812 test 5 FAIL (22:36, fix after the checklist): one-time rename check and X are bigger than the Other meals rename's (her screenshots); match their size.
+- S158 (NEW 2026-12-16 22:36, her OK on my suggestion; build on her go) full-page editor: move the saved recipe link (and its pencil) to just under the name card, above Ingredients.
