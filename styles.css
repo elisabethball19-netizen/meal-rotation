@@ -3779,3 +3779,19 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 .one-time-rename .iconbtn svg{width:20px;height:20px;}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Save as recipe"]{order:4}/* swapped with Skip meal */
 .settings-footer button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.settings-footer button:active svg{background:rgba(63,122,92,.22);border-radius:50%;outline:8px solid rgba(63,122,92,.22);}/* S159 */
+
+/* S161: full-page editor, recipe link row sits closer to Last cooked and Ingredients */
+#editor.meal-editor-page .recipe-source-row{min-height:32px;margin-top:-8px}
+#editor.meal-editor-page .recipe-source-row .recipe-source-action{min-height:32px!important;height:32px!important}
+#editor.meal-editor-page .recipe-source-row:has(+[hidden]){margin-bottom:-12px}
+/* S162: the scheduled meal rename row fills the card; check and X sit at the right */
+.plan-meal-card:has(.one-time-rename) .plan-card-content{grid-column:2/-1}
+.plan-meal-card:has(.one-time-rename) .plan-card-recipe{flex:1;min-width:0}
+.one-time-rename .iconbtn{height:34px;min-height:34px}
+.plan-meal-card:has(.one-time-rename) .shared-meal-action-grid{margin-top:-6px}
+/* S160: a long to-do wraps beside its pencil; the small window has no inner grey box */
+#editor #recipeMakeAhead .prep-task-summary{flex-wrap:nowrap!important;align-items:flex-start}
+#editor #recipeMakeAhead .prep-task-summary>span{flex:1 1 0!important;min-width:0}
+#editor #recipeMakeAhead .prep-task-summary>button{margin-top:-13px;margin-bottom:-9px}
+.preparation-task-dialog #preparationTaskDraft{border:0;background:transparent;margin:0;padding:0}
+.preparation-task-dialog #preparationTaskDraft>.settings-group-content{padding:0}
