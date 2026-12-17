@@ -26,6 +26,10 @@ def run(b, name):
     check(False)  # paused
     p.get_by_role('button', name='Open selected recipes', exact=True).evaluate('e=>e.click()')
     assert p.locator('.recipe-tab-strip [role=tab]', has_text='Salsa Roja').count() == 0, 'not opened'
+    p.evaluate('m=>s149.open(m)', mid); p.evaluate('s149.picker()')
+    p.locator('.recipe-open-choice[data-meal-id="%s"] input' % sid).evaluate('e=>e.click()')
+    p.get_by_role('button', name='Open selected recipes', exact=True).evaluate('e=>e.click()')
+    p.wait_for_timeout(500); assert 'Salsa R' in p.locator('.recipe-tab-strip [role=tab][aria-selected=true]').inner_text(), 'v807: picked recipe in front'
     p.reload(); p.wait_for_timeout(800); p.evaluate('sl.week()')
     p.evaluate('([m,s])=>s149.weekOn(m,s)', [mid, sid])
     check(True)  # on for this week

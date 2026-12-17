@@ -39,7 +39,7 @@ def run(b,name,w,mode,linked):
  d=open_picker(p);apply(d);now=deck(p);assert {'1','11','20'}.issubset(ids(p)) and len(ids(p))==len(set(ids(p))) and ('22' in ids(p))==linked
  assert now['active']==old['active'] and now['anchor']==old['anchor'] and now['cover']==old['cover'] and now['panes']==old['panes'];assert not p.locator('.recipe-tab-anchor .recipe-tab-close').count()
  d=open_picker(p);apply(d);assert deck(p)==now
- choose(p,5,'roast mississippi');after=deck(p);assert after['active']==old['active'] and len(after['tabs'])==len(now['tabs'])+1;assert next(x for x in after['tabs'] if x['id']=='5')['context'] is None
+ choose(p,5,'roast mississippi');after=deck(p);assert after['active']!=old['active'] and len(after['tabs'])==len(now['tabs'])+1;assert next(x for x in after['tabs'] if x['id']=='5')['context'] is None
  d=open_picker(p);d.get_by_role('searchbox').fill('mississippi roast');assert box(d,5).is_checked();box(d,5).uncheck();d.get_by_role('button',name='Cancel open recipes',exact=True).tap();assert deck(p)==after
  d=open_picker(p);box(d,5).uncheck();apply(d);assert '5' not in ids(p)
  assert state(p)==before and compose(p)==schedule and f.sources(p)==groceries and t.timer(p)==timer
