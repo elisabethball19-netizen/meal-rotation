@@ -87,3 +87,4 @@ CURRENT PHONE TEST (failures wait here until the checklist is done)
 - v811 test 5 follow-up: one-time rename shows check + X like the Other meals rename (no chevron while renaming). [BUILT v812, awaiting phone test]
 - v811 test 6: one-time Groceries item not saved (blank on reopen, not on the list); keyboard covers the check and X. [BUILT v812, awaiting phone test]
 - v811 notes after test 7: one-time action order like a regular meal; New recipe from a week card can not add a meal group; to-do box one line tall until it wraps. [BUILT v812, awaiting phone test]
+- S156 (NEW 2026-12-16 22:24, her note on v812 test 1; not built until she says go) full-page editor: cap the Ingredients and Steps boxes a bit lower than half the screen (now 50dvh) so there is page left under the thumb to drag the page up (her screenshot: box fills the screen).
