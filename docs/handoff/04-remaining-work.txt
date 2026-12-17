@@ -108,3 +108,5 @@ TEST REPAIR (her exception, 2026-12-16 22:47; test files only; real app problems
 - S163 (NEW 2026-12-17 09:41, v814 test 1; not built until she says go) Add/Edit to-do window: the "What to prepare" box looks cut off at its left and right edges.
 - S164 (NEW 2026-12-17 09:41; not built until she says go) Deleting a to-do asks for confirmation first.
 - D19 (DECIDED 2026-12-17 09:42; not built until she says go) To-do rows: no pencil, tap the whole row to edit, no underline, soft green press highlight.
+- v814 phone test 3 FAIL (S161, 2026-12-17 10:10): saw the recipe link jammed against the bottom of the green name card; expected it centred between the card's bottom edge and the Ingredients heading. Fix after the checklist, on her go.
+- S165 (NEW 2026-12-17 10:10, v814 test 3; not built until she says go) Full-page editor: a long marinate time ("12h–24h marinate") spills out of its box.
