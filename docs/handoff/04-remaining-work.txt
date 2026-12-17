@@ -1987,3 +1987,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 17:26 v801 phone test 2 of 7 (grouped placement, name opens mix): PASS.
 2026-12-16 17:28 v801 phone test 3 of 7 (check opens list, batch buttons scale): PASS.
 2026-12-16 17:30 v801 phone test 4 of 7: layout shown in screenshot; wants underlined date instead of pencil (S141). Date change not yet reported.
+2026-12-16 17:32 S142 CONFIRMED by her: a second amount after 'or' (for example '... or ½ tsp MSG') also does not scale when she scales the recipe itself. Fix in the shared scaling so recipes, mixes and shopping amounts all follow.
