@@ -3281,6 +3281,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .spice-mix-dialog .spice-mix-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
 .spice-mix-dialog .spice-mix-intro,.spice-mix-dialog>div>.meal-unified-actions{flex:none}
 .spice-mix-dialog>div>.meal-unified-actions{display:flex;justify-content:center;gap:12px}
+.spice-mix-dialog>div>.meal-unified-actions.spice-mix-triactions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:center}
 #recipeViewer .spice-mix-head-row{display:flex;align-items:flex-start;gap:2px}/* v795: icons level with the first line of a wrapped mix name */
 #recipeViewer .spice-mix-head{flex:1 1 auto;width:auto;min-width:0;font-weight:400}
 #recipeViewer .spice-mix-open,#recipeViewer .spice-mix-chevron{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-height:31px;padding:0;border:0;background:transparent;color:#4b5563;cursor:pointer}

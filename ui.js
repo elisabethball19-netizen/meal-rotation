@@ -7207,6 +7207,8 @@ function openSpiceMixReview(only=null,after=null){
    if(!single){const reveal=()=>{const card=[...document.querySelectorAll('.master-category-card')].find(c=>c.dataset.category===group);card?.scrollIntoView({block:'start'})};requestAnimationFrame(()=>requestAnimationFrame(reveal));setTimeout(reveal,350)/* v609: the closing dialog and a later render could undo the first scroll */}}
   aiToast([n?'Saved '+n+(n===1?' mix':' mixes')+' to '+group+'.':'',report.used?'Used a saved mix for '+report.used+(report.used===1?' recipe.':' recipes.'):''].filter(Boolean).join(' '));
   if(report.renames?.length)offerSpiceMixRename(report.renames[0],after);else after?.()};
+ if(!single){/* v799 (her request): the shared select-all switch, like One-time add */const list=()=>[...shown].map(k=>picks.get(k));
+  actions.classList.add('spice-mix-triactions');actions.append(createTriToggle({className:'iconbtn spice-mix-all',width:34,height:20,scope:body,label:'Turn all recipes on or off',get:()=>list().map(p=>p.ticked),apply:states=>{list().forEach((p,i)=>{p.ticked=states[i]});const scroll=body.scrollTop;draw();body.scrollTop=scroll}}))}
  actions.append(save,x);d.panel.append(actions);draw();
 }
 // Recipe view parts: the folded mix row in a source recipe, the one-time tip, and the batch stepper on a mix.
