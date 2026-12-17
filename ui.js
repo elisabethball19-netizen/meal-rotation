@@ -1,3 +1,10 @@
+/* v809: constants the startup recipe reopen needs, declared before any startup code runs */
+const PLANNED_MEALS_KEY='mealRotationPlannedMealsV1';
+const SPICE_MIX_DISMISS_KEY='mealRotationSpiceMixDismissedV1',SPICE_MIX_TIP_KEY='mealRotationSpiceMixTipV1',SPICE_MIX_OPEN_KEY='mealRotationSpiceMixOpenV1',SPICE_MIX_GROUP='Mixes',SPICE_MIX_DEFAULT_BATCHES=8;
+const SPICE_MIX_UNITS={tsp:1,teaspoon:1,teaspoons:1,tbsp:3,tbs:3,tbsps:3,tablespoon:3,tablespoons:3,cup:48,cups:48,pinch:1/16,pinches:1/16,dash:1/8,dashes:1/8};
+const SPICE_MIX_REAL=/\b(?:cumin|paprika|chil[ie] powder|chipotle|ancho|cayenne|red pepper flakes|crushed red pepper|chil[ie] flakes|pepper flakes|curry powder|turmeric|cinnamon|nutmeg|garlic powder|granulated garlic|garlic salt|onion powder|onion salt|five[- ]spice|garam masala|seasoning|oregano|thyme|rosemary|sage|marjoram|basil|parsley|dill|tarragon|coriander|cardamom|allspice|cloves|ginger|mustard powder|dry mustard|ground mustard|celery seeds?|celery salt|fennel seeds?|cumin seeds?|caraway|anise|sumac|za'?atar|herbes de provence|bay lea(?:f|ves)|msg|white pepper|lemon pepper|old bay|adobo|mace|fenugreek|ras el hanout|berbere|cocoa powder|minced onion|onion flakes|garlic flakes|dried onion)\b/;
+const SPICE_MIX_HERB=/\b(?:oregano|thyme|rosemary|sage|marjoram|basil|parsley|dill|tarragon)\b/;
+const SPICE_MIX_MATCH_TOLERANCE=.25,SPICE_MIX_USE_DISMISS_KEY='mealRotationSpiceMixUseDismissedV1';
 let settingsBaseline=null;
 let activeSettingsPanel=null; // 'upper' or 'lower'
 let lowerSettingsVisible=false;
@@ -6812,7 +6819,6 @@ function groupRotationAssignments(category){
 // UI-owned record so meal/plan data and backups stay compatible. A planned meal only changes the schedule when its
 // date reaches this week or next week; it is then applied through the normal "choose a meal" path (replacing that
 // day's main meal; sides unchanged), once. Nothing is added to groceries automatically.
-const PLANNED_MEALS_KEY='mealRotationPlannedMealsV1';
 function readPlannedMeals(){try{const v=JSON.parse(localStorage.getItem(PLANNED_MEALS_KEY)||'null');if(v&&v.version===1&&v.plans&&typeof v.plans==='object')return v}catch(e){}return {version:1,plans:{}}}
 function plannedMealsFor(planId=activePlanId){const list=readPlannedMeals().plans[String(planId)];return Array.isArray(list)?list.filter(p=>p&&typeof p.id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(p.mealId!=null?meals.some(m=>String(m.id)===String(p.mealId)):typeof p.name==='string'&&!!p.name.trim())):[]}
 function writePlannedMeals(planId,list){const all=readPlannedMeals();if(list.length)all.plans[String(planId)]=list;else delete all.plans[String(planId)];if(Object.keys(all.plans).length)localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(all));else localStorage.removeItem(PLANNED_MEALS_KEY)}
@@ -7054,14 +7060,10 @@ function decorateSpiceMixEditor(fields,meal){
 // together, at least 2 of them real spices or dried herbs (salt, pepper and sugar alone are not a mix). Saved mixes are
 // normal recipes in a 'Mixes' group (rotation off, created with the first mix). The source recipe is never changed:
 // recipe view folds its spice lines under one row for the mix (display only). Batch count = the mix's remembered scale.
-const SPICE_MIX_DISMISS_KEY='mealRotationSpiceMixDismissedV1',SPICE_MIX_TIP_KEY='mealRotationSpiceMixTipV1',SPICE_MIX_OPEN_KEY='mealRotationSpiceMixOpenV1',SPICE_MIX_GROUP='Mixes',SPICE_MIX_DEFAULT_BATCHES=8;
 function spiceMixStored(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v===null||typeof v!==typeof fallback||Array.isArray(v)!==Array.isArray(fallback)?fallback:v}catch(e){return fallback}}
 function spiceMixDismissed(){return new Set(spiceMixStored(SPICE_MIX_DISMISS_KEY,[]).filter(x=>typeof x==='string'))}
 function spiceMixTipDone(){try{return localStorage.getItem(SPICE_MIX_TIP_KEY)==='done'}catch(e){return true}}
 function finishSpiceMixTip(){try{localStorage.setItem(SPICE_MIX_TIP_KEY,'done')}catch(e){}}
-const SPICE_MIX_UNITS={tsp:1,teaspoon:1,teaspoons:1,tbsp:3,tbs:3,tbsps:3,tablespoon:3,tablespoons:3,cup:48,cups:48,pinch:1/16,pinches:1/16,dash:1/8,dashes:1/8};
-const SPICE_MIX_REAL=/\b(?:cumin|paprika|chil[ie] powder|chipotle|ancho|cayenne|red pepper flakes|crushed red pepper|chil[ie] flakes|pepper flakes|curry powder|turmeric|cinnamon|nutmeg|garlic powder|granulated garlic|garlic salt|onion powder|onion salt|five[- ]spice|garam masala|seasoning|oregano|thyme|rosemary|sage|marjoram|basil|parsley|dill|tarragon|coriander|cardamom|allspice|cloves|ginger|mustard powder|dry mustard|ground mustard|celery seeds?|celery salt|fennel seeds?|cumin seeds?|caraway|anise|sumac|za'?atar|herbes de provence|bay lea(?:f|ves)|msg|white pepper|lemon pepper|old bay|adobo|mace|fenugreek|ras el hanout|berbere|cocoa powder|minced onion|onion flakes|garlic flakes|dried onion)\b/;
-const SPICE_MIX_HERB=/\b(?:oregano|thyme|rosemary|sage|marjoram|basil|parsley|dill|tarragon)\b/;
 // {kind:'spice'|'basic', tsp} for a measured dry pantry line, else null.
 function spiceMixLineInfo(line){
  const q=parseRecipeQuantity(String(line||''));if(!q)return null;
@@ -7107,7 +7109,6 @@ function spiceMixDefaultName(name){
 }
 // v794 (O6 stage 2): reuse a saved mix. A recipe uses a mix when it has every spice in the mix in similar proportions
 // (each spice's share of the total within 25%, amounts may differ); one extra spice is allowed and stays its own line.
-const SPICE_MIX_MATCH_TOLERANCE=.25,SPICE_MIX_USE_DISMISS_KEY='mealRotationSpiceMixUseDismissedV1';
 function spiceMixSpiceName(line){let n=spiceMixShortName(line).split(/\s+or\s+/)[0];n=n.replace(/\b(?:kosher|sea|table|fine|flaky|coarse|ground|dried|dry|freshly|fresh|cracked|light|sweet|whole)\b/g,' ').replace(/[^a-z' -]/g,' ').replace(/\s+/g,' ').trim().replace(/ seeds$/,' seed');return /^(?:black )?pepper$/.test(n)?'black pepper':n}
 function spiceMixShares(lines){const out=new Map();let sum=0;for(const l of spiceMixExpand(lines)){const i=spiceMixLineInfo(l),n=i&&spiceMixSpiceName(l);if(!n)continue;out.set(n,(out.get(n)||0)+i.tsp);sum+=i.tsp}if(sum>0)for(const [k,v]of out)out.set(k,v/sum);return out}
 function spiceMixLines(mix){return (Array.isArray(mix?.ingredients)&&mix.ingredients.length?mix.ingredients.map(x=>typeof x==='string'?x:x?.text||''):mix?.spiceMix?.lines||[]).map(String).filter(l=>l.trim())}
