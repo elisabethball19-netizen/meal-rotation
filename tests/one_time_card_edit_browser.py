@@ -13,9 +13,8 @@ def run(browser, name):
     p.evaluate('hwi.on()')
     # Turn the first scheduled meal into a one-time meal, then open its card and tap Edit recipe
     p.evaluate('hwi.makeTemp()')
-    p.evaluate("()=>{const b=[...document.querySelectorAll('.shared-meal-action-grid button')].find(x=>/Edit recipe/.test(x.getAttribute('aria-label')||x.textContent));b.click()}"); p.wait_for_timeout(500)
-    dlg = p.get_by_role('dialog')
-    assert p.get_by_role('dialog', name='Edit one-time meal').count() == 1, 'one-time editor dialog expected'
+    p.evaluate("()=>{const b=[...document.querySelectorAll('.shared-meal-action-grid button')].find(x=>/Edit meal/.test(x.getAttribute('aria-label')||x.textContent));b.click()}"); p.wait_for_timeout(500)
+    assert p.locator('.one-time-rename input').is_visible(), 'v811 (S155): a one-time meal is renamed in place, no editor dialog'
     c.close()
     c, p, errors, prefix = sb.open_page(browser, name)
     p.evaluate('hwi.on()'); p.evaluate('hwi.makeTemp()')

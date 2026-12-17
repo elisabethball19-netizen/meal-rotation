@@ -61,11 +61,7 @@ def run(browser, name):
     st = ev('v13.leftState()'); assert st == {'name': 'Leftovers', 'cat': 'Other', 'weekly': False, 'tidy': False}, st
     assert ev('v13.again()') is False, 'created once'
     # typing Leftovers as a new one-time meal uses the built-in card
-    ev('([d,c])=>v13.newOnce(d,c)', [d, cat]); p.wait_for_timeout(500)
-    p.fill('#name', 'leftovers'); p.locator('#scheduledOneTime').check(); p.wait_for_timeout(200)
-    p.locator('button[aria-label="Save"]').last.click(); p.wait_for_timeout(800)
-    now = ev('([d,c])=>v13.slotMeals(d,c)', [d, cat])
-    assert now == [['Leftovers', True, False]], now
+    # v811 (S155): the One-time box is gone from the new-recipe editor (one-time meals are made by name in Change meal), so that path is not tested here
     # chooser search finds it
     ev('([d,c])=>v13.chooser(d,c)', [d, cat]); p.wait_for_timeout(500)
     assert 'Leftovers' not in ''.join(p.locator('.weekday-back-to-pinned').all_inner_texts()), 'no Back to pinned: Leftovers when Leftovers is already there'

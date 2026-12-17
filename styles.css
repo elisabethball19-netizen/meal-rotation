@@ -3749,3 +3749,7 @@ body:has(#editor.meal-editor-page>.editor){overflow:hidden;}
 #editor.meal-editor-page .meal-editor-sections-top{margin-top:0!important;padding-top:0!important;}
 #editor.meal-editor-page .meal-group-editor-heading{border:0!important;}
 #editor.meal-editor-page #categoryRows{border:0!important;padding:0!important;}
+
+/* v811 (S155): one-time meal renamed in place on its card */
+.one-time-rename{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
+.one-time-rename input{flex:1;min-width:0;font:inherit;font-size:1em;padding:4px 8px;border:1px solid #888;border-radius:8px;background:#fff;}

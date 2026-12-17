@@ -3720,6 +3720,10 @@ body:has(#editor.meal-editor-page>.editor) #test-banner{display:none;}
 #editor.meal-editor-page .meal-editor-sections-top{margin-top:0!important;padding-top:0!important;}
 #editor.meal-editor-page .meal-group-editor-heading{border:0!important;}
 #editor.meal-editor-page #categoryRows{border:0!important;padding:0!important;}
+
+/* v811 (S155): one-time meal renamed in place on its card */
+.one-time-rename{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
+.one-time-rename input{flex:1;min-width:0;font:inherit;font-size:1em;padding:4px 8px;border:1px solid #888;border-radius:8px;background:#fff;}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -7634,27 +7638,26 @@ function prepareRecipeCreation(){
  return true;
 }
 let scheduledMealEditor=null;
-function openCreateScheduledRecipe(target,selectionContext=null,current=null){
+function openCreateScheduledRecipe(target,selectionContext=null,current=null,asRecipe=false){
  if(!prepareRecipeCreation())return false;
  const origin=captureMealEditorOrigin(),group=cats.includes(current?.mealGroup)?current.mealGroup:cats.includes(target.category)?target.category:cats[0]||'';
  const draft={...(current?JSON.parse(JSON.stringify(current)):{}),id:id++,cat:group,name:current?.name||'',rotation:false,prep:current?.prep||'',cook:current?.cook||'',total:current?.total||'',url:current?.url||'',ingredients:current?.ingredients||[],_scheduledEditorDraft:true};
  delete draft.temporaryMeal;meals.push(draft);newRecipeDraftId=draft.id;
- scheduledMealEditor={target:{...target},selectionContext,current,oneTime:!!current,draftId:draft.id,origin,dialog:null};
+ scheduledMealEditor={target:{...target},selectionContext,current,oneTime:!asRecipe&&!!current,draftId:draft.id,origin,dialog:null,asRecipe};
  openEditor(draft.id,true,origin);stopMealEditorPositioning();
- const d=recipeBulkDialog(current?'Edit one-time meal':'Create New Meal');scheduledMealEditor.dialog=d;d.overlay.style.zIndex='10002';
- const root=$('editor');root.inert=false;d.panel.append(root);d.panel.style.overflowY='auto';
- const close=()=>finishScheduledMealEditor(false);d.overlay.onclick=e=>{if(e.target===d.overlay)close()};const keys=d.overlay.onkeydown;d.overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}else keys(e)};
+ /* v811 (S155): a new recipe from a week card (or a one-time meal saved as a recipe) opens the full-page editor, not a pop-up */
+ $('editor').inert=false;
  decorateScheduledMealEditor();
  for(const cat of current?.mealGroups||[]){if(cat===group||!cats.includes(cat))continue;const add=$('categoryRows').querySelector('[aria-label="Add group membership"]');if(!add)break;add.click();const selects=$('categoryRows').querySelectorAll('select');const select=selects[selects.length-1];if(select){select.value=cat;select.dispatchEvent(new Event('change',{bubbles:true}))}}
- fitOneTimeMealViewport(d.overlay,d.panel);if(!current&&$('name').revealCardField)$('name').revealCardField();else $('name').focus({preventScroll:true});return true;
+ if(!current&&$('name').revealCardField)$('name').revealCardField();return true;
 }
 function decorateScheduledMealEditor(){
  const ctx=scheduledMealEditor;if(!ctx||editId!==ctx.draftId)return;
- let check=$('scheduledOneTime');if(!check){check=document.createElement('input');check.type='checkbox';check.id='scheduledOneTime';check.checked=ctx.oneTime;const label=document.createElement('label');label.className='meal-checkbox-option';label.append(check,document.createTextNode('One-time meal'));const card=document.querySelector('#editor .meal-card-edit-mode');if(card)card.after(label);else $('name').after(label)}
- check.onchange=()=>{ctx.oneTime=check.checked;if(ctx.dialog)ctx.dialog.panel.querySelector('strong').textContent=ctx.current&&ctx.oneTime?'Edit one-time meal':ctx.oneTime?'Add One-Time Meal':'Create New Meal'};
+ let check=$('scheduledOneTime');if(!check&&ctx.oneTime){/* v811 (S155): one-time meals are made by name from Change meal; no One-time box here */check=document.createElement('input');check.type='checkbox';check.id='scheduledOneTime';check.checked=ctx.oneTime;const label=document.createElement('label');label.className='meal-checkbox-option';label.append(check,document.createTextNode('One-time meal'));const card=document.querySelector('#editor .meal-card-edit-mode');if(card)card.after(label);else $('name').after(label)}
+ if(check)check.onchange=()=>{ctx.oneTime=check.checked;if(ctx.dialog)ctx.dialog.panel.querySelector('strong').textContent=ctx.current&&ctx.oneTime?'Edit one-time meal':ctx.oneTime?'Add One-Time Meal':'Create New Meal'};
  const groupLabel=$('categoryRows')?.previousElementSibling;if(groupLabel?.tagName==='LABEL')groupLabel.textContent='Meal Group';
  $('cancel').onclick=()=>finishScheduledMealEditor(false);
- $('delete').onclick=()=>{if(ctx.current){const target=ctx.target;finishScheduledMealEditor(false);withSchedulingPlan(target.planId,()=>resumeWeekSlot(target.day,target.category))}else finishScheduledMealEditor(false)};
+ $('delete').onclick=()=>{if(ctx.current&&!ctx.asRecipe){const target=ctx.target;finishScheduledMealEditor(false);withSchedulingPlan(target.planId,()=>resumeWeekSlot(target.day,target.category))}else finishScheduledMealEditor(false)};
 }
 function finishScheduledMealEditor(saved){
  const ctx=scheduledMealEditor;if(!ctx)return;
@@ -10925,7 +10928,8 @@ function renderPlanMealCard(plan,entry,{preview=false,linked=[],tasks=null}={}){
   if(!group.hidden)body.append(group)}
  const title=document.createElement('div');title.className='plan-card-recipe';body.append(title);
  if(meal){
-  card.dataset.mealId=String(meal.id);const name=document.createElement('button');name.type='button';name.className='mealname';name.textContent=meal.name;name.dataset.rotationOccurrence=rotationOccurrenceKey({...entry,planId:plan.id});name.onclick=()=>openSavedMealRecipe(meal,preview?pendingContext(plan,entry):cookingContext(plan.id,day,cat,meal,linkedTo));title.append(name);/* v733: the pin mark is not shown on the week cards (pins live in Start next week) */{const badge=scaleBadgeText(planEntryMultiplier(plan,entry,preview));if(badge){const chip=document.createElement('button');chip.type='button';chip.className='plan-scale-badge';chip.textContent=badge;chip.setAttribute('aria-label','Scaled '+badge.slice(1)+' times. Change scale');chip.style.cssText='border:0;font:inherit;font-size:.8em;font-weight:650;cursor:pointer;touch-action:manipulation';chip.onclick=event=>{event.preventDefault();event.stopPropagation();openPlanCardScale(plan,entry,preview)};title.append(chip)}}bindRecipeTimerName(name,meal,false);appendWeekNeedsTweaking(title,name,meal,card);if(!preview&&meal.favorite===true){const mark=document.createElement('span');mark.className='week-favorite-watermark';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4.3.5.9.5 1.2 0C12.4 6.1 13.9 5 15.9 5 19.3 5 21.2 8.6 19.8 11.8 19.5 12.4 12 21 12 21z"/></svg>';title.append(mark)}
+  card.dataset.mealId=String(meal.id);const name=document.createElement('button');name.type='button';name.className='mealname';name.textContent=meal.name;name.dataset.rotationOccurrence=rotationOccurrenceKey({...entry,planId:plan.id});name.onclick=()=>openSavedMealRecipe(meal,preview?pendingContext(plan,entry):cookingContext(plan.id,day,cat,meal,linkedTo));title.append(name);if(meal.temporaryMeal&&oneTimeRenaming===oneTimeKey(plan,entry))oneTimeRenameField(plan,entry,name);/* v811 */
+/* v733: the pin mark is not shown on the week cards (pins live in Start next week) */{const badge=scaleBadgeText(planEntryMultiplier(plan,entry,preview));if(badge){const chip=document.createElement('button');chip.type='button';chip.className='plan-scale-badge';chip.textContent=badge;chip.setAttribute('aria-label','Scaled '+badge.slice(1)+' times. Change scale');chip.style.cssText='border:0;font:inherit;font-size:.8em;font-weight:650;cursor:pointer;touch-action:manipulation';chip.onclick=event=>{event.preventDefault();event.stopPropagation();openPlanCardScale(plan,entry,preview)};title.append(chip)}}bindRecipeTimerName(name,meal,false);appendWeekNeedsTweaking(title,name,meal,card);if(!preview&&meal.favorite===true){const mark=document.createElement('span');mark.className='week-favorite-watermark';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4.3.5.9.5 1.2 0C12.4 6.1 13.9 5 15.9 5 19.3 5 21.2 8.6 19.8 11.8 19.5 12.4 12 21 12 21z"/></svg>';title.append(mark)}
   const details=planCardDetails(plan,entry,preview,tasks);body.append(details);if(!preview)appendHowWasItLine(body,plan,entry,date);appendCompositeNames(body,plan,entry,linked,preview);const issue=servingProblem(plan,[entry,...linked]);if(issue){const warning=document.createElement('p');warning.className='recipe-bulk-error';warning.textContent=issue;body.append(warning)}
   if(preview)appendFutureMealActions(body,card,plan,entry);
   if(!preview){appendExpandableMealActions(body,card,entry);bindWeekMealGestures(card,name,day,entry,name.onclick);if(!meal.temporaryMeal)bindMealSwipe(body,meal)}
@@ -11815,6 +11819,21 @@ function fitOneTimeMealViewport(shade,box){
  };
  const observer=new MutationObserver(()=>{if(!shade.isConnected){view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);box.removeEventListener('focusin',fit);window.removeEventListener('scroll',keepPage);cancelAnimationFrame(frame);window.__pageScrollLocks=Math.max(0,(window.__pageScrollLocks||1)-1);if(!window.__pageScrollLocks){const [r,b]=window.__pageScrollSaved||['',''];document.documentElement.style.overflow=r==='hidden'?'':r;document.body.style.overflow=b==='hidden'?'':b}window.scrollTo({left:pageX,top:pageY,behavior:'instant'});observer.disconnect()}});
  view.addEventListener('resize',fit);view.addEventListener('scroll',fit);box.addEventListener('focusin',fit);observer.observe(document.body,{childList:true});fit();
+}
+/* v811 (S155): a one-time meal works like a simple side: rename in place, its own grocery list, Save as recipe */
+let oneTimeRenaming=null;
+function oneTimeKey(plan,entry){return String(plan?.id)+'|'+entry.day+'|'+(entry.cat||'@day')}
+function oneTimeDetails(meal){const d=JSON.parse(JSON.stringify(meal||{}));for(const k of ['id','name','ingredients','temporaryMeal','rotation','cat'])delete d[k];return d}
+function updateOneTimeMeal(plan,entry,name,ingredients){const meal=entry.meal;let ok=false;withSchedulingPlan(plan.id,()=>{ok=saveOneTimeMeal(entry.day,entry.cat==='@day'?null:entry.cat,name,ingredients,meal.id,oneTimeDetails(meal))});return ok}
+function startOneTimeRename(plan,entry){oneTimeRenaming=oneTimeKey(plan,entry);if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();renderList({readOnly:true})}
+function openOneTimeGroceries(plan,entry){const meal=entry.meal;openSimpleSideGroceries({name:meal.name,ingredients:JSON.parse(JSON.stringify(meal.ingredients||[]))},next=>{updateOneTimeMeal(plan,entry,meal.name,next);renderList({readOnly:true})})}
+function saveOneTimeAsRecipe(plan,entry){const day=entry.day,cat=entry.cat;return openCreateScheduledRecipe({planId:plan.id,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,entry.meal,true)}
+function oneTimeRenameField(plan,entry,name){
+ const meal=entry.meal,wrap=document.createElement('span');wrap.className='one-time-rename';const input=document.createElement('input');input.type='text';input.value=meal.name||'';input.setAttribute('aria-label','Meal name');input.enterKeyHint='done';
+ let done=false;const finish=save=>{if(done)return;done=true;oneTimeRenaming=null;const value=input.value.trim();if(typeof keepPlanCardScroll==='function')keepPlanCardScroll();if(save&&value&&value!==meal.name)updateOneTimeMeal(plan,entry,value,meal.ingredients||[]);renderList({readOnly:true})};
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}};input.onblur=()=>finish(true);input.onclick=e=>e.stopPropagation();
+ const ok=document.createElement('button');ok.type='button';ok.className='iconbtn one-time-rename-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();finish(true)};
+ wrap.append(input,ok);name.replaceWith(wrap);setTimeout(()=>{input.focus({preventScroll:true});input.select()},0);
 }
 function openOneTimeMealEditor(day,cat,current=null){return openCreateScheduledRecipe({planId:activePlanId,day,category:cat==='@day'?null:cat,occasional:cat==='@day'||!getDayCategories(day).length},null,current)}
 function slotEmptyLabel(day,cat){return 'Leave '+day+(getDayCategories(day).length>1&&cat&&cat!=='@day'?' '+cat.toLocaleLowerCase():'')+' empty'}
@@ -15308,7 +15327,7 @@ function openTopMealActionMenu(day,category,meal,fromLinkedGroup=false,cookingOv
  const select=()=>{const occasional=category==='@day'||!getDayCategories(day).length||String(plan?.occasionalMeals?.[day])===String(meal.id),current=occasional?getDisplayedWeekdayMeals().find(item=>item.day===day&&item.occasional&&!item.linkedTo)?.meal:meal;const entry=recipePlanEntries(plan.id).find(entry=>entry.day===day&&entry.cat===category&&String(entry.meal.id)===String(meal.id)&&String(entry.linkedTo||'')===String(cookingOverride?.parentId||''));openWeekdayMealChooser(day,category==='@day'||occasional?null:category/* v649: a one-off day has no group, even when its meal (e.g. Leftovers) belongs to one */,current||meal,occasional,{occurrenceKey:entry?simpleSideOccurrenceKey(plan,entry):null})};
  if(meal.temporaryMeal){
   const dialog=compactMealDialog(meal.name,'One-time meal options',{sheet:true});dialog.box.classList.add('meal-options-compact');const row=(label,action)=>compactMealButton(dialog,label,action).classList.add('meal-option-row');
-  row('Change meal',select);row('Edit recipe',()=>openOneTimeMealEditor(day,category,meal));row('Groceries',()=>openTopIngredientChooser(meal));
+  row('Change meal',select);{const ent=recipePlanEntries(plan.id).find(x=>x.day===day&&String(x.meal.id)===String(meal.id))||{day,cat:category,meal};row('Edit meal',()=>startOneTimeRename(plan,ent));row('Groceries',()=>openOneTimeGroceries(plan,ent));row('Save as recipe',()=>saveOneTimeAsRecipe(plan,ent))}/* v811 (S155) */
   if(underlyingSlotMeal(plan,day,category))compactMealButton(dialog,'Restore meal',()=>resumeWeekSlot(day,category));
   {const planned=plannedMealOnDay(plan,day,meal);if(planned)compactMealButton(dialog,'Back to original',()=>backToOriginalMeal(plan.id,planned))}
   for(const item of hiddenLinkedSides(plan,day,category,meal))compactMealButton(dialog,'Restore '+item.side.name,()=>restoreHiddenLinkedSide(day,category,meal,item.side.id));
@@ -17333,7 +17352,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  const originalRefresh=root.refreshIndicators;root.refreshIndicators=()=>{originalRefresh?.();refresh()};refresh();if(!meal.name?.trim())nameOpen();
 }
 /* v808 (O22): a recipe opens in a full-page editor (not a one-time meal dialog, a spice mix or the Leftovers card) */
-function mealEditorIsPage(){const m=meals.find(x=>x.id===editId);return !!m&&!scheduledMealEditor&&!m.spiceMix&&!m.leftoversCard}
+function mealEditorIsPage(){const m=meals.find(x=>x.id===editId);return !!m&&!scheduledMealEditor?.dialog&&!m.spiceMix&&!m.leftoversCard}
 function setupFullPageEditor(){
  const editor=$('editor'),root=editor.querySelector('.editor'),fields=root?.querySelector('.meal-editor-fields');if(!fields||root.dataset.fullPage)return;root.dataset.fullPage='1';
  if(!fields.querySelector('.meal-editor-page-title')){const h=document.createElement('h2');h.className='meal-editor-page-title';h.textContent=newRecipeDraftId===editId?'New recipe':'Edit recipe';fields.prepend(h)}
@@ -18299,7 +18318,7 @@ function appendSharedMealActions(body,card,plan,entry,preview=false){
   grid.append(makeServingButton('Choose meal','shuffle',choose));panel.append(grid);
   toggle.onclick=event=>{event.preventDefault();event.stopPropagation();togglePlanCard(card,panel.hidden)};card.append(panel);setPlanCardExpanded(card,expandedPlanCards.has(card.dataset.cardIdentity));return}
  if(meal&&meal.leftoversCard){grid.append(makeServingButton('Change meal','shuffle',choose),makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))}))}/* v649: Leftovers has no recipe, groceries or size */
- else if(meal){grid.append(makeServingButton('Edit recipe','rename',()=>meal.temporaryMeal?openOneTimeMealEditor(entry.day,entry.cat,meal):openEditor(meal.id,false,{...captureMealEditorOrigin(),servingTarget:target})),makeServingButton('Change meal','shuffle',choose),makeServingButton('Groceries','grocery',()=>openTopIngredientChooser(meal)),...(!meal.temporaryMeal&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?[makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal))]:[]),(/* v741 (S69): this Pause means do not plan this meal this week; it never turns into Resume (a Paused recipe is resumed in Meal Groups) */makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))})),...(meal.temporaryMeal?[]:[makeServingButton('Scale','scale',()=>openPlanCardScale(plan,entry,preview)),...personalButtons()]))}/* v667: Scale is always shown; the More button is gone. v779 (her 10:31): not on one-time meals *//* v725: Pause and Scale lead the second row, Ask AI ends the first (her order) */
+ else if(meal){grid.append(meal.temporaryMeal?makeServingButton('Edit meal','rename',()=>startOneTimeRename(plan,entry)):makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,{...captureMealEditorOrigin(),servingTarget:target})),makeServingButton('Change meal','shuffle',choose),makeServingButton('Groceries','grocery',()=>meal.temporaryMeal?openOneTimeGroceries(plan,entry):openTopIngredientChooser(meal)),...(meal.temporaryMeal?[makeServingButton('Save as recipe','linespen',()=>saveOneTimeAsRecipe(plan,entry))]:[]),/* v811 (S155) */...(!meal.temporaryMeal&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?[makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal))]:[]),(/* v741 (S69): this Pause means do not plan this meal this week; it never turns into Resume (a Paused recipe is resumed in Meal Groups) */makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))})),...(meal.temporaryMeal?[]:[makeServingButton('Scale','scale',()=>openPlanCardScale(plan,entry,preview)),...personalButtons()]))}/* v667: Scale is always shown; the More button is gone. v779 (her 10:31): not on one-time meals *//* v725: Pause and Scale lead the second row, Ask AI ends the first (her order) */
  else{grid.append(makeServingButton('Choose meal','shuffle',choose));if(!entry.cat||entry.cat==='@day')grid.append(makeServingButton('Choose meal groups','add',()=>openRecurringDayEditor(entry.day)));const saved=preview?mealPlans.find(p=>p.id===plan.id)?.pendingNextWeekV1?.choices?.[pendingChoiceKey(entry.day,entry.cat)]:null;if(preview&&saved?.empty)grid.append(makeServingButton('Restore meal','restore-meal',()=>applyRecipeBulk([saved.mealId],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:saved.mealId,empty:false}})));else if(!preview&&underlyingSlotMeal(plan,entry.day,entry.cat)&&weekSchedule(plan).slots[temporarySlotKey(entry.day,entry.cat)])grid.append(makeServingButton('Restore meal','restore-meal',()=>resumeWeekSlot(entry.day,entry.cat)));else if(!preview&&entry.cat&&entry.cat!=='@day'&&typeof emptyChoiceRestorable==='function'&&emptyChoiceRestorable(plan,entry.day,entry.cat))grid.append(makeServingButton('Restore meal','restore-meal',()=>restoreEmptyChoice(plan.id,entry.day,entry.cat)))/* v775 (her report 08:45) */}
  panel.append(grid);
  // The Sides box sits under the main actions: a heading with a plus, then one collapsed row per side.

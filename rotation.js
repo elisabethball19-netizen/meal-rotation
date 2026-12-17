@@ -585,27 +585,26 @@ function prepareRecipeCreation(){
  return true;
 }
 let scheduledMealEditor=null;
-function openCreateScheduledRecipe(target,selectionContext=null,current=null){
+function openCreateScheduledRecipe(target,selectionContext=null,current=null,asRecipe=false){
  if(!prepareRecipeCreation())return false;
  const origin=captureMealEditorOrigin(),group=cats.includes(current?.mealGroup)?current.mealGroup:cats.includes(target.category)?target.category:cats[0]||'';
  const draft={...(current?JSON.parse(JSON.stringify(current)):{}),id:id++,cat:group,name:current?.name||'',rotation:false,prep:current?.prep||'',cook:current?.cook||'',total:current?.total||'',url:current?.url||'',ingredients:current?.ingredients||[],_scheduledEditorDraft:true};
  delete draft.temporaryMeal;meals.push(draft);newRecipeDraftId=draft.id;
- scheduledMealEditor={target:{...target},selectionContext,current,oneTime:!!current,draftId:draft.id,origin,dialog:null};
+ scheduledMealEditor={target:{...target},selectionContext,current,oneTime:!asRecipe&&!!current,draftId:draft.id,origin,dialog:null,asRecipe};
  openEditor(draft.id,true,origin);stopMealEditorPositioning();
- const d=recipeBulkDialog(current?'Edit one-time meal':'Create New Meal');scheduledMealEditor.dialog=d;d.overlay.style.zIndex='10002';
- const root=$('editor');root.inert=false;d.panel.append(root);d.panel.style.overflowY='auto';
- const close=()=>finishScheduledMealEditor(false);d.overlay.onclick=e=>{if(e.target===d.overlay)close()};const keys=d.overlay.onkeydown;d.overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}else keys(e)};
+ /* v811 (S155): a new recipe from a week card (or a one-time meal saved as a recipe) opens the full-page editor, not a pop-up */
+ $('editor').inert=false;
  decorateScheduledMealEditor();
  for(const cat of current?.mealGroups||[]){if(cat===group||!cats.includes(cat))continue;const add=$('categoryRows').querySelector('[aria-label="Add group membership"]');if(!add)break;add.click();const selects=$('categoryRows').querySelectorAll('select');const select=selects[selects.length-1];if(select){select.value=cat;select.dispatchEvent(new Event('change',{bubbles:true}))}}
- fitOneTimeMealViewport(d.overlay,d.panel);if(!current&&$('name').revealCardField)$('name').revealCardField();else $('name').focus({preventScroll:true});return true;
+ if(!current&&$('name').revealCardField)$('name').revealCardField();return true;
 }
 function decorateScheduledMealEditor(){
  const ctx=scheduledMealEditor;if(!ctx||editId!==ctx.draftId)return;
- let check=$('scheduledOneTime');if(!check){check=document.createElement('input');check.type='checkbox';check.id='scheduledOneTime';check.checked=ctx.oneTime;const label=document.createElement('label');label.className='meal-checkbox-option';label.append(check,document.createTextNode('One-time meal'));const card=document.querySelector('#editor .meal-card-edit-mode');if(card)card.after(label);else $('name').after(label)}
- check.onchange=()=>{ctx.oneTime=check.checked;if(ctx.dialog)ctx.dialog.panel.querySelector('strong').textContent=ctx.current&&ctx.oneTime?'Edit one-time meal':ctx.oneTime?'Add One-Time Meal':'Create New Meal'};
+ let check=$('scheduledOneTime');if(!check&&ctx.oneTime){/* v811 (S155): one-time meals are made by name from Change meal; no One-time box here */check=document.createElement('input');check.type='checkbox';check.id='scheduledOneTime';check.checked=ctx.oneTime;const label=document.createElement('label');label.className='meal-checkbox-option';label.append(check,document.createTextNode('One-time meal'));const card=document.querySelector('#editor .meal-card-edit-mode');if(card)card.after(label);else $('name').after(label)}
+ if(check)check.onchange=()=>{ctx.oneTime=check.checked;if(ctx.dialog)ctx.dialog.panel.querySelector('strong').textContent=ctx.current&&ctx.oneTime?'Edit one-time meal':ctx.oneTime?'Add One-Time Meal':'Create New Meal'};
  const groupLabel=$('categoryRows')?.previousElementSibling;if(groupLabel?.tagName==='LABEL')groupLabel.textContent='Meal Group';
  $('cancel').onclick=()=>finishScheduledMealEditor(false);
- $('delete').onclick=()=>{if(ctx.current){const target=ctx.target;finishScheduledMealEditor(false);withSchedulingPlan(target.planId,()=>resumeWeekSlot(target.day,target.category))}else finishScheduledMealEditor(false)};
+ $('delete').onclick=()=>{if(ctx.current&&!ctx.asRecipe){const target=ctx.target;finishScheduledMealEditor(false);withSchedulingPlan(target.planId,()=>resumeWeekSlot(target.day,target.category))}else finishScheduledMealEditor(false)};
 }
 function finishScheduledMealEditor(saved){
  const ctx=scheduledMealEditor;if(!ctx)return;
