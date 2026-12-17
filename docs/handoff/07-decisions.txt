@@ -73,3 +73,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-14 Weekly groups WITHOUT a weekday can be dragged to reorder; only groups tied to a weekday stay locked to weekday order (she wants to order unscheduled weekly groups herself).
 - 2026-12-13 Marinate to-do wording will be 'Marinate tonight's dinner' (short, matches the other to-dos; naming the ingredient would need a guess).
 2026-12-16 22:36 She agreed the recipe link moves to just under the name card in the full-page editor (S158).
+2026-12-17: S160 To-do add/edit move to a small window with check/trash/X; row trash icon removed (logged, not built).
