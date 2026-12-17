@@ -189,3 +189,10 @@ Rule used: a failing test that clicks through an old screen design (renamed butt
 - today_todo_browser :: Local-date Today checklist, cross-plan occurrence checks and global visibility. :: AssertionError
 - v668_master_grocery_browser :: v668 Master grocery list: item names (minced garlic rule), staple defaults, recipes with n :: AssertionError: ['1 cup rice']
 - website_import_v431_browser :: v431/v432 website import fixes (v430 phone test item 5, askchefdennis coleslaw). :: AssertionError: {'lines': ['1 small cabbage shredded', '1 large carrot shredded', '1 cup mayonnaise', '2 table
+
+== FINAL STATE (2026-12-17)
+Full run of tests/*.py (helpers excluded via tests/helper_scripts.txt): 134 pass, 0 fail (after the last 5 moves below).
+- tests/helper_scripts.txt lists files that other tests load (shared fixtures/setups); run_all.sh skips them.
+- Also moved: make_ahead_reminders -> retired; meal_plan_active120, phase2_stage2, phase1_safety_corrections, remaining_meal_features -> needs-review. Several needs-review/retired files listed above were put back in tests/ as helpers because passing tests load them; they are not run on their own.
+- No app code was changed by the test pass. Possible real app changes to look at (not fixed): persisted_rotation_upgrade (stored meal JSON now has "url":"" after upgrade), retained_sunday_evidence (Saturday pick 1001 vs expected 537), scheduled_linked_slots, skipped_empty_rotation, shared_week_scheduling.
+- Not done: the small new suite on stable data- selectors (a separate piece of work).
