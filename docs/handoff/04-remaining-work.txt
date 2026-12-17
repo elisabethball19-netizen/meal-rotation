@@ -81,4 +81,4 @@ STEP LINKER MISSES (O20)
 LINKER MISSES (O20, ongoing; one line each: date, recipe, step, linked, expected, status). Open: 2026-12-16 Italian Beef step 3 rolls in the main app (most likely a saved link; passes in the test app). FIXED v796: 2026-12-16 Drummies step 4 ('wire rack over a baking sheet') linked 2¼ tsp baking powder (expected nothing): 'baking powder' was shortened to 'baking'; that short form is now blocked. Her backup: 12 automatic links dropped, all steps that only say baking sheet/pan/tray/cups or 'before baking'; no other links changed. FIXED v797: 2026-12-16 Drummies step 1 ('Pat the drumsticks very dry') did not link 12 chicken drumsticks: poultry cuts (drumstick, thigh, breast, wing, leg, tender) now name the line and count as meat. Her backup: 6 steps changed, all following the meat-first-mention rule (Drummies 1, Ramsay's Sticky Drumsticks 2, Ranch Wings 2 gain; Grilled Ranch Drumsticks 2, Parmesan Ranch Tenders 4, Ranch Drumsticks 3 lose a later mention).
 
 CURRENT PHONE TEST (failures wait here until the checklist is done)
-None.
+- v811 test 3: one photo icon gives no camera choice on her phone (fix after the checklist).
