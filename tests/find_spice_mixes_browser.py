@@ -147,9 +147,11 @@ def run(browser, name):
     fold.locator('.spice-mix-head').click(); p.wait_for_timeout(200)
     fold = p.locator('#recipeViewer .spice-mix-fold')
     assert fold.locator('.spice-mix-lines .cooking-complete').count() == 5 and 'cooking-complete' in fold.locator('.spice-mix-head').get_attribute('class')
-    assert fold.locator('.spice-mix-lines').is_visible(), 'open state kept after rerender'
+    assert not fold.locator('.spice-mix-lines').is_visible(), 'v796: an open mix closes once all its spices are checked'
     fold.locator('.spice-mix-head').click(); p.wait_for_timeout(200)
     assert p.locator('#recipeViewer .spice-mix-fold .cooking-complete').count() == 0
+    assert not p.locator('#recipeViewer .spice-mix-lines').is_visible(), 'unchecking leaves it closed'
+    p.locator('#recipeViewer .spice-mix-chevron').click(); p.wait_for_timeout(150)
     # one spice by itself still works
     p.locator('#recipeViewer .spice-mix-lines .cooking-item').first.click(); p.wait_for_timeout(200)
     assert p.locator('#recipeViewer .spice-mix-lines .cooking-complete').count() == 1

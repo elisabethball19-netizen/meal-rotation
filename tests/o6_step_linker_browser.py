@@ -98,6 +98,9 @@ def run(browser, name):
     assert p.evaluate('o6.auto()') == [['1 lb pork or chicken'], []], p.evaluate('o6.auto()')
     p.evaluate('([i,s])=>o6.set(i,s,[])', [["1 1/2 tsp Johnny's seasoning salt", '1 lb chicken'], ['Add the chicken and seasoning salt.']])
     assert p.evaluate('o6.auto()') == [["1 1/2 tsp Johnny's seasoning salt", '1 lb chicken']], p.evaluate('o6.auto()')
+    # v796 (O20 miss, Drummies step 4): 'baking powder' is never shortened to 'baking' ('a baking sheet')
+    p.evaluate('([i,s])=>o6.set(i,s,[])', [['2 1/4 tsp baking powder', '12 drumsticks'], ['Toss the drumsticks with the baking powder.', 'Arrange on a wire rack over a baking sheet.']])
+    assert p.evaluate('o6.auto()') == [['12 drumsticks', '2 1/4 tsp baking powder'], []], p.evaluate('o6.auto()')
     # 8. Background mix detection: 3+ measured dry items with at least 2 real spices.
     p.evaluate('([i,s])=>o6.set(i,s,[])', [['1 tsp cumin', '1 tsp paprika', '1 tsp salt', '1 lb chicken'], ['Rub the cumin, paprika and salt on the chicken.']])
     assert p.evaluate('o6.mix()') == 1

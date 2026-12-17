@@ -17,6 +17,8 @@ sb.fixture.HOOK += r'''window.mm={
  match:n=>{const r=spiceMixMatch(meals.find(m=>m.name===n));return r?[r.mix.name,r.extra]:null},
  users:n=>spiceMixUserNames(meals.find(m=>m.name===n)),
  step:(t,l,n)=>spiceMixStepText(t,l,n),
+ status:n=>spiceMixStatus(meals.find(m=>m.name===n)),
+ setStatus:(n,st)=>{const m=meals.find(x=>x.name===n);m.recipeStatus=st;m.rotation=st==='rotation';persist();return 1},
  mixes:()=>meals.filter(m=>m.spiceMix).map(m=>m.name).sort(),
  undo:()=>document.getElementById('undo').click(),
  del:n=>{confirmDeleteRecipes([String(meals.find(m=>m.name===n).id)]);return 1}
@@ -79,8 +81,17 @@ def run(browser, name):
     step1 = p.locator('#recipeViewer .recipe-viewer-steps .cooking-item').first.inner_text()
     assert step1 == 'Rub the cod with the Taco Mix and cayenne pepper.', step1
     assert ev(f"mixT.get({LONG!r})")['instructions'][0]['text'].startswith('Rub the cod with the chili powder'), 'saved step unchanged'
-    head = fold.locator('.spice-mix-head').bounding_box(); chev = fold.locator('.spice-mix-chevron').bounding_box()
-    assert abs(chev['y'] - head['y']) <= 4, (head, chev)
+    # v796: both icons centred on the first line of the (wrapped) mix name
+    cc = ev('''()=>{const f=document.querySelector('#recipeViewer .spice-mix-fold'),r=document.createRange();r.selectNodeContents(f.querySelector('.spice-mix-head'));const l=r.getClientRects()[0],g=s=>{const b=f.querySelector(s+' svg').getBoundingClientRect();return b.top+b.height/2};return [l.top+l.height/2,g('.spice-mix-open'),g('.spice-mix-chevron')]}''')
+    assert abs(cc[1] - cc[0]) <= 2 and abs(cc[2] - cc[0]) <= 2, cc
+    # v796: an open mix closes once its spices are all checked (here by finishing the step that uses them)
+    fold.locator('.spice-mix-chevron').click(); p.wait_for_timeout(200)
+    assert fold.locator('.spice-mix-lines').is_visible()
+    p.locator('#recipeViewer .recipe-viewer-steps .cooking-item').first.click(); p.wait_for_timeout(500)
+    fold = p.locator('#recipeViewer .spice-mix-fold')
+    assert fold.locator('.spice-mix-head').evaluate("e=>e.classList.contains('cooking-complete')"), 'step checks the mix'
+    assert not fold.locator('.spice-mix-lines').is_visible(), 'closed again'
+    p.locator('#recipeViewer .recipe-viewer-steps .cooking-item').first.click(); p.wait_for_timeout(400)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-3-fold.png')))
     ev('mixT.close()'); p.wait_for_timeout(300)
 
@@ -119,6 +130,10 @@ def run(browser, name):
     assert row.count() == 1 and row.inner_text().startswith('Used in: Shrimp Tacos'), row.count()
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-5-mixes-row.png')))
 
+    # v796: the mix is In rotation when any recipe using it is (all fixture recipes start Paused)
+    assert ev("mm.status('Taco Mix')") == 'up-next'
+    ev("mm.setStatus('Turkey Tacos','rotation')"); assert ev("mm.status('Taco Mix')") == 'rotation'
+    ev("mm.setStatus('Turkey Tacos','up-next')")
     # Mix view shows Used in; editor line too
     ev("mixT.open('Taco Mix')"); p.wait_for_timeout(600)
     assert 'Used in: Shrimp Tacos, ' + LONG + ', Turkey Tacos' in p.locator('#recipeViewer .spice-mix-used').inner_text()
@@ -131,7 +146,7 @@ def run(browser, name):
     # Delete warns
     p.evaluate("mm.del('Taco Mix')"); p.wait_for_timeout(400)
     dd = p.locator('.recipe-delete-dialog')
-    assert dd.locator('.recipe-delete-warning').inner_text().startswith('Taco Mix is used in Shrimp Tacos'), dd.inner_text()
+    assert dd.locator('.recipe-delete-warning').inner_text().startswith('Used in: Shrimp Tacos'), dd.inner_text()
     assert dd.locator('.tip-x').count() == 1, 'restore note is closable'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-7-delete.png')))
     dd.get_by_label('Cancel deletion').click(); p.wait_for_timeout(300)

@@ -147,7 +147,7 @@ function recipeIngredientMatches(meal){
   if(!words.length)continue;
   const phrase=words.join(' ');if(phrase.length>=4&&!ambiguous.has(phrase))add(phrase,ingredient.token);
   // Prepared forms can share an unambiguous food name, but never erase oil/sauce/spice/sugar types.
-  if(words.length>1&&['paste','puree','powder','extract'].includes(words.at(-1))&&!words.some(w=>['oil','sauce','pepper','sugar','chili','curry'].includes(w))){const base=words.slice(0,-1).join(' ');if(base.length>=4&&!ambiguous.has(base))add(base,ingredient.token,true)}
+  if(words.length>1&&['paste','puree','powder','extract'].includes(words.at(-1))&&!words.some(w=>['oil','sauce','pepper','sugar','chili','curry','baking'].includes(w))){/* v796: 'baking powder' is never 'baking' ('a baking sheet') */const base=words.slice(0,-1).join(' ');if(base.length>=4&&!ambiguous.has(base))add(base,ingredient.token,true)}
   // Spice/paste names with leading descriptors ("mild yellow curry powder") are often written shorter in steps ("curry powder").
   if(words.length>2&&['paste','powder'].includes(words.at(-1))){const tail=words.slice(-2).join(' ');if(tail.length>=4&&!ambiguous.has(tail))add(tail,ingredient.token,true)}
   // Generic food references are allowed only for constrained forms/cuts and a unique candidate.

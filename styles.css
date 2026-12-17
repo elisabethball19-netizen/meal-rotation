@@ -3284,7 +3284,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 #recipeViewer .spice-mix-head-row{display:flex;align-items:flex-start;gap:2px}/* v795: icons level with the first line of a wrapped mix name */
 #recipeViewer .spice-mix-head{flex:1 1 auto;width:auto;min-width:0;font-weight:400}
 #recipeViewer .spice-mix-open,#recipeViewer .spice-mix-chevron{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;min-height:31px;padding:0;border:0;background:transparent;color:#4b5563;cursor:pointer}
-#recipeViewer .spice-mix-open{color:#327453}#recipeViewer .spice-mix-chevron{height:31px}/* v795: same box as the open icon so both sit on the first line */
+#recipeViewer .spice-mix-open{color:#327453}#recipeViewer .spice-mix-head-row>:is(.spice-mix-open,.spice-mix-chevron.iconbtn){height:26px!important;min-height:26px!important;padding-block:0!important;margin-top:0}/* v796: both icons one text line tall, so they sit level with the first line */
 #recipeViewer .spice-mix-chevron svg{transition:transform .15s}#recipeViewer .spice-mix-chevron[aria-expanded=true] svg{transform:rotate(180deg)}
 #recipeViewer .spice-mix-lines{padding-left:22px}
 #recipeViewer .spice-mix-lines[hidden]{display:none!important}
@@ -3313,6 +3313,12 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .spice-mix-dialog .spice-mix-save:disabled{opacity:.3}
 .spice-mix-row .recipe-up-next-star,.spice-mix-row .favorite-watermark,.spice-mix-row .group-recipe-toggle,.spice-mix-row .group-last-cooked,.spice-mix-row .master-meal-weekdays{display:none!important}
 .spice-mix-row .spice-mix-row-edit{margin-left:auto}
+/* v796: a wrapped mix name keeps the same space above it as a one-line name; the checkbox and icons sit level with its first line */
+.master-categories .master-recipe-section .master-category-meal.spice-mix-row:not(.meal-card-edit-mode)>.master-meal-info,.master-categories .master-category-meal.spice-mix-row:not(.meal-card-edit-mode)>.master-meal-info{align-self:start;margin-top:8px;padding-top:0!important}
+.master-categories .master-category-meal.spice-mix-row:not(.meal-card-edit-mode)>.recipe-bulk-check{align-self:start;margin-top:0}
+.master-categories .master-category-meal.spice-mix-row:not(.meal-card-edit-mode) .shared-meal-name-line,.master-categories .master-recipe-section .master-category-meal.spice-mix-row[data-up-next-star]:not(.meal-card-edit-mode)>.master-meal-info>.shared-meal-name-line{min-height:30px;align-items:flex-start}
+.master-categories .master-category-meal.spice-mix-row:not(.meal-card-edit-mode) .shared-meal-name-line>.recipe-personal-name{padding-top:1.5px;align-items:flex-start}
+.master-categories .master-category-meal.spice-mix-row:not(.meal-card-edit-mode)>:is(input[type=checkbox],.recipe-bulk-check,.row-check){align-self:start}
 .spice-mix-row .spice-mix-row-groceries{margin-left:auto;margin-right:-6px}.spice-mix-row .spice-mix-row-groceries+.spice-mix-row-edit{margin-left:0}
 .more-option-row:disabled{opacity:.38}
 .master-categories .master-category-meal.spice-mix-row[data-up-next-star]:not(.meal-card-edit-mode){grid-template-columns:minmax(0,1fr)!important}/* v609: no empty star column, so mix names sit flush left */
