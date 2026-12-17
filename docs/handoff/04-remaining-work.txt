@@ -2002,3 +2002,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 2026-12-16 18:10 S146, S147 logged from screenshots (Carne Asada Mix page; Thai Garlic Pork tabs). v803 test 1 of 1 not yet reported.
 2026-12-16 18:10 v803 phone test 1 of 1 (version 1 keeps the mix when doubled): PASS. v801-v803 checklists done.
 2026-12-16 BUILT v804, awaiting phone test: S146 (mix Use icon level with its first line); S147 (every recipe tab has a close X, main recipe included; closing it shows the next tab; top X closes all). New test tests/v804_tabs_browser.py passes on both apps. recipe_tabs, recipe_tab_layout, recipe_tab_reorder tests fail the same before and after (not repaired).
+2026-12-16 18:17 v804 phone tests 1-2 of 2 (S147 close main tab; S146 mix Use icon): PASS.
