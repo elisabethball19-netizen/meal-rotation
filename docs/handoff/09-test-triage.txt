@@ -1,0 +1,212 @@
+TEST TRIAGE of the 201 failing tests (2026-12-17; 131 pass). Nothing deleted. Plan she approved: keep the passing tests, retire superseded UI-flow tests (list to her first), repair the ones that guard behavior she still wants, then add a small new set of stable-selector (data- attributes) UI tests.
+
+== HOOK-MISSING (11): REPAIR FIRST (test hook or helper not found; fix the shared helper, test files only)
+- grocery_rotation_checks_browser :: Per-occurrence grocery checks across rotation, using isolated synthetic data.
+- highlight_inset_browser :: Compare highlighted-only insets and unchanged row geometry against prior source.
+- legacy_recipe_repair_browser :: Explicit legacy RecipeSage repair, synthetic storage only; regular/test app parity.
+- persisted_rotation_upgrade_browser :: Replay committed pre-fix storage, not a newly initialized app.
+- recipe_auto_rotate_browser :: Obsolete auto-rotate preferences are ignored; responsive layout remains independent.
+- recipe_import_audit_browser :: Instruction extraction and reviewed URL repairs, using synthetic recipes/storage.
+- retained_sunday_evidence_browser :: Cold replay of the exact Sunday fields/IDs supplied in the backup analysis.
+- rotation_dialog_layout_browser :: Cycle Meals dialog layout with isolated synthetic data and mobile touch input.
+- test_auto_legacy_cleanup_browser :: User-authorized TEST-only one-shot cleanup; synthetic data, no production access.
+- timer_duration_units_browser :: Explicit duration-unit regression, including real Crispy Fish Tacos instructions.
+- timer_native_audio_browser :: Native Chromium Web Audio expiry; this does not verify physical audibility.
+
+== CONTROL-TIMEOUT (50): REPAIR (the control still exists but the flow or its visibility changed)
+- ai_recipes_section_browser :: 2026-11-24: Meal Groups 'AI recipes' section (recipe marker, no group) directly above Unassigned.
+- back_dialog_from_viewer_browser :: v476: Back closes ONLY a dialog opened over the editor when the editor was opened from the recipe view
+- builtin_sides_browser :: Built-in Sides migration and occurrence-specific preference saves in disposable apps.
+- collapsible_recipe_sections_browser :: UI-only independent section preferences and fixed weekday badge columns.
+- combined_weekday_ui_browser :: Focused Android-style row dragging, empty-state safety, menus and keyboard geometry.
+- compact_meal_editor_browser :: One unchanged meal editor, four independent collapsible groups, no lost drafts.
+- deleted_recipes_browser :: Delete dialog + Deleted recipes bin (2026-11-24, v375).
+- editor_batch7_browser :: Photo-free UI, legacy photo backups, compact draft card and retained OCR import paths.
+- editor_origin_adjusting_browser :: Explicit editor origin, independent sections, search resume and legacy status compatibility.
+- editor_return_browser :: Existing meal editor returns to its source page/tab without losing edit semantics.
+- empty_group_once_browser :: Empty group alignment and existing one-time schedule lifecycle, isolated fixtures.
+- followup126_edges_browser :: Focused follow-up ownership, boundary-clock and nested-return cases.
+- followup126_phone_browser :: Focused full phone flows and preservation for the unified 126 follow-up.
+- followup126_servings_browser :: Composite side saves, recurring groups, legacy transition, current/next ownership.
+- followup126_visual_browser :: Final phone captures of touched screens, including complete action footers.
+- grocery_batch122_browser :: Issue 122 disposable mobile fixtures; never touches a user's origin/storage.
+- guided_advance_browser :: 2026-11-24: in split view with Sync ingredients on, tapping a step checks the steps before it and, after a sho
+- how_was_it_browser :: v459 "How was it?": due rules, card line, each answer, Undo, Adjust with AI, Ask AI context.
+- import_review_corrections123_browser :: Approved #123 correction pass: synthetic 457-recipe and explicit source fixtures.
+- meal_plan_active120_browser :: Latest #120 active batch: disposable mixed-date, card, To-Do and viewer flows.
+- occasional_meals_browser :: One-time weekdays, compact chooser and menu order, isolated mobile storage.
+- one_time_side_switch_browser :: v451: in the One-Time Meal editor the 'Always serve this side with …?' switch is hidden while One-time meal is
+- phase1_safety_corrections_browser :: Independent-review reproductions; disposable Chromium contexts and synthetic data.
+- phase2_stage1_browser :: Stage 1 synthetic regressions. No user storage, network or production writes.
+- phase2_stage1_corrections_browser :: Permanent Stage 1 correction regressions; synthetic, disposable browser storage.
+- phase2_stage4_browser :: Stage 4 onboarding, terminology, removal semantics and group safety. Synthetic data.
+- phase2_stage5_photo_isolation_browser :: Same-origin production/test image isolation, reset, selection UI and image handling.
+- phase2_stage5_photo_recovery_browser :: Image-bearing startup recovery, offline storage failure, and recipe selection UI.
+- phase2_stage5_photo_safety_browser :: Optional image failures must not prevent recipe use, recovery or old backups.
+- phone_corrections120_source_browser :: Shared source-link editor: Save/Cancel and the existing viewer Back guard.
+- planning_grocery126_edges_browser :: Focused 126 preservation/edge fixtures, both isolated browser namespaces.
+- planning_grocery126_flows_browser :: Final 126 phone flows: atomic prompts, dated handoff and backup round trip.
+- preparation_batch125_browser :: Issue 125: pure prep projections, atomic edits, date limits and viewer sync.
+- quota_backup_browser :: Quota recovery and V2 import regressions. Disposable contexts; synthetic storage only.
+- recipe_orientation_browser :: Issue #12: orientation transitions and both divider axes on isolated Android touch data.
+- recipe_section_moves_browser :: Immediate section moves, temporary promotion ranking and occurrence-safe demotion.
+- recipe_touch_browser :: Issue #11: touch ownership/cancellation regressions and slim divider, isolated data.
+- rotation_interface_batch_browser :: Focused rotation/interface checks in disposable contexts for both existing apps.
+- simple_sides_browser :: Simple side defaults, occurrence transactions and existing grocery/scaling paths.
+- tidy_recipes_browser :: v475 Tidy up recipes: checkbox rows; bar Delete / Merge / Not duplicates (two ticked in one set); simple merge
+- todo_keep_checked_browser :: 2026-11-24: a checked Make Ahead task stays checked when its meal is taken off this week's slot and put back o
+- unassigned_recipes_browser :: Mobile import, editing, backup, and bulk assignment for recipes without a group.
+- v623_one_time_add_browser
+- v624_fixes_browser :: v624 fix pass checks. Screenshots in /tmp/v624. Run: python3 tests/v624_fixes_browser.py
+- v647_pin_swap_leftovers_sides_browser :: v647: pinned-day swap lasts one week (+ Back to pinned), built-in Leftovers card in Other, simple-side Edit gr
+- v648_phone_fixes_browser :: v648: fixes from the v646/v647 phone test.
+- v653_fix_pass_browser :: v653: fixes from the v652 phone test. Picking Leftovers on a day whose next week is pinned to Leftovers works 
+- version_switch_progress_browser :: 2026-11-24: cooking progress is kept PER recipe version. Check steps/ingredients on the changed version, switc
+- weekday_popup_ui_browser :: Immediate weekday multi-group/filter saves with a compact, scrollable popup.
+- weekday_setup_browser :: Compact Weekday Setup: real controls, synthetic data, production/test storage isolation.
+
+== CONTROL-GONE (22): REWRITE OR RETIRE (a button/dialog the test uses is no longer in the app text: redesigned or removed; she decides per feature)
+- add_recipe_ideas_browser [Add meal to Weekend] :: Mobile Add Recipe: reveal Ideas/editor, single-flight creation and draft rollback.
+- bulk_workflow_browser [Move selected recipes] :: App-styled bulk selectors, inline group creation and success-only selection exit.
+- cycle_linked_occurrences_browser [Rotate Meals] :: Issue 19: rotate scheduled owners/occurrences, not linked recipe IDs. Synthetic data.
+- full_editor_occurrence_boundaries_browser [Choose Saturday's meal] :: Full-editor nested controls, multiple memberships, origin tab and draft isolation.
+- meal_action_followup_browser [Meal options for Tuesday,Skip this meal] :: Focused single-dispatch, navigation feedback and compact-row presentation checks.
+- part1_fixes_browser [Edit shopping name for Kosher salt, to taste] :: Fix part 1: Edit groceries Cancel prompts, favorite heart stays on the name line, curry-powder step match,
+- phase2_stage2_browser [Meal tab name] :: Stage 2 UI, scheduling and guarded-creation regressions. Disposable data only.
+- phase2_stage2_corrections_browser [Schedule Meal] :: Stage 2 correction regressions with synthetic browser storage only.
+- phase2_stage3_corrections_browser [Create New Recipe] :: Stage 3 correction regressions: synthetic data, real edit/copy/source controls.
+- phase2_stage4_corrections_browser [Choose Monday's meal groups] :: Stage 4 corrections: real keyboard-only dialog workflows and domain preservation.
+- phase2_stage4_final_browser [Delete “Rice” group?] :: Focused final Stage 4 regressions. Synthetic state; real UI operations.
+- phase2_stage4_grocery_undo_browser [Delete “Rice” group?] :: Occurrence-aware group Undo with real Grocery List shopping interactions.
+- planning_grocery126_browser [Grocery view] :: Issue 126: disposable real-browser occurrence, future-plan and control flows.
+- promotion_schedule_browser [Move Mississippi Pot Roast to rotation] :: Promotion and protected manual slots, with synthetic data in isolated storage.
+- recipe_json_export_browser [Export all recipes (.json)] :: Recipe-only JSON download and unchanged full backup, in disposable app fixtures.
+- recipesage_refresh_browser [Choose RecipeSage export file] :: Isolated mobile refresh, atomic safety backup, matching and preservation checks.
+- remaining_meal_features_browser [Meal options for Saturday,Restore Pernil rice ala Moi] :: Scoped side restoration, occurrence groceries, full shared creation and popup favorites.
+- rotation_no_duplicates_browser [Rotate Meals] :: Whole-plan duplicate avoidance during rotation, using isolated synthetic data.
+- same_day_group_assignment_browser [Korean Slow-Cooker Beef Bowls is already planned] :: Saturday multi-group ordering, same-day duplicate decisions and independent edits.
+- shared_recipe_management_browser [Edit selected recipes] :: Explicit linkGroup identity: shared recipe edits, local memberships and data safety.
+- weekday_group_removal_browser [Choose Saturday's meal groups] :: Multiple unchecked groups: persisted slot cleanup, scope, reload and reassign.
+- weekly_manual_cycle_browser [Rotate out recipes,Mark rotated recipes as cooked] :: Explicit weekly cycling expires assigned-slot manual overrides, not cooking dates.
+
+== NOT-A-TEST/ENV (8): RETIRE OR CONVERT (needs arguments, old git commits, or a Replit/workspace path; not runnable as a test here)
+- completion121_browser :: Latest #121 completion: disposable data, both existing app entry points.
+- generate_rotation_upgrade_fixtures :: Regenerate synthetic persisted fixtures using verified historical app source.
+- ideas_alphabetical_inset_browser :: Text-only insets and display-only alphabetical Ideas ordering.
+- interaction_performance_browser :: Opt-in disposable interaction profile. No production instrumentation or private data.
+- meal_groups_times_browser :: Existing time settings/formatters in Meal Groups, using isolated mobile data.
+- onboarding_browser :: Onboarding regression in a disposable Chromium profile, never user storage.
+- prep_skip_favorites_integration_browser :: Cross-feature occurrence, linked-priority, calendar, grocery and history checks.
+- weekday_card_visuals_browser :: Compare compact weekday cards against the actual pre-tap-target revision.
+
+== ASSERTION (110): READ ONE BY ONE (plain assertion failures: repair if the behavior still exists, retire if it checks a removed design)
+- ask_ai_browser :: Ask AI page (2026-11-19): bottom-bar tab, five jobs, Family tastes + Claude link on the page,
+- ask_ai_cards_browser :: v440: Ask AI jobs open in place (one at a time, typed text kept), New recipe idea first under New ideas,
+- batch13_plan_ahead_browser :: Batch 13 (Plan Ahead, part 1): Week calendar button opens Plan ahead; plan a meal for this week, next week and
+- batch1_ideas_browser :: Batch 1 focused fixtures; disposable touch-browser contexts, both existing apps.
+- batch2_groceries_browser :: Batch 2 (grocery list part): shopping names drop non-shopping phrases, non-ingredient lines skipped
+- batch3_recipe_editor_browser :: Batch 3: recipe editor — source link row (site name + pencil, no link icon) in both editors,
+- batch4_groups_page_browser :: Batch 4: Meal Groups page — Weekly/Other/Unassigned sections, Unassigned checklist + Move/Delete bar,
+- batch5_start_view_browser :: Batch 5: first open on a new day starts on Meals; otherwise the last page (fresh launch, reload, resume).
+- batch8_group_label_browser :: Batch 8: main card group label lists all of the weekday's main groups, active first ("Rice · Soup").
+- bulk_stay_browser :: v478: move-mode bar has Delete (no category label); after Move or Delete you stay in move mode.
+- chooser_weekday_highlights_browser :: Compare chooser order/colors/badges with actual Meal Groups mobile rows.
+- compact_meal_options_browser :: Focused compact menus, slot-local selection, alignment and auto-population.
+- compact_recipe_timer_browser :: Shared one-row countdown, distinct hide/delete semantics and reopen without restart.
+- creation_guard_linked_tabs_browser :: Real/stale editor ownership, chooser return context and always-on linked tabs.
+- deferred_rotation_gestures_browser :: Deferred queue turns and My Rotation gestures, in isolated mobile Chromium.
+- dependent_side_groups_browser :: Dependent assignments draw source recipes directly and follow their designated main.
+- editor_batch1_browser :: Shared editor structure, section preferences and bounded mobile action toolbar.
+- editor_batch2_browser :: Live draft summaries and compatible Notes & Reminders controls, isolated mobile fixtures.
+- editor_batch3_browser :: Session-only sections, inline linking and existing automatic/manual step associations.
+- editor_batch4_browser :: Android editor widths, keyboard geometry, task layout and independent adjustment notes.
+- editor_batch5_browser :: One card-backed draft, linked picker reset and Recipe adjustment-note choices.
+- editor_batch6_browser :: Batch 6 card affordances, shared link picker and custom membership selection.
+- favorite_display_browser :: Meal Groups heart visibility and reusable action-popup toggle, isolated mobile data.
+- favorites_weighted_browser :: Favorites use the existing selector; deterministic credit state and isolated mobile UI.
+- followup126_browser :: Only issue 126's authorized phone follow-up; disposable regular/test origins.
+- grocery_bulk_checks_browser :: Bulk grocery checks against the unchanged single-row semantics and existing history controls.
+- grocery_bulk_performance_browser :: Disposable representative grocery fixture, actual toolbar timings and immediate call counts.
+- grocery_source_navigation_browser :: Read-only grocery source navigation using saved ingredient tokens and explicit step links.
+- group_editing_batch121_browser :: #121 focused mobile checks, reusing the existing disposable storage fixture.
+- group_order_browser :: Issue #14: isolated Android group order/drag, persistence, lifecycle and backup tests.
+- hidden_rotation_replay_browser :: Cold-load copied persisted state and repeat full forward/backward rotations.
+- import_cleanup_browser :: Import cleanup regressions in Chromium. Hooks are injected only into routed test pages.
+- import_settings_batch123_browser :: Disposable mobile import/settings fixtures for both existing apps.
+- inline_links_browser :: Browser regression test; test hooks are injected in-memory, never shipped in the app.
+- instruction_repair_browser :: Issue #5: isolated repair UI, safety and existing reimport audit. No real app data.
+- interaction_performance_checks :: Focused correctness checks for measured interaction paths; disposable 200-record fixture.
+- legacy_notes_repair_browser :: Legacy viewer clutter lives in notes too. Only synthetic fixtures are committed.
+- make_ahead_reminders_browser :: Explicit tasks, real calendar boundaries, per-occurrence completion and editor drafts.
+- manual_duplicate_meal_browser :: Manual duplicate decisions, occurrence-specific groceries, linked meals and history.
+- meal_action_cooked_date_browser :: Small editable cooked-date caption reuses the existing picker, independent of card settings.
+- meal_dialog_corrections_browser :: Original app: duplicate confirmation, compact menu and direct occurrence sides.
+- meal_groups_bulk_browser :: Isolated mobile selection, bulk metadata, schedule-aware moves/deletes and atomic saves.
+- meal_groups_bulk_safety_browser :: Touch gestures, mixed moves and parent-deletion safety on real legacy-shaped records.
+- meal_plan_batch120_browser :: Issue #120: disposable browser checks for both existing storage namespaces.
+- meal_tab_tips_browser :: v578-v580: the Breakfast/Lunch tip adds its tab; adding Lunch (6 recipes for 7 days) then Breakfast (sharing
+- modular_browser_smoke :: Dependency-free Chromium smoke check for the plain-script application.
+- mycookbook_import_browser :: v590: MyCookBook .mcb export (ZIP with one XML + photos) imports through setup in both apps.
+- needs_tweaking_browser :: Needs Adjusting status-only marking, read popups, shared removal confirmation and persistence.
+- needs_tweaking_refinements_browser :: Read-only tracking UI and staged recipe editing, with no scheduling side effects.
+- new_group_weekly_browser :: v421: New group dialog carries the 'Use for weekly meals' switch; Groceries icon row clusters + and More on th
+- new_recipe_import_browser :: v435/v436/v437: 'Import recipe' row (link / photo / camera) on a new, empty recipe; the recipe link box offers
+- next_week_empty_use_next_browser :: v442 checks on a copy of real data: (1) Skip meal on a pinned day only clears this week and the pin brings it 
+- occurrence_scaling_browser :: Occurrence-specific scaling, partial checked quantities and legacy/backup compatibility.
+- offmenu_row_browser :: v514: Meal Groups rows for recipes NOT in rotation show pencil, calendar, sparkle, move (no cart, no heart);
+- once_meal_next_week_choice_browser :: v448: a saved next-week choice for a one-time meal (Leftovers, id 'once-...', its old group deleted) is not re
+- one_time_card_edit_browser :: v465: Edit recipe on an expanded one-time meal card opens the one-time meal editor.
+- open_recipes_viewer_browser :: Extend the existing viewer deck without changing schedules or occurrence progress.
+- outgoing_cooked_dates_browser :: Outgoing planning-week cooked dates; synthetic clocks, schedules and storage.
+- outgoing_week_no_repeat_browser :: v447: a recipe on this week in ANY slot (e.g. a Weekend recipe put by hand on a Rice day) is not auto-picked f
+- page_heading_spacing_browser :: Four-page heading spacing, isolated data, mobile geometry and sticky checks.
+- part2a_groups_browser :: Part 2a: Weekly groups = groups used for weekly meals (toggle on), Other groups = toggle off, one open section
+- part3a_step_chips_browser :: Part 3a: step chips in the recipe editor - automatic step chips, dividers between steps, picker with
+- personal_recipe_icons_browser :: Long mobile rows keep timer, make-ahead, favorite and adjusting actions separate.
+- phase1_data_safety_browser :: Phase 1 regressions. Synthetic data and disposable browser contexts only.
+- phase1_final_recovery_safety_browser :: Final Phase 1 review regressions. Synthetic data; disposable Chromium profiles only.
+- phase2_stage1_workflows_browser :: Relevant existing workflow cases, independently of obsolete historical probes.
+- phase2_stage3_browser :: Stage 3: viewer editing, grocery navigation, and new-only defaults. Synthetic data.
+- phase2_stage5_photos_browser :: Stage 5 optional photos: real files, UI, indexed blobs and data-safety fixtures.
+- phase2_stage5_static :: Syntax, shared app parity, and unchanged test shell outside approved photo reset.
+- phone_corrections120_browser :: Authorized Nov 16 phone corrections; disposable intercepted app storage only.
+- pinned_clear_next_week_browser :: v442 checks on a copy of real data: (1) Skip meal on a pinned day only clears this week and the pin brings it 
+- preferred_side_groups_browser :: Compatibility entry point: dependent-source semantics supersede the v92 intersection rules.
+- recipe_cooking_timer_browser :: One deadline-based cooking timer; isolated storage and mocked browser alert APIs.
+- recipe_ordering_browser :: Display-only automatic order and reversible manual mode, in isolated mobile storage.
+- recipe_tab_layout_browser :: Issue #3 layout/settings tests. Hooks exist only in routed test responses.
+- recipe_tab_reorder_browser :: Issue #3 touch reorder regressions; hooks are injected into isolated browser responses.
+- recipe_tabs_browser :: Issue #1 regressions; test-only hooks are injected into browser responses.
+- recipe_versions_browser :: v530: recipe versions are Version 1 (original / recipe merged into) and Version 2; names never change. The rec
+- regulars_ingredients_browser :: Off menu -> Regulars opens 'Choose which ingredients to add to your shopping list' first (2026-11-19).
+- rotation_task_corrections_browser :: Skipped-slot gestures, exact task navigation, and tab settings in disposable apps.
+- scheduled_date_integrity_browser :: Actual scheduled dates, explicit cycle times, cooked events and history integrity.
+- scheduled_linked_slots_browser :: Scheduled linked slots are choices; unscheduled attachments follow the parent.
+- search_locate_browser :: Search meals -> "Show in Meal Groups" (2026-11-19).
+- serve_with_browser :: Offline Serve with matching and existing dependent-slot integration, isolated fixtures.
+- servings_edit_reveal_browser :: v430: serving size (editor chip, recipe view line with Scale, backups, imports) and
+- settings_tabs_polish_browser :: Settings rows evenly spaced, Settings footer stays visible above the nav, folder-style meal tabs.
+- setup_groceries_browser :: v567: grocery list after setup/import. a) imported recipes start with pantry staples unticked; b) price notes 
+- shared_week_scheduling_browser :: Whole-week allocation, recent-date promotion and scheduled-first display.
+- sides_batch127_browser :: Issue 127 Batch 1 only: meal card + sides auto-save, Add side, details, hearts, dates.
+- skip_this_week_browser :: One-slot substitutions preserve queues/cooked dates, retained groceries and Undo.
+- skipped_destination_browser :: Persisted skipped Monday/Rice regression, driven through the rendered empty-slot UI.
+- skipped_empty_rotation_browser :: Deferred turns across consecutive days, including hidden skip replacements.
+- small_ui_129_browser :: Issue 129: compact Meal Groups rows, fixed '!' slot, 'Groups' tab label, centered Ask AI choices,
+- timer_alarm_adjusting_browser :: Bounded alarm ownership, global volume and temporary Needs Adjusting expansion.
+- timer_completion_updates_browser :: One timer, bounded visible-only alarms, automatic completion and compact controls.
+- timer_list_indicators_browser :: All three meal lists consume the existing stable-ID timer and shared controls.
+- today_todo_browser :: Local-date Today checklist, cross-plan occurrence checks and global visibility.
+- unified_meal_creation_browser :: Shared meal chooser toolbar, simplified creation, empty-row layout and keyboard fit.
+- v613_visual_browser :: v613: the mix editor's name is actually visible (not under a pinned header, not scrolled inside the card) from
+- v620_shopping_rows_browser :: v620: Additional items have a pencil and (for recipe-sourced items) a chevron to the recipe name; recipe view 
+- v623_sometimes_links_browser :: v623: "Sometimes" links. A linked recipe set to not add its groceries every time stays off the shopping list u
+- v649_phone_fixes_browser :: v649: fixes from the v648 phone test.
+- v650_phone_fixes_browser :: v650: fixes from the v649 phone test.
+- v652_select_redesign_browser :: v652 (item 22): section three-dot menus gone; always-visible checkboxes; bar on 1+ ticked, gone at 0; select-a
+- v668_master_grocery_browser :: v668 Master grocery list: item names (minced garlic rule), staple defaults, recipes with no saved choices foll
+- v722_icon_only_actions_browser :: v722: S38 Change meal label on a scheduled meal; S39 Settings > Show labels on meal actions off = icons only, 
+- v737_fixes_browser :: v737: Good-but with AI does not mark Needs Adjusting; Remove Needs Adjusting text is closable; paused meal sho
+- website_import_v431_browser :: v431/v432 website import fixes (v430 phone test item 5, askchefdennis coleslaw).
+- weekday_group_selection_browser :: Focused weekday assignment, missing-group display and inline group creation.
+- weekday_meal_chooser_browser :: Grouped weekday chooser and one-time cross-group choices, isolated synthetic data.
