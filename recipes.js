@@ -335,99 +335,78 @@ function typedAmountLine(amount,base,later){
  return typed+(hasUnit||!unit?'':' '+unit)+' '+name+(later?', remaining':'');
 }
 function installRecipeIngredientLinkEditor(meal){
+ /* O24 (her go 2026-12-17 10:28): the editor's step chips are gone; "Linked steps" on the Steps header opens the recipe view's
+    link screen (split view, checkable ingredients on top, steps below, automatic picks preselected). Nothing is saved until the
+    recipe's check. The hidden #recipeIngredientLinks element keeps its save/recovery hooks; links stay in meal.ingredientStepLinks. */
  const root=$('recipeIngredientLinks');if(!root)return;root.hidden=true;root.classList.add('hidden');
- const section=$('editorIngredientsSection'),content=section?.querySelector('.settings-group-content'),field=$('ingredients');if(!content||!field)return;
- let draft=validRecipeIngredientLinks(meal),draftBase=meal,picker=null,textMode=false;root.ingredientRemap=null;
- const draftMeal=()=>({...meal,ingredients:field.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),instructions:$('recipeInstructions').value===instructionEditorText(meal.instructions)?meal.instructions:$('recipeInstructions').value});
- root.captureRecoveryDraft=()=>({links:JSON.parse(JSON.stringify(draft)),selectedStep:''});root.getLinks=next=>remapRecipeIngredientLinks(draftBase,next||draftMeal(),draft);/* v790: links follow edited lines */root.hasChanges=()=>JSON.stringify(root.getLinks())!==JSON.stringify(validRecipeIngredientLinks(meal));
- const view=document.createElement('div');view.id='ingredientStepView';view.className='ingredient-step-view';content.prepend(view);
- const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn ingredient-text-toggle';
- const row=section.querySelector('summary .ingredient-toolrow')||section.querySelector('summary');row.prepend(toggle);
- toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();textMode=!textMode;if(!section.open)section.open=true;render()});
- const changed=()=>root.dispatchEvent(new Event('change',{bubbles:true}));
- const setLines=lines=>{field.value=lines.join('\n');field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}))};
- const stepsFor=(matches,items,token)=>items.steps.map((s,i)=>(matches.get(s.token)||[]).includes(token)?i:-1).filter(i=>i>=0);
- const groupOf=(lines,i)=>{const key=groceryQuantityParts(lines[i])?.key;if(!key)return [i];const out=lines.map((l,j)=>groceryQuantityParts(l)?.key===key&&!syncIngredientHeading(l)?j:-1).filter(j=>j>=0);return out.length>1&&out.length<=8?out:[i]};
- function apply(group,chosen,amounts){
-  const current=draftMeal(),lines=current.ingredients,items=recipeAssociationItems(current),oldTok=cookingItemTokens(current).ingredients,matches=recipeIngredientMatches({...current,ingredientStepLinks:draft});
-  const groupTokens=new Set(group.map(i=>oldTok[i]?.token)),base=lines[group[0]].replace(/,\s*remaining\s*$/i,'');
-  let replacement;const steps=[...chosen].sort((a,b)=>a-b);
-  if(steps.length>1&&parseRecipeQuantity(base)){
-   replacement=steps.map((s,k)=>typedAmountLine(amounts.get(s),base,k>0));
-   if(replacement.some(x=>!x)||new Set(replacement.map(ingredientKey)).size!==replacement.length)return 'Enter an amount for each step.';
-  }else if(group.length>1){
-   const qs=group.map(i=>groceryQuantityParts(lines[i])),first=qs[0];
-   replacement=[qs.every(q=>q&&q.unit===first.unit&&q.lo===q.hi)?scaleRecipeIngredient(base,qs.reduce((a,q)=>a+q.lo,0)/first.lo):base];
-  }else replacement=[lines[group[0]]];
-  const next=[...lines];const at=group[0];for(const i of [...group].sort((a,b)=>b-a))next.splice(i,1);next.splice(at,0,...replacement);
-  const nextMeal={...current,ingredients:next},newTok=cookingItemTokens(nextMeal).ingredients,tokenOf=text=>newTok[next.indexOf(text)]?.token;
-  const partFor=s=>replacement.length>1?tokenOf(replacement[steps.indexOf(s)]):tokenOf(replacement[0]);
-  const nextDraft=[];for(const [i,step] of items.steps.entries()){
-   const before=matches.get(step.token)||[],had=before.some(t=>groupTokens.has(t)),wants=chosen.has(i);
-   const list=[...before.filter(t=>!groupTokens.has(t))];if(wants){const t=partFor(i);if(t)list.push(t)}
-   const existing=draft.find(l=>l.step===step.token);
-   if(existing||had!==wants||replacement.length>1||group.length>1)nextDraft.push({step:step.token,ingredients:[...new Set(list)]});
-  }
-  if(replacement.length>1||group.length>1){root.ingredientRemap||={};for(const i of group)(root.ingredientRemap[lines[i]]||=[]).push(...replacement)}
-  draft=nextDraft;draftBase=nextMeal;picker=null;setLines(next);render();changed();return null;
- }
- function resetAuto(group){
-  const current=draftMeal(),items=recipeAssociationItems(current),tok=cookingItemTokens(current).ingredients,tokens=new Set(group.map(i=>tok[i]?.token)),auto=recipeIngredientMatches({...current,ingredientStepLinks:[]});
-  draft=draft.map(l=>{const a=auto.get(l.step)||[],list=[...l.ingredients.filter(t=>!tokens.has(t)),...a.filter(t=>tokens.has(t))];return {step:l.step,ingredients:[...new Set(list)]}}).filter(l=>JSON.stringify([...l.ingredients].sort())!==JSON.stringify([...(auto.get(l.step)||[])].sort()));
-  picker=null;render();changed();
- }
- function renderPicker(host,group,lines,items,matches,tok){
-  const base=lines[group[0]],steps=new Set(group.flatMap(i=>stepsFor(matches,items,tok[i]?.token))),quantity=!!parseRecipeQuantity(base);
-  if(!picker.chosen){picker.chosen=new Set(steps);picker.group=group;picker.initial=JSON.stringify([...steps].sort((a,b)=>a-b));picker.amounts=new Map();picker.expanded=new Set();for(const i of group){const s=stepsFor(matches,items,tok[i]?.token);if(group.length>1&&s.length===1)picker.amounts.set(s[0],ingredientAmountText(lines[i]))}}
-  const box=document.createElement('div');box.className='step-chip-picker';{const prev=document.querySelector('.step-chip-picker')?.scrollTop||0;requestAnimationFrame(()=>{if(!box.isConnected)return;box.scrollTop=prev;if(!picker.revealed){picker.revealed=true;box.scrollIntoView({block:'nearest'})}})}box.setAttribute('role','group');box.setAttribute('aria-label','Steps for '+ingredientNameOnly(base));
-  const title=document.createElement('p');title.className='step-chip-picker-title';title.textContent=ingredientNameOnly(base).replace(/^./,c=>c.toUpperCase())+' is used in:';box.append(title);
-  const prefill=()=>{const chosen=[...picker.chosen].sort((a,b)=>a-b);if(chosen.length<2||!quantity)return;const auto=splitIngredientForSteps(base,chosen.map(i=>cleanInstructionBlock(items.steps[i]).text));chosen.forEach((s,k)=>{if(!picker.amounts.get(s))picker.amounts.set(s,auto?ingredientAmountText(auto[k]):k===0?ingredientAmountText(base):'')})};
-  prefill();
-  for(const [i,step] of items.steps.entries()){
-   const line=document.createElement('div');line.className='step-chip-option';const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';check.checked=picker.chosen.has(i);
-   check.onchange=()=>{if(check.checked)picker.chosen.add(i);else{picker.chosen.delete(i);picker.amounts.delete(i)}render()};
-   const text=document.createElement('span');text.className='step-chip-option-text'+(picker.expanded.has(i)?' expanded':'');text.textContent=(i+1)+'. '+cleanInstructionBlock(step).text;label.append(check,text);
-   const more=document.createElement('button');more.type='button';more.className='iconbtn step-chip-more';setIconButton(more,'right',(picker.expanded.has(i)?'Hide':'Show')+' full step '+(i+1));more.dataset.open=String(picker.expanded.has(i));more.onclick=()=>{if(picker.expanded.has(i))picker.expanded.delete(i);else picker.expanded.add(i);render()};
-   line.append(more,label);
-   if(quantity&&picker.chosen.size>1&&picker.chosen.has(i)){const amount=document.createElement('input');amount.type='text';amount.className='step-chip-amount';amount.value=picker.amounts.get(i)||'';amount.setAttribute('aria-label','Amount for step '+(i+1));amount.oninput=()=>{picker.amounts.set(i,amount.value);sum()};line.append(amount)}
-   box.append(line);
-  }
-  const note=document.createElement('p');note.className='step-chip-note';note.setAttribute('role','status');box.append(note);
-  const sum=()=>{note.textContent='';const total=groceryQuantityParts(lines[group[0]]);if(!total||picker.chosen.size<2)return;const all=group.map(i=>groceryQuantityParts(lines[i])).filter(Boolean);const whole=all.every(q=>q.unit===total.unit)?all.reduce((a,q)=>a+q.lo,0):total.lo;let added=0;for(const s of picker.chosen){const q=parseRecipeQuantity(String(picker.amounts.get(s)||'')+' x');if(!q)return;added+=q.lo}if(Math.abs(added-whole)>whole*.02)note.textContent='Adds up to '+formatRecipeQuantity(added)+(total.unit?' '+total.unit:'')+' of '+formatRecipeQuantity(whole)+(total.unit?' '+total.unit:'')+'.'};sum();
-  const actions=document.createElement('div');actions.className='step-chip-actions';
-  const reset=document.createElement('button');reset.type='button';reset.className='meal-editor-text-action step-chip-reset';reset.textContent='Reset to automatic';reset.onclick=()=>resetAuto(group);
-  const ok=document.createElement('button');ok.type='button';ok.className='iconbtn';setIconButton(ok,'save','Save steps');ok.onclick=()=>{const problem=apply(group,picker.chosen,picker.amounts);if(problem)note.textContent=problem};
-  const cancel=document.createElement('button');cancel.type='button';cancel.className='iconbtn';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>{picker=null;render()};
-  actions.append(reset,ok,cancel);box.append(actions);host.append(box);
+ const field=$('ingredients'),stepsField=$('recipeInstructions');if(!field||!stepsField)return;
+ let draft=validRecipeIngredientLinks(meal),draftBase=meal;root.ingredientRemap=null;
+ const draftMeal=()=>({...meal,ingredients:field.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),instructions:stepsField.value===instructionEditorText(meal.instructions)?meal.instructions:stepsField.value});
+ const follow=()=>{const current=draftMeal();draft=remapRecipeIngredientLinks(draftBase,current,draft);draftBase=current;return current};/* v790: links follow edited lines */
+ root.captureRecoveryDraft=()=>({links:JSON.parse(JSON.stringify(draft)),selectedStep:''});root.getLinks=next=>remapRecipeIngredientLinks(draftBase,next||draftMeal(),draft);root.hasChanges=()=>JSON.stringify(root.getLinks())!==JSON.stringify(validRecipeIngredientLinks(meal));
+ root.hasPendingPicker=()=>false;root.commitPendingPicker=()=>null;root.showIngredientText=()=>{};
+ for(const el of [field,stepsField])el.addEventListener('change',follow);
+ const summary=$('editorInstructionsSection')?.querySelector(':scope>summary');if(!summary||meal.spiceMix||meal.leftoversCard)return;
+ const open=document.createElement('button');open.type='button';open.className='editor-linked-steps';open.textContent='Linked steps';
+ const refresh=()=>{const items=recipeAssociationItems(draftMeal()),ready=items.steps.length>0&&items.ingredients.length>0;open.setAttribute('aria-disabled',String(!ready));open.title=ready?'Choose the ingredients for each step':'Add ingredients and steps first'};
+ for(const el of [field,stepsField])el.addEventListener('input',refresh);refresh();
+ open.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();refresh();if(open.getAttribute('aria-disabled')==='true'){showAppMessage('Add ingredients and steps first.');return}
+  const current=follow();openEditorStepLinker(current,draft,next=>{draft=next;draftBase=current;root.dispatchEvent(new Event('change',{bubbles:true}))})});
+ const tools=summary.querySelector('.ingredient-toolrow');if(tools){tools.before(open);tools.style.marginLeft='0'}else summary.append(open);
+}
+/* O24: the recipe view's link screen, over the editor, working on the editor's unsaved text */
+function openEditorStepLinker(meal,links,onSave){
+ if(document.querySelector('.editor-step-linker'))return;
+ const items=recipeAssociationItems(meal),tokens=cookingItemTokens(meal),allowed=new Set(items.ingredients.map(i=>i.token)),linkable=new Set(items.steps.map(s=>s.token));
+ const matches=list=>recipeIngredientMatches({...meal,ingredientStepLinks:list});
+ const first=tokens.steps.find(s=>linkable.has(s.token))?.token;if(!first){showAppMessage('Add ingredients and steps first.');return}
+ const pending={},state={step:first,automatic:!links.some(l=>l.step===first),selected:new Set(matches(links).get(first)||[]),message:''};
+ const d=recipeBulkDialog('Linked steps',null,true);d.overlay.classList.add('editor-step-linker');d.panel.id='editorStepLinker';
+ const title=d.panel.querySelector('strong');title.textContent=meal.name||'Linked steps';title.className='editor-step-linker-title';
+ const panes=document.createElement('div');panes.className='recipe-panes';
+ const top=document.createElement('section');top.className='recipe-pane recipe-ingredients-pane';top.setAttribute('aria-label','Ingredients');
+ const divider=document.createElement('div');divider.className='recipe-divider';divider.setAttribute('role','separator');divider.setAttribute('aria-label','Resize ingredient and step sections');divider.setAttribute('aria-orientation','horizontal');
+ const bottom=document.createElement('section');bottom.className='recipe-pane recipe-instructions-pane';bottom.setAttribute('aria-label','Steps');panes.append(top,divider,bottom);
+ const bar=document.createElement('div');bar.className='recipe-link-edit-bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Edit ingredient links');d.panel.append(panes,bar);
+ {let ratio=.4;try{ratio=Number(recipeViewPrefs.ratio)||.4}catch(e){}panes.style.setProperty('--recipe-split-ratio',String(Math.min(.8,Math.max(.2,ratio))));
+  let drag=null;divider.addEventListener('pointerdown',e=>{drag={y:e.clientY,h:top.getBoundingClientRect().height,total:panes.getBoundingClientRect().height-44};try{divider.setPointerCapture(e.pointerId)}catch(err){}});
+  divider.addEventListener('pointermove',e=>{if(!drag)return;panes.style.setProperty('--recipe-split-ratio',String(Math.min(.8,Math.max(.15,(drag.h+e.clientY-drag.y)/drag.total))))});
+  for(const type of ['pointerup','pointercancel'])divider.addEventListener(type,()=>{drag=null})}
+ const pick=token=>{
+  if(token===state.step)return;if(!linkable.has(token)){state.message='This step repeats identically. Make it distinct before adding links.';render();return}
+  pending[state.step]=state.automatic?null:[...state.selected];
+  const saved=pending[token],manual=links.some(l=>l.step===token);
+  state.step=token;state.automatic=saved===null||saved===undefined&&!manual;state.message='';
+  state.selected=new Set(saved===undefined?matches(links).get(token)||[]:saved===null?matches(links.filter(l=>l.step!==token)).get(token)||[]:saved);render();
+ };
+ const save=()=>{
+  pending[state.step]=state.automatic?null:[...state.selected];
+  const out=links.filter(l=>!Object.hasOwn(pending,l.step));for(const [step,list]of Object.entries(pending))if(list!==null)out.push({step,ingredients:list});
+  const valid=validRecipeIngredientLinks(meal,out);if(valid.length!==out.length){state.message='These links are no longer valid. Cancel and open Linked steps again.';render();return}
+  d.close();onSave(valid);
+ };
+ const auto=()=>{state.automatic=true;state.message='';state.selected=new Set(matches(links.filter(l=>l.step!==state.step)).get(state.step)||[]);render()};
+ for(const [kind,label,action]of [['save','Save ingredient links',save],['close','Cancel ingredient links',()=>d.close()]]){
+  const b=document.createElement('button');b.type='button';b.className='recipe-header-icon';setRecipeToolbarIcon(b,kind,label);b.onclick=action;bar.append(b);
+  if(kind==='save'){const a=document.createElement('button');a.type='button';a.className='recipe-link-automatic';a.textContent='Use Automatic Matching';a.onclick=auto;bar.append(a)}
  }
  function render(){
-  const current=draftMeal(),lines=current.ingredients,items=recipeAssociationItems(current);draft=remapRecipeIngredientLinks(draftBase,current,draft);draftBase=current;
-  const chips=!textMode&&!current.spiceMix&&items.steps.length>0&&lines.length>0;/* v609: a mix never shows step links, always plain text */field.style.display=chips?'none':'';view.hidden=!chips;
-  setIconButton(toggle,'rename',chips?'Edit ingredients as text':'Show ingredients by step');if(!chips)toggle.querySelector('svg').innerHTML='<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>';toggle.hidden=!items.steps.length||!lines.length;
-  view.replaceChildren();if(!chips)return;
-  const matches=recipeIngredientMatches({...current,ingredientStepLinks:draft}),tok=cookingItemTokens(current).ingredients,allowed=new Set(items.ingredients.map(i=>i.token));
-  const sections=[];let cur={heading:null,rows:[]};sections.push(cur);
-  lines.forEach((text,i)=>{if(syncIngredientHeading(text)){cur={heading:text,rows:[]};sections.push(cur);return}const s=allowed.has(tok[i]?.token)?stepsFor(matches,items,tok[i].token):[];cur.rows.push({i,text,steps:s,first:s.length?s[0]:Infinity,linkable:allowed.has(tok[i]?.token)})});
-  for(const sec of sections){
-   if(sec.heading!==null){const h=document.createElement('div');h.className='step-chip-heading';h.textContent=sec.heading;view.append(h)}
-   let last=null;for(const r of sec.rows.sort((a,b)=>a.first-b.first||a.i-b.i)){
-    if(last!==null&&r.first!==last){const hr=document.createElement('hr');hr.className='step-chip-divider';view.append(hr)}last=r.first;
-    const row=document.createElement('div');row.className='step-chip-row';row.dataset.line=String(r.i);const name=document.createElement('span');name.className='step-chip-text';name.textContent=ingredientDisplayText(r.text);row.append(name);
-    if(r.linkable){const group=groupOf(lines,r.i),all=[...new Set(group.flatMap(i=>stepsFor(matches,items,tok[i]?.token)))].sort((a,b)=>a-b);
-     const chip=document.createElement('button');chip.type='button';chip.className='step-chip'+(r.steps.length?'':' step-chip-none');chip.textContent=r.steps.length?(r.steps.length===1?'Step ':'Steps ')+r.steps.map(s=>s+1).join(', '):'+ Step';
-     chip.setAttribute('aria-label',(r.steps.length?'Steps for ':'Add a step for ')+r.text);chip.setAttribute('aria-expanded',String(picker?.line===r.i));
-     chip.onclick=()=>{picker=picker?.line===r.i?null:{line:r.i};render()};row.append(chip);view.append(row);
-     if(picker?.line===r.i)renderPicker(view,group,lines,items,matches,tok);
-     if(group.length>1&&all.length>1)row.title='Split across steps '+all.map(s=>s+1).join(', ');
-    }else view.append(row);
-   }
-  }
+  const keep=[top.scrollTop,bottom.scrollTop];top.replaceChildren();bottom.replaceChildren();
+  bar.querySelector('.recipe-link-automatic').setAttribute('aria-pressed',String(state.automatic));
+  const h=document.createElement('h2');h.textContent='Ingredients';top.append(h);const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';top.append(ul);
+  for(const item of recipeViewerIngredientOrder(meal,tokens)){const li=document.createElement('li'),label=document.createElement('label');label.className='cooking-item recipe-link-ingredient';label.dataset.cookingToken=item.token;
+   const text=document.createElement('span');text.textContent=ingredientDisplayText(item.text);
+   if(!syncIngredientHeading(item.text)){const input=document.createElement('input');input.type='checkbox';input.checked=state.selected.has(item.token);input.disabled=!allowed.has(item.token);input.setAttribute('aria-label',text.textContent);if(input.disabled)input.title='Make repeated ingredient lines distinct before linking them.';
+    input.onchange=()=>{if(input.checked)state.selected.add(item.token);else state.selected.delete(item.token);state.automatic=false;state.message='';bar.querySelector('.recipe-link-automatic').setAttribute('aria-pressed','false');bottom.querySelector('.recipe-link-message')?.remove()};label.append(input)}
+   label.append(text);li.append(label);ul.append(li)}
+  const s=document.createElement('h2');s.textContent='Steps';bottom.append(s);
+  if(state.message){const m=document.createElement('p');m.className='recipe-link-message';m.setAttribute('role','status');m.textContent=state.message;bottom.append(m)}
+  let ol=null;for(const original of tokens.steps){const item=cleanInstructionBlock(original);if(item.type==='section'){const h3=document.createElement('h3');h3.textContent=item.text;bottom.append(h3);ol=null;continue}
+   if(!ol){ol=document.createElement('ol');ol.className='recipe-viewer-steps';bottom.append(ol)}
+   const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='cooking-item'+(original.token===state.step?' recipe-link-selected':'');b.dataset.cookingToken=original.token;b.textContent=item.text;b.setAttribute('aria-pressed',String(original.token===state.step));b.onclick=()=>pick(original.token);li.append(b);ol.append(li)}
+  top.scrollTop=keep[0];bottom.scrollTop=keep[1];
  }
- for(const id of ['ingredients','recipeInstructions'])$(id).addEventListener('change',()=>{if(!picker)render()});
- root.hasPendingPicker=()=>!!(picker&&picker.chosen&&picker.initial!==undefined&&JSON.stringify([...picker.chosen].sort((a,b)=>a-b))!==picker.initial);
- root.commitPendingPicker=()=>root.hasPendingPicker()?apply(picker.group,picker.chosen,picker.amounts):null;
- root.showIngredientText=()=>{textMode=true;picker=null;section.open=true;render()};
- render();
+ render();bottom.querySelector('.recipe-link-selected')?.focus({preventScroll:true});return d;
 }
 
 function configureRecipeSplit(v,divider,panes){

@@ -232,8 +232,8 @@ def run(browser, name):
     assert p.locator('#ingredientCameraButton:visible, #instructionCameraButton:visible, #ingredientLinkButton:visible').count() == 0
     assert p.locator('#editor #ingredients').is_visible() and not p.locator('#editor #recipeInstructions').is_visible()  # v797
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-editor.png')))
-    assert not p.locator('#editor .spice-mix-editor .ingredient-text-toggle').is_visible(), 'no step-link toggle in a mix'
-    assert p.locator('#ingredientStepView').evaluate('e=>e.hidden') and p.locator('#ingredients').is_visible(), 'plain text box, never the step-link list (even if the section was already open)'
+    assert not p.locator('#editor .spice-mix-editor .editor-linked-steps').is_visible(), 'no Linked steps in a mix (O24)'
+    assert p.locator('#ingredients').is_visible(), 'plain text box'
     assert p.locator('#editor .spice-mix-editor .ingredient-step-view:visible').count() == 0
     assert p.locator('#editor .spice-mix-editor .ingredient-link-step, #editor .spice-mix-editor [data-link-step]').count() == 0
     nb = p.locator('#editor #name').bounding_box() if p.locator('#editor #name').count() else None
