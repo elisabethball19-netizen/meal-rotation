@@ -99,8 +99,9 @@ def run(browser, name):
     print('PASS', name, 'v623 sometimes links')
 
 
-with sync_playwright() as pw:
-    b = pw.chromium.launch()
-    for n in ('index.html', 'meal-rotation-test.html'):
-        run(b, n)
-    b.close()
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for n in ('index.html', 'meal-rotation-test.html'):
+            run(b, n)
+        b.close()

@@ -616,11 +616,13 @@ function openViewerRecipes(){
  const anchor=meals.find(m=>String(m.id)===view.anchorTab.mealId),origin=anchor&&recipeScheduleOrigin(anchor,view.scheduleOrigin);
  const scheduled=origin?recipePlanEntries(origin.planId).filter(e=>e.day===origin.day):[],unique=[...new Map(scheduled.map(e=>[String(e.meal.id),e.meal])).values()];
  function contextFor(meal){if(!origin)return null;const matches=scheduled.filter(e=>String(e.meal.id)===String(meal.id));if(matches.length!==1)return null;const item=matches[0];return cookingContext(origin.planId,item.day,item.cat,item.meal,item.linkedTo)}
- const primary=view.anchorTab.mealId,open=new Set(view.tabs.map(tab=>tab.mealId)),selected=new Set([...open,...unique.map(meal=>String(meal.id))]),listed=new Set([...unique.map(meal=>String(meal.id)),...open]),excluded=new Set(),linkedSources=new Map();
+ /* v806 (S149): a paused side stays listed but starts unchecked, unless it is on for this week */
+ const originPlan=origin&&mealPlans.find(p=>String(p.id)===String(origin.planId)),all=origin?recipePlanEntries(origin.planId):[],ready=new Set(scheduled.filter(e=>!makeAheadSideOff(originPlan,all,e,cookingLocalDate(scheduledOccurrenceDate({...e,planId:originPlan.id},originPlan.rotationCalendar)))).map(e=>String(e.meal.id)));
+ const primary=view.anchorTab.mealId,open=new Set(view.tabs.map(tab=>tab.mealId)),selected=new Set([...open,...ready]),listed=new Set([...unique.map(meal=>String(meal.id)),...open]),excluded=new Set(),linkedSources=new Map();
  // Reflect linked opening in the draft checkboxes, never in the live viewer.
  // Explicit unchecking wins over automatic linking for this confirmation.
  function selectRecipe(id,scope=null){selected.add(id);listed.add(id);const meal=meals.find(m=>String(m.id)===id);if(!meal)return;const autoKids=new Set(autoOpenLinkedMeals(meal).map(c=>String(c.id)));for(const raw of meal.linkedMealIds||[]){const child=String(raw);if(!autoKids.has(child)||(scope&&!scope.has(child))||excluded.has(child)||selected.has(child)||!meals.some(m=>String(m.id)===child))continue;selected.add(child);listed.add(child);linkedSources.set(child,id)}}
- for(const meal of unique)selectRecipe(String(meal.id));
+ for(const id of ready)selectRecipe(id);
  const cover=document.createElement('div');cover.className='recipe-timer-dialog recipe-open-dialog';cover.setAttribute('role','dialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-label','Open Recipes');
  const panel=document.createElement('div'),header=document.createElement('div');header.className='recipe-open-heading';const title=document.createElement('strong');title.textContent='Open Recipes';const close=document.createElement('button');close.type='button';close.className='recipe-timer-icon';setRecipeToolbarIcon(close,'close','Close open recipes');header.append(title,close);
  const search=document.createElement('input');search.type='search';search.placeholder='Search recipes';search.setAttribute('aria-label','Search all recipes');
