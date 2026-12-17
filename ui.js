@@ -150,7 +150,7 @@ function displaySectionSave(key){try{if(key)localStorage.setItem(displaySectionK
 function displaySectionsApplyExpiry(){const live=displaySectionLoad();for(const open of document.querySelectorAll('.settings-subgroup[open]'))if(open.dataset.displaySection!==live)open.open=false}
 function displaySubgroups(parent){
  const remembered=displaySectionLoad(),list=[],subs={};
- for(const [key,title,hasSwitch] of [['general','General',false],['cards','Meal cards',false],['make','Make ahead reminders',true],['groceries','Groceries',false]]){
+ for(const [key,title,hasSwitch] of [['general','General',false],['cards','Meal cards',false],['make','Recipe to-dos',true],['groceries','Groceries',false]]){
   const details=document.createElement('details');details.className='settings-subgroup';details.dataset.displaySection=key;
   const summary=document.createElement('summary'),arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('class','settings-subarrow');arrow.setAttribute('viewBox','0 0 24 24');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>';
   const name=document.createElement('span');name.className='settings-subname';name.textContent=title;const status=document.createElement('span');status.className='settings-substatus';
@@ -5360,7 +5360,7 @@ function openTopIngredientChooser(meal,options={}){
   photoInput.onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)importGroceryFromPhoto(f)};
   cameraInput.onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)importGroceryFromPhoto(f)};
   importIcon('Import ingredients from photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',()=>photoInput.click());
-  importIcon('Take photo of ingredients','<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',()=>cameraInput.click());
+  if(false)importIcon('Take photo of ingredients',/* v810 (S154): one photo icon */'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',()=>cameraInput.click());
   importRow.append(photoInput,cameraInput);
   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:5px;justify-content:space-between;flex-wrap:nowrap;margin-top:14px;width:100%;flex:0 0 auto';
   /* v697 (her design): one three-position toggle replaces Select all / Deselect all (see createTriToggle) */
@@ -5963,7 +5963,7 @@ function openViewedRecipeEditor(section){
  const saved={mealId:view.mealId,context:view.context,viewerTabs:snapshotRecipeTabs(view),navigationOrigin:view.navigationOrigin,appScroll:view.scroll};
  finishRecipeViewerClose(false);recipeEditorReturn=saved;
  try{openEditor(meal.id)}catch(error){recipeEditorReturn=null;returnToSavedViewer(saved);throw error}
- if(editId===null){recipeEditorReturn=null;returnToSavedViewer(saved)}else{revealViewedRecipeEditing();if(only)showOnlyEditorSection(only)}
+ if(editId===null){recipeEditorReturn=null;returnToSavedViewer(saved)}else{revealViewedRecipeEditing();if(only&&mealEditorIsPage())scrollFullPageEditorTo(only);else if(only)showOnlyEditorSection(only)}/* v810 (S153) */
 }
 // v738 (O14): a recipe-view section pencil opens the normal editor (same save, links, timers, copies, groceries, Undo) with only that section showing.
 function showOnlyEditorSection(kind){
@@ -6364,13 +6364,14 @@ function applyImportedRecipeDraft(details){
  if(!$('name').value.trim()&&details.name)$('name').value=details.name;
  if(!$('recipeInstructions').value.trim()&&details.instructions?.length)$('recipeInstructions').value=instructionEditorText(details.instructions);
  if(!$('recipeNotes').value.trim()&&details.notes)$('recipeNotes').value=details.notes;
+ for(const id of ['recipeInstructions','recipeNotes'])$(id)?.dispatchEvent(new Event('input',{bubbles:true}));/* v810: boxes grow after an import */
  for(const [field,key] of [['prep','prep'],['totaltime','total'],['marinate','marinate']])if(!$(field).value.trim()&&details[key]!==''&&details[key]!=null)$(field).value=String(details[key]);
  if(!$('servings').value.trim()&&details.servings){$('servings').value=String(details.servings);$('servings').dispatchEvent(new Event('input',{bubbles:true}))}
 }
 function mergeIngredientDraft(lines){
   const merged=uniqueIngredientLines([...draftIngredientLines(),...lines],Infinity);
   ingredientField.value=merged.join('\n');
-  updateIngredientDisplay();
+  updateIngredientDisplay();ingredientField.dispatchEvent(new Event('input',{bubbles:true}));
 }
 ingredientField.addEventListener('input',updateIngredientDisplay);
 updateIngredientDisplay();
@@ -6617,7 +6618,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  const importRow=document.createElement('div');importRow.className='meal-card-import';
  if(!(meal.ingredients||[]).some(x=>String(x).trim())&&!instructionBlocks(meal.instructions).some(b=>b.type==='step')){
   const label=document.createElement('span');label.className='meal-card-import-label';label.textContent='Import recipe';importRow.append(label);
-  for(const [kind,source,title] of [['link','ingredientLinkButton','Import recipe from a website link'],['photo','ingredientPhotoButton','Import recipe from a photo'],['camera','ingredientCameraButton','Import recipe with the camera']]){
+  for(const [kind,source,title] of [['link','ingredientLinkButton','Import recipe from a website link'],['photo','ingredientPhotoButton','Import recipe from a photo']]/* v810 (S154): one photo icon */){
    const button=document.createElement('button');button.type='button';button.className='ingredient-tool';button.title=title;button.setAttribute('aria-label',title);button.innerHTML=$(source)?.innerHTML||'';
    if(kind==='link')button.onclick=()=>root.wholeRecipeImport?.('link');
    else{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(kind==='camera')input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};button.onclick=()=>input.click();importRow.append(input)}
@@ -6637,15 +6638,23 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  const originalRefresh=root.refreshIndicators;root.refreshIndicators=()=>{originalRefresh?.();refresh()};refresh();if(!meal.name?.trim())nameOpen();
 }
 /* v808 (O22): a recipe opens in a full-page editor (not a one-time meal dialog, a spice mix or the Leftovers card) */
-function mealEditorIsPage(){const m=meals.find(x=>x.id===editId);return !!m&&!scheduledMealEditor?.dialog&&!m.spiceMix&&!m.leftoversCard}
+function mealEditorIsPage(){const m=meals.find(x=>x.id===editId);return !!m&&!scheduledMealEditor&&!m.spiceMix&&!m.leftoversCard}
 function setupFullPageEditor(){
  const editor=$('editor'),root=editor.querySelector('.editor'),fields=root?.querySelector('.meal-editor-fields');if(!fields||root.dataset.fullPage)return;root.dataset.fullPage='1';
  if(!fields.querySelector('.meal-editor-page-title')){const h=document.createElement('h2');h.className='meal-editor-page-title';h.textContent=newRecipeDraftId===editId?'New recipe':'Edit recipe';fields.prepend(h)}
- const keep=[...root.querySelectorAll('details[data-editor-section=recipe],details[data-editor-section=notes],details[data-editor-section=tags],#editorIngredientsSection,#editorInstructionsSection,#editorNotesSection,#editorTagsSection')];
+ const keep=[...root.querySelectorAll('details[data-editor-section=recipe],details[data-editor-section=notes],details[data-editor-section=tags],#editorIngredientsSection,#editorInstructionsSection,#editorNotesSection,#editorTagsSection,#recipeMakeAhead')];
  for(const d of keep){d.open=true;d.classList.add('meal-editor-fixed-open');d.querySelector(':scope>summary')?.addEventListener('click',e=>{if(!e.target.closest('button'))e.preventDefault()})}
  $('instructionsPanel')?.classList.remove('hidden');$('ingredientsPanel')?.classList.remove('hidden');$('recipeIngredientLinks')?.showIngredientText?.();
- const grow=t=>{if(!t.isConnected||!t.offsetWidth)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+ /* v810 (S154): Notes above To-dos; Meal Groups just above Tags; Import recipe out of the name card */
+ {const notes=$('editorNotesSection'),todo=$('recipeMakeAhead');if(notes&&todo&&todo.compareDocumentPosition(notes)&Node.DOCUMENT_POSITION_FOLLOWING)todo.before(notes)}
+ {const tags=root.querySelector('details[data-editor-section=tags]'),rows=$('categoryRows'),head=rows?.previousElementSibling;if(tags&&rows&&head?.classList.contains('meal-group-editor-heading')){tags.before(head);tags.before(rows)}}
+ {const card=fields.querySelector('.meal-card-edit-mode'),imp=card?.querySelector('.meal-card-import');if(imp)card.before(imp);const bg=card&&getComputedStyle(card).backgroundColor;if(card&&(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='rgb(255, 255, 255)'))card.classList.add('meal-editor-plain-card')}
+ const grow=t=>{if(!t.isConnected||!t.offsetWidth)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};/* v810 (S152): CSS max-height caps it at half the screen; past that the box scrolls */
  for(const t of fields.querySelectorAll('#ingredients,#recipeInstructions,#recipeNotes')){t.classList.add('meal-editor-grow');t.addEventListener('input',()=>grow(t));let w=0;new ResizeObserver(()=>{if(t.offsetWidth!==w){w=t.offsetWidth;grow(t)}}).observe(t);requestAnimationFrame(()=>grow(t))}
+}
+function scrollFullPageEditorTo(kind){
+ const go=()=>{const e=$('editor'),sec=$(kind==='steps'?'editorInstructionsSection':'editorIngredientsSection');if(!e||!sec)return;e.scrollTop+=sec.getBoundingClientRect().top-e.getBoundingClientRect().top-8};
+ stopMealEditorPositioning();requestAnimationFrame(go);setTimeout(go,200);
 }
 function placeEditorInline(){
  if(scheduledMealEditor?.dialog){$('editor').classList.remove('meal-editor-page');scheduledMealEditor.dialog.panel.append($('editor'));return}

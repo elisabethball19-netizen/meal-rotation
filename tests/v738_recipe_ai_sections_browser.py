@@ -44,8 +44,10 @@ def run(b, name):
     before = p.evaluate('h738.m()')
     p.locator('.recipe-section-pencil[aria-label="Edit ingredients"]').click(); p.wait_for_timeout(1200)
     assert visible(p, '#editorIngredientsSection') and visible(p, '#ingredients'), 'ingredients shown'
-    for sel in ['#editorInstructionsSection', '.meal-card-edit-mode', '#categoryRows', '#editor #delete', '#editorNeedsTweaking']:
-        assert not visible(p, sel), sel + ' should be hidden'
+    # v810 (S153): the pencil opens the whole full-page editor, scrolled to Ingredients
+    assert visible(p, '#editorInstructionsSection'), 'whole editor'
+    top = p.evaluate("document.getElementById('editorIngredientsSection').getBoundingClientRect().top")
+    assert 0 <= top < 60, ('scrolled to Ingredients', top)
     assert visible(p, '#editor #save') and visible(p, '#editor #cancel')
     shot(p, tag, '6-ingredients-only')
     p.locator('#ingredients').fill('\n'.join(before['ingredients'] + ['2 tbsp honey']))
@@ -59,7 +61,8 @@ def run(b, name):
     if s['viewer'] is None:
         p.evaluate('h738.view()'); p.wait_for_timeout(500)
     p.locator('.recipe-section-pencil[aria-label="Edit steps"]').click(); p.wait_for_timeout(1200)
-    assert visible(p, '#editorInstructionsSection') and not visible(p, '#editorIngredientsSection'), 'steps only'
+    assert visible(p, '#editorInstructionsSection'), 'steps'
+    top = p.evaluate("document.getElementById('editorInstructionsSection').getBoundingClientRect().top"); assert 0 <= top < 60, ('v810: scrolled to Steps', top)
     shot(p, tag, '7-steps-only')
     p.locator('#editor #cancel').click(); p.wait_for_timeout(1000)
     s = p.evaluate('h738.state()'); assert s['edit'] is None, s

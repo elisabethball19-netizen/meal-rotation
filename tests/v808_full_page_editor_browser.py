@@ -52,8 +52,19 @@ def run(b, name):
     # Ingredients pencil: full page, only that section
     p.evaluate("v808.viewEdit('ingredients')"); p.wait_for_timeout(700)
     s = p.evaluate('v808.state()'); assert s['page'] and s['open'], s
-    assert p.locator('#ingredients').is_visible() and not p.locator('#recipeInstructions').is_visible()
-    p.screenshot(path=str(OUT / (tag + '-ingredients-only.png')))
+    p.wait_for_timeout(300)
+    assert p.locator('#ingredients').is_visible() and p.locator('#recipeInstructions').count() == 1, 'v810 (S153): the whole editor'
+    top = p.evaluate("document.getElementById('editorIngredientsSection').getBoundingClientRect().top"); assert 0 <= top < 60, top
+    p.screenshot(path=str(OUT / (tag + '-ingredients-pencil.png')))
+    p.locator('#editor .editor>.actions').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(600)
+    p.evaluate("v808.viewEdit('steps')"); p.wait_for_timeout(700)
+    top = p.evaluate("document.getElementById('editorInstructionsSection').getBoundingClientRect().top"); assert 0 <= top < 60, ('steps', top)
+    # S152: a long box stops at about half the screen and scrolls inside
+    p.locator('#recipeInstructions').fill('\n'.join('Step %d cook it.' % i for i in range(40))); p.wait_for_timeout(300)
+    h = p.locator('#recipeInstructions').evaluate('t=>[t.clientHeight,t.scrollHeight]'); assert h[0] <= 392 and h[1] > h[0], h
+    # S154: one photo icon, To-dos heading, no Notes & Reminders heading
+    assert not p.locator('#ingredientCameraButton').is_visible() and p.locator('#recipeMakeAhead > summary').inner_text().strip().startswith('To-dos')
+    assert not p.locator('#editor summary', has_text='Notes & Reminders').is_visible()
     p.locator('#editor .editor>.actions').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(600)
     assert not errors, errors
     print('PASS', name, 'v808 full-page editor'); c.close()

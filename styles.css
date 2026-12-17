@@ -3721,3 +3721,31 @@ body:has(#editor.meal-editor-page>.editor){overflow:hidden;}
 #editor.meal-editor-page .section-only-source{font-size:15px;margin:0 0 4px;}
 #editor.meal-editor-page .meal-editor-section.meal-editor-fixed-open>summary{padding-left:0!important;font-size:17px!important;--text-base-size:17px;font-weight:600!important;}
 #editor.meal-editor-page textarea.meal-editor-grow{resize:none;overflow:hidden;min-height:96px;font-size:17px;line-height:1.5;padding:10px 12px;border-radius:10px;}
+
+/* v810 (S152, S154): capped boxes, one photo icon, flush-left headers */
+#ingredientCameraButton,#instructionCameraButton{display:none!important;}
+#editor.meal-editor-page textarea.meal-editor-grow{max-height:50dvh;overflow-y:auto!important;}
+#editor.meal-editor-page>.editor{padding:0 16px!important;}
+#editor.meal-editor-page .meal-card-edit-mode.meal-editor-plain-card{padding-left:0!important;padding-right:0!important;}
+#editor.meal-editor-page .meal-card-edit-mode.meal-editor-plain-card .master-meal-info{padding-left:0!important;padding-right:0!important;margin:0!important;}
+#editor.meal-editor-page details[data-editor-section=notes]>summary{display:none!important;}
+#editor.meal-editor-page details[data-editor-section=notes],#editor.meal-editor-page details[data-editor-section=tags]{border-top:0;}
+#editor.meal-editor-page :is(details[data-editor-section=notes],details[data-editor-section=tags])>.settings-group-content{padding:0!important;}
+#editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection){border-top:0!important;margin:0!important;}
+#editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection)>.settings-group-content{padding:0!important;}
+#editor.meal-editor-page .meal-editor-fixed-open>summary .settings-chevron{display:none!important;}
+#editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection,.meal-editor-section.meal-editor-fixed-open)>summary,
+#editor.meal-editor-page .meal-group-editor-heading,#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import>.meal-card-import-label{
+ font-size:17px!important;--text-base-size:17px;font-weight:600!important;color:#242424!important;padding:16px 0 8px!important;margin:0!important;min-height:44px!important;box-sizing:border-box;display:flex;align-items:center;gap:8px;}
+#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import{display:flex;align-items:center;justify-content:space-between;padding:0;margin:0 0 4px;}
+#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import>.meal-card-import-label{padding:0!important;}
+#editor.meal-editor-page .meal-group-editor-heading{padding-right:0!important;}
+#editor.meal-editor-page #ingredientsLabel,#editor.meal-editor-page #instructionsPanel>.muted{display:none!important;}
+#editor.meal-editor-page #categoryRows,#editor.meal-editor-page #recipeTagsSectionPlaceholder{margin:0;}
+#editor.meal-editor-page .meal-card-import .ingredient-tool{width:30px!important;height:30px!important;flex:0 0 30px!important;padding:5px!important;}
+#editor.meal-editor-page .meal-card-import .ingredient-tool svg{width:18px!important;height:18px!important;}
+#editor.meal-editor-page .meal-card-import{gap:4px;}
+#editor.meal-editor-page .meal-card-edit-mode{margin-bottom:0!important;}
+#editor.meal-editor-page .meal-editor-sections-top{margin-top:0!important;padding-top:0!important;}
+#editor.meal-editor-page .meal-group-editor-heading{border:0!important;}
+#editor.meal-editor-page #categoryRows{border:0!important;padding:0!important;}
