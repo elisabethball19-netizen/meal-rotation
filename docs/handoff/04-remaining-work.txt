@@ -86,3 +86,4 @@ CURRENT PHONE TEST (failures wait here until the checklist is done)
 - v811 editor page: no divider lines between sections (one shows above Tags); the same space between every section.
 - v811 test 5 follow-up: one-time rename shows check + X like the Other meals rename (no chevron while renaming).
 - v811 test 6: one-time Groceries item not saved (blank on reopen, not on the list); keyboard covers the check and X.
+- v811 notes after test 7: one-time action order like a regular meal; New recipe from a week card can not add a meal group; to-do box one line tall until it wraps.
