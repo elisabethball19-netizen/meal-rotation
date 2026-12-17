@@ -52,6 +52,7 @@ OPUS
 - O11 AI refinement trial versions
 - O12 Master list split/combine and items with two ingredients on one line (same area as O2).
 - O20 (ONGOING from 2026-12-16 14:47, her request) Step linker tuning: as she cooks over the coming days and weeks she will send linking misses (screenshot or description). For each: log it under LINKER MISSES below …
+- O22 (NEW 2026-12-16 20:06; discussing, do NOT build) Edit recipe opens as a full page, not a card: large text boxes, uncollapsed; times, Last cooked and similar small fields may share a line. Her reason: the card is crowded, especially inside Ingredients and Steps.
 
 DISCUSSION ONLY
 - D1 Cooking-method variants per recipe + same-dish no-repeat rule
