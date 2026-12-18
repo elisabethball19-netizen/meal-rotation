@@ -2046,3 +2046,4 @@ v815 PHONE CHECKLIST (2026-12-17): 1 open Linked steps PASS (wording S167); 2 ch
 - 2026-12-17 20:18 v817 phone checklist finished: all 8 PASS (O20 Thai chili, S168, S169, S171, S172, S173, close question check/trash/X, v816 side rename/cancel). S170 superseded by S176.
 - 2026-12-17 20:58 v818 phone checklist finished: all 10 PASS (O20 Peruvian Pollo a la Brasa and Conchita pibil misses, S174 marinade to-do, S175 smooth scroll, S176 grocery editors close, S177 to-do row gap, S178 close while linking). Follow-up: S179.
 - 2026-12-17 22:02 v820-v822 phone checks all PASS: ALL-CAPS headings, to-do window pinned (no jog, S179), rename and edit-ingredient windows pinned.
+- 2026-12-17 22:44 v823-v824 phone checks: S181 Add now in Edit groceries PASS; spice mix regular grocery icon PASS; S182 mix window PASS; S183 icon slots done (gap replaced by S184).

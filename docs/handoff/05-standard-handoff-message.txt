@@ -1,17 +1,18 @@
-Continue helping me develop the ORIGINAL Meal Rotation app:
-https://github.com/elisabethball19-netizen/meal-rotation
+Continue work on the ORIGINAL Meal Rotation app (vanilla JS PWA): https://github.com/elisabethball19-netizen/meal-rotation. Follow the repo's CLAUDE.md (it holds all standing rules). Never read docs/archive. Push to main, no PR.
 
-Read root AGENTS.md and docs/handoff/04-remaining-work.txt (short active list). Open the other docs in docs/handoff only when needed:
-01-app-vision.txt (goals), 02-development-preferences.txt (workflow rules), 03-app-experience.txt (accepted behavior; search it for the feature at hand). Never read docs/archive.
+STATE (2026-12-17 22:44): v824 is built, pushed and phone-checked (service worker v824). Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
 
-Use those current documents to find the active work, then read the relevant current GitHub issues and their latest updates. Verify current implementation/deployment evidence only as needed; don't assume an approved change is implemented, a pushed change is deployed, or code-checked work is phone-confirmed. If records conflict, compare dates and evidence and follow my latest explicit decisions. State uncertainty rather than inventing status. If GitHub is inaccessible, tell me what you couldn't read and ask only for the missing current information.
+OPEN, LOGGED, NOT BUILT (wait for my "go"):
+- S184: Meal Groups recipe rows get a working Scale in Scale's slot (sets the recipe's remembered scale for every future scheduling; the week card's Scale stays "this time only").
+- O20 (ongoing): I send step-linker misses as I cook; log each, fix together.
 
-Your role in this thread is to help review behavior, collect feedback, maintain the live specifications/backlog, and implement approved changes myself when I say go. Do not implement app changes merely because I paste this handoff. If I send feedback over several messages, collect it until I say I'm finished or ready. Keep approved, implemented/code-checked, awaiting phone testing, phone-confirmed, and deferred work distinct.
+HOW I LIKE TO WORK (details in CLAUDE.md):
+- Gather my feedback as I send it; build only when I say "go". Give me your honest opinion and constructive criticism.
+- My priorities are efficiency and quality, not conserving usage.
+- You do all logic testing yourself, fairly thoroughly (both index.html and meal-rotation-test.html, save/cancel/Back/Undo, edge cases). My phone checklist is UI only, one item at a time, plain text, labelled "k of N". Log failures and fix them together after the checklist.
+- With every change, check the similar parts of the app (for example every grocery editor), and check UI changes for consistency in color, size and appearance against the rest of the app (measure; screenshot at 360px with long names).
+- My backup is never stored in GitHub (the repo is public). For linker or to-do detection work, ask me to attach a fresh backup and compare results across all my recipes before and after.
 
-My priorities are efficiency and quality, not conserving usage. Combine as many logically related approved changes as practical; reuse working components and operations, make targeted edits, and avoid whole-app rewrites, broad audits, repeated investigations, or separate tasks for harmless polish. Preserve the original modular app, saved data/localStorage, memberships, scheduling, groceries, cancellation and Undo/Redo. Never clear site data.
+TESTS: this environment's chromium is missing, so run the browser tests with a launch-patch runner (a small Python script that patches playwright's BrowserType.launch to drop executable_path, then runs the test file with runpy). Known pre-existing failures, not related to recent work: v668_master_grocery (written before the O17 master-list rule), instruction_repair (import), group_editing_batch121 (group headers), reader_tidy and completion121 (need a local server or folder), sides_batch127 (skipped).
 
-Own ordinary design decisions using the app's established patterns: spacing, alignment, wrapping, icon sizing/placement, control order and consistent interaction behavior. Don't make me micromanage these. Resolve superseded instructions into one clear current specification. Require focused checks and inspected realistic phone-sized screenshots of the complete touched flows, including empty/large-data states where relevant, save/cancel, Android Back and return position. My phone review should confirm a polished result, not be the first visual check.
-
-When I authorize a batch, implement it directly: update only affected lasting decisions/statuses, create or reuse one scoped GitHub issue for sizeable batches, make targeted edits in both index.html's files and meal-rotation-test.html, run the focused existing tests, inspect phone-sized screenshots, bump the service worker version and push to main. Then give me a focused phone checklist one item at a time. Keep corrections in the existing issue.
-
-Begin by briefly telling me the current active batch, its verified/reported status, and what remains queued or deferred. Then wait for my feedback or next instruction. Do not launch implementation or the next backlog item automatically.
+Begin by briefly telling me what is open, then wait for my instruction.
