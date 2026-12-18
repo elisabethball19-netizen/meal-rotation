@@ -1,8 +1,8 @@
 Continue work on the ORIGINAL Meal Rotation app (vanilla JS PWA): https://github.com/elisabethball19-netizen/meal-rotation. Follow the repo's CLAUDE.md (it holds all standing rules). Never read docs/archive. Push to main, no PR.
 
-STATE (2026-12-18 10:22): v828 is built and pushed (service worker v828); its phone checklist is not done yet. v827 was phone-checked 2026-12-18. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
+STATE (2026-12-18 11:00): v829 is built and pushed (service worker v829); its phone checklist is not done yet. v828 was phone-checked 2026-12-18. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
 
-BUILT, AWAITING PHONE TEST (v828): S193 Change side on recipe sides, so a side's icons sit exactly where the main meal's do.
+BUILT, AWAITING PHONE TEST (v829): Meal Groups Sides box margin back; S194 a Mix it up side never repeats a side; S195 Change side opens the full picker.
 
 DISCUSSION: D20 rethink the notes under the Scale window's switches. D21 redesign the Add a side and Change meal pickers together (no two-option switch at the top).
 
