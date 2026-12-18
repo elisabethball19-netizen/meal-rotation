@@ -26,7 +26,6 @@ SONNET
 
 OPUS
 - O2 Master list MERGE items (saved name-alias map, on/off conflicts, Undo)
-- O7 'How was it?' feedback
 - O8 Tidy up recipes redesign
 - O10 Paste-text recipe import
 - O12 Master list split/combine and items with two ingredients on one line (same area as O2).

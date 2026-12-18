@@ -2177,3 +2177,4 @@ MOVED 2026-12-18 from 04-remaining-work.txt CURRENT PHONE TEST: v811-v830 builds
 - S18 (how Mix it up sides display): CLOSED, her word 2026-12-18 13:41: the open side's 'Mix it up: <groups>' line on the week card is what she wanted.
 - O1 (older/newer recipe versions): MOVED to discussion as D22, her word 2026-12-18 13:44 (shelved). The app already has two versions with names, default and replace version 2.
 - O11 (AI refinement trial versions): MOVED to discussion, merged into D22 with O1, her word 2026-12-18 13:45 (shelved).
+- O7 ('How was it?' feedback): CLOSED, her word 2026-12-18 13:47: the dialog is what she wanted. D16 (ask about never-cooked rotation meals, rule A vs B) stays in discussion.
