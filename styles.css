@@ -3868,6 +3868,10 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 
 .add-to-groceries-dialog .recipe-bulk-choice{font-size:16px;border-bottom-color:#eee}.add-to-groceries-dialog .add-to-groceries-text{font-size:16px}/* v824: same text size and divider as Edit groceries */
 
+/* v827 (S190): a recipe side keeps its own button order (built to follow its main recipe); the week card's order rules are for main meals */
+body .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid.shared-meal-action-grid>button{order:0!important}
+/* v827 (S192): the Scale box fills its whole icon box; drawn at 84% in Ask AI rows so it looks the same size as the pencil, thumb and star */
+.ai-job-icon[data-job=scale] svg{transform:scale(.84)}
 /* v826 (S188): a recipe side with Scale has 7 icons; icons only, they sit in two rows of four (not 3+3+1) */
 body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,56px)!important}
 /* v826 (S187): muted Scale-window controls that do not apply right now */

@@ -1163,7 +1163,7 @@ function openAiJobDialog(job,recipe=null,host=null){
 function openAskAiDialog(){openAiJobDialog('fridge')}
 // From a recipe page: the three recipe jobs, with the recipe already chosen.
 /* v782: the five recipe jobs share these icons on the Ask AI sheet and the Ask AI page */
-function aiJobIcon(job){const name={scale:'scale',convert:'rename',like:'thumb',ask:'bubble',out:'cartx',feedback:'star',idea:'chef',fridge:'fridge',write:'linespen'}[job];if(!name)return null;const span=document.createElement('span');span.className='ai-job-icon';span.setAttribute('aria-hidden','true');span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+appIconSvg[name]+'</svg>';return span}
+function aiJobIcon(job){const name={scale:'scale',convert:'rename',like:'thumb',ask:'bubble',out:'cartx',feedback:'star',idea:'chef',fridge:'fridge',write:'linespen'}[job];if(!name)return null;const span=document.createElement('span');span.className='ai-job-icon';span.dataset.job=job;span.setAttribute('aria-hidden','true');span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+appIconSvg[name]+'</svg>';return span}
 function openAiRecipeMenu(recipe){
  /* S129 (her idea 2026-12-16 10:38): the Ask AI menu is a bottom-up sheet like the other action menus */
  const d=compactMealDialog('Ask AI about '+recipe.name,'Ask AI about '+recipe.name,{sheet:true});d.box.classList.add('ai-recipe-menu');const list=document.createElement('div');list.className='ai-choice-list';

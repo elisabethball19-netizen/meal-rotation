@@ -3832,6 +3832,10 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 /* v819 S179: no scroll bar flash in the to-do box before it is sized */
 .preparation-task-dialog .make-ahead-description{overflow-y:hidden}
 
+/* v827 (S190): a recipe side keeps its own button order (built to follow its main recipe); the week card's order rules are for main meals */
+body .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid.shared-meal-action-grid>button{order:0!important}
+/* v827 (S192): the Scale box fills its whole icon box; drawn at 84% in Ask AI rows so it looks the same size as the pencil, thumb and star */
+.ai-job-icon[data-job=scale] svg{transform:scale(.84)}
 /* v826 (S188): a recipe side with Scale has 7 icons; icons only, they sit in two rows of four (not 3+3+1) */
 body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,56px)!important}
 /* v826 (S187): muted Scale-window controls that do not apply right now */
@@ -9310,7 +9314,7 @@ function openAiJobDialog(job,recipe=null,host=null){
 function openAskAiDialog(){openAiJobDialog('fridge')}
 // From a recipe page: the three recipe jobs, with the recipe already chosen.
 /* v782: the five recipe jobs share these icons on the Ask AI sheet and the Ask AI page */
-function aiJobIcon(job){const name={scale:'scale',convert:'rename',like:'thumb',ask:'bubble',out:'cartx',feedback:'star',idea:'chef',fridge:'fridge',write:'linespen'}[job];if(!name)return null;const span=document.createElement('span');span.className='ai-job-icon';span.setAttribute('aria-hidden','true');span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+appIconSvg[name]+'</svg>';return span}
+function aiJobIcon(job){const name={scale:'scale',convert:'rename',like:'thumb',ask:'bubble',out:'cartx',feedback:'star',idea:'chef',fridge:'fridge',write:'linespen'}[job];if(!name)return null;const span=document.createElement('span');span.className='ai-job-icon';span.dataset.job=job;span.setAttribute('aria-hidden','true');span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+appIconSvg[name]+'</svg>';return span}
 function openAiRecipeMenu(recipe){
  /* S129 (her idea 2026-12-16 10:38): the Ask AI menu is a bottom-up sheet like the other action menus */
  const d=compactMealDialog('Ask AI about '+recipe.name,'Ask AI about '+recipe.name,{sheet:true});d.box.classList.add('ai-recipe-menu');const list=document.createElement('div');list.className='ai-choice-list';
@@ -11081,7 +11085,7 @@ function scaleBadgeText(value){const n=Number(value);if(!(n>0)||n===1)return '';
 function planEntryMultiplier(plan,entry,preview){return preview?projectedOccurrenceMultiplier(plan,entry):occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo))}
 /* v826 (S187/S188, her design 2026-12-18): one Scale window everywhere. 'This week only' (week card and recipe view start on, Meal Groups
    starts off); a side also gets 'Scale to parent recipe' (on until she picks a size). A switch that cannot apply is muted. The note is closable. */
-function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,weekLocked=false,parent=null,title=null,note=null,noSwitches=false,onApply=null,onDone=null}){
+function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,weekLocked=false,oneMeal=false,parent=null,title=null,note=null,noSwitches=false,onApply=null,onDone=null}){
  if(scaleStorageInvalid||groceryCheckStorageInvalid||!meal)return;
  const d=recipeBulkDialog(title||'Scale '+(meal.name||'recipe'),null,true);d.panel.classList.add('serving-add-dialog','recipe-scale-window');
  const id=String(meal.id),fixed=parent?parent.sideScaleV1?.[id]:null,exact=context?exactOccurrenceScale(context):null,parentValue=parent?(context?parentScaleFor(context,parent):recipeBaseMultiplier(parent.id)):1;
@@ -11091,12 +11095,12 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  const sw=label=>{const row=document.createElement('label');row.className='recipe-scale-toggle recipe-scale-switch';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';row.append(cb,document.createTextNode(label));return {row,cb}};
  const followSw=parent&&!noSwitches?sw('Scale to parent recipe'):null,weekSw=noSwitches?null:sw('This week only');
  const p=document.createElement('p');p.className='muted recipe-scale-note';p.style.cssText='margin:6px 0 0;font-size:14px';const noteText=document.createElement('span');p.append(noteText);/* the tip X sits beside this text */
- const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(!state.follow&&Number(b.dataset.multiplier)===Number(input.value)))};
+ const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
  const refresh=()=>{
   if(followSw)followSw.cb.checked=state.follow;
   if(weekSw){const off=state.follow||weekForced!==null;weekSw.cb.checked=state.week;weekSw.cb.disabled=off;weekSw.row.classList.toggle('scale-muted',off)}
-  grid.classList.toggle('scale-muted',state.follow);custom.classList.toggle('scale-muted',state.follow);if(state.follow)input.value=String(parentValue);sync();
-  noteText.textContent=note||(state.follow?'Follows the main recipe’s size every time.':parent?(state.week?'Just this side, this week.':'Every time it is served with this main recipe.'):state.week?(context||weekLocked?'Just this meal, this week.':'This recipe, until the week rolls over.'):'Every time it is scheduled from now on. Meals already planned keep their size.');
+  /* v827 (S189): the sizes stay tappable-looking while following; the main recipe's size shows as selected */if(state.follow)input.value=String(parentValue);sync();
+  noteText.textContent=note||(state.follow?'Follows the main recipe’s size every time.':parent?(state.week?'Just this side, this week.':'Every time it is served with this main recipe.'):state.week?(context||weekLocked||oneMeal?'Just this meal, this week.':'This recipe, until the week rolls over.'):'Every time it is scheduled from now on. Meals already planned keep their size.');
  };
  for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{state.follow=false;input.value=String(value);input.setCustomValidity('');refresh()};grid.append(b)}
  input.oninput=()=>{input.setCustomValidity('');if(state.follow){state.follow=false;refresh()}else sync()};
@@ -13065,8 +13069,9 @@ function openExtraMealAi(item){
 }
 function openExtraMealScale(plan,item){
  const meal=extraMealRecipe(item);if(!meal)return;
- /* v826 (S187): the same Scale window; Other meals are this week only, so the switch is on and muted */
- openRecipeScaleWindow({meal,current:extraScale(item),weekLocked:true,onApply:value=>{const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(!live)return true;extraMealsSnapshot();
+ /* v826 (S187): the same Scale window. v827 (S191, her note 09:14): This week only can be turned off; off also remembers the recipe's size (one Undo) */
+ openRecipeScaleWindow({meal,current:extraScale(item),weekDefault:true,oneMeal:true,onApply:(value,state)=>{const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(!live)return true;
+  const depth=history.length;if(!state.week&&!applyRecipeScale({meal:meals.find(m=>String(m.id)===String(meal.id))||meal,value,weekOnly:false}))return false;if(history.length===depth)extraMealsSnapshot();
   saveExtraMeals(plan,extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const n={...x};if(value===1)delete n.scale;else n.scale=value;return n}));return true}});
 }
 function renameExtraMeal(plan,item,name){const value=String(name||'').trim();if(!value||value===item.name)return;extraMealsSnapshot();saveExtraMeals(plan,extraMeals(plan).map(x=>x.id===item.id?{...x,name:value}:x))}
@@ -18610,9 +18615,11 @@ function renderServingDraft(host,session,refresh){
    const sideScale=meal&&!meal.deletedRecipe&&!meal.spiceMix&&(auto||session.groupRow)&&session.parent?.id!=null&&!(session.groupRow&&side.type==='rotating')&&typeof openSideScale==='function'?makeServingButton('Scale','scale',()=>{if(auto&&session.dirty)commitServingSession(session);openSideScale(session,meal)}):null;/* v826 (S188): a recipe side has its own Scale */
    const onceParent=session.parent?.temporaryMeal===true||/^once-/.test(String(session.parent?.id||''));/* v650: a one-time meal's sides are made that one time; no Make this week */
    if(meal&&!meal.deletedRecipe){/* v709 (S16): the same recipe actions as the main card; Clear side / Restore side replaces the every-time switch and Make this week */
-    {const ai=typeof aiFeaturesOn!=='function'||aiFeaturesOn()?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null,labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();row2.append(...(labelled?[sideScale,ai]:[ai,sideScale]).filter(Boolean))}/* v826: same order as an Other meal: labelled Edit, Groceries / Scale, Ask AI; icons only Edit, Groceries, Ask AI, Scale */
-    if(!onceParent&&(side.type==='fixed'||side.type==='rotating')&&session.parent?.id!=null)row2.append(sometimes?makeServingButton('Restore side','restore-meal',()=>{setLinkSometimes(session.parent.id,meal.id,false);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>{setLinkSometimes(session.parent.id,meal.id,true);session.restoredSides&&session.restoredSides.delete(side.id);refresh()}));
-    row2.append(...servingPersonalButtons(meal))}
+    const ai=typeof aiFeaturesOn!=='function'||aiFeaturesOn()?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null,labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
+    const skip=!onceParent&&(side.type==='fixed'||side.type==='rotating')&&session.parent?.id!=null?(sometimes?makeServingButton('Restore side','restore-meal',()=>{setLinkSometimes(session.parent.id,meal.id,false);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>{setLinkSometimes(session.parent.id,meal.id,true);session.restoredSides&&session.restoredSides.delete(side.id);refresh()})):null;
+    const [fav,adjust]=servingPersonalButtons(meal);
+    /* v827 (S190, her note 09:10): as close to the main recipe's order as a side allows (no Schedule / Change meal): labels on Edit, Groceries / Skip side, Scale / Favorite, Ask AI / Adjust; icons only Edit, Groceries, Ask AI, Skip side / Scale, Favorite, Adjust */
+    row2.append(...(labelled?[skip,sideScale,fav,ai,adjust]:[ai,skip,sideScale,fav,adjust]).filter(Boolean))}
    if(row2.childElementCount)body.append(row2);/* v711 (S20): closable notes instead of pop-ups */
    {const sName=String(meal?.name||side.name||'This side').trim(),kind=sometimes?'cleared':(session.restoredSides&&session.restoredSides.has(side.id)?'restored':'');const noteKey=kind==='cleared'?'side-cleared-note':'side-restored-note';if(kind&&!readHiddenTips()[noteKey]){const note=document.createElement('div');note.className='side-state-note';note.dataset.kind=kind;const t=document.createElement('span');t.textContent=kind==='cleared'?sName+' ingredients will not be added to your weekly shopping list until you restore it.':sName+' ingredients added to shopping list.';const x=document.createElement('button');x.type='button';x.className='side-state-note-close';x.textContent='\u00d7';x.setAttribute('aria-label','Close note');x.onclick=e=>{e.preventDefault();e.stopPropagation();setSideTipsHidden(true,noteKey)};note.append(t,x);body.append(note)}}
    row.append(body);

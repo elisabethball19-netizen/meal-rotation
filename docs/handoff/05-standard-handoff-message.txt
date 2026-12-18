@@ -1,10 +1,10 @@
 Continue work on the ORIGINAL Meal Rotation app (vanilla JS PWA): https://github.com/elisabethball19-netizen/meal-rotation. Follow the repo's CLAUDE.md (it holds all standing rules). Never read docs/archive. Push to main, no PR.
 
-STATE (2026-12-18 08:57): v826 is built and pushed (service worker v826); its phone checklist is not done yet. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
+STATE (2026-12-18 09:40): v827 is built and pushed (service worker v827); its phone checklist is not done yet. v826 was phone-checked 2026-12-18. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
 
-BUILT, AWAITING PHONE TEST (v826):
-- S187: one Scale window everywhere with a 'This week only' switch (week card on, Meal Groups off, recipe view on); this-week recipe scale until the week rolls over. S185 closable note. S186 Ask AI 'Scale this recipe'.
-- S188: sides follow their main recipe per pairing ('Scale to parent recipe'); Scale on side rows.
+BUILT, AWAITING PHONE TEST (v827): S189 sizes not muted while a side follows; S190 side icons follow the main recipe's order; S191 Other meals can turn This week only off; S192 smaller Scale icon in Ask AI rows.
+
+DISCUSSION: D20 rethink the notes under the Scale window's switches.
 
 OPEN, LOGGED, NOT BUILT (wait for my "go"):
 - O20 (ongoing): I send step-linker misses as I cook; log each, fix together.

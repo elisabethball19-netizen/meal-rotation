@@ -33,7 +33,9 @@ t.base.HOOK += '''window.h826={
  openSide:(group)=>{const s=h826.sideSession();if(group){s.groupRow=true;s.target=null}openSideScale(s,meals.find(m=>m.id===201))},
  ai:()=>{openAiRecipeMenu(meals.find(m=>m.id===100))},
  extra:()=>{const plan=h826.plan();saveExtraMeals(plan,[...extraMeals(plan),{id:'x826',mealId:'101',name:''}]);const it=extraMeals(plan).find(x=>x.id==='x826');openExtraMealScale(plan,it)},
- extraScale:()=>extraScale(extraMeals(h826.plan()).find(x=>x.id==='x826'))
+ extraScale:()=>extraScale(extraMeals(h826.plan()).find(x=>x.id==='x826')),
+ extraOpen:()=>{const plan=h826.plan();openExtraMealScale(plan,extraMeals(plan).find(x=>x.id==='x826'));return true},
+ labels:on=>{localStorage.setItem(ACTION_LABELS_KEY,on?'on':'off');applyActionLabels();renderList({readOnly:true});return true}
 };'''
 OUT = Path(os.environ.get('V826_OUT', '/tmp/v826')); OUT.mkdir(parents=True, exist_ok=True)
 
@@ -128,7 +130,8 @@ with sync_playwright() as pw:
         assert ev(p, "h826.m(100,'Thursday')") == 2 and ev(p, "h826.m(201,'Thursday',true)") == 2, 'side follows its main recipe'
         p.evaluate('h826.openSide(false)'); p.wait_for_timeout(300)
         assert sw(p, 'Scale to parent recipe').is_checked() and sw(p, 'This week only').is_disabled()
-        assert dlg(p).locator('.recipe-scale-grid.scale-muted').count() == 1 and dlg(p).get_by_label('Other multiplier').input_value() == '2'
+        assert dlg(p).locator('.recipe-scale-grid.scale-muted').count() == 0 and dlg(p).locator('.recipe-scale-custom.scale-muted').count() == 0, 'v827 (S189): sizes never look muted'
+        assert dlg(p).get_by_label('Other multiplier').input_value() == '2' and dlg(p).get_by_role('button', name='2×', exact=True).get_attribute('aria-pressed') == 'true', 'the main recipe size shows as selected'
         assert 'Follows' in note(p) or not dlg(p).locator('.recipe-scale-note').is_visible()
         dlg(p).screenshot(path=str(OUT / (tag + '-4-side-follow.png')))
         dlg(p).get_by_role('button', name='1×', exact=True).click(); p.wait_for_timeout(100)
@@ -153,16 +156,29 @@ with sync_playwright() as pw:
         r = t.row(p, 100); r.locator('.side-arrow-toggle').first.click(); p.wait_for_timeout(400); r = t.row(p, 100)
         sb = r.locator('.inline-side-body .side-action-grid')
         labels = sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
-        assert 'Scale' in labels and labels.index('Scale') == 2, labels
+        short = [x.split(':')[0].split(' about ')[0] for x in labels]
+        assert short == ['Edit recipe', 'Groceries', 'Skip side', 'Scale', 'Favorite', 'Ask AI', 'Adjust'], ('v827 (S190) labels on', short)
+        vis = sb.locator('button').evaluate_all('bs=>bs.map(b=>[b.getAttribute("aria-label").split(":")[0].split(" about ")[0],Math.round(b.getBoundingClientRect().top),Math.round(b.getBoundingClientRect().left)]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0])')
+        assert vis == short, ('shown in that order on screen', vis)
         sizes = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().width))'); assert len(set(sizes)) == 1, sizes
         sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6-groups-side-row.png')))
+        p.evaluate('h826.labels(false)'); p.wait_for_timeout(300); r = t.row(p, 100); sb = r.locator('.inline-side-body .side-action-grid')
+        short = [x.split(':')[0].split(' about ')[0] for x in sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')]
+        assert short == ['Edit recipe', 'Groceries', 'Ask AI', 'Skip side', 'Scale', 'Favorite', 'Adjust'], ('v827 (S190) icons only', short)
+        pos = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().top))'); assert len(set(pos)) == 2 and pos[3] == pos[0] and pos[4] > pos[0], ('two rows of four', pos)
+        sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6b-groups-side-icons.png')))
+        p.evaluate('h826.labels(true)'); p.wait_for_timeout(300)
         # ---- Other meals: This week only on and muted
         p.evaluate('h826.extra()'); p.wait_for_timeout(300)
-        assert sw(p, 'This week only').is_checked() and sw(p, 'This week only').is_disabled()
-        apply(p, label='2×'); assert ev(p, 'h826.extraScale()') == 2
+        assert sw(p, 'This week only').is_checked() and not sw(p, 'This week only').is_disabled() and 'Just this meal, this week.' in note(p), 'v827 (S191): can turn it off'
+        d101 = ev(p, 'h826.def(101)'); apply(p, label='2×'); assert ev(p, 'h826.extraScale()') == 2 and ev(p, 'h826.def(101)') == d101, 'on: this Other meal only'
+        p.evaluate('h826.extraOpen()'); p.wait_for_timeout(300); h1 = ev(p, 'h826.hist()'); apply(p, label='3×', week=False)
+        assert ev(p, 'h826.extraScale()') == 3 and ev(p, 'h826.def(101)') == 3 and ev(p, 'h826.hist()') == h1 + 1, 'off: remembered too, one Undo step'
+        p.locator('#undo').click(); p.wait_for_timeout(400); assert ev(p, 'h826.extraScale()') == 2 and ev(p, 'h826.def(101)') == d101, 'one Undo reverts both'
         # ---- Ask AI: Scale this recipe in the menu and on the page
         p.evaluate('h826.ai()'); p.wait_for_timeout(300)
         btn = p.get_by_role('button', name='Scale this recipe'); assert btn.count() == 1
+        t2 = p.evaluate("document.querySelector('.ai-recipe-menu .ai-job-icon[data-job=scale] svg').getBoundingClientRect().width"); assert 19 < t2 < 21.5, ('v827 (S192) drawn at 84%', t2)
         p.screenshot(path=str(OUT / (tag + '-7-ai-menu.png'))); btn.click(); p.wait_for_timeout(400)
         assert 'with AI' in dlg(p).inner_text() and sw(p, 'This week only').count() == 0
         dlg(p).get_by_role('button', name='1×', exact=True).click(); dlg(p).get_by_role('button', name='Apply recipe scale').click(); p.wait_for_timeout(250)

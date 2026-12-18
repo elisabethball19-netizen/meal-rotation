@@ -575,7 +575,7 @@ function scaleBadgeText(value){const n=Number(value);if(!(n>0)||n===1)return '';
 function planEntryMultiplier(plan,entry,preview){return preview?projectedOccurrenceMultiplier(plan,entry):occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo))}
 /* v826 (S187/S188, her design 2026-12-18): one Scale window everywhere. 'This week only' (week card and recipe view start on, Meal Groups
    starts off); a side also gets 'Scale to parent recipe' (on until she picks a size). A switch that cannot apply is muted. The note is closable. */
-function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,weekLocked=false,parent=null,title=null,note=null,noSwitches=false,onApply=null,onDone=null}){
+function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,weekLocked=false,oneMeal=false,parent=null,title=null,note=null,noSwitches=false,onApply=null,onDone=null}){
  if(scaleStorageInvalid||groceryCheckStorageInvalid||!meal)return;
  const d=recipeBulkDialog(title||'Scale '+(meal.name||'recipe'),null,true);d.panel.classList.add('serving-add-dialog','recipe-scale-window');
  const id=String(meal.id),fixed=parent?parent.sideScaleV1?.[id]:null,exact=context?exactOccurrenceScale(context):null,parentValue=parent?(context?parentScaleFor(context,parent):recipeBaseMultiplier(parent.id)):1;
@@ -585,12 +585,12 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  const sw=label=>{const row=document.createElement('label');row.className='recipe-scale-toggle recipe-scale-switch';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';row.append(cb,document.createTextNode(label));return {row,cb}};
  const followSw=parent&&!noSwitches?sw('Scale to parent recipe'):null,weekSw=noSwitches?null:sw('This week only');
  const p=document.createElement('p');p.className='muted recipe-scale-note';p.style.cssText='margin:6px 0 0;font-size:14px';const noteText=document.createElement('span');p.append(noteText);/* the tip X sits beside this text */
- const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(!state.follow&&Number(b.dataset.multiplier)===Number(input.value)))};
+ const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
  const refresh=()=>{
   if(followSw)followSw.cb.checked=state.follow;
   if(weekSw){const off=state.follow||weekForced!==null;weekSw.cb.checked=state.week;weekSw.cb.disabled=off;weekSw.row.classList.toggle('scale-muted',off)}
-  grid.classList.toggle('scale-muted',state.follow);custom.classList.toggle('scale-muted',state.follow);if(state.follow)input.value=String(parentValue);sync();
-  noteText.textContent=note||(state.follow?'Follows the main recipe’s size every time.':parent?(state.week?'Just this side, this week.':'Every time it is served with this main recipe.'):state.week?(context||weekLocked?'Just this meal, this week.':'This recipe, until the week rolls over.'):'Every time it is scheduled from now on. Meals already planned keep their size.');
+  /* v827 (S189): the sizes stay tappable-looking while following; the main recipe's size shows as selected */if(state.follow)input.value=String(parentValue);sync();
+  noteText.textContent=note||(state.follow?'Follows the main recipe’s size every time.':parent?(state.week?'Just this side, this week.':'Every time it is served with this main recipe.'):state.week?(context||weekLocked||oneMeal?'Just this meal, this week.':'This recipe, until the week rolls over.'):'Every time it is scheduled from now on. Meals already planned keep their size.');
  };
  for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{state.follow=false;input.value=String(value);input.setCustomValidity('');refresh()};grid.append(b)}
  input.oninput=()=>{input.setCustomValidity('');if(state.follow){state.follow=false;refresh()}else sync()};
@@ -2541,8 +2541,9 @@ function openExtraMealAi(item){
 }
 function openExtraMealScale(plan,item){
  const meal=extraMealRecipe(item);if(!meal)return;
- /* v826 (S187): the same Scale window; Other meals are this week only, so the switch is on and muted */
- openRecipeScaleWindow({meal,current:extraScale(item),weekLocked:true,onApply:value=>{const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(!live)return true;extraMealsSnapshot();
+ /* v826 (S187): the same Scale window. v827 (S191, her note 09:14): This week only can be turned off; off also remembers the recipe's size (one Undo) */
+ openRecipeScaleWindow({meal,current:extraScale(item),weekDefault:true,oneMeal:true,onApply:(value,state)=>{const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(!live)return true;
+  const depth=history.length;if(!state.week&&!applyRecipeScale({meal:meals.find(m=>String(m.id)===String(meal.id))||meal,value,weekOnly:false}))return false;if(history.length===depth)extraMealsSnapshot();
   saveExtraMeals(plan,extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const n={...x};if(value===1)delete n.scale;else n.scale=value;return n}));return true}});
 }
 function renameExtraMeal(plan,item,name){const value=String(name||'').trim();if(!value||value===item.name)return;extraMealsSnapshot();saveExtraMeals(plan,extraMeals(plan).map(x=>x.id===item.id?{...x,name:value}:x))}
