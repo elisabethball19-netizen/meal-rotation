@@ -137,3 +137,4 @@ TEST REPAIR (her exception, 2026-12-16 22:47; test files only; real app problems
 - v817 PHONE CHECKLIST 2026-12-17 19:44: 3 worked as built (check, trash, X), but she wants the question gone: S176. Item 4 (typed-ingredient X, S170) is replaced by S176 and dropped from this checklist.
 - v817 PHONE CHECKLIST 2026-12-17 19:53: 4 PASS (to-do box: no grip, no scroll bar). Row gap regression logged S177.
 - v817 PHONE CHECKLIST 2026-12-17 20:13: 5 PASS (S169 side on a one-time meal).
+- v817 PHONE CHECKLIST 2026-12-17 20:13: 6 PASS (S173 no line under last grocery group item).
