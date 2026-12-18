@@ -1,13 +1,13 @@
 DEVELOPMENT AND HANDOFF PREFERENCES
 Updated: 2026-11-21
 
-WORKFLOW (2026-11-21): implementation is done directly by Claude (chat or Claude Code), pushing to main as CLAUDE.md says; Codex is no longer used. Discussion and opinion questions stay discussion until the user gives an explicit go-ahead. Keep usage low: docs/handoff/04-remaining-work.txt is a short active list; finished history lives in docs/archive/ (never read unless asked). PHONE-TEST FAILURES (2026-11-21): log failed checks in 04 under the batch and fix them together in one pass after the whole checklist is done, not one by one (only a blocking failure is fixed at once). When a batch is built and phone-tested, move its entries from 04 to the archive instead of letting 04 grow.
+WORKFLOW (2026-11-21): implementation is done directly by Claude (chat or Claude Code), pushing to main as CLAUDE.md says; Codex is no longer used. Discussion and opinion questions stay discussion until the user gives an explicit go-ahead. Keep the docs lean: docs/handoff/04-remaining-work.txt is a short active list; finished history lives in docs/archive/ (never read unless asked). PHONE-TEST FAILURES (2026-11-21): log failed checks in 04 under the batch and fix them together in one pass after the whole checklist is done, not one by one (only a blocking failure is fixed at once). When a batch is built and phone-tested, move its entries from 04 to the archive instead of letting 04 grow.
 
 ROLE
 Help decide behavior, track work, and implement approved changes. Do not implement app changes merely because the user is brainstorming. When feedback arrives in several messages, collect it until the user says finished.
 
 CREDITS
-- Combine as many logically related approved changes as practical into coherent tasks to conserve usage; avoid splitting shared components into repeated passes, while keeping unrelated queued batches out of a correction pass.
+- Combine as many logically related approved changes as practical into coherent tasks for efficiency; avoid splitting shared components into repeated passes, while keeping unrelated queued batches out of a correction pass.
 - A tiny cosmetic item usually waits for related work rather than getting its own task.
 - Blocking bugs can justify a focused task.
 - Reuse existing components and domain operations.
@@ -67,3 +67,4 @@ If GitHub cannot be accessed in a handoff app, provide portable copies/relevant 
 
 REBUILD
 No confirmed rebuild repository is recorded. Do not overwrite the original or silently transfer its verified status to a rebuild. The older standalone fresh-build AGENTS.md is a historical specification, not this original repository's operating instruction.
+- PRIORITIES (2026-12-17 20:22, her instruction): efficiency and quality first; conserving usage is no longer a goal.
