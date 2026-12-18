@@ -80,7 +80,7 @@ with sync_playwright() as pw:
         p.evaluate('h825.week()'); p.wait_for_timeout(300); set_scale(p, label='3×')
         assert p.evaluate('h825.def(100)') == 2 and sorted(x['m'] for x in p.evaluate('h825.mult()')) == [1, 3], 'week card: one meal only'
         wchip = t.row(p, 100).locator('.group-scale-badge'); assert wchip.count() == 1 and wchip.inner_text() == '×3', 'a scaled meal this week keeps its own chip (this week)'
-        wchip.click(); p.wait_for_timeout(300); assert 'this week only' in dlg(p).inner_text(); set_scale(p, label='3×', apply=False)
+        wchip.click(); p.wait_for_timeout(300); assert 'just this meal, this week' in dlg(p).inner_text().lower(); set_scale(p, label='3×', apply=False)
         # Undo restores default and the frozen sizes (the week-card change is its own earlier-undo step)
         p.locator('#undo').click(); p.wait_for_timeout(400); assert [x['m'] for x in p.evaluate('h825.mult()')] == [1, 1] and p.evaluate('h825.def(100)') == 2
         p.locator('#undo').click(); p.wait_for_timeout(400)

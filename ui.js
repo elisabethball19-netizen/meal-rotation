@@ -461,7 +461,7 @@ function pendingCarryConflicts(plans,retained,allTabs=false){
   const outgoing=getDisplayedWeekdayMealsForPlan(plan).find(e=>e.day===choice.day&&e.cat===cat);if(outgoing&&String(outgoing.meal.id)!==choice.mealId)conflicts.push({plan,choice,outgoing});
  }return conflicts;
 }
-function projectedOccurrenceMultiplier(plan,entry,retainedKeys=null){const context=pendingContext(plan,entry),saved=occurrenceScales.occurrences[scaleOccurrenceKey(context)];if(saved)return saved.multiplier;return retainedKeys?.has(rotationOccurrenceKey({...entry,planId:plan.id}))?occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo)):recipeDefaultMultiplier(entry.meal.id)}
+function projectedOccurrenceMultiplier(plan,entry,retainedKeys=null){const context=pendingContext(plan,entry),saved=occurrenceScales.occurrences[scaleOccurrenceKey(context)];if(saved)return saved.multiplier;return retainedKeys?.has(rotationOccurrenceKey({...entry,planId:plan.id}))?occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo)):scaleFallbackMultiplier(context)}/* v826: sides follow their main recipe here too */
 function pendingContext(plan,entry){return {...cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),scaleDate:cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))}}
 function appendFutureMealActions(body,card,plan,entry){return appendSharedMealActions(body,card,plan,entry,true)}
 
@@ -573,32 +573,54 @@ function renderPlanMealCard(plan,entry,{preview=false,linked=[],tasks=null}={}){
 // Scale from an expanded week card (2026-11-23): same per-occurrence scale the recipe screen writes, one dialog, this meal this time only.
 function scaleBadgeText(value){const n=Number(value);if(!(n>0)||n===1)return '';const whole=Math.floor(n),frac=n-whole,named={.25:'¼',.5:'½',.75:'¾'}[Math.round(frac*100)/100];return '×'+(frac===0?String(whole):named?(whole?String(whole):'')+named:String(Math.round(n*100)/100))}
 function planEntryMultiplier(plan,entry,preview){return preview?projectedOccurrenceMultiplier(plan,entry):occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo))}
-function openScaleDialog({title,current,note,tipKey=null,onApply}){/* v825 (S184): one Scale window for the week card (this time only) and Meal Groups rows (remembered) */
- const d=recipeBulkDialog(title,null,true);d.panel.classList.add('serving-add-dialog');
+/* v826 (S187/S188, her design 2026-12-18): one Scale window everywhere. 'This week only' (week card and recipe view start on, Meal Groups
+   starts off); a side also gets 'Scale to parent recipe' (on until she picks a size). A switch that cannot apply is muted. The note is closable. */
+function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,weekLocked=false,parent=null,title=null,note=null,noSwitches=false,onApply=null,onDone=null}){
+ if(scaleStorageInvalid||groceryCheckStorageInvalid||!meal)return;
+ const d=recipeBulkDialog(title||'Scale '+(meal.name||'recipe'),null,true);d.panel.classList.add('serving-add-dialog','recipe-scale-window');
+ const id=String(meal.id),fixed=parent?parent.sideScaleV1?.[id]:null,exact=context?exactOccurrenceScale(context):null,parentValue=parent?(context?parentScaleFor(context,parent):recipeBaseMultiplier(parent.id)):1;
+ const weekForced=weekLocked?true:parent&&!context?false:null,state={follow:!!parent&&exact==null&&!validRecipeMultiplier(fixed),week:weekForced??(parent?(exact!=null?true:validRecipeMultiplier(fixed)?false:weekDefault):weekDefault)};
  const grid=document.createElement('div');grid.className='recipe-scale-grid';const input=document.createElement('input');grid.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;margin:2px 0 0';
- const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
- for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{input.value=String(value);input.setCustomValidity('');sync()};grid.append(b)}
- const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(current);input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';input.oninput=()=>{input.setCustomValidity('');sync()};custom.append(input);
- const p=document.createElement('p');p.className='muted';p.textContent=note;p.style.cssText='margin:6px 0 0;font-size:14px';custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
- d.panel.append(grid,custom,p);if(tipKey)dismissibleTip(d.panel,p,tipKey);sync();
+ const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(state.follow?parentValue:current);input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';custom.append(input);custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
+ const sw=label=>{const row=document.createElement('label');row.className='recipe-scale-toggle recipe-scale-switch';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';row.append(cb,document.createTextNode(label));return {row,cb}};
+ const followSw=parent&&!noSwitches?sw('Scale to parent recipe'):null,weekSw=noSwitches?null:sw('This week only');
+ const p=document.createElement('p');p.className='muted recipe-scale-note';p.style.cssText='margin:6px 0 0;font-size:14px';const noteText=document.createElement('span');p.append(noteText);/* the tip X sits beside this text */
+ const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(!state.follow&&Number(b.dataset.multiplier)===Number(input.value)))};
+ const refresh=()=>{
+  if(followSw)followSw.cb.checked=state.follow;
+  if(weekSw){const off=state.follow||weekForced!==null;weekSw.cb.checked=state.week;weekSw.cb.disabled=off;weekSw.row.classList.toggle('scale-muted',off)}
+  grid.classList.toggle('scale-muted',state.follow);custom.classList.toggle('scale-muted',state.follow);if(state.follow)input.value=String(parentValue);sync();
+  noteText.textContent=note||(state.follow?'Follows the main recipe’s size every time.':parent?(state.week?'Just this side, this week.':'Every time it is served with this main recipe.'):state.week?(context||weekLocked?'Just this meal, this week.':'This recipe, until the week rolls over.'):'Every time it is scheduled from now on. Meals already planned keep their size.');
+ };
+ for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{state.follow=false;input.value=String(value);input.setCustomValidity('');refresh()};grid.append(b)}
+ input.oninput=()=>{input.setCustomValidity('');if(state.follow){state.follow=false;refresh()}else sync()};
+ if(followSw)followSw.cb.onchange=()=>{state.follow=followSw.cb.checked;if(!state.follow)input.value=String(parentValue);refresh()};
+ if(weekSw)weekSw.cb.onchange=()=>{state.week=weekSw.cb.checked;refresh()};
+ d.panel.append(grid,custom,...[followSw?.row,weekSw?.row].filter(Boolean),p);decoratePreferenceSwitches(d.panel);dismissibleTip(d.panel,p,'scale-note');refresh();
  servingDialogFooter(d,'Apply recipe scale',()=>{
-  const value=input.value.trim()?Number(input.value):NaN;if(!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
-  if(onApply(value)===false)return;d.close();renderList({readOnly:true});
+  const value=input.value.trim()?Number(input.value):NaN;if(!state.follow&&!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
+  const ok=onApply?onApply(value,state):applyRecipeScale({meal,value,weekOnly:state.week,context,parent,follow:state.follow});if(ok===false)return;
+  d.close();if(onDone)onDone();else renderList({readOnly:true});
  });
 }
 function openPlanCardScale(plan,entry,preview){
  markCardControlUsed('scale');
  if(scaleStorageInvalid||groceryCheckStorageInvalid||!entry.meal)return;
- const context=preview?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),current=planEntryMultiplier(plan,entry,preview);
- openScaleDialog({title:'Scale '+(entry.meal.name||'meal'),current,note:'Scaling applies to this meal and its groceries, this week only.',tipKey:'scale-note',onApply:value=>{
-  const before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales)),saved={...context,scaleGroupId:context.scaleGroupId||groupIdentity(context.cat,true)||context.cat};
-  next.occurrences[scaleOccurrenceKey(saved)]={context:saved,multiplier:value};const legacy=cookingOccurrenceKey(saved);if(!saved.scaleDate&&next.occurrences[legacy]?.context.cat===saved.cat)delete next.occurrences[legacy];
-  if(!writeOccurrenceScales(next))return false;snapshot(JSON.stringify(before));preserveGroceryCheckStates(checks);saveGroceryOccurrenceChecks();return true}});
+ const context=preview?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo);
+ openRecipeScaleWindow({meal:entry.meal,context,current:planEntryMultiplier(plan,entry,preview),weekDefault:true});
 }
-/* v825 (S184): Scale on a Meal Groups recipe row sets the recipe's remembered scale (every later scheduling); the week card's Scale stays this-time-only */
+/* v825 (S184) / v826 (S187): Scale on a Meal Groups recipe row; 'This week only' starts off there (remembered) */
 function openGroupRowScale(meal){
- if(scaleStorageInvalid||groceryCheckStorageInvalid||!meal)return;
- openScaleDialog({title:'Scale '+(meal.name||'recipe'),current:recipeDefaultMultiplier(meal.id),note:'Applies every time this meal is scheduled from now on. Meals already planned keep their size.',onApply:value=>setRecipeDefaultScale(meal,value)});
+ if(!meal)return;openRecipeScaleWindow({meal,current:recipeBaseMultiplier(meal.id),weekDefault:false});
+}
+/* v826 (S188): Scale on a side row (week card Sides box or a Meal Groups row's Sides box) */
+function openSideScale(session,meal){
+ const owner=meals.find(m=>String(m.id)===String(session.parent?.id));if(!owner||!meal)return;
+ let context=null;const target=session.groupRow?null:session.target;
+ if(target){const source=target.week?previewMealPlanAdvance(null,null,target.planId):{plan:mealPlans.find(p=>p.id===target.planId),entries:recipePlanEntries(target.planId)},entry=source?.entries.find(e=>e.day===target.day&&String(e.meal.id)===String(meal.id)&&String(e.linkedTo||e.servingParentId||'')===String(owner.id))||source?.entries.find(e=>e.day===target.day&&String(e.meal.id)===String(meal.id));if(entry)context=target.week?pendingContext(source.plan,entry):cookingContext(target.planId,entry.day,entry.cat,meal,entry.linkedTo)}
+ const parent=context?sideParentFor(context):owner;
+ const fixed=parent?.sideScaleV1?.[String(meal.id)],current=context?occurrenceMultiplier(context):validRecipeMultiplier(fixed)?fixed:parent?recipeBaseMultiplier(parent.id):recipeBaseMultiplier(meal.id);
+ openRecipeScaleWindow({meal,context,parent,current,weekDefault:true,onDone:()=>{keepPlanCardScroll();renderList({readOnly:true})}});
 }
 function appendWeekNeedsTweaking(title,name,meal,card){/* v727 (S42): the Adjust icon sits right after the last word of the name, not by the chevron; a past collapsed card keeps it beside the name */
  const icon=needsTweakingIndicator(meal);if(!icon)return;
@@ -2519,15 +2541,9 @@ function openExtraMealAi(item){
 }
 function openExtraMealScale(plan,item){
  const meal=extraMealRecipe(item);if(!meal)return;
- const d=recipeBulkDialog('Scale '+(meal.name||'meal'),null,true);d.panel.classList.add('serving-add-dialog');
- const grid=document.createElement('div');grid.className='recipe-scale-grid';const input=document.createElement('input');grid.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;margin:2px 0 0';
- const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
- for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{input.value=String(value);input.setCustomValidity('');sync()};grid.append(b)}
- const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(extraScale(item));input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';input.oninput=()=>{input.setCustomValidity('');sync()};custom.append(input);custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
- d.panel.append(grid,custom);sync();
- servingDialogFooter(d,'Apply recipe scale',()=>{const value=input.value.trim()?Number(input.value):NaN;if(!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
-  d.close();const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(!live)return;extraMealsSnapshot();
-  saveExtraMeals(plan,extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const n={...x};if(value===1)delete n.scale;else n.scale=value;return n}));renderList({readOnly:true})});
+ /* v826 (S187): the same Scale window; Other meals are this week only, so the switch is on and muted */
+ openRecipeScaleWindow({meal,current:extraScale(item),weekLocked:true,onApply:value=>{const live=extraMeals(mealPlans.find(p=>p.id===plan.id)).find(x=>x.id===item.id);if(!live)return true;extraMealsSnapshot();
+  saveExtraMeals(plan,extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const n={...x};if(value===1)delete n.scale;else n.scale=value;return n}));return true}});
 }
 function renameExtraMeal(plan,item,name){const value=String(name||'').trim();if(!value||value===item.name)return;extraMealsSnapshot();saveExtraMeals(plan,extraMeals(plan).map(x=>x.id===item.id?{...x,name:value}:x))}
 let extraMealOpen=null,extraMealEditing=null;
@@ -4117,7 +4133,7 @@ function scheduledRecipeHighlights(preview=null,{activePlanBadgesOnly=false}={})
  return {featuredColorById,scheduledDaysByMeal,scheduledEntries};
 }
 // Directly after the recipe name, on the same line: the scale badge, then the Needs Adjusting icon. Weekday and chevron stay at the right.
-function placeNameBadges(nameLine,row){const name=nameLine?.querySelector('.recipe-personal-name,.master-category-meal-name');if(!name)return;let anchor=name;const text=row.dataset.scaleBadge;if(text){const chip=document.createElement('button');chip.type='button';chip.className='plan-scale-badge group-scale-badge';chip.textContent=text;chip.setAttribute('aria-label','Scaled '+text.slice(1)+' times. Change scale');chip.style.cssText='display:inline-block;margin:0 2px 0 4px;vertical-align:middle;border:0;font:inherit;font-size:.8em;font-weight:650;cursor:pointer;touch-action:manipulation';const target=row._scaleEntry,owner=target&&mealPlans.find(p=>p.id===target.planId);if(owner)chip.onclick=event=>{event.preventDefault();event.stopPropagation();openPlanCardScale(owner,target,false)};else if(row._scaleDefaultMeal){/* v825 (S184): no scaled meal this week, so the chip is the recipe's remembered scale */const meal=row._scaleDefaultMeal;chip.setAttribute('aria-label','Always scaled '+text.slice(1)+' times. Change scale');chip.onclick=event=>{event.preventDefault();event.stopPropagation();groupInlineAction(()=>openGroupRowScale(meal))}}anchor.after(chip);anchor=chip}const icon=nameLine.querySelector('.needs-tweaking-icon');if(icon)anchor.after(icon);if(text||icon){nameLine.classList.add('has-name-badges');glueNameBadges(nameLine,[nameLine.querySelector('.group-scale-badge'),icon].filter(Boolean))}}
+function placeNameBadges(nameLine,row){const name=nameLine?.querySelector('.recipe-personal-name,.master-category-meal-name');if(!name)return;let anchor=name;const text=row.dataset.scaleBadge;if(text){const chip=document.createElement('button');chip.type='button';chip.className='plan-scale-badge group-scale-badge';chip.textContent=text;chip.setAttribute('aria-label','Scaled '+text.slice(1)+' times. Change scale');chip.style.cssText='display:inline-block;margin:0 2px 0 4px;vertical-align:middle;border:0;font:inherit;font-size:.8em;font-weight:650;cursor:pointer;touch-action:manipulation';const target=row._scaleEntry,owner=target&&mealPlans.find(p=>p.id===target.planId);if(owner)chip.onclick=event=>{event.preventDefault();event.stopPropagation();openPlanCardScale(owner,target,false)};else if(row._scaleDefaultMeal){/* v825 (S184): no scaled meal this week, so the chip is the recipe's remembered scale */const meal=row._scaleDefaultMeal;chip.setAttribute('aria-label','Scaled '+text.slice(1)+' times. Change scale');chip.onclick=event=>{event.preventDefault();event.stopPropagation();groupInlineAction(()=>openGroupRowScale(meal))}}anchor.after(chip);anchor=chip}const icon=nameLine.querySelector('.needs-tweaking-icon');if(icon)anchor.after(icon);if(text||icon){nameLine.classList.add('has-name-badges');glueNameBadges(nameLine,[nameLine.querySelector('.group-scale-badge'),icon].filter(Boolean))}}
 // The last word and the badges/'!' share one unbreakable span, so they never drop to a line of their own.
 function glueNameBadges(nameLine,badges){const btn=nameLine.querySelector('.master-category-meal-name');if(!btn||!badges.length||nameLine.querySelector('.linked-name-ending')||btn.children.length)return;const full=btn.textContent,at=full.lastIndexOf(' ');if(at<=0)return;btn.textContent=full.slice(0,at+1);const tail=document.createElement('span');tail.className='name-badge-tail';const word=document.createElement('span');word.className='name-badge-tail-word';word.textContent=full.slice(at+1);word.onclick=e=>{e.preventDefault();e.stopPropagation();btn.click()};tail.append(word,...badges);btn.after(tail)}
 function appendScheduledRecipeWeekdays(row,meal,scheduledDaysByMeal,skipDay=null){/* v779: the Change meal list leaves out the day being chosen (the row's color already shows it) */
@@ -4469,7 +4485,7 @@ function renderMasterCategories(list){
 
      row.append(mealInfo,...manualMoves);
      appendGroupInlineActions(row,mealInfo,nameLine,m,category);bindRecipeBulkRow(row,m);if(!recipeBulkMode&&!groupReorderState&&category&&!m.temporaryMeal)appendRowSelectCheck(row,m,category);/* v653: open cards keep their box *//* v652: always-visible checkbox */const bulkRowActive=recipeBulkMode&&category===recipeBulkSourceGroup&&(recipeBulkSubgroup===null||bulkRecipeSubgroup(m)===recipeBulkSubgroup);if(recipeBulkMode&&!bulkRowActive)row.classList.add('recipe-bulk-other-group');if(bulkRowActive&&recipeOrganizeKind==='delete')row.append(organizeDeleteButton(m));if(bulkRowActive&&recipeOrganizeKind==='status'&&category&&groupUsesRotation(category)){const status=recipeSectionMoveButton(m);status.classList.add('organize-row-status');row.append(status)}if(bulkRowActive&&recipeOrganizeKind==='reorder'&&rot==='up-next'){/* v653: pins stay visible, so no pinned line or caption (her call) */row.append(organizeDragHandle('Reorder '+m.name,dir=>moveUpNextRecipe(m,dir,groupMeals.filter(other=>other.upNextStar===m.upNextStar))))}else if(bulkRowActive&&recipeOrganizeKind==='reorder'&&rot==='rotation'&&category&&groupUsesRotation(category)){row.append(organizeDragHandle('Reorder '+m.name,dir=>{const queue=regularsQueue(category),at=queue.indexOf(m),other=queue[at+dir];if(other)reorderQueueRecipe(m,other,dir<0)}))}
-     appendScheduledRecipeWeekdays(row,m,scheduledDaysByMeal);{const weekdays=row.querySelector(':scope>.master-meal-weekdays');if(weekdays)nameLine.querySelector('.group-row-actions').prepend(weekdays)}if(!row.dataset.scaleBadge&&!m.spiceMix&&!m.leftoversCard){/* v825 (S184): a recipe with a remembered scale shows its chip even when it is not scheduled */const text=scaleBadgeText(recipeDefaultMultiplier(m.id));if(text){row.dataset.scaleBadge=text;row._scaleEntry=null;row._scaleDefaultMeal=m}}placeNameBadges(nameLine,row);
+     appendScheduledRecipeWeekdays(row,m,scheduledDaysByMeal);{const weekdays=row.querySelector(':scope>.master-meal-weekdays');if(weekdays)nameLine.querySelector('.group-row-actions').prepend(weekdays)}if(!row.dataset.scaleBadge&&!m.spiceMix&&!m.leftoversCard){/* v825 (S184) / v826: a recipe with a this-week or remembered scale shows its chip even when it is not scheduled */const text=scaleBadgeText(recipeBaseMultiplier(m.id));if(text){row.dataset.scaleBadge=text;row._scaleEntry=null;row._scaleDefaultMeal=m}}placeNameBadges(nameLine,row);
      if(category&&(m.aiAdded||m.aiRecipe)&&!m.lastCooked&&!m.aiSeen){const spark=document.createElement('span');spark.className='ai-new-marker';spark.setAttribute('role','img');spark.setAttribute('aria-label','New from AI. Tap to dismiss');spark.title='New from AI: tap to dismiss, or cook it to clear';spark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>';spark.onclick=()=>{};name.append(spark);name.addEventListener('click',ev=>{const box=spark.getBoundingClientRect(),near=ev.clientX>=box.left-10&&ev.clientX<=box.right+10&&ev.clientY>=box.top-10&&ev.clientY<=box.bottom+10;if(!ev.target.closest('.ai-new-marker')&&!near)return;ev.preventDefault();ev.stopPropagation();snapshot();m.aiSeen=true;persist();if(recipeBulkMode)bulkRecipeRender();else renderList()},true)}
      
      if(row.dataset.upNextStar!==undefined)requestAnimationFrame(()=>alignUpNextPin(row));/* v650 */
@@ -5421,7 +5437,7 @@ function openTopIngredientChooser(meal,options={}){
   [triAll,deleteSelected,cancel,save].forEach(btn=>{btn.style.cssText='border:0;background:transparent;color:inherit;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:7px;cursor:pointer'});actions.append(triAll,save,cancel);actions.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:center;margin-top:14px;width:100%;flex:0 0 auto';/* v698: three equal columns, like One-time add */
   if(!options.regularsMove&&!oneTime&&!meal.temporaryMeal&&!/^once-/.test(String(meal.id))&&!recipeOnShownPlan(meal)){/* v823 (S181, her design 2026-12-17 22:02): add the switched-on items to this week's shopping list once, without saving switch changes */
    const addNow=document.createElement('button');addNow.type='button';addNow.className='grocery-add-now';setIconButton(addNow,'grocery-add','Add to shopping list now');addNow.style.cssText=save.style.cssText;
-   const factor=recipeDefaultMultiplier(meal.id),shown=line=>shoppingRenames.get(line)||pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||scaleRecipeIngredient(line,factor);
+   const factor=recipeBaseMultiplier(meal.id),/* v826 (S187): a this-week scale counts here (a one-time dessert for a crowd) */shown=line=>shoppingRenames.get(line)||pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||scaleRecipeIngredient(line,factor);
    const chosenLines=()=>[...new Set(checks.filter(x=>x.cb.checked).map(x=>x.line))];
    const sync=()=>{const none=!chosenLines().length&&!input.value.trim();addNow.disabled=none;addNow.style.opacity=none?'.4':''};list.addEventListener('change',()=>requestAnimationFrame(sync));input.addEventListener('input',sync);new MutationObserver(sync).observe(list,{childList:true});sync();
    addNow.onclick=()=>{if(input.value.trim())addIngredient();const texts=[...new Set(chosenLines().map(shown).map(t=>String(t).trim()).filter(Boolean))];if(!texts.length)return;const added=texts.map(text=>({id:newGroceryId('manual'),text,checked:false,recipeId:String(meal.id),recipeName:meal.name||''}));

@@ -550,6 +550,7 @@ let occurrenceScales={version:1,occurrences:{}},scaleStorageInvalid=false;
 function validateOccurrenceScales(value,groupIdentities=null){
  if(!value||value.version!==1||!value.occurrences||typeof value.occurrences!=='object'||Array.isArray(value.occurrences))throw Error('Invalid recipe scaling');
  if(value.defaults!==undefined&&(!value.defaults||Array.isArray(value.defaults)||typeof value.defaults!=='object'||Object.values(value.defaults).some(n=>!validRecipeMultiplier(n))))throw Error('Invalid recipe default multipliers');
+ if(value.weekly!==undefined&&(!value.weekly||Array.isArray(value.weekly)||typeof value.weekly!=='object'||Object.values(value.weekly).some(w=>!w||!validRecipeMultiplier(w.multiplier)||!/^\d{4}-\d{2}-\d{2}$/.test(String(w.until)))))throw Error('Invalid weekly recipe multipliers');/* v826 (S187) */
  for(const [key,entry] of Object.entries(value.occurrences))if(!entry||!validRecipeMultiplier(entry.multiplier)||!entry.context||entry.context.scaleGroupId!==undefined&&typeof entry.context.scaleGroupId!=='string'||!['planId','day','cat','mealId','parentId'].every(k=>typeof entry.context[k]==='string')||(key!==cookingOccurrenceKey(entry.context)&&key!==scaleOccurrenceKey(entry.context,groupIdentities)))throw Error('Invalid recipe scale occurrence');
 }
 try{const raw=localStorage.getItem(OCCURRENCE_SCALES_KEY);if(raw){const parsed=JSON.parse(raw);validateOccurrenceScales(parsed);occurrenceScales=parsed}}catch(e){scaleStorageInvalid=true}
@@ -565,12 +566,20 @@ function scaleOccurrenceKey(c,groupIdentities=null){
  let identity=c.scaleGroupId;if(!identity){try{identity=(groupIdentities||JSON.parse(localStorage.getItem('mealRotationGroupIdentitiesV1')||'{}'))[c.cat]}catch(_){}}
  return JSON.stringify([c.planId,c.day,c.mealId,c.parentId||'',identity||c.cat,...(c.scaleDate?[c.scaleDate]:[])]);
 }
+/* v826 (S187/S188): one resolver for every scale. Order: a scale set on this one meal; then, for a side, its pairing with the main recipe
+   (a fixed size saved on the main recipe's sideScaleV1, otherwise it follows the main recipe's size); otherwise the recipe's this-week scale
+   (occurrenceScales.weekly, until its week rolls over) and then its remembered scale (defaults). Scales never multiply. */
+function scaleRefDate(context){if(context?.scaleDate)return context.scaleDate;const plan=typeof mealPlans!=='undefined'?mealPlans.find(p=>String(p.id)===String(context?.planId))||mealPlans.find(p=>p.id===activePlanId)||mealPlans[0]:null;return cookingLocalDate(plan&&typeof mealPlanWeekStart==='function'?mealPlanWeekStart(plan):new Date())}
+function scaleWeekEnd(){const plan=mealPlans.find(p=>p.id===activePlanId)||mealPlans[0],d=new Date(plan&&typeof mealPlanWeekStart==='function'?mealPlanWeekStart(plan):new Date());d.setDate(d.getDate()+6);return cookingLocalDate(d)}
+function recipeWeekMultiplier(id,ref){const w=occurrenceScales.weekly?.[String(id)];return w&&validRecipeMultiplier(w.multiplier)&&String(ref)<=String(w.until)?w.multiplier:null}
+function recipeBaseMultiplier(id,ref=scaleRefDate(null)){return recipeWeekMultiplier(id,ref)??recipeDefaultMultiplier(id)}
+function sideParentFor(context){if(!context?.parentId||typeof meals==='undefined')return null;const parent=meals.find(m=>String(m.id)===String(context.parentId));return parent&&String(parent.id)!==String(context.mealId)&&!parent.spiceMix?parent:null}
+function exactOccurrenceScale(context){const exact=occurrenceScales.occurrences[scaleOccurrenceKey(context)];if(exact)return exact.multiplier;const legacy=occurrenceScales.occurrences[cookingOccurrenceKey(context)];return legacy&&legacy.context.cat===context.cat&&!context.scaleDate?legacy.multiplier:null}
+function parentScaleFor(context,parent){const pid=String(parent.id),date=context.scaleDate||'';for(const e of Object.values(occurrenceScales.occurrences)){const c=e.context;if(c.planId===context.planId&&c.day===context.day&&c.mealId===pid&&!c.parentId&&(c.scaleDate||'')===date)return e.multiplier}return recipeBaseMultiplier(pid,scaleRefDate(context))}
+function scaleFallbackMultiplier(context){const parent=sideParentFor(context);if(parent){const fixed=parent.sideScaleV1?.[String(context.mealId)];return validRecipeMultiplier(fixed)?fixed:parentScaleFor(context,parent)}return recipeBaseMultiplier(context.mealId,scaleRefDate(context))}
 function occurrenceMultiplier(context){
  if(!context)return 1;
- const exact=occurrenceScales.occurrences[scaleOccurrenceKey(context)];if(exact)return exact.multiplier;
- const legacy=occurrenceScales.occurrences[cookingOccurrenceKey(context)];
- // Old saves describe one group, never all copies of a recipe on that day.
- return legacy&&legacy.context.cat===context.cat&&!context.scaleDate?legacy.multiplier:recipeDefaultMultiplier(context.mealId);
+ return exactOccurrenceScale(context)??scaleFallbackMultiplier(context);
 }
 function clearOccurrenceScales(predicate){const next=JSON.parse(JSON.stringify(occurrenceScales));let changed=false;for(const [key,entry] of Object.entries(next.occurrences))if(predicate(entry.context)){delete next.occurrences[key];changed=true}if(changed)writeOccurrenceScales(next)}
 function recipeDefaultMultiplier(id){return occurrenceScales.defaults?.[String(id)]||1}
@@ -593,15 +602,29 @@ function setViewedRecipeScale(value,{remember=false,linked=false}={}){
  preserveGroceryCheckStates(checks);saveGroceryOccurrenceChecks();view.contentChanged=true;renderRecipeViewer();return true;
 }
 
-/* v825 (S184): set a recipe's remembered scale from Meal Groups (no recipe viewer open). Same effect as "Always scale this recipe" in the viewer: meals already planned keep their current size, every later scheduling uses the new one. One Undo. */
-function setRecipeDefaultScale(meal,value){
- if(!meal||!validRecipeMultiplier(value)||scaleStorageInvalid||groceryCheckStorageInvalid)return false;
- if(recipeDefaultMultiplier(meal.id)===value)return true;
- const before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales));next.defaults??={};
- for(const plan of mealPlans)for(const entry of getDisplayedWeekdayMealsForPlan(plan))if(String(entry.meal.id)===String(meal.id)){const context=cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),key=scaleOccurrenceKey(context);next.occurrences[key]={context,multiplier:occurrenceMultiplier(context)}}
- for(const plan of mealPlans)if(plan.pendingNextWeekV1){const source=previewMealPlanAdvance(null,null,plan.id);for(const entry of source.entries)if(String(entry.meal.id)===String(meal.id)&&Object.values(plan.pendingNextWeekV1.choices||{}).some(choice=>choice.mealId===String(entry.meal.id))){const context=pendingContext(source.plan,entry);next.occurrences[scaleOccurrenceKey(context)]={context,multiplier:occurrenceMultiplier(context)}}}
- next.defaults[String(meal.id)]=value;
- if(!writeOccurrenceScales(next))return false;snapshot(JSON.stringify(before));preserveGroceryCheckStates(checks);saveGroceryOccurrenceChecks();return true;
+/* v826 (S187/S188): every Scale window saves through here (one Undo). weekOnly with a meal: that one meal; weekOnly without a meal: the recipe
+   until the week rolls over; off: remembered for every later scheduling (meals already planned keep their size). For a side (parent given):
+   follow = scale to the main recipe; weekOnly with a meal = that one side; off = a fixed size saved with this main recipe. */
+function applyRecipeScale({meal,value,weekOnly=true,context=null,parent=null,follow=false}){
+ if(!meal||scaleStorageInvalid||groceryCheckStorageInvalid)return false;if(!follow&&!validRecipeMultiplier(value))return false;
+ const id=String(meal.id),before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales));next.defaults??={};
+ const keyed=c=>({...c,scaleGroupId:c.scaleGroupId||groupIdentity(c.cat,true)||c.cat}),drop=c=>{const s=keyed(c);delete next.occurrences[scaleOccurrenceKey(s)];const legacy=cookingOccurrenceKey(s);if(!s.scaleDate&&next.occurrences[legacy]?.context.cat===s.cat)delete next.occurrences[legacy]},put=(c,v)=>{drop(c);const s=keyed(c);next.occurrences[scaleOccurrenceKey(s)]={context:s,multiplier:v}};
+ let side=null;
+ if(parent){side={...(parent.sideScaleV1||{})};if(follow){delete side[id];if(context)drop(context)}else if(weekOnly&&context)put(context,value);else{side[id]=value;if(context)drop(context)}}
+ else if(weekOnly){if(context)put(context,value);else{next.weekly={...(next.weekly||{})};if(value===recipeDefaultMultiplier(id))delete next.weekly[id];else next.weekly[id]={multiplier:value,until:scaleWeekEnd()}}}
+ else{
+  const same=value===recipeDefaultMultiplier(id)&&!next.weekly?.[id],freeze=c=>{if(!same&&!sideParentFor(c)&&exactOccurrenceScale(c)==null)put(c,occurrenceMultiplier(c))};/* the same remembered size changes nothing else */
+  for(const plan of mealPlans)for(const entry of getDisplayedWeekdayMealsForPlan(plan))if(String(entry.meal.id)===id)freeze(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo));
+  for(const plan of mealPlans)if(plan.pendingNextWeekV1){const source=previewMealPlanAdvance(null,null,plan.id);for(const entry of source.entries)if(String(entry.meal.id)===id&&Object.values(plan.pendingNextWeekV1.choices||{}).some(choice=>choice.mealId===id))freeze(pendingContext(source.plan,entry))}
+  if(value===1)delete next.defaults[id];else next.defaults[id]=value;if(next.weekly)delete next.weekly[id];if(context)put(context,value);
+ }
+ if(next.weekly){const ref=mealPlans.map(p=>scaleRefDate({planId:p.id})).sort()[0]||scaleRefDate(null);for(const [k,w]of Object.entries(next.weekly))if(String(w.until)<ref)delete next.weekly[k];if(!Object.keys(next.weekly).length)delete next.weekly}
+ if(!Object.keys(next.defaults).length&&occurrenceScales.defaults===undefined)delete next.defaults;
+ const sideChanged=!!side&&JSON.stringify(side)!==JSON.stringify(parent.sideScaleV1||{});
+ if(!sideChanged&&JSON.stringify(next)===JSON.stringify(occurrenceScales))return true;
+ if(!writeOccurrenceScales(next))return false;
+ if(sideChanged){if(Object.keys(side).length)parent.sideScaleV1=side;else delete parent.sideScaleV1}
+ snapshot(JSON.stringify(before));if(sideChanged)persist();preserveGroceryCheckStates(checks);saveGroceryOccurrenceChecks();return true;
 }
 
 const recipeFractionValues={'¼':.25,'½':.5,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125,'⅜':.375,'⅝':.625,'⅞':.875};

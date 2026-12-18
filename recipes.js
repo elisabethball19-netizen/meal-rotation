@@ -515,7 +515,7 @@ function viewerRecipeContext(meal,context){
 }
 function recipeTabKey(meal,context){return context?'occurrence:'+scaleOccurrenceKey(context):'preview:'+String(meal.id)}
 function createRecipeTab(meal,context,mode=recipeViewPrefs.mode,ratio=recipeViewPrefs.ratio){
- return {key:recipeTabKey(meal,context),mealId:String(meal.id),context,mode,ratio,landscapeRatio:recipeViewPrefs.landscapeRatio??.5,previewProgress:{ingredients:[],steps:[]},previewScale:recipeDefaultMultiplier(meal.id),coverScroll:0,paneScroll:[0,0],recipeContent:{ingredients:meal.ingredients,instructions:meal.instructions}};
+ return {key:recipeTabKey(meal,context),mealId:String(meal.id),context,mode,ratio,landscapeRatio:recipeViewPrefs.landscapeRatio??.5,previewProgress:{ingredients:[],steps:[]},previewScale:null,/* v826: null = the recipe's this-week or remembered scale */coverScroll:0,paneScroll:[0,0],recipeContent:{ingredients:meal.ingredients,instructions:meal.instructions}};
 }
 let pendingRecipeViewProgress=null;
 /* v728 (S45, S46): linked recipes open with their parent, except a recipe she closed today (per parent) and a paused side. */
@@ -1307,57 +1307,14 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  const adjust=document.createElement('button');adjust.type='button';adjust.className='recipe-header-icon recipe-adjust-icon';setRecipeToolbarIcon(adjust,'adjust',meal.needsTweaking===true?'Edit Needs Adjusting note':'Needs Adjusting');adjust.setAttribute('aria-pressed',String(meal.needsTweaking===true));adjust.onclick=e=>{e.preventDefault();e.stopPropagation();openNeedsTweaking(meals.find(m=>String(m.id)===String(meal.id))||meal,null,meal.needsTweaking===true)};/* v703 (S8): Needs Adjusting lives in the top icon row */
  const wrap=document.createElement('div');wrap.className='recipe-scale-wrap';
  const scale=document.createElement('button');scale.type='button';scale.className='recipe-header-icon';setRecipeToolbarIcon(scale,'scale','Scale Recipe');scale.setAttribute('aria-haspopup','menu');scale.setAttribute('aria-expanded','false');scale.setAttribute('aria-controls','recipeScaleMenu');
- const menu=document.createElement('div');menu.id='recipeScaleMenu';menu.className='recipe-scale-menu';menu.hidden=true;menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Recipe scale');
- const dismiss=document.createElement('div');dismiss.className='recipe-scale-dismiss';dismiss.hidden=true;dismiss.setAttribute('aria-hidden','true');
- const events=new AbortController();
- const display=open=>{
-  cancelRecipeAdvance(view);menu.hidden=!open;dismiss.hidden=!open;scale.setAttribute('aria-expanded',String(open));
-  if(open){
-   remember.checked=false;linkedToggle.checked=false;input.value=String(multiplier);updatePresets();
-   const anchor=scale.getBoundingClientRect(),vv=window.visualViewport,top=vv?.offsetTop||0,left=vv?.offsetLeft||0,width=vv?.width||window.innerWidth,height=vv?.height||window.innerHeight;
-   const toolbarBottom=view.close.parentElement.getBoundingClientRect().bottom;
-   menu.style.maxHeight=Math.max(80,top+height-toolbarBottom-24)+'px';
-   const box=menu.getBoundingClientRect();
-   menu.style.left=Math.max(left+8,Math.min(anchor.right-box.width,left+width-box.width-8))+'px';
-   menu.style.top=Math.max(toolbarBottom+8,Math.min(anchor.bottom+6,top+height-box.height-8))+'px';
-   const selected=menu.querySelector('[aria-pressed="true"]');selected?.focus({preventScroll:true});
-   if(selected)menu.scrollTop=Math.max(0,selected.offsetTop-menu.clientHeight/2);
-  }else scale.focus({preventScroll:true});
- };
- const grid=document.createElement('div');grid.className='recipe-scale-grid';
- for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const option=document.createElement('button');option.type='button';option.className='recipe-scale-option';option.textContent=text;option.dataset.multiplier=String(value);option.setAttribute('aria-pressed',String(value===multiplier));option.onclick=()=>{input.value=String(value);input.setCustomValidity('');updatePresets()};grid.append(option)}menu.append(grid);
- const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));
- const input=document.createElement('input');input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(multiplier);input.setAttribute('aria-label','Other multiplier');custom.append(input);menu.append(custom);
- function updatePresets(){for(const option of grid.children)option.setAttribute('aria-pressed',String(Number(option.dataset.multiplier)===Number(input.value)))}
- const scaleChoice=document.createElement('div');scaleChoice.className='recipe-scale-choice';scaleChoice.setAttribute('role','radiogroup');scaleChoice.setAttribute('aria-label','How long to keep this scale');const choiceName='recipeScaleChoice'+Date.now(),once=document.createElement('input'),always=document.createElement('input');
- const viaAi=document.createElement('input');
- for(const [radio,label] of [[once,'This time only'],[always,'Always scale this recipe'],[viaAi,'Update the recipe (AI)']]){radio.type='radio';radio.name=choiceName;const row=document.createElement('label');row.className='recipe-scale-radio';row.append(radio,document.createTextNode(label));scaleChoice.append(row)}once.checked=true;menu.append(scaleChoice);
- if(typeof aiFeaturesOn==='function'&&!aiFeaturesOn()){viaAi.disabled=true;const row=viaAi.parentElement;row.classList.add('recipe-scale-radio-off');const why=document.createElement('small');why.className='recipe-scale-radio-why';why.textContent='Turn on Show Ask AI in Settings to use this.';row.append(why)}
- const remember={get checked(){return always.checked},set checked(value){always.checked=!!value;once.checked=!value}};
- const linkedToggle=document.createElement('input');if(directServingRecipes(meal,view.context).length){linkedToggle.type='checkbox';linkedToggle.setAttribute('role','switch');linkedToggle.className='preference-switch';const row=document.createElement('label');row.className='recipe-scale-toggle';row.append(linkedToggle,document.createTextNode('Scale linked recipe'));menu.append(row)}
- const footer=document.createElement('div');footer.className='meal-unified-actions recipe-scale-footer';const apply=document.createElement('button'),cancel=document.createElement('button');apply.type=cancel.type='button';setIconButton(apply,'save','Apply recipe scale');setIconButton(cancel,'cancel','Cancel recipe scale');
- const commit=()=>{const value=input.value.trim()?Number(input.value):NaN;if(!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}if(viaAi.checked&&value===1){input.setCustomValidity('Choose a size other than 1×.');input.reportValidity();return}input.setCustomValidity('');display(false);if(viaAi.checked){sendRecipeScaleToAi(meal,value);return}setViewedRecipeScale(value,{remember:remember.checked,linked:linkedToggle.checked})};
- input.oninput=()=>{input.setCustomValidity('');updatePresets()};input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}};apply.onclick=commit;cancel.onclick=()=>display(false);footer.append(apply,cancel);menu.append(footer);view.cancelScaleDraft=()=>display(false);
+ /* v826 (S187, her decision 2026-12-18): the recipe view's Scale opens the same Scale window as the week card ('This week only' starts on);
+    the This time only / Always radios and 'Update the recipe (AI)' are gone (Ask AI has 'Scale this recipe') */
+ scale.setAttribute('aria-haspopup','dialog');scale.removeAttribute('aria-controls');
+ view.cancelScaleDraft=()=>{};view.scaleCleanup=()=>{};
  scale.title='Scale Recipe · '+multiplier+'×';
- scale.onclick=()=>display(menu.hidden);
- view.cover.addEventListener('click',e=>{
-  if(!menu.hidden&&!wrap.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();display(false)}
- },{capture:true,signal:events.signal});
- view.cover.addEventListener('keydown',e=>{
-  if(menu.hidden)return;
-  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();display(false)}
-  else if(!e.target.matches('input')&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
-   e.preventDefault();e.stopImmediatePropagation();const options=[...menu.querySelectorAll('button,input')],index=options.indexOf(document.activeElement);
-   const target=e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;options[target].focus({preventScroll:true});
-  }
- },{capture:true,signal:events.signal});
- view.cover.addEventListener('scroll',()=>{if(!menu.hidden)display(false)},{signal:events.signal});
- const resizeScaleMenu=()=>{if(menu.hidden)return;if(document.activeElement!==input){display(false);return}const vv=window.visualViewport,top=(vv?.offsetTop||0)+view.close.parentElement.getBoundingClientRect().height+8,height=(vv?.height||innerHeight)-view.close.parentElement.getBoundingClientRect().height-24;menu.style.top=top+'px';menu.style.maxHeight=Math.max(80,height)+'px';input.scrollIntoView({block:'nearest'})};
- window.addEventListener('resize',resizeScaleMenu,{signal:events.signal});
- window.visualViewport?.addEventListener('resize',resizeScaleMenu,{signal:events.signal});
- view.scaleCleanup=()=>events.abort();
- decoratePreferenceSwitches(menu);wrap.append(scale,menu);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
- const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust */;header.append(title,actions,dismiss);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ scale.onclick=()=>{cancelRecipeAdvance(view);openViewerScale(view,meal,multiplier)};
+ wrap.append(scale);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
+ const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust */;header.append(title,actions);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
  if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing '+recipeVersionLabel(meal,nums.other,true)+' (not your default)':recipeVersionLabel(meal,nums.def);
@@ -1368,6 +1325,10 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  return {title,scale};
 }
 
+function openViewerScale(view,meal,current){
+ const real=meals.find(m=>String(m.id)===String(view.mealId))||meal,context=view.context?{...view.context}:null,parent=context?sideParentFor(context):null;
+ openRecipeScaleWindow({meal:real,context,parent,current,weekDefault:true,onDone:()=>{for(const tab of view.tabCache?.values?.()||[])if(!tab.context&&tab.mealId===String(real.id))delete tab.previewScale;delete view.previewScale;view.contentChanged=true;renderRecipeViewer()}});
+}
 function recipeLinkMessage(view,message){
  if(view.linkEdit)view.linkEdit.message=message;else view.linkNotice=message;
  renderRecipeViewer();
@@ -1984,7 +1945,7 @@ function renderRecipeViewer(){
  if(realMeal.spiceMix&&typeof spiceMixSpellOut==='function')spiceMixSpellOut(realMeal);
  const session=v.context?cookingSession(v.context):v.previewProgress,items=cookingItemTokens(meal),scroll=v.restoreTabScroll?v.activeTab.coverScroll:v.cover.scrollTop;const active=v.restoreTabScroll?v.activeTab.focusToken:document.activeElement?.dataset.cookingToken,scaleFocused=document.activeElement?.getAttribute('aria-label')==='Scale Recipe';const paneScroll=v.restoreTabScroll?v.activeTab.paneScroll:[...v.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop);v.scaleCleanup?.();v.content.replaceChildren();v.cover.classList.toggle('recipe-split',recipeViewingMode()==='split');v.cover.classList.toggle('spice-mix-view',!!realMeal.spiceMix);v.cover.classList.toggle('recipe-link-editing',!!v.linkEdit);setRecipeToolbarIcon(v.mode,recipeViewingMode()==='split'?'full':'split',recipeViewingMode()==='split'?'Full View':'Split View');v.mode.setAttribute('aria-pressed',String(recipeViewingMode()==='split'));
 
- const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeDefaultMultiplier(meal.id);const {scale}=buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);if(typeof maybeOpenRecipeAiPopup==='function')maybeOpenRecipeAiPopup(realMeal,false);/* v739 (F2): waiting pop-up over the recipe */
+ const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeBaseMultiplier(meal.id);const {scale}=buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);if(typeof maybeOpenRecipeAiPopup==='function')maybeOpenRecipeAiPopup(realMeal,false);/* v739 (F2): waiting pop-up over the recipe */
  if(!v.context&&v.activeTab!==v.anchorTab&&!realMeal.spiceMix&&!(typeof spiceMixesFor==='function'&&spiceMixesFor(realMeal).some(m=>String(m.id)===v.anchorTab.mealId))){const notice=document.createElement('p');notice.className='recipe-occurrence-notice';notice.textContent='No definite scheduled occurrence for this link. Cooking progress and scaling stay in this viewer session.';v.content.append(notice)}
  if(v.linkEdit)v.linkIngredientTokens=new Set(recipeAssociationItems(meal).ingredients.map(i=>i.token));
  const panes=document.createElement('div');panes.className='recipe-panes';v.content.append(panes);

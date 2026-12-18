@@ -12,7 +12,7 @@ def run(b, name):
     p.set_viewport_size({'width': 360, 'height': 740}); p.add_style_tag(content='#aiToast{pointer-events:none!important}'); p.wait_for_timeout(400)
     rname = p.evaluate('h100.menu()'); p.wait_for_timeout(400)
     labels = p.locator('.ai-recipe-menu .ai-choice-title').all_inner_texts()
-    assert labels == ['Change this recipe', 'Would I like it?', 'Ask a question', 'I’m out of an ingredient', 'Give feedback'], labels
+    assert labels == ['Change this recipe', 'Scale this recipe', 'Would I like it?', 'Ask a question', 'I’m out of an ingredient', 'Give feedback'], labels
     assert 'Anything about this recipe' in p.locator('.ai-recipe-menu').inner_text()
     p.locator('.ai-recipe-menu .ai-choice', has_text='Ask a question').click(); p.wait_for_timeout(700)
     box = p.locator('textarea[aria-label="Your question about the recipe"]')

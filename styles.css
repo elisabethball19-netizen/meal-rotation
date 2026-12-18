@@ -3867,3 +3867,8 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 .add-to-groceries-dialog .add-to-groceries-save{display:grid;place-items:center;min-height:44px;min-width:44px}
 
 .add-to-groceries-dialog .recipe-bulk-choice{font-size:16px;border-bottom-color:#eee}.add-to-groceries-dialog .add-to-groceries-text{font-size:16px}/* v824: same text size and divider as Edit groceries */
+
+/* v826 (S188): a recipe side with Scale has 7 icons; icons only, they sit in two rows of four (not 3+3+1) */
+body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,56px)!important}
+/* v826 (S187): muted Scale-window controls that do not apply right now */
+.recipe-scale-window .scale-muted{opacity:.45}.recipe-scale-window .recipe-scale-switch{padding:8px 0 0;font-size:16px}

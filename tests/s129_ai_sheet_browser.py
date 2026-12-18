@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         assert sheet.count() == 1, 'sheet opens'
         box = sheet.locator('>div').bounding_box(); assert abs(box['y'] + box['height'] - 740) < 4, box
         assert sheet.locator('.sheet-handle').count() == 1
-        assert sheet.locator('.ai-choice').count() == 5
+        assert sheet.locator('.ai-choice').count() == 6  # v826 (S186): Scale this recipe
         assert box['x'] >= -1 and box['x'] + box['width'] <= 361, 'no sideways overflow'
         p.screenshot(path=str(OUT / (name.split('.')[0] + '_sheet.png')))
         p.mouse.click(180, 40); p.wait_for_timeout(600)
