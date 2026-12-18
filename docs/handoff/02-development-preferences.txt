@@ -1,5 +1,5 @@
 DEVELOPMENT AND HANDOFF PREFERENCES
-Updated: 2026-11-21
+Updated: 2026-12-18
 
 WORKFLOW (2026-11-21): implementation is done directly by Claude (chat or Claude Code), pushing to main as CLAUDE.md says; Codex is no longer used. Discussion and opinion questions stay discussion until the user gives an explicit go-ahead. Keep the docs lean: docs/handoff/04-remaining-work.txt is a short active list; finished history lives in docs/archive/ (never read unless asked). PHONE-TEST FAILURES (2026-11-21): log failed checks in 04 under the batch and fix them together in one pass after the whole checklist is done, not one by one (only a blocking failure is fixed at once). When a batch is built and phone-tested, move its entries from 04 to the archive instead of letting 04 grow.
 
@@ -38,6 +38,17 @@ A guard throwing an error is not fixed by removing the guard.
 Performance fixes must improve measured work, not hide blocking behind a spinner/timer.
 Preserve atomicity, cancel, Undo/Redo, unaffected checks, week isolation, and data.
 Report limitations honestly. Code inspection is not phone verification.
+
+FUTURE-PROOFING HABITS (2026-12-18)
+Habits, not features. They cost almost nothing if the app never launches in a store. Apply one only when a feature already touches the relevant code.
+- Stable IDs everywhere; never match records by name.
+- One door for storage: new features read and write through the existing state layer, not scattered localStorage calls.
+- Keep the versioned export (version 2 JSON) and the per-app key prefix (mealRotation...).
+- Add a last-changed timestamp to new records when that record type is already being touched. Any future sync needs it.
+- Make outputs computable: today's meal, today's to-dos and this week's grocery items come from functions, not logic buried in screen code.
+- Keep generic things generic: backup, Undo, modals and settings carry no "meal" baked into their logic.
+- Keep UI conventions (chevrons, switches, cards) written down (CLAUDE.md UI conventions, 06-ui-rules.txt) so they can be copied into any future app.
+- Do NOT add accounts, a server, a hub or speculative abstraction layers now.
 
 HANDOFF SYSTEM
 Root AGENTS.md is the short entry point.
