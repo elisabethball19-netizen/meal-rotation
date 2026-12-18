@@ -25,3 +25,5 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 23. When a row's text wraps, its right-hand icons sit level with the FIRST line, not the middle. [her note 2026-12-16 15:30, v794 mix row]
 24. Within one page, section dividers are all or none, and the space between sections is the same everywhere. [her note 2026-12-16 22:00, full-page editor]
 25. Every UI update is checked for consistency with the rest of the app in color, size and general appearance before handoff. [her instruction 2026-12-17 21:49]
+26. A side's action icons sit in exactly the same places and order as its main meal's, labels on and off (Change side where Change meal / Schedule is). [S190, S193, her notes 2026-12-18 09:10, 10:03]
+27. Mute only what cannot be used right now; a control that can still be tapped (even one that turns a switch off) never looks muted. [S189, her note 2026-12-18 09:07]

@@ -1,13 +1,11 @@
 Continue work on the ORIGINAL Meal Rotation app (vanilla JS PWA): https://github.com/elisabethball19-netizen/meal-rotation. Follow the repo's CLAUDE.md (it holds all standing rules). Never read docs/archive. Push to main, no PR.
 
-STATE (2026-12-18 11:52): v830 is built and pushed (service worker v830); its phone checklist is not done yet. v829 was phone-checked 2026-12-18. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
-
-BUILT, AWAITING PHONE TEST (v830): S197 side windows save on the first try even when the card re-draws (keyboard); S196 a side changed to Mix it up starts on the next recipe.
+STATE (2026-12-18 12:07): v830 is built, pushed and phone-checked (service worker v830). Nothing is built and waiting for a phone test. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt. Finished items and phone-test logs are in docs/archive/04-remaining-work-history-2026-12-16.txt (write only; read only to search one item number).
 
 DISCUSSION: D20 rethink the notes under the Scale window's switches. D21 redesign the Add a side and Change meal pickers together (no two-option switch at the top).
 
 OPEN, LOGGED, NOT BUILT (wait for my "go"):
-- O20 (ongoing): I send step-linker misses as I cook; log each, fix together.
+- O20 (ongoing): I send step-linker misses as I cook; log each, fix together. Still open: Italian Beef step 3 (main app only).
 
 HOW I LIKE TO WORK (details in CLAUDE.md):
 - Gather my feedback as I send it; build only when I say "go". Give me your honest opinion and constructive criticism.
@@ -16,6 +14,6 @@ HOW I LIKE TO WORK (details in CLAUDE.md):
 - With every change, check the similar parts of the app (for example every grocery editor), and check UI changes for consistency in color, size and appearance against the rest of the app (measure; screenshot at 360px with long names).
 - My backup is never stored in GitHub (the repo is public). For linker or to-do detection work, ask me to attach a fresh backup and compare results across all my recipes before and after.
 
-TESTS: this environment's chromium is missing, so run the browser tests with a launch-patch runner (a small Python script that patches playwright's BrowserType.launch to drop executable_path, then runs the test file with runpy). Known pre-existing failures, not related to recent work: v668_master_grocery (written before the O17 master-list rule), instruction_repair (import), group_editing_batch121 (group headers), reader_tidy and completion121 (need a local server or folder), sides_batch127 (skipped).
+TESTS: this environment's chromium is missing, so run the browser tests with tests/run_launch_patch.py (it patches playwright's BrowserType.launch to drop executable_path, then runs the test file): PYTHONDONTWRITEBYTECODE=1 python3 tests/run_launch_patch.py tests/<name>_browser.py. Known failures from before recent work (they fail the same on older versions): v668_master_grocery (written before the O17 master-list rule), instruction_repair (import), group_editing_batch121 (group headers), completion121, followup126 (overview), sides_batch127, dependent_side_groups, v738_recipe_ai_sections, v739_recipe_ai_popup, reader_tidy (needs a local server or folder).
 
 Begin by briefly telling me what is open, then wait for my instruction.
