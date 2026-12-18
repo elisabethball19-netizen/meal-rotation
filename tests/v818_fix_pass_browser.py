@@ -28,7 +28,7 @@ def run(b,name):
     assert '2 tbsp white vinegar' in g[0] and '2 tsp smoked paprika' in g[0] and g[1]==['3 lb bone-in, skin-on chicken thighs (about 8)'] and '2 ripe avocados' in g[2] and '3 tbsp avocado oil' in g[0] and '3 tbsp avocado oil' not in g[2],g
     g=p.evaluate('m=>vn(m)',CON)
     assert '1 cup orange juice, freshly squeezed if possible' in g[0] and '½ cup lime juice, juice of 4-5 limes' in g[0] and set(g[2])=={'Chopped cilantro','Lime wedges','Corn tortilla'},g
-    assert p.evaluate('m=>e8.ma(m)',CON)=={'daysBefore':0,'hoursBefore':24}
+    assert p.evaluate('m=>e8.ma(m)',CON)=={'daysBefore':1}  # v820 (S180): 'at least' = the day before
     # one-time meal editor: check adds the typed item, no question
     day=p.evaluate('e8.make()'); p.wait_for_timeout(300)
     p.evaluate('d=>e8.ot(d)',day); p.wait_for_timeout(400); dlg=p.locator('.simple-side-groceries'); inp=dlg.get_by_label('New side ingredient')

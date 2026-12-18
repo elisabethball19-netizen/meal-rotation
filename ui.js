@@ -1426,9 +1426,11 @@ function fitOneTimeMealViewport(shade,box){
   if(shade.hasAttribute('data-viewer-recipe-draft')&&field.height>bounds.height-16)scroller.scrollTop+=field.top-bounds.top-8;else if(field.bottom>limit-8)scroller.scrollTop+=field.bottom-limit+8;
   else if(field.top<bounds.top+8)scroller.scrollTop-=bounds.top+8-field.top;
  };
+ let pinned=null;/* v820 (S179): a small window with one text box opens near the top and stays there, so the keyboard sliding in cannot re-centre (jog) it */
  const fit=()=>{
+  if(pinned===null&&box.querySelector('input[type=text],input:not([type]),textarea')){const fields=box.querySelectorAll('input[type=text],input:not([type]),textarea').length;pinned=fields===1&&!box.querySelector('input[type=checkbox]')&&box.offsetHeight<window.innerHeight*0.6;/* list windows (switches) stay centred */if(pinned){shade.classList.add('keyboard-pinned');shade.style.alignItems='flex-start';shade.style.paddingTop='64px'}}
   shade.style.inset='auto';shade.style.top=view.offsetTop+'px';shade.style.left=view.offsetLeft+'px';shade.style.width=view.width+'px';shade.style.height=view.height+'px';
-  box.style.maxHeight=Math.max(80,view.height-36)+'px';box.style.overflowY='auto';
+  box.style.maxHeight=Math.max(80,view.height-(pinned?82:36))+'px';box.style.overflowY='auto';
   cancelAnimationFrame(frame);frame=requestAnimationFrame(reveal);
  };
  const observer=new MutationObserver(()=>{if(!shade.isConnected){view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);box.removeEventListener('focusin',fit);window.removeEventListener('scroll',keepPage);cancelAnimationFrame(frame);window.__pageScrollLocks=Math.max(0,(window.__pageScrollLocks||1)-1);if(!window.__pageScrollLocks){const [r,b]=window.__pageScrollSaved||['',''];document.documentElement.style.overflow=r==='hidden'?'':r;document.body.style.overflow=b==='hidden'?'':b}window.scrollTo({left:pageX,top:pageY,behavior:'instant'});observer.disconnect()}});
@@ -5010,13 +5012,13 @@ const GROCERY_ADDED_KEY='mealRotationGroceryAddedV1';
 function groceryAddedSet(meal){try{const all=JSON.parse(localStorage.getItem(GROCERY_ADDED_KEY)||'{}');return new Set((all[sharedRecipeIdentity(meal)]||[]).map(x=>String(x).trim().toLowerCase()))}catch(_){return new Set()}}
 function noteGroceryAdded(meal,line){try{const all=JSON.parse(localStorage.getItem(GROCERY_ADDED_KEY)||'{}'),k=sharedRecipeIdentity(meal),list=Array.isArray(all[k])?all[k]:[],v=String(line).trim();if(v&&!list.some(x=>String(x).toLowerCase()===v.toLowerCase()))list.push(v);all[k]=list;localStorage.setItem(GROCERY_ADDED_KEY,JSON.stringify(all))}catch(_){}}
 function editGroceryIngredientDialog(initial,options={}){return new Promise(resolve=>{
-  const shade=document.createElement('div');shade.style.cssText='position:fixed;inset:0;z-index:13050;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px';
+  const shade=document.createElement('div');shade.className='keyboard-pinned';shade.style.cssText='position:fixed;inset:0;z-index:13050;background:#0008;display:flex;align-items:flex-start;justify-content:center;padding:64px 18px 18px';/* v820 (S179): pinned near the top like the other small text windows */
   const panel=document.createElement('div');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Edit ingredient');panel.style.cssText='background:#fff;color:#242424;border-radius:16px;padding:22px;width:100%;max-width:480px;box-shadow:0 12px 36px #0003';
   const heading=document.createElement('div');heading.textContent='Edit ingredient';heading.style.cssText='font-size:19px;font-weight:600;margin-bottom:18px';
   const field=document.createElement('input');field.type='text';field.value=initial;field.setAttribute('aria-label','Ingredient');field.style.cssText='width:100%;border:1px solid #ccc;border-radius:9px;padding:12px;margin-bottom:20px;background:#fff;color:#242424;font:inherit';
   const actions=document.createElement('div');actions.style.cssText='display:flex;align-items:center;justify-content:space-evenly;gap:12px';
   let frame=0;
-  function fit(){if(!shade.isConnected)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!shade.isConnected)return;const vv=window.visualViewport;const top=vv?vv.offsetTop:0;const height=vv?vv.height:window.innerHeight;shade.style.top=top+'px';shade.style.bottom='auto';shade.style.height=height+'px';shade.style.overflowY='auto';panel.style.maxHeight=Math.max(160,height-24)+'px';panel.style.overflowY='auto'})}
+  function fit(){if(!shade.isConnected)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(!shade.isConnected)return;const vv=window.visualViewport;const top=vv?vv.offsetTop:0;const height=vv?vv.height:window.innerHeight;shade.style.top=top+'px';shade.style.bottom='auto';shade.style.height=height+'px';shade.style.overflowY='auto';panel.style.maxHeight=Math.max(160,height-82)+'px';panel.style.overflowY='auto'})}
   function finish(action){window.visualViewport?.removeEventListener('resize',fit);window.visualViewport?.removeEventListener('scroll',fit);document.removeEventListener('keydown',keyHandler);cancelAnimationFrame(frame);shade.remove();resolve({action,value:field.value})}
   const save=document.createElement('button');save.type='button';setIconButton(save,'save','Save ingredient');save.onclick=()=>finish('save');
   const remove=document.createElement('button');remove.type='button';setIconButton(remove,options.hide?'hide':'delete',options.hide?'Hide from this list':'Delete ingredient');remove.onclick=()=>finish('delete');
