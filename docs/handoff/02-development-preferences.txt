@@ -68,3 +68,4 @@ If GitHub cannot be accessed in a handoff app, provide portable copies/relevant 
 REBUILD
 No confirmed rebuild repository is recorded. Do not overwrite the original or silently transfer its verified status to a rebuild. The older standalone fresh-build AGENTS.md is a historical specification, not this original repository's operating instruction.
 - PRIORITIES (2026-12-17 20:22, her instruction): efficiency and quality first; conserving usage is no longer a goal.
+- TESTING SPLIT (2026-12-17 21:07, her instruction): Claude does all logic testing itself (both app files, edge cases, her real recipes from an attached backup on a copy, never committed); her phone checklist keeps only UI items she must see or feel.

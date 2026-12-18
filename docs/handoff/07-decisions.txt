@@ -83,3 +83,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 2026-12-17 19:50: S176: every grocery editor (meal cards, Add to groceries, one-time meals) closes the same way: check saves and auto-adds a typed ingredient; X asks only when a typed ingredient is not added (check, trash, X).
 2026-12-17 20:22: Priorities are efficiency and quality; conserving usage is no longer a goal (CLAUDE.md, 02, 05 updated).
 2026-12-17 20:19: S178: closing a recipe while linking steps: no changes = close at once; changes = 'Save changes before closing?' (check, trash, X). Section linking only for clear names (toppings, garnish) (my suggestion, her go).
+2026-12-17 21:07: Testing split: Claude runs all logic checks (and over her real recipes when she attaches a backup); her phone checklist is UI-only (look, feel, keyboard, touch). CLAUDE.md updated.
