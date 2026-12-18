@@ -149,3 +149,4 @@ TEST REPAIR (her exception, 2026-12-16 22:47; test files only; real app problems
 - v818 PHONE CHECKLIST 2026-12-17 20:51: 5 PASS (X with a typed ingredient: check, trash, X; X stays, trash leaves it out).
 - v818 PHONE CHECKLIST 2026-12-17 20:51: 6 PASS (X with nothing typed closes without asking and saves nothing).
 - v818 PHONE CHECKLIST 2026-12-17 20:53: 7 PASS (Add to groceries works the same).
+- v818 PHONE CHECKLIST 2026-12-17 20:54: 8 PASS (smooth scroll to a new grocery item, S175).
