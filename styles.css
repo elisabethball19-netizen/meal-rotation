@@ -3873,6 +3873,9 @@ body .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid.s
 /* v827 (S192): the Scale box fills its whole icon box; drawn at 84% in Ask AI rows so it looks the same size as the pencil, thumb and star */
 .ai-job-icon[data-job=scale] svg{transform:scale(.84)}
 /* v826 (S188): a recipe side with Scale has 7 icons; icons only, they sit in two rows of four (not 3+3+1) */
-body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,56px)!important}
+body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,56px))!important}/* v828: shrinks to fit the narrower Meal Groups Sides box */
+/* v828 (S193): with Change side the labels need about 205px; the icons line up under the side name like the main meal's, a little less side padding, a real gap */
+body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid{margin-left:-4px;column-gap:4px!important;grid-template-columns:minmax(0,max-content) minmax(0,max-content)!important}body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid>button{padding:5px 2px!important;min-width:0!important;max-width:100%}body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid>button>span{overflow:hidden;text-overflow:ellipsis}/* never overlap: a label that cannot fit ends in an ellipsis */
+body:not(.hide-action-labels) .group-sides-box{margin-right:0}/* v828: the labelled side icons need the 8px the Meal Groups Sides box kept on its right (the week card's box has none) */
 /* v826 (S187): muted Scale-window controls that do not apply right now */
 .recipe-scale-window .scale-muted{opacity:.45}.recipe-scale-window .recipe-scale-switch{padding:8px 0 0;font-size:16px}

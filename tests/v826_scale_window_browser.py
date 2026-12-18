@@ -33,6 +33,7 @@ t.base.HOOK += '''window.h826={
  openSide:(group)=>{const s=h826.sideSession();if(group){s.groupRow=true;s.target=null}openSideScale(s,meals.find(m=>m.id===201))},
  ai:()=>{openAiRecipeMenu(meals.find(m=>m.id===100))},
  extra:()=>{const plan=h826.plan();saveExtraMeals(plan,[...extraMeals(plan),{id:'x826',mealId:'101',name:''}]);const it=extraMeals(plan).find(x=>x.id==='x826');openExtraMealScale(plan,it)},
+ sides:()=>JSON.stringify(servingRules(meals.find(m=>m.id===100)).map(r=>String(r.recipeId||r.mealId||r.name))),
  extraScale:()=>extraScale(extraMeals(h826.plan()).find(x=>x.id==='x826')),
  extraOpen:()=>{const plan=h826.plan();openExtraMealScale(plan,extraMeals(plan).find(x=>x.id==='x826'));return true},
  labels:on=>{localStorage.setItem(ACTION_LABELS_KEY,on?'on':'off');applyActionLabels();renderList({readOnly:true});return true}
@@ -157,17 +158,33 @@ with sync_playwright() as pw:
         sb = r.locator('.inline-side-body .side-action-grid')
         labels = sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
         short = [x.split(':')[0].split(' about ')[0] for x in labels]
-        assert short == ['Edit recipe', 'Groceries', 'Skip side', 'Scale', 'Favorite', 'Ask AI', 'Adjust'], ('v827 (S190) labels on', short)
+        assert short == ['Edit recipe', 'Groceries', 'Change side', 'Scale', 'Skip side', 'Ask AI', 'Favorite', 'Adjust'], ('v828 (S193) labels on', short)
         vis = sb.locator('button').evaluate_all('bs=>bs.map(b=>[b.getAttribute("aria-label").split(":")[0].split(" about ")[0],Math.round(b.getBoundingClientRect().top),Math.round(b.getBoundingClientRect().left)]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0])')
         assert vis == short, ('shown in that order on screen', vis)
+        boxes = sb.locator('button').evaluate_all('bs=>bs.map(b=>{const k=b.getBoundingClientRect();return [k.left,k.right,k.top]})')
+        for i, a in enumerate(boxes):
+            for j, c2 in enumerate(boxes):
+                assert i == j or abs(a[2]-c2[2]) > 4 or a[1] <= c2[0] + 0.5 or c2[1] <= a[0] + 0.5, ('buttons overlap', boxes)
+        cut = sb.locator('button>span').evaluate_all('ss=>ss.filter(s=>s.scrollWidth>s.clientWidth+0.5).map(s=>s.textContent)'); assert not cut, ('labels shortened', cut)
+        edge = r.evaluate('r=>{const box=r.querySelector(".group-sides-box").getBoundingClientRect();return [...r.querySelectorAll(".inline-side-body .side-action-grid>button")].map(b=>b.getBoundingClientRect().right-box.right)}'); assert max(edge) <= 0.5, ('inside the Sides box', edge)
         sizes = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().width))'); assert len(set(sizes)) == 1, sizes
         sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6-groups-side-row.png')))
         p.evaluate('h826.labels(false)'); p.wait_for_timeout(300); r = t.row(p, 100); sb = r.locator('.inline-side-body .side-action-grid')
         short = [x.split(':')[0].split(' about ')[0] for x in sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')]
-        assert short == ['Edit recipe', 'Groceries', 'Ask AI', 'Skip side', 'Scale', 'Favorite', 'Adjust'], ('v827 (S190) icons only', short)
-        pos = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().top))'); assert len(set(pos)) == 2 and pos[3] == pos[0] and pos[4] > pos[0], ('two rows of four', pos)
+        assert short == ['Edit recipe', 'Change side', 'Groceries', 'Ask AI', 'Skip side', 'Scale', 'Favorite', 'Adjust'], ('v828 (S193) icons only', short)
+        edge = r.evaluate('r=>{const box=r.querySelector(".group-sides-box").getBoundingClientRect();return [...r.querySelectorAll(".inline-side-body .side-action-grid>button svg")].map(b=>b.getBoundingClientRect().right-box.right)}'); assert max(edge) <= 0.5, ('icons inside the Sides box', edge)
+        pos = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().top))'); assert len(set(pos)) == 2 and pos[3] == pos[0] and pos[4] > pos[0] and pos[7] == pos[4], ('two rows of four', pos)
         sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6b-groups-side-icons.png')))
         p.evaluate('h826.labels(true)'); p.wait_for_timeout(300)
+        # v828 (S193): Change side replaces the side in place (from now on), one Undo
+        before = ev(p, 'h826.sides()'); r = t.row(p, 100); sb = r.locator('.inline-side-body .side-action-grid')
+        sb.get_by_role('button', name='Change side').click(); p.wait_for_timeout(400)
+        cd = p.get_by_role('dialog').last; assert 'Change side for' in cd.inner_text() and cd.get_by_role('tab').count() == 2
+        cd.screenshot(path=str(OUT / (tag + '-8-change-side.png')))
+        cd.get_by_label('Search recipes or type a side').fill('Soup idea 104'); p.wait_for_timeout(300)
+        cd.locator('.serving-add-row', has_text='Soup idea 104').first.click(); cd.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
+        after = ev(p, 'h826.sides()'); assert '104' in after and '201' not in after and len(after) == len(before), (before, after)
+        p.locator('#undo').click(); p.wait_for_timeout(500); assert ev(p, 'h826.sides()') == before, 'Undo puts the old side back'
         # ---- Other meals: This week only on and muted
         p.evaluate('h826.extra()'); p.wait_for_timeout(300)
         assert sw(p, 'This week only').is_checked() and not sw(p, 'This week only').is_disabled() and 'Just this meal, this week.' in note(p), 'v827 (S191): can turn it off'

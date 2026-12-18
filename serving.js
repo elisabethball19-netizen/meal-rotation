@@ -238,6 +238,16 @@ let sideDerivedMemo=null;
 function mealInSideGroup(meal){if(!meal||!meal.cat)return false;const set=sideGroupSetting(meal.cat);if(set!==null)return set;const now=Date.now();if(!sideDerivedMemo||now-sideDerivedMemo.at>400)sideDerivedMemo={at:now,list:derivedSideGroups()};return sideDerivedMemo.list.includes(meal.cat)}
 function sidePickerGroups(){const derived=derivedSideGroups(),groups=cats.filter(cat=>usesForSides(cat,derived)&&meals.some(m=>m.cat===cat));return groups.length?groups:[...cats]}
 // Add side: "Choose a side" searches recipes or makes a simple side; "Mix it up" picks groups.
+/* v828 (S193): Change side. A chosen side is replaced in place from now on (like the X; past days keep theirs); a Mix it up side on a week card
+   picks another recipe from its groups for this meal, and in Meal Groups it opens its group picker (like the 'One from:' line). */
+function changeServingSide(session,side,changed){
+ const others=session.sides.filter(s=>s!==side&&s.type!=='simple').map(s=>String(s.mealId||s.recipeId)),replace=picked=>{const at=session.sides.indexOf(side);if(at<0)return;session.sides.splice(at,1,picked);if(session.expanded===side.id)session.expanded=picked.id;changed()};
+ if(side.type==='rotating'){
+  if(session.groupRow||!session.target){chooseServingGroups(session.parent,side,next=>{Object.assign(side,next);changed()});return}
+  const groups=(side.groupIds||[]).map(id=>sequenceGroup(id)).filter(Boolean);
+  openAddSideDialog(session.parent,session.target.day,others,picked=>{if(picked.type!=='fixed'){replace(picked);return}const m=meals.find(x=>String(x.id)===String(picked.mealId)),gid=(side.groupIds||[]).find(id=>sequenceGroup(id)===m?.cat);side.mealId=String(picked.mealId);if(gid)side.chosenGroupId=gid;delete side.unavailable;changed()},null,{noMix:true,title:'Change side for '+(session.parent.name||'this meal'),save:'Use this side',groups:()=>groups,empty:'Search for a side recipe.'});return}
+ openAddSideDialog(session.parent,session.target?.day,others,replace,null,{title:'Change side for '+(session.parent.name||'this meal'),save:'Use this side'});
+}
 function openAddSideDialog(parent,day,exclude,onChoose,onCancel=null,opts={}){/* v760: opts lets Other meals reuse this dialog */
  const d=recipeBulkDialog(opts.title||'Add a side for '+(parent.name||'this meal'),null,true);d.panel.classList.add('weekday-meal-picker','serving-add-dialog');const forName=document.createElement('p');forName.className='muted serving-add-for';forName.hidden=true;
  const modes=document.createElement('div');modes.className='serving-add-modes';modes.setAttribute('role','tablist');let mode='choose',selected=null;const ids=[],expanded=new Set(),content=document.createElement('div');content.className='serving-add-content';
@@ -288,8 +298,10 @@ function renderServingDraft(host,session,refresh){
     const ai=typeof aiFeaturesOn!=='function'||aiFeaturesOn()?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null,labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
     const skip=!onceParent&&(side.type==='fixed'||side.type==='rotating')&&session.parent?.id!=null?(sometimes?makeServingButton('Restore side','restore-meal',()=>{setLinkSometimes(session.parent.id,meal.id,false);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>{setLinkSometimes(session.parent.id,meal.id,true);session.restoredSides&&session.restoredSides.delete(side.id);refresh()})):null;
     const [fav,adjust]=servingPersonalButtons(meal);
-    /* v827 (S190, her note 09:10): as close to the main recipe's order as a side allows (no Schedule / Change meal): labels on Edit, Groceries / Skip side, Scale / Favorite, Ask AI / Adjust; icons only Edit, Groceries, Ask AI, Skip side / Scale, Favorite, Adjust */
-    row2.append(...(labelled?[skip,sideScale,fav,ai,adjust]:[ai,skip,sideScale,fav,adjust]).filter(Boolean))}
+    const changeSide=(auto||session.groupRow)&&session.parent?.id!=null&&typeof changeServingSide==='function'?makeServingButton('Change side','shuffle',()=>{if(auto&&session.dirty)commitServingSession(session);changeServingSide(session,side,changed)}):null;
+    /* v828 (S193, her idea 10:03): Change side sits where the main meal's Change meal (Meal Groups: Schedule) is, so every icon is in the same place:
+       labels on Edit, Groceries / Change side, Scale / Skip side, Ask AI / Favorite, Adjust; icons only Edit, Change side, Groceries, Ask AI / Skip side, Scale, Favorite, Adjust */
+    if(labelled)row2.append(...[changeSide,sideScale,skip,ai,fav,adjust].filter(Boolean));else{if(changeSide){if(row2.firstElementChild)row2.firstElementChild.after(changeSide);else row2.append(changeSide)}row2.append(...[ai,skip,sideScale,fav,adjust].filter(Boolean))}}
    if(row2.childElementCount)body.append(row2);/* v711 (S20): closable notes instead of pop-ups */
    {const sName=String(meal?.name||side.name||'This side').trim(),kind=sometimes?'cleared':(session.restoredSides&&session.restoredSides.has(side.id)?'restored':'');const noteKey=kind==='cleared'?'side-cleared-note':'side-restored-note';if(kind&&!readHiddenTips()[noteKey]){const note=document.createElement('div');note.className='side-state-note';note.dataset.kind=kind;const t=document.createElement('span');t.textContent=kind==='cleared'?sName+' ingredients will not be added to your weekly shopping list until you restore it.':sName+' ingredients added to shopping list.';const x=document.createElement('button');x.type='button';x.className='side-state-note-close';x.textContent='\u00d7';x.setAttribute('aria-label','Close note');x.onclick=e=>{e.preventDefault();e.stopPropagation();setSideTipsHidden(true,noteKey)};note.append(t,x);body.append(note)}}
    row.append(body);
