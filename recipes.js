@@ -112,6 +112,7 @@ function syncIngredientMatchWords(value){
 function syncIngredientNameWords(value){
  let text=normalizeRecipeText(ingredientLine(value)).replace(/\(s\)/gi,'s');
  // Dietary/fat descriptors ("dairy-free, soy-free", "full-fat", "unsweetened") don't change which food a step means.
+ text=text.replace(/\b(?:bone|skin)[- ](?:in|on|off)\b\s*,?/gi,' ').replace(/\b(?:boneless|skinless)\b\s*,?/gi,' ');/* v818 (O20): 'bone-in, skin-on chicken thighs' is chicken thighs, not 'bone in' */
  text=text.replace(/\b[a-z]+[- ]free\b\s*,?/gi,' ').replace(/\b(?:full|low|reduced|non)[- ]fat\b\s*,?/gi,' ').replace(/\b(?:unsweetened|sweetened|unsalted|salted)\b/gi,' ').split(/[,;]/)[0];
  // Trailing usage/quantity notes aren't part of a name (e.g. "salt to start").
  text=text.replace(/\b(?:to\s+(?:taste|start|finish|serve)|as\s+(?:needed|required|desired)|plus\b|for\s+(?:serving|garnish|garnishing|topping)|or\s+(?:more|less)|cut\s+(?:into|in)|(?:sliced|diced|chopped|crushed)\s+into)\b.*$/i,'');
@@ -122,6 +123,7 @@ function syncIngredientNameWords(value){
 }
 function syncIngredientStepText(value){
  // Keep clause/conjunction boundaries so "rice, noodles" cannot become "rice noodles".
+ value=String(value).replace(/\b(lemon|lime|orange|grapefruit|apple|pineapple)\s+and\s+(lemon|lime|orange|grapefruit|apple|pineapple)\s+(juice|zest)\b/gi,'$1 $3 and $2 $3').replace(/\b(garlic|onion)\s+and\s+(garlic|onion)\s+powder\b/gi,'$1 powder and $2 powder');/* v818 (O20): 'the orange and lime juice' names both juices */
  return ' '+String(value).split(/[,;.!?\n]+/).map(part=>syncIngredientMatchWords(part).join(' ')).join(' | ')+' ';
 }
 function syncIngredientSpecificity(alias,text,index){
@@ -154,7 +156,7 @@ function recipeIngredientMatches(meal){
   const meat=new Set(['beef','pork','chicken','lamb','turkey','duck']),cuts=new Set(['chuck','roast','steak','shank','brisket','rib','loin','tenderloin','breast','thigh','fillet','mince','bone','in','out','cubed','drumstick','wing','leg','tender']);
   if(words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w)))add(words[0],ingredient.token,true);
   if(words.length>1&&['broth','stock','noodle','pasta'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
-  if(words.length>1&&words.at(-1)==='chili')add('chili',ingredient.token,true);/* v817 (O20): a step that says just 'chili' finds '1 Thai chili' (derived: needs one candidate) */
+  if(words.length>1&&['chili','vinegar','paprika','avocado','tomato','potato','mushroom'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);/* v818 (O20): 'white vinegar', 'smoked paprika', 'ripe avocados' are found by the plain food word too (derived: one candidate or the step's section) *//* v817 (O20): a step that says just 'chili' finds '1 Thai chili' (derived: needs one candidate) */
   // Short names must be explicit, familiar food names rather than measurement fragments.
   if(words.length===1&&['egg','ham','tea'].includes(phrase))add(phrase,ingredient.token);
   // v791: '1/2 cup pepperoncini plus 2 tbsp brine' also names the brine.
@@ -201,7 +203,7 @@ function recipeIngredientMatches(meal){
   }
   const selected=[];for(const span of spans.sort((a,b)=>(b.end-b.start)-(a.end-a.start)))if(!selected.some(s=>span.start<s.end&&span.end>s.start)){selected.push(span);span.tokens.forEach(t=>found.add(t))}
   const raw=' '+syncIngredientWords(cleanInstructionBlock(step).text).join(' ')+' ';
-  for(const [heading,tokens] of groups){if(groupCounts.get(heading)!==1)continue;const hw=syncIngredientWords(heading),names=[hw.join(' ')];/* v792: 'Nam Jim Jaew sauce:' is named 'the Nam Jim Jaew ingredients' */if(!legacy&&hw.length>1&&['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning'].includes(hw.at(-1)))names.push(hw.slice(0,-1).join(' '));if(names.some(name=>raw.includes(' '+name+' ingredient ')||raw.includes(' ingredient for '+name+' ')||raw.includes(' ingredient for the '+name+' ')))tokens.forEach(t=>found.add(t))}
+  for(const [heading,tokens] of groups){if(groupCounts.get(heading)!==1)continue;const hw=syncIngredientWords(heading),names=[hw.join(' ')];/* v792: 'Nam Jim Jaew sauce:' is named 'the Nam Jim Jaew ingredients' */if(!legacy&&hw.length>1&&['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning'].includes(hw.at(-1)))names.push(hw.slice(0,-1).join(' '));if(names.some(name=>raw.includes(' '+name+' ingredient ')||raw.includes(' ingredient for '+name+' ')||raw.includes(' ingredient for the '+name+' '))||!legacy&&['topping','garnish'].includes(hw.at(-1))&&raw.includes(' '+hw.at(-1)+' '))tokens.forEach(t=>found.add(t))/* v818 (O20): 'Serve with taco toppings' links the Toppings section */}
   matches.set(step.token,[...found]);
   if(!legacy){const s=topSection(found);if(s!==undefined)context=s}
  }
@@ -626,7 +628,7 @@ function openViewerRecipes(){
 function shownRecipeTabs(view){return view.tabs.filter(t=>!(view.anchorClosed&&t===view.anchorTab))}
 function closeLinkedRecipeTab(tab){
  const view=recipeViewer;if(!view||shownRecipeTabs(view).length<2&&tab===view.anchorTab)return;view.cancelTabDrag?.();
- if(view.linkEdit){recipeLinkMessage(view,'Save or cancel the current ingredient links before closing a recipe tab.');return}
+ if(view.linkEdit){settleRecipeLinkEditBeforeClose(view).then(ok=>{if(ok&&recipeViewer===view)closeLinkedRecipeTab(tab)});return}
  for(const t of view.tabs){const pm=meals.find(m=>String(m.id)===t.mealId);if(pm&&(pm.linkedMealIds||[]).some(id=>String(id)===tab.mealId))rememberClosedLinked(t.mealId,tab.mealId)}/* v728 (S45) */
  if(tab===view.activeTab)switchRecipeTab(shownRecipeTabs(view).find(t=>t!==tab)||view.anchorTab);
  if(tab===view.anchorTab)view.anchorClosed=true;else view.tabs=view.tabs.filter(t=>t!==tab);renderRecipeTabs(view);(view.tabStrip.hidden?view.close:view.tabStrip.querySelector('[role="tab"][aria-selected="true"]'))?.focus({preventScroll:true});
@@ -1187,7 +1189,7 @@ function finishRecipeViewerClose(resumeOrigin=true){
 }
 function closeRecipeViewer(){
  if(recipeViewer?.contentEdit)return;
- if(recipeViewer?.linkEdit){recipeLinkMessage(recipeViewer,'Save or cancel the current ingredient links before closing the recipe.');return}
+ if(recipeViewer?.linkEdit){const view=recipeViewer;settleRecipeLinkEditBeforeClose(view).then(ok=>{if(ok&&recipeViewer===view)closeRecipeViewer()});return}
  const state=window.history.state?.mealRotationRecipeViewer;finishRecipeViewerClose();
  if(state){recipeViewerHistoryClosing=true;window.history.back()}
 }
@@ -1387,6 +1389,8 @@ function beginRecipeLinkEdit(view,token){
  view.linkNotice='';view.linkEdit={pending:{},step:token,automatic:!manual,selected:new Set(recipeIngredientMatches(meal).get(token)||[]),originalLinks:JSON.stringify(links),content:JSON.stringify(cookingItemTokens(meal)),message:''};
  view.linkLayoutTransition=true;renderRecipeViewer();
 }
+function recipeLinkEditChanged(view){/* v818 (S178): would Save change the saved links? */const draft=view?.linkEdit;if(!draft)return false;const meal=meals.find(m=>String(m.id)===view.mealId);if(!meal)return false;const pending={...draft.pending,[draft.step]:draft.automatic?null:[...draft.selected]};const links=validRecipeIngredientLinks(meal).filter(link=>!Object.hasOwn(pending,link.step));for(const [step,ingredients]of Object.entries(pending))if(ingredients!==null)links.push({step,ingredients});return JSON.stringify(validRecipeIngredientLinks(meal,links))!==draft.originalLinks}
+async function settleRecipeLinkEditBeforeClose(view){/* v818 (S178): no changes = just close; changes = ask (check saves, trash discards, X stays) */if(!view?.linkEdit)return true;if(view.linkCloseAsking)return false;if(!recipeLinkEditChanged(view)){finishRecipeLinkEdit(false);return true}view.linkCloseAsking=true;try{const ask=appDialog('Save changes before closing?',null,'yesnocancel');const shade=[...document.querySelectorAll('[role=dialog]')].filter(d=>d.textContent.startsWith('Save changes before closing?')).pop();(shade?.parentElement===document.body?shade:shade?.parentElement)?.style.setProperty('z-index','37000');/* above the recipe viewer */const answer=await ask;if(answer===null||recipeViewer!==view||!view.linkEdit)return false;finishRecipeLinkEdit(answer===true);return !view.linkEdit}finally{view.linkCloseAsking=false}}
 function finishRecipeLinkEdit(save){
  const view=recipeViewer,draft=view?.linkEdit;if(!draft)return;
  const meal=meals.find(m=>String(m.id)===view.mealId);
@@ -1624,7 +1628,7 @@ const automaticPrepCache=new Map();
 function marinadeStepDuration(blocks){/* v662: a step that mentions the marinade and then says to refrigerate/chill/let it sit for a time counts as marinating */
  const dur=/(overnight|\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*(?:days?|hours?|hrs?|minutes?|mins?)\b)/;
  const lead=/\b(?:refrigerate|chill|cover|let\s+(?:it|them|everything|the\s+\w+)\s+(?:sit|rest))\b[^.!?\n]{0,80}?\bfor\s+/;
- for(const raw of blocks){const t=normalizeMarinadeDurationWords(String(raw||''));if(!/\bmarinad(?:e|es)\b/i.test(t))continue;const m=t.match(new RegExp(lead.source+dur.source,'i'));if(m)return m[1]}
+ for(const raw of blocks){const t=normalizeMarinadeDurationWords(String(raw||'')).replace(/\bat\s+least\s+(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)?\s*,?\s*(?:and|or|to)?\s*up\s+to\s+(\d+(?:\.\d+)?)/gi,'$1-$2').replace(/\bfor\s+(?:at\s+least|about|around|up\s+to|roughly)\s+/gi,'for ');/* v818 (S174): 'for at least 6 hours and up to 24 hours' = 6-24 hours */if(!/\bmarinad(?:e|es)\b/i.test(t))continue;const m=t.match(new RegExp(lead.source+dur.source,'i'));if(m)return m[1]}
  return '';
 }
 function explicitMarinadeLead(duration){

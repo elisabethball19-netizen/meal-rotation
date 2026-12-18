@@ -24,32 +24,14 @@ def run(b,name):
     inp=dlg.get_by_label('New side ingredient')
     for i in range(14):
         inp.fill('Item number %d'%i); inp.press('Enter'); p.wait_for_timeout(60)
-    inp.fill('Extra large organic free range roasted garlic and herb seasoned chicken thighs family pack'); inp.press('Enter'); p.wait_for_timeout(100)
+    inp.fill('Extra large organic free range roasted garlic and herb seasoned chicken thighs family pack'); inp.press('Enter'); p.wait_for_timeout(900)  # v818: smooth scroll
     top=p.evaluate("()=>{const l=document.querySelector('.simple-side-groceries label:last-of-type');const box=l.parentElement.getBoundingClientRect(),r=l.getBoundingClientRect();return [r.bottom<=box.bottom+1,r.top>=box.top-1]}"); assert all(top),top
     dlg.get_by_text('Item number 3',exact=True).click(); p.wait_for_timeout(400)
     assert p.locator('[role=dialog]').count()>=2  # tap on the text opens the edit window
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
-    inp.fill('Snacks with a very long wrapped name for the prompt heading check'); dlg.get_by_role('button',name='Save').click(); p.wait_for_timeout(400)
-    pr=p.locator('.typed-ingredient-prompt'); labels=[b.get_attribute('aria-label') for b in pr.locator('button').all()]; assert labels==['Add it','Keep editing','Leave it out'],labels
-    pr.screenshot(path='/tmp/v817-prompt.png'); pr.get_by_role('button',name='Keep editing').click(); p.wait_for_timeout(300)
-    assert p.locator('.typed-ingredient-prompt').count()==0 and dlg.is_visible()
     dlg.screenshot(path='/tmp/v817-groc.png')
     assert not errors,errors
-    # recipe meal: scroll to the newest item; close prompt is check / trash / X (X returns to the editor)
-    c2,p,errors2,_=sb.open_page(b,name); p.set_viewport_size({'width':360,'height':780})
-    p.evaluate('rm()'); p.wait_for_timeout(600)
-    d=p.locator('[aria-label="Edit groceries"]').last; ri=d.get_by_label('New recipe ingredient')
-    for i in range(14): ri.fill('Zed item %d'%i); ri.press('Enter'); p.wait_for_timeout(80)
-    p.wait_for_timeout(500)
-    vis=p.evaluate("()=>{const d=[...document.querySelectorAll('[aria-label=\"Edit groceries\"]')].pop();const l=[...d.querySelectorAll('div')].find(x=>getComputedStyle(x).overflowY==='auto');const r=[...l.querySelectorAll('.grocery-include-row')].pop().getBoundingClientRect(),b=l.getBoundingClientRect();return [r.bottom<=b.bottom+1,r.top>=b.top-1,r.textContent]}") if False else None
-    d.get_by_role('button',name='Cancel').last.click(); p.wait_for_timeout(500)
-    ask=p.get_by_role('dialog').filter(has_text='Save changes before closing?')
-    assert ask.count()==1,'close prompt missing'
-    if True:
-        labels=[b.get_attribute('aria-label') for b in ask.last.locator('button').all()]; assert labels==['Yes','No','Cancel'],labels
-        ask.last.get_by_role('button',name='Cancel').click(); p.wait_for_timeout(300)
-        assert p.locator('[aria-label="Edit groceries"]').count()>=1
-    assert not errors2,errors2
+    # v818 (S176) replaced the typed-ingredient and close questions: see v818_fix_pass_browser.py
     print('PASS',name,'v817'); c.close()
 with sync_playwright() as pw:
     b=pw.chromium.launch()

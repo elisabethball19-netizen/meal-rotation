@@ -3855,3 +3855,6 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 .prep-task-fields>.make-ahead-description,.make-ahead-task-editor .make-ahead-description{resize:none!important}
 /* v817 S173: no line under the last item of a meal group */
 .grocery-meal-section .master-grocery-item:last-child{border-bottom:0}
+
+/* v818 S177: to-do rows sit as close as before v816 (26px apart) while the tap area stays 26px tall */
+#editor #recipeMakeAhead .prep-task-tap{min-height:26px;padding-block:3px;margin-block:-3px}

@@ -82,3 +82,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 2026-12-17: Edit groceries "Save changes before closing?" = check saves, trash discards, X returns to the editor (her request 19:34).
 2026-12-17 19:50: S176: every grocery editor (meal cards, Add to groceries, one-time meals) closes the same way: check saves and auto-adds a typed ingredient; X asks only when a typed ingredient is not added (check, trash, X).
 2026-12-17 20:22: Priorities are efficiency and quality; conserving usage is no longer a goal (CLAUDE.md, 02, 05 updated).
+2026-12-17 20:19: S178: closing a recipe while linking steps: no changes = close at once; changes = 'Save changes before closing?' (check, trash, X). Section linking only for clear names (toppings, garnish) (my suggestion, her go).
