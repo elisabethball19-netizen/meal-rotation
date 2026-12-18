@@ -3633,17 +3633,15 @@ body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>butt
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:2}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:3}
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="One-time add"]{order:4}
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5;grid-column:1}/* v824 (S183, her choice A): Pause sits where the week card's Skip meal is, so the cell beside Schedule (Scale on the week card) stays empty */
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:6}
 /* v755 (S100): icons-only Meal Groups order follows the week card's positions */
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button{order:7}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="One-time add"]{order:2}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:2}/* v824 (S183): Schedule where the week card's Change meal is */
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:3}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:4}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:5}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:6}
+body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}/* Pause where Skip meal is */
 
 /* S103: content opened under a section heading is indented beneath it */
 #editor .editor:not(.section-only-editor) .meal-editor-section:not([data-editor-section=serve])>.settings-group-content{padding-left:24px}
@@ -3861,3 +3859,9 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 
 /* v819 S179: no scroll bar flash in the to-do box before it is sized */
 .preparation-task-dialog .make-ahead-description{overflow-y:hidden}
+
+/* v824 (S182): the mix grocery window's bottom row matches Edit groceries: switch, cart-plus, check, X in four equal columns */
+.add-to-groceries-dialog .meal-unified-actions.add-to-groceries-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;gap:0!important}
+.add-to-groceries-dialog .add-to-groceries-save{display:grid;place-items:center;min-height:44px;min-width:44px}
+
+.add-to-groceries-dialog .recipe-bulk-choice{font-size:16px;border-bottom-color:#eee}.add-to-groceries-dialog .add-to-groceries-text{font-size:16px}/* v824: same text size and divider as Edit groceries */

@@ -7406,7 +7406,7 @@ function appendSpiceMixNotices(rows,refresh){
   const name=document.createElement('button');name.type='button';name.className='spice-mix-notice-name';name.textContent=mix.name;name.onclick=()=>openRecipeViewer(mix);
   p.append(...(kind==='low'?[name,' may be running low. Add the ingredients to your shopping list?']:['Add the ingredients for ',name,' to your shopping list?']));
   const ok=document.createElement('button');ok.type='button';ok.className='iconbtn spice-mix-notice-yes';setIconButton(ok,'save','Choose ingredients for '+mix.name);
-  ok.onclick=()=>openAddRecipeToGroceries(mix,recipeDefaultMultiplier(mix.id),{title:'Ingredients for '+mix.name,onAdded:()=>{spiceMixAnswerNotice(mix,kind);refresh()}});
+  ok.onclick=()=>openAddRecipeToGroceries(mix,recipeDefaultMultiplier(mix.id),{onAdded:()=>{spiceMixAnswerNotice(mix,kind);refresh()}});
   const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close the '+mix.name+' reminder');x.onclick=()=>{const before=captureState();snapshot(before);spiceMixAnswerNotice(mix,kind);refresh()};
   const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(ok,x);box.append(p,acts);
   /* grouped by meal: directly under its meal; otherwise at the top of the list */

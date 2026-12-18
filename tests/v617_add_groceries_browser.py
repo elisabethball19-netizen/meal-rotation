@@ -71,8 +71,29 @@ def run(browser, name):
     d = p.locator('.add-to-groceries-dialog')
     rows = d.locator('.recipe-bulk-choice')
     assert rows.count() == 5 and not any(rows.nth(i).locator('input').is_checked() for i in range(5)), 'mix: spices unticked'
-    assert 'running low' not in d.inner_text() and 'One-time add' in d.inner_text()
-    p.screenshot(path=str(OUT / (tag + '-mix-dialog.png')))
+    assert 'running low' not in d.inner_text() and 'Edit groceries' in d.inner_text() and 'One-time add' not in d.inner_text()
+    assert 'will be added' not in d.inner_text(), 'no explanation line'
+    labels = [b.get_attribute('aria-label') for b in d.locator('.add-to-groceries-actions > button').all()]
+    assert labels == ['Add to shopping list now', 'Save', 'Cancel'], labels
+    sizes = [round(d.locator('.add-to-groceries-actions button[aria-label="%s"] svg' % n).bounding_box()['width']) for n in ('Add to shopping list now', 'Save', 'Cancel')]
+    assert len(set(sizes)) == 1, sizes
+    # v824 (S182): switches, renames and added lines are saved by the check and come back next time
+    rows.nth(0).locator('input').check(force=True); p.wait_for_timeout(100)
+    rows.nth(1).locator('.add-to-groceries-text').click(); p.wait_for_timeout(300)
+    ed = p.locator('[role=dialog][aria-label="Edit ingredient"]'); ed.locator('input').fill('Chili powder (the mild one)'); ed.get_by_role('button', name='Save ingredient').click(); p.wait_for_timeout(300)
+    d.get_by_label('Add an ingredient', exact=True).fill('Lime')
+    d.get_by_role('button', name='Save', exact=True).click(); p.wait_for_timeout(400)
+    assert p.locator('.add-to-groceries-dialog').count() == 0 and ev('ag.items()') == [], 'check saves, adds nothing'
+    mc.get_by_label('Groceries for Shrimp Taco Mix').click(); p.wait_for_timeout(500)
+    d = p.locator('.add-to-groceries-dialog'); rows = d.locator('.recipe-bulk-choice')
+    texts = [rows.nth(i).locator('.add-to-groceries-text').inner_text() for i in range(rows.count())]
+    states = [rows.nth(i).locator('input').is_checked() for i in range(rows.count())]
+    assert 'Chili powder (the mild one)' in texts and texts[-1] == 'Lime' and states[0] and states[-1] and states.count(True) == 2, (texts, states)
+    d.screenshot(path=str(OUT / (tag + '-mix-dialog.png')))
+    # the cart-plus adds what is on (no save), with Undo
+    d.locator('.add-to-groceries-add').click(); p.wait_for_timeout(500)
+    assert len(ev('ag.items()')) == 2 and "2 ingredients were added to this week's shopping list." in p.locator('#aiToast').inner_text()
+    p.locator('#aiToast').get_by_role('button', name='Undo').click(); p.wait_for_timeout(300); assert ev('ag.items()') == []
     assert not errors, errors
     c.close(); print('PASS', name, 'v618 add to groceries on the card and mix rows')
 

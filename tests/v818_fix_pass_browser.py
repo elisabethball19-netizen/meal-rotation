@@ -55,7 +55,7 @@ def run(b,name):
     p.evaluate('e8.rm()'); p.wait_for_timeout(600); d=p.locator('[aria-label="Edit groceries"]').last; d.get_by_label('New recipe ingredient').fill('Pita'); d.get_by_role('button',name='Save').last.click(); p.wait_for_timeout(600)
     assert p.locator('.typed-ingredient-prompt').count()==0 and 'Pita' in p.evaluate('e8.rmIng()')
     # Add to groceries window
-    p.evaluate('e8.add()'); p.wait_for_timeout(400); a=p.locator('.add-to-groceries-dialog'); ai=a.get_by_label('Add an ingredint this week only'.replace('ingredint','ingredient'))
+    p.evaluate('e8.add()'); p.wait_for_timeout(400); a=p.locator('.add-to-groceries-dialog'); ai=a.get_by_label('Add an ingredient',exact=True)
     ai.fill('Napkins'); a.get_by_role('button',name='Cancel').click(); p.wait_for_timeout(300); assert labels(p)==['Add it','Leave it out','Keep editing']
     p.locator('.typed-ingredient-prompt').get_by_role('button',name='Keep editing').click(); p.wait_for_timeout(200); assert a.is_visible()
     a.locator('.add-to-groceries-add').click(); p.wait_for_timeout(500); assert p.locator('.typed-ingredient-prompt').count()==0 and 'Napkins' in p.evaluate('e8.manual()')
