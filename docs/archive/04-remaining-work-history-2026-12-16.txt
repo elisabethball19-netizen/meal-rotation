@@ -2044,3 +2044,4 @@ v746 PHONE CHECKLIST (ONE item at a time, 'k of 4'): 1 Mix it up side on a week 
 v814 PHONE CHECKLIST (2026-12-17): 1 add to-do PASS (notes S163, S164, D19); 2 edit/delete PASS; 3 recipe link FAIL on the colored name card only; 4 meal rename FAIL (keyboard covers it; S166).
 v815 PHONE CHECKLIST (2026-12-17): 1 open Linked steps PASS (wording S167); 2 change a step PASS; 3 automatic/X/Back PASS; 4 AI recipe: links appear, vinegar "or" lines missed in 2 steps (logged as linker miss).
 - 2026-12-17 20:18 v817 phone checklist finished: all 8 PASS (O20 Thai chili, S168, S169, S171, S172, S173, close question check/trash/X, v816 side rename/cancel). S170 superseded by S176.
+- 2026-12-17 20:58 v818 phone checklist finished: all 10 PASS (O20 Peruvian Pollo a la Brasa and Conchita pibil misses, S174 marinade to-do, S175 smooth scroll, S176 grocery editors close, S177 to-do row gap, S178 close while linking). Follow-up: S179.
