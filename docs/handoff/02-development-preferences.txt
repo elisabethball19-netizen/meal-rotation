@@ -69,3 +69,4 @@ REBUILD
 No confirmed rebuild repository is recorded. Do not overwrite the original or silently transfer its verified status to a rebuild. The older standalone fresh-build AGENTS.md is a historical specification, not this original repository's operating instruction.
 - PRIORITIES (2026-12-17 20:22, her instruction): efficiency and quality first; conserving usage is no longer a goal.
 - TESTING SPLIT (2026-12-17 21:07, her instruction): Claude does all logic testing itself (both app files, edge cases, her real recipes from an attached backup on a copy, never committed); her phone checklist keeps only UI items she must see or feel.
+- THOROUGH TESTING AND SIMILAR PARTS (2026-12-17 21:14, her instruction): test fairly thoroughly (edge cases, both pages, whole-backup comparison for linker work); when changing one part, check the similar parts (e.g. every grocery editor) and apply the change and its test there when it fits.

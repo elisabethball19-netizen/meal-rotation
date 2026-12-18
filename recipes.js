@@ -10,6 +10,7 @@ function syncIngredientHeading(text){
  const t=normalizeRecipeText(text).replace(/^#{1,6}\s+|\*\*/g,'').trim();
  if(/^\[[^\]\n]+\]$/.test(t))return t.slice(1,-1).replace(/^for\s+(?:the\s+)?/i,'').toLowerCase();
  if(/^(?:for\s+(?:the\s+)?)?(?:sauce|marinade|dressing|filling|topping)(?:\s+ingredients)?\s*:?$/i.test(t))return t.replace(/^for\s+(?:the\s+)?/i,'').replace(/\s+ingredients\s*:?$/i,'').replace(/:$/,'').toLowerCase();
+ if(/^[A-Z][A-Z &'\/,()-]{1,45}(?:\.\.\.|\u2026)?:?$/.test(t)&&/[A-Z]{3}/.test(t))return t.replace(/(?:\.\.\.|\u2026)?:?$/,'').trim().toLowerCase();/* v819 (O20): an ALL-CAPS line ('PAN SAUCE', 'SERVE WITH...') is a section heading */
  if(/^(?:#{1,6}\s+|\*\*)/.test(String(text))||(/^[A-Za-z][A-Za-z -]{1,55}:$/.test(t)))return t.replace(/:$/,'').toLowerCase();
  return '';
 }
@@ -112,8 +113,8 @@ function syncIngredientMatchWords(value){
 function syncIngredientNameWords(value){
  let text=normalizeRecipeText(ingredientLine(value)).replace(/\(s\)/gi,'s');
  // Dietary/fat descriptors ("dairy-free, soy-free", "full-fat", "unsweetened") don't change which food a step means.
- text=text.replace(/\b(?:bone|skin)[- ](?:in|on|off)\b\s*,?/gi,' ').replace(/\b(?:boneless|skinless)\b\s*,?/gi,' ');/* v818 (O20): 'bone-in, skin-on chicken thighs' is chicken thighs, not 'bone in' */
- text=text.replace(/\b[a-z]+[- ]free\b\s*,?/gi,' ').replace(/\b(?:full|low|reduced|non)[- ]fat\b\s*,?/gi,' ').replace(/\b(?:unsweetened|sweetened|unsalted|salted)\b/gi,' ').split(/[,;]/)[0];
+ text=text.replace(/\([^()]*\b(?:bone|skin)[- ]?(?:in|on|off|less)\b[^()]*\)/gi,' ').replace(/\b(?:bone|skin)[- ](?:in|on|off)\b/gi,' ').replace(/\b(?:boneless|skinless)\b/gi,' ');/* v818/v819 (O20): 'bone-in, skin-on chicken thighs' is chicken thighs; the commas stay, and the name is the first part with a food word */
+ text=text.replace(/\b[a-z]+[- ]free\b\s*,?/gi,' ').replace(/\b(?:full|low|reduced|non)[- ]fat\b\s*,?/gi,' ').replace(/\b(?:unsweetened|sweetened|unsalted|salted)\b/gi,' ').split(/[,;]/).find(part=>/[a-z]{2,}/i.test(part.replace(/\b(?:\d\S*|lbs?|pounds?|oz|ounces?|kg|grams?|cups?|tbsp|tsp|pieces?)\b/gi,' ')))??'';
  // Trailing usage/quantity notes aren't part of a name (e.g. "salt to start").
  text=text.replace(/\b(?:to\s+(?:taste|start|finish|serve)|as\s+(?:needed|required|desired)|plus\b|for\s+(?:serving|garnish|garnishing|topping)|or\s+(?:more|less)|cut\s+(?:into|in)|(?:sliced|diced|chopped|crushed)\s+into)\b.*$/i,'');
  const words=syncIngredientMatchWords(text);
@@ -191,12 +192,14 @@ function recipeIngredientMatches(meal){
  for(const step of items.steps){
   if(manual.has(step.token)){matches.set(step.token,manual.get(step.token));if(!legacy){const s=topSection(manual.get(step.token));if(s!==undefined)context=s}continue}
   const text=syncIngredientStepText(cleanInstructionBlock(step).text),found=new Set();
-  const spans=[],repeated=[];for(const [alias,choices] of aliases){const tokens=choices.exact.size?choices.exact:choices.derived;if(tokens.size!==1&&legacy)continue;let from=0,index;while((index=text.indexOf(' '+alias+' ',from))!==-1){if(syncIngredientSpecificity(alias,text,index)&&!(cutAliases.has(alias)&&['juice','marinade','sauce','rub','seasoning','dripping','fat'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0])))(tokens.size===1?spans:repeated).push({start:index+1,end:index+1+alias.length,tokens:[...tokens]});from=index+1}}
+  const spans=[],repeated=[];for(const [alias,choices] of aliases){const tokens=choices.exact.size?choices.exact:choices.derived;if(tokens.size!==1&&legacy)continue;let from=0,index;while((index=text.indexOf(' '+alias+' ',from))!==-1){if(syncIngredientSpecificity(alias,text,index)&&(legacy||!/ (?:aside|reserve|save) (?:it |them )?for $/.test(text.slice(0,index+1)))/* v819 (O20): 'set it aside for the rice' */&&!(cutAliases.has(alias)&&['juice','marinade','sauce','rub','seasoning','dripping','fat'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0])))(tokens.size===1?spans:repeated).push({start:index+1,end:index+1+alias.length,tokens:[...tokens]});from=index+1}}
   // v790 (O6): a name listed in several sections (fish sauce in the marinade and in the sauce) goes to the section this step works on:
   // a section heading the step names, else the section most of its other ingredients come from, else the previous step's, else the first.
   if(repeated.length){
-   const words=' '+syncIngredientWords(cleanInstructionBlock(step).text).join(' ')+' ';let here;
-   for(const s of sectionOrder){if(!s)continue;const w=syncIngredientWords(s);if(w.length>1&&words.includes(' '+w.join(' ')+' ')||w.length===1&&words.includes(' the '+w[0]+' ')||w.length>2&&words.includes(' the '+w.slice(-2).join(' ')+' ')){here=s;break}}
+   const words=' '+syncIngredientWords(cleanInstructionBlock(step).text).join(' ')+' ';let here,hereWeak=false;
+   const names=(w,n)=>{if(legacy)return n.some(x=>words.includes(' '+x+' '));return n.some(x=>{let i=-1;while((i=words.indexOf(' '+x+' ',i+1))!==-1){const before=words.slice(0,i).trim().split(/\s+/),after=words.slice(i+x.length+2).trim().split(/\s+/)[0];if(before.at(-1)==='for'||before.at(-1)==='the'&&before.at(-2)==='for'||x.startsWith('the ')&&before.at(-1)==='for')continue;if(['fat','broth','stock','skin','bone','juice','dripping','water','liquid','sauce','marinade'].includes(after)&&after!==w.at(-1))continue;return true}return false})};/* v819 (O20): 'render the chicken fat' and 'set it aside for the rice' do not name a section */
+   for(const s of sectionOrder){if(!s)continue;const w0=syncIngredientWords(s),lead=w0.findIndex(x=>!['for','the','to','make','a'].includes(x)),w=legacy||lead<=0?w0:w0.slice(lead);/* v819 (O20): 'For the chicken:' is named by 'the chicken' */if(w.length>1&&names(w,[w.join(' ')])||w.length===1&&names(w,['the '+w[0]])||w.length>2&&names(w,['the '+w.slice(-2).join(' ')])){here=s;hereWeak=w.length===1;break}}
+   if(!legacy&&here!==undefined&&hereWeak){const c=new Map();for(const t of spans.flatMap(s=>s.tokens))if(!meatTokens.has(t)){const k=sectionOf.get(t)??'';c.set(k,(c.get(k)||0)+1)}let top,n=0;for(const [k,v]of c)if(v>n){top=k;n=v}if(top!==undefined&&top!==here&&n>(c.get(here)||0))here=top}/* v819 (O20): a one-word section name ('While the chicken cooks') gives way to the section the step's own ingredients come from */
    if(here===undefined)here=topSection(spans.flatMap(s=>s.tokens));if(here===undefined)here=context;
    const lineOf=new Map(all.ingredients.map(i=>[i.token,i.text]));
    for(const span of repeated){if(text.slice(0,span.start).trim().split(/\s+/).at(-1)==='remaining'){const held=span.tokens.filter(t=>/\bdivided\b/i.test(lineOf.get(t)));if(held.length===1){spans.push({...span,tokens:held});continue}}if(span.tokens.some(t=>!serving.has(t)))span.tokens=span.tokens.filter(t=>!serving.has(t));if(span.tokens.length===1){spans.push(span);continue}let pick=here===undefined?[]:span.tokens.filter(t=>(sectionOf.get(t)??'')===here);if(here===undefined)for(const s of sectionOrder){const p=span.tokens.filter(t=>(sectionOf.get(t)??'')===s);if(p.length){pick=p;break}}if(pick.length===1)spans.push({...span,tokens:pick})}
