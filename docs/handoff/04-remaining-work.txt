@@ -23,6 +23,7 @@ SONNET
 - S17 Rename the "simple side" wording everywhere to something clearer (name not chosen yet; she wants to pick it; seen in the Add a side dialog: "Add \"Test\" as a simple side") (NEW 2026-12-11)
 - S36 (MOVED TO DISCUSSION as D16 by her 2026-12-14; rule A vs B undecided) How was it? should also ask for meals she has already moved INTO rotation but never cooked (her process: she moves untried meals into rotation …
 - S148 (found while fixing O21, NOT built; her call) Test app: about 30 settings (Ask AI on/off, AI target, How was it?, grocery clean-up, Walmart links, groups layout, recipe ideas, closed linked tips, start-week prompt, …
+- S198 (her request 2026-12-18 15:51, from the v831 phone test; NOT built) The 'Add a photo' menu (bottom sheet from the Import row photo icon) should be a centered pop-up, with Take photo and Choose photo SIDE BY SIDE as two buttons, each with an icon and a text label inside. Same menu (openPhotoSourceMenu, ui.js) is used by 5 places (Import row, Steps photo, others): check them all together.
 
 OPUS
 - O2 Master list MERGE items (saved name-alias map, on/off conflicts, Undo)
@@ -70,7 +71,8 @@ LINKER MISSES (O20, ongoing; one line each: date, recipe, step, linked, expected
 
 CURRENT PHONE TEST (failures wait here until the checklist is done)
 - v831 (O10 paste import), 8 items, UI only (sent one at a time): 1 Edit recipe: Import row (paste, link, photo) on one line, right side; no icons beside Ingredients/Steps. 2 New recipe: same row. 3 Paste icon: window, keyboard, check/X, fills the recipe. 4 Pasting a changed step on a filled recipe: "Replace what is different?" window looks like the other windows. 5 Replace + Undo toast. 6 Save as a second version opens version 2. 7 Link and photo icons in the row still open their windows. 8 Installed app updates to v831.
-- Failures so far: (none)
+- Items 1 and 2 PASS (her word 2026-12-18 15:51). Failures so far: (none)
+- Feedback logged during v831 item 2 (NOT built; waits for her go): see S198.
 
 TEST REPAIR (her exception, 2026-12-16 22:47; test files only; real app problems are listed, not fixed)
 - Full run 2026-12-16 (332 tests/*.py scripts, run with tests/run_all.sh): 119 exit 0, 213 fail. Starting the local server on port 8765 fixed 7 of the 13 that could not connect (now pass); 6 of those still fail on their own assertions (ask_ai_cards, new_recipe_import, one_time_side_switch, servings_edit_reveal, setup_groceries, website_import_v431). So 126 pass, 206 fail. Not tests: interaction_performance_browser (needs --output), generate_rotation_upgrade_fixtures (needs args); 4 compare against old git commits (git show <sha>:index.html fails here).
