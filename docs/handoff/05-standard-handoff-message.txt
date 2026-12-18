@@ -1,9 +1,11 @@
 Continue work on the ORIGINAL Meal Rotation app (vanilla JS PWA): https://github.com/elisabethball19-netizen/meal-rotation. Follow the repo's CLAUDE.md (it holds all standing rules). Never read docs/archive. Push to main, no PR.
 
-STATE (2026-12-17 22:44): v824 is built, pushed and phone-checked (service worker v824). Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
+STATE (2026-12-18 07:15): v825 is built and pushed (service worker v825); its phone checklist is not done yet. v824 was phone-checked. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt.
+
+BUILT, AWAITING PHONE TEST:
+- S184 (v825): Meal Groups recipe rows have a working Scale in Scale's slot (sets the recipe's remembered scale for every future scheduling; the week card's Scale stays "this time only").
 
 OPEN, LOGGED, NOT BUILT (wait for my "go"):
-- S184: Meal Groups recipe rows get a working Scale in Scale's slot (sets the recipe's remembered scale for every future scheduling; the week card's Scale stays "this time only").
 - O20 (ongoing): I send step-linker misses as I cook; log each, fix together.
 
 HOW I LIKE TO WORK (details in CLAUDE.md):

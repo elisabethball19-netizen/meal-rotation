@@ -593,6 +593,17 @@ function setViewedRecipeScale(value,{remember=false,linked=false}={}){
  preserveGroceryCheckStates(checks);saveGroceryOccurrenceChecks();view.contentChanged=true;renderRecipeViewer();return true;
 }
 
+/* v825 (S184): set a recipe's remembered scale from Meal Groups (no recipe viewer open). Same effect as "Always scale this recipe" in the viewer: meals already planned keep their current size, every later scheduling uses the new one. One Undo. */
+function setRecipeDefaultScale(meal,value){
+ if(!meal||!validRecipeMultiplier(value)||scaleStorageInvalid||groceryCheckStorageInvalid)return false;
+ if(recipeDefaultMultiplier(meal.id)===value)return true;
+ const before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales));next.defaults??={};
+ for(const plan of mealPlans)for(const entry of getDisplayedWeekdayMealsForPlan(plan))if(String(entry.meal.id)===String(meal.id)){const context=cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),key=scaleOccurrenceKey(context);next.occurrences[key]={context,multiplier:occurrenceMultiplier(context)}}
+ for(const plan of mealPlans)if(plan.pendingNextWeekV1){const source=previewMealPlanAdvance(null,null,plan.id);for(const entry of source.entries)if(String(entry.meal.id)===String(meal.id)&&Object.values(plan.pendingNextWeekV1.choices||{}).some(choice=>choice.mealId===String(entry.meal.id))){const context=pendingContext(source.plan,entry);next.occurrences[scaleOccurrenceKey(context)]={context,multiplier:occurrenceMultiplier(context)}}}
+ next.defaults[String(meal.id)]=value;
+ if(!writeOccurrenceScales(next))return false;snapshot(JSON.stringify(before));preserveGroceryCheckStates(checks);saveGroceryOccurrenceChecks();return true;
+}
+
 const recipeFractionValues={'¼':.25,'½':.5,'¾':.75,'⅓':1/3,'⅔':2/3,'⅛':.125,'⅜':.375,'⅝':.625,'⅞':.875};
 const recipeAllFractionValues={...recipeFractionValues,'⅐':1/7,'⅑':1/9,'⅒':.1,'⅕':.2,'⅖':.4,'⅗':.6,'⅘':.8,'⅙':1/6,'⅚':5/6};
 function recipeQuantityNumber(text){
