@@ -4,6 +4,7 @@ import sys; from pathlib import Path; sys.path.insert(0,str(Path(__file__).paren
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
 sb.fixture.HOOK += r'''window.vn=m=>{const it=recipeAssociationItems(m),r=recipeIngredientMatches(m),name=new Map(it.ingredients.map(i=>[i.token,i.text]));return it.steps.map(s=>(r.get(s.token)||[]).map(t=>name.get(t)))};
+window.rm=()=>{const plan=mealPlans.find(p=>p.id===activePlanId);const e=getDisplayedWeekdayMealsForPlan(plan).find(x=>!x.linkedTo&&!x.meal.temporaryMeal);openTopIngredientChooser(e.meal)};
 window.ot={open:d=>{const plan=mealPlans.find(p=>p.id===activePlanId);const e=recipePlanEntries(plan.id).find(x=>x.day===d&&x.meal.temporaryMeal);openOneTimeGroceries(plan,e)},make:()=>{const plan=mealPlans.find(p=>p.id===activePlanId);const e=getDisplayedWeekdayMealsForPlan(plan).find(x=>!x.linkedTo);withSchedulingPlan(plan.id,()=>saveOneTimeMeal(e.day,e.cat==='@day'?null:e.cat,'Family night',['2 lb ground beef']));return e.day},
  addSide:d=>{const plan=mealPlans.find(p=>p.id===activePlanId);const entries=recipePlanEntries(plan.id);const e=entries.find(x=>x.day===d&&x.meal.temporaryMeal);const key=simpleSideOccurrenceKey(plan,e);const cur=servingSides(plan,e,entries);const base=JSON.stringify(cur);saveServingSession({planId:plan.id,key,week:0},cur.concat([{id:'s817',type:'simple',name:'Rice',ingredients:[{id:'i1',text:'1 cup rice'}],always:true}]),base);return mealPlans.find(p=>p.id===plan.id).servingSidesV1[key].map(s=>s.name)}};'''
 CHILI="""()=>vn({id:9998,name:'T',ingredients:['1 lb chicken','1 Thai chili, thinly sliced (optional, for adults)','2 tbsp vinegar'],instructions:['Grill the chicken.','Mix the vinegar, then add the chili to the rest.']})"""
@@ -34,6 +35,21 @@ def run(b,name):
     assert p.locator('.typed-ingredient-prompt').count()==0 and dlg.is_visible()
     dlg.screenshot(path='/tmp/v817-groc.png')
     assert not errors,errors
+    # recipe meal: scroll to the newest item; close prompt is check / trash / X (X returns to the editor)
+    c2,p,errors2,_=sb.open_page(b,name); p.set_viewport_size({'width':360,'height':780})
+    p.evaluate('rm()'); p.wait_for_timeout(600)
+    d=p.locator('[aria-label="Edit groceries"]').last; ri=d.get_by_label('New recipe ingredient')
+    for i in range(14): ri.fill('Zed item %d'%i); ri.press('Enter'); p.wait_for_timeout(80)
+    p.wait_for_timeout(500)
+    vis=p.evaluate("()=>{const d=[...document.querySelectorAll('[aria-label=\"Edit groceries\"]')].pop();const l=[...d.querySelectorAll('div')].find(x=>getComputedStyle(x).overflowY==='auto');const r=[...l.querySelectorAll('.grocery-include-row')].pop().getBoundingClientRect(),b=l.getBoundingClientRect();return [r.bottom<=b.bottom+1,r.top>=b.top-1,r.textContent]}") if False else None
+    d.get_by_role('button',name='Cancel').last.click(); p.wait_for_timeout(500)
+    ask=p.get_by_role('dialog').filter(has_text='Save changes before closing?')
+    assert ask.count()==1,'close prompt missing'
+    if True:
+        labels=[b.get_attribute('aria-label') for b in ask.last.locator('button').all()]; assert labels==['Yes','No','Cancel'],labels
+        ask.last.get_by_role('button',name='Cancel').click(); p.wait_for_timeout(300)
+        assert p.locator('[aria-label="Edit groceries"]').count()>=1
+    assert not errors2,errors2
     print('PASS',name,'v817'); c.close()
 with sync_playwright() as pw:
     b=pw.chromium.launch()

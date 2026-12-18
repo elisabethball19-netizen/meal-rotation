@@ -79,3 +79,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 2026-12-17 10:28: Edit recipe step linking uses the recipe view's split screen, opened by underlined "Link steps" text on the Steps header; editor step chips removed; new AI imports keep no AI step links (O24).
 2026-12-17 10:56: Her go: v816 builds S163-S167, D19, the coloured-card link centring (S161), S165 and the vinegar linker miss. Delete to-do asks first; renaming a typed-in meal, side or Other meal opens a small window with check and X.
 2026-12-17: Edit groceries rows (one-time meals and scheduled meals alike): tap the ingredient text to edit, no pencil; the typed-ingredient question has check, X (keep editing), trash. (Her go for S170-S173 at 19:2x.)
+2026-12-17: Edit groceries "Save changes before closing?" = check saves, trash discards, X returns to the editor (her request 19:34).
