@@ -3850,3 +3850,8 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 .name-edit-dialog input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;font-size:16px}
 #editor.meal-editor-page .meal-card-time-field .meal-card-field-button{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;height:100%}
 #editor.meal-editor-page:has(.meal-card-edit-mode:not(.meal-editor-plain-card)) .recipe-source-row{margin-top:8px;margin-bottom:-18px}
+
+/* v817 S168: to-do What to prepare box: no resize grip, scroll bar only when the text is long (JS sets overflow) */
+.prep-task-fields>.make-ahead-description,.make-ahead-task-editor .make-ahead-description{resize:none!important}
+/* v817 S173: no line under the last item of a meal group */
+.grocery-meal-section .master-grocery-item:last-child{border-bottom:0}

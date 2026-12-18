@@ -75,7 +75,7 @@ function saveServingSession(target,sides,baseline){
  servingTransaction(()=>{const actual=mealPlans.find(p=>p.id===target.planId),source=target.week?previewMealPlanAdvance(null,null,target.planId):{plan:actual,entries:getDisplayedWeekdayMealsForPlan(actual)},parent=source.entries.find(e=>simpleSideOccurrenceKey(source.plan,e)===target.key);if(!parent)throw Error('This serving changed. Reopen its sides.');
   if(JSON.stringify(servingSides(source.plan,parent,source.entries))!==baseline)throw Error('These sides changed. Reopen the side editor.');validateServingSides(parent.meal,sides);
   const oldRules=servingRules(parent.meal),rules=sides.filter(s=>s.always).map(side=>{if(side.type==='rotating')return {id:side.id,type:'rotating',groupIds:[...side.groupIds],always:true};if(side.type==='simple')return {id:side.id,type:'simple',name:side.name,ingredients:copySimpleSides(side.ingredients),always:true};return {id:side.id,type:'fixed',recipeId:String(side.mealId||side.recipeId),always:true}});
-  if(servingDefinitionSignature(oldRules)!==servingDefinitionSignature(rules))applyGroupServingRules(parent.meal,sides.filter(s=>s.always!==false))/* v741 (S72): this week's meal and later ones follow, past days keep theirs; same code as Meal Groups */
+  if(servingDefinitionSignature(oldRules)!==servingDefinitionSignature(rules)&&meals.some(m=>String(m.id)===String(parent.meal.id)))applyGroupServingRules(parent.meal,sides.filter(s=>s.always!==false))/* v741 (S72): this week's meal and later ones follow, past days keep theirs; same code as Meal Groups */
   actual.servingSidesV1={...actual.servingSidesV1,[target.key]:JSON.parse(JSON.stringify(sides))};actual.simpleSideOccurrences={...actual.simpleSideOccurrences,[target.key]:sides.filter(s=>s.type==='simple').map(({id,name,ingredients})=>({id,name,ingredients}))};
  });
 }
@@ -134,12 +134,12 @@ function openSimpleSideGroceries(side,onSave){
    const text=document.createElement('span');text.textContent=item.text;text.style.cssText='flex:1;min-width:0';
    const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-include-edit';setIconButton(pencil,'rename','Edit '+item.text);
    pencil.onclick=async e=>{e.preventDefault();e.stopPropagation();const choice=await editGroceryIngredientDialog(item.text);if(!overlay.isConnected||choice.action==='cancel')return;if(choice.action==='delete'){items=items.filter(x=>x!==item);render();return}/* v648: a side has no recipe, so the button deletes */const value=String(choice.value||'').trim();if(value){item.text=value;render()}};
-   label.append(cb,text,pencil);list.append(label)}
+   text.style.cursor='pointer';text.onclick=e=>pencil.onclick(e);/* v817 (S172): no pencil; tapping the name edits, like a scheduled meal */label.append(cb,text);list.append(label)}
   if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);/* v648: same knob switch as everywhere else */list.scrollTop=scroll};
  const addRow=document.createElement('div');addRow.style.cssText='display:flex;gap:8px;align-items:center;padding-top:12px';
  const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','New side ingredient');input.style.cssText='min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit';
  const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='smallbtn';addBtn.textContent='Add';
- const add=()=>{const value=input.value.trim();if(!value)return;if(!items.some(x=>x.text.trim().toLowerCase()===value.toLowerCase()))items.push({id:simpleSideId(),text:value});input.value='';render();input.focus()};
+ const add=()=>{const value=input.value.trim();if(!value)return;if(!items.some(x=>x.text.trim().toLowerCase()===value.toLowerCase()))items.push({id:simpleSideId(),text:value});input.value='';render();list.scrollTop=list.scrollHeight;/* v817 (S171): show the new item */input.focus()};
  addBtn.onclick=add;input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});addRow.append(input,addBtn);
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:2px;justify-content:flex-start;flex-wrap:nowrap;margin-top:14px;width:100%;flex:0 0 auto';
  const triAll=createTriToggle({className:'smallbtn',width:34,height:20,scope:list,get:()=>items.map(item=>!item.off),apply:states=>{items.forEach((item,i)=>{if(states[i])delete item.off;else item.off=true});render()}});

@@ -51,7 +51,7 @@ function askAddTypedIngredient(value){return new Promise(resolve=>{const shade=d
  const heading=document.createElement('div');heading.textContent='Add "'+value+'" before closing?';heading.style.cssText='font-size:19px;font-weight:600;margin-bottom:18px';panel.setAttribute('aria-label',heading.textContent);
  const actions=document.createElement('div');actions.className='meal-unified-actions';let done=false;const finish=result=>{if(done)return;done=true;document.removeEventListener('keydown',key,true);shade.remove();resolve(result)};
  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(null)}};document.addEventListener('keydown',key,true);
- for(const [icon,label,result] of [['save','Add it',true],['delete','Leave it out',false]]){const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=()=>finish(result);actions.append(b)}
+ for(const [icon,label,result] of [['save','Add it',true],['cancel','Keep editing',null],['delete','Leave it out',false]]){const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=()=>finish(result);actions.append(b)}
  shade.onclick=e=>{if(e.target===shade)finish(null)};panel.append(heading,actions);shade.append(panel);document.body.append(shade)})}
 const manualRecipeOpen=new Set();
 function appendManualGroceries(rows,refresh){

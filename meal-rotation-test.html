@@ -3821,6 +3821,10 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 .name-edit-dialog input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;font-size:16px}
 #editor.meal-editor-page .meal-card-time-field .meal-card-field-button{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;height:100%}
 #editor.meal-editor-page:has(.meal-card-edit-mode:not(.meal-editor-plain-card)) .recipe-source-row{margin-top:8px;margin-bottom:-18px}
+/* v817 S168: to-do What to prepare box: no resize grip, scroll bar only when the text is long (JS sets overflow) */
+.prep-task-fields>.make-ahead-description,.make-ahead-task-editor .make-ahead-description{resize:none!important}
+/* v817 S173: no line under the last item of a meal group */
+.grocery-meal-section .master-grocery-item:last-child{border-bottom:0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4777,6 +4781,7 @@ function recipeIngredientMatches(meal){
   const meat=new Set(['beef','pork','chicken','lamb','turkey','duck']),cuts=new Set(['chuck','roast','steak','shank','brisket','rib','loin','tenderloin','breast','thigh','fillet','mince','bone','in','out','cubed','drumstick','wing','leg','tender']);
   if(words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w)))add(words[0],ingredient.token,true);
   if(words.length>1&&['broth','stock','noodle','pasta'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
+  if(words.length>1&&words.at(-1)==='chili')add('chili',ingredient.token,true);/* v817 (O20): a step that says just 'chili' finds '1 Thai chili' (derived: needs one candidate) */
   // Short names must be explicit, familiar food names rather than measurement fragments.
   if(words.length===1&&['egg','ham','tea'].includes(phrase))add(phrase,ingredient.token);
   // v791: '1/2 cup pepperoncini plus 2 tbsp brine' also names the brine.
@@ -6327,7 +6332,7 @@ function openPreparationDraftDialog(meal,task,onSave,onDelete=null){
  button('save','Save to-do',()=>{const draft=editor.readDraft()[0];if(!draft||!editor.validDraft()){error.textContent='Enter a task and a valid lead time.';return}d.close();onSave(draft)});
  if(onDelete)button('delete','Delete to-do',async()=>{const ask=appDialog('Delete this to-do?',null,'yesno');const shade=document.body.lastElementChild;if(shade)shade.style.zIndex='37000';/* above the to-do window */if(await ask!==true)return;d.close();onDelete()});/* v816 (S164) */
  button('cancel','Cancel to-do',()=>d.close());
- d.panel.append(error,actions);fitOneTimeMealViewport(d.overlay,d.panel);const field=editor.querySelector('.make-ahead-description');field.focus({preventScroll:true});field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';
+ d.panel.append(error,actions);fitOneTimeMealViewport(d.overlay,d.panel);const field=editor.querySelector('.make-ahead-description');field.focus({preventScroll:true});field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';field.style.overflowY=field.scrollHeight>220?'auto':'hidden';
 }
 function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
  const group=mealEditorSubsection('ahead','To-dos','recipeMakeAhead',meal),box=group.details,body=group.content;body.classList.add('make-ahead-editor');
@@ -6347,7 +6352,7 @@ function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
   const remove=document.createElement('button');remove.type='button';remove.className='meal-editor-inline-icon';setIconButton(remove,'delete','Remove preparation task');remove.onclick=()=>{row.remove();changed()};
   const fields=document.createElement('div');fields.className='prep-task-fields';fields.hidden=!options.single;
   const summary=document.createElement('div');summary.className='prep-task-summary';const caption=document.createElement('span');const pencil=document.createElement('button');pencil.type='button';pencil.className='meal-editor-inline-icon';setIconButton(pencil,'rename','Edit preparation task');pencil.onclick=()=>{if(options.single){fields.hidden=!fields.hidden;if(!fields.hidden){resize();description.focus({preventScroll:true})}return}const current=row.readDraft();openPreparationDraftDialog(meal,current,next=>{if(JSON.stringify(next)===JSON.stringify(current))return;taskRow(next,row);row.remove();changed()},()=>{row.remove();changed()})};
-  const resize=()=>{if(!fields.hidden){description.style.height='auto';description.style.height=Math.min(220,Math.max(40,description.scrollHeight))+'px'}};
+  const resize=()=>{if(!fields.hidden){description.style.height='auto';const h=Math.min(220,Math.max(40,description.scrollHeight));description.style.height=h+'px';description.style.overflowY=description.scrollHeight>220?'auto':'hidden'}};
   const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined);if(!options.single)summary.setAttribute('aria-label','Edit preparation task: '+caption.textContent)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();if(options.single)summary.append(caption,pencil,remove);else{summary.append(caption);summary.classList.add('prep-task-tap');summary.tabIndex=0;summary.setAttribute('role','button');summary.onclick=()=>pencil.onclick();summary.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pencil.onclick()}}}/* v816 (D19): tap the whole row to edit; no pencil */fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
  }
  const saved=options.single?rawMakeAheadTasks(meal):[...rawMakeAheadTasks(meal).filter(task=>task&&typeof task==='object'&&!task.autoPrep),...projectedPreparationTasks(meal,parseCookingLocalDate(cookingLocalDate(new Date()))).filter(task=>task.autoPrep)];saved.forEach(task=>taskRow(task));if(!saved.length&&options.single)taskRow();
@@ -9976,7 +9981,7 @@ function askAddTypedIngredient(value){return new Promise(resolve=>{const shade=d
  const heading=document.createElement('div');heading.textContent='Add "'+value+'" before closing?';heading.style.cssText='font-size:19px;font-weight:600;margin-bottom:18px';panel.setAttribute('aria-label',heading.textContent);
  const actions=document.createElement('div');actions.className='meal-unified-actions';let done=false;const finish=result=>{if(done)return;done=true;document.removeEventListener('keydown',key,true);shade.remove();resolve(result)};
  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(null)}};document.addEventListener('keydown',key,true);
- for(const [icon,label,result] of [['save','Add it',true],['delete','Leave it out',false]]){const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=()=>finish(result);actions.append(b)}
+ for(const [icon,label,result] of [['save','Add it',true],['cancel','Keep editing',null],['delete','Leave it out',false]]){const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=()=>finish(result);actions.append(b)}
  shade.onclick=e=>{if(e.target===shade)finish(null)};panel.append(heading,actions);shade.append(panel);document.body.append(shade)})}
 const manualRecipeOpen=new Set();
 function appendManualGroceries(rows,refresh){
@@ -16009,7 +16014,7 @@ function openTopIngredientChooser(meal,options={}){
   const addRow=document.createElement('div');addRow.style.cssText='display:flex;gap:8px;align-items:center;padding-top:12px';
   const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','New recipe ingredient');input.style.cssText='min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit';
   const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='smallbtn';addBtn.textContent='Add';
-  function addIngredient(){const value=input.value.trim();if(!value)return;const exists=meal.ingredients.some(x=>String(x).trim().toLowerCase()===value.toLowerCase());if(exists){input.value='';return}rememberCheckedIngredients();meal.ingredients.push(value);if(!(meal.temporaryMeal===true||/^once-/.test(String(meal.id))))noteGroceryAdded(meal,value);selectedByMeal[key].push(value);renderIngredientRows();input.value='';input.focus()}
+  function addIngredient(){const value=input.value.trim();if(!value)return;const exists=meal.ingredients.some(x=>String(x).trim().toLowerCase()===value.toLowerCase());if(exists){input.value='';return}rememberCheckedIngredients();meal.ingredients.push(value);if(!(meal.temporaryMeal===true||/^once-/.test(String(meal.id))))noteGroceryAdded(meal,value);selectedByMeal[key].push(value);renderIngredientRows();list.scrollTop=list.scrollHeight;/* v817 (S171): show the new item */input.value='';input.focus()}
   addBtn.onclick=addIngredient;input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addIngredient()}});addRow.append(input,addBtn);
   // The grocery chooser can import exactly like the meal editor, without
   // committing imported ingredients or URLs until its own Save is tapped.
@@ -18316,7 +18321,7 @@ function saveServingSession(target,sides,baseline){
  servingTransaction(()=>{const actual=mealPlans.find(p=>p.id===target.planId),source=target.week?previewMealPlanAdvance(null,null,target.planId):{plan:actual,entries:getDisplayedWeekdayMealsForPlan(actual)},parent=source.entries.find(e=>simpleSideOccurrenceKey(source.plan,e)===target.key);if(!parent)throw Error('This serving changed. Reopen its sides.');
   if(JSON.stringify(servingSides(source.plan,parent,source.entries))!==baseline)throw Error('These sides changed. Reopen the side editor.');validateServingSides(parent.meal,sides);
   const oldRules=servingRules(parent.meal),rules=sides.filter(s=>s.always).map(side=>{if(side.type==='rotating')return {id:side.id,type:'rotating',groupIds:[...side.groupIds],always:true};if(side.type==='simple')return {id:side.id,type:'simple',name:side.name,ingredients:copySimpleSides(side.ingredients),always:true};return {id:side.id,type:'fixed',recipeId:String(side.mealId||side.recipeId),always:true}});
-  if(servingDefinitionSignature(oldRules)!==servingDefinitionSignature(rules))applyGroupServingRules(parent.meal,sides.filter(s=>s.always!==false))/* v741 (S72): this week's meal and later ones follow, past days keep theirs; same code as Meal Groups */
+  if(servingDefinitionSignature(oldRules)!==servingDefinitionSignature(rules)&&meals.some(m=>String(m.id)===String(parent.meal.id)))applyGroupServingRules(parent.meal,sides.filter(s=>s.always!==false))/* v741 (S72): this week's meal and later ones follow, past days keep theirs; same code as Meal Groups */
   actual.servingSidesV1={...actual.servingSidesV1,[target.key]:JSON.parse(JSON.stringify(sides))};actual.simpleSideOccurrences={...actual.simpleSideOccurrences,[target.key]:sides.filter(s=>s.type==='simple').map(({id,name,ingredients})=>({id,name,ingredients}))};
  });
 }
@@ -18375,12 +18380,12 @@ function openSimpleSideGroceries(side,onSave){
    const text=document.createElement('span');text.textContent=item.text;text.style.cssText='flex:1;min-width:0';
    const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-include-edit';setIconButton(pencil,'rename','Edit '+item.text);
    pencil.onclick=async e=>{e.preventDefault();e.stopPropagation();const choice=await editGroceryIngredientDialog(item.text);if(!overlay.isConnected||choice.action==='cancel')return;if(choice.action==='delete'){items=items.filter(x=>x!==item);render();return}/* v648: a side has no recipe, so the button deletes */const value=String(choice.value||'').trim();if(value){item.text=value;render()}};
-   label.append(cb,text,pencil);list.append(label)}
+   text.style.cursor='pointer';text.onclick=e=>pencil.onclick(e);/* v817 (S172): no pencil; tapping the name edits, like a scheduled meal */label.append(cb,text);list.append(label)}
   if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);/* v648: same knob switch as everywhere else */list.scrollTop=scroll};
  const addRow=document.createElement('div');addRow.style.cssText='display:flex;gap:8px;align-items:center;padding-top:12px';
  const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','New side ingredient');input.style.cssText='min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit';
  const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='smallbtn';addBtn.textContent='Add';
- const add=()=>{const value=input.value.trim();if(!value)return;if(!items.some(x=>x.text.trim().toLowerCase()===value.toLowerCase()))items.push({id:simpleSideId(),text:value});input.value='';render();input.focus()};
+ const add=()=>{const value=input.value.trim();if(!value)return;if(!items.some(x=>x.text.trim().toLowerCase()===value.toLowerCase()))items.push({id:simpleSideId(),text:value});input.value='';render();list.scrollTop=list.scrollHeight;/* v817 (S171): show the new item */input.focus()};
  addBtn.onclick=add;input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});addRow.append(input,addBtn);
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:2px;justify-content:flex-start;flex-wrap:nowrap;margin-top:14px;width:100%;flex:0 0 auto';
  const triAll=createTriToggle({className:'smallbtn',width:34,height:20,scope:list,get:()=>items.map(item=>!item.off),apply:states=>{items.forEach((item,i)=>{if(states[i])delete item.off;else item.off=true});render()}});
