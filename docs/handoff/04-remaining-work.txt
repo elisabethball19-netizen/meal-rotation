@@ -140,3 +140,4 @@ TEST REPAIR (her exception, 2026-12-16 22:47; test files only; real app problems
 - v817 PHONE CHECKLIST 2026-12-17 20:13: 5 PASS (S169 side on a one-time meal).
 - v817 PHONE CHECKLIST 2026-12-17 20:13: 6 PASS (S173 no line under last grocery group item).
 - v817 PHONE CHECKLIST 2026-12-17 20:17: 7 PASS (Thai chili linked). Close-while-linking message logged S178.
+- v817 PHONE CHECKLIST FINISHED 2026-12-17 20:18: 8 PASS (side rename and cancel). All 8 items passed (item 4 of the original 9 dropped, replaced by S176). Open to fix together on her go: O20 linker misses (Peruvian Pollo a la Brasa, Conchita pibil), S174-S178.
