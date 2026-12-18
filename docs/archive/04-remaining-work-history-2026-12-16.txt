@@ -2173,3 +2173,4 @@ MOVED 2026-12-18 from 04-remaining-work.txt CURRENT PHONE TEST: v811-v830 builds
 - S152, S153, S154, S155 (v810/v811): phone tests passed 2026-12-16 (items 1, 2, 4, 5); the failed items (photo icon choice, one-time Groceries, to-do keyboard, rename size, Save as recipe order) were fixed in v812-v816 and passed; 04 recorded the v811-v830 checklists finished on 2026-12-18. The follow-ups were not each re-verified in this clean-up.
 - S21 (collapsed side name stays on one line; regression from v710): DONE, confirmed finished by her 2026-12-18 13:32.
 - S24 (always-serve tip must hide on all sides): OBSOLETE, her word 2026-12-18 13:39: the tip was removed from sides when the toggle button was removed.
+- S75 (One from: line indent): CLOSED, her word 2026-12-18 13:40: no One from: text is shown; the Mix it up line replaced it (v744 S83).
