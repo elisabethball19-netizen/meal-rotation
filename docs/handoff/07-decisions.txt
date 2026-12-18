@@ -86,3 +86,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 2026-12-17 21:07: Testing split: Claude runs all logic checks (and over her real recipes when she attaches a backup); her phone checklist is UI-only (look, feel, keyboard, touch). CLAUDE.md updated.
 2026-12-17 21:14: Testing is fairly thorough, and every change is checked against the similar parts of the app (CLAUDE.md updated).
 2026-12-17 21:29: S179: small text windows open pinned near the top (keyboard cannot re-centre them). S180: automatic marinade to-do = the longest time given, capped at one day; 'at least ...' or more than 10 hours = the day before.
+2026-12-17 21:49: Marinade to-do: the recipe's steps win over its Marinate time field. Every UI update is checked for consistency across the app (CLAUDE.md, UI rule 25).

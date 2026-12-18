@@ -24,3 +24,4 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 22. Bottom-sheet menus (Meal Groups, Ask AI) are flush-left rows with thin dividers, slightly indented, never outlined buttons; a long list in a dialog may slide its top controls away on scroll down and bring them back on the first scroll up. [her notes 2026-12-16 10:47, 10:51] Rows that open an AI job carry the same five icons wherever they appear (sheet and page).
 23. When a row's text wraps, its right-hand icons sit level with the FIRST line, not the middle. [her note 2026-12-16 15:30, v794 mix row]
 24. Within one page, section dividers are all or none, and the space between sections is the same everywhere. [her note 2026-12-16 22:00, full-page editor]
+25. Every UI update is checked for consistency with the rest of the app in color, size and general appearance before handoff. [her instruction 2026-12-17 21:49]
