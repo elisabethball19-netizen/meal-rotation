@@ -2178,3 +2178,4 @@ MOVED 2026-12-18 from 04-remaining-work.txt CURRENT PHONE TEST: v811-v830 builds
 - O1 (older/newer recipe versions): MOVED to discussion as D22, her word 2026-12-18 13:44 (shelved). The app already has two versions with names, default and replace version 2.
 - O11 (AI refinement trial versions): MOVED to discussion, merged into D22 with O1, her word 2026-12-18 13:45 (shelved).
 - O7 ('How was it?' feedback): CLOSED, her word 2026-12-18 13:47: the dialog is what she wanted. D16 (ask about never-cooked rotation meals, rule A vs B) stays in discussion.
+- O10 (paste-text recipe import): KEPT OPEN and rescoped, her words 2026-12-18 13:49 (see the O10 line in 04): paste option on the New recipe page; times read from the paste.

@@ -27,7 +27,7 @@ SONNET
 OPUS
 - O2 Master list MERGE items (saved name-alias map, on/off conflicts, Undo)
 - O8 Tidy up recipes redesign
-- O10 Paste-text recipe import
+- O10 Paste-text recipe import, STILL OPEN with a sharper scope (her words 2026-12-18 13:49): she wants ONE paste of a whole AI recipe (name, times, servings, ingredients, steps, notes) to fill the recipe. Today Settings > Import recipes > Paste text does this for name, ingredients, steps, notes and servings (Claude's parser test 2026-12-18), but prep/cook times were not picked up in that test, and the New recipe page's Import recipe row has only link and photo icons, no paste option (her screenshot). Wanted: a paste option on the New recipe page, and times read from the paste. Not built; build only on her go.
 - O12 Master list split/combine and items with two ingredients on one line (same area as O2).
 - O20 (ONGOING from 2026-12-16 14:47, her request) Step linker tuning: as she cooks over the coming days and weeks she will send linking misses (screenshot or description). For each: log it under LINKER MISSES below …
 - O22 (DONE v808, phone-confirmed 2026-12-16; follow-ups S152-S154) Edit recipe opens as a full page, not a card: large text boxes, uncollapsed; times, Last cooked and similar small fields may share a line. Her reason: the card is crowded, especially inside Ingredients and Steps. 20:09 her note: check, trash, X stay together at the bottom like the rest of the app. Mockup shown. 20:22 she asked that marinate time, import options, step linking, reminders and all current edit features stay. 20:31 she likes the mockup; order: Prep, Cook, Total, Marinate, Serves. Not a build go yet.
