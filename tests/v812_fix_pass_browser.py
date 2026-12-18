@@ -24,7 +24,7 @@ def run(b,name):
     rows=p.locator('#recipeMakeAhead .make-ahead-task-editor'); assert 'Soak the beans' in rows.last.inner_text()
     assert p.locator('#recipeMakeAhead [aria-label="Remove preparation task"]').count()==0
     ys=p.evaluate("[$('url').getBoundingClientRect().top,$('editorIngredientsSection').getBoundingClientRect().top]") if False else p.evaluate("(()=>{const a=document.querySelector('.recipe-source-action').getBoundingClientRect().top,b=document.getElementById('editorIngredientsSection').getBoundingClientRect().top;return [a,b]})()"); assert ys[0]<ys[1], ys
-    p.locator('#ingredientsPanel [aria-label*="photo" i], #editorIngredientsSection .ingredient-tool[aria-label*="photo" i]').first.click(); p.wait_for_timeout(300)
+    p.locator('#editor .meal-card-import').get_by_role('button',name='Import recipe from a photo').click()  # O10 (v831): the photo icon lives in the top Import row; p.wait_for_timeout(300)
     labels=p.locator('.compact-meal-dialog button').all_inner_texts(); assert 'Take photo' in labels and 'Choose photo' in labels, labels
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     # one-time meal

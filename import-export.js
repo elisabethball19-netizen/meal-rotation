@@ -367,10 +367,24 @@ function extractCompleteRecipe(payload,source='',expectedName=''){
  const withAmounts=ingredients.filter(x=>/^(?:[\d¼½¾⅓⅔⅛⅜⅝⅞]|(?:a|an|one|two|three|half)\s)/i.test(String(x).trim())).length;
  const doubtful=loose||!hasSteps(parts)||!ingredients.length||withAmounts*2<ingredients.length;
  // textOnly (v431): read from a plain-text version of the page; doubtful (v432) decides whether to warn.
- if(hasSteps(parts)||ingredients.length)return {...parts,name:parts.name||'',ingredients,prep:'',cook:'',total:'',marinate:'',originalRecipeUrl:source,servings:recipeTextServings(raw),textOnly:!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000)),doubtful};
+ if(hasSteps(parts)||ingredients.length)return {...parts,name:parts.name||'',ingredients,...recipeTextTimes(raw),originalRecipeUrl:source,servings:recipeTextServings(raw),textOnly:!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000)),doubtful};
  return null;
 }
 // 'Servings 8', 'Serves: 4', 'Yield: 6 servings' lines in a plain-text page (v431).
+// O10 (v831): 'Prep: 10 minutes', 'Cook Time: 1 hr', 'Total: 45 min', 'Marinate: 2-4 hours' lines in pasted text.
+function recipeTextTimes(text){
+ const out={prep:'',cook:'',total:'',marinate:''};
+ for(const raw of String(text||'').split(/\r?\n/).slice(0,6000)){
+  const line=raw.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_#]/g,'').replace(/^\s*(?:[-•]\s+)/,'').trim(),match=/^(prep(?:aration)?|cook(?:ing)?|total|marinat(?:e|ing|ion))(?:\s*time)?\s*:\s*(.{1,40})$/i.exec(line);
+  if(!match)continue;const key=/^prep/i.test(match[1])?'prep':/^cook/i.test(match[1])?'cook':/^total/i.test(match[1])?'total':'marinate';
+  if(out[key]!=='')continue;
+  if(key==='marinate'){const t=match[2].trim();if(/^overnight$/i.test(t)||/[-–]/.test(t)||/\bto\b/i.test(t)){if(typeof parseMarinateInput==='function'&&parseMarinateInput(t)&&typeof parseMarinateInput(t)==='object')out.marinate=t;continue}}
+  const minutes=typeof parseDurationInput==='function'?parseDurationInput(match[2].trim()):recipeImportMinutes(match[2]);
+  if(Number.isFinite(minutes)&&minutes>0)out[key]=minutes;
+ }
+ if(out.total===''&&out.prep!==''&&out.cook!=='')out.total=out.prep+out.cook;
+ return out;
+}
 function recipeTextServings(text){
  for(const raw of String(text||'').split(/\r?\n/).slice(0,6000)){
   const line=raw.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_#]/g,'').trim(),match=/^(servings?|serves|yields?)\b\s*:?\s*(.{1,40})$/i.exec(line);

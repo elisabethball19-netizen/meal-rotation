@@ -7075,10 +7075,24 @@ function extractCompleteRecipe(payload,source='',expectedName=''){
  const withAmounts=ingredients.filter(x=>/^(?:[\d¼½¾⅓⅔⅛⅜⅝⅞]|(?:a|an|one|two|three|half)\s)/i.test(String(x).trim())).length;
  const doubtful=loose||!hasSteps(parts)||!ingredients.length||withAmounts*2<ingredients.length;
  // textOnly (v431): read from a plain-text version of the page; doubtful (v432) decides whether to warn.
- if(hasSteps(parts)||ingredients.length)return {...parts,name:parts.name||'',ingredients,prep:'',cook:'',total:'',marinate:'',originalRecipeUrl:source,servings:recipeTextServings(raw),textOnly:!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000)),doubtful};
+ if(hasSteps(parts)||ingredients.length)return {...parts,name:parts.name||'',ingredients,...recipeTextTimes(raw),originalRecipeUrl:source,servings:recipeTextServings(raw),textOnly:!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000)),doubtful};
  return null;
 }
 // 'Servings 8', 'Serves: 4', 'Yield: 6 servings' lines in a plain-text page (v431).
+// O10 (v831): 'Prep: 10 minutes', 'Cook Time: 1 hr', 'Total: 45 min', 'Marinate: 2-4 hours' lines in pasted text.
+function recipeTextTimes(text){
+ const out={prep:'',cook:'',total:'',marinate:''};
+ for(const raw of String(text||'').split(/\r?\n/).slice(0,6000)){
+  const line=raw.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_#]/g,'').replace(/^\s*(?:[-•]\s+)/,'').trim(),match=/^(prep(?:aration)?|cook(?:ing)?|total|marinat(?:e|ing|ion))(?:\s*time)?\s*:\s*(.{1,40})$/i.exec(line);
+  if(!match)continue;const key=/^prep/i.test(match[1])?'prep':/^cook/i.test(match[1])?'cook':/^total/i.test(match[1])?'total':'marinate';
+  if(out[key]!=='')continue;
+  if(key==='marinate'){const t=match[2].trim();if(/^overnight$/i.test(t)||/[-–]/.test(t)||/\bto\b/i.test(t)){if(typeof parseMarinateInput==='function'&&parseMarinateInput(t)&&typeof parseMarinateInput(t)==='object')out.marinate=t;continue}}
+  const minutes=typeof parseDurationInput==='function'?parseDurationInput(match[2].trim()):recipeImportMinutes(match[2]);
+  if(Number.isFinite(minutes)&&minutes>0)out[key]=minutes;
+ }
+ if(out.total===''&&out.prep!==''&&out.cook!=='')out.total=out.prep+out.cook;
+ return out;
+}
 function recipeTextServings(text){
  for(const raw of String(text||'').split(/\r?\n/).slice(0,6000)){
   const line=raw.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_#]/g,'').trim(),match=/^(servings?|serves|yields?)\b\s*:?\s*(.{1,40})$/i.exec(line);
@@ -17042,7 +17056,7 @@ function buildRecipeEditorSections(meal){
  instructions.querySelector('.settings-group-content').append(closed,panel);closed.classList.add('hidden');hide.classList.add('hidden');const links=$('recipeIngredientLinks');links.replaceWith(mealEditorSubsection('links','Link Steps','recipeIngredientLinks',meal).details);buildRecipeNotesSection(meal);
  for(const [section,row]of [[ingredients,$('ingredientsPanel').querySelector('.ingredient-toolrow')],[instructions,tools]]){
   const summary=section.querySelector('summary');summary.append(row);row.style.cssText='display:flex;gap:4px;margin:0 0 0 auto;flex-wrap:nowrap';
-  for(const button of row.querySelectorAll('.ingredient-tool')){button.style.cssText='width:30px;height:30px;flex:0 0 30px;padding:5px';button.querySelector('svg').style.cssText='width:18px;height:18px';button.addEventListener('click',event=>event.stopPropagation())}
+  for(const button of row.querySelectorAll('.ingredient-tool')){button.style.cssText='width:30px;height:30px;flex:0 0 30px;padding:5px'+(/^(?:ingredient|instruction)(?:Link|Photo|Camera)Button$/.test(button.id)?';display:none':'');/* O10 (v831): the Import row at the top replaces these */button.querySelector('svg').style.cssText='width:18px;height:18px';button.addEventListener('click',event=>event.stopPropagation())}
  }
  const display=open=>{instructions.open=open;panel.classList.toggle('hidden',!open)};show.onclick=()=>display(true);hide.onclick=()=>display(false);instructions.addEventListener('toggle',()=>display(instructions.open));display(false);
 }
@@ -17328,6 +17342,106 @@ function wholeRecipeIsEmpty(){return !ingredientField.value.trim()&&!$('recipeIn
 function finishWholeRecipeImport(notice){
   document.querySelector('#editor .editor')?.refreshCard?.();revealViewedRecipeEditing();if(notice)setTimeout(()=>showAppMessage(notice),200);
 }
+// O10 (v831): one import path for link, photo and paste. Empty parts are filled; parts identical to the import are left alone;
+// if any part differs, ONE window asks (replace the differing parts / second version / cancel). Never replaces with blank.
+const importNorm=v=>String(v??'').toLowerCase().replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm,'').replace(/[\s\u00a0]+/g,' ').trim();
+const IMPORT_TIME_FIELDS=[['prep','Prep time','prep'],['totaltime','Total time','total'],['marinate','Marinate time','marinate'],['servings','Servings','servings']];
+function wholeImportPlan(details,ingredients){
+  details=details||{};const text=v=>v===undefined||v===null?'':String(v).trim();
+  const incSteps=details.instructions?.some(b=>b.type==='step')?instructionEditorText(details.instructions):'';
+  const incIng=(ingredients||[]).map(x=>String(x).trim()).filter(Boolean);
+  const parts=[
+    {key:'ingredients',label:'Ingredients',cur:draftIngredientLines().join('\n'),inc:incIng.join('\n'),same:(x,y)=>importNorm(x.split('\n').sort().join('\n'))===importNorm(y.split('\n').sort().join('\n'))},
+    {key:'steps',label:'Steps',cur:$('recipeInstructions').value,inc:incSteps},
+    {key:'notes',label:'Notes',cur:$('recipeNotes').value,inc:text(details.notes)}
+  ];
+  for(const part of parts){part.status=!part.inc.trim()?'none':!part.cur.trim()?'fill':(part.same?part.same(part.cur,part.inc):importNorm(part.cur)===importNorm(part.inc))?'same':'differ'}
+  const times={key:'times',label:'Times and servings',fields:[]};
+  for(const [id,label,key] of IMPORT_TIME_FIELDS){const inc=text(details[key]),cur=text($(id)?.value);if(!inc||!$(id))continue;const same=id==='marinate'||id==='servings'?importNorm(cur)===importNorm(inc):parseDurationInput(cur)===parseDurationInput(inc);times.fields.push({id,label,inc,cur,status:!cur?'fill':same?'same':'differ'})}
+  times.status=times.fields.some(f=>f.status==='differ')?'differ':times.fields.some(f=>f.status==='fill')?'fill':times.fields.length?'same':'none';
+  parts.push(times);return parts;
+}
+function chooseWholeImportAction(diffs,secondLabel){
+  return new Promise(resolve=>{
+    ingredientDialog('Replace what is different?',(panel,close)=>{
+      panel.classList.add('whole-import-dialog');
+      const intro=document.createElement('p');intro.textContent='This recipe already has these parts, and the import has different text for them.';intro.style.cssText='font-size:16px;margin:0 0 12px';panel.append(intro);
+      const group=document.createElement('div');group.setAttribute('role','radiogroup');group.setAttribute('aria-label','What to do with the import');
+      const radio=(value,label)=>{const row=document.createElement('label');row.className='recipe-bulk-choice';const input=document.createElement('input');input.type='radio';input.name='wholeImportMode';input.value=value;const text=document.createElement('span');text.textContent=label;row.append(input,text);group.append(row);return input};
+      const replaceRadio=radio('replace','Replace the parts that differ');replaceRadio.checked=true;replaceRadio.closest('label').classList.add('recommended-choice');
+      const checks=document.createElement('div');checks.className='whole-import-parts';checks.style.cssText='margin:2px 0 10px 28px';
+      const boxes=diffs.map(part=>{const row=document.createElement('label');row.className='recipe-bulk-choice';const box=document.createElement('input');box.type='checkbox';box.checked=true;box.setAttribute('aria-label','Replace '+part.label);const text=document.createElement('span');text.textContent=part.label;row.append(box,text);checks.append(row);return {part,box}});
+      group.append(checks);
+      const secondRadio=secondLabel?radio('second',secondLabel):null;
+      group.addEventListener('change',()=>{const on=replaceRadio.checked;for(const {box} of boxes)box.disabled=!on;sync()});
+      panel.append(group);
+      const ok=document.createElement('button');ok.type='button';ok.className='smallbtn';setIconButton(ok,'save','Apply import');
+      const no=document.createElement('button');no.type='button';no.className='smallbtn';setIconButton(no,'cancel','Cancel import');
+      const sync=()=>{ok.disabled=replaceRadio.checked&&!boxes.some(x=>x.box.checked)};for(const {box} of boxes)box.addEventListener('change',sync);
+      ok.onclick=()=>{close();resolve(secondRadio?.checked?{action:'second'}:{action:'replace',keys:new Set(boxes.filter(x=>x.box.checked).map(x=>x.part.key))})};
+      no.onclick=()=>{close();resolve(null)};
+      const actions=document.createElement('div');actions.className='meal-unified-actions';actions.append(ok,no);panel.append(actions);
+      panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();no.click()}});
+    });
+  });
+}
+function showImportUndoToast(message,undo){
+  document.querySelector('.serving-undo-toast')?.remove();const toast=document.createElement('div');toast.className='serving-undo-toast import-undo-toast';toast.setAttribute('role','status');
+  const text=document.createElement('span');text.textContent=message;const button=document.createElement('button');button.type='button';button.textContent='Undo';button.onclick=()=>{toast.remove();undo()};toast.append(text,button);document.body.append(toast);toast.inert=false;for(const delay of [0,150,600])setTimeout(()=>{if(toast.isConnected)toast.inert=false},delay);setTimeout(()=>toast.remove(),8000);
+}
+function wholeImportFieldState(){const ids=['name','recipeInstructions','recipeNotes','prep','totaltime','marinate','servings'];return {ing:ingredientField.value,fields:Object.fromEntries(ids.map(id=>[id,$(id)?.value??'']))}}
+function restoreWholeImportFieldState(state){ingredientField.value=state.ing;for(const [id,value] of Object.entries(state.fields)){const el=$(id);if(el){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))}}updateIngredientDisplay();ingredientField.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#editor .editor')?.refreshCard?.()}
+async function applyWholeRecipeImport(details,ingredients,notice){
+  details=details||{};const plan=wholeImportPlan(details,ingredients),diffs=plan.filter(part=>part.status==='differ'),before=wholeImportFieldState();
+  let replaceKeys=new Set(),replaced=false;
+  if(diffs.length){
+    const original=meals.find(x=>x.id===m.id),canSecond=newRecipeDraftId!==m.id&&!m._scheduledEditorDraft&&!!original&&!original.spiceMix&&!original.temporaryMeal;
+    const choice=await chooseWholeImportAction(diffs,canSecond?(original.aiAltVersion?'Replace version 2':'Save as a second version'):null);
+    if(!choice||editId!==m.id)return;
+    if(choice.action==='second'){await saveWholeImportAsSecondVersion(details,ingredients);return}
+    replaceKeys=choice.keys;
+  }
+  const incoming=Object.fromEntries(plan.map(part=>[part.key,part]));
+  const use=part=>part.status==='fill'||(part.status==='differ'&&replaceKeys.has(part.key));
+  const setField=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}))};
+  if(use(incoming.ingredients)){ingredientField.value=(ingredients||[]).map(x=>String(x).trim()).filter(Boolean).join('\n');updateIngredientDisplay();ingredientField.dispatchEvent(new Event('input',{bubbles:true}))}
+  if(use(incoming.steps))setField($('recipeInstructions'),incoming.steps.inc);
+  if(use(incoming.notes))setField($('recipeNotes'),incoming.notes.inc);
+  for(const f of incoming.times.fields)if(f.status==='fill'||(f.status==='differ'&&replaceKeys.has('times')))setField($(f.id),f.inc);
+  if(!$('name').value.trim()&&details.name)$('name').value=details.name;
+  importedRecipeDetailsDraft={...(importedRecipeDetailsDraft||{}),...details};
+  for(const id of ['recipeInstructions','recipeNotes'])$(id)?.dispatchEvent(new Event('input',{bubbles:true}));
+  replaced=diffs.some(part=>replaceKeys.has(part.key));
+  finishWholeRecipeImport(notice);
+  if(replaced)showImportUndoToast('Replaced '+diffs.filter(part=>replaceKeys.has(part.key)).map(part=>part.label.toLowerCase()).join(', '),()=>{if(editId===m.id)restoreWholeImportFieldState(before)});
+}
+async function saveWholeImportAsSecondVersion(details,ingredients){
+  const closed=await closeMealEditorWithPrompt();if(!closed)return;
+  const original=meals.find(x=>x.id===m.id);if(!original)return;
+  const record=aiImportRecord({...details,name:original.name,ingredients:(ingredients||[]).map(x=>String(x).trim()).filter(Boolean)});
+  const undoBase=history.length;snapshot();
+  const draft={...record,id:id++,name:original.name,cat:original.cat||'',rotation:original.rotation===true,aiReplacesRecipeId:String(original.id),aiReplaceMode:'update'};
+  meals.push(draft);if(!mergeAiReplacement(draft)){meals=meals.filter(x=>x!==draft);persist();return}
+  setViewingOtherVersion(original,false);openSavedMealRecipe(original,null,null);showServingUndoToast('Saved as a second version of '+original.name,null,null,undoBase);stackAppToasts?.();
+}
+async function requestRecipePasteText(){
+  return new Promise(resolve=>{
+    ingredientDialog('Paste recipe',(panel,close)=>{
+      const field=document.createElement('textarea');field.rows=8;field.setAttribute('aria-label','Recipe text');field.placeholder='Title: Recipe name\nIngredients\n1 cup rice\nInstructions\nCook the rice.';
+      field.style.cssText='display:block;width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccc;border-radius:9px;margin-bottom:15px;font:inherit;font-size:16px;resize:vertical';panel.append(field);
+      const ok=document.createElement('button');ok.type='button';ok.className='smallbtn';setIconButton(ok,'save','Import pasted recipe');
+      const no=document.createElement('button');no.type='button';no.className='smallbtn';setIconButton(no,'cancel','Cancel paste');
+      ok.onclick=()=>{const text=field.value.trim();if(!text){field.focus();return}close();resolve(text)};no.onclick=()=>{close();resolve(null)};
+      const actions=document.createElement('div');actions.className='meal-unified-actions';actions.append(ok,no);panel.append(actions);
+      panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();no.click()}});queueMicrotask(()=>field.focus({preventScroll:true}));
+    });
+  });
+}
+async function importWholeRecipeFromPaste(){
+  const text=await requestRecipePasteText();if(!text||editId!==m.id)return;
+  let item;try{item=askAiItemFromAnswer(text)}catch(e){await showAppMessage(e.message||'No recipe could be read from that text.');return}
+  if(editId!==m.id)return;await applyWholeRecipeImport(item,item.ingredients,'');
+}
 async function importWholeRecipeFromLink(url){
   url=url||await requestIngredientSourceUrl('',false,'Import recipe from link');
   if(!url||editId!==m.id)return;
@@ -17336,8 +17450,7 @@ async function importWholeRecipeFromLink(url){
     const result=await Promise.race([importIngredientsFromWebsite(url,progress.signal).then(lines=>({lines})),progress.cancelled]);
     if(result.cancelled||editId!==m.id||!ingredientField.isConnected)return;
     if(!$('url').value.trim()){$('url').value=url;$('url').dispatchEvent(new Event('input',{bubbles:true}))}
-    mergeIngredientDraft(result.lines.map(cleanImportedIngredientDescriptors));applyImportedRecipeDraft(result.lines.recipeDetails);
-    progress.close();finishWholeRecipeImport(websiteImportWarning(result.lines));
+    progress.close();await applyWholeRecipeImport(result.lines.recipeDetails,result.lines.map(cleanImportedIngredientDescriptors),websiteImportWarning(result.lines));
   }catch(e){
     if(!progress.signal.aborted&&editId===m.id)showAppMessage(e.message||'The recipe could not be imported. You can type it in instead.');
   }finally{progress.close()}
@@ -17356,13 +17469,12 @@ async function importWholeRecipeFromPhoto(file){
     const details=extractCompleteRecipe(text)||recipeTextSections(text),ingredients=(details.ingredients||[]).map(cleanPhotoIngredientLine).filter(Boolean);
     if(!ingredients.length&&!details.instructions?.some(block=>block.type==='step')){await showAppMessage('No recipe could be read from this photo. Try a clearer photo, or use the buttons beside Ingredients and Steps.');return}
     if(!details.name)details.name=recipeTextTitleGuess(text);
-    mergeIngredientDraft(ingredients);applyImportedRecipeDraft(details);
-    finishWholeRecipeImport('Recipes read from a photo can have mistakes. Please check the name, ingredients and steps before saving.');
+    await applyWholeRecipeImport(details,ingredients,'Recipes read from a photo can have mistakes. Please check the name, ingredients and steps before saving.');
   }catch(e){
     if(!progress.signal.aborted&&editId===m.id)showAppMessage(e.message||'The photo could not be read.');
   }finally{clearTimeout(deadline);progress.close()}
 }
-{const editorRoot=document.querySelector('#editor .editor');if(editorRoot){editorRoot.wholeRecipeImport=(kind,file)=>kind==='link'?importWholeRecipeFromLink():importWholeRecipeFromPhoto(file);editorRoot.wholeRecipeIsEmpty=wholeRecipeIsEmpty}}
+{const editorRoot=document.querySelector('#editor .editor');if(editorRoot){editorRoot.wholeRecipeImport=(kind,file)=>kind==='link'?importWholeRecipeFromLink():kind==='paste'?importWholeRecipeFromPaste():importWholeRecipeFromPhoto(file);editorRoot.wholeRecipeIsEmpty=wholeRecipeIsEmpty}}
 // v436: the 'Import the recipe from this link?' offer on the recipe link box was removed (the Import row covers it).
 async function importFromIngredientPhoto(file){
   if(!file||!file.type.startsWith('image/'))return;
@@ -17530,10 +17642,11 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  const cooked=info.querySelector('.meal-last-cooked');info.replaceChildren(nameSlot,times);
  // v435: on a new, empty recipe, import the whole recipe from a link, a photo or the camera.
  const importRow=document.createElement('div');importRow.className='meal-card-import';
- if(!(meal.ingredients||[]).some(x=>String(x).trim())&&!instructionBlocks(meal.instructions).some(b=>b.type==='step')){
+ {/* O10 (v831): the Import row is always there (New and Edit): paste, link, photo */
   const label=document.createElement('span');label.className='meal-card-import-label';label.textContent='Import recipe';importRow.append(label);
-  for(const [kind,source,title] of [['link','ingredientLinkButton','Import recipe from a website link'],['photo','ingredientPhotoButton','Import recipe from a photo']]/* v810 (S154): one photo icon */){
-   const button=document.createElement('button');button.type='button';button.className='ingredient-tool';button.title=title;button.setAttribute('aria-label',title);button.innerHTML=$(source)?.innerHTML||'';
+  for(const [kind,source,title] of [['paste',null,'Paste a whole recipe'],['link','ingredientLinkButton','Import recipe from a website link'],['photo','ingredientPhotoButton','Import recipe from a photo']]){
+   const button=document.createElement('button');button.type='button';button.className='ingredient-tool';button.title=title;button.setAttribute('aria-label',title);button.innerHTML=source?($(source)?.innerHTML||''):'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>';
+   if(kind==='paste'){button.onclick=()=>root.wholeRecipeImport?.('paste');importRow.append(button);continue}
    if(kind==='link')button.onclick=()=>root.wholeRecipeImport?.('link');
    else{const mk=cam=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(cam)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};importRow.append(input);return input},gal=mk(false),cam=mk(true);button.onclick=()=>openPhotoSourceMenu(()=>cam.click(),()=>gal.click())}
    importRow.append(button);
@@ -17542,7 +17655,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  }if(keyboard)times.append(keyboard);const rotationControl=root.querySelector('#recipeStatus');if(rotationControl)info.append(rotationControl);if(cooked)info.append(cooked);
  if(newRecipeDraftId!==meal.id&&!meal._scheduledEditorDraft){const cookedEdit=document.createElement('button');cookedEdit.type='button';cookedEdit.className='meal-editor-last-cooked';const live=()=>meals.find(record=>record.id===meal.id)||meal;const sync=()=>{setLastCookedValue(cookedEdit,live());cookedEdit.setAttribute('aria-label',cookedEdit.textContent+' — Edit last cooked date')};sync();cookedEdit.onclick=()=>editMealCookedDate(live(),sync);info.append(cookedEdit)}
  function refresh(){
-  nameText.data=nameInput.value.trim()||'Untitled meal';fitName();warning.hidden=!$('editNeedsTweaking').checked;if(importRow.isConnected)importRow.hidden=root.wholeRecipeIsEmpty?!root.wholeRecipeIsEmpty():false;
+  nameText.data=nameInput.value.trim()||'Untitled meal';fitName();warning.hidden=!$('editNeedsTweaking').checked;
   for(const item of bindings)if(item.caption){const value=item.input.value.trim(),parsed=item.caption==='marinate'||item.caption==='serves'?null:parseDurationInput(value);if(item.caption==='serves'){item.button.textContent=value?'serves '+value:'— serves';continue}item.button.textContent=(value?(item.caption==='marinate'?(displayMarinateTime(value)||value):Number.isFinite(parsed)?time(parsed):value):'—')+' '+item.caption}
  }
  // v436: mark chips that wrapped onto a later line so they keep their own width (no full-width 'serves').
@@ -17640,7 +17753,7 @@ function performOutsideAction(originalTarget){
 document.addEventListener('click',e=>{
  if(replayingOutsidePaneClick||!(e.target instanceof Element))return;
  // An existing modal (e.g. a recipe import or deletion confirmation) owns its taps.
- if(e.target.closest('[role="dialog"],[role="alertdialog"],#categoryDeleteDialog,#mealSwipeMenu,#mealSaveWarning,#mealDataRecovery'))return;
+ if(e.target.closest('[role="dialog"],[role="alertdialog"],#categoryDeleteDialog,#mealSwipeMenu,#mealSaveWarning,#mealDataRecovery,.import-undo-toast'))return;/* O10: Undo for an import stays inside the editor */
  const upper=document.getElementById('settingsPanel');
  const lower=document.getElementById('planSettingsPanel');
  const editor=document.querySelector('#editor .editor');
