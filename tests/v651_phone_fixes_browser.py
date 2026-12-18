@@ -11,7 +11,7 @@ _spec = importlib.util.spec_from_file_location('v650t', str(Path(__file__).paren
 v650 = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(v650); sys.argv = _argv
 sb = v650.sb
 SHOTS = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/v651'); SHOTS.mkdir(parents=True, exist_ok=True)
-sb.fixture.HOOK += r'''window.v19={setup:()=>{const m=meals.find(x=>x.cat===cats[0]&&x.rotation);m.name='Shrimp Tacos';m.ingredients=['White corn tortillas','1 lb shrimp (medium or large)','1/2 tsp sea salt'];persist();openMasterCategories(m.cat);return m.id}};'''
+sb.fixture.HOOK += r'''window.v19={oneTimeAdd:()=>{openAddRecipeToGroceries(meals.find(x=>x.name==='Shrimp Tacos'));return 0},setup:()=>{const m=meals.find(x=>x.cat===cats[0]&&x.rotation);m.name='Shrimp Tacos';m.ingredients=['White corn tortillas','1 lb shrimp (medium or large)','1/2 tsp sea salt'];persist();openMasterCategories(m.cat);return m.id}};'''
 
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name, width=360)
@@ -19,7 +19,7 @@ def run(browser, name):
     ev('v13.left()'); ev('v19.setup()'); p.wait_for_timeout(900)
     row = p.locator('.master-category-meal', has_text='Shrimp Tacos').first
     row.locator('.group-recipe-toggle').click(); p.wait_for_timeout(700)
-    p.locator('.master-category-meal', has_text='Shrimp Tacos').first.get_by_label('One-time add').click(); p.wait_for_timeout(600)
+    ev("v19.oneTimeAdd()"); p.wait_for_timeout(600)  # v823: the row button is gone; the window remains for spice mixes
     d = p.locator('.add-to-groceries-dialog')
     d.locator('.add-to-groceries-new input').fill('Limes'); d.locator('.add-to-groceries-new button').click(); p.wait_for_timeout(300)
     rows = d.locator('.recipe-bulk-choice')

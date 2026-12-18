@@ -28,21 +28,31 @@ def run(browser, name):
     card.locator('.master-category-title').first.click(); p.wait_for_timeout(500)
     row = card.locator('.master-category-meal', has_text='Moscow Mule')
     row.locator('.group-recipe-toggle').first.click(); p.wait_for_timeout(500)
-    btn = row.get_by_label('One-time add')
-    assert btn.count() == 1 and btn.is_visible(), 'cart-plus on the expanded card'
+    # v823 (S181): no One-time add; Groceries has 'Add to shopping list now' for a recipe that is not planned
+    assert row.get_by_label('One-time add').count() == 0, 'no One-time add on the card'
     p.screenshot(path=str(OUT / (tag + '-card.png')))
-    btn.click(); p.wait_for_timeout(500)
-    d = p.locator('.add-to-groceries-dialog')
-    rows = d.locator('.recipe-bulk-choice')
-    ticked = [rows.nth(i).locator('input').is_checked() for i in range(rows.count())]
-    assert ticked == [True, True, True, False, True], ticked
-    assert d.locator('input.preference-switch').count() == 5 and d.locator('.add-to-groceries-note').count() == 0, 'switches, no subtext'
-    assert d.locator('.add-to-groceries-add svg').count() == 1 and d.locator('.add-to-groceries-add').inner_text().strip() == '', 'check mark button'
-    p.screenshot(path=str(OUT / (tag + '-card-dialog.png')))
-    rows.nth(3).locator('input').check(); rows.nth(0).locator('input').uncheck()
-    d.locator('.add-to-groceries-add').click(); p.wait_for_timeout(500)
+    before = ev("localStorage.getItem('mealRotationSelectedIngredientsV1')")
+    row.get_by_role('button', name='Groceries').first.click(); p.wait_for_timeout(600)
+    d = p.locator('[role=dialog][aria-label="Edit groceries"]').last
+    add_now = d.get_by_label('Add to shopping list now')
+    assert add_now.count() == 1, 'Add now in Edit groceries'
+    sw = lambda t: d.get_by_label('Include ' + t)
+    on = {t: sw(t).is_checked() for t in ['2 oz vodka', '½ oz lime juice', '4 oz ginger beer', '1 tsp salt', 'mint leaves, fresh']}
+    assert on == {'2 oz vodka': True, '½ oz lime juice': True, '4 oz ginger beer': True, '1 tsp salt': False, 'mint leaves, fresh': True}, on
+    sizes = [round(d.locator('button[aria-label="%s"] svg' % n).last.bounding_box()['width']) for n in ('Add to shopping list now', 'Save', 'Cancel')]
+    assert len(set(sizes)) == 1, ('same icon size as check and X', sizes)
+    d.screenshot(path=str(OUT / (tag + '-card-dialog.png')))
+    sw('1 tsp salt').check(force=True); p.wait_for_timeout(200); sw('2 oz vodka').uncheck(force=True); p.wait_for_timeout(200)
+    assert sw('1 tsp salt').is_checked() and not sw('2 oz vodka').is_checked()
+    d.get_by_label('New recipe ingredient').fill('ice')
+    add_now.click(); p.wait_for_timeout(600)
     got = ev('ag.items()')
-    assert got == [['½ oz lime juice', False], ['4 oz ginger beer', False], ['1 tsp salt', False], ['mint leaves, fresh', False]], got
+    assert sorted(got) == sorted([['½ oz lime juice', False], ['4 oz ginger beer', False], ['1 tsp salt', False], ['mint leaves, fresh', False], ['ice', False]]), got
+    assert p.locator('[role=dialog][aria-label="Edit groceries"]').count() == 0, 'window closes'
+    assert ev("localStorage.getItem('mealRotationSelectedIngredientsV1')") == before, 'switch changes are not saved'
+    t = p.locator('#aiToast'); assert "5 ingredients were added to this week's shopping list." in t.inner_text(), t.inner_text()
+    t.get_by_role('button', name='Undo').click(); p.wait_for_timeout(300)
+    assert ev('ag.items()') == [], 'Undo removes them'
     # the recipe view no longer has the cart
     p.locator('.master-category-card .master-category-meal-name', has_text='Moscow Mule').first.click(); p.wait_for_timeout(700)
     assert p.locator('#recipeViewer .recipe-add-groceries').count() == 0, 'no cart in the recipe view'
@@ -56,7 +66,9 @@ def run(browser, name):
     if mc.locator('.master-category-title').first.get_attribute('aria-expanded') != 'true':
         mc.locator('.master-category-title').first.click(); p.wait_for_timeout(500)
     assert mc.locator('.master-category-group-head .group-section-organize').count() == 0, 'no ⋯ on the Mixes sections'
-    mc.get_by_label('Add Shrimp Taco Mix to groceries').click(); p.wait_for_timeout(500)
+    assert mc.locator('.spice-mix-row-groceries svg path').first.get_attribute('d').startswith('M3 3h2'), 'mix row: the regular grocery icon'
+    mc.get_by_label('Groceries for Shrimp Taco Mix').click(); p.wait_for_timeout(500)
+    d = p.locator('.add-to-groceries-dialog')
     rows = d.locator('.recipe-bulk-choice')
     assert rows.count() == 5 and not any(rows.nth(i).locator('input').is_checked() for i in range(5)), 'mix: spices unticked'
     assert 'running low' not in d.inner_text() and 'One-time add' in d.inner_text()
