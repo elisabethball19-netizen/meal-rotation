@@ -4,7 +4,7 @@ Run: python3 tests/v820_fix_pass_browser.py"""
 import sys; from pathlib import Path; sys.path.insert(0,str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += r'''window.e20={open:()=>{const m=meals.find(x=>!x.temporaryMeal&&!x._scheduledEditorDraft);openEditor(m.id,false)},
+sb.fixture.HOOK += r'''window.e20={raw:m=>automaticPrepSources(m).marinade,open:()=>{const m=meals.find(x=>!x.temporaryMeal&&!x._scheduledEditorDraft);openEditor(m.id,false)},
  ma:t=>automaticPrepSources({id:'m'+Math.random(),name:'T',ingredients:['1 lb chicken'],instructions:[t]}).marinade,
  field:t=>automaticPrepSources({id:'f'+Math.random(),name:'T',ingredients:['1 lb chicken'],marinate:t,instructions:['Grill.']}).marinade,
  ing:()=>{editGroceryIngredientDialog('2 limes');return 0},
@@ -24,7 +24,7 @@ def run(b,name):
     c,p,errors,_=sb.open_page(b,name); p.set_viewport_size({'width':360,'height':780})
     for t,want in CASES: got=p.evaluate('t=>e20.ma(t)',t); assert got==want,(t,got,want)
     assert p.evaluate("e20.field('12h-24h')")=={'daysBefore':1} and p.evaluate("e20.field('1-2')")=={'daysBefore':0,'hoursBefore':2}
-    assert p.evaluate("()=>automaticPrepSources({id:'s1',name:'T',ingredients:['1 lb chicken'],marinate:'1-2',instructions:['Rub the marinade over the chicken. Let rest in the fridge at least 2 hours (or up to 8 hours).']}).marinade")=={'daysBefore':1}  # v822: steps win
+    assert p.evaluate("()=>e20.raw({id:'s1',name:'T',ingredients:['1 lb chicken'],marinate:'1-2',instructions:['Rub the marinade over the chicken.','Let rest in the fridge at least 2 hours (or up to 8 hours).']})")=={'daysBefore':1}  # v822: steps win
     # to-do window: pinned; first and later opens
     p.evaluate('e20.open()'); p.wait_for_timeout(1000)
     p.locator('#recipeMakeAhead .todo-header-add').click(); check_pinned(p,'.preparation-task-dialog','/tmp/v820-todo-add.png')
