@@ -2174,3 +2174,4 @@ MOVED 2026-12-18 from 04-remaining-work.txt CURRENT PHONE TEST: v811-v830 builds
 - S21 (collapsed side name stays on one line; regression from v710): DONE, confirmed finished by her 2026-12-18 13:32.
 - S24 (always-serve tip must hide on all sides): OBSOLETE, her word 2026-12-18 13:39: the tip was removed from sides when the toggle button was removed.
 - S75 (One from: line indent): CLOSED, her word 2026-12-18 13:40: no One from: text is shown; the Mix it up line replaced it (v744 S83).
+- S18 (how Mix it up sides display): CLOSED, her word 2026-12-18 13:41: the open side's 'Mix it up: <groups>' line on the week card is what she wanted.
