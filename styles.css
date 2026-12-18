@@ -3858,3 +3858,6 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 
 /* v818 S177: to-do rows sit as close as before v816 (26px apart) while the tap area stays 26px tall */
 #editor #recipeMakeAhead .prep-task-tap{min-height:26px;padding-block:3px;margin-block:-3px}
+
+/* v819 S179: no scroll bar flash in the to-do box before it is sized */
+.preparation-task-dialog .make-ahead-description{overflow-y:hidden}

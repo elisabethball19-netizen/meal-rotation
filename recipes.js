@@ -1709,7 +1709,7 @@ function openPreparationDraftDialog(meal,task,onSave,onDelete=null){
  button('save','Save to-do',()=>{const draft=editor.readDraft()[0];if(!draft||!editor.validDraft()){error.textContent='Enter a task and a valid lead time.';return}d.close();onSave(draft)});
  if(onDelete)button('delete','Delete to-do',async()=>{const ask=appDialog('Delete this to-do?',null,'yesno');const shade=document.body.lastElementChild;if(shade)shade.style.zIndex='37000';/* above the to-do window */if(await ask!==true)return;d.close();onDelete()});/* v816 (S164) */
  button('cancel','Cancel to-do',()=>d.close());
- d.panel.append(error,actions);fitOneTimeMealViewport(d.overlay,d.panel);const field=editor.querySelector('.make-ahead-description');field.focus({preventScroll:true});field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';field.style.overflowY=field.scrollHeight>220?'auto':'hidden';
+ d.panel.append(error,actions);const field=editor.querySelector('.make-ahead-description');field.style.overflowY='hidden';field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';if(field.scrollHeight>220)field.style.overflowY='auto';/* v819 (S179): the box gets its size before the window is placed and focused, so the window does not move once it is open */fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
 function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
  const group=mealEditorSubsection('ahead','To-dos','recipeMakeAhead',meal),box=group.details,body=group.content;body.classList.add('make-ahead-editor');

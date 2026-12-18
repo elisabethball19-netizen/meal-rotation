@@ -3828,6 +3828,9 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 
 /* v818 S177: to-do rows sit as close as before v816 (26px apart) while the tap area stays 26px tall */
 #editor #recipeMakeAhead .prep-task-tap{min-height:26px;padding-block:3px;margin-block:-3px}
+
+/* v819 S179: no scroll bar flash in the to-do box before it is sized */
+.preparation-task-dialog .make-ahead-description{overflow-y:hidden}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -6339,7 +6342,7 @@ function openPreparationDraftDialog(meal,task,onSave,onDelete=null){
  button('save','Save to-do',()=>{const draft=editor.readDraft()[0];if(!draft||!editor.validDraft()){error.textContent='Enter a task and a valid lead time.';return}d.close();onSave(draft)});
  if(onDelete)button('delete','Delete to-do',async()=>{const ask=appDialog('Delete this to-do?',null,'yesno');const shade=document.body.lastElementChild;if(shade)shade.style.zIndex='37000';/* above the to-do window */if(await ask!==true)return;d.close();onDelete()});/* v816 (S164) */
  button('cancel','Cancel to-do',()=>d.close());
- d.panel.append(error,actions);fitOneTimeMealViewport(d.overlay,d.panel);const field=editor.querySelector('.make-ahead-description');field.focus({preventScroll:true});field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';field.style.overflowY=field.scrollHeight>220?'auto':'hidden';
+ d.panel.append(error,actions);const field=editor.querySelector('.make-ahead-description');field.style.overflowY='hidden';field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';if(field.scrollHeight>220)field.style.overflowY='auto';/* v819 (S179): the box gets its size before the window is placed and focused, so the window does not move once it is open */fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
 function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
  const group=mealEditorSubsection('ahead','To-dos','recipeMakeAhead',meal),box=group.details,body=group.content;body.classList.add('make-ahead-editor');
