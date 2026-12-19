@@ -6234,7 +6234,7 @@ function populateMakeAheadSetting(parent){
 function setMakeAheadComplete(item,checked){
  const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return;
  const tasks=scheduledMakeAheadTasks();if(!tasks.some(current=>current.plan.id===plan.id&&current.key===item.key)){renderTodayTodo();return}
- snapshot();plan.makeAheadChecks={...(plan.makeAheadChecks||{}),[item.key]:checked};saveActiveMealPlan(false);
+ snapshot();plan.makeAheadChecks={...(plan.makeAheadChecks||{}),[item.key]:checked};saveActiveMealPlan(false);noteMealTodoTick(plan.id,item.key);
  for(const row of document.querySelectorAll('[data-make-ahead-key]')){const current=mealPlans.find(plan=>String(plan.id)===row.dataset.planId),complete=current?makeAheadTaskComplete(current,row.dataset.makeAheadKey):false;row.querySelector('input[type="checkbox"]').checked=complete;row.classList.toggle('make-ahead-complete',complete)}if(allMealsActive||rotationWeekOffset){if(checked&&document.querySelector('.days-prep [data-make-ahead-key]'))setTimeout(()=>renderList({readOnly:true}),450);else renderList({readOnly:true})}else renderTodayTodo(tasks.map(current=>({...current,complete:makeAheadTaskComplete(current.plan,current.key)})));
 }
 function realPreparationDue(item){const scheduled=parseCookingLocalDate(item.scheduled),task=item.task;if(scheduled&&task&&(Number.isFinite(task.daysBefore)||Number.isFinite(task.hoursBefore)))return cookingLocalDate(makeAheadDueDate(scheduled,task));const due=parseCookingLocalDate(item.due);return due?cookingLocalDate(due):null}
@@ -6278,7 +6278,35 @@ function mealTodoHandoff(){
 function writeMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null;try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return;const value=mealTodoHandoff(),body=JSON.stringify({...value,writtenAt:''});if(body===mealTodoHandoffLast&&testStorage.getItem(MEAL_TODO_HANDOFF_KEY))return;testStorage.setItem(MEAL_TODO_HANDOFF_KEY,JSON.stringify(value));mealTodoHandoffLast=body}catch(_){/* the hand-off never blocks the meal app */}}
 function scheduleMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=setTimeout(writeMealTodoHandoff,800)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mealTodoHandoffTimer)writeMealTodoHandoff();else if(!document.hidden)scheduleMealTodoHandoff()});window.addEventListener('pagehide',()=>{if(mealTodoHandoffTimer)writeMealTodoHandoff()});
-setTimeout(scheduleMealTodoHandoff,1500);
+/* v845 (O29 two-way ticks; her choice 2026-12-19 'Yes, tick it in both apps'): a meal to-do ticked or unticked in the Task Planner
+   ticks here too. The Task Planner writes 'sharedHandoffV1:mealTodoTicks' {app:'task-planner',version:1,ticks:[{id,done,at}]};
+   Meal Rotation only reads it. A tick lands when its time is newer than this app's own last change to that to-do (kept per to-do id
+   in mealRotationTodoTickTimesV1), so the latest tap in either app wins. No Undo step: tapping again is the undo. */
+const MEAL_TODO_TICKS_KEY='sharedHandoffV1:mealTodoTicks',MEAL_TODO_TICK_TIMES_KEY='mealRotationTodoTickTimesV1';
+function mealTodoTickTimes(){try{const v=JSON.parse(testStorage.getItem(MEAL_TODO_TICK_TIMES_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
+function rememberMealTodoTickTimes(times){const cutoff=new Date(Date.now()-30*864e5).toISOString();for(const [id,at]of Object.entries(times))if(typeof at!=='string'||at<cutoff)delete times[id];try{testStorage.setItem(MEAL_TODO_TICK_TIMES_KEY,JSON.stringify(times))}catch(e){}}
+function noteMealTodoTick(planId,key){const times=mealTodoTickTimes();times[String(planId)+'|'+key]=new Date().toISOString();rememberMealTodoTickTimes(times)}
+function applyMealTodoTicks(){
+ try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return false;const value=JSON.parse(testStorage.getItem(MEAL_TODO_TICKS_KEY)||'null');
+  if(!value||value.app!=='task-planner'||value.version!==1||!Array.isArray(value.ticks))return false;
+  const times=mealTodoTickTimes(),tasks=scheduledMakeAheadTasks(true);let changed=false,timesChanged=false;
+  for(const tick of value.ticks){
+   if(!tick||typeof tick.id!=='string'||typeof tick.done!=='boolean'||typeof tick.at!=='string'||Number.isNaN(Date.parse(tick.at)))continue;
+   if(times[tick.id]&&times[tick.id]>=tick.at)continue;
+   const cut=tick.id.indexOf('|'),planId=tick.id.slice(0,cut),key=tick.id.slice(cut+1),plan=cut>0&&mealPlans.find(p=>String(p.id)===planId);
+   if(!plan||!tasks.some(item=>item.plan.id===plan.id&&item.key===key))continue;
+   times[tick.id]=tick.at;timesChanged=true;if(makeAheadTaskComplete(plan,key)===tick.done)continue;
+   plan.makeAheadChecks={...(plan.makeAheadChecks||{}),[key]:tick.done};changed=true;
+  }
+  if(timesChanged)rememberMealTodoTickTimes(times);if(!changed)return false;
+  saveActiveMealPlan(false);scheduleMealTodoHandoff();
+  if(showTop&&!groceryTabActive&&editId===null){if(allMealsActive||rotationWeekOffset)renderList({readOnly:true});else renderTodayTodo()}
+  return true;
+ }catch(_){return false/* a bad hand-off never blocks the meal app */}
+}
+window.addEventListener('storage',e=>{if(e.key===null||e.key===TEST_PREFIX+MEAL_TODO_TICKS_KEY)applyMealTodoTicks()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyMealTodoTicks()});window.addEventListener('focus',()=>applyMealTodoTicks());
+setTimeout(()=>{applyMealTodoTicks();scheduleMealTodoHandoff()},1200);
 function renderTodayTodo(provided=null){
  const old=document.getElementById('todaysTodo'),visibility=document.getElementById('todoVisibilityControl'),header=document.querySelector('#list>.meal-controls-sticky,#list>.rotation-compact-header');
  if(!header||!showTop||allMealsActive||groceryTabActive||!makeAheadDisplayPrefs.showMakeAheadReminders){old?.remove();visibility?.remove();return}
@@ -7733,6 +7761,7 @@ function saveActiveMealPlan(reconcile=true){if(typeof clearAllocationMemo==='fun
  if(plan){plan.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));plan.weekdayMealOverrides={...weekdayMealOverrides};plan.autoPinTopCategories=autoPinTopCategories;plan.pinnedCats=[...pinnedCats];plan.weekdayRecipeFilters=JSON.parse(JSON.stringify(weekdayRecipeFilters));}
  if(reconcile)reconcileRotationCalendars();
  try{testStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}))}catch(e){}
+ if(typeof scheduleMealTodoHandoff==='function')scheduleMealTodoHandoff();/* v845: a ticked to-do reaches the Task Planner */
 }
 function loadMealPlan(planId,renderView=true){if(typeof clearAllocationMemo==='function')clearAllocationMemo();
  const plan=mealPlans.find(p=>p.id===planId);if(!plan)return;

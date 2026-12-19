@@ -496,6 +496,7 @@ function saveActiveMealPlan(reconcile=true){if(typeof clearAllocationMemo==='fun
  if(plan){plan.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));plan.weekdayMealOverrides={...weekdayMealOverrides};plan.autoPinTopCategories=autoPinTopCategories;plan.pinnedCats=[...pinnedCats];plan.weekdayRecipeFilters=JSON.parse(JSON.stringify(weekdayRecipeFilters));}
  if(reconcile)reconcileRotationCalendars();
  try{localStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}))}catch(e){}
+ if(typeof scheduleMealTodoHandoff==='function')scheduleMealTodoHandoff();/* v845: a ticked to-do reaches the Task Planner */
 }
 function loadMealPlan(planId,renderView=true){if(typeof clearAllocationMemo==='function')clearAllocationMemo();
  const plan=mealPlans.find(p=>p.id===planId);if(!plan)return;
