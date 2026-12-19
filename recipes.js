@@ -1241,7 +1241,9 @@ function openRecipeFromLink(){try{
  if(plan&&/^\d{4}-\d{2}-\d{2}$/.test(date||'')){const dated=(source,pending)=>{for(const entry of source?.entries||[])if(entry.meal&&String(entry.meal.id)===String(meal.id)&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar))===date)return pending?pendingContext(source.plan,entry):cookingContext(source.plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo);return null};
   context=dated({plan,entries:recipePlanEntries(plan.id)},false);if(!context)try{context=dated(previewMealPlanAdvance(null,null,plan.id),true)}catch(_){}}
  if(recipeViewer&&typeof closeRecipeViewer==='function')closeRecipeViewer();
- showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=false;render();openSavedMealRecipe(meal,context);return true}catch(_){return false}}
+ showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=false;render();openSavedMealRecipe(meal,context);
+ /* v863 (her note 2026-12-19 12:43 PM): opened by a link there was no tap first, so the X showed its focus ring; keep focus there without the ring, as after a tap */
+ const focused=document.activeElement;if(focused&&focused.closest?.('#recipeViewer')){focused.blur();focused.focus({preventScroll:true,focusVisible:false})}return true}catch(_){return false}}
 window.addEventListener('pageshow',event=>{if(event.persisted)openRecipeFromLink()});
 function resumeRecipeViewer(){try{restoreRecipeViewerHistory(window.history.state?.mealRotationRecipeViewer);mealPersistence.finishStartup()}catch(error){mealPersistence.failStartup(error)}}
 function recipeGuidanceEnabled(){return recipeViewingMode()==='split'&&recipeViewPrefs.syncIngredients===true}

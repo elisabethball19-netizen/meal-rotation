@@ -29,6 +29,8 @@ def run(b, name):
     assert v['context'] and v['context']['planId'] == 'original' and v['context']['day'] == 'Tuesday', v
     assert p.url == base, ('parameters removed', p.url)
     assert p.locator('#recipeViewer').is_visible()
+    assert ev("!document.querySelector('#recipeViewer :focus-visible')"), 'v863: no focus ring on the X'
+    assert ev("!!document.activeElement.closest('#recipeViewer')"), 'focus stays in the recipe'
     p.screenshot(path='/tmp/v861-%s-main.png' % name.split('.')[0])
     p.go_back(); p.wait_for_timeout(600)
     assert ev('h861.viewer()') is None and ev('h861.tab()')[0] is True and not ev('h861.tab()')[1], 'Back closes it, on Meals'
