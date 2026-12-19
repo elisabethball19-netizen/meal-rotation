@@ -3892,3 +3892,6 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 
 /* v855 (S198): Add a photo = centered pop-up, two buttons side by side, icon over label */
 .photo-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}.compact-meal-dialog .photo-source-action{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:88px;padding:12px 8px;text-align:center;font-size:16px;line-height:1.2;color:inherit}.photo-source-action svg{flex:0 0 auto}
+
+/* v857 (her phone 2026-12-19): meal card action icons (Meals and Meal Groups) sat about 2-3px below their label's letters on her phone; lift them to the letters' middle */
+.shared-meal-action-grid .meal-inline-action>svg{transform:translateY(-.15em)}

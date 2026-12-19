@@ -3861,6 +3861,9 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 
 /* v855 (S198): Add a photo = centered pop-up, two buttons side by side, icon over label */
 .photo-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}.compact-meal-dialog .photo-source-action{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:88px;padding:12px 8px;text-align:center;font-size:16px;line-height:1.2;color:inherit}.photo-source-action svg{flex:0 0 auto}
+
+/* v857 (her phone 2026-12-19): meal card action icons (Meals and Meal Groups) sat about 2-3px below their label's letters on her phone; lift them to the letters' middle */
+.shared-meal-action-grid .meal-inline-action>svg{transform:translateY(-.15em)}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -12261,8 +12264,8 @@ function makeBottomSheet(box,close){
  for(const el of [handle,header].filter(Boolean)){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 }
 /* v812: the one photo icon asks Take photo / Choose photo */
-/* v855 (S198): a centered pop-up with Take photo and Choose photo side by side, each an icon over its label */
-function openPhotoSourceMenu(onCamera,onGallery){const d=compactMealDialog('Add a photo','Photo source');d.box.classList.add('photo-source-dialog');const row=document.createElement('div');row.className='photo-source-actions';for(const [label,path,action] of [['Take photo','<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',onCamera],['Choose photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',onGallery]]){const b=document.createElement('button');b.type='button';b.className='smallbtn photo-source-action';b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+label+'</span>';b.onclick=()=>d.run(action);row.append(b)}d.box.append(row);return d}
+/* v855 (S198): a centered pop-up with Take photo and Choose photo side by side, each an icon over its label; v857: the camera button reads Open camera (her wording) */
+function openPhotoSourceMenu(onCamera,onGallery){const d=compactMealDialog('Add a photo','Photo source');d.box.classList.add('photo-source-dialog');const row=document.createElement('div');row.className='photo-source-actions';for(const [label,path,action] of [['Open camera','<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',onCamera],['Choose photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',onGallery]]){const b=document.createElement('button');b.type='button';b.className='smallbtn photo-source-action';b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+label+'</span>';b.onclick=()=>d.run(action);row.append(b)}d.box.append(row);return d}
 function compactMealButton(dialog,label,action){
  const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action';button.textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button);return button;
 }
