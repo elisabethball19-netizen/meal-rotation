@@ -2743,10 +2743,12 @@ function catchUpEmptyMealPlans(){
  if(typeof rotationCalendarTrackingReady!=='undefined'&&!rotationCalendarTrackingReady)return false;if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return false;
  const current=cookingLocalDate(cookingPlanningWeekStart());let changed=false;
  for(const plan of mealPlans){
-  if(!startNextWeekDue(plan)||plan.pendingNextWeekV1)continue;
+  /* v848: a next-week plan made for a week that has already passed (her Lunch tab kept one for Dec 1) no longer holds the tab back; it is dropped */
+  const pending=plan.pendingNextWeekV1,pastPending=!!pending&&typeof pending.week==='string'&&pending.week<current;
+  if(!startNextWeekDue(plan)||pending&&!pastPending)continue;
   const live=plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan;
   if(getDisplayedWeekdayMealsForPlan(live).length)continue;
-  plan.mealPlanWeekStartV1=current;plan.rotationCalendar=rotationCalendarForPlan(plan,[]);changed=true;
+  if(pastPending)delete plan.pendingNextWeekV1;plan.mealPlanWeekStartV1=current;plan.rotationCalendar=rotationCalendarForPlan(plan,[]);changed=true;
  }
  if(changed){try{localStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}))}catch(e){}if(typeof clearAllocationMemo==='function')clearAllocationMemo()}
  return changed;

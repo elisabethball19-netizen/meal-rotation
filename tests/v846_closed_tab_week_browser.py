@@ -12,6 +12,8 @@ sb.fixture.HOOK += r'''window.h846={
  prompt:()=>!!document.querySelector('.start-next-week-dialog'), close:()=>{document.querySelector('.start-next-week-dialog')?.remove();return true},
  pending:id=>{const p=mealPlans.find(x=>x.id===id);p.pendingNextWeekV1={weekdayCategories:{}};saveActiveMealPlan(false);return true},
  unprompt:()=>{(typeof testStorage!=='undefined'?testStorage:localStorage).removeItem('mealRotationStartWeekPromptedV1');return 1},
+ pastPending:id=>{const p=mealPlans.find(x=>x.id===id);p.pendingNextWeekV1={version:1,week:'2026-10-27',choices:{}};saveActiveMealPlan(false);return true},
+ hasPending:id=>!!mealPlans.find(x=>x.id===id).pendingNextWeekV1,
  day:()=>{makeAheadLocalDay='2000-01-01';syncMakeAheadLocalDay();return true}
 };'''
 def run(b,name):
@@ -39,6 +41,9 @@ def run(b,name):
     # 4. something set for next week: left for Start next week
     p.evaluate("k=>h846.stale(k,'2026-10-27')",snack); p.evaluate('k=>h846.pending(k)',snack); p.evaluate('k=>h846.open(k)',snack); p.wait_for_timeout(300)
     assert p.evaluate('k=>h846.week(k)',snack)=='2026-10-27', 'pending tab not moved'
+    # 4b (v848). a next-week plan for a week already past no longer holds the tab back; it is dropped
+    p.evaluate('k=>h846.pastPending(k)',snack); p.evaluate('k=>h846.open(k)',first); p.wait_for_timeout(300); p.evaluate('h846.close()'); p.evaluate('k=>h846.open(k)',snack); p.wait_for_timeout(300)
+    assert p.evaluate('k=>h846.week(k)',snack)==now and not p.evaluate('k=>h846.hasPending(k)',snack), 'past next-week plan dropped'
     # 5. a tab with meals is never moved by itself; when behind, opening it asks Start next week
     assert p.evaluate('k=>h846.week(k)',first)==fweek
     p.evaluate('k=>h846.open(k)',first); p.wait_for_timeout(300); p.evaluate('h846.close()')
