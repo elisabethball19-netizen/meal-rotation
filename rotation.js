@@ -1173,25 +1173,26 @@ function openHelpModal(){
  const intro=document.createElement('p');intro.textContent=top?'The Meals page displays the meals assigned to weekdays in the selected Breakfast, Lunch, or Dinner tab.':'Meal Groups contains your recipes, organized into In rotation and Paused. Expand a group to manage its meals.';content.append(intro);
  const items=top?[
   ['Meal-plan tabs','Choose a tab to see its own weekday assignments. Long-press a tab to rename, reorder, or delete it.'],
-  ['Tap a displayed meal','Open the recipe. Use its chevron for planning, editing, groceries, sides, Favorite and Last cooked.'],
-  ['Long-press a displayed meal','Open the weekday meal-change and grocery-list options.'],
+  ['Tap a displayed meal','Open the recipe. Use its chevron to edit, change or skip the meal, see its groceries, scale it, add sides, or mark it Favorite or Adjust.'],
+  ['Tap a day','Tap a day’s name to change the groups it selects meals from.'],
   ['Start next week','Select which scheduled meals to replace, then start next week. Unselected meals carry forward.'],
   ['Weekday group headings','Tap a group name in a weekday card to open that group in Meal Groups.'],
-  ['Navigation buttons','Use the bottom bar to open Meals, Week, Groceries, or Meal Groups.'],
+  ['Navigation buttons','Use the bottom bar to open Meals, Meal Groups and Groceries. Menu and Ask AI appear there when they are turned on.'],
   ['Menu','See today, tomorrow and the next five days across your meal tabs, with the prep due each day. Tap a day to expand it and check off prep tasks.'],
-  ['Grocery List','Review ingredients from the tabs you include; select, deselect, or hide checked groceries.'],
+  ['Shopping List','Tap an item to edit it. Switch to Next week or Both weeks to shop ahead.'],
   ['Settings and backups','Configure display and weekday options, export or restore backups. Review changes before saving or discarding.'],
   ['Ask AI','Turn on Show Ask AI in Settings to get recipe ideas and help from an AI of your choice.']
  ]:[
   ['Open a group','Tap its heading or chevron to expand or collapse it. Opening one section closes the others.'],
-  ['Edit a group','Tap its pencil to rename or delete it. Long-press a group name or blank card area and drag to save a custom display order. Reset to Weekday Order restores automatic ordering without changing assignments.'],
+  ['Edit a group','Tap its pencil to rename or delete it. Choose Reorder groups from the ⋯ menu to change their order.'],
   ['Add a meal','Tap + to add a meal to the selected group.'],
-  ['Edit a meal','Choose Edit meal from its meal actions. The editor opens beneath the selected meal.'],
+  ['Edit a meal','Tap its chevron and choose Edit recipe.'],
+  ['Select several meals','Press and hold a meal’s name to select meals to move or delete together.'],
   ['Move a meal in rotation','Tap its up or down arrow to move it to the top or bottom of the group; hold to move one position.'],
-  ['Recipe status','Choose In rotation or Paused in the recipe status control.'],
+  ['Pause a meal','Tap its chevron and choose Pause. Paused recipes are saved, but not scheduled; Resume brings them back.'],
   ['Shared meals','Shared recipes can appear in more than one group; changes to one may affect their other appearances.'],
   ['Last cooked','Shows the latest recorded cooking date when enabled.'],
-  ['Navigation','Use the bottom bar to open Meals, Week, Groceries, or Meal Groups.']
+  ['Navigation','Use the bottom bar to open Meals, Meal Groups and Groceries. Menu and Ask AI appear there when they are turned on.']
  ];
  items.forEach(([gesture,desc])=>{const h=document.createElement('strong');h.textContent=gesture;h.style.display='block';h.style.marginTop='12px';const d=document.createElement('div');d.textContent=desc;d.style.color='var(--muted,#666)';d.style.fontSize='14px';content.append(h,d)});
  const tutorialButton=document.createElement('button');tutorialButton.type='button';tutorialButton.className='smallbtn';tutorialButton.textContent='Start Tutorial';tutorialButton.style.marginTop='16px';tutorialButton.onclick=()=>{overlay.remove();startMealTutorial()};content.prepend(tutorialButton);

@@ -313,6 +313,46 @@ function appendSetupBanner(parent){
  const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='×';close.onclick=()=>{setSetupStage('done');hint.remove()};
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }
+// v839 (O27): page tips. The x hides a tip everywhere at once; the page title's tips icon brings that page's tips back.
+const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-adjust-tip'],groups:['groups-sections-tip'],groceries:['grocery-shop-ahead-tip']};
+function pageTipHidden(id){return !!readHiddenTips()[id]}
+function pageTipsAnyHidden(page){return (PAGE_TIP_IDS[page]||[]).some(pageTipHidden)}
+function syncPageTipRestore(page){const any=pageTipsAnyHidden(page)||(page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden());document.querySelectorAll('[data-tips-page="'+page+'"]').forEach(b=>{b.hidden=!any})}
+function pageTip(id,page,lines,inCard=false){
+ if(pageTipHidden(id))return null;
+ const tip=document.createElement(inCard?'div':'aside');tip.className=inCard?'side-state-note page-tip':'onboarding-hint page-tip';tip.dataset.pageTip=id;
+ const text=document.createElement(inCard?'span':'p');if(!inCard)text.className='onboarding-hint-copy';
+ lines.forEach((line,i)=>{if(i)text.append(document.createElement('br'));text.append(line)});
+ const close=document.createElement('button');close.type='button';close.className=inCard?'side-state-note-close':'onboarding-dismiss';close.setAttribute('aria-label','Hide this tip');close.textContent='\u00d7';
+ close.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);document.querySelectorAll('[data-page-tip="'+id+'"]').forEach(x=>x.remove());syncPageTipRestore(page)};
+ tip.append(text,close);return tip;
+}
+function pageTipsRestoreButton(page){const b=document.createElement('button');b.type='button';b.className='iconbtn page-tips-restore';setIconButton(b,'tip','Show tips');b.dataset.tipsPage=page;b.hidden=!pageTipsAnyHidden(page);b.onclick=()=>showPageTips(page);return b}
+function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render()}
+function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;const tip=pageTip('meals-rotation-tip','meals',['Each day selects its next meal from the group assigned to it. Meals are rotated in their groups based on how long ago they were cooked.','Tap a day to change its groups.']);if(tip)list.append(tip)}
+// v839 (O27): one tip under a recipe's Steps heading; its restore icon sits beside the Steps pencil.
+function appendRecipeStepsTip(dest){
+ const head=dest.lastElementChild;if(!head||!head.classList.contains('recipe-section-head'))return;
+ const p=document.createElement('p');p.className='recipe-steps-tip';p.textContent='Tap a step to check it off, or its timer to start it. Hold a step to change which ingredients are linked to it. The lightbulb in the recipe tools keeps your screen on.';
+ dest.append(p);dismissibleTip(head,p,'recipe-steps-tip');
+ const restore=head.querySelector(':scope>.tip-restore'),pencil=[...head.children].find(c=>c.tagName==='BUTTON'&&!c.classList.contains('tip-restore'));if(restore&&pencil)head.insertBefore(restore,pencil);
+}
+// v839 (O27): about a week after first use, one reminder to save a backup. Shown once; never on top of another pop-up.
+const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
+function maybePromptBackup(now=new Date()){
+ if(!showTop||editId!==null||recipeViewer||groceryTabActive||document.hidden||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog'))return false;
+ let v;try{v=JSON.parse(window.localStorage.getItem(BACKUP_NUDGE_KEY)||'{}')||{}}catch(_){return false}
+ const today=cookingLocalDate(now),save=()=>{try{window.localStorage.setItem(BACKUP_NUDGE_KEY,JSON.stringify(v));return true}catch(_){return false}};
+ if(!v.first){v.first=today;save();return false}
+ if(v.shown||!meals.some(m=>m.cat))return false;
+ if(Math.round((new Date(today+'T12:00:00')-new Date(v.first+'T12:00:00'))/864e5)<7)return false;
+ v.shown=today;if(!save())return false;
+ const d=recipeBulkDialog('Save a backup',null,true);d.overlay.classList.add('backup-nudge-dialog');
+ const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Your recipes are saved only on this phone. Save a backup now and then, so you don\u2019t lose them.';
+ const actions=document.createElement('div');actions.className='onboarding-actions';
+ actions.append(obButton('Save backup','onboarding-primary',()=>{d.close();document.getElementById('saveBackupButton')?.click()}),obButton('Not now','onboarding-link',()=>d.close()));
+ d.panel.append(copy,actions);return true;
+}
 function dismissOnboardingHint(){
  if(onboardingHintDismissed)return;
  try{if(window.localStorage.getItem(ONBOARDING_SAMPLE_KEY)!=='true')return}catch(_){return}
