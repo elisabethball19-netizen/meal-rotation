@@ -5556,6 +5556,7 @@ function buildRecipeTagsSection(meal,after){
    for(const tag of allRecipeLabels().filter(x=>!draft.some(t=>labelKey(t)===labelKey(x))&&(!q||labelKey(x).includes(q)))){const b=document.createElement('button');b.type='button';b.className='recipe-tag-chip recipe-tag-suggestion';b.textContent='+ '+tag;b.setAttribute('aria-label','Add tag '+tag);b.onclick=()=>put(tag);list.append(b)}
    list.hidden=!list.childElementCount};
   input.oninput=paint;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();put(input.value)}};
+  for(const el of [list,have])el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});/* tapping a tag keeps the keyboard up (no blur and refocus) */
   for(const type of ['input','change'])d.panel.addEventListener(type,e=>e.stopPropagation());/* typing here must not mark the recipe changed until the check */
   const actions=document.createElement('div');actions.className='meal-unified-actions';
   const btn=(icon,label,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=action;actions.append(b)};

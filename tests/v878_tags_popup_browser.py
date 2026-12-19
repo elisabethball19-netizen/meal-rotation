@@ -42,6 +42,8 @@ def run(b, name):
     assert set(sugg()) == {'+ Chicken', '+ Quick', '+ Weeknight', '+ Chinese'}, sugg()
     field.fill('chi'); p.wait_for_timeout(100)
     assert sugg() == ['+ Add “chi”', '+ Chicken', '+ Chinese'], sugg()
+    # tapping a suggestion does not take focus from the box (the phone keyboard stays up)
+    assert ev('''()=>{const b=[...document.querySelectorAll('.recipe-tag-suggestion')].find(x=>x.textContent==='+ Chicken'),e=new PointerEvent('pointerdown',{bubbles:true,cancelable:true});b.dispatchEvent(e);return e.defaultPrevented}''')
     dlg.get_by_role('button', name='Add tag Chicken').tap()
     assert field.input_value() == '' and dlg.locator('.recipe-tag-dialog-chips .recipe-tag-chip').count() == 1
     field.fill('Spicy'); field.press('Enter')
