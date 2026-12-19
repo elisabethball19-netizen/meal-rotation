@@ -2194,3 +2194,5 @@ MOVED 2026-12-18 from 04-remaining-work.txt CURRENT PHONE TEST: v811-v830 builds
 3 (v835, S202) Share recipe icon copies the recipe; pasted into another app as readable text; icon matches its row. PASS
 
 2026-12-18 20:43 (her time) v836 (O20 linker fixes) phone test, 1 of 1 pass: Argentine Pork Chops step 1 lights the pork chops, step 4 the parsley, in the installed app. PASS
+
+2026-12-18 21:10 (her time) v837 + v838 (S200 AI description in Notes, S201 import pop-up wording) phone test, 1 of 1 pass: a new AI recipe saved in the installed app starts its Notes with the AI's description. PASS
