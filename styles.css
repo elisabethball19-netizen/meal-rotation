@@ -3895,3 +3895,8 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 
 /* v857 (her phone 2026-12-19): meal card action icons (Meals and Meal Groups) sat about 2-3px below their label's letters on her phone; lift them to the letters' middle */
 .shared-meal-action-grid .meal-inline-action>svg{transform:translateY(-.15em)}
+
+/* v859 (her request 2026-12-19): every picked choice button is the same green as Scale and the task app (picked #e9f4ee fill, #3f7a5c border; unpicked pale grey #fafafa, #e2e2e2 border, #626262 text) */
+#editor .meal-editor-segmented button[aria-pressed="true"],.preparation-task-dialog .meal-editor-segmented button[aria-pressed=true],.ai-ingredient-chip[aria-pressed=true]{background:#e9f4ee;border-color:#3f7a5c;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
+.ai-ingredient-chip{background:#fafafa;border-color:#e2e2e2;color:#626262}
+.serving-add-modes{background:transparent;padding:2px;gap:3px}.serving-add-modes button{border:1px solid #e2e2e2;border-radius:5px;background:#fafafa;color:#626262}.serving-add-modes [aria-selected=true]{background:#e9f4ee;border-color:#3f7a5c;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
