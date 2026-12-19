@@ -412,6 +412,10 @@ function saveEnrichedRecipe(mealId,details){
  try{localStorage.setItem('mealRotationDataV1',JSON.stringify({cats,active,meals:next}))}catch(e){return false}
  for(const [m,copy] of replacements)Object.assign(m,copy);if(recipeViewer)recipeViewer.contentChanged=true;reconcileAllCookingData();return true;
 }
+/* v851 (her question 2026-12-18 11:30 PM: why so many imported recipes have ingredients but no steps): a Trello card or a search
+   page never holds the steps, so such a link is not fetched in the background (it used to be retried every 5 minutes and held up the
+   recipes whose website does have them). */
+function recipeFetchableUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol))return false;const host=u.hostname.replace(/^www\./,'');return !/(^|\.)trello\.com$/.test(host)&&!(/(^|\.)google\.[a-z.]+$/.test(host)&&/^\/(search|url)\b/.test(u.pathname))}catch(_){return false}}
 const recipeImportFailures=new Map();
 async function fetchInternalRecipe(meal,signal){
  const url=String(recipeOriginalUrl(meal)||meal.url||'');if(!url)throw Error('No recipe URL is saved.');
@@ -422,7 +426,7 @@ async function fetchInternalRecipe(meal,signal){
 }
 async function enrichViewedRecipe(meal){
  if(instructionBlocks(meal.instructions).some(x=>x.type==='step')||!recipeOriginalUrl(meal))return;
- const view=recipeViewer;if(!meal.recipeImportPending){view.importMessage='Instructions are missing. Add them in Edit recipe, or import a complete recipe file from Settings → Recipes.';renderRecipeViewer();return}const tab=view.activeTab,controller=new AbortController();view.importController=controller;view.importMessage='Importing recipe details…';renderRecipeViewer();
+ const view=recipeViewer;if(!meal.recipeImportPending||!recipeFetchableUrl(recipeOriginalUrl(meal))){view.importMessage='Instructions are missing. Add them in Edit recipe, or import a complete recipe file from Settings → Recipes.';renderRecipeViewer();return}const tab=view.activeTab,controller=new AbortController();view.importController=controller;view.importMessage='Importing recipe details…';renderRecipeViewer();
  try{const details=await fetchInternalRecipe(meal,controller.signal);if(recipeViewer!==view||view.activeTab!==tab||controller.signal.aborted)return;
   const changed=saveEnrichedRecipe(meal.id,details);view.importMessage=instructionBlocks(meal.instructions).some(x=>x.type==='step')?'':(changed?'Available recipe details were imported, but this source did not provide instructions. Add instructions in Edit meal or view the original recipe.':'Instructions could not be saved or were unavailable. Existing recipe content has been kept.');renderRecipeViewer();
  }catch(e){if(recipeViewer!==view||view.activeTab!==tab||controller.signal.aborted)return;const why=(String(e?.message||'').match(/\(Website:[^)]*\)/)||[])[0]||(/recently/.test(String(e?.message||''))?'(Tried a moment ago; try again in a minute.)':'');view.importMessage='Instructions could not be imported from this source. Your saved ingredients and details are still available; add instructions in Edit meal or view the original recipe.'+(why?' '+why:'');renderRecipeViewer()}/* v562: the reason is shown so a failing source can be diagnosed */
@@ -438,7 +442,7 @@ function recordRecipeImportAttempt(id,pending,retryAt=0,signature=null){
 async function enrichImportedRecipes(ids){
  for(const id of ids)if(!recipeImportInFlight.has(id))recipeImportJobs.add(id);if(recipeImportWorkersActive||recipePageLeaving||recipeBackgroundWritesBlocked())return;recipeImportWorkersActive=true;
  async function worker(){while(recipeImportJobs.size){if(recipePageLeaving||recipeBackgroundWritesBlocked())break;const id=recipeImportJobs.values().next().value;recipeImportJobs.delete(id);const meal=meals.find(m=>m.id===id);
-  if(!meal||instructionBlocks(meal.instructions).some(b=>b.type==='step')||!recipeOriginalUrl(meal))continue;const signature=recipeImportTargetSignature(meal);recipeImportInFlight.add(id);
+  if(!meal||instructionBlocks(meal.instructions).some(b=>b.type==='step')||!recipeOriginalUrl(meal))continue;if(!recipeFetchableUrl(recipeOriginalUrl(meal))){recordRecipeImportAttempt(id,false,0);continue}const signature=recipeImportTargetSignature(meal);recipeImportInFlight.add(id);
   try{const details=await fetchInternalRecipe(meal);saveEnrichedRecipe(id,details);const needsSave=details.instructions?.some(b=>b.type==='step')&&!instructionBlocks(meals.find(m=>m.id===id)?.instructions).some(b=>b.type==='step');recordRecipeImportAttempt(id,!!needsSave,needsSave?(editId!==null?0:Date.now()+300000):0,signature)}
   catch(e){recordRecipeImportAttempt(id,true,Date.now()+300000,signature)}finally{recipeImportInFlight.delete(id)}
  }}
@@ -649,7 +653,7 @@ function recipeImportMealBase(r,sourceId,canonicalLabels,defaultRotation){
   const cook=recipeImportMinutes(r.cookTime);
   const importedLabels=[...new Set(recipeImportTags(r).filter(tag=>typeof SETUP_WORKFLOW==='undefined'||!SETUP_WORKFLOW.test(String(tag).trim().replace(/\u2019/g,"'"))).map(tag=>{/* v561: planning lists (this/next week's meal plan, to try…) are not kept as tags */const key=labelKey(tag);if(!canonicalLabels.has(key))canonicalLabels.set(key,tag.trim().replace(/\s+/g,' '));return canonicalLabels.get(key)}))];
   const importedDetails=completeRecipeFields(r);
-  return {recipeImportReferences:importedDetails.recipeImportReferences,recipeImportPending:!importedDetails.instructions.some(b=>b.type==='step')&&!!(recipeImportUrl(r)||importedDetails.originalRecipeUrl),instructions:importedDetails.instructions,notes:importedDetails.notes,originalRecipeUrl:importedDetails.originalRecipeUrl,name:r.name.trim(),labels:importedLabels,...recipeImportStatus(r,defaultRotation),groceryDefaultAll:true,groceryStaplesOff:true,prep,cook,total:total!==''?total:(prep!==''&&cook!==''?Number(prep)+Number(cook):''),marinate:importedDetails.marinate,...(importedDetails.servings?{servings:importedDetails.servings}:{}),url:recipeImportUrl(r),sourceUrl:recipeImportSourceUrl(r),recipeSageId:/^[0-9a-f]{8}-/.test(sourceId)?sourceId:'',importSourceId:sourceId,ingredients:importedDetails.ingredients};
+  return {recipeImportReferences:importedDetails.recipeImportReferences,recipeImportPending:!importedDetails.instructions.some(b=>b.type==='step')&&(recipeFetchableUrl(recipeImportUrl(r))||recipeFetchableUrl(importedDetails.originalRecipeUrl)),instructions:importedDetails.instructions,notes:importedDetails.notes,originalRecipeUrl:importedDetails.originalRecipeUrl,name:r.name.trim(),labels:importedLabels,...recipeImportStatus(r,defaultRotation),groceryDefaultAll:true,groceryStaplesOff:true,prep,cook,total:total!==''?total:(prep!==''&&cook!==''?Number(prep)+Number(cook):''),marinate:importedDetails.marinate,...(importedDetails.servings?{servings:importedDetails.servings}:{}),url:recipeImportUrl(r),sourceUrl:recipeImportSourceUrl(r),recipeSageId:/^[0-9a-f]{8}-/.test(sourceId)?sourceId:'',importSourceId:sourceId,ingredients:importedDetails.ingredients};
 }
 function showRecipeImportSelection(items,filename){
  const sideChoices=new Set(),side=builtinSidesGroup();
