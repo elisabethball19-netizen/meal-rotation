@@ -331,7 +331,7 @@ function pageTip(id,page,lines,inCard=false){
 }
 function pageTipsRestoreButton(page){const b=document.createElement('button');b.type='button';b.className='iconbtn page-tips-restore';setIconButton(b,'tip','Show tips');b.dataset.tipsPage=page;b.hidden=!pageTipsAnyHidden(page);b.onclick=()=>showPageTips(page);return b}
 function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render()}
-function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;const tip=pageTip('meals-rotation-tip','meals',['Each day selects its next meal from the group assigned to it. Meals are rotated in their groups based on how long ago they were cooked.','Tap a day to change its groups.']);if(tip)list.append(tip)}
+function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;const tip=pageTip('meals-rotation-tip','meals',['Each day selects its next meal from the group assigned to it. Meals are rotated in their groups based on how long ago they were cooked.','Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
 // v839 (O27): one tip under a recipe's Steps heading; its restore icon sits beside the Steps pencil.
 function appendRecipeStepsTip(dest){
  const head=dest.lastElementChild;if(!head||!head.classList.contains('recipe-section-head'))return;

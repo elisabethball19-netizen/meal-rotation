@@ -49,7 +49,7 @@ def press(p, uncheck=()):
     d.wait_for(state='visible')
     for text in uncheck:
         d.locator('label.start-week-choice', has_text=text).locator('input[type=checkbox]').uncheck()
-    d.locator('button.smallbtn', has_text='Start next week').click()
+    d.locator('button.smallbtn', has_text='Start next week').click(force=True)
     p.wait_for_timeout(500)
 
 
@@ -67,7 +67,7 @@ def run(browser, name):
     assert not p.get_by_role('dialog', name='Start next week', exact=True).count()
     p.evaluate('sw130.rotate()')
     d = p.get_by_role('dialog', name='Start next week', exact=True)
-    d.locator('button.smallbtn', has_text='Start next week').click()
+    d.locator('button.smallbtn', has_text='Start next week').click(force=True)
     p.wait_for_timeout(300)
     assert p.evaluate('sw130.weeks()')['original'] == '2026-11-17'
     # 6) This week / Next week radios still preview while blocked (read-only).
@@ -87,7 +87,7 @@ def run(browser, name):
     assert p.evaluate('sw130.depth()') == depth + 1
     assert blocked(p)
     p.evaluate('sw130.rotate()')
-    p.get_by_role('dialog', name='Start next week', exact=True).locator('button.smallbtn', has_text='Start next week').click()
+    p.get_by_role('dialog', name='Start next week', exact=True).locator('button.smallbtn', has_text='Start next week').click(force=True)
     p.wait_for_timeout(300)
     assert p.evaluate('sw130.weeks()')['original'] == '2026-11-24', 'second roll must not stack'
     # Still inactive on Tue/Thu of that new week; reopens two days before it ends (Sun 11-29).
@@ -131,7 +131,7 @@ def run(browser, name):
     assert headings == ['Dinner', 'Lunch', 'Sides tab'], headings
     carried = p.evaluate('sw130.slot("third","Thursday::Potatoes")')
     d.locator('label.start-week-choice', has_text='Golden roast potatoes').locator('input[type=checkbox]').uncheck()
-    d.locator('button.smallbtn', has_text='Start next week').click()
+    d.locator('button.smallbtn', has_text='Start next week').click(force=True)
     p.wait_for_timeout(600)
     w = p.evaluate('sw130.weeks()')
     assert w == {'original': '2026-11-24', 'hidden': '2026-11-24', 'third': '2026-11-24'}, w

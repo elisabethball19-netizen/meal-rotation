@@ -24,7 +24,7 @@ def run(browser, name):
     ev('ag.groups()'); p.wait_for_timeout(700)
     card = p.locator('.master-category-card[data-category="%s"]' % g)
     if not card.locator('.master-category-title').first.is_visible():
-        p.get_by_text('Other groups', exact=False).first.click(); p.wait_for_timeout(500)
+        p.get_by_text('Other groups', exact=True).first.click(); p.wait_for_timeout(500)
     card.locator('.master-category-title').first.click(); p.wait_for_timeout(500)
     row = card.locator('.master-category-meal', has_text='Moscow Mule')
     row.locator('.group-recipe-toggle').first.click(); p.wait_for_timeout(500)
@@ -62,7 +62,7 @@ def run(browser, name):
     ev('ag.mix()'); ev('ag.groups()'); p.wait_for_timeout(700)
     mc = p.locator('.master-category-card[data-category="Mixes"]')
     if not mc.locator('.master-category-title').first.is_visible():
-        p.get_by_text('Other groups', exact=False).first.click(); p.wait_for_timeout(500)
+        p.get_by_text('Other groups', exact=True).first.click(); p.wait_for_timeout(500)
     if mc.locator('.master-category-title').first.get_attribute('aria-expanded') != 'true':
         mc.locator('.master-category-title').first.click(); p.wait_for_timeout(500)
     assert mc.locator('.master-category-group-head .group-section-organize').count() == 0, 'no ⋯ on the Mixes sections'
