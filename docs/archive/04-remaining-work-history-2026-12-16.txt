@@ -2192,3 +2192,5 @@ MOVED 2026-12-18 from 04-remaining-work.txt CURRENT PHONE TEST: v811-v830 builds
 1 Edit with an unsaved change, paste a changed recipe, Save as a second version, check: 'Save changes to version 1 before closing?'; check saved to version 1, then version 2 opened. PASS
 2 'Replace what is different?' and Delete group windows: chosen radio shows a filled dot, no green outline on its row. PASS
 3 (v835, S202) Share recipe icon copies the recipe; pasted into another app as readable text; icon matches its row. PASS
+
+2026-12-18 20:43 (her time) v836 (O20 linker fixes) phone test, 1 of 1 pass: Argentine Pork Chops step 1 lights the pork chops, step 4 the parsley, in the installed app. PASS
