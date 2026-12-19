@@ -10186,8 +10186,9 @@ function openManualGroceryEditor(item=null,refresh=()=>renderList()){
   saveManualGroceryItems(item?current.map(record=>record.id===item.id?withRepeat(record):record):[...current,withRepeat({id:crypto.randomUUID?.()||'manual-'+Date.now()+'-'+Math.random().toString(36).slice(2),checked:false})])});
  if(item)action('delete','Delete grocery item',()=>{if(item.regularId)testStorage.setItem(REGULAR_GROCERIES_KEY,JSON.stringify(regularGroceryItems().filter(template=>template.id!==item.regularId)));saveManualGroceryItems(manualGroceryItems().filter(record=>record.id!==item.id))});
  action('cancel','Cancel',()=>{});actions.lastElementChild.onclick=d.close;
- field.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click()}};const importRow=item?null:document.createElement('button');if(importRow){/* v864 (her note 2026-12-19 12:48 PM): Import a list lives in the + pop-up */importRow.type='button';importRow.className='iconbtn grocery-import-open';setIconButton(importRow,'import-list','Import a list');/* v866 (her note 12:59 PM): an icon level with the title, at the right */const heading=d.panel.querySelector(':scope > strong');if(heading){const head=document.createElement('div');head.className='grocery-add-head';heading.replaceWith(head);head.append(heading,importRow)}importRow.onclick=()=>{d.close(false,true);const go=()=>openGroceryListImport(refresh);if(typeof groupHistoryClosing!=='undefined'&&groupHistoryClosing&&groupHistorySettled)groupHistorySettled.then(go);else go()}}
- d.panel.append(field,repeatLabel,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
+ field.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click()}};const importRow=item?null:document.createElement('button');if(importRow){/* v864 (her note 2026-12-19 12:48 PM): Import a list lives in the + pop-up */importRow.type='button';importRow.className='iconbtn grocery-import-open';setIconButton(importRow,'import-list','Import a list');/* v866 (her note 12:59 PM): an icon level with the title, at the right */const heading=d.panel.querySelector(':scope > strong');if(heading){const head=document.createElement('div');head.className='grocery-add-head';heading.replaceWith(head);head.append(heading,importRow)}importRow.onclick=()=>{d.close(false,true);askAiForGroceryList()}/* v867: straight to her AI */}
+ const tip=!item&&typeof pageTip==='function'?pageTip('grocery-import-tip','groceries',['Select the photo icon to have '+(typeof aiTargetName==='function'?aiTargetName():'Claude')+' read and import your grocery list.'],true):null;/* v867 (her words 2026-12-19 1:05 PM): closable; Show tips in the ⋯ menu brings it back */
+ d.panel.append(...(tip?[tip]:[]),field,repeatLabel,error,actions);fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
 // "Sometimes" links (v623): a linked recipe whose groceries join the list only on the weeks it is switched on.
 // Defaults: {parentKey:[childId]}; per week: {"plan|day|child|parent|date":true}. Saved apart from recipes; backups include both keys.
@@ -10287,13 +10288,20 @@ function groceryImportLines(text){let lines=String(text??'').replace(/\r/g,'').s
  const seen=new Set(),out=[];for(let line of lines){line=line.replace(/^(?:[-*•·▪◦‣–—]+|\d{1,2}[.)])\s*/,'').replace(/\*\*/g,'').trim();if(!line||/:$/.test(line))continue;/* 'Here is the list:' */const key=line.toLowerCase();if(seen.has(key))continue;seen.add(key);out.push(line)}
  return out}
 function groceryImportOnList(){const cores=new Set();try{for(const [key,item]of getMasterGroceryItems())if(!groceryItemChecked(key,item))cores.add(groceryExtraCore(item.line))}catch(_){}try{for(const item of manualGroceryItems())if(!item.checked)cores.add(groceryExtraCore(item.text))}catch(_){}cores.delete('');return cores}
+/* v867 (her design 2026-12-19 1:05 PM): the photo icon goes straight to her AI with the request; when she comes back to the app, Import a list
+   opens with only the paste box. The wait is saved (mealRotationGroceryImportPendingV1) so it also survives the app being closed, for 3 hours. */
+const GROCERY_IMPORT_PENDING_KEY='mealRotationGroceryImportPendingV1';
+function groceryImportPending(){try{const v=JSON.parse(testStorage.getItem(GROCERY_IMPORT_PENDING_KEY)||'null');return v&&Number.isFinite(v.at)&&Date.now()-v.at>=0&&Date.now()-v.at<3*36e5?v:null}catch(_){return null}}
+function setGroceryImportPending(on){try{if(on)testStorage.setItem(GROCERY_IMPORT_PENDING_KEY,JSON.stringify({at:Date.now()}));else testStorage.removeItem(GROCERY_IMPORT_PENDING_KEY)}catch(_){}}
+async function askAiForGroceryList(){setGroceryImportPending(true);const mine=groceryImportPending()?.at;let note='';try{note=await sendAiRequest(GROCERY_IMPORT_REQUEST)}catch(_){note='Could not open '+(typeof aiTargetName==='function'?aiTargetName():'your AI')+'.'}if(note&&typeof aiToast==='function')aiToast(note);
+ setTimeout(()=>{if(!document.hidden&&groceryImportPending()?.at===mine)resumeGroceryImport()},4000)/* the AI did not open (blocked): show the paste box here; only for this same request */}
+function resumeGroceryImport(){if(document.hidden||!groceryImportPending()||document.querySelector('.grocery-import-dialog'))return;if(typeof mealPersistence!=='undefined'&&(mealPersistence.recovery||mealPersistence.paused))return;
+ setGroceryImportPending(false);if(typeof groceryTabActive!=='undefined'&&!groceryTabActive){showTop=true;groceryTabActive=true;allMealsActive=false;aiTabActive=false;editId=null;render()}openGroceryListImport(()=>renderList({readOnly:true}))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(resumeGroceryImport,250)});window.addEventListener('pageshow',()=>setTimeout(resumeGroceryImport,1200));
 function openGroceryListImport(refresh=()=>renderList()){
  const d=recipeBulkDialog('Import a list',null,true);d.overlay.classList.add('grocery-import-dialog');
- const aiName=typeof aiTargetName==='function'?aiTargetName():'Claude';
- const ask=document.createElement('button');ask.type='button';ask.className='smallbtn grocery-import-ask';ask.textContent='Ask '+aiName+' to read a photo';
  const status=document.createElement('p');status.className='grocery-import-status';status.setAttribute('role','status');
  const field=document.createElement('textarea');field.className='grocery-import-text';field.rows=7;field.setAttribute('aria-label','Grocery list');field.placeholder='Paste or type the list here, one item per line';
- ask.onclick=async()=>{let note='';try{note=await sendAiRequest(GROCERY_IMPORT_REQUEST)}catch(e){note='Could not open '+aiName+'.'}status.textContent=(note?note+' ':'')+'Attach the photo there, then copy the answer and paste it here.'};
  const actions=document.createElement('div');actions.className='meal-unified-actions';
  const review=document.createElement('button');review.type='button';setIconButton(review,'save','Review list');
  const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();
@@ -10305,7 +10313,7 @@ function openGroceryListImport(refresh=()=>renderList()){
    /* the Edit groceries window has just stepped history back: close this one once that step lands, or Back goes one page too far */
    const closeImport=()=>d.close(false,true);if(typeof groupHistoryClosing!=='undefined'&&groupHistoryClosing&&groupHistorySettled)groupHistorySettled.then(closeImport);else closeImport();refresh();const ids=new Set(added.map(x=>x.id));
    if(typeof aiToast==='function')aiToast(added.length+(added.length===1?' item was':' items were')+" added to this week's shopping list.",{action:{label:'Undo',run:()=>{try{saveManualGroceryItems(manualGroceryItems().filter(x=>!ids.has(x.id)))}catch(e){}refresh()}}})}})};
- actions.append(review,cancel);d.panel.append(ask,status,field,actions);fitOneTimeMealViewport(d.overlay,d.panel);
+ actions.append(review,cancel);d.panel.append(field,status,actions);fitOneTimeMealViewport(d.overlay,d.panel);
 }
 const MIX_GROCERY_KEY='mealRotationMixGroceryChoicesV1';
 function mixGroceryChoices(meal){try{const r=JSON.parse(testStorage.getItem(MIX_GROCERY_KEY)||'{}')[sharedRecipeIdentity(meal)];return r&&typeof r==='object'&&Array.isArray(r.on)?r:null}catch(e){return null}}
@@ -15337,7 +15345,7 @@ function appendSetupBanner(parent){
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }
 // v839 (O27): page tips. The x hides a tip everywhere at once; the page title's tips icon brings that page's tips back.
-const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-adjust-tip','side-mix-tip'],groups:['groups-sections-tip','groups-paused-tip'],groceries:['grocery-shop-ahead-tip']};
+const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-adjust-tip','side-mix-tip'],groups:['groups-sections-tip','groups-paused-tip'],groceries:['grocery-shop-ahead-tip','grocery-import-tip']};
 function pageTipHidden(id){return !!readHiddenTips()[id]}
 function pageTipsAnyHidden(page){return (PAGE_TIP_IDS[page]||[]).some(pageTipHidden)}
 function syncPageTipRestore(page){const any=pageTipsAnyHidden(page)||(page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden());document.querySelectorAll('[data-tips-page="'+page+'"]').forEach(b=>{b.hidden=!any})}
