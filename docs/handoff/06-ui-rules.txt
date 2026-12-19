@@ -29,3 +29,4 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 27. Mute only what cannot be used right now; a control that can still be tapped (even one that turns a switch off) never looks muted. [S189, her note 2026-12-18 09:07]
 28. A list of grocery items anywhere (Edit groceries, group Shopping list extras) uses the Edit groceries row: a switch left of the name, tap the name to edit or delete; no X or pencil icons on the rows. [her note 2026-12-18 17:57, O25]
 29. A tip that names a section writes the name in that section heading's own style, and a tip about one section sits under that section when it is open. [her notes 2026-12-18 10:23-10:24 PM, O27]
+30. A row that opens a choice list shows its chosen value with a small down chevron right after it, not at the far right. [her note 2026-12-18 10:34 PM, S209 swipe rows]
