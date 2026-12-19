@@ -917,7 +917,7 @@ async function reviewRecipeImportItems(items,filename){
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
  const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,groceryStaplesOff:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
  /* O24: the app's linker sets the steps, not the AI */
- if(raw.aiReplacesRecipeId){record.aiReplacesRecipeId=raw.aiReplacesRecipeId;record.aiReplaceMode=raw.aiReplaceMode==='replace'?'replace':'update'}if(raw.aiReturnToGroups)record.aiReturnToGroups=true;if(raw.aiRecipe)record.aiRecipe=true;
+ if(raw.aiReplacesRecipeId){record.aiReplacesRecipeId=raw.aiReplacesRecipeId;record.aiReplaceMode=raw.aiReplaceMode==='replace'?'replace':'update';if(raw.aiDescription)record.aiDescription=raw.aiDescription}if(raw.aiReturnToGroups)record.aiReturnToGroups=true;if(raw.aiRecipe)record.aiRecipe=true;
  // Creation, membership changes, Save, Cancel and Undo all use the ordinary editor.
  await navigateAfterSettings(()=>addRecipeToGroup(raw.aiTargetGroup&&cats.includes(raw.aiTargetGroup)?raw.aiTargetGroup:(typeof onboardingImportGroup==='function'?onboardingImportGroup():''),record));
  if(editId!==null){const missing=[];if(!record.ingredients?.length)missing.push('ingredients');if(!record.prep&&!record.cook&&!record.total)missing.push('cooking times');if(missing.length){const note=document.createElement('p');note.className='muted import-missing-fields';note.textContent='The source did not provide readable '+missing.join(' or ')+'. Review and add them before saving.';document.querySelector('#editor .meal-editor-fields')?.prepend(note)}}
@@ -1013,7 +1013,7 @@ function aiProfileLines(options={}){
  {const tried=typeof howWasItAiLines==='function'?howWasItAiLines():[];if(tried.length)out.push('','How new recipes we tried went (use this to judge new ideas):',...tried)}{const disliked=(typeof recipeDislikes==='function'?recipeDislikes():[]).slice(0,30);if(disliked.length)out.push('','Meals we tried and didn\'t like (don\'t suggest these or close variations):',...disliked.map(item=>'- '+item.name+(item.note?' ('+item.note+')':'')))}if(regulars.length&&!options.noRegulars)out.push('','Other meals we already cook'+(options.avoidRepeats?' (for style only; please don\'t suggest these)':'')+': '+regulars.map(m=>m.name).join('; '));
  return out;
 }
-const AI_RECIPE_FORMAT=['Title: Recipe name','Prep time: 15 minutes','Cook time: 30 minutes','Servings: 4','Ingredients','1 lb chicken thighs [2]','3 cloves garlic, minced [3, 5]','...','Instructions','1. First step.','...','Notes','Any tips (optional), plus any brand notes marked with *.'];
+const AI_RECIPE_FORMAT=['Title: Recipe name','Description: One or two sentences about the dish.','Prep time: 15 minutes','Cook time: 30 minutes','Servings: 4','Ingredients','1 lb chicken thighs [2]','3 cloves garlic, minced [3, 5]','...','Instructions','1. First step.','...','Notes','Any tips (optional), plus any brand notes marked with *.'];
 const AI_TAG_RULE='Important: end EVERY ingredient line with the number(s) of the instruction steps that use it, in square brackets, like [2] or [3, 5]. Section labels (like "For the sauce:") get no brackets. Keep ingredient lines clean: no restriction labels (like "soy-free") and no brand names. If a specific brand matters for a restricted ingredient, put it in Notes, one per line, like "* Worcestershire: US Lea & Perrins is soy-free", and add a * right after that ingredient on its line, before the brackets, like "1 tsp Worcestershire* [3]". Only add a * when you wrote a note for it.';
 function aiRecipeText(meal){
  const lines=['Recipe: '+(meal.name||'Untitled'),'Ingredients:'];for(const l of meal.ingredients||[]){const t=String(typeof l==='string'?l:l?.text||'').trim();if(t)lines.push(t)}
@@ -1044,6 +1044,19 @@ function buildAiJobRequest(job,data={}){
 }
 function buildAskAiRequest(mode,input){return buildAiJobRequest(mode==='fridge'?'fridge':'write',{input})}
 function askAiDurationMinutes(text){const t=String(text||'').toLowerCase();let total=0,found=false;const h=t.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/),m=t.match(/(\d+)\s*(?:m|min|mins|minute|minutes)\b/);if(h){total+=Math.round(parseFloat(h[1])*60);found=true}if(m){total+=parseInt(m[1],10);found=true}if(!found){const n=t.match(/^\s*(\d+)\s*$/);if(n){total=parseInt(n[1],10);found=true}}return found&&total>0?total:null}
+// S200 (v837, her request 2026-12-18): the AI's short description of the dish (an explicit Description line, or the
+// sentences it writes between the Title and the Ingredients) goes at the top of the recipe's Notes.
+function aiAnswerDescription(text){
+ const lines=String(text||'').split('\n'),clean=l=>l.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'').replace(/^[*_]+(?=\S)|(?<=\S)[*_]+$/g,'').trim();
+ const start=lines.findIndex(l=>/^title\s*:/i.test(clean(l)));if(start<0)return '';
+ const out=[];
+ for(const raw of lines.slice(start+1)){const line=clean(raw);if(!line)continue;
+  if(/^(?:ingredients|instructions|directions|method|steps|notes)\s*:?$/i.test(line)||/^(?:[-*•▢☐□]|\d+[.)]?)\s/.test(raw.trim()))break;
+  const labelled=line.match(/^(?:description|about(?: this dish)?|summary)\s*:\s*(.*)$/i);if(labelled){if(labelled[1].trim())out.push(labelled[1].trim());continue}
+  if(/^[\w ()]{1,25}:(?:\s|$)/.test(line))continue;/* Prep time:, Servings:, Group:, Why: ... */
+  out.push(line)}
+ return normalizeRecipeText(out.join(' '));
+}
 function askAiItemFromAnswer(answer){
  let text=String(answer||'').replace(/\r/g,'').replace(/^```[a-z]*\n?|```$/gm,'').trim();const start=text.search(/^\s*(?:\*\*)?Title:/im);if(start>0)text=text.slice(start);
  text=text.replace(/(?:\n[ \t]*(?:enjoy|hope (?:this|that|you)|let me know|feel free|happy cooking|bon app|i can also|would you like|want me to)[^\n]*)+\s*$/i,'').trim();
@@ -1054,6 +1067,7 @@ function askAiItemFromAnswer(answer){
  const block=[],stepTags={},lines=text.split('\n');let inside=false;for(const line of lines){const head=line.trim().replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'').replace(/:$/,'').trim();if(/^ingredients$/i.test(head)){inside=true;continue}if(inside&&/^(?:instructions|directions|method|steps|notes)$/i.test(head))break;if(inside&&line.trim()){const clean=line.trim().replace(/^(?:[-*•]|\d+[.)])\s+/,''),tag=clean.match(/\s*\[\s*(?:steps?\s*)?(\d+(?:\s*(?:,|&|and)\s*\d+)*)\s*\]\s*$/i),text=tag?clean.slice(0,tag.index).trim():clean;block.push(text);if(tag)stepTags[ingredientLine(text)]=tag[1].split(/\s*(?:,|&|and)\s*/).map(Number)}}
  const item={...details,name:(details.name||field('Title')||text.split('\n')[0]).replace(/\*\*/g,'').replace(/^["“”‘’'\s]+|["“”‘’'\s]+$/g,'').trim()||'AI recipe',ingredients:block.length?block:details.ingredients?.length?details.ingredients:extractRecipeIngredients(text)};
  const prep=askAiDurationMinutes(field('Prep time')),cook=askAiDurationMinutes(field('Cook time'));if(prep&&!item.prep)item.prep=prep;if(cook&&!item.cook)item.cook=cook;if(Object.keys(stepTags).length)item.aiStepTags=stepTags;
+ {const description=aiAnswerDescription(text),rest=String(item.notes||'').trim();if(description&&!rest.includes(description)){item.notes=rest?description+'\n\n'+rest:description;item.aiDescription=description}}
  // Its own identity, so a repeat paste always opens the single-recipe review (not the bulk file importer).
  item.importSourceId='ask-ai:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  if(!item.ingredients?.length)throw Error('No ingredients were found. Paste the full recipe (Title, Ingredients, Instructions).');
@@ -1227,7 +1241,7 @@ async function saveAiAnswerFromRecipe(meal,items){
  const view=recipeViewer,context=view&&String(view.mealId)===String(original.id)?view.context:null,origin=view?.navigationOrigin||null;
  const record=aiImportRecord(items[0]),undoBase=history.length;snapshot();let open,note;
  if(mode==='copy'){open={...record,id:id++,cat:'',aiRecipe:true,aiAdded:true,rotation:false};meals.push(open);persist();note='Saved '+open.name+' to AI recipes'}
- else{const draft={...record,id:id++,name:original.name,cat:original.cat||'',rotation:original.rotation===true,aiReplacesRecipeId:String(original.id),aiReplaceMode:mode};meals.push(draft);if(!mergeAiReplacement(draft)){meals=meals.filter(m=>m!==draft);persist();return false}open=original;setViewingOtherVersion(original,false);note=(mode==='replace'?'Replaced ':'Updated ')+original.name}
+ else{const draft={...record,id:id++,name:original.name,cat:original.cat||'',rotation:original.rotation===true,aiReplacesRecipeId:String(original.id),aiReplaceMode:mode,aiDescription:items[0].aiDescription};meals.push(draft);if(!mergeAiReplacement(draft)){meals=meals.filter(m=>m!==draft);persist();return false}open=original;setViewingOtherVersion(original,false);note=(mode==='replace'?'Replaced ':'Updated ')+original.name}
  setAiPending(null);openSavedMealRecipe(open,mode==='copy'?null:context,origin);showServingUndoToast(note,null,null,undoBase);stackAppToasts();/* after the recipe opens, so the toast stays tappable */return true;
 }
 // One record per pasted recipe, built like the import review, Off menu, with step tags as links.
@@ -1316,6 +1330,7 @@ function mergeAiReplacement(saved){
  migrateVersionFlags(original);const patch={...clearedVersionFlags()};if(!original.aiAltVersion)patch.versionNamesV1=undefined;/* a new pair of versions starts unnamed */for(const key of AI_VERSION_FIELDS)patch[key]=Object.hasOwn(saved,key)?saved[key]:undefined;
  for(const key of ['prep','cook','total','marinate'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim())patch[key]=original[key];/* v662: an AI version with no time of its own keeps the original's (marinate time feeds the to-do reminders) */
  for(const key of ['url','sourceUrl'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim())patch[key]=original[key];/* v701 (S6): the AI's version has no source link, keep the original's */
+ if(saved.aiDescription&&String(patch.notes??'').trim()===String(saved.aiDescription).trim()&&String(original.notes??original.recipeNotes??'').trim())patch.notes=undefined;/* S200: the AI's description alone never replaces notes the recipe already has */delete saved.aiDescription;
  {let keptNotes=false;for(const key of ['notes','recipeNotes'])if(!String(patch[key]??'').trim()&&String(original[key]??'').trim()){patch[key]=original[key];keptNotes=true}patch.notesFromOriginal=keptNotes?true:undefined}/* v701 (S6): keep the original's notes and show a small tip */
  // Keep the true original: converting again replaces the converted text, never the saved original.
  if(mode==='update'&&original.aiAltVersion?.kind!=='original')patch.aiAltVersion={kind:'original',flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(original)};

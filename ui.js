@@ -6507,6 +6507,7 @@ function wholeImportPlan(details,ingredients){
     {key:'steps',label:'Steps',cur:$('recipeInstructions').value,inc:incSteps},
     {key:'notes',label:'Notes',cur:$('recipeNotes').value,inc:text(details.notes)}
   ];
+  if(details.aiDescription&&parts[2].inc.trim()===String(details.aiDescription).trim()&&parts[2].cur.trim())parts[2].inc='';/* S200: the AI's description alone never replaces notes she already has */
   for(const part of parts){part.status=!part.inc.trim()?'none':!part.cur.trim()?'fill':(part.same?part.same(part.cur,part.inc):importNorm(part.cur)===importNorm(part.inc))?'same':'differ'}
   const times={key:'times',label:'Times and servings',fields:[]};
   for(const [id,label,key] of IMPORT_TIME_FIELDS){const inc=text(details[key]),cur=text($(id)?.value);if(!inc||!$(id))continue;const same=id==='marinate'||id==='servings'?importNorm(cur)===importNorm(inc):parseDurationInput(cur)===parseDurationInput(inc);times.fields.push({id,label,inc,cur,status:!cur?'fill':same?'same':'differ'})}
@@ -6572,7 +6573,7 @@ async function saveWholeImportAsSecondVersion(details,ingredients){
   const original=meals.find(x=>x.id===m.id);if(!original)return;
   const record=aiImportRecord({...details,name:original.name,ingredients:(ingredients||[]).map(x=>String(x).trim()).filter(Boolean)});
   const undoBase=history.length;snapshot();
-  const draft={...record,id:id++,name:original.name,cat:original.cat||'',rotation:original.rotation===true,aiReplacesRecipeId:String(original.id),aiReplaceMode:'update'};
+  const draft={...record,id:id++,name:original.name,cat:original.cat||'',rotation:original.rotation===true,aiReplacesRecipeId:String(original.id),aiReplaceMode:'update',aiDescription:details.aiDescription};
   meals.push(draft);if(!mergeAiReplacement(draft)){meals=meals.filter(x=>x!==draft);persist();return}
   setViewingOtherVersion(original,false);openSavedMealRecipe(original,null,null);showServingUndoToast('Saved as a second version of '+original.name,null,null,undoBase);stackAppToasts?.();
 }
