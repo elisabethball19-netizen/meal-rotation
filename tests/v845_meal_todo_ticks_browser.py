@@ -7,7 +7,7 @@ import sides_batch127_browser as sb
 sb.fixture.HOOK += r'''window.h842={
  prep:()=>{makeAheadDisplayPrefs.automaticMarinating=true;makeAheadDisplayPrefs.automaticDefrost=true;saveMakeAheadDisplayPrefs();const plan=mealPlans.find(p=>p.id===activePlanId),e=recipePlanEntries(plan.id).find(x=>x.linkedTo==null&&!x.meal.temporaryMeal);const m=meals.find(x=>x.id===e.meal.id);m.ingredients=['2 lb chicken thighs','1 lb frozen shrimp'];m.instructions=[{type:'step',text:'Marinate the chicken overnight in the sauce.'},{type:'step',text:'Thaw the shrimp, then cook everything.'}];persist();showTop=true;setMasterCategoriesView(false);groceryTabActive=false;aiTabActive=false;allMealsActive=false;rotationWeekOffset=0;renderList();return [e.day,m.name]},
  shown:()=>[...document.querySelectorAll('#todaysTodo .make-ahead-task-link')].map(x=>x.textContent),
- backup:()=>Object.keys(captureBackupStorage()), redraw:()=>renderTodayTodo()};'''
+ backup:()=>Object.keys(captureBackupStorage()), redraw:()=>renderTodayTodo(), edit:()=>{openEditor(meals[0].id);return editId!==null}, close:async()=>{await closeMealEditorWithPrompt();showTop=true;renderList();return editId===null}};'''
 def run(b,name):
     c,p,errors,_=sb.open_page(b,name)
     def raw(k):
@@ -53,8 +53,15 @@ def run(b,name):
     put([{'id':'nope','done':True,'at':now()},{'id':42}]); assert p.evaluate('h842.shown()')==ok and json.loads(raw(key))['todos']==ok_raw
     # survives reload: the tick is saved in the plan
     p.reload(); p.wait_for_timeout(2500); h5=json.loads(raw(key)); assert [t['done'] for t in h5['todos']]==[t['done'] for t in h4['todos']] if second else not any(t['done'] for t in h5['todos']), h5['todos']
+    # v850: a tick that arrives while a recipe editor is open waits, then lands when the editor closes
+    target=[t for t in h5['todos'] if t['due']==h5['today']][0]; want=not target['done']
+    assert p.evaluate('h842.edit()')
+    put([{'id':target['id'],'done':want,'at':now()}]); p.wait_for_timeout(1200)
+    assert [t['done'] for t in json.loads(raw(key))['todos'] if t['id']==target['id']]==[target['done']], 'waits while editing'
+    assert p.evaluate('h842.close()'); p.wait_for_timeout(1500)
+    assert [t['done'] for t in json.loads(raw(key))['todos'] if t['id']==target['id']]==[want], ('lands after the editor closes', json.loads(raw(key))['todos'])
     assert 'sharedHandoffV1:mealTodoTicks' not in p.evaluate('h842.backup()')
-    assert not errors,errors; print('PASS',name,'v842 hand-off + v845 ticks'); c.close()
+    assert not errors,errors; print('PASS',name,'v842 hand-off + v845 ticks + v850 editor'); c.close()
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--no-sandbox'])
     for n in ('index.html','meal-rotation-test.html'): run(b,n)

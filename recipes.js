@@ -1591,7 +1591,7 @@ function mealTodoHandoff(){
  upcoming.sort((a,b)=>a.due.localeCompare(b.due)||a.mealDate.localeCompare(b.mealDate));
  return {app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),today,todos,upcoming};
 }
-function writeMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null;try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return;const value=mealTodoHandoff(),body=JSON.stringify({...value,writtenAt:''});if(body===mealTodoHandoffLast&&localStorage.getItem(MEAL_TODO_HANDOFF_KEY))return;localStorage.setItem(MEAL_TODO_HANDOFF_KEY,JSON.stringify(value));mealTodoHandoffLast=body}catch(_){/* the hand-off never blocks the meal app */}}
+function writeMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null;try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return;if(typeof applyMealTodoTicks==='function'&&applyMealTodoTicks()){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null}const value=mealTodoHandoff(),body=JSON.stringify({...value,writtenAt:''});if(body===mealTodoHandoffLast&&localStorage.getItem(MEAL_TODO_HANDOFF_KEY))return;localStorage.setItem(MEAL_TODO_HANDOFF_KEY,JSON.stringify(value));mealTodoHandoffLast=body}catch(_){/* the hand-off never blocks the meal app */}}
 function scheduleMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=setTimeout(writeMealTodoHandoff,800)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mealTodoHandoffTimer)writeMealTodoHandoff();else if(!document.hidden)scheduleMealTodoHandoff()});window.addEventListener('pagehide',()=>{if(mealTodoHandoffTimer)writeMealTodoHandoff()});
 /* v845 (O29 two-way ticks; her choice 2026-12-19 'Yes, tick it in both apps'): a meal to-do ticked or unticked in the Task Planner
@@ -1602,16 +1602,21 @@ const MEAL_TODO_TICKS_KEY='sharedHandoffV1:mealTodoTicks',MEAL_TODO_TICK_TIMES_K
 function mealTodoTickTimes(){try{const v=JSON.parse(localStorage.getItem(MEAL_TODO_TICK_TIMES_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
 function rememberMealTodoTickTimes(times){const cutoff=new Date(Date.now()-30*864e5).toISOString();for(const [id,at]of Object.entries(times))if(typeof at!=='string'||at<cutoff)delete times[id];try{localStorage.setItem(MEAL_TODO_TICK_TIMES_KEY,JSON.stringify(times))}catch(e){}}
 function noteMealTodoTick(planId,key){const times=mealTodoTickTimes();times[String(planId)+'|'+key]=new Date().toISOString();rememberMealTodoTickTimes(times)}
+/* v850: ticks wait while a recipe editor is open, and the latest tick is enforced again on every pass (closing an editor without saving
+   restores the plans as they were, which undid a tick in v845). A tap in Meal Rotation records a newer time and wins. Ticks are applied
+   before every new hand-off so the Task Planner never sees an older one. */
+let mealTodoTicksRaw=null,mealTodoTicksUnscheduled=new Set();
 function applyMealTodoTicks(){
- try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return false;const value=JSON.parse(localStorage.getItem(MEAL_TODO_TICKS_KEY)||'null');
+ try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return false;if(typeof editId!=='undefined'&&editId!==null)return false;
+  const raw=localStorage.getItem(MEAL_TODO_TICKS_KEY);if(raw!==mealTodoTicksRaw){mealTodoTicksRaw=raw;mealTodoTicksUnscheduled=new Set()}if(!raw)return false;const value=JSON.parse(raw);
   if(!value||value.app!=='task-planner'||value.version!==1||!Array.isArray(value.ticks))return false;
-  const times=mealTodoTickTimes(),tasks=scheduledMakeAheadTasks(true);let changed=false,timesChanged=false;
+  const times=mealTodoTickTimes();let tasks=null,changed=false,timesChanged=false;
   for(const tick of value.ticks){
-   if(!tick||typeof tick.id!=='string'||typeof tick.done!=='boolean'||typeof tick.at!=='string'||Number.isNaN(Date.parse(tick.at)))continue;
-   if(times[tick.id]&&times[tick.id]>=tick.at)continue;
+   if(!tick||typeof tick.id!=='string'||typeof tick.done!=='boolean'||typeof tick.at!=='string'||Number.isNaN(Date.parse(tick.at))||mealTodoTicksUnscheduled.has(tick.id))continue;
+   if(times[tick.id]&&times[tick.id]>tick.at)continue;
    const cut=tick.id.indexOf('|'),planId=tick.id.slice(0,cut),key=tick.id.slice(cut+1),plan=cut>0&&mealPlans.find(p=>String(p.id)===planId);
-   if(!plan||!tasks.some(item=>item.plan.id===plan.id&&item.key===key))continue;
-   times[tick.id]=tick.at;timesChanged=true;if(makeAheadTaskComplete(plan,key)===tick.done)continue;
+   if(!plan)continue;if(times[tick.id]!==tick.at){times[tick.id]=tick.at;timesChanged=true}if(makeAheadTaskComplete(plan,key)===tick.done)continue;
+   tasks=tasks||scheduledMakeAheadTasks(true);if(!tasks.some(item=>item.plan.id===plan.id&&item.key===key)){mealTodoTicksUnscheduled.add(tick.id);continue}
    plan.makeAheadChecks={...(plan.makeAheadChecks||{}),[key]:tick.done};changed=true;
   }
   if(timesChanged)rememberMealTodoTickTimes(times);if(!changed)return false;
@@ -1626,6 +1631,7 @@ setTimeout(()=>{applyMealTodoTicks();scheduleMealTodoHandoff()},1200);
 function renderTodayTodo(provided=null){
  const old=document.getElementById('todaysTodo'),visibility=document.getElementById('todoVisibilityControl'),header=document.querySelector('#list>.meal-controls-sticky,#list>.rotation-compact-header');
  if(!header||!showTop||allMealsActive||groceryTabActive||!makeAheadDisplayPrefs.showMakeAheadReminders){old?.remove();visibility?.remove();return}
+ if(typeof applyMealTodoTicks==='function'&&editId===null)setTimeout(applyMealTodoTicks,0);/* v850: a tick that waited for the editor lands when Meals shows again */
  const today=cookingLocalDate(new Date()),items=todayTodoRows(provided);
  const shopRows=rotationWeekOffset?[]:shopEarlyReminders();
  /* v614: when every task is ticked the box stays (ticked tasks greyed and struck through) until she closes it for the day; no tasks at all removes it */
