@@ -316,7 +316,7 @@ function appendSetupBanner(parent){
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }
 // v839 (O27): page tips. The x hides a tip everywhere at once; the page title's tips icon brings that page's tips back.
-const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-adjust-tip'],groups:['groups-sections-tip'],groceries:['grocery-shop-ahead-tip']};
+const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-adjust-tip'],groups:['groups-sections-tip','groups-paused-tip'],groceries:['grocery-shop-ahead-tip']};
 function pageTipHidden(id){return !!readHiddenTips()[id]}
 function pageTipsAnyHidden(page){return (PAGE_TIP_IDS[page]||[]).some(pageTipHidden)}
 function syncPageTipRestore(page){const any=pageTipsAnyHidden(page)||(page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden());document.querySelectorAll('[data-tips-page="'+page+'"]').forEach(b=>{b.hidden=!any})}
@@ -324,7 +324,7 @@ function pageTip(id,page,lines,inCard=false){
  if(pageTipHidden(id))return null;
  const tip=document.createElement(inCard?'div':'aside');tip.className=inCard?'side-state-note page-tip':'onboarding-hint page-tip';tip.dataset.pageTip=id;
  const text=document.createElement(inCard?'span':'p');if(!inCard)text.className='onboarding-hint-copy';
- lines.forEach((line,i)=>{if(i)text.append(document.createElement('br'));text.append(line)});
+ lines.forEach((line,i)=>{if(i)text.append(document.createElement('br'));for(const part of [].concat(line)){if(typeof part==='string')text.append(part);else{/* v842: a section name looks like its heading */const s=document.createElement('span');s.className='tip-section-name';s.textContent=part.section;text.append(s)}}});
  const close=document.createElement('button');close.type='button';close.className=inCard?'side-state-note-close':'onboarding-dismiss';close.setAttribute('aria-label','Hide this tip');close.textContent='\u00d7';
  close.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);document.querySelectorAll('[data-page-tip="'+id+'"]').forEach(x=>x.remove());syncPageTipRestore(page)};
  tip.append(text,close);return tip;
