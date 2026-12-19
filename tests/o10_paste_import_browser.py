@@ -49,6 +49,7 @@ def run(b, name):
     changed = TEXT.replace('2. Bake until done.', '2. Pan fry until done.')
     paste(p, changed); d = p.locator('.whole-import-dialog'); assert d.is_visible()
     rows = d.locator('.whole-import-parts label').all_inner_texts(); assert [r.strip() for r in rows] == ['Steps'], rows
+    assert d.locator('.recommended-choice').count() == 0  # v833: the filled radio is enough, no outline
     d.screenshot(path=str(OUT / (name + '-dialog.png')))
     d.get_by_role('button', name='Cancel import').click(); p.wait_for_timeout(300); assert p.evaluate('o10.vals()') == v
     paste(p, changed); p.locator('.whole-import-dialog').get_by_role('button', name='Apply import').click(); p.wait_for_timeout(500)
@@ -65,8 +66,10 @@ def run(b, name):
     p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
     dd = p.locator('[role=dialog][aria-label="Paste recipe"]'); dd.locator('textarea').fill(TEXT.replace('1 lemon', '2 lemons')); dd.get_by_role('button', name='Import pasted recipe').click(); p.wait_for_timeout(500)
     d = p.locator('.whole-import-dialog'); d.get_by_label('Save as a second version').check(); d.get_by_role('button', name='Apply import').click(); p.wait_for_timeout(600)
-    dlg = p.locator('[role=dialog]').filter(has_text='Save meal changes')
-    if dlg.count(): print(dlg.locator('button').evaluate_all('b=>b.map(x=>x.getAttribute("aria-label")||x.textContent)')); dlg.locator('button').nth(1).click(); p.wait_for_timeout(900)
+    # v833: the unsaved-edit prompt names version 1 on this path
+    assert p.locator('[role=dialog]').filter(has_text='Save meal changes').count() == 0
+    dlg = p.locator('[role=dialog]').filter(has_text='Save changes to version 1 before closing?'); assert dlg.count() == 1
+    dlg.locator('button').nth(1).click(); p.wait_for_timeout(900)
     m = p.evaluate('o10.meal(%s)' % mid); print(m); assert m['alt'] is True and any('2 lemons' in x for x in m['ing']) is True or any('2 lemons' in x for x in (m['altIng'] or []))
     assert not errors, errors
     print('PASS', name, 'o10'); c.close()

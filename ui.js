@@ -68,10 +68,10 @@ const editorDialogStack=[];
 function dismissEditorHistory(){
  if(window.history.state?.mealRotationEditor&&editId===null){stepEditorHistoryBack()}
 }
-async function closeMealEditorWithPrompt(){
+async function closeMealEditorWithPrompt(message='Save meal changes before closing?'){
  if(editId===null)return true;
  if(editorHasPendingChanges()){
-  const save=await appDialog('Save meal changes before closing?',null,'yesnocancel');
+  const save=await appDialog(message,null,'yesnocancel');
   if(save===null)return false;
   if(save){const current=editId;await document.getElementById('save')?.onclick?.();await editorHistorySettled;return editId!==current}
  }
@@ -925,7 +925,7 @@ function openCategoryDeleteDialog(category){
  const info=document.createElement('p');info.className='muted recipe-bulk-note';info.textContent='Recipes that exist only here are deleted with it; shared recipes stay in their other groups.';
  const choices=document.createElement('div');choices.className='recipe-delete-reasons';choices.setAttribute('role','radiogroup');choices.setAttribute('aria-label','What to do with the recipes');
  const radio=(value,label)=>{const row=document.createElement('label');row.className='recipe-bulk-choice';const input=document.createElement('input');input.type='radio';input.name='categoryDeleteMode';input.value=value;row.append(input,document.createTextNode(label));choices.append(row);return input};
- const keepRadio=radio('keep','Delete group, but keep recipes'),deleteRadio=radio('delete','Delete group and its recipes');keepRadio.checked=true;keepRadio.closest('label').classList.add('recommended-choice');/* v601: the safe choice is first and outlined */
+ const keepRadio=radio('keep','Delete group, but keep recipes'),deleteRadio=radio('delete','Delete group and its recipes');keepRadio.checked=true;/* v601: the safe choice is first; v833: no outline, the filled radio is enough */
  const UNASSIGNED='__unassigned__',NEW_GROUP='__create_new_category__';
  const options=cats.filter(c=>c!==category);
  const destination={value:UNASSIGNED};
@@ -6519,7 +6519,7 @@ function chooseWholeImportAction(diffs,secondLabel){
       const intro=document.createElement('p');intro.textContent='This recipe already has these parts, and the import has different text for them.';intro.style.cssText='font-size:16px;margin:0 0 12px';panel.append(intro);
       const group=document.createElement('div');group.setAttribute('role','radiogroup');group.setAttribute('aria-label','What to do with the import');
       const radio=(value,label)=>{const row=document.createElement('label');row.className='recipe-bulk-choice';const input=document.createElement('input');input.type='radio';input.name='wholeImportMode';input.value=value;const text=document.createElement('span');text.textContent=label;row.append(input,text);group.append(row);return input};
-      const replaceRadio=radio('replace','Replace the parts that differ');replaceRadio.checked=true;replaceRadio.closest('label').classList.add('recommended-choice');
+      const replaceRadio=radio('replace','Replace the parts that differ');replaceRadio.checked=true;/* v833: no outline, the filled radio is enough */
       const checks=document.createElement('div');checks.className='whole-import-parts';checks.style.cssText='margin:2px 0 10px 28px';
       const boxes=diffs.map(part=>{const row=document.createElement('label');row.className='recipe-bulk-choice';const box=document.createElement('input');box.type='checkbox';box.checked=true;box.setAttribute('aria-label','Replace '+part.label);const text=document.createElement('span');text.textContent=part.label;row.append(box,text);checks.append(row);return {part,box}});
       group.append(checks);
@@ -6567,7 +6567,7 @@ async function applyWholeRecipeImport(details,ingredients,notice){
   if(replaced)showImportUndoToast('Replaced '+diffs.filter(part=>replaceKeys.has(part.key)).map(part=>part.label.toLowerCase()).join(', '),()=>{if(editId===m.id)restoreWholeImportFieldState(before)});
 }
 async function saveWholeImportAsSecondVersion(details,ingredients){
-  const closed=await closeMealEditorWithPrompt();if(!closed)return;
+  const closed=await closeMealEditorWithPrompt('Save changes to version 1 before closing?');/* v833: names which version the unsaved edits go to */if(!closed)return;
   const original=meals.find(x=>x.id===m.id);if(!original)return;
   const record=aiImportRecord({...details,name:original.name,ingredients:(ingredients||[]).map(x=>String(x).trim()).filter(Boolean)});
   const undoBase=history.length;snapshot();
