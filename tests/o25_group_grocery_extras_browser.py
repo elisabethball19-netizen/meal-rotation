@@ -106,6 +106,17 @@ def run(b, name):
     ev("masterGroceryExcludedMealKeys=new Set(getDisplayedWeekdayMealsForPlan(mealPlans[0]).filter(e=>e.cat==='Rice').map(e=>groceryMealKey(mealPlans[0],e.meal)))")
     assert ev('o25.src()') == [], ev('o25.src()')
     ev("masterGroceryExcludedMealKeys=new Set()")
+    # Other meals: a Potatoes recipe added as an Other meal brings Potatoes' extras (once), a typed Other meal brings none
+    ev("setGroupGroceryExtras('Potatoes',['gravy mix'])")
+    ev("mealPlans[0].extraMealsV1=[{id:'x1',mealId:'10'},{id:'x2',mealId:'11'},{id:'x3',name:'Takeout',ingredients:[]}];saveActiveMealPlan(false);persist()")
+    gm = [x for x in ev('o25.src()') if x['line'] == 'gravy mix']; assert len(gm) == 1 and gm[0]['name'] == 'Potatoes extras' and gm[0]['week'] == '2026-11-17', ev('o25.src()')
+    ev("masterGroceryExcludedMealKeys=new Set(['original::10','original::11'])"); assert not [x for x in ev('o25.src()') if x['line'] == 'gravy mix']
+    ev("masterGroceryExcludedMealKeys=new Set();mealPlans[0].extraMealsV1=[];saveActiveMealPlan(false);persist()"); assert not [x for x in ev('o25.src()') if x['line'] == 'gravy mix']
+    # Plan ahead Shop early: from its shop date, the planned meal's groups add their extras for that meal's week
+    ev("writePlannedMeals('original',[{id:'p1',mealId:'10',date:'2026-11-28',shopEarly:true,shopFrom:'2026-11-16'}])")
+    gm = [x for x in ev('o25.src()') if x['line'] == 'gravy mix']; assert len(gm) == 1 and gm[0]['week'] == '2026-11-24', ev('o25.src()')
+    ev("writePlannedMeals('original',[{id:'p1',mealId:'10',date:'2026-11-28',shopEarly:true,shopFrom:'2026-11-20'}])"); assert not [x for x in ev('o25.src()') if x['line'] == 'gravy mix'], 'before its shop date'
+    ev("writePlannedMeals('original',[]);setGroupGroceryExtras('Potatoes',[])")
     # rename keeps extras
     ev("saveMealGroupSettings('Rice','Grill',true)"); assert [x['text'] for x in ev("groupGroceryExtras('Grill')")] == ['charcoal', 'lighter fluid']
     assert ev('o25.src()')[0]['name'] == 'Grill extras'

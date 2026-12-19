@@ -95,6 +95,7 @@ function groupGroceryExtrasAll(){try{const v=JSON.parse(localStorage.getItem(GRO
 function cleanGroupGroceryExtras(list){const seen=new Set();return (Array.isArray(list)?list:[]).map(x=>{const text=String(typeof x==='string'?x:x?.text??'').trim().replace(/\s+/g,' ');return text?{text,...(x&&typeof x==='object'&&x.off===true?{off:true}:{})}:null}).filter(x=>{if(!x)return false;const k=ingredientKey(x.text);if(seen.has(k))return false;seen.add(k);return true})}/* items are {text, off}: a switched-off item stays listed but is not added */
 function groupGroceryExtras(category){const id=groupIdentity(category);return id?cleanGroupGroceryExtras(groupGroceryExtrasAll()[id]):[]}
 function setGroupGroceryExtras(category,list){const all=groupGroceryExtrasAll(),id=groupIdentity(category,true),clean=cleanGroupGroceryExtras(list);if(clean.length)all[id]=clean;else delete all[id];if(Object.keys(all).length)localStorage.setItem(GROUP_GROCERY_EXTRAS_KEY,JSON.stringify(all));else localStorage.removeItem(GROUP_GROCERY_EXTRAS_KEY)}
+function groceryExtraCats(meal){return [...new Set(sharedRecipeMembers(meal).map(m=>m.cat).filter(cat=>typeof cat==='string'&&cat))]}/* a shared recipe counts for each of its groups */
 function groceryExtraCore(text){const q=groceryQuantityParts(text);return groceryMergeName(q?q.name:text)}
 function groupGroceryExtraSources(triggers,others){
  const all=groupGroceryExtrasAll();if(!triggers.length||!Object.keys(all).length)return [];
@@ -102,8 +103,8 @@ function groupGroceryExtraSources(triggers,others){
  const cores=[...others.map(s=>s.line),...manual.map(i=>i.text)].map(groceryExtraCore).filter(Boolean).map(c=>new Set(c.split(' ')));
  const onList=(core,added=[])=>{const words=core.split(' ');return [...cores,...added].some(have=>words.every(w=>have.has(w)))};
  const out=[],seen=new Set(),weekCores=new Map();
- for(const {plan,entry,scheduledDate,preview}of triggers){
-  const id=cats.includes(entry.cat)?groupIdentity(entry.cat):null,items=id?cleanGroupGroceryExtras(all[id]).filter(x=>x.off!==true).map(x=>x.text):[];if(!items.length)continue;
+ for(const {plan,cats:groups,scheduledDate,preview}of triggers)for(const cat of groups){
+  const id=cats.includes(cat)?groupIdentity(cat):null,items=id?cleanGroupGroceryExtras(all[id]).filter(x=>x.off!==true).map(x=>x.text):[];if(!items.length)continue;
   const start=mealPlanWeekStart(actualPlanFor(plan)),when=parseCookingLocalDate(scheduledDate);if(!when)continue;
   const week=Math.floor(Math.round((when-start)/864e5)/7),weekStart=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*week)),weekEnd=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*week+6));
   const occurrence=JSON.stringify(['group-extra',id,weekStart,weekEnd]);
@@ -111,7 +112,7 @@ function groupGroceryExtraSources(triggers,others){
    const key=ingredientKey(text),once=weekStart+'|'+key;if(seen.has(once))continue;seen.add(once);
    const core=groceryExtraCore(text);if(!weekCores.has(weekStart))weekCores.set(weekStart,[]);const added=weekCores.get(weekStart);if(core&&onList(core,added))continue;if(core)added.push(new Set(core.split(' ')));/* another group's extra counts only in its own week */
    const quantity=groceryQuantityParts(text);
-   out.push({id:JSON.stringify([occurrence,key,0]),occurrence,scheduledDate:weekEnd,preview:!!preview,groupExtra:true,groupExtraId:id,legacyOwner:false,legacyIds:[],parentId:null,planId:plan.id,day:'',cat:entry.cat,mealId:'group-extra:'+id,mealName:entry.cat+' extras',original:text,multiplier:1,line:text,quantity,baseKey:quantity?.key||'unmeasured:'+key,checkKeys:[key]});
+   out.push({id:JSON.stringify([occurrence,key,0]),occurrence,scheduledDate:weekEnd,preview:!!preview,groupExtra:true,groupExtraId:id,legacyOwner:false,legacyIds:[],parentId:null,planId:plan.id,day:'',cat,mealId:'group-extra:'+id,mealName:cat+' extras',original:text,multiplier:1,line:text,quantity,baseKey:quantity?.key||'unmeasured:'+key,checkKeys:[key]});
   }
  }
  return out;
@@ -303,7 +304,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
    const linkedParent=linkedTo??entries.find(parent=>parent.day===day&&parent.cat!==entry.cat&&(parent.meal.linkedMealIds||[]).some(id=>String(id)===String(meal.id)))?.meal.id;
    const sometimesKey=linkedParent!=null&&linkIsSometimes(linkedParent,meal.id)?sometimesWeekKey(plan.id,day,meal.id,linkedParent,scheduledDate):null;
    if(sometimesKey&&!sometimesWeekOn(sometimesKey))continue;/* v623: not making this side this week */
-   extraTriggers.push({plan,entry,scheduledDate,preview});/* O25 */
+   extraTriggers.push({plan,cats:[entry.cat],scheduledDate,preview});/* O25 */
    const selectedKeys=new Set((sometimesKey&&sometimesWeekLines(sometimesKey)||grocerySelectionsForMeal(meal,selected,groceryWeekKey(actualPlanFor(plan),scheduledDate))).map(ingredientKey)),actualPlan=mealPlans.find(item=>item.id===plan.id),sameDate=actualPlan&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},actualPlan.rotationCalendar))===scheduledDate,multiplier=preview?projectedOccurrenceMultiplier(plan,entry,retainedKeys):occurrenceMultiplier(context),counts=new Map();
    if(!ingredientTokens.has(meal))ingredientTokens.set(meal,cookingItemTokens(meal).ingredients);
    for(const [ingredientIndex,raw]of (Array.isArray(meal.ingredients)?meal.ingredients:[]).entries()){
@@ -318,7 +319,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
    }
   }
  }
- if(typeof extraMealGrocerySources==='function'&&period!=='next'&&period!=='none'){migrateExtraMealGroceries();for(const plan of mealPlans){if(!allPlans&&!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;if(!allPlans&&showMealPlanTabs&&mealPlans.length>1&&masterGroceryExcludedPlanIds.has(String(plan.id)))continue;result.push(...extraMealGrocerySources(plan,selected))}}/* v762 (S109): Other meals */
+ if(typeof extraMealGrocerySources==='function'&&period!=='next'&&period!=='none'){migrateExtraMealGroceries();for(const plan of mealPlans){if(!allPlans&&!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;if(!allPlans&&showMealPlanTabs&&mealPlans.length>1&&masterGroceryExcludedPlanIds.has(String(plan.id)))continue;result.push(...extraMealGrocerySources(plan,selected));const start=mealPlanWeekStart(plan),end=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6));for(const item of extraMeals(plan)){const recipe=extraMealRecipe(item);if(recipe&&!masterGroceryExcludedMealKeys.has(groceryMealKey(plan,recipe)))extraTriggers.push({plan,cats:groceryExtraCats(recipe),scheduledDate:end,preview:false})}/* O25: an Other meal's groups count for its week */}}/* v762 (S109): Other meals */
  // Plan ahead "Shop early": from its chosen date, a planned meal's groceries join the list until its week is covered.
  if(typeof plannedMealsFor==='function'){const today=cookingLocalDate(new Date()),covered=new Set(result.map(s=>s.scheduledDate));
   const seenPlans=new Set();for(const {plan:shown}of groceryPeriodSchedules(period)){const plan=mealPlans.find(p=>p.id===shown.id)||shown;if(seenPlans.has(plan.id))continue;seenPlans.add(plan.id);if(!allPlans&&!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;
@@ -327,7 +328,7 @@ function getGroceryContributions(allPlans=false,period='rotation'){
     if(!item.shopEarly||(item.mealId==null&&!item.ingredients?.length)||item.date<today||(item.date>=from&&item.date<=to)||covered.has(item.date))continue;
     const shopFrom=item.shopFrom||cookingLocalDate(new Date(parseCookingLocalDate(item.date).getTime()-7*864e5));if(today<shopFrom)continue;
     // A one-time (typed) plan carries its own grocery lines.
-    const meal=item.mealId==null?{id:'planned:'+item.id,name:item.name,ingredients:item.ingredients,temporaryMeal:true}:meals.find(m=>String(m.id)===String(item.mealId));if(!meal)continue;
+    const meal=item.mealId==null?{id:'planned:'+item.id,name:item.name,ingredients:item.ingredients,temporaryMeal:true}:meals.find(m=>String(m.id)===String(item.mealId));if(!meal)continue;if(item.mealId!=null)extraTriggers.push({plan,cats:groceryExtraCats(meal),scheduledDate:item.date,preview:true});/* O25: Plan ahead Shop early brings its groups' extras for that meal's week */
     const keys=new Set((item.mealId==null?meal.ingredients:grocerySelectionsForMeal(meal,selected,groceryWeekKey(plan,item.date))).map(ingredientKey)),tokens=cookingItemTokens(meal).ingredients,counts=new Map(),occurrence=JSON.stringify(['planned',String(plan.id),item.date,String(meal.id)]),when=parseCookingLocalDate(item.date);
     for(const [ingredientIndex,raw]of (Array.isArray(meal.ingredients)?meal.ingredients:[]).entries()){
      const original=String(raw??'').trim(),oldKey=ingredientKey(original);if(!oldKey||!keys.has(oldKey)||syncIngredientHeading(original)||groceryNonIngredientLine(original))continue;

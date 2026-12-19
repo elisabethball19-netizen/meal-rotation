@@ -1,4 +1,5 @@
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
+2026-12-18 18:04 O25: extras also come from Other meals and Plan ahead 'Shop early' meals in that group (her go), so a Grill meal added either way still brings the charcoal.
 2026-12-18 17:57 O25 extras list look (her design): the Shopping list extras in Edit group are switch rows like Edit groceries, so it matches the grocery list; no X icons; tap an item to edit or delete it.
 2026-12-18 17:39 O25 per-group grocery extras: her go on the three defaults: an extra is added ONCE per week however many of the group's meals are on the menu (she buys one bag of charcoal), NOT added when the list already has the item (no double buying), and no per-recipe skip for now (keep it simple; add later if a Grill meal does not need it).
 2026-12-18 17:30 v831 second version: when 'Save as a second version' needs to close an editor with unsaved changes, the prompt says 'Save changes to version 1 before closing?' (fix after the v831 checklist).
