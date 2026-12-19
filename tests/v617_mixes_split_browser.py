@@ -29,7 +29,7 @@ def run(browser, name):
     ev('mx7.groups()'); p.wait_for_timeout(700)
     card = p.locator('.master-category-card[data-category="Mixes"]')
     if not card.locator('.master-category-title').first.is_visible():
-        p.get_by_text('Other groups', exact=False).first.click(); p.wait_for_timeout(500)
+        p.locator('.master-group-section-name', has_text='Other meal groups').first.click(); p.wait_for_timeout(500)
     card.locator('.master-category-title').first.click(); p.wait_for_timeout(500)
     rot = card.locator('[data-recipe-section="rotation"]'); pau = card.locator('[data-recipe-section="up-next"]')
     assert rot.count() == 1 and pau.count() == 1, 'both sections show'

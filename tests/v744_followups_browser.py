@@ -30,6 +30,7 @@ with sync_playwright() as pw:
         nm = box.locator('.inline-side-name').first.evaluate(LEFT)
         for label, sel in [('details', '.plan-side-details'), ('last cooked', '.group-last-cooked'), ('first icon', '.side-action-grid>button svg')]:
             x = body.locator(sel).first.evaluate(LEFT); assert abs(x - nm) <= 3, (label, x, nm)
+        p.wait_for_timeout(500)  # S210: measure after the side finishes opening (mid-animation the name sat 5px lower)
         ctr = lambda sel: box.locator(sel).first.evaluate('e=>{const b=e.getBoundingClientRect();return (b.top+b.bottom)/2}')
         top = box.locator('.inline-side-name').first.evaluate('e=>e.getBoundingClientRect().top')
         for sel in ('.side-arrow-toggle svg', '.inline-side-trash svg'): assert abs(ctr(sel) - (top + 21)) <= 3, ('icon on the name first line', sel, ctr(sel), top + 21)

@@ -282,7 +282,7 @@ function finishOnboardingSetup(){
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
  }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
  resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
- if(importedIds.length){try{const o=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='pending';window.localStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+' recipes.'+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned.':''))}
+ if(importedIds.length){try{const o=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='pending';window.localStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+' recipes.'+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned meals.':''))}
  else requestAnimationFrame(()=>openSetupRecipes(names.includes('Dinners')?'Dinners':names[0]));
 }
 function openSetupRecipes(fallbackGroup){
