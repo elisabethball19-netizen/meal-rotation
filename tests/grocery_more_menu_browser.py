@@ -19,7 +19,7 @@ def run(browser, name):
     # v449: filter + eye in the icon row (Group by meal switch at its right); ⋯ and + in the title row like Meal Groups
     assert len(labels) == 2 and p.locator('.grocery-header-icons > .grocery-view-control').count() == 1, labels
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')  # the tips light bulb is hidden until a tip is closed
-    assert title == ['Import a list', 'More grocery options', 'Add grocery item'], title  # O31 (v856)
+    assert title == ['More grocery options', 'Import a list', 'Add grocery item'], title  # O31 (v856)
     sb.shot(p, name, 'grocery-toolbar')
     more = p.get_by_role('button', name='More grocery options')
     more.click(); p.wait_for_timeout(300)
