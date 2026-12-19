@@ -19,12 +19,12 @@ def run(browser, name):
     # v449: filter + eye in the icon row (Group by meal switch at its right); ⋯ and + in the title row like Meal Groups
     assert len(labels) == 2 and p.locator('.grocery-header-icons > .grocery-view-control').count() == 1, labels
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')  # the tips light bulb is hidden until a tip is closed
-    assert title == ['More grocery options', 'Add grocery item'], title
+    assert title == ['Import a list', 'More grocery options', 'Add grocery item'], title  # O31 (v856)
     sb.shot(p, name, 'grocery-toolbar')
     more = p.get_by_role('button', name='More grocery options')
     more.click(); p.wait_for_timeout(300)
     rows = p.locator('.compact-meal-dialog button.meal-option-row')
-    assert rows.all_inner_texts() == ['Select all', 'Deselect all', 'Expand all', 'Collapse all', 'Master grocery list', 'Import a list']  # O31 (v853), rows.all_inner_texts()
+    assert rows.all_inner_texts() == ['Select all', 'Deselect all', 'Expand all', 'Collapse all', 'Master grocery list'], rows.all_inner_texts()
     assert rows.nth(1).is_disabled()  # nothing is checked yet
     sb.shot(p, name, 'grocery-menu')
     p.get_by_role('button', name='Select all', exact=True).click(); p.wait_for_timeout(500)

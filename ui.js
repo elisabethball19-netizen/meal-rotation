@@ -2839,7 +2839,6 @@ function openGroceryMoreMenu(expandAll,expandState){
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
- row('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>','Import a list',()=>openGroceryListImport(()=>renderList({readOnly:true})));/* O31: her fridge list, read from a photo by her AI or pasted */
  centerMoreRows(dialog.box);
 }
 function renderGroceryViewToolbar(list){

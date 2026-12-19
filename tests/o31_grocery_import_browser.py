@@ -28,8 +28,7 @@ def rows(d):
 
 
 def open_import(p):
-    p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
-    p.get_by_role('button', name='Import a list').click(); p.wait_for_timeout(400)
+    p.locator('.grocery-title-actions').get_by_role('button', name='Import a list').click(); p.wait_for_timeout(400)  # v856: in the title row, left of the ⋯
     return p.locator('.grocery-import-dialog')
 
 
@@ -46,8 +45,15 @@ def run(browser, name):
     master = ev('o31.master()')
     assert any('chicken' in line and not done for line, done in master), master
     before = ev('o31.items()')
+    title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
+    assert title == ['Import a list', 'More grocery options', 'Add grocery item'], title
+    sizes = p.locator('.grocery-title-actions > button:not([hidden]) svg').evaluate_all('xs=>xs.map(x=>[Math.round(x.getBoundingClientRect().width),Math.round(x.getBoundingClientRect().top)])')
+    assert len(set(map(tuple, sizes))) == 1, ('same glyph size, one line', sizes)
+    assert ev('document.documentElement.scrollWidth') <= 360
+    p.screenshot(path=str(OUT / (tag + '-header.png')))
     d = open_import(p)
     assert d.count() == 1
+    assert d.locator('textarea').get_attribute('placeholder') == 'Paste or type the list here, one item per line'
     p.screenshot(path=str(OUT / (tag + '-paste-empty.png')))
     # empty paste: a message, nothing opens
     d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(300)
