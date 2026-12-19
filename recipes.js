@@ -1245,6 +1245,41 @@ function openRecipeFromLink(){try{
  /* v863 (her note 2026-12-19 12:43 PM): opened by a link there was no tap first, so the X showed its focus ring; keep focus there without the ring, as after a tap */
  const focused=document.activeElement;if(focused&&focused.closest?.('#recipeViewer')){focused.blur();focused.focus({preventScroll:true,focusVisible:false})}return true}catch(_){return false}}
 window.addEventListener('pageshow',event=>{if(event.persisted)openRecipeFromLink()});
+/* v874 (S220, her go 2026-12-19 1:30 PM): web clipping. The installed app is in the phone's Share menu (share_target in
+   manifest.webmanifest): index.html?share-url=&share-text=&share-title=. A shared link opens a New recipe and imports it with the
+   website reader; shared text without a link goes through Paste a whole recipe. She checks it and saves (nothing is saved before).
+   It starts Paused and, with no group picked, is kept under Clipped recipes in Meal Groups (clippedRecipe marker, like AI recipes).
+   A link already saved on a recipe asks first: Open it / Import again. The parameters are removed at once (reload does not repeat it). */
+function sharedRecipeInput(params){
+ const url=String(params.get('share-url')||'').trim(),text=String(params.get('share-text')||'').trim(),title=String(params.get('share-title')||'').trim();
+ const found=(url.match(/https?:\/\/[^\s<>"]+/i)||text.match(/https?:\/\/[^\s<>"]+/i)||[])[0];
+ if(found)try{const u=new URL(found.replace(/[).,;:!?'"\]]+$/,''));if(['http:','https:'].includes(u.protocol))return {url:u.href,title}}catch(_){}
+ return text?{text,title}:null;
+}
+function clippedRecipeUrlKey(value){const ref=typeof recipeReferenceUrl==='function'?recipeReferenceUrl(String(value||'').trim()):'';if(!ref)return '';try{const u=new URL(ref);return u.hostname.replace(/^www\./i,'').toLowerCase()+u.pathname.replace(/\/+$/,'')+u.search}catch(_){return ''}}
+function savedRecipeWithUrl(url){const key=clippedRecipeUrlKey(url);if(!key)return null;return meals.find(m=>!m.deletedRecipe&&!m._scheduledEditorDraft&&!m.temporaryMeal&&[m.url,m.originalRecipeUrl,m.sourceUrl,m.ingredientImportUrl].some(v=>v&&clippedRecipeUrlKey(v)===key))||null}
+/* The 'Add a photo' pop-up's look (S198): two icon buttons with labels; X, Back or a tap outside does nothing */
+function askSharedRecipeDuplicate(meal){return new Promise(resolve=>{let picked=null;
+ const d=compactMealDialog('You already have this recipe','You already have this recipe');d.box.classList.add('photo-source-dialog','shared-duplicate-dialog');
+ const name=document.createElement('p');name.className='muted shared-duplicate-name';name.textContent=meal.name||'Untitled meal';d.box.append(name);
+ const row=document.createElement('div');row.className='photo-source-actions';
+ for(const [label,path,value] of [['Open it','<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>','open'],['Import again','<path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>','again']]){
+  const b=document.createElement('button');b.type='button';b.className='smallbtn photo-source-action';b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+label+'</span>';b.onclick=()=>{picked=value;d.close()};row.append(b)}
+ d.box.append(row);/* answer once the pop-up and its Back step are gone, so the New recipe never sees that Back */new MutationObserver((_,watch)=>{if(!d.shade.isConnected){watch.disconnect();Promise.resolve(typeof groupHistorySettled!=='undefined'?groupHistorySettled:null).then(()=>resolve(picked))}}).observe(document.body,{childList:true,subtree:true})})}
+async function openSharedRecipe(){try{
+ const names=['share-url','share-text','share-title'],params=new URLSearchParams(window.location.search);if(!names.some(n=>params.has(n)))return false;
+ const shared=sharedRecipeInput(params);for(const n of names)params.delete(n);const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
+ if(!shared||typeof mealPersistence!=='undefined'&&mealPersistence.recovery)return false;
+ if(shared.url){const saved=savedRecipeWithUrl(shared.url);if(saved){
+  const choice=await askSharedRecipeDuplicate(saved);
+  if(choice==='open'){if(recipeViewer&&typeof closeRecipeViewer==='function')closeRecipeViewer();showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=false;render();openSavedMealRecipe(saved,null);return true}
+  if(choice!=='again')return false}}
+ if(recipeViewer&&typeof closeRecipeViewer==='function')closeRecipeViewer();
+ setMasterCategoriesView(true);showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render();
+ addRecipeToGroup('',null,false,{clippedRecipe:true});
+ const root=document.querySelector('#editor .editor'),draft=meals.find(m=>m.id===newRecipeDraftId);if(!root?.wholeRecipeImport||!draft?.clippedRecipe)return false;
+ root.wholeRecipeImport(shared.url?'link':'paste',shared.url||shared.text);return true}catch(_){return false}}
+window.addEventListener('pageshow',event=>{if(event.persisted)openSharedRecipe()});
 function resumeRecipeViewer(){try{restoreRecipeViewerHistory(window.history.state?.mealRotationRecipeViewer);mealPersistence.finishStartup()}catch(error){mealPersistence.failStartup(error)}}
 function recipeGuidanceEnabled(){return recipeViewingMode()==='split'&&recipeViewPrefs.syncIngredients===true}
 function cancelRecipeAdvance(view=recipeViewer){if(!view)return;clearTimeout(view.advanceTimer);view.advanceTimer=null}

@@ -3046,7 +3046,7 @@ function tidyFindings(){
  return {empty:empty.sort(byName),noSteps:noSteps.sort(byName),duplicates};
 }
 function tidyMeta(m){
- const group=m.cat||(m.aiRecipe?'AI recipes':'Unassigned meals'),ing=tidyIngredientCount(m),steps=tidyStepCount(m),parts=[group];
+ const group=m.cat||(m.aiRecipe?'AI recipes':m.clippedRecipe?'Clipped recipes':'Unassigned meals'),ing=tidyIngredientCount(m),steps=tidyStepCount(m),parts=[group];
  if(ing||steps)parts.push(ing+(ing===1?' ingredient':' ingredients'),steps+(steps===1?' step':' steps'));
  if(!ing&&!steps&&tidyHas(m.url))parts.push('has a link');
  const cooked=typeof lastCookedLabel==='function'?lastCookedLabel(m):'';if(cooked)parts.push(cooked);return parts.join(' · ');
@@ -3145,7 +3145,7 @@ const TIDY_GROUP_SUGG_KEY='mealRotationTidyGroupSuggestionsV1';
 function tidyGroupSuggestions(){try{const v=JSON.parse(localStorage.getItem(TIDY_GROUP_SUGG_KEY)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
 function saveTidyGroupSuggestions(map){try{const live=Object.fromEntries(Object.entries(map).filter(([id])=>meals.some(m=>String(m.id)===id)));if(Object.keys(live).length)localStorage.setItem(TIDY_GROUP_SUGG_KEY,JSON.stringify(live));else localStorage.removeItem(TIDY_GROUP_SUGG_KEY)}catch(e){}}
 // v504: matches the Meal Groups Unassigned section (AI recipes have their own section and are left out).
-function tidyUnassignedRecipes(kind='unassigned'){return meals.filter(m=>m.cat===''&&(kind==='ai'?m.aiRecipe===true:!m.aiRecipe)&&!m._scheduledEditorDraft&&!m.temporaryMeal)}
+function tidyUnassignedRecipes(kind='unassigned'){return meals.filter(m=>m.cat===''&&(kind==='ai'?m.aiRecipe===true:kind==='clipped'?m.clippedRecipe===true&&!m.aiRecipe:!m.aiRecipe&&!m.clippedRecipe)&&!m._scheduledEditorDraft&&!m.temporaryMeal)}
 // v503: beforeState makes the change part of this Tidy visit, so Tidy's X -> Undo changes reverses it.
 function tidyReopenFromSaved(beforeState=null){let back=null;try{back=JSON.parse(localStorage.getItem('mealRotationTidyReturnV1')||'null');localStorage.removeItem('mealRotationTidyReturnV1')}catch(e){}if(!back)return false;setTimeout(async()=>{if(showTop||groceryTabActive||aiTabActive||allMealsActive){showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()}await groupHistorySettled;const state={scroll:back.scroll||0,opened:new Set(back.opened||[])};if(beforeState){const now=captureState();state.session={start:beforeState,notDup:localStorage.getItem(TIDY_NOT_DUP_KEY),keepNames:localStorage.getItem(TIDY_KEEP_NAMES_KEY),changes:1,last:now}}openTidyRecipes(state)},150);return true}
 function openAiGroupReview(text,onError){
@@ -3156,7 +3156,7 @@ function openAiGroupReview(text,onError){
  for(const line of String(text||'').split(/\r?\n/)){const hit=line.match(/^\s*(?:[-*•]|\d+[.)])?\s*(.+?)\s*(?:=>|→|->)\s*(.+?)\s*$/);if(!hit)continue;const meal=byName.get(norm(hit[1]));if(!meal||Object.hasOwn(found,String(meal.id)))continue;found[String(meal.id)]=groupByName.get(norm(hit[2]))||''}
  if(!Object.keys(found).length){onError?.('No recipe => group lines matched your unassigned recipes. Paste the whole answer.');return}
  // A new answer replaces the saved suggestions.
- const kind=pending?.kind==='ai'?'ai':'unassigned';saveTidyGroupSuggestions(found);setAiPending(null);openSavedGroupSuggestions(null,0,kind);
+ const kind=pending?.kind==='ai'||pending?.kind==='clipped'?pending.kind:'unassigned';saveTidyGroupSuggestions(found);setAiPending(null);openSavedGroupSuggestions(null,0,kind);
 }
 function openSavedGroupSuggestions(keep=null,scroll=0,kind='unassigned'){
  // v504: every unassigned recipe is listed; ones the AI answer did not cover show 'No suggestion' (no group picked).
@@ -3872,7 +3872,7 @@ function appendHowWasItLine(body,plan,entry,date){
  line.addEventListener('click',()=>openHowWasItDialog(meal));(body.querySelector('.plan-card-recipe,.inline-side-heading')||body).append(line);
 }
 function appendHowWasItSideLine(host,target,meal){const plan=mealPlans.find(p=>p.id===target?.planId);if(!plan||!meal||target.week)return;appendHowWasItLine(host,plan,{meal},cookingDateInWeek(target.day,mealPlanWeekStart(plan)))}
-function howWasItPlace(meal){return meal.cat?meal.cat+' · '+recipeStatusLabel(recipeStatus(meal)):meal.aiRecipe?'AI recipes':'Unassigned meals'}
+function howWasItPlace(meal){return meal.cat?meal.cat+' · '+recipeStatusLabel(recipeStatus(meal)):meal.aiRecipe?'AI recipes':meal.clippedRecipe?'Clipped recipes':'Unassigned meals'}
 function openHowWasItDialog(meal){
  /* v735 (S62): a static dialog. Three answers, comments always open, the Good-but choices sit under it and are muted until it is chosen. */
  const id=String(meal.id),d=recipeBulkDialog('How was '+(meal.name||'it')+'?',null,true);d.overlay.classList.add('how-was-it-dialog');
@@ -4346,7 +4346,7 @@ function appendFirstRecipePrompt(parent){
 }
 // Batch 4: section open/closed state is a UI preference. Kept while using the app and across refresh;
 // resets (Weekly open, others closed) after 5+ minutes in the background.
-const groupPageSectionsKey='mealRotationGroupPageSectionsV1',groupPageSectionDefaults={weekly:true,other:false,ai:false,unassigned:false},GROUP_SECTION_RESET_MS=5*60*1000;
+const groupPageSectionsKey='mealRotationGroupPageSectionsV1',groupPageSectionDefaults={weekly:true,other:false,ai:false,clipped:false,unassigned:false},GROUP_SECTION_RESET_MS=5*60*1000;
 function readGroupPageSections(){try{const v=JSON.parse(localStorage.getItem(groupPageSectionsKey)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
 function writeGroupPageSections(v){try{localStorage.setItem(groupPageSectionsKey,JSON.stringify(v))}catch(e){}}
 function groupPageSectionOpen(key){const v=readGroupPageSections();return typeof v[key]==='boolean'?v[key]:groupPageSectionDefaults[key]}
@@ -4361,8 +4361,8 @@ document.addEventListener('visibilitychange',()=>{
 // (cat ''). They are listed in their own Meal Groups section above Unassigned, with the same checklist tools.
 // Giving one a group (Move, editor) removes the marker. Move from the section lands it PINNED at the top of that group's
 // Off menu (2026-11-24); the editor keeps its own Regulars/Off menu choice. Delete uses the normal dialog and bin.
-const aiRecipeSelection=new Set();
-function normalizeAiRecipeMarkers(){for(const meal of meals)if(meal.aiRecipe&&meal.cat)delete meal.aiRecipe}
+const aiRecipeSelection=new Set(),clippedRecipeSelection=new Set();
+function normalizeAiRecipeMarkers(){for(const meal of meals){if(meal.aiRecipe&&meal.cat)delete meal.aiRecipe;if(meal.clippedRecipe&&(meal.cat||meal.aiRecipe))delete meal.clippedRecipe}}/* v874: Clipped recipes the same way */
 // One-time move of the old app-made 'AI recipes' GROUP into the section. Skipped (left alone) if that group is on a
 // weekday in any plan. A recipe that also has a copy in a real group just loses its AI-group copy. Undoable.
 const AI_SECTION_MIGRATION_KEY='mealRotationAiSectionMigratedV1';
@@ -4407,7 +4407,7 @@ function renderUnassignedChecklist(body,list,selection=unassignedSelection,aiMod
  for(const checked of [true,false]){const button=document.createElement('button');button.type='button';button.className='iconbtn unassigned-tick-all';button.innerHTML=grocerySelectionIcon(checked);button.title=button.ariaLabel=checked?'Select all':'Deselect all';button.onclick=()=>{selection.clear();if(checked)for(const m of list)selection.add(String(m.id));rows.querySelectorAll('input.check').forEach(box=>{box.checked=checked});refresh()};tickButtons.push([button,checked]);tick.append(button)}
  // v511: Suggest groups link (same Suggested groups checklist as Tidy; asks the AI first if nothing is saved).
 
- const sugKind=list.length&&list.every(m=>m.aiRecipe)?'ai':'unassigned';
+ const sugKind=list.length&&list.every(m=>m.aiRecipe)?'ai':list.length&&list.every(m=>m.clippedRecipe)?'clipped':'unassigned';
  if(list.length&&typeof openSavedGroupSuggestions==='function'&&typeof sendUnassignedGroupsToAi==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const link=document.createElement('button');link.type='button';link.className='unassigned-suggest-groups';link.textContent='Suggest groups';link.onclick=async()=>{const saved=tidyGroupSuggestions(),un=tidyUnassignedRecipes(sugKind);if(un.some(m=>Object.hasOwn(saved,String(m.id))))openSavedGroupSuggestions(null,0,sugKind);else sendUnassignedGroupsToAi(un,sugKind)};tick.append(link)}
  const actions=document.createElement('div');actions.className='unassigned-bulk-actions';actions.append(move,remove);bar.append(count,actions);body.append(tick); // v446: select icons at the top (no box); Move/Delete float at the bottom while something is selected, like a group's select mode
  bar.classList.add('unassigned-float');
@@ -4439,7 +4439,7 @@ function groupsPageSearchBox(){
   const byName=new Set(matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id)),rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2;matches.sort((a,b)=>rank(a)-rank(b)||String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'}));
   const seen=new Set(),rows=matches.filter(m=>{const k=sharedRecipeIdentity(m);if(seen.has(k))return false;seen.add(k);return true});
   if(!rows.length){const none=document.createElement('p');none.className='muted groups-search-none';none.textContent='No matching meals.';list.append(none);return}
-  for(const m of rows){const b=document.createElement('button');b.type='button';b.className='groups-search-result';b.dataset.mealId=String(m.id);const name=document.createElement('span');name.className='groups-search-name';name.textContent=m.name||'Untitled meal';const key=sharedRecipeIdentity(m),where=[...new Set(meals.filter(x=>sharedRecipeIdentity(x)===key).map(x=>x.cat||'Unassigned meals'))].join(', ');const meta=document.createElement('span');meta.className='groups-search-meta';meta.textContent=where+' · '+recipeStatusLabel(recipeStatus(m));b.append(name,meta);
+  for(const m of rows){const b=document.createElement('button');b.type='button';b.className='groups-search-result';b.dataset.mealId=String(m.id);const name=document.createElement('span');name.className='groups-search-name';name.textContent=m.name||'Untitled meal';const key=sharedRecipeIdentity(m),where=[...new Set(meals.filter(x=>sharedRecipeIdentity(x)===key).map(x=>x.cat||(x.aiRecipe?'AI recipes':x.clippedRecipe?'Clipped recipes':'Unassigned meals')))].join(', ');const meta=document.createElement('span');meta.className='groups-search-meta';meta.textContent=where+' · '+recipeStatusLabel(recipeStatus(m));b.append(name,meta);
    if(!byName.has(m.id)){const tag=mealLabelHit(m,q),hit=tag?'Tag: '+tag:mealIngredientHit(m,q)&&'Ingredient: '+mealIngredientHit(m,q);if(hit){const h=document.createElement('span');h.className='groups-search-meta groups-search-hit';h.textContent=hit;b.append(h)}}
    b.onclick=()=>open(m);list.append(b)}
  };
@@ -4465,7 +4465,7 @@ function renderMasterCategories(list){
  const wrap=document.createElement('section');wrap.className='master-categories';wrap.setAttribute('aria-label','Meal Groups');
  /* v867 (her ask 2026-12-19 1:09 PM): the task app's Groups search bar; only matching groups show, opened, with just the matching meals */const q=groupReorderState||!groupsFilterOpen?'':groupsPageFilter.trim().toLowerCase(),hitMeals=(c,list)=>!q||String(c||'').toLowerCase().includes(q)?list:list.filter(m=>String(m.name||'').toLowerCase().includes(q));
  const {featuredColorById,scheduledDaysByMeal,scheduledEntries}=scheduledRecipeHighlights(null,{activePlanBadgesOnly:true});
- const hasUnassigned=meals.some(meal=>meal.cat===''&&!meal.aiRecipe),hasAiRecipes=meals.some(meal=>meal.cat===''&&meal.aiRecipe);
+ const clipped=meal=>meal.cat===''&&!meal.aiRecipe&&meal.clippedRecipe===true&&!meal._scheduledEditorDraft,hasUnassigned=meals.some(meal=>meal.cat===''&&!meal.aiRecipe&&!clipped(meal)),hasAiRecipes=meals.some(meal=>meal.cat===''&&meal.aiRecipe),hasClipped=meals.some(clipped);/* v874 (S220): Clipped recipes section */
  const heading=document.createElement('div');heading.className='master-categories-heading';
  const title=document.createElement('h2');title.textContent=groupReorderState?'Reorder groups':'Meal Groups';heading.append(title);
  const controls=document.createElement('div');controls.className='master-expansion-controls';
@@ -4503,23 +4503,23 @@ function renderMasterCategories(list){
  const automaticGroups=[...baseGroupOrder];
  // Groups with a weekday lead in weekday order (a group newly given a day, like Pasta on Thursday, takes its place immediately); the saved manual order only orders the rest, and fully applies while reordering.
  const displayedGroups=groupReorderState&&masterGroupOrder!==null?masterOrderedGroups(automaticGroups):(()=>{const manual=masterOrderedGroups(automaticGroups),dayAssigned=weekdayAssignedGroups(manual);const rest=manual.filter(cat=>!dayAssigned.includes(cat));/* v601: groups without a weekday sort largest first (ties A-Z, 'Other' last) unless she saved her own order */if(masterGroupOrder===null){const size=cat=>meals.filter(m=>m.cat===cat).length;rest.sort((a,b)=>(String(a).toLowerCase()==='other')-(String(b).toLowerCase()==='other')||size(b)-size(a)||String(a).localeCompare(String(b),undefined,{sensitivity:'base'}))}return [...dayAssigned,...rest]})();
- if((hasUnassigned||hasAiRecipes)&&!groupReorderState)displayedGroups.unshift('');
+ if((hasUnassigned||hasAiRecipes||hasClipped)&&!groupReorderState)displayedGroups.unshift('');
  // Batch 4: Weekly groups / Other groups / Unassigned sections (flat while reordering groups).
  const sectioned=!groupReorderState,flatUnassigned=sectioned&&meals.length>1;
  const assignedGroups=new Set([weekdayCategories,...mealPlans.map(plan=>plan.weekdayCategories)].flatMap(map=>Object.values(map||{}).flatMap(v=>Array.isArray(v)?v:[v])).filter(cat=>cats.includes(cat)));
  const weeklyGroups=new Set([...cats.filter(cat=>groupUsesRotation(cat)),...assignedGroups].filter(cat=>cats.includes(cat)));
  const sectionOf=category=>category===''?'unassigned':weeklyGroups.has(category)?'weekly':'other';
  if(masterExpandedCategories.has('')&&flatUnassigned)setGroupPageSectionOpen('unassigned',true);
- const forced=new Set([recipeBulkMode&&recipeBulkSourceGroup!==null?sectionOf(recipeBulkSourceGroup):null,newRecipeDraftId!==null?(draft=>draft?.cat===''&&draft?.aiRecipe?'ai':sectionOf(draft?.cat??''))(meals.find(m=>m.id===newRecipeDraftId)):null,...[...masterExpandedCategories].filter(cat=>cat!==''&&displayedGroups.includes(cat)).map(sectionOf)].filter(Boolean));
+ const forced=new Set([recipeBulkMode&&recipeBulkSourceGroup!==null?sectionOf(recipeBulkSourceGroup):null,newRecipeDraftId!==null?(draft=>draft?.cat===''&&draft?.aiRecipe?'ai':draft?.cat===''&&draft?.clippedRecipe?'clipped':sectionOf(draft?.cat??''))(meals.find(m=>m.id===newRecipeDraftId)):null,...[...masterExpandedCategories].filter(cat=>cat!==''&&displayedGroups.includes(cat)).map(sectionOf)].filter(Boolean));
  let searchHits=null;if(q){searchHits=new Map();for(const c of displayedGroups){const l=hitMeals(c,meals.filter(m=>m.cat===c));if(l.length)searchHits.set(c,l)}displayedGroups.splice(0,displayedGroups.length,...displayedGroups.filter(c=>searchHits.has(c)))}
  const groupSections=new Map();requestAnimationFrame(()=>{const h=document.querySelector('#list .master-categories-heading');if(h)document.documentElement.style.setProperty('--groups-heading-h',Math.round(h.getBoundingClientRect().height)+'px');const t=document.querySelector('#list .master-group-section-toggle');if(t)document.documentElement.style.setProperty('--groups-section-h',Math.round(t.getBoundingClientRect().height)+'px')});
- if(sectioned)for(const [key,label]of [['weekly','Weekly meal groups'],['other','Other meal groups'],['ai','AI recipes'],['unassigned','Unassigned meals']]){
-  const members=displayedGroups.filter(cat=>sectionOf(cat)===key);if(key==='unassigned'&&!hasUnassigned||key!=='ai'&&!members.length)continue;if(q&&(key==='ai'?!(searchHits.get('')||[]).some(m=>m.aiRecipe):key==='unassigned'?!(searchHits.get('')||[]).some(m=>!m.aiRecipe):!members.length))continue;
+ if(sectioned)for(const [key,label]of [['weekly','Weekly meal groups'],['other','Other meal groups'],['ai','AI recipes'],['clipped','Clipped recipes'],['unassigned','Unassigned meals']]){
+  const members=displayedGroups.filter(cat=>sectionOf(cat)===key);if(key==='unassigned'&&!hasUnassigned||key==='clipped'&&!hasClipped||key!=='ai'&&key!=='clipped'&&!members.length)continue;if(q&&(key==='ai'?!(searchHits.get('')||[]).some(m=>m.aiRecipe):key==='clipped'?!(searchHits.get('')||[]).some(clipped):key==='unassigned'?!(searchHits.get('')||[]).some(m=>!m.aiRecipe&&!clipped(m)):!members.length))continue;
   const open=!!q||forced.has(key)||groupPageSectionOpen(key),box=document.createElement('section');box.className='master-group-section';box.dataset.groupSection=key;
   const toggle=document.createElement('button');toggle.type='button';toggle.className='master-group-section-toggle';toggle.setAttribute('aria-expanded',String(open));
   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(open?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/></svg>';
   const name=document.createElement('span');name.className='master-group-section-name';name.textContent=label;
-  const count=document.createElement('span');count.className='master-group-section-count';const n=key==='unassigned'?meals.filter(m=>m.cat===''&&!m.aiRecipe).length:key==='ai'?meals.filter(m=>m.cat===''&&m.aiRecipe).length:members.length;count.textContent=key==='unassigned'||key==='ai'?n+' '+(n===1?'meal':'meals'):n+' '+(n===1?'group':'groups');
+  const count=document.createElement('span');count.className='master-group-section-count';const n=key==='unassigned'?meals.filter(m=>m.cat===''&&!m.aiRecipe&&!clipped(m)).length:key==='ai'?meals.filter(m=>m.cat===''&&m.aiRecipe).length:key==='clipped'?meals.filter(clipped).length:members.length;count.textContent=key==='unassigned'||key==='ai'||key==='clipped'?n+' '+(n===1?'meal':'meals'):n+' '+(n===1?'group':'groups');
   toggle.append(name,count);toggle.onclick=()=>{masterExpansionInitialized=true;if(open)for(const cat of members)masterExpandedCategories.delete(cat);/* v491 (her call 14:18): opening a section no longer closes the others; it opens in place */const wasStuck=open&&box.getBoundingClientRect().top<0;setGroupPageSectionOpen(key,!open);renderList({readOnly:true});
    // Item 21: closing from the pinned header (scrolled inside the section) scrolls back to that header.
    if(wasStuck)requestAnimationFrame(()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-8),behavior:'instant'})});};
@@ -4528,7 +4528,7 @@ function renderMasterCategories(list){
  }
  for(const category of displayedGroups){ 
   let categoryMeals=masterRecipeOrder(category,{scheduledEntries});if(q)categoryMeals=hitMeals(category,categoryMeals);
-  if(category===''&&flatUnassigned){const ai=categoryMeals.filter(m=>m.aiRecipe),rest=categoryMeals.filter(m=>!m.aiRecipe),aiBody=groupSections.get('ai'),body=groupSections.get('unassigned');if(aiBody&&ai.length)renderUnassignedChecklist(aiBody,ai,aiRecipeSelection,true);if(body&&rest.length)renderUnassignedChecklist(body,rest);continue}
+  if(category===''&&flatUnassigned){const ai=categoryMeals.filter(m=>m.aiRecipe),clip=categoryMeals.filter(clipped),rest=categoryMeals.filter(m=>!m.aiRecipe&&!clipped(m)),aiBody=groupSections.get('ai'),clipBody=groupSections.get('clipped'),body=groupSections.get('unassigned');if(aiBody&&ai.length)renderUnassignedChecklist(aiBody,ai,aiRecipeSelection,true);if(clipBody&&clip.length)renderUnassignedChecklist(clipBody,clip,clippedRecipeSelection,true);if(body&&rest.length)renderUnassignedChecklist(body,rest);continue}
   if(!manualRecipeOrdering&&groupUsesRotation(category)){
    const scheduledHere=new Set(scheduledEntries.filter(entry=>entry.planId===activePlanId&&entry.cat===category).map(entry=>sharedRecipeIdentity(entry.meal)));
    const displayRank=meal=>meal.rotation&&meal.rotationSectionPromotion&&Number.isFinite(meal.rotationPromotionPriority)?-1:!meal.rotation?3:scheduledHere.has(sharedRecipeIdentity(meal))?0:scheduledDaysByMeal.has(String(meal.id))?1:2;
@@ -6337,13 +6337,13 @@ function installInstructionPhotoControls(meal){
 }
 
 let addingGroupRecipe=false,newRecipeDraftId=null;
-function addRecipeToGroup(category,imported=null,startInRotation=false){
+function addRecipeToGroup(category,imported=null,startInRotation=false,extra=null){
  // Keep the whole create/open sequence single-flight, including detached old + controls.
  if(addingGroupRecipe||(category!==''&&!cats.includes(category))||!prepareRecipeCreation())return;
  addingGroupRecipe=true;
  try{
   if(tutorialStage==='2')setTutorialStage('editing');snapshot();
-  const meal={name:'',rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],...imported,id:id++,cat:category};
+  const meal={name:'',rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],...imported,...extra,id:id++,cat:category};
   if(imported)meal._scheduledEditorDraft=true;
   if(!imported&&isSpiceMixGroupName(category))meal.spiceMix={version:1,source:'',sourceName:'',lines:[]};/* v609: + in the Mixes group makes a mix of your own, with the simple editor */
   if(startInRotation)meal.rotation=true;/* v598: the + on the In rotation bar starts the new recipe In rotation */
@@ -6461,7 +6461,7 @@ function renderCategoryRows(){
  const selectedGroups=()=>[...new Set(editorMembershipDraft.filter(item=>!item.removed&&item.cat).map(item=>item.cat))];
  const select=document.createElement('select');select.id='cat';select.hidden=true;select.tabIndex=-1;
  const current=selectedGroups();$('rotation').disabled=!current.length&&!scheduledMealEditor?.oneTime;const primaryOption=document.createElement('option');primaryOption.value=primary.cat||'';primaryOption.textContent=primary.cat||'No group';select.append(primaryOption);select.value=primary.cat||'';holder.append(select);
- const display=document.createElement('span');display.className='meal-group-assigned-list';display.textContent=current.length?(current.join(', ')):m.aiRecipe?'AI recipes':'Unassigned meals';if(!current.length)display.classList.add('is-unassigned');const picker=document.createElement('button');picker.type='button';picker.className='iconbtn meal-group-picker-button';setIconButton(picker,'add','Edit meal groups');picker.setAttribute('aria-haspopup','dialog');
+ const display=document.createElement('span');display.className='meal-group-assigned-list';display.textContent=current.length?(current.join(', ')):m.aiRecipe?'AI recipes':m.clippedRecipe?'Clipped recipes':'Unassigned meals';if(!current.length)display.classList.add('is-unassigned');const picker=document.createElement('button');picker.type='button';picker.className='iconbtn meal-group-picker-button';setIconButton(picker,'add','Edit meal groups');picker.setAttribute('aria-haspopup','dialog');
  picker.onclick=()=>{
   const d=recipeBulkDialog(m.cat===''&&newRecipeDraftId===m.id?'Choose a group for your recipe':'Select Meal Group',()=>picker),list=document.createElement('div');list.className='meal-group-picker-options';list.setAttribute('role','group');list.setAttribute('aria-label','Meal Groups');
   const selected=new Set(selectedGroups());
@@ -6696,8 +6696,8 @@ async function requestRecipePasteText(){
     });
   });
 }
-async function importWholeRecipeFromPaste(){
-  const text=await requestRecipePasteText();if(!text||editId!==m.id)return;
+async function importWholeRecipeFromPaste(shared=''){
+  const text=shared||await requestRecipePasteText();if(!text||editId!==m.id)return;
   let item;try{item=askAiItemFromAnswer(text)}catch(e){await showAppMessage(e.message||'No recipe could be read from that text.');return}
   if(editId!==m.id)return;await applyWholeRecipeImport(item,item.ingredients,'');
 }
@@ -6733,7 +6733,7 @@ async function importWholeRecipeFromPhoto(file){
     if(!progress.signal.aborted&&editId===m.id)showAppMessage(e.message||'The photo could not be read.');
   }finally{clearTimeout(deadline);progress.close()}
 }
-{const editorRoot=document.querySelector('#editor .editor');if(editorRoot){editorRoot.wholeRecipeImport=(kind,file)=>kind==='link'?importWholeRecipeFromLink():kind==='paste'?importWholeRecipeFromPaste():importWholeRecipeFromPhoto(file);editorRoot.wholeRecipeIsEmpty=wholeRecipeIsEmpty}}
+{const editorRoot=document.querySelector('#editor .editor');if(editorRoot){editorRoot.wholeRecipeImport=(kind,file)=>kind==='link'?importWholeRecipeFromLink(typeof file==='string'?file:''):kind==='paste'?importWholeRecipeFromPaste(typeof file==='string'?file:''):importWholeRecipeFromPhoto(file);/* v874: a shared link or text arrives as a string */editorRoot.wholeRecipeIsEmpty=wholeRecipeIsEmpty}}
 // v436: the 'Import the recipe from this link?' offer on the recipe link box was removed (the Import row covers it).
 async function importFromIngredientPhoto(file){
   if(!file||!file.type.startsWith('image/'))return;
@@ -6853,17 +6853,18 @@ $('save').onclick=async()=>{
   const aiReturn=!!saved?.aiReturnToGroups;if(aiReturn){delete saved.aiReturnToGroups;persist()}
   const aiNewRecipe=aiReturn&&saved&&!saved.aiReplacesRecipeId?saved:null;
   if(saved?.aiReplacesRecipeId){const target=aiFindRecipe(saved.aiReplacesRecipeId);if(mergeAiReplacement(saved))saved=target}
-  const chooseFirstGroup=newRecipeDraftId===m.id&&saved?.cat===''&&meals.length===1;
+  const chooseFirstGroup=newRecipeDraftId===m.id&&saved?.cat===''&&meals.length===1;const clippedNew=newRecipeDraftId===m.id&&!!saved?.clippedRecipe;
   if(newRecipeDraftId===m.id){
    newRecipeDraftId=null;
    if(saved?.cat===''&&mealEditorReturnView){
-    mealEditorReturnView={...mealEditorReturnView,view:'groups',expandedCategories:[''],expansionInitialized:true,scroll:0};
+    mealEditorReturnView={...mealEditorReturnView,view:'groups',expandedCategories:[''],expansionInitialized:true,scroll:0};if(saved.clippedRecipe||saved.aiRecipe)setGroupPageSectionOpen(saved.aiRecipe?'ai':'clipped',true);/* v874 */
     mealEditorReturnScroll=0;
    }
   }
   editorCategoryBaseline=null;editorDraftCategories=null;editId=null;if(tutorialStage==='editing')setTutorialStage('3');restoreMealEditorScroll();
   // Tidy Part 2: when Tidy reopens after a Fill in, skip the scroll-and-highlight so there is no blip before it.
   if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>locateRecipeInGroups(saved),0);
+  else if(clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
   if(aiNewRecipe)setTimeout(()=>showServingUndoToast('Saved '+(aiNewRecipe.name||'recipe'),null,()=>openSavedMealRecipe(aiNewRecipe)),50);
   if(chooseFirstGroup)chooseGroupForFirstMeal(saved);
   else if(saved&&importedRecipeDetailsDraft?.recipeImportReferences?.length)recipeImportNotice('Related recipe references were found. No new links have been selected.',[saved]);
@@ -7045,7 +7046,7 @@ document.addEventListener('click',e=>{
 mealPersistence.showRecovery({normalize:normalizeImportedBackup,validate:validateBackupStorage,validateCore:d=>validateBackupStorage(normalizeImportedBackup(d))});
 if(!mealPersistence.recovery){
  try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==2)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}try{slimStoredRotationBack()}catch(error){}/* v674 *//* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);try{catchUpEmptyMealPlans()}catch(error){console.error('Week catch-up skipped',error)}render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();if(typeof initSwipeActionPref==='function')initSwipeActionPref();setTimeout(maybePromptStartNextWeek,800);if(typeof maybePromptBackup==='function')setTimeout(maybePromptBackup,1600)}catch(error){mealPersistence.failStartup(error)}
- if(!mealPersistence.recovery){showRecipePhotoRestoreNotice();resumeRecipeViewer();if(typeof openRecipeFromLink==='function')setTimeout(openRecipeFromLink,0);/* v861 (S217) */if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0)}
+ if(!mealPersistence.recovery){showRecipePhotoRestoreNotice();resumeRecipeViewer();if(typeof openRecipeFromLink==='function')setTimeout(openRecipeFromLink,0);/* v861 (S217) */if(typeof openSharedRecipe==='function')setTimeout(openSharedRecipe,0);/* v874 (S220) */if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0)}
 }
 
 /* Detect when each page-specific header actually reaches its sticky position.
