@@ -40,7 +40,7 @@ def run(browser, name):
     swapped = ev('([d,c])=>v13.swapTo(d,c)', [d, cat]); p.wait_for_timeout(400)
     got = ev('([d,c])=>v13.info(d,c)', [d, cat]); assert got['now'] == [swapped] and got['swap'] and got['next'] == ['Leftovers'], ('swap is one week only', got)
     ev('([d,c])=>v13.chooser(d,c)', [d, cat]); p.wait_for_timeout(500)
-    back = p.locator('.weekday-back-to-pinned'); assert back.count() == 1 and 'Back to pinned: Leftovers' in back.inner_text(), 'Back to pinned row'
+    back = p.locator('.weekday-back-to-pinned'); assert back.count() == 1 and 'Back to Leftovers' in back.inner_text(), 'Back to pinned row'
     p.screenshot(path=str(SHOTS / (tag + '-1-chooser-back.png')))
     back.click(); p.wait_for_timeout(600)
     got = ev('([d,c])=>v13.info(d,c)', [d, cat]); assert got['now'] == ['Leftovers'] and got['pinned'] and not got['swap'], ('back restores the pinned one-off', got)
@@ -53,7 +53,7 @@ def run(browser, name):
     sw2 = ev('([d,c])=>v13.swapTo(d,c)', [d, cat]); p.wait_for_timeout(400)
     got = ev('([d,c])=>v13.info(d,c)', [d, cat]); assert got['now'] == [sw2] and got['next'] == [pinned_name], ('regular swap one week', pinned_name, got)
     ev('([d,c])=>v13.chooser(d,c)', [d, cat]); p.wait_for_timeout(500)
-    assert ('Back to pinned: ' + pinned_name) in p.locator('.weekday-back-to-pinned').inner_text()
+    assert ('Back to ' + pinned_name) in p.locator('.weekday-back-to-pinned').inner_text()
     p.locator('.weekday-back-to-pinned').click(); p.wait_for_timeout(600)
     got = ev('([d,c])=>v13.info(d,c)', [d, cat]); assert got['now'] == [pinned_name] and got['pinned'] and not got['swap'], ('regular back', got)
     # ---- 2. Leftovers card: Other group, not weekly, Tidy skips it, created once

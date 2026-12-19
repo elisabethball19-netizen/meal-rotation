@@ -89,6 +89,8 @@ LINKER MISSES (O20, ongoing; one line each: date, recipe, step, linked, expected
 CURRENT PHONE TEST (failures wait here until the checklist is done)
 - v860 (D21 pickers): 3 items for her phone: tick boxes feel (group box, open a group, untick one), the tip, Swap with another day window.
   - 1 of 3 FAIL (her screenshots 2026-12-19 12:37 PM): with a side group open, the tip sits right on the list's cut-off edge and looks like it overlays it (big empty space under the tip). Wants: group chevrons on the far right; the recipe count in parentheses beside the group name ('Sides (38)'). Tip wording, hers: 'If you select more than one side, the selected sides will take turns each time this meal is scheduled.' 2 of 3 (tip) covered by this.
+  - 3 of 3 notes (her 12:40/12:41 PM): swap window day names too bold; Change meal: pin icon should be the app's gray; Swap and Back to pinned should sit side by side with shorter labels. Asked why Thursday (Pizza) could not swap.
+  - FIXED v863: tip above the search with her wording; group count in brackets beside the name ('Vegetables (5)'), chevron on the far right; swap day names semibold (600); 'Swap day' and 'Back to <meal>' side by side, icons #637080. Tests: v860, v777 (Swap day label), v647 label updated (v647 already failed before on a search button, unrelated). Awaiting her look.
 - v852 (O20 checker): for the morning: open two recipes and check the step links look right.
 - v851 (S213) phone test DONE 2026-12-19 11:28 AM: 3 of 3 pass (Sour Cream Chicken Enchiladas, Swedish Meatballs, Greek Chicken Souvlaki Skewers filled in their steps; the meatballs took a long time, which is the reader's speed for that site).
 - v850 (O29 ticks stick) phone test DONE 2026-12-19 8:53 AM: 2 of 3 pass.

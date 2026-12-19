@@ -3906,3 +3906,8 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 .serving-tick-head input,.serving-tick-row input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:#327453}
 .serving-mix-tip{margin:0}
 .week-swap-pick-dialog .weekday-swap-inline{padding:9px 0 16px}
+/* v861: her 12:37/12:40 notes on v860 */
+.serving-tick-head>.master-category-title>svg{margin-left:auto;order:2}.serving-tick-head>.master-category-title>strong{flex:1;min-width:0}
+.serving-mix-tip{margin:0 0 4px}
+.week-swap-dialog .week-swap-row strong{font-weight:600}
+.weekday-pin-row .smallbtn svg{color:#637080;flex:0 0 16px}.weekday-pin-row .smallbtn{display:inline-flex;align-items:center;gap:6px}

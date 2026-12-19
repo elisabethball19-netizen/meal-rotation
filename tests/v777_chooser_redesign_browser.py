@@ -38,8 +38,8 @@ with sync_playwright() as pw:
         d = opened(p)
         assert d.locator('[aria-label="Search recipes"]').count() == 0 and d.locator('[aria-label="Create New Meal"]').count() == 0, 'no magnifier, no +'
         s = d.locator('input[type=search]'); assert s.is_visible() and s.get_attribute('placeholder') == 'Search recipes or type a meal'
-        assert d.get_by_role('tab').count() == 0 and d.locator('.weekday-swap-open').inner_text() == 'Swap with another day'  # v860 (D21): no switch
-        assert d.locator('.smallbtn:visible').count() == 0, 'no buttons above the search'
+        assert d.get_by_role('tab').count() == 0 and d.locator('.weekday-swap-open').inner_text().strip() == 'Swap day'  # v860 (D21): no switch
+        assert d.locator('.smallbtn:visible').all_inner_texts() == [' Swap day'] or [x.strip() for x in d.locator('.smallbtn:visible').all_inner_texts()] == ['Swap day'], 'only Swap day above the search (v863)'
         # 2 next scheduled meal outlined, scrolled to; choosing it = Use next recipe
         m = d.locator('.weekday-next-marked'); assert m.count() == 1 and m.first.locator('.weekday-next-note').inner_text() == 'Next scheduled meal'
         nid = m.first.get_attribute('data-meal-id'); assert nid != wed[2]
