@@ -4822,7 +4822,7 @@ function syncIngredientSpecificity(alias,text,index){
  return !qualifiers[family].has(before);
 }
 function recipeIngredientMatches(meal){
- const legacy=recipeLegacyLinker(meal),sectionOf=new Map(),serving=new Set(),cutAliases=new Set(),meatTokens=new Set();let servingPart=false;
+ const legacy=recipeLegacyLinker(meal),sectionOf=new Map(),serving=new Set(),cutAliases=new Set(),meatTokens=new Set(),toolTokens=new Set();let servingPart=false;
  const all=cookingItemTokens(meal),items=recipeAssociationItems(meal),allowed=new Set(items.ingredients.map(i=>i.token));
  const ambiguous=new Set(['sauce','oil','mixture','ingredient','filling','topping','dressing','marinade','powder','fresh','ground']);
  const aliases=new Map(),groups=new Map(),groupCounts=new Map();let group='';
@@ -4834,13 +4834,14 @@ function recipeIngredientMatches(meal){
   if(group)groups.get(group).push(ingredient.token);
   const words=syncIngredientNameWords(ingredient.text);
   if(!words.length)continue;
+  if(['skewer','toothpick','twine'].includes(words.at(-1)))toolTokens.add(ingredient.token);/* v836 (O20, her rule 2026-12-18): skewers link only to the first step that names them, like meat */
   const phrase=words.join(' ');if(phrase.length>=4&&!ambiguous.has(phrase))add(phrase,ingredient.token);
   // Prepared forms can share an unambiguous food name, but never erase oil/sauce/spice/sugar types.
   if(words.length>1&&['paste','puree','powder','extract'].includes(words.at(-1))&&!words.some(w=>['oil','sauce','pepper','sugar','chili','curry','baking'].includes(w))){/* v796: 'baking powder' is never 'baking' ('a baking sheet') */const base=words.slice(0,-1).join(' ');if(base.length>=4&&!ambiguous.has(base))add(base,ingredient.token,true)}
   // Spice/paste names with leading descriptors ("mild yellow curry powder") are often written shorter in steps ("curry powder").
   if(words.length>2&&['paste','powder'].includes(words.at(-1))){const tail=words.slice(-2).join(' ');if(tail.length>=4&&!ambiguous.has(tail))add(tail,ingredient.token,true)}
   // Generic food references are allowed only for constrained forms/cuts and a unique candidate.
-  const meat=new Set(['beef','pork','chicken','lamb','turkey','duck']),cuts=new Set(['chuck','roast','steak','shank','brisket','rib','loin','tenderloin','breast','thigh','fillet','mince','bone','in','out','cubed','drumstick','wing','leg','tender']);
+  const meat=new Set(['beef','pork','chicken','lamb','turkey','duck']),cuts=new Set(['chuck','roast','steak','shank','brisket','rib','loin','tenderloin','breast','thigh','fillet','mince','bone','in','out','cubed','drumstick','wing','leg','tender','chop','cutlet','shoulder']);/* v836 (O20): 'pork chops', 'pork shoulder' are found by 'pork' */
   if(words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w)))add(words[0],ingredient.token,true);
   if(words.length>1&&['broth','stock','noodle','pasta'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
   if(words.length>1&&['chili','vinegar','paprika','avocado','tomato','potato','mushroom'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);/* v818 (O20): 'white vinegar', 'smoked paprika', 'ripe avocados' are found by the plain food word too (derived: one candidate or the step's section) *//* v817 (O20): a step that says just 'chili' finds '1 Thai chili' (derived: needs one candidate) */
@@ -4853,9 +4854,10 @@ function recipeIngredientMatches(meal){
    if(words.length===2&&words[1]==='pepper'&&['black','white'].includes(words[0]))add('pepper',ingredient.token,true);
    if(words.length===2&&words[1]==='salt'&&['kosher','sea','table','fine','flaky','coarse','pink'].includes(words[0]))add('salt',ingredient.token,true);
    if(words.length>1&&words.length<=3&&['steak','roast','brisket','tenderloin'].includes(words.at(-1))){add(words.at(-1),ingredient.token,true);cutAliases.add(words.at(-1))}
-   /* v797 (O20 miss, Drummies step 1): 'Pat the drumsticks dry' names '12 chicken drumsticks' */if(words.length>1&&words.length<=3&&meat.has(words[0])&&['drumstick','thigh','breast','wing','leg','tender'].includes(words.at(-1))){add(words.at(-1),ingredient.token,true);cutAliases.add(words.at(-1))}
+   /* v797 (O20 miss, Drummies step 1): 'Pat the drumsticks dry' names '12 chicken drumsticks' */if(words.length>1&&words.length<=3&&meat.has(words[0])&&['drumstick','thigh','breast','wing','leg','tender','chop','cutlet','shoulder'].includes(words.at(-1))){/* v836 (O20): 'Pat the chops dry' names '4 bone-in pork chops' */add(words.at(-1),ingredient.token,true);cutAliases.add(words.at(-1))}
    if(words.length===2&&words[0]==='garlic'&&words[1]==='clove')add('garlic',ingredient.token);
    if(words.length>1&&words.length<=3&&['potato','carrot','tomato','rice','bean','pea','cauliflower','broccoli','zucchini','mushroom','shrimp','cabbage','spinach'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
+   if(words.length>1&&words.length<=3&&['parsley','cilantro','basil','mint','dill','thyme','rosemary','chive'].includes(words.at(-1))&&!/\bdried\b/i.test(ingredient.text))add(words.at(-1),ingredient.token,true);/* v836 (O20): 'the parsley' finds 'flat-leaf parsley'; dried herbs stay with 'seasonings' */
    if(words.length===2&&words[1]==='onion'&&['white','yellow','red','sweet','brown','spanish','vidalia'].includes(words[0]))add('onion',ingredient.token,true);
    if(['beef','pork','lamb','roast','steak','brisket','shank','chuck','shoulder','tenderloin','loin','rib'].includes(words.at(-1))||words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w))||words.length===1&&meat.has(words[0])){add('meat',ingredient.token,true);cutAliases.add('meat');meatTokens.add(ingredient.token)}
    // v792: 'the oil' finds the oil line (several oils go by section); 'lime' finds lime wedges; 'rolls' finds hoagie rolls.
@@ -4899,7 +4901,7 @@ function recipeIngredientMatches(meal){
  // v790 (O6): 'remaining ingredients' / 'rest of the ingredients' links every ingredient no step uses yet (not serving or garnish items); 'seasonings' / 'spices' links the unlinked dry seasonings. Steps with saved links are never changed.
  if(!legacy){
   // v792 (her rule 2026-12-16 14:15): meat links only to the first step that mentions it.
-  {const seen=new Set();for(const step of items.steps){const list=matches.get(step.token)||[];if(!manual.has(step.token)){const kept=list.filter(t=>!(meatTokens.has(t)&&seen.has(t)));if(kept.length!==list.length)matches.set(step.token,kept)}list.forEach(t=>{if(meatTokens.has(t))seen.add(t)})}}
+  {const seen=new Set();for(const step of items.steps){const list=matches.get(step.token)||[];if(!manual.has(step.token)){const kept=list.filter(t=>!((meatTokens.has(t)||toolTokens.has(t))&&seen.has(t)));if(kept.length!==list.length)matches.set(step.token,kept)}list.forEach(t=>{if(meatTokens.has(t)||toolTokens.has(t))seen.add(t)})}}
   const linked=new Set([...matches.values()].flat());
   for(const step of items.steps){if(manual.has(step.token))continue;const kind=recipeCollectiveKind(cleanInstructionBlock(step).text);if(!kind)continue;
    const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);
