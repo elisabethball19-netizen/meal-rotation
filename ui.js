@@ -2865,7 +2865,8 @@ function openMasterCategoryEditMenu(category,draft=null){
  const actions=document.createElement('div');actions.className='meal-unified-actions';
  for(const [kind,title,action]of [['save','Save group changes',()=>{try{addExtra();saveMealGroupSettings(category,field.value.trim(),use.checked,use.checked?auto.checked:autoMoveGroupOn(category),sidesSwitch.checked,extras);d.close()}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{d.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
 const mixesGroup=isSpiceMixGroupName(category);/* v609: the Mixes group never goes on the plan, so no weekly switches */
- d.panel.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint,sidesLabel,extrasBox]),error,actions);decoratePreferenceSwitches(d.panel);
+ const body=document.createElement('div');body.className='group-edit-body';body.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint,sidesLabel,extrasBox]),error);/* v832 item 2 (her test 2026-12-18): the fields scroll and the check, trash and X stay in view above the keyboard */
+ d.panel.append(body,actions);decoratePreferenceSwitches(d.panel);
 }
 // Meal Groups title-bar More menu: layout, reorder groups and (only while a custom order is active) reset group order.
 // v533 (onboarding plan D, her go 2026-12-01): "Show me some examples" - example groups with NO recipes, in sections by style.

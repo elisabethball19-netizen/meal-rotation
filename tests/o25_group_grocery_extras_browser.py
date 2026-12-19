@@ -48,6 +48,18 @@ def run(b, name):
     p.locator('[role=dialog][aria-label="Edit ingredient"]').get_by_role('button', name='Delete ingredient').click(); p.wait_for_timeout(200)
     dialog(p).get_by_role('button', name='Cancel group editing').click(); p.wait_for_timeout(300)
     assert ev('o25.rice()') == [], 'Cancel saved extras'
+    # v832 item 2 (her phone, 2026-12-18): with the keyboard open (short viewport) the check and X stay inside the window; the fields scroll
+    for extras in [[], ['a', 'b', 'c', 'd', 'e']]:
+        ev("l=>setGroupGroceryExtras('Rice',l)", extras); ev("openMasterCategoryEditMenu('Rice')"); p.wait_for_timeout(300)
+        for h in [420, 380]:
+            p.set_viewport_size({'width': 411, 'height': h}); dialog(p).get_by_label('Add a shopping list extra').focus(); p.wait_for_timeout(400)
+            panel = ev("(()=>{const r=document.querySelector('[aria-label=\"Edit group\"]>div').getBoundingClientRect();return r.bottom})()")
+            for label in ['Save group changes', 'Cancel group editing']:
+                box = dialog(p).get_by_role('button', name=label).bounding_box(); assert box and box['y'] + box['height'] <= panel, (label, box, panel, h)
+            fb = dialog(p).get_by_label('Add a shopping list extra').bounding_box(); assert fb and fb['y'] >= 0 and fb['y'] + fb['height'] <= panel, (fb, panel)
+        p.screenshot(path=str(OUT / (name + '-keyboard.png')))
+        dialog(p).get_by_role('button', name='Cancel group editing').click(); p.set_viewport_size({'width': 360, 'height': 780}); p.wait_for_timeout(200)
+    ev("setGroupGroceryExtras('Rice',[])")
     # save (a typed item not yet added is kept too); one Undo step
     ev("openMasterCategoryEditMenu('Rice')"); p.wait_for_timeout(300)
     add(p, 'charcoal'); dialog(p).get_by_label('Add a shopping list extra').fill('lighter fluid')

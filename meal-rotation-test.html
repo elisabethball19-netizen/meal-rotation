@@ -3849,7 +3849,7 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 
 .add-to-groceries-dialog .recipe-bulk-choice{font-size:16px;border-bottom-color:#eee}.add-to-groceries-dialog .add-to-groceries-text{font-size:16px}/* v824: same text size and divider as Edit groceries */
 /* O25: Edit group > Shopping list extras (rows like the dialog's choice rows, add row like Suggested groups' Add your own) */
-.group-extras-head{margin:14px 0 0}.group-extras-list .group-extra-item{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;touch-action:pan-y;font-size:16px}.group-extras-list .grocery-include-switch{flex:0 0 auto}.group-extra-name{flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere}.group-extras-add{display:flex;gap:8px;align-items:center;padding-top:12px}.group-extras-add input{min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit}
+.group-edit-body{display:flex;flex-direction:column;gap:12px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}.group-edit-body+.meal-unified-actions{flex:0 0 auto}.group-extras-head{margin:14px 0 0}.group-extras-list .group-extra-item{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;touch-action:pan-y;font-size:16px}.group-extras-list .grocery-include-switch{flex:0 0 auto}.group-extra-name{flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere}.group-extras-add{display:flex;gap:8px;align-items:center;padding-top:12px}.group-extras-add input{min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -13445,7 +13445,8 @@ function openMasterCategoryEditMenu(category,draft=null){
  const actions=document.createElement('div');actions.className='meal-unified-actions';
  for(const [kind,title,action]of [['save','Save group changes',()=>{try{addExtra();saveMealGroupSettings(category,field.value.trim(),use.checked,use.checked?auto.checked:autoMoveGroupOn(category),sidesSwitch.checked,extras);d.close()}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{d.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
 const mixesGroup=isSpiceMixGroupName(category);/* v609: the Mixes group never goes on the plan, so no weekly switches */
- d.panel.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint,sidesLabel,extrasBox]),error,actions);decoratePreferenceSwitches(d.panel);
+ const body=document.createElement('div');body.className='group-edit-body';body.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint,sidesLabel,extrasBox]),error);/* v832 item 2 (her test 2026-12-18): the fields scroll and the check, trash and X stay in view above the keyboard */
+ d.panel.append(body,actions);decoratePreferenceSwitches(d.panel);
 }
 // Meal Groups title-bar More menu: layout, reorder groups and (only while a custom order is active) reset group order.
 // v533 (onboarding plan D, her go 2026-12-01): "Show me some examples" - example groups with NO recipes, in sections by style.
