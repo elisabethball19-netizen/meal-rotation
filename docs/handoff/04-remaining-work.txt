@@ -91,9 +91,9 @@ LINKER MISSES (O20, ongoing; one line each: date, recipe, step, linked, expected
 
 CURRENT PHONE TEST (failures wait here until the checklist is done)
 - v852 (O20 checker): for the morning: open two recipes and check the step links look right.
-- v851 (S213): for the morning: with the Trello test import open for a few minutes, website recipes fill in their steps.
-- v850 (O29 ticks stick after a recipe editor was open): for the morning, tick a meal to-do in the Task Planner, open Meal Rotation; it shows ticked.
-- v849 (S212): for the morning (she is asleep): Today's To-Do shows no ticked to-dos from earlier days; the task planner's Today matches.
+- v851 (S213): 3 of 3 (website recipes in the Trello test import fill in their steps) WAITING: she will check it another time (2026-12-19).
+- v850 (O29 ticks stick) phone test DONE 2026-12-19 8:53 AM: 2 of 3 pass.
+- v849 (S212) phone test DONE 2026-12-19 7:34 AM: 1 of 3 pass.
 - v847 (her ask 2026-12-18 10:52 PM: small version number at the top right, level with the settings icon; 12px #777, read from service-worker.js, offline from the newest app cache; test tests/v847_version_label_browser.py): no separate phone item, she sees it while checking v846.
 - v846/v848 (O30) phone test DONE 2026-12-18 11:22 PM: 1 of 1 pass on v848 (Lunch tab on this week; v847 try failed, fixed in v848).
 - v842 + v845 (O29 meal to-dos in the task planner, ticks both ways): one combined phone check for both apps, sent from the task planner thread.
