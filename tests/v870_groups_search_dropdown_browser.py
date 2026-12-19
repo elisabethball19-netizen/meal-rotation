@@ -1,0 +1,81 @@
+"""v870 (her 1:25 PM): Meal Groups: the tip sits above the search bar; the bar searches (a drop-down lists matching recipes,
+'Search ingredients too' checkbox, tapping a result opens the recipe) and does not filter the page; Meal Groups ⋯ > Filter groups
+opens the v867 filter bar (only matching groups, opened, with matching meals; X stops). Also D15 fix: a rounded press shade.
+Shots in /tmp/v870."""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+OUT = Path('/tmp/v870'); OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += "window.v870={groups:()=>{showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()},names:()=>meals.filter(m=>m.cat).map(m=>[m.cat,m.name,(m.ingredients||[]).map(i=>typeof i==='string'?i:i.text||'')]),ing:(id,t)=>{const m=meals.filter(m=>m.cat)[0];m.ingredients=[...(m.ingredients||[]),t];persist();return m.name}};"
+
+
+def visible(p):
+    return p.evaluate("""[...document.querySelectorAll('.master-category-card')].filter(c=>c.offsetParent).map(c=>[c.dataset.category,[...c.querySelectorAll('.master-category-meal')].filter(r=>r.offsetParent).map(r=>r.querySelector('.master-category-meal-name').textContent)])""")
+
+
+def run(browser, name):
+    tag = name.split('.')[0]
+    c, p, errors, prefix = sb.open_page(browser, name); p.set_viewport_size({'width': 360, 'height': 740})
+    p.evaluate('v870.groups()'); p.wait_for_timeout(600)
+    bar = p.locator('.groups-page-search'); assert bar.count() == 1
+    tip = p.locator('.master-categories > .page-tip').first
+    if tip.count():
+        assert tip.bounding_box()['y'] < bar.bounding_box()['y'], 'tip above the bar'
+    before = visible(p)
+    names = p.evaluate('v870.names()'); meal0 = names[0][1]; word = meal0.split()[-1][:4].lower()
+    bar.click(); p.wait_for_timeout(200)
+    panel = p.locator('.groups-search-panel'); assert panel.is_visible(), 'drop-down opens on focus'
+    assert p.get_by_label('Search ingredients too').count() == 1
+    p.keyboard.type(word); p.wait_for_timeout(300)
+    assert p.evaluate("document.activeElement.classList.contains('groups-page-search')")
+    res = p.locator('.groups-search-result .groups-search-name').all_inner_texts()
+    assert meal0 in res and all(word in r.lower() for r in res), (res, word)
+    assert visible(p) == before, 'the page is not filtered'
+    pb = panel.bounding_box(); assert pb['y'] >= bar.bounding_box()['y'] + bar.bounding_box()['height'] and pb['width'] > 300
+    p.screenshot(path=str(OUT / (tag + '-1-dropdown.png')))
+    # ingredients
+    marker = p.evaluate('v870.ing(0,"1 tsp zzqvanilla")')
+    bar.fill('zzqvanilla'); p.wait_for_timeout(300)
+    assert p.locator('.groups-search-result').count() == 0 and p.locator('.groups-search-none').is_visible()
+    p.get_by_label('Search ingredients too').click(); p.wait_for_timeout(300)
+    assert p.evaluate("document.activeElement.classList.contains('groups-page-search')"), 'keyboard stays after ticking'
+    r = p.locator('.groups-search-result'); assert r.count() == 1 and marker in r.inner_text() and 'Ingredient: 1 tsp zzqvanilla' in r.inner_text(), r.all_inner_texts()
+    p.screenshot(path=str(OUT / (tag + '-2-ingredients.png')))
+    r.click(); p.wait_for_timeout(1000)
+    assert p.locator('#recipeViewer').is_visible() and marker in p.locator('#recipeViewer h1').inner_text()
+    p.go_back(); p.wait_for_timeout(600); assert p.locator('#recipeViewer').is_hidden() or p.locator('#recipeViewer').count() == 0
+    # tapping outside closes the drop-down
+    p.evaluate('v870.groups()'); p.wait_for_timeout(400)
+    p.locator('.groups-page-search').click(); p.wait_for_timeout(200); p.mouse.click(180, 700); p.wait_for_timeout(200)
+    assert p.locator('.groups-search-panel').is_hidden()
+    # Filter groups from the menu
+    p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
+    assert p.get_by_role('button', name='Search meals').count() == 0
+    p.get_by_role('button', name='Filter groups').click(); p.wait_for_timeout(500)
+    f = p.locator('.groups-page-filter'); assert f.is_visible()
+    assert p.evaluate("document.activeElement.classList.contains('groups-page-filter')")
+    f.type(word); p.wait_for_timeout(400)
+    assert p.evaluate("document.activeElement.classList.contains('groups-page-filter')"), 'focus stays while filtering'
+    v = visible(p); assert v and all(rows for _, rows in v), v
+    for cat, rows in v:
+        if word not in cat.lower(): assert all(word in x.lower() for x in rows), (cat, rows)
+    p.screenshot(path=str(OUT / (tag + '-3-filter.png')))
+    p.get_by_label('Stop filtering').click(); p.wait_for_timeout(400)
+    assert p.locator('.groups-page-filter').count() == 0 and visible(p) == before
+    # D15: rounded press shade
+    btn = p.locator('.master-category-title').first; bb = btn.bounding_box()
+    p.mouse.move(bb['x'] + 20, bb['y'] + bb['height'] / 2); p.mouse.down(); p.wait_for_timeout(100)
+    st = btn.evaluate("e=>[getComputedStyle(e).boxShadow,getComputedStyle(e).borderTopLeftRadius,getComputedStyle(document.documentElement).webkitTapHighlightColor]")
+    p.screenshot(path=str(OUT / (tag + '-4-press.png'))); p.mouse.up()
+    assert 'inset' in st[0] and st[1] != '0px' and st[2] == 'rgba(0, 0, 0, 0)', st
+    assert not errors, errors
+    c.close(); print('PASS', name)
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    for n in ('index.html', 'meal-rotation-test.html'):
+        run(b, n)
+    b.close()
