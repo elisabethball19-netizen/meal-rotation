@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         assert sec.count() == 1
         tags_sec = p.locator('details[data-editor-section=tags]'); assert tags_sec.locator('[data-editor-summary=tags]').inner_text() == 'Entrees, Freezer'; tags_sec.locator('summary').first.click(); p.wait_for_timeout(200)
         sec.get_by_label('Remove tag Freezer').click()
-        sec.get_by_label('Add a tag').fill('Kid favorite'); sec.get_by_label('Add this tag').click()
+        p.get_by_role('button', name='Add tags').click(); dlg = p.get_by_role('dialog', name='Add tags'); dlg.get_by_label('Type a tag').fill('Kid favorite'); dlg.get_by_label('Type a tag').press('Enter'); dlg.get_by_role('button', name='Save tags').click(); p.wait_for_timeout(200)  # v878 (S221): tags pop-up
         chips = [t.replace('×', '').strip() for t in sec.locator('.recipe-tag-chip').all_inner_texts()]; assert chips == ['Entrees', 'Kid favorite'], chips
         assert p.evaluate("editorHasPendingChanges()")
         p.locator('#save').click(); p.wait_for_timeout(700)

@@ -1,4 +1,4 @@
-"""v756 (S102): Edit recipe has no Serve with; existing recipes also drop Meal Groups and status, new ones keep them.
+"""v756 (S102): Edit recipe has no Serve with; existing recipes also drop the status (v878: Meal Groups is back for them on the full page), new ones keep both.
 Saving an existing recipe leaves groups, status and sides alone.
 Run: python3 tests/v756_short_editor_browser.py (360px shots in /tmp/v756)"""
 import os, sys
@@ -22,8 +22,9 @@ with sync_playwright() as pw:
         p.add_style_tag(content='#aiToast{display:none!important}')
         before = p.evaluate('h756.state()')
         p.evaluate('h756.open()'); p.wait_for_timeout(500)
-        for sel in ['.meal-group-editor-heading', '#categoryRows', '#recipeStatus', '[data-editor-section=serve]']:
+        for sel in ['#recipeStatus', '[data-editor-section=serve]']:
             assert not shown(p, sel), sel
+        assert shown(p, '.meal-group-editor-heading'), 'v878: Meal Groups back on the full-page editor'
         p.screenshot(path=str(OUT / (tag + '-existing.png')))
         p.locator('#name').click(); p.locator('#name').fill(p.evaluate('h756.name()') + ' x'); p.locator('#save').click(); p.wait_for_timeout(800)
         assert p.evaluate('h756.name()').endswith(' x')

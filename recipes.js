@@ -816,6 +816,29 @@ function buildRecipeTagsSection(meal,after){
  plus.onclick=addTag;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};add.append(field,plus);
  group.content.append(chips,add);draw();
  group.details.readTags=()=>{const v=field.value.trim().replace(/\s+/g,' ');return v&&!tags.some(t=>labelKey(t)===labelKey(v))?[...tags,v]:[...tags]};
+ /* v878 (S221, her go 2026-12-19 3:36 PM): on the full-page editor Tags has a + on its heading (like To-dos) that opens a pop-up:
+    your existing tags are suggested as you type, it stays open for several, the check keeps them and X drops them. The page keeps only the chips. */
+ group.details.openTagPicker=()=>{
+  if(document.querySelector('.recipe-tag-dialog'))return;
+  let draft=[...tags];const d=recipeBulkDialog('Add tags',null,true);d.overlay.classList.add('recipe-tag-dialog');
+  const have=document.createElement('div');have.className='recipe-tag-chips recipe-tag-dialog-chips';
+  const input=document.createElement('input');input.type='text';input.className='manual-grocery-field recipe-tag-dialog-field';input.placeholder='Type a tag';input.setAttribute('aria-label','Type a tag');input.autocomplete='off';
+  const list=document.createElement('div');list.className='recipe-tag-chips recipe-tag-suggestions';list.setAttribute('aria-label','Your tags');
+  const put=v=>{v=String(v||'').trim().replace(/\s+/g,' ');if(!v)return;const known=allRecipeLabels().find(x=>labelKey(x)===labelKey(v))||v;if(!draft.some(t=>labelKey(t)===labelKey(known)))draft=[...draft,known];input.value='';paint();input.focus({preventScroll:true})};
+  const paint=()=>{have.replaceChildren();for(const tag of draft){const c=document.createElement('span');c.className='recipe-tag-chip';c.append(tag);const x=document.createElement('button');x.type='button';x.className='recipe-tag-remove';x.textContent='×';x.setAttribute('aria-label','Remove tag '+tag);x.onclick=()=>{draft=draft.filter(t=>t!==tag);paint()};c.append(x);have.append(c)}have.hidden=!draft.length;
+   const q=labelKey(input.value.trim().replace(/\s+/g,' '));list.replaceChildren();
+   const typed=input.value.trim().replace(/\s+/g,' '),exact=allRecipeLabels().some(x=>labelKey(x)===q);
+   if(typed&&!exact&&!draft.some(t=>labelKey(t)===q)){const b=document.createElement('button');b.type='button';b.className='recipe-tag-chip recipe-tag-suggestion recipe-tag-new';b.textContent='+ Add “'+typed+'”';b.onclick=()=>put(typed);list.append(b)}
+   for(const tag of allRecipeLabels().filter(x=>!draft.some(t=>labelKey(t)===labelKey(x))&&(!q||labelKey(x).includes(q)))){const b=document.createElement('button');b.type='button';b.className='recipe-tag-chip recipe-tag-suggestion';b.textContent='+ '+tag;b.setAttribute('aria-label','Add tag '+tag);b.onclick=()=>put(tag);list.append(b)}
+   list.hidden=!list.childElementCount};
+  input.oninput=paint;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();put(input.value)}};
+  for(const type of ['input','change'])d.panel.addEventListener(type,e=>e.stopPropagation());/* typing here must not mark the recipe changed until the check */
+  const actions=document.createElement('div');actions.className='meal-unified-actions';
+  const btn=(icon,label,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=action;actions.append(b)};
+  btn('save','Save tags',()=>{const left=input.value.trim();if(left)put(left);tags=draft;d.close();draw();group.details.dispatchEvent(new Event('change',{bubbles:true}))});
+  btn('cancel','Cancel tags',()=>d.close());
+  d.panel.append(have,input,list,actions);paint();fitOneTimeMealViewport(d.overlay,d.panel);input.focus({preventScroll:true});
+ };
 }
 
 // One deadline-based timer, independent of cooking progress and scheduled occurrences.

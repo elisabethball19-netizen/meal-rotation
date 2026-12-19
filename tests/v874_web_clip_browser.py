@@ -113,11 +113,11 @@ def run(b, name):
     st = p.locator('#recipeStatus'); assert st.is_visible()
     assert ev("document.getElementById('categoryRows').nextElementSibling===document.getElementById('recipeStatus')")
     # v876: the three + icons match (box, glyph, right edge); the status sits close under Meal Groups, indented
-    g = ev('''()=>['#editor .todo-header-add','#editor .meal-group-editor-heading .meal-group-picker-button','#editor .recipe-tag-add>button'].map(q=>{const b=document.querySelector(q),r=b.getBoundingClientRect(),v=b.querySelector('svg').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),Math.round(v.width),Math.round(v.right)]})''')
+    g = ev('''()=>['#editor .todo-header-add','#editor .meal-group-editor-heading .meal-group-picker-button','#editor .tags-header-add'].map(q=>{const b=document.querySelector(q),r=b.getBoundingClientRect(),v=b.querySelector('svg').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),Math.round(v.width),Math.round(v.right)]})''')
     assert g[0] == g[1] == g[2], g
     # v877: every heading row is 44px; the radios sit as close under Meal Groups as a text box under its heading (8px); the + icons end on the boxes' right edge
     m = ev('''()=>{const R=e=>e.getBoundingClientRect(),txt=e=>{const r=document.createRange();r.selectNodeContents(e.firstChild);return r.getBoundingClientRect()};const g=document.querySelector('.meal-group-editor-heading'),n=document.querySelector('#editorNotesSection>summary');return {rows:['#editorIngredientsSection>summary','#editorInstructionsSection>summary','#editorNotesSection>summary','#recipeMakeAhead>summary','.meal-group-editor-heading','details[data-editor-section=tags]>summary'].map(q=>Math.round(R(document.querySelector(q)).height)),radio:Math.round(R(document.querySelector('#recipeStatus input[type=radio]')).top-txt(g).bottom),box:Math.round(R(document.getElementById('recipeNotes')).top-txt(n).bottom),radioLeft:R(document.querySelector('#recipeStatus')).left-R(g).left,box_r:Math.round(R(document.getElementById('recipeNotes')).right),tagGap:Math.round(R(document.querySelector('.recipe-tag-add input')).top-R(document.querySelector('details[data-editor-section=tags]>summary')).bottom)}}''')
-    assert m['rows'] == [44] * 6 and abs(m['radio'] - m['box']) <= 2 and m['radioLeft'] >= 10 and m['tagGap'] == 0, m
+    assert m['rows'] == [44] * 6 and abs(m['radio'] - m['box']) <= 2 and m['radioLeft'] >= 10, m  # v878: the tag box moved into the Add tags pop-up
     assert all(x[3] == m['box_r'] for x in g), (g, m)
     st.scroll_into_view_if_needed(); p.evaluate('window.scrollBy(0,-260)'); p.wait_for_timeout(200); p.screenshot(path='/tmp/v875-%s-status.png' % short)
     p.locator('#cancel').tap(); p.wait_for_timeout(500)
