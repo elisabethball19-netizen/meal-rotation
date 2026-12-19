@@ -43,6 +43,11 @@ def run(browser, name):
     assert p.evaluate("document.activeElement.classList.contains('groups-page-search')"), 'keyboard stays after ticking'
     r = p.locator('.groups-search-result'); assert r.count() == 1 and marker in r.inner_text() and 'Ingredient: 1 tsp zzqvanilla' in r.inner_text(), r.all_inner_texts()
     p.screenshot(path=str(OUT / (tag + '-2-ingredients.png')))
+    # v872: big X beside the bar clears it (the bar stays); no small clear x inside
+    assert p.get_by_label('Clear search').is_visible()
+    p.screenshot(path=str(OUT / (tag + '-5-clear-x.png'))); p.get_by_label('Clear search').click(); p.wait_for_timeout(300)
+    assert bar.input_value() == '' and p.locator('.groups-search-panel').is_hidden() and bar.is_visible() and p.get_by_label('Clear search').is_visible()
+    bar.click(); p.keyboard.type('zzqvanilla'); p.wait_for_timeout(300); r = p.locator('.groups-search-result')
     r.click(); p.wait_for_timeout(1000)
     assert p.locator('#recipeViewer').is_visible() and marker in p.locator('#recipeViewer h1').inner_text()
     p.go_back(); p.wait_for_timeout(600); assert p.locator('#recipeViewer').is_hidden() or p.locator('#recipeViewer').count() == 0
@@ -55,6 +60,7 @@ def run(browser, name):
     assert p.get_by_role('button', name='Search meals').count() == 0
     p.get_by_role('button', name='Filter groups').click(); p.wait_for_timeout(500)
     f = p.locator('.groups-page-filter'); assert f.is_visible()
+    assert p.locator('.groups-page-search:not(.groups-page-filter)').count() == 0, 'v872: no search bar while filtering'
     assert p.evaluate("document.activeElement.classList.contains('groups-page-filter')")
     f.type(word); p.wait_for_timeout(400)
     assert p.evaluate("document.activeElement.classList.contains('groups-page-filter')"), 'focus stays while filtering'
@@ -63,7 +69,7 @@ def run(browser, name):
         if word not in cat.lower(): assert all(word in x.lower() for x in rows), (cat, rows)
     p.screenshot(path=str(OUT / (tag + '-3-filter.png')))
     p.get_by_label('Stop filtering').click(); p.wait_for_timeout(400)
-    assert p.locator('.groups-page-filter').count() == 0 and visible(p) == before
+    assert p.locator('.groups-page-filter').count() == 0 and visible(p) == before and p.locator('.groups-page-search').count() == 1
     # D15: rounded press shade
     btn = p.locator('.master-category-title').first; bb = btn.bounding_box()
     p.mouse.move(bb['x'] + 20, bb['y'] + bb['height'] / 2); p.mouse.down(); p.wait_for_timeout(100)
