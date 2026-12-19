@@ -27,3 +27,4 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 25. Every UI update is checked for consistency with the rest of the app in color, size and general appearance before handoff. [her instruction 2026-12-17 21:49]
 26. A side's action icons sit in exactly the same places and order as its main meal's, labels on and off (Change side where Change meal / Schedule is). [S190, S193, her notes 2026-12-18 09:10, 10:03]
 27. Mute only what cannot be used right now; a control that can still be tapped (even one that turns a switch off) never looks muted. [S189, her note 2026-12-18 09:07]
+28. A list of grocery items anywhere (Edit groceries, group Shopping list extras) uses the Edit groceries row: a switch left of the name, tap the name to edit or delete; no X or pencil icons on the rows. [her note 2026-12-18 17:57, O25]

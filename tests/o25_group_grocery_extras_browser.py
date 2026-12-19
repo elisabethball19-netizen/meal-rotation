@@ -38,7 +38,14 @@ def run(b, name):
     assert dialog(p).get_by_text('Shopping list extras').is_visible()
     add(p, 'charcoal'); add(p, 'Charcoal'); add(p, 'lighter fluid', enter=False); add(p, 'foil')
     items = dialog(p).locator('.group-extra-item').all_inner_texts(); assert [x.strip() for x in items] == ['charcoal', 'lighter fluid', 'foil'], items
-    dialog(p).get_by_role('button', name='Remove foil').click()
+    # tap a name: Edit ingredient pop-up edits or deletes it (no X icons)
+    assert dialog(p).locator('.group-extra-item button').count() == 0
+    dialog(p).locator('.group-extra-name', has_text='foil').click(); ed = p.locator('[role=dialog][aria-label="Edit ingredient"]')
+    ed.get_by_label('Ingredient', exact=True).fill('heavy foil'); ed.get_by_role('button', name='Save ingredient').click(); p.wait_for_timeout(200)
+    assert dialog(p).locator('.group-extra-name', has_text='heavy foil').count() == 1
+    sw = p.locator('[aria-label="Edit group"] input[aria-label="Include heavy foil"]'); assert sw.is_checked()
+    dialog(p).locator('.group-extra-name', has_text='heavy foil').click(); assert sw.is_checked(), 'tapping the name flipped the switch'
+    p.locator('[role=dialog][aria-label="Edit ingredient"]').get_by_role('button', name='Delete ingredient').click(); p.wait_for_timeout(200)
     dialog(p).get_by_role('button', name='Cancel group editing').click(); p.wait_for_timeout(300)
     assert ev('o25.rice()') == [], 'Cancel saved extras'
     # save (a typed item not yet added is kept too); one Undo step
@@ -46,7 +53,7 @@ def run(b, name):
     add(p, 'charcoal'); dialog(p).get_by_label('Add a shopping list extra').fill('lighter fluid')
     p.screenshot(path=str(OUT / (name + '-edit-group.png')))
     dialog(p).get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(400)
-    assert ev('o25.rice()') == ['charcoal', 'lighter fluid'], ev('o25.rice()')
+    assert ev('o25.rice()') == [{'text': 'charcoal'}, {'text': 'lighter fluid'}], ev('o25.rice()')
     assert ev('o25.backup()'), 'extras missing from the backup'
     ev('o25.undo()'); p.wait_for_timeout(400); assert ev('o25.rice()') == [], 'Undo did not remove extras'
     ev("setGroupGroceryExtras('Rice',['charcoal','lighter fluid'])")
@@ -54,6 +61,13 @@ def run(b, name):
     ev('o25.two()'); src = ev('o25.src()')
     assert [s['line'] for s in src] == ['charcoal', 'lighter fluid'], src
     assert src[0]['name'] == 'Rice extras' and src[0]['week'] == '2026-11-17', src
+    # switched off in Edit group: listed there, not on the shopping list
+    ev("openMasterCategoryEditMenu('Rice')"); p.wait_for_timeout(300)
+    dialog(p).locator('input[aria-label="Include lighter fluid"]').evaluate('e=>e.click()'); p.screenshot(path=str(OUT / (name + '-edit-group-off.png')))
+    dialog(p).get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(300)
+    assert ev('o25.rice()') == [{'text': 'charcoal'}, {'text': 'lighter fluid', 'off': True}], ev('o25.rice()')
+    assert [s['line'] for s in ev('o25.src()')] == ['charcoal']
+    ev("setGroupGroceryExtras('Rice',['charcoal','lighter fluid'])")
     # a group with no meal on the menu adds nothing
     ev("setGroupGroceryExtras('Potatoes',['gravy mix'])"); assert 'gravy mix' not in [s['line'] for s in ev('o25.src()')]
     # already on the list: an Additional item, or a recipe line
@@ -93,7 +107,7 @@ def run(b, name):
     assert ev('o25.src()') == [], ev('o25.src()')
     ev("masterGroceryExcludedMealKeys=new Set()")
     # rename keeps extras
-    ev("saveMealGroupSettings('Rice','Grill',true)"); assert ev("groupGroceryExtras('Grill')") == ['charcoal', 'lighter fluid']
+    ev("saveMealGroupSettings('Rice','Grill',true)"); assert [x['text'] for x in ev("groupGroceryExtras('Grill')")] == ['charcoal', 'lighter fluid']
     assert ev('o25.src()')[0]['name'] == 'Grill extras'
     # week rollover: a check on next week's extra carries into the new week; no errors
     ev("o25.period('both')"); nid = [x for x in ev("o25.src('both')") if x['line'] == 'charcoal' and x['week'] == '2026-11-24'][0]['id']

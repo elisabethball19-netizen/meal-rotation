@@ -92,7 +92,7 @@ function regularGroceryText(item){return (item.amount?item.amount+' ':'')+item.n
    not at all when the list already has that item (a recipe line or an Additional item). Keyed by group identity so a rename keeps them. */
 const GROUP_GROCERY_EXTRAS_KEY='mealRotationGroupGroceryExtrasV1';
 function groupGroceryExtrasAll(){try{const v=JSON.parse(localStorage.getItem(GROUP_GROCERY_EXTRAS_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
-function cleanGroupGroceryExtras(list){const seen=new Set();return (Array.isArray(list)?list:[]).map(x=>typeof x==='string'?x.trim().replace(/\s+/g,' '):'').filter(x=>{const k=ingredientKey(x);if(!k||seen.has(k))return false;seen.add(k);return true})}
+function cleanGroupGroceryExtras(list){const seen=new Set();return (Array.isArray(list)?list:[]).map(x=>{const text=String(typeof x==='string'?x:x?.text??'').trim().replace(/\s+/g,' ');return text?{text,...(x&&typeof x==='object'&&x.off===true?{off:true}:{})}:null}).filter(x=>{if(!x)return false;const k=ingredientKey(x.text);if(seen.has(k))return false;seen.add(k);return true})}/* items are {text, off}: a switched-off item stays listed but is not added */
 function groupGroceryExtras(category){const id=groupIdentity(category);return id?cleanGroupGroceryExtras(groupGroceryExtrasAll()[id]):[]}
 function setGroupGroceryExtras(category,list){const all=groupGroceryExtrasAll(),id=groupIdentity(category,true),clean=cleanGroupGroceryExtras(list);if(clean.length)all[id]=clean;else delete all[id];if(Object.keys(all).length)localStorage.setItem(GROUP_GROCERY_EXTRAS_KEY,JSON.stringify(all));else localStorage.removeItem(GROUP_GROCERY_EXTRAS_KEY)}
 function groceryExtraCore(text){const q=groceryQuantityParts(text);return groceryMergeName(q?q.name:text)}
@@ -103,7 +103,7 @@ function groupGroceryExtraSources(triggers,others){
  const onList=(core,added=[])=>{const words=core.split(' ');return [...cores,...added].some(have=>words.every(w=>have.has(w)))};
  const out=[],seen=new Set(),weekCores=new Map();
  for(const {plan,entry,scheduledDate,preview}of triggers){
-  const id=cats.includes(entry.cat)?groupIdentity(entry.cat):null,items=id?cleanGroupGroceryExtras(all[id]):[];if(!items.length)continue;
+  const id=cats.includes(entry.cat)?groupIdentity(entry.cat):null,items=id?cleanGroupGroceryExtras(all[id]).filter(x=>x.off!==true).map(x=>x.text):[];if(!items.length)continue;
   const start=mealPlanWeekStart(actualPlanFor(plan)),when=parseCookingLocalDate(scheduledDate);if(!when)continue;
   const week=Math.floor(Math.round((when-start)/864e5)/7),weekStart=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*week)),weekEnd=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*week+6));
   const occurrence=JSON.stringify(['group-extra',id,weekStart,weekEnd]);
