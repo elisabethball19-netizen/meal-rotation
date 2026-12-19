@@ -6516,12 +6516,12 @@ function wholeImportPlan(details,ingredients){
 }
 function chooseWholeImportAction(diffs,secondLabel){
   return new Promise(resolve=>{
-    ingredientDialog('Replace what is different?',(panel,close)=>{
+    ingredientDialog('Some sections are different',/* S201 (v838, her wording 2026-12-18) */(panel,close)=>{
       panel.classList.add('whole-import-dialog');
-      const intro=document.createElement('p');intro.textContent='This recipe already has these parts, and the import has different text for them.';intro.style.cssText='font-size:16px;margin:0 0 12px';panel.append(intro);
+      const intro=document.createElement('p');intro.textContent='The following sections are different. Select the ones you want to replace.';intro.style.cssText='font-size:16px;margin:0 0 12px';panel.append(intro);
       const group=document.createElement('div');group.setAttribute('role','radiogroup');group.setAttribute('aria-label','What to do with the import');
       const radio=(value,label)=>{const row=document.createElement('label');row.className='recipe-bulk-choice';const input=document.createElement('input');input.type='radio';input.name='wholeImportMode';input.value=value;const text=document.createElement('span');text.textContent=label;row.append(input,text);group.append(row);return input};
-      const replaceRadio=radio('replace','Replace the parts that differ');replaceRadio.checked=true;/* v833: no outline, the filled radio is enough */
+      const replaceRadio=radio('replace','Replace the checked sections');replaceRadio.checked=true;/* v833: no outline, the filled radio is enough */
       const checks=document.createElement('div');checks.className='whole-import-parts';checks.style.cssText='margin:2px 0 10px 28px';
       const boxes=diffs.map(part=>{const row=document.createElement('label');row.className='recipe-bulk-choice';const box=document.createElement('input');box.type='checkbox';box.checked=true;box.setAttribute('aria-label','Replace '+part.label);const text=document.createElement('span');text.textContent=part.label;row.append(box,text);checks.append(row);return {part,box}});
       group.append(checks);
@@ -6549,7 +6549,7 @@ async function applyWholeRecipeImport(details,ingredients,notice){
   let replaceKeys=new Set(),replaced=false;
   if(diffs.length){
     const original=meals.find(x=>x.id===m.id),canSecond=newRecipeDraftId!==m.id&&!m._scheduledEditorDraft&&!!original&&!original.spiceMix&&!original.temporaryMeal;
-    const choice=await chooseWholeImportAction(diffs,canSecond?(original.aiAltVersion?'Replace version 2':'Save as a second version'):null);
+    const choice=await chooseWholeImportAction(diffs,canSecond?(original.aiAltVersion?'Keep this recipe as it is, and replace version 2 with the import':'Keep this recipe as it is, and save the import as a second version'):null);
     if(!choice||editId!==m.id)return;
     if(choice.action==='second'){await saveWholeImportAsSecondVersion(details,ingredients);return}
     replaceKeys=choice.keys;

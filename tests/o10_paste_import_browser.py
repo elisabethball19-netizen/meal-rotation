@@ -65,7 +65,7 @@ def run(b, name):
     p.evaluate("o10.set('recipeInstructions','Totally different step.')")
     p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
     dd = p.locator('[role=dialog][aria-label="Paste recipe"]'); dd.locator('textarea').fill(TEXT.replace('1 lemon', '2 lemons')); dd.get_by_role('button', name='Import pasted recipe').click(); p.wait_for_timeout(500)
-    d = p.locator('.whole-import-dialog'); d.get_by_label('Save as a second version').check(); d.get_by_role('button', name='Apply import').click(); p.wait_for_timeout(600)
+    d = p.locator('.whole-import-dialog'); d.get_by_label('Keep this recipe as it is, and save the import as a second version').check(); d.get_by_role('button', name='Apply import').click(); p.wait_for_timeout(600)
     # v833: the unsaved-edit prompt names version 1 on this path
     assert p.locator('[role=dialog]').filter(has_text='Save meal changes').count() == 0
     dlg = p.locator('[role=dialog]').filter(has_text='Save changes to version 1 before closing?'); assert dlg.count() == 1
