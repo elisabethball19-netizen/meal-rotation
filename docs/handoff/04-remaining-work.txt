@@ -18,9 +18,7 @@ MAINTENANCE RULES
 SONNET
 - S1 Master grocery list DELETE (ON HOLD by her; only for items no recipe uses + items she added; see ITEM 2 DECISION)
 - S3 App-wide toasts to the top of the screen / dismissible
-- S4 Choose which AI Ask AI opens
 - S5 Cooking-duration dialog look (she dislikes it; needs her direction first).
-- S17 Rename the "simple side" wording everywhere to something clearer (name not chosen yet; she wants to pick it; seen in the Add a side dialog: "Add \"Test\" as a simple side") (NEW 2026-12-11)
 - S36 (MOVED TO DISCUSSION as D16 by her 2026-12-14; rule A vs B undecided) How was it? should also ask for meals she has already moved INTO rotation but never cooked (her process: she moves untried meals into rotation …
 - S148 (found while fixing O21, NOT built; her call) Test app: about 30 settings (Ask AI on/off, AI target, How was it?, grocery clean-up, Walmart links, groups layout, recipe ideas, closed linked tips, start-week prompt, …
 - S198 (her request 2026-12-18 15:51, from the v831 phone test; NOT built) The 'Add a photo' menu (bottom sheet from the Import row photo icon) should be a centered pop-up, with Take photo and Choose photo SIDE BY SIDE as two buttons, each with an icon and a text label inside. Same menu (openPhotoSourceMenu, ui.js) is used by 5 places (Import row, Steps photo, others): check them all together.

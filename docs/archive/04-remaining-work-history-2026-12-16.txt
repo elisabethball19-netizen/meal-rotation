@@ -2206,3 +2206,5 @@ MOVED 2026-12-18 from 04-remaining-work.txt CURRENT PHONE TEST: v811-v830 builds
 
 - 2026-12-19 morning phone test (v849-v851): 1 of 3 v849 S212 pass (only today's and unticked to-dos); 2 of 3 v850 O29 pass (Task Planner tick shows in Meal Rotation, stays after a recipe editor); 3 of 3 v851 S213 put off by her, still open. v852 (O20 linker) needed no phone item (all checked in the test browser).
 - 2026-12-19 11:28 AM: 3 of 3 v851 S213 pass (three website recipes from the Trello test import filled in their steps; Swedish Meatballs slow).
+- 2026-12-19: S17 DONE v854 (her pick 'Just a name', 2026-12-19 11:30 AM): Add a side row reads 'Add "X" as just a name'; empty picker 'Type a name to find a recipe, or add just a name.'; side dialogs 'Add a side (just a name)' / 'Edit side (just a name)'; labels 'Edit side X' / 'Remove side X'. Awaiting her look.
+- 2026-12-19: S4 (choose which AI Ask AI opens) found already built: Settings > Ask AI > 'AI to open for Ask AI' (Claude, ChatGPT, Copilot, Perplexity, Gemini, Just copy). Closed.

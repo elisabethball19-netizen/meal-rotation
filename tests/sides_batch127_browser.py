@@ -178,7 +178,7 @@ def run(browser, name):
     search.fill('creamy MASHED potatoes')
     rows = dialog.locator('.serving-add-row')
     assert rows.nth(0).get_attribute('data-meal-id') == '11', rows.all_inner_texts()
-    assert 'as a simple side' in rows.nth(1).inner_text()
+    assert 'as just a name' in rows.nth(1).inner_text()
     assert rows.nth(0).get_attribute('aria-pressed') == 'true'
     shot(p, name, 'add-side-exact')
     search.fill('potatoes')
