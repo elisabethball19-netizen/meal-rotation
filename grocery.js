@@ -122,6 +122,35 @@ function newGroceryId(prefix){return crypto.randomUUID?.()||prefix+'-'+Date.now(
 // recipe's ingredients at the viewer's current scale; pantry staples start unticked, everything else ticked; she changes it by hand.
 // The ticked lines join the shopping list as Additional items (unticked), so nothing here touches the weekly plan.
 /* v824 (S182, her design 2026-12-17 22:19): a mix keeps its own grocery switches (and renamed or added lines), saved by the check and never reset by the master grocery list or the rotation */
+/* O31 (her request 2026-12-19): Import a list (Groceries, More options). The app's photo reader cannot read her handwritten fridge list,
+   so the AI she uses for Ask AI reads the photo; its answer, or any copied list, is pasted here. Each line is kept exactly as written and
+   checked on the Edit groceries list before it is added; a line already on this week's list (and not ticked yet) starts switched off. */
+const GROCERY_IMPORT_REQUEST='Read the grocery list in the photo I am attaching. Write each item on its own line, exactly as it is written: keep my shorthand and spelling, and do not correct, expand or explain anything. Leave out any item that is crossed out. Reply with only the items: no numbers, bullets, headings or other text.';
+function groceryImportLines(text){let lines=String(text??'').replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
+ if(lines.length===1&&lines[0].includes(','))lines=lines[0].split(',');/* one pasted line 'milk, eggs, bread' */
+ const seen=new Set(),out=[];for(let line of lines){line=line.replace(/^(?:[-*•·▪◦‣–—]+|\d{1,2}[.)])\s*/,'').replace(/\*\*/g,'').trim();if(!line||/:$/.test(line))continue;/* 'Here is the list:' */const key=line.toLowerCase();if(seen.has(key))continue;seen.add(key);out.push(line)}
+ return out}
+function groceryImportOnList(){const cores=new Set();try{for(const [key,item]of getMasterGroceryItems())if(!groceryItemChecked(key,item))cores.add(groceryExtraCore(item.line))}catch(_){}try{for(const item of manualGroceryItems())if(!item.checked)cores.add(groceryExtraCore(item.text))}catch(_){}cores.delete('');return cores}
+function openGroceryListImport(refresh=()=>renderList()){
+ const d=recipeBulkDialog('Import a list',null,true);d.overlay.classList.add('grocery-import-dialog');
+ const aiName=typeof aiTargetName==='function'?aiTargetName():'Claude';
+ const ask=document.createElement('button');ask.type='button';ask.className='smallbtn grocery-import-ask';ask.textContent='Ask '+aiName+' to read a photo';
+ const status=document.createElement('p');status.className='grocery-import-status';status.setAttribute('role','status');
+ const field=document.createElement('textarea');field.className='grocery-import-text';field.rows=7;field.setAttribute('aria-label','Grocery list');field.placeholder='Paste the list here, one item per line';
+ ask.onclick=async()=>{let note='';try{note=await sendAiRequest(GROCERY_IMPORT_REQUEST)}catch(e){note='Could not open '+aiName+'.'}status.textContent=(note?note+' ':'')+'Attach the photo there, then copy the answer and paste it here.'};
+ const actions=document.createElement('div');actions.className='meal-unified-actions';
+ const review=document.createElement('button');review.type='button';setIconButton(review,'save','Review list');
+ const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();
+ review.onclick=()=>{const lines=groceryImportLines(field.value);if(!lines.length){status.textContent='Paste a list first.';field.focus({preventScroll:true});return}
+  const onList=groceryImportOnList(),notes=new Map(),preset=new Set();for(const line of lines){if(onList.has(groceryExtraCore(line)))notes.set(line,'Already on your list');else preset.add(ingredientKey(line))}
+  openAddRecipeToGroceries({id:'grocery-import',name:''},1,{title:'Edit groceries',lines,preset,notes,onConfirm:chosen=>{
+   const added=chosen.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false}));
+   try{saveManualGroceryItems([...manualGroceryItems(),...added])}catch(e){showAppMessage('Could not add to your shopping list. '+e.message);return}
+   /* the Edit groceries window has just stepped history back: close this one once that step lands, or Back goes one page too far */
+   const closeImport=()=>d.close(false,true);if(typeof groupHistoryClosing!=='undefined'&&groupHistoryClosing&&groupHistorySettled)groupHistorySettled.then(closeImport);else closeImport();refresh();const ids=new Set(added.map(x=>x.id));
+   if(typeof aiToast==='function')aiToast(added.length+(added.length===1?' item was':' items were')+" added to this week's shopping list.",{action:{label:'Undo',run:()=>{try{saveManualGroceryItems(manualGroceryItems().filter(x=>!ids.has(x.id)))}catch(e){}refresh()}}})}})};
+ actions.append(review,cancel);d.panel.append(ask,status,field,actions);fitOneTimeMealViewport(d.overlay,d.panel);
+}
 const MIX_GROCERY_KEY='mealRotationMixGroceryChoicesV1';
 function mixGroceryChoices(meal){try{const r=JSON.parse(localStorage.getItem(MIX_GROCERY_KEY)||'{}')[sharedRecipeIdentity(meal)];return r&&typeof r==='object'&&Array.isArray(r.on)?r:null}catch(e){return null}}
 function saveMixGroceryChoices(meal,record){let all={};try{all=JSON.parse(localStorage.getItem(MIX_GROCERY_KEY)||'{}')||{}}catch(e){}all[sharedRecipeIdentity(meal)]=record;localStorage.setItem(MIX_GROCERY_KEY,JSON.stringify(all))}
@@ -129,11 +158,11 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  const factor=Number(multiplier)>0?Number(multiplier):1;
  if(meal?.spiceMix&&typeof spiceMixSpellOut==='function')spiceMixSpellOut(meal);
  /* v623: skip headings the same way Edit groceries does */
- const hidden=hiddenShoppingLines();const lines=(Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(line))&&!hidden[pendingShoppingNameKey(meal,line)]);
+ const hidden=hiddenShoppingLines();const lines=Array.isArray(options.lines)?options.lines.map(line=>String(line||'').trim()).filter(Boolean)/* O31: an imported list keeps every line exactly as written */:(Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(line))&&!hidden[pendingShoppingNameKey(meal,line)]);
  if(!lines.length){showAppMessage('This recipe has no ingredients to add.');return}
  const d=recipeBulkDialog(options.title||'Edit groceries',null,true);d.overlay.classList.add('add-to-groceries-dialog');/* v824 (S182): the same name as the other grocery windows, no explanation line */
  const saved=options.preset||options.onConfirm?null:mixGroceryChoices(meal);
- const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:typeof groceryStapleLine==='function'&&groceryStapleLine(line)}));
+ const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:!options.lines&&typeof groceryStapleLine==='function'&&groceryStapleLine(line),note:options.notes?.get(line)||''}));
  if(saved){const names=saved.names&&typeof saved.names==='object'?saved.names:{};for(const r of rows){r.checked=saved.on.includes(r.line);if(typeof names[r.line]==='string'&&names[r.line].trim()){r.text=names[r.line];r.edited=true;r.savedName=true}}for(const x of Array.isArray(saved.extras)?saved.extras:[])if(x&&String(x.text||'').trim()&&!rows.some(r=>r.text.toLowerCase()===String(x.text).trim().toLowerCase()))rows.push({line:String(x.text).trim(),text:String(x.text).trim(),staple:false,checked:x.on!==false,extra:true})}
  else for(const r of rows)r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!meal?.spiceMix&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(r.line):!r.staple;/* v668: master grocery list; a mix keeps its spices off */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
@@ -146,7 +175,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
    t.style.cursor='pointer';t.setAttribute('role','button');t.setAttribute('aria-label','Change '+r.text);t.tabIndex=0;
    const editThis=async event=>{event.preventDefault();event.stopPropagation();/* v625: same Edit ingredient pop-up as Edit groceries, without the hide button */if(typeof editGroceryIngredientDialog!=='function')return;const choice=await editGroceryIngredientDialog(r.text,{bare:true,withDelete:true,lockedDelete:!r.extra,parent:d.overlay});/* v651: delete only what she typed here; recipe lines get the greyed trash */if(choice.action==='delete'&&r.extra){rows.splice(rows.indexOf(r),1);renderRows();return}const value=String(choice.value||'').trim();if(choice.action==='save'&&value&&value!==r.text){r.text=value;r.edited=true}renderRows()};
    t.onclick=editThis;t.onkeydown=event=>{if(event.key==='Enter'||event.key===' ')editThis(event)};
-   label.append(check,t);list.append(label);boxes.push(check)}if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);sync()};
+   if(r.note&&!r.edited){const note=document.createElement('span');note.className='add-to-groceries-note';note.textContent=r.note;t.append(note)}label.append(check,t);list.append(label);boxes.push(check)}if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);sync()};
  renderRows();
  // Add an ingredient: for this one time only, never saved to the recipe.
  const addRow=document.createElement('div');addRow.className='add-to-groceries-new';const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','Add an ingredient');const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='smallbtn';addBtn.textContent='Add';

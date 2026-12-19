@@ -1,0 +1,126 @@
+"""O31 (v853): Import a list on Groceries (More options). Her AI reads a photo of her fridge list (the request is copied and the AI
+opens), the answer or any copied list is pasted, checked on the Edit groceries list, then added to this week's shopping list.
+Lines stay exactly as written; a line already on this week's list (not ticked yet) starts switched off with 'Already on your list'.
+Both app files at 360px. Screenshots in /tmp/o31. Run: python3 tests/o31_grocery_import_browser.py"""
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+OUT = Path('/tmp/o31'); OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.o31={
+ groc:()=>{showTop=true;groceryTabActive=true;aiTabActive=false;allMealsActive=false;editId=null;render()},
+ items:()=>manualGroceryItems().map(i=>[i.text,i.checked]),
+ add:(t,c=false)=>saveManualGroceryItems([...manualGroceryItems(),{id:newGroceryId('manual'),text:t,checked:c}]),
+ lines:t=>groceryImportLines(t),
+ onGroc:()=>groceryTabActive,
+ setAi:k=>{localStorage.setItem(AI_TARGET_KEY,k);return aiTargetKey()},
+ master:()=>[...getMasterGroceryItems()].map(([k,i])=>[i.line,groceryItemChecked(k,i)])
+};'''
+
+PASTE = '- riced cauli\n2. almond milk\n• hand sam\n**Canada Bacon**\nPepcid\n\nPepcid\n1 lb chicken\nmilk\nAn extremely long shorthand item name that wraps over two lines on a phone'
+
+
+def rows(d):
+    r = d.locator('.recipe-bulk-choice')
+    return [(r.nth(i).locator('.add-to-groceries-text').inner_text(), r.nth(i).locator('input').is_checked()) for i in range(r.count())]
+
+
+def open_import(p):
+    p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
+    p.get_by_role('button', name='Import a list').click(); p.wait_for_timeout(400)
+    return p.locator('.grocery-import-dialog')
+
+
+def run(browser, name):
+    tag = name.split('.')[0]
+    c, p, errors, prefix = sb.open_page(browser, name)
+    ev = p.evaluate
+    # line reading: bullets, numbers and bold go; duplicates, blank lines and a 'Here is the list:' line are dropped; words kept as written
+    assert ev('o31.lines("Here is the list:\\n- riced cauli\\n2) Canada Bacon\\n12. hand sam\\n\\nriced cauli\\n2 cartons oat milk")') == ['riced cauli', 'Canada Bacon', 'hand sam', '2 cartons oat milk']
+    assert ev('o31.lines("milk, eggs ,bread")') == ['milk', 'eggs', 'bread'], 'one comma line splits'
+    assert ev('o31.lines("   \\n ")') == []
+    ev('o31.add("Hand Sam")'); ev('o31.add("milk", true)')  # 'milk' is ticked (bought): not 'already on the list'
+    ev('o31.groc()'); p.wait_for_timeout(800)
+    master = ev('o31.master()')
+    assert any('chicken' in line and not done for line, done in master), master
+    before = ev('o31.items()')
+    d = open_import(p)
+    assert d.count() == 1
+    p.screenshot(path=str(OUT / (tag + '-paste-empty.png')))
+    # empty paste: a message, nothing opens
+    d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(300)
+    assert d.locator('.grocery-import-status').inner_text() == 'Paste a list first.'
+    assert p.locator('.add-to-groceries-dialog').count() == 0
+    # Ask Claude: the request is opened in Claude and says to keep shorthand and drop crossed-out items
+    with c.expect_page() as info:
+        d.get_by_role('button', name='Ask Claude to read a photo').click()
+    url = unquote(info.value.url); info.value.close()
+    assert url.startswith('https://claude.ai/new?q=Read the grocery list in the photo'), url
+    assert 'exactly as it is written' in url and 'crossed out' in url and 'shorthand' in url, url
+    p.wait_for_timeout(300)
+    assert 'paste it here' in d.locator('.grocery-import-status').inner_text()
+    d.locator('textarea').fill(PASTE)
+    p.screenshot(path=str(OUT / (tag + '-paste-filled.png')))
+    d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(500)
+    r = p.locator('.add-to-groceries-dialog')
+    assert r.locator('strong').first.inner_text() == 'Edit groceries'
+    got = rows(r)
+    want = [('riced cauli', True), ('almond milk', True), ('hand sam\nAlready on your list', False), ('Canada Bacon', True), ('Pepcid', True),
+            ('1 lb chicken\nAlready on your list', False), ('milk', True),
+            ('An extremely long shorthand item name that wraps over two lines on a phone', True)]
+    assert got == want, got
+    assert ev('document.documentElement.scrollWidth') <= 360, 'no sideways scroll'
+    box = r.locator('.recipe-bulk-choice').last.bounding_box(); assert box['x'] + box['width'] <= 360
+    p.screenshot(path=str(OUT / (tag + '-review.png')))
+    # X on the review returns to the paste box with the text kept
+    r.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    assert p.locator('.add-to-groceries-dialog').count() == 0 and d.count() == 1 and d.locator('textarea').input_value() == PASTE
+    # Back closes the review, then the paste box; nothing is added
+    d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(400)
+    p.go_back(); p.wait_for_timeout(400)
+    assert p.locator('.add-to-groceries-dialog').count() == 0 and d.count() == 1, 'Back closes the review only'
+    p.go_back(); p.wait_for_timeout(400)
+    assert d.count() == 0 and ev('o31.items()') == before, 'Back closes the paste box, nothing added'
+    assert ev('o31.onGroc()') is True, 'still on Groceries'
+    # add: switch one off, rename one, add one typed item
+    d = open_import(p); d.locator('textarea').fill(PASTE); d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(400)
+    r = p.locator('.add-to-groceries-dialog')
+    r.get_by_label('Change Pepcid').click(); p.wait_for_timeout(400)
+    edit = p.locator('[role=dialog]').last; edit.locator('input[type=text],textarea').first.fill('Pepcid AC')
+    edit.get_by_role('button', name='Save').first.click(); p.wait_for_timeout(300)
+    r.locator('.recipe-bulk-choice', has_text='almond milk').locator('input').uncheck(force=True)
+    r.get_by_label('Add an ingredient').fill('eggs')
+    r.get_by_role('button', name='Add to shopping list').click(); p.wait_for_timeout(600)
+    assert p.locator('.add-to-groceries-dialog').count() == 0 and d.count() == 0, 'both windows close'
+    added = ev('o31.items()')[len(before):]
+    assert added == [['riced cauli', False], ['Canada Bacon', False], ['Pepcid AC', False], ['milk', False],
+                     ['An extremely long shorthand item name that wraps over two lines on a phone', False], ['eggs', False]], added
+    list_text = p.locator('#list').inner_text()
+    assert 'Canada Bacon' in list_text and 'riced cauli' in list_text, 'shown on the list'
+    t = p.locator('#aiToast'); assert "6 items were added to this week's shopping list." in t.inner_text(), t.inner_text()
+    p.screenshot(path=str(OUT / (tag + '-added.png')))
+    t.get_by_role('button', name='Undo').click(); p.wait_for_timeout(400)
+    assert ev('o31.items()') == before, 'Undo removes them'
+    assert 'Canada Bacon' not in p.locator('#list').inner_text()
+    # nothing switched on: the check does nothing
+    d = open_import(p); d.locator('textarea').fill('Hand Sam'); d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(400)
+    r = p.locator('.add-to-groceries-dialog'); assert rows(r) == [('Hand Sam\nAlready on your list', False)]
+    assert r.get_by_role('button', name='Add to shopping list').is_disabled()
+    r.get_by_role('button', name='Cancel').click(); d.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    assert ev('o31.items()') == before
+    # another AI chosen in Ask AI settings names that AI
+    if ev("o31.setAi('chatgpt')") == 'chatgpt':  # the test page keeps its storage to itself, so it cannot change the AI
+        d = open_import(p); assert d.get_by_role('button', name='Ask ChatGPT to read a photo').count() == 1
+        d.get_by_role('button', name='Cancel').click()
+    assert not errors, errors
+    c.close()
+    print(name, 'PASS')
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    for n in ['index.html', 'meal-rotation-test.html']:
+        run(b, n)
+    b.close()
