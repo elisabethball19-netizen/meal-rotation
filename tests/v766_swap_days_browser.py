@@ -52,13 +52,13 @@ with sync_playwright() as pw:
         # Change meal dialog: Swap day is a tab listing the days (O5, v777)
         p.evaluate('h766.choose("Wednesday","Soup","9201")'); p.wait_for_timeout(500)
         row = p.locator('.weekday-meal-picker').first
-        assert row.get_by_role('tab', name='Swap days', exact=True).count() == 1 and p.get_by_role('button', name='Use next recipe').count() == 0
+        assert row.locator('.weekday-swap-open').count() == 1 and row.get_by_role('tab').count() == 0 and p.get_by_role('button', name='Use next recipe').count() == 0
         p.screenshot(path=str(OUT / (tag + '-1-change-meal.png')))
-        row.get_by_role('tab', name='Swap days', exact=True).click(); p.wait_for_timeout(500)
+        row.locator('.weekday-swap-open').click(); p.wait_for_timeout(500)
         assert p.locator('.week-swap-row').count() == 7 and p.locator('.week-swap-row[disabled]').count() == 1
         assert p.evaluate('[...document.querySelectorAll(".week-swap-row")].every(b=>b.style.background===b.style.borderColor&&b.style.background)'), 'day colors (S122)'
         p.screenshot(path=str(OUT / (tag + '-2-swap-sheet.png')))
-        p.locator('.week-swap-row', has_text='Friday').click(); p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(700)
+        p.locator('.week-swap-row', has_text='Friday').click(); p.locator('.week-swap-pick-dialog').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(700)
         now = E(); assert ['Wednesday','Soup','9301','Taco 1'] in now and ['Friday','Tacos','9201','Soup 1'] in now, now
         assert p.evaluate('h766.scale("Friday","9201")') == 2, 'scale moved'
         assert p.evaluate('h766.scale("Wednesday","9301")') == 1
@@ -76,33 +76,33 @@ with sync_playwright() as pw:
         p.evaluate('h766.empty("Thursday","Soup")'); p.wait_for_timeout(300)
         T = p.evaluate('h766.targets("Wednesday","Soup","9201")'); assert ['Thursday','Soup',None,False] in T, T
         p.evaluate('h766.choose("Wednesday","Soup","9201")'); p.wait_for_timeout(400)
-        p.get_by_role('tab', name='Swap days', exact=True).click(); p.wait_for_timeout(400)
-        p.locator('.week-swap-row', has_text='Thursday').click(); p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(600)
+        p.locator('.weekday-swap-open').click(); p.wait_for_timeout(400)
+        p.locator('.week-swap-row', has_text='Thursday').click(); p.locator('.week-swap-pick-dialog').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(600)
         now = E(); assert ['Thursday','Soup','9201','Soup 1'] in now and not any(x[0]=='Wednesday' for x in now), now
         assert p.evaluate('h766.scale("Thursday","9201")') == 2
         p.screenshot(path=str(OUT / (tag + '-4-moved-to-empty.png')))
         # S123: from the now-empty Wednesday, pull Friday's meal in
         p.evaluate('openWeekdayMealChooser("Wednesday","Soup",null)') if False else p.evaluate('h766.chooseEmpty("Wednesday","Soup")'); p.wait_for_timeout(500)
-        p.get_by_role('tab', name='Swap days', exact=True).click(); p.wait_for_timeout(400)
+        p.locator('.weekday-swap-open').click(); p.wait_for_timeout(400)
         assert p.locator('.week-swap-row').count() == 7  # S126: same list from an empty day
         p.screenshot(path=str(OUT / (tag + '-4b-from-empty.png')))
-        p.locator('.week-swap-row', has_text='Friday').click(); p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(600)
+        p.locator('.week-swap-row', has_text='Friday').click(); p.locator('.week-swap-pick-dialog').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(600)
         now = E(); assert ['Wednesday','Soup','9301','Taco 1'] in now and not any(x[0]=='Friday' and x[1]=='Tacos' for x in now), now
         # O18: a day with no meal group (its own meal) swaps this week only; the meal is back next week
         p.evaluate('h766.occ()'); p.wait_for_timeout(300)
         assert ['Saturday','@day','9304',False] in p.evaluate('h766.targets("Thursday","Soup","9201")')
         p.evaluate('h766.choose("Thursday","Soup","9201")'); p.wait_for_timeout(400)
-        p.get_by_role('tab', name='Swap days', exact=True).click(); p.wait_for_timeout(400)
-        p.locator('.week-swap-row', has_text='Saturday').click(); p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(800)
+        p.locator('.weekday-swap-open').click(); p.wait_for_timeout(400)
+        p.locator('.week-swap-row', has_text='Saturday').click(); p.locator('.week-swap-pick-dialog').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(800)
         now = E(); assert ['Thursday','Soup','9304','Taco 4'] in now and ['Saturday','Soup','9201','Soup 1'] in now, now
         assert ['Saturday','Tacos','9304'] in [x for x in p.evaluate('h766.nextOcc()')], p.evaluate('h766.nextOcc()')
         # next week
         p.evaluate('h766.week(1)'); p.wait_for_timeout(500)
         n0 = p.evaluate('h766.next()'); wed = [x for x in n0 if x[0]=='Wednesday'][0]; fri = [x for x in n0 if x[0]=='Friday' and x[1]=='Tacos'][0]
         p.evaluate('([d,c,i])=>h766.choose(d,c,i)', wed); p.wait_for_timeout(500)
-        p.get_by_role('tab', name='Swap days', exact=True).click(); p.wait_for_timeout(400)
+        p.locator('.weekday-swap-open').click(); p.wait_for_timeout(400)
         p.screenshot(path=str(OUT / (tag + '-5-next-week-sheet.png')))
-        p.locator('.week-swap-row', has_text='Friday').click(); p.locator('.weekday-meal-picker').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(700)
+        p.locator('.week-swap-row', has_text='Friday').click(); p.locator('.week-swap-pick-dialog').get_by_role('button', name='Save').evaluate('b=>b.click()'); p.wait_for_timeout(700)
         n1 = p.evaluate('h766.next()'); assert ['Wednesday','Soup',fri[2]] in n1 and ['Friday','Tacos',wed[2]] in n1, (n0, n1)
         # S127: a one-off on a pinned day with no meal group lasts this week only, and Change meal offers Back to pinned
         p.evaluate('h766.week(0)'); p.evaluate('h766.occ()'); p.wait_for_timeout(300)

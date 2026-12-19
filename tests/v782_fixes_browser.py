@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         p.get_by_role('button', name='Cancel').evaluate('b=>b.click()'); p.wait_for_timeout(400)
         # Swap day: picked row shadow on all sides, 6px side padding, long day rows stay on one line
         p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(500)
-        p.get_by_role('tab', name='Swap days', exact=True).click(); p.wait_for_timeout(300)
+        p.locator('.weekday-swap-open').click(); p.wait_for_timeout(300)
         r0 = p.locator('.weekday-swap-inline button.week-swap-row').first
         r0.click(); p.wait_for_timeout(200)
         st = r0.evaluate('b=>{const s=getComputedStyle(b);return [s.boxShadow,b.getBoundingClientRect().height]}')
@@ -55,7 +55,8 @@ with sync_playwright() as pw:
         assert st[1] < 60, ('swap rows stay one line at 360px', st)
         assert p.evaluate("getComputedStyle(document.querySelector('.weekday-meal-picker-list')).overflowX") in ('auto', 'hidden'), 'list clips sideways, rows padded 6px'
         assert p.evaluate("getComputedStyle(document.querySelector('.weekday-chooser-top').parentElement).clipPath").startswith('inset('), 'pane clips with clip-path (focus ring not cut at the sides)'
-        p.get_by_role('button', name='Cancel').evaluate('b=>b.click()'); p.wait_for_timeout(400)
+        p.locator('.week-swap-pick-dialog').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)  # v860: the swap window sits over the picker
+        p.locator('.weekday-meal-picker').get_by_role('button', name='Cancel').evaluate('b=>b.click()'); p.wait_for_timeout(400)
         # Ask AI sheet rows
         p.evaluate('h781.ai()'); p.wait_for_timeout(500)
         rows = p.locator('.ai-recipe-menu .ai-choice')

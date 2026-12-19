@@ -3900,3 +3900,9 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 #editor .meal-editor-segmented button[aria-pressed="true"],.preparation-task-dialog .meal-editor-segmented button[aria-pressed=true],.ai-ingredient-chip[aria-pressed=true]{background:#e9f4ee;border-color:#3f7a5c;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
 .ai-ingredient-chip{background:#fafafa;border-color:#e2e2e2;color:#626262}
 .serving-add-modes{background:transparent;padding:2px;gap:3px}.serving-add-modes button{border:1px solid #e2e2e2;border-radius:5px;background:#fafafa;color:#626262}.serving-add-modes [aria-selected=true]{background:#e9f4ee;border-color:#3f7a5c;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
+/* v860 (D21): Add a side tick list */
+.serving-add-dialog .serving-tick-head{display:flex;align-items:center;gap:2px;background:#f5f5f5;border-radius:8px;padding-left:10px}.serving-add-dialog .serving-tick-head>.master-category-title{flex:1;min-width:0;background:transparent}
+.serving-tick-row{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 10px 4px 10px;border-bottom:1px solid #e6e9ee;font-size:16px;color:#242424}.serving-tick-row:last-child{border-bottom:0}.serving-tick-name{flex:1;min-width:0;overflow-wrap:anywhere}.serving-tick-row small{color:#69717a;font-size:12px;flex:0 0 auto}
+.serving-tick-head input,.serving-tick-row input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:#327453}
+.serving-mix-tip{margin:0}
+.week-swap-pick-dialog .weekday-swap-inline{padding:9px 0 16px}

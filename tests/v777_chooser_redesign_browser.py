@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         d = opened(p)
         assert d.locator('[aria-label="Search recipes"]').count() == 0 and d.locator('[aria-label="Create New Meal"]').count() == 0, 'no magnifier, no +'
         s = d.locator('input[type=search]'); assert s.is_visible() and s.get_attribute('placeholder') == 'Search recipes or type a meal'
-        assert d.get_by_role('tab').all_inner_texts() == ['Choose a meal', 'Swap days'], d.get_by_role('tab').all_inner_texts()
+        assert d.get_by_role('tab').count() == 0 and d.locator('.weekday-swap-open').inner_text() == 'Swap with another day'  # v860 (D21): no switch
         assert d.locator('.smallbtn:visible').count() == 0, 'no buttons above the search'
         # 2 next scheduled meal outlined, scrolled to; choosing it = Use next recipe
         m = d.locator('.weekday-next-marked'); assert m.count() == 1 and m.first.locator('.weekday-next-note').inner_text() == 'Next scheduled meal'
@@ -82,10 +82,10 @@ with sync_playwright() as pw:
         opened(p).get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300); assert E() == start
         # 4 Swap day tab: days listed in the dialog, check muted, tap swaps
         p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(400); d = opened(p)
-        d.get_by_role('tab', name='Swap days', exact=True).click(); p.wait_for_timeout(300)
+        d.locator('.weekday-swap-open').click(); d = p.locator('.week-swap-pick-dialog'); p.wait_for_timeout(300)
         assert d.locator('.week-swap-row').count() == 7 and d.locator('.week-swap-row[disabled]').count() == 1
-        assert not d.locator('input[type=search]').is_visible() and d.get_by_role('button', name='Save').is_disabled()
-        assert p.evaluate('[...document.querySelectorAll(".weekday-meal-picker .week-swap-row")].every(b=>b.style.background===b.style.borderColor&&b.style.background)'), 'day colors'
+        assert d.get_by_role('button', name='Save').is_disabled()
+        assert p.evaluate('[...document.querySelectorAll(".week-swap-pick-dialog .week-swap-row")].every(b=>b.style.background===b.style.borderColor&&b.style.background)'), 'day colors'
         p.screenshot(path=str(OUT / (tag + '-2-swap-tab.png')))
         d.locator('.week-swap-row', has_text='Friday').click(); p.wait_for_timeout(300)
         assert E() == start, 'tap only selects (her 10:26)'

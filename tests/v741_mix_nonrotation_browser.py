@@ -17,8 +17,8 @@ with sync_playwright() as pw:
         assert p.evaluate('c=>h741n.rot(c)', cat) is False, 'rotation off'
         r = t.row(p, 100); r.scroll_into_view_if_needed(); t.inline(p, 100); r = t.row(p, 100); p.wait_for_timeout(300)
         r.locator('.group-sides-box').get_by_role('button', name='Add side', exact=True).click(); p.wait_for_timeout(300)
-        dlg = p.get_by_role('dialog').last; dlg.get_by_role('tab', name='Mix it up').click(); p.wait_for_timeout(200)
-        dlg.locator('.serving-group-choice').filter(has_text=cat).locator('input').check(); p.wait_for_timeout(200)
+        dlg = p.get_by_role('dialog').last; p.wait_for_timeout(200)  # v860 (D21): no Mix it up tab, groups have tick boxes
+        dlg.locator('.master-category-card[data-group=\"%s\"] .serving-tick-head input' % cat).check(); p.wait_for_timeout(200)
         dlg.get_by_role('button', name='Add selected side').click(); p.wait_for_timeout(500)
         txt = p.locator('body').inner_text()
         assert 'Choose a replacement for this side group' not in txt, 'error still shown'

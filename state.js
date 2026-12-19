@@ -387,7 +387,7 @@ function validateServingRecords(records){
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);if(!Array.isArray(records))throw Error('Invalid Serve with entries');const seen=new Set();
  for(const side of records){if(!object(side)||typeof side.id!=='string'||!side.id||seen.has(side.id)||!['fixed','rotating','simple'].includes(side.type)||side.always!==undefined&&typeof side.always!=='boolean')throw Error('Invalid Serve with entry');seen.add(side.id);
   if(side.type==='simple')validateSimpleSides([{id:side.id,name:side.name,ingredients:side.ingredients||[]}]);
-  else if(side.type==='rotating'){if(!Array.isArray(side.groupIds)||!side.groupIds.length||side.groupIds.some(id=>typeof id!=='string'||!id))throw Error('Invalid rotating side groups')}
+  else if(side.type==='rotating'){if(!Array.isArray(side.groupIds)||!side.groupIds.length||side.groupIds.some(id=>typeof id!=='string'||!id))throw Error('Invalid rotating side groups');for(const k of ['excludeIds','knownIds'])if(side[k]!==undefined&&(!Array.isArray(side[k])||side[k].some(id=>typeof id!=='string')))throw Error('Invalid side mix')/* v860 (D21) */}
   else if(typeof (side.recipeId||side.mealId)!=='string'||!(side.recipeId||side.mealId))throw Error('Invalid fixed side recipe');
   for(const key of ['mealId','recipeId','sourceCat','sourceParentId','chosenGroupId','sourceOccurrence'])if(side[key]!==undefined&&typeof side[key]!=='string')throw Error('Invalid side source');
  }

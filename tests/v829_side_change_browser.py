@@ -24,21 +24,21 @@ for name in ['index.html','meal-rotation-test.html']:
     assert other=='951', (first, other); assert p.evaluate('([g])=>h826.mixAll(g)',[gid]).startswith('ERR'), 'nothing left: refuse'
     # S195: a mix opens the full picker on Mix it up, its group ticked; can switch to a constant side
     p.evaluate('([g])=>h826.openMixChange(g)',[gid]); p.wait_for_timeout(400); d=p.get_by_role('dialog').last
-    assert d.get_by_role('tab').count()==2 and d.get_by_role('tab',name='Mix it up').get_attribute('aria-selected')=='true', 'opens on Mix it up'
-    assert d.get_by_role('checkbox',name='Bread').is_checked(), 'its group ticked'
+    assert d.get_by_role('tab').count()==0, 'v860 (D21): no switch'
+    assert d.get_by_role('checkbox',name='All of Bread').is_checked(), 'its group ticked'
     d.screenshot(path='/tmp/v826/'+name.split('.')[0]+'-9-change-mix.png')
-    d.get_by_role('tab',name='Choose a side').click(); p.wait_for_timeout(200); d.get_by_label('Search recipes or type a side').fill('Garlic Knots'); p.wait_for_timeout(300)
-    d.locator('.serving-add-row',has_text='Garlic Knots').first.click(); d.get_by_role('button',name='Use this side').click(); p.wait_for_timeout(500)
+    d.get_by_role('checkbox',name='All of Bread').uncheck(); p.wait_for_timeout(200); d.get_by_label('Search recipes or type a side').fill('Garlic Knots'); p.wait_for_timeout(300)
+    d.locator('.serving-tick-row',has_text='Garlic Knots').first.locator('input').check(); d.get_by_role('button',name='Use this side').click(); p.wait_for_timeout(500)
     st=p.evaluate('h826.mixState()'); assert st=='[["fixed","951",0]]', st
     # v830 (S196): a constant bread changed to Mix it up from Bread starts on the OTHER bread
     p.evaluate('([g])=>h826.fixedChange(g)',[gid]); p.wait_for_timeout(400); d=p.get_by_role('dialog').last
-    d.get_by_role('tab',name='Mix it up').click(); p.wait_for_timeout(200); d.get_by_role('checkbox',name='Bread').check()
+    d.get_by_role('checkbox',name='All of Bread').check(); p.wait_for_timeout(200)
     p.evaluate('h826.redrawSwap()')  # v830 (S197): the card re-draws while the window is open
     d.get_by_role('button',name='Use this side').click(); p.wait_for_timeout(500)
     st=p.evaluate('h826.fixedState()'); assert st=='[["rotating","951"]]', ('mix picks the next bread, saved after a re-draw', st)
     # only one bread left: the mix keeps it instead of an error
     p.evaluate('h826.onlyBread()'); p.evaluate('([g])=>h826.fixedChange(g)',[gid]); p.wait_for_timeout(400); d=p.get_by_role('dialog').last
-    d.get_by_role('tab',name='Mix it up').click(); p.wait_for_timeout(200); d.get_by_role('checkbox',name='Bread').check(); d.get_by_role('button',name='Use this side').click(); p.wait_for_timeout(500)
+    d.get_by_role('checkbox',name='All of Bread').check(); d.get_by_role('button',name='Use this side').click(); p.wait_for_timeout(500)
     st=p.evaluate('h826.fixedState()'); assert st=='[["rotating","950"]]', ('keeps the only bread', st)
     print(name,'PASS',first,other,e[:2]); b.close()
 print('PASS v829')

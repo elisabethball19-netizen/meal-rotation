@@ -316,7 +316,7 @@ function appendSetupBanner(parent){
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }
 // v839 (O27): page tips. The x hides a tip everywhere at once; the page title's tips icon brings that page's tips back.
-const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-adjust-tip'],groups:['groups-sections-tip','groups-paused-tip'],groceries:['grocery-shop-ahead-tip']};
+const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-adjust-tip','side-mix-tip'],groups:['groups-sections-tip','groups-paused-tip'],groceries:['grocery-shop-ahead-tip']};
 function pageTipHidden(id){return !!readHiddenTips()[id]}
 function pageTipsAnyHidden(page){return (PAGE_TIP_IDS[page]||[]).some(pageTipHidden)}
 function syncPageTipRestore(page){const any=pageTipsAnyHidden(page)||(page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden());document.querySelectorAll('[data-tips-page="'+page+'"]').forEach(b=>{b.hidden=!any})}

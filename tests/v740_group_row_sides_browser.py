@@ -76,8 +76,8 @@ with sync_playwright() as pw:
         # Add side dialog opens from the Sides + and offers Mix it up.
         p.evaluate('h740.rot(2)')  # v829 (S194): a mix never repeats a side already on the meal, so Meals needs a second in-rotation recipe
         r = t.row(p, 100); r.locator('.group-sides-box').get_by_role('button', name='Add side', exact=True).click(); p.wait_for_timeout(300)
-        dlg = p.get_by_role('dialog').last; dlg.get_by_role('tab', name='Mix it up').click(); p.wait_for_timeout(200)
-        dlg.locator('.serving-group-choice input').first.check()
+        dlg = p.get_by_role('dialog').last; p.wait_for_timeout(200)  # v860 (D21): no Mix it up tab, groups have tick boxes
+        dlg.locator('.serving-tick-head input').first.check()
         dlg.get_by_role('button', name='Add selected side').click(); p.wait_for_timeout(500)
         m = p.evaluate('h740.m(100)'); assert any(x['type'] == 'rotating' for x in m['serveWithEntriesV1']), m['serveWithEntriesV1']
         r = t.row(p, 100); mix = r.locator('.group-sides-box .inline-side-name', has_text='Mix it up'); assert mix.count() == 1

@@ -18,8 +18,8 @@ with sync_playwright() as pw:
         card = p.locator('.plan-meal-card').filter(has_text='Chili-Garlic Broth Bowls').first
         card.locator('.plan-card-toggle, .plan-expand, button[aria-expanded]').first.evaluate('e=>e.click()'); p.wait_for_timeout(500)
         card.get_by_role('button', name='Add side', exact=True).first.evaluate('e=>e.click()'); p.wait_for_timeout(400)
-        dlg = p.locator('.serving-add-dialog'); dlg.get_by_role('tab', name='Mix it up').click(); p.wait_for_timeout(200)
-        dlg.locator('.serving-group-choice').filter(has_text='Potatoes').locator('input').check(); p.wait_for_timeout(200)
+        dlg = p.locator('.serving-add-dialog'); p.wait_for_timeout(200)  # v860 (D21): no Mix it up tab, groups have tick boxes
+        dlg.locator('.master-category-card[data-group=\"%s\"] .serving-tick-head input' % 'Potatoes').check(); p.wait_for_timeout(200)
         dlg.get_by_role('button', name='Add selected side').click(); p.wait_for_timeout(700)
         mix = card.locator(".inline-side-row")
         # S94: a closed side shows no Mix it up line; an opened one shows it close under the name (S82), underlined group names (S93).
