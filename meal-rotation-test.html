@@ -6257,10 +6257,13 @@ function cancelTodoFade(section){if(!section?.dataset.fading)return;clearTimeout
 function todayTodoRows(provided=null,offset=rotationWeekOffset){
  const today=cookingLocalDate(new Date()),upcoming=offset?previewNextWeekPlans().find(source=>source.plan.id===activePlanId):null;
  const upcomingOccurrences=new Set((upcoming?.entries||[]).map(entry=>JSON.stringify([rotationOccurrenceKey({...entry,planId:activePlanId}),cookingLocalDate(scheduledOccurrenceDate({...entry,planId:activePlanId},upcoming.plan.rotationCalendar))])));
+ const tickedToday=new Set();if(!offset)try{for(const [id,at]of Object.entries(mealTodoTickTimes()))if(cookingLocalDate(new Date(at))===today)tickedToday.add(id)}catch(_){}
  const seen=new Set();return (provided||scheduledMakeAheadTasks(true)).map(item=>({...item,due:realPreparationDue(item)})).filter(item=>{
   const id=JSON.stringify([item.plan.id,item.key]);const pending=item.plan.makeAheadPending?.some(saved=>saved.key===item.key);if((!makeAheadTaskVisible(item,today)&&!pending)||stalePrepReminder(item,today)||(offset&&defrostPrepTask(item))||seen.has(id))return false;
   if(item.plan.id!==activePlanId)return false;
   const due=parseCookingLocalDate(item.due);if(!due||!offset&&cookingLocalDate(due)>today)return false;
+  /* v849 (her ask 2026-12-18 11:22 PM): a to-do ticked on an earlier day is gone from Today's To-Do; only an unticked one carries forward. One ticked today stays (struck through) until tomorrow. */
+  if(!offset&&item.complete&&item.due<today&&!tickedToday.has(String(item.plan.id)+'|'+item.key))return false;
   if(offset?!upcomingOccurrences.has(JSON.stringify([rotationOccurrenceKey({...item.entry,planId:item.plan.id}),item.scheduled])):item.due>today)return false;
   seen.add(id);return true;
  }).sort((a,b)=>Number(a.complete)-Number(b.complete)||a.due.localeCompare(b.due));
