@@ -2736,6 +2736,21 @@ function openRotateOptions(allTabs=false,auto=false){
 // New-week prompt (2026-11-23): once per week, on the Meals page, when the calendar has reached a new week and
 // the plan has not been advanced yet. Not yet / X just close; the 'Start next week' link then shows a dot until it is done.
 const START_WEEK_PROMPT_KEY='mealRotationStartWeekPromptedV1';
+/* v846 (O30, her report 2026-12-18 10:43 PM): a meal tab she leaves closed stays on the current week. A tab with nothing planned
+   (no meals, nothing set for next week) has nothing for Start next week to ask about, so it moves to the current week by itself, quietly
+   (no Undo step). A tab with meals that is behind gets the Start next week prompt when she opens it. */
+function catchUpEmptyMealPlans(){
+ if(typeof rotationCalendarTrackingReady!=='undefined'&&!rotationCalendarTrackingReady)return false;if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return false;
+ const current=cookingLocalDate(cookingPlanningWeekStart());let changed=false;
+ for(const plan of mealPlans){
+  if(!startNextWeekDue(plan)||plan.pendingNextWeekV1)continue;
+  const live=plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan;
+  if(getDisplayedWeekdayMealsForPlan(live).length)continue;
+  plan.mealPlanWeekStartV1=current;plan.rotationCalendar=rotationCalendarForPlan(plan,[]);changed=true;
+ }
+ if(changed){try{localStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}))}catch(e){}if(typeof clearAllocationMemo==='function')clearAllocationMemo()}
+ return changed;
+}
 function startNextWeekDue(plan=mealPlans.find(p=>p.id===activePlanId)){return !!plan&&cookingLocalDate(cookingPlanningWeekStart())>cookingLocalDate(mealPlanWeekStart(plan))}
 // Due window (issue #130): Start next week is allowed from 2 days before the plan's displayed week ends, and any
 // time after (catching up). A roll moves the plan to the real upcoming week, which closes the window until then.
@@ -6957,7 +6972,7 @@ document.addEventListener('click',e=>{
 
 mealPersistence.showRecovery({normalize:normalizeImportedBackup,validate:validateBackupStorage,validateCore:d=>validateBackupStorage(normalizeImportedBackup(d))});
 if(!mealPersistence.recovery){
- try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==2)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}try{slimStoredRotationBack()}catch(error){}/* v674 *//* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();if(typeof initSwipeActionPref==='function')initSwipeActionPref();setTimeout(maybePromptStartNextWeek,800);if(typeof maybePromptBackup==='function')setTimeout(maybePromptBackup,1600)}catch(error){mealPersistence.failStartup(error)}
+ try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==2)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}try{slimStoredRotationBack()}catch(error){}/* v674 *//* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);try{catchUpEmptyMealPlans()}catch(error){console.error('Week catch-up skipped',error)}render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();if(typeof initSwipeActionPref==='function')initSwipeActionPref();setTimeout(maybePromptStartNextWeek,800);if(typeof maybePromptBackup==='function')setTimeout(maybePromptBackup,1600)}catch(error){mealPersistence.failStartup(error)}
  if(!mealPersistence.recovery){showRecipePhotoRestoreNotice();resumeRecipeViewer();if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0)}
 }
 

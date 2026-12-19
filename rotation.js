@@ -507,7 +507,7 @@ function loadMealPlan(planId,renderView=true){if(typeof clearAllocationMemo==='f
  groceryTabActive=false,aiTabActive=false;allMealsActive=false;saveActiveMealPlan();
  try{localStorage.setItem('mealRotationWeekdayCategoriesV1',JSON.stringify(weekdayCategories));localStorage.setItem('mealRotationWeekdayMealOverridesV1',JSON.stringify(weekdayMealOverrides))}catch(e){}
  topIngredientExpanded.clear();topIngredientManualHiddenOverride.clear();
- showTop=true;editId=null;menuCat=null;if(renderView)render();
+ showTop=true;editId=null;menuCat=null;if(typeof catchUpEmptyMealPlans==='function')try{catchUpEmptyMealPlans()}catch(e){}if(renderView){render();if(typeof maybePromptStartNextWeek==='function')setTimeout(maybePromptStartNextWeek,400)}/* v846 (O30) */
 }
 function nextMealPlanId(){return 'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
 // Stage 2 entry points reuse the existing plan and manual-slot formats.
