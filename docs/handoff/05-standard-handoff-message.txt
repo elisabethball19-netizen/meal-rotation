@@ -1,16 +1,18 @@
 Continue work on the ORIGINAL Meal Rotation app (vanilla JS PWA): https://github.com/elisabethball19-netizen/meal-rotation. Follow the repo's CLAUDE.md (it holds all standing rules). Never read docs/archive. Push to main, no PR.
 
-STATE (2026-12-18 16:13): v831 (O10 paste import: one Import row with paste, link and photo on New and Edit recipe) is built and pushed, AWAITING PHONE TEST. Checklist items 1-3 pass, item 4 checked by Claude at 360px; next is item 5 of 8 (Replace + Undo toast). The checklist is in 04-remaining-work.txt under CURRENT PHONE TEST. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt. Finished items and phone-test logs are in docs/archive/04-remaining-work-history-2026-12-16.txt (write only; read only to search one item number).
+STATE (2026-12-18 19:30): v834 is on main, AWAITING MY PHONE TEST (2 items, in docs/handoff/04-remaining-work.txt under CURRENT PHONE TEST). v834 fixes what the v831 test found: 'Save changes to version 1 before closing?' when saving a pasted recipe as a second version with unsaved edits, and no green outline on radio choices. v831 (O10 paste import) passed 8 of 8. O25 (per-group grocery extras) is done and phone-confirmed as v832/v833. No other chat is working on the app now. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt. Finished items and phone-test logs are in docs/archive/04-remaining-work-history-2026-12-16.txt (write only; read only to search one item number).
 
-PARALLEL CHAT: O25 (per-group grocery extras, e.g. charcoal for Grill) may be in progress in another chat. Only the chat I am phone-testing pushes; the other waits for my "OK to push", then pulls main and takes the next free version number.
+NEXT: give me item 1 of 2 of the v834 phone test. After that, O20 linker misses (Italian Beef step 3; the 2026-12-18 pork chops and pork skewers misses, including '8 skewers' linked in three steps). Ask me to attach a fresh backup before starting O20.
 
 DISCUSSION: D20 rethink the notes under the Scale window's switches. D21 redesign the Add a side and Change meal pickers together. D22 recipe versions beyond two. D23 Tidy up recipes redesign.
 
 OPEN, LOGGED, NOT BUILT (wait for my "go"):
-- O20 (ongoing): step-linker misses. Open: Italian Beef step 3 (main app only); 2026-12-18 pork chops and pork skewers misses (fix after the v831 checklist).
+- O20 (ongoing): step-linker misses (above).
 - S198 photo menu as a centered pop-up with side-by-side labelled buttons.
 - S199 rename Meal Groups section labels (Weekly meal groups, Other meal groups, Unassigned meals, AI meals).
-- O25 per-group grocery extras (see PARALLEL CHAT). Others: S1, S3, S4, S5, S17, S148, O2, O12, test repair.
+- S200 keep the AI's description of a meal in the recipe's Notes when an AI gives me a recipe.
+- S201 reword the 'Replace what is different?' pop-up (ask me what it should say first).
+- Others: S1, S3, S4, S5, S17, S148, O2, O12, test repair.
 
 HOW I LIKE TO WORK (details in CLAUDE.md):
 - Gather my feedback as I send it; build only when I say "go". Give me your honest opinion and constructive criticism.
@@ -19,6 +21,6 @@ HOW I LIKE TO WORK (details in CLAUDE.md):
 - With every change, check the similar parts of the app (for example every grocery editor), and check UI changes for consistency in color, size and appearance against the rest of the app (measure; screenshot at 360px with long names).
 - My backup is never stored in GitHub (the repo is public). For linker or to-do detection work, ask me to attach a fresh backup and compare results across all my recipes before and after.
 
-TESTS: this environment's chromium is missing, so run the browser tests with tests/run_launch_patch.py (it patches playwright's BrowserType.launch to drop executable_path, then runs the test file): PYTHONDONTWRITEBYTECODE=1 python3 tests/run_launch_patch.py tests/<name>_browser.py. Known failures from before recent work (they fail the same on older versions): v668_master_grocery (written before the O17 master-list rule), instruction_repair (import), group_editing_batch121 (group headers), completion121, followup126 (overview), sides_batch127, dependent_side_groups, v738_recipe_ai_sections, v739_recipe_ai_popup, reader_tidy (needs a local server or folder).
+TESTS: in Claude Code web, `pip install playwright==1.63.0` and run with PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers (the preinstalled browsers; the playwright CDN is blocked). Start a local server first: python3 -m http.server 8765. Elsewhere, if chromium is missing, run the browser tests with tests/run_launch_patch.py (it patches playwright's BrowserType.launch to drop executable_path, then runs the test file): PYTHONDONTWRITEBYTECODE=1 python3 tests/run_launch_patch.py tests/<name>_browser.py. Known failures from before recent work (they fail the same on older versions): v668_master_grocery (written before the O17 master-list rule), instruction_repair (import), group_editing_batch121 (group headers), completion121, followup126 (overview), sides_batch127, dependent_side_groups, v738_recipe_ai_sections, v739_recipe_ai_popup, reader_tidy (needs a local server or folder).
 
-Begin by briefly telling me what is open, then wait for my instruction.
+Begin by giving me item 1 of 2 of the v834 phone test.
