@@ -149,7 +149,7 @@ function openSimpleSideGroceries(side,onSave){
  const finish=()=>{overlay.remove();onSave(items.map(item=>({...item,text:item.text.trim()})).filter(item=>item.text))};
  save.onclick=async()=>{if(input.value.trim()&&overlay.isConnected)add();/* v818 (S176): the check adds a typed ingredient without asking */if(JSON.stringify(items)===original){overlay.remove();return}finish()};
  let asking=false;const requestClose=async()=>{if(!input.value.trim()){overlay.remove();return}/* v818 (S176): X closes without asking unless a typed ingredient is not added */if(asking)return;asking=true;try{const keep=await askAddTypedIngredient(input.value.trim());if(!overlay.isConnected||keep===null)return;if(keep){add();finish()}else overlay.remove()}finally{asking=false}};
- cancel.onclick=requestClose;trackGroupPopup(overlay,requestClose);
+ cancel.onclick=requestClose;trackGroupPopup(overlay,requestClose,editId===null&&!recipeViewer);/* v840 (O26): Back closes it on the Meals tab too */
  box.append(title,purpose,list,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,'edit-groceries-purpose');const opened=Date.now();overlay.addEventListener('click',e=>{if(e.target===overlay&&Date.now()-opened>650)requestClose()});
  render();document.body.append(overlay);if(typeof fitOneTimeMealViewport==='function')fitOneTimeMealViewport(overlay,box);/* v812: keep the check and X above the phone keyboard */return overlay;
 }

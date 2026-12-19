@@ -71,7 +71,7 @@ def run(browser, name):
     assert 'Used in: Shrimp Tacos, ' + LONG in d.inner_text()
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-2-rename.png')))
     d.get_by_label('Rename mix').click(); p.wait_for_timeout(500)
-    assert ev('mm.mixes()') == ['Taco Mix']
+    assert ev('mm.mixes()') == ['Taco Mix'], ev('mm.mixes()')
     fold = p.locator('#recipeViewer .spice-mix-fold')
     assert fold.count() == 1 and fold.locator('.spice-mix-head').inner_text() == '2½ tbsp Taco Mix', fold.inner_text()
     assert fold.locator('.spice-mix-lines li').count() == 5 and 'cayenne' not in fold.inner_text()

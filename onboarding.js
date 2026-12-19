@@ -62,15 +62,17 @@ function sampleWeekBackup(){
  const plan=plans.find(item=>item.id===activePlanId);
  if(!plan)throw Error('The active meal plan could not be found.');
  plan.weekdayCategories=assignments;plan.weekdayMealOverrides={};plan.weekdayRecipeFilters={};
+ /* v840 (S206): keep the app's Sides group, so a reload does not warn that the saved Sides group is missing */
+ const sidesGroup=typeof builtinSidesGroup==='function'?builtinSidesGroup():null,sampleCats=sidesGroup&&!groups.includes(sidesGroup)?[...groups,sidesGroup]:groups;
  const storage={...captureBackupStorage(),
-  mealRotationDataV1:JSON.stringify({cats:groups,active:groups[0],meals:sampleMeals}),
+  mealRotationDataV1:JSON.stringify({cats:sampleCats,active:groups[0],meals:sampleMeals}),
   mealRotationWeekdayCategoriesV1:JSON.stringify(assignments),
   mealRotationWeekdayMealOverridesV1:'{}',
   mealRotationWeekdayRecipeFiltersV1:'{}',
   mealRotationPlansV1:JSON.stringify({plans,activeId:activePlanId}),
   [ONBOARDING_SAMPLE_KEY]:'true'
  };
- return {version:2,cats:groups,active:groups[0],meals:sampleMeals,
+ return {version:2,cats:sampleCats,active:groups[0],meals:sampleMeals,
   weekdayCategories:assignments,weekdayMealOverrides:{},
   mealPlans:{plans,activeId:activePlanId},storage};
 }

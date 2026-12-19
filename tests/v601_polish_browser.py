@@ -39,7 +39,7 @@ def run(browser, name):
     p.locator('.master-category-header .group-settings').first.click(); p.wait_for_timeout(400)
     p.get_by_role('button', name='Delete group').click(); p.wait_for_timeout(500)
     first = p.locator('.recipe-delete-reasons label').first
-    assert 'keep recipes' in first.inner_text() and 'recommended-choice' in (first.get_attribute('class') or '')
+    assert 'keep recipes' in first.inner_text() and 'recommended-choice' not in (first.get_attribute('class') or '')  # v834: radio rows have no green outline (her word at v831)
     assert not errors, errors
     c.close()
     print('PASS', name, 'v601 resume skip, chips, recommended outline')

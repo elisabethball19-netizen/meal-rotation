@@ -62,7 +62,10 @@ def run(b, name):
         p.evaluate('h738.view()'); p.wait_for_timeout(500)
     p.locator('.recipe-section-pencil[aria-label="Edit steps"]').click(); p.wait_for_timeout(1200)
     assert visible(p, '#editorInstructionsSection'), 'steps'
-    top = p.evaluate("document.getElementById('editorInstructionsSection').getBoundingClientRect().top"); assert 0 <= top < 60, ('v810: scrolled to Steps', top)
+    top = p.evaluate("document.getElementById('editorInstructionsSection').getBoundingClientRect().top")
+    # v810: scrolled to Steps; a short recipe cannot scroll that far, so the end of the page also counts (repaired v840, S208)
+    at_end = p.evaluate("(()=>{let e=document.getElementById('editorInstructionsSection');while(e&&e!==document.body){const st=getComputedStyle(e);if(/(auto|scroll)/.test(st.overflowY)&&e.scrollHeight>e.clientHeight)return e.scrollTop+e.clientHeight>=e.scrollHeight-2;e=e.parentElement}return scrollY+innerHeight>=document.documentElement.scrollHeight-2})()")
+    assert 0 <= top < 60 or (0 <= top < 400 and at_end), ('v810: scrolled to Steps', top, at_end)
     shot(p, tag, '7-steps-only')
     p.locator('#editor #cancel').click(); p.wait_for_timeout(1000)
     s = p.evaluate('h738.state()'); assert s['edit'] is None, s

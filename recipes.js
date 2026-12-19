@@ -1915,7 +1915,7 @@ function openNeedsTweaking(meal,updated=null,editing=false){
  actions.append(...(aiOn?[save,adjustAi,trash,cancel]:[save,trash,cancel]));panel.append(heading,recipe,label,field,status,actions);
  shade.append(panel);shade.addEventListener('click',e=>{if(e.target===shade)close()});
  shade.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}if(e.key==='Tab'){const controls=[...panel.querySelectorAll('textarea,button')],first=controls[0],last=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
- document.body.append(shade);fitOneTimeMealViewport(shade,panel);cancel.focus({preventScroll:true});
+ document.body.append(shade);if(editId===null&&!recipeViewer)trackGroupPopup(shade,close,true);/* v840 (O26): Back closes it on the Meals tab too */fitOneTimeMealViewport(shade,panel);cancel.focus({preventScroll:true});
 }
 // v703 (S9): small edit window for one part of the recipe (notes or tags), opened from a pencil in the recipe view. Saves through the same shared-recipe path as the full editor.
 function openRecipeSectionEditor(meal,kind){

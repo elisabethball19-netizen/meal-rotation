@@ -23,7 +23,7 @@ def run(b, name):
     labels = p.evaluate("[...document.querySelectorAll('.recipe-title-actions>*')].map(e=>(e.querySelector('button')||e).getAttribute('aria-label')||e.className)")
     print(tag, 'icons:', labels)
     assert labels[0] == 'Edit Recipe' and labels[1] == 'Scale Recipe', labels
-    assert 'Needs Adjusting' in labels[-1] or 'Adjust' in labels[-1], labels
+    assert labels[-1] == 'Share recipe' and ('Needs Adjusting' in labels[-2] or 'Adjust' in labels[-2]), labels  # v835 (S202): Share is last
     # S48 bar stays locked while the page scrolls
     p.evaluate("document.getElementById('recipeViewer').scrollTop=700"); p.wait_for_timeout(400)
     st = p.evaluate("(()=>{const bar=document.querySelector('#recipeViewer .recipe-viewer-bar').getBoundingClientRect(),tabs=document.querySelector('#recipeViewer .recipe-tab-strip').getBoundingClientRect();return {scroll:document.getElementById('recipeViewer').scrollTop,barTop:bar.top,barBottom:bar.bottom,tabsTop:tabs.top}})()")
