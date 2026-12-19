@@ -70,6 +70,19 @@ def run(browser, name):
     p.screenshot(path=str(OUT / (tag + '-3-filter.png')))
     p.get_by_label('Stop filtering').click(); p.wait_for_timeout(400)
     assert p.locator('.groups-page-filter').count() == 0 and visible(p) == before and p.locator('.groups-page-search').count() == 1
+    # v873: no (i) in the header; Show tips is in ⋯ once a tip is hidden, and brings it back
+    assert p.locator('.master-categories-heading .page-tips-restore').count() == 0
+    p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
+    assert p.get_by_role('button', name='Show tips').count() == 0, 'nothing hidden yet'
+    p.keyboard.press('Escape'); p.wait_for_timeout(300)
+    if p.locator('.bottom-sheet').count(): p.go_back(); p.wait_for_timeout(300)
+    t = p.locator('.master-categories > .page-tip')
+    if t.count():
+        t.get_by_role('button').first.click(); p.wait_for_timeout(300); assert p.locator('.master-categories > .page-tip').count() == 0
+        assert p.locator('.master-categories-heading .page-tips-restore').count() == 0
+        p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
+        p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
+        assert p.locator('.master-categories > .page-tip').count() == 1, 'tip restored'
     # D15: rounded press shade
     btn = p.locator('.master-category-title').first; bb = btn.bounding_box()
     p.mouse.move(bb['x'] + 20, bb['y'] + bb['height'] / 2); p.mouse.down(); p.wait_for_timeout(100)
