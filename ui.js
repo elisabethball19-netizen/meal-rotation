@@ -2846,6 +2846,7 @@ function openGroceryMoreMenu(expandAll,expandState){
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
+ if(typeof showPageTips==='function')row(appIconSvg.tip,'Show tips',()=>showPageTips('groceries'),!pageTipsAnyHidden('groceries'));/* v864 (her note 2026-12-19 12:48 PM): from the title row; muted while no tip is closed */
  centerMoreRows(dialog.box);
 }
 function renderGroceryViewToolbar(list){

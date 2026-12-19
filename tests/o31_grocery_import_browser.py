@@ -28,7 +28,8 @@ def rows(d):
 
 
 def open_import(p):
-    p.locator('.grocery-title-actions').get_by_role('button', name='Import a list').click(); p.wait_for_timeout(400)  # v856: in the title row; v862: between the ⋯ and the +
+    p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)  # v864: in the + pop-up
+    p.locator('.grocery-import-open').click(); p.wait_for_timeout(500)
     return p.locator('.grocery-import-dialog')
 
 
@@ -46,7 +47,21 @@ def run(browser, name):
     assert any('chicken' in line and not done for line, done in master), master
     before = ev('o31.items()')
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
-    assert title == ['More grocery options', 'Import a list', 'Add grocery item'], title
+    assert title == ['More grocery options', 'Add grocery item'], title  # v864: tips and Import a list left the title row
+    # v864: Show tips is in the ⋯ menu, muted until a Groceries tip is closed
+    p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
+    assert p.get_by_role('button', name='Show tips').is_disabled(); p.get_by_label('Close grocery options').click(); p.wait_for_timeout(400)
+    tipx = p.locator('#list').get_by_role('button', name='Hide this tip').first
+    assert tipx.count() == 1, 'the Groceries tip is shown'
+    if tipx.count():
+        tipx.click(); p.wait_for_timeout(400)
+        p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
+        p.screenshot(path=str(OUT / (tag + '-menu-tips.png'))); p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
+        assert p.locator('#list').get_by_role('button', name='Hide this tip').count() >= 1, 'tip back'
+    # v864: the + pop-up holds Import a list (not when editing an item)
+    p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)
+    p.screenshot(path=str(OUT / (tag + '-add-popup.png')))
+    assert p.locator('.grocery-import-open').count() == 1; p.keyboard.press('Escape'); p.wait_for_timeout(300)
     sizes = p.locator('.grocery-title-actions > button:not([hidden]) svg').evaluate_all('xs=>xs.map(x=>[Math.round(x.getBoundingClientRect().width),Math.round(x.getBoundingClientRect().top)])')
     assert len(set(map(tuple, sizes))) == 1, ('same glyph size, one line', sizes)
     assert ev('document.documentElement.scrollWidth') <= 360
