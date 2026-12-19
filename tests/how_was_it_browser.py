@@ -6,11 +6,12 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 
-sb.fixture.HOOK += r'''window.hwi={
+sb.fixture.HOOK += r'''window.mealRotationShowHowWasIt=true;/* v869 (D16) */window.hwi={
  tab:()=>{aiTabActive=false;showTop=true;groceryTabActive=false;allMealsActive=false;editId=null;render()},
  noRot:g=>{const v=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');v[groupIdentity(g,true)]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v))},
  side:(parent,child)=>{const m=meals.find(m=>m.id===parent);m.serveWithEntriesV1=[{id:'hs'+child,type:'fixed',mealId:String(child),recipeId:String(child),always:true}];m.linkedMealIds=[child];saveActiveMealPlan();persist();follow126.home()},
- on:()=>{localStorage.setItem('mealRotationHowWasItV1','on')},
+ on:()=>{/* v869 (D16): hidden by default; run() turns it on before load so the capability stays tested */localStorage.setItem('mealRotationHowWasItV1','on')},
+ hidden:()=>{localStorage.setItem('mealRotationHowWasItV1','on');window.mealRotationShowHowWasIt=false;const v=howWasItOn();window.mealRotationShowHowWasIt=true;return v},
  add:(o)=>{const m={id:id++,name:o.name,cat:o.cat||'',rotation:!!o.rotation,recipeStatus:o.rotation?'rotation':'up-next',ingredients:['1 thing'],instructions:[{type:'step',text:'Cook.'}],...o};meals.push(m);persist();return m.id},
  get:i=>JSON.parse(JSON.stringify(meals.find(m=>m.id===i)||null)),
  due:i=>howWasItDue(mealPlans[0],meals.find(m=>m.id===i)),
@@ -52,6 +53,7 @@ def answer(p, rid, choice, note=None, group=None, place=None, ai=False):
 
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
+    assert p.evaluate('hwi.hidden()') is False, 'D16: hidden by default even when saved on'
     p.evaluate('hwi.on()')
     g = p.evaluate('hwi.cats()')[0]
     p.locator('#settings').click();p.wait_for_timeout(400)

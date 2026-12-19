@@ -1323,7 +1323,7 @@ function recipeServingsLine(meal,multiplier){
  line.textContent='Serves '+formatRecipeQuantity(Math.round(base*factor*100)/100);return line;
 }
 /* v835 (S202, her request 2026-12-19): Share recipe copies the recipe as plain text to paste anywhere; it reads back
-   through Paste a whole recipe unchanged. Sharing to other apps (navigator.share) waits for the public release (S203). */
+   through Paste a whole recipe unchanged. v869 (S203): Send to an app (navigator.share) sits beside it. */
 function shareRecipeText(meal){
  const shown=viewingOtherVersion(meal)?Object.assign({},meal,aiRecipeContent(meal.aiAltVersion)):meal,lines=[String(shown.name||'Untitled meal').trim()];
  const num=v=>{const n=Number(v);return v!==''&&v!==null&&v!==undefined&&Number.isFinite(n)&&n>0?n:null},mins=n=>n+(n===1?' minute':' minutes');
@@ -1337,7 +1337,19 @@ function shareRecipeText(meal){
  const notes=String(shown.notes||'').trim();if(notes)lines.push('','Notes',notes);
  return lines.join('\n');
 }
-async function shareRecipe(meal){const ok=await copyAskAiText(shareRecipeText(meal));aiToast(ok?'Recipe copied. Paste it anywhere.':'Could not copy the recipe.')}
+async function copyRecipeText(meal){const ok=await copyAskAiText(shareRecipeText(meal));aiToast(ok?'Recipe copied. Paste it anywhere.':'Could not copy the recipe.')}
+/* v869 (S203, her go 2026-12-19 1:10 PM): Share recipe offers the phone's share sheet (messages, mail, notes) beside Copy recipe.
+   The text sent to other apps shows step sections as plain lines (no '## '); Copy keeps '## ' so it pastes back into the app unchanged. */
+function shareRecipeOutsideText(meal){return shareRecipeText(meal).split('\n').map(l=>l.startsWith('## ')?l.slice(3):l).join('\n')}
+async function sendRecipeToApp(meal){const text=shareRecipeOutsideText(meal),title=String(meal.name||'Recipe').trim();try{await navigator.share({title,text})}catch(e){if(e&&e.name==='AbortError')return;await copyRecipeText(meal)}}
+function shareRecipe(meal){
+ if(typeof navigator.share!=='function'){copyRecipeText(meal);return}
+ const dialog=compactMealDialog('Share recipe','Share recipe options',{sheet:true});dialog.box.classList.add('meal-options-compact','share-recipe-sheet');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close share options');
+ const row=(icon,label,action)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button)};
+ row('<path d="M12 3v12M8 7l4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>','Send to an app',()=>sendRecipeToApp(meal));
+ row('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>','Copy recipe',()=>copyRecipeText(meal));
+ if(typeof centerMoreRows==='function')centerMoreRows(dialog.box);
+}
 function buildRecipeTitleHeader(view,meal,multiplier){
  const header=document.createElement('div');header.className='recipe-header';
 

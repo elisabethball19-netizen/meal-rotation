@@ -201,7 +201,7 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-group-drag-active>.master-category-card{height:var(--group-closed-height);overflow:hidden;flex-shrink:0;}
 .master-group-drag-active>.master-category-card>.master-category-header{position:relative;top:auto;}.master-group-section .master-group-drag-active>.master-category-card>.master-category-header{top:auto}::selection{background:rgba(63,122,92,.28);color:inherit}.start-next-week-dialog .tip-restore{right:64px;top:24px}/* v731 (S60): beside the close X, not on it */
 #recipeViewer .recipe-title-actions .recipe-header-icon.recipe-favorite-toggle svg{width:21px;height:21px}/* v731: the heart fills its box, so it is drawn a little smaller to look as big as the others */
-html{-webkit-tap-highlight-color:rgba(63,122,92,.22)}.inline-side-row{scroll-margin-bottom:88px}
+html{-webkit-tap-highlight-color:rgba(63,122,92,.22)}/* v869 (D15, her go 2026-12-19 1:10 PM): rounded press highlights. The phone's tap highlight follows the tapped element's corners, so everything tappable without its own radius gets 8px (zero specificity: any set radius wins) */:where(button,a,label,summary,[role=button],[role=tab],[role=option]){border-radius:8px}.inline-side-row{scroll-margin-bottom:88px}
 body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .side-action-grid>button,body.hide-action-labels .group-inline-actions>button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}/* v731: press highlight in the app's sage green */
 #recipeViewer .recipe-sticky-head{position:sticky;top:0;z-index:3;background:#fff;flex:none}/* v731 (S48): title bar and tabs share one sticky block, so no text can show between them */
 #recipeViewer .recipe-sticky-head>.recipe-viewer-bar,#recipeViewer.recipe-header-collapsed .recipe-sticky-head>.recipe-viewer-bar{position:relative;top:auto}
@@ -6041,7 +6041,7 @@ function recipeServingsLine(meal,multiplier){
  line.textContent='Serves '+formatRecipeQuantity(Math.round(base*factor*100)/100);return line;
 }
 /* v835 (S202, her request 2026-12-19): Share recipe copies the recipe as plain text to paste anywhere; it reads back
-   through Paste a whole recipe unchanged. Sharing to other apps (navigator.share) waits for the public release (S203). */
+   through Paste a whole recipe unchanged. v869 (S203): Send to an app (navigator.share) sits beside it. */
 function shareRecipeText(meal){
  const shown=viewingOtherVersion(meal)?Object.assign({},meal,aiRecipeContent(meal.aiAltVersion)):meal,lines=[String(shown.name||'Untitled meal').trim()];
  const num=v=>{const n=Number(v);return v!==''&&v!==null&&v!==undefined&&Number.isFinite(n)&&n>0?n:null},mins=n=>n+(n===1?' minute':' minutes');
@@ -6055,7 +6055,19 @@ function shareRecipeText(meal){
  const notes=String(shown.notes||'').trim();if(notes)lines.push('','Notes',notes);
  return lines.join('\n');
 }
-async function shareRecipe(meal){const ok=await copyAskAiText(shareRecipeText(meal));aiToast(ok?'Recipe copied. Paste it anywhere.':'Could not copy the recipe.')}
+async function copyRecipeText(meal){const ok=await copyAskAiText(shareRecipeText(meal));aiToast(ok?'Recipe copied. Paste it anywhere.':'Could not copy the recipe.')}
+/* v869 (S203, her go 2026-12-19 1:10 PM): Share recipe offers the phone's share sheet (messages, mail, notes) beside Copy recipe.
+   The text sent to other apps shows step sections as plain lines (no '## '); Copy keeps '## ' so it pastes back into the app unchanged. */
+function shareRecipeOutsideText(meal){return shareRecipeText(meal).split('\n').map(l=>l.startsWith('## ')?l.slice(3):l).join('\n')}
+async function sendRecipeToApp(meal){const text=shareRecipeOutsideText(meal),title=String(meal.name||'Recipe').trim();try{await navigator.share({title,text})}catch(e){if(e&&e.name==='AbortError')return;await copyRecipeText(meal)}}
+function shareRecipe(meal){
+ if(typeof navigator.share!=='function'){copyRecipeText(meal);return}
+ const dialog=compactMealDialog('Share recipe','Share recipe options',{sheet:true});dialog.box.classList.add('meal-options-compact','share-recipe-sheet');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close share options');
+ const row=(icon,label,action)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button)};
+ row('<path d="M12 3v12M8 7l4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>','Send to an app',()=>sendRecipeToApp(meal));
+ row('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>','Copy recipe',()=>copyRecipeText(meal));
+ if(typeof centerMoreRows==='function')centerMoreRows(dialog.box);
+}
 function buildRecipeTitleHeader(view,meal,multiplier){
  const header=document.createElement('div');header.className='recipe-header';
 
@@ -14629,7 +14641,10 @@ function restoreDeletedRecipe(entryId){
 // Being tried = tryingV1 (auto-moved into rotation, or re-tried after Adjust with AI), a new AI recipe not cooked before
 // this week, or a recipe in Not in rotation / Unassigned that was scheduled by hand and never answered (triedFeedbackV1).
 const HOW_WAS_IT_KEY='mealRotationHowWasItV1';
-function howWasItOn(){try{/* v638: an AI-only feature; it follows Show Ask AI */if(typeof aiFeaturesOn==='function'&&!aiFeaturesOn())return false;const v=testStorage.getItem(HOW_WAS_IT_KEY);if(v==='on'||v==='off')return v==='on';return true}catch(e){return false}}
+/* v869 (D16, her call 2026-12-19 1:10 PM): the How was it? stars and their setting are hidden for now; Give feedback in Ask AI stays. Kept to restore later: set this to true (tests turn it on with window.mealRotationShowHowWasIt). */
+const HOW_WAS_IT_SHOWN_DEFAULT=false;
+function howWasItShown(){return HOW_WAS_IT_SHOWN_DEFAULT||window.mealRotationShowHowWasIt===true}
+function howWasItOn(){if(!howWasItShown())return false;try{/* v638: an AI-only feature; it follows Show Ask AI */if(typeof aiFeaturesOn==='function'&&!aiFeaturesOn())return false;const v=testStorage.getItem(HOW_WAS_IT_KEY);if(v==='on'||v==='off')return v==='on';return true}catch(e){return false}}
 /* v839/v841 (S209): 'Turn on recipe swipe' plus what swiping a Meal Groups recipe left or right does, chosen from the actions its chevron shows. New installs start off; existing collections keep left = Edit recipe. */
 const SWIPE_ACTION_KEY='mealRotationSwipeActionV1',SWIPE_RIGHT_KEY='mealRotationSwipeRightV1',SWIPE_ON_KEY='mealRotationSwipeOnV1',SWIPE_ACTIONS=[['off','Nothing'],['edit','Edit recipe'],['schedule','Schedule'],['groceries','Groceries'],['scale','Scale'],['ai','Ask AI'],['favorite','Favorite'],['adjust','Adjust'],['pause','Pause or Resume']];
 function swipeOn(){let v=null,a=null;try{v=testStorage.getItem(SWIPE_ON_KEY);a=testStorage.getItem(SWIPE_ACTION_KEY)}catch(_){}if(v)return v==='on';return a?a!=='off':meals.length>0}
@@ -14650,6 +14665,7 @@ function populateSwipeActionSetting(parent){
 }
 function populateActionLabelsSetting(parent){const label=document.createElement('label');label.className='settings-display-option settings-sub-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=actionLabelsOn();check.onchange=()=>{try{testStorage.setItem(ACTION_LABELS_KEY,check.checked?'on':'off')}catch(e){}applyActionLabels()};const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Show labels on meal actions';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='Turn off to show only the icons, in two rows of four.';copy.append(text,help);label.append(check,copy);parent.append(label);decoratePreferenceSwitches(label)}
 function populateHowWasItSetting(parent){
+ if(!howWasItShown())return;/* v869 (D16) */
  const label=document.createElement('label');label.className='settings-display-option settings-sub-option how-was-it-setting';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';const aiOn=typeof aiFeaturesOn!=='function'||aiFeaturesOn();const saved=(()=>{try{return testStorage.getItem(HOW_WAS_IT_KEY)}catch(e){return null}})();check.checked=saved==='on'||saved!=='off'&&aiOn;check.disabled=!aiOn;label.classList.toggle('settings-option-disabled',!aiOn);
  check.onchange=()=>{try{testStorage.setItem(HOW_WAS_IT_KEY,check.checked?'on':'off')}catch(e){}renderList()};
  const copy=document.createElement('span');copy.className='settings-display-option-copy';const text=document.createElement('span');text.textContent='Ask how new recipes went';const help=document.createElement('small');help.className='settings-display-option-help';help.textContent='Your answers help Ask AI suggest recipes you’ll like.';copy.append(text,help);label.append(check,copy);parent.append(label);decoratePreferenceSwitches(label);
