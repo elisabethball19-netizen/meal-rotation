@@ -1,4 +1,5 @@
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
+2026-12-18 17:30 v831 second version: when 'Save as a second version' needs to close an editor with unsaved changes, the prompt says 'Save changes to version 1 before closing?' (fix after the v831 checklist).
 2026-12-18 15:32 Section names (S199, not built): Weekly meal groups, Other meal groups, Unassigned meals; Claude recommended AI meals for AI recipes (awaiting her confirmation).
 2026-12-18 16:13 Multi-chat coordination: she declined written rules for parallel chats (ownership file, CLAUDE.md rules); do not add them. Practical rule she was told: only the chat whose build she is phone-testing pushes; the other builds locally and waits for her 'OK to push', then pulls main first and takes the next free version number.
 2026-12-18 16:00 O25 per-group grocery extras: she wants it GENERAL (a setting on any meal group, not only Grill; charcoal is the first example), not built; waits for her go and her answers on once-per-week vs per-meal.
