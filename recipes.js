@@ -1229,6 +1229,20 @@ window.addEventListener('popstate',e=>{
 function restoreRecipeViewerHistory(saved){
  if(!saved)return;const meal=meals.find(m=>String(m.id)===String(saved.mealId));if(meal){openRecipeViewer(meal,saved.context||null,false);recipeViewer.cover.scrollTop=saved.scrollTop||0}
 }
+/* v861 (S217, her go 2026-12-19 12:23 PM, for her Today app): a link opens one recipe the way tapping it in the app does.
+   index.html?recipe=<mealId>&plan=<planId>&date=<YYYY-MM-DD> (plan and date optional: with them the recipe opens as that day's meal or side,
+   at its scale). The parameters are removed at once, so a reload or Back never opens it again; an unknown or deleted recipe opens the app as usual. */
+function openRecipeFromLink(){try{
+ const params=new URLSearchParams(window.location.search),raw=params.get('recipe');if(raw===null)return false;const planId=params.get('plan'),date=params.get('date');
+ for(const name of ['recipe','plan','date'])params.delete(name);const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
+ if(typeof mealPersistence!=='undefined'&&mealPersistence.recovery)return false;
+ const meal=meals.find(m=>String(m.id)===String(raw).trim()&&!m.deletedRecipe&&!m._scheduledEditorDraft);if(!meal)return false;
+ let context=null;const plan=planId&&mealPlans.find(p=>String(p.id)===String(planId));
+ if(plan&&/^\d{4}-\d{2}-\d{2}$/.test(date||'')){const dated=(source,pending)=>{for(const entry of source?.entries||[])if(entry.meal&&String(entry.meal.id)===String(meal.id)&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar))===date)return pending?pendingContext(source.plan,entry):cookingContext(source.plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo);return null};
+  context=dated({plan,entries:recipePlanEntries(plan.id)},false);if(!context)try{context=dated(previewMealPlanAdvance(null,null,plan.id),true)}catch(_){}}
+ if(recipeViewer&&typeof closeRecipeViewer==='function')closeRecipeViewer();
+ showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=false;render();openSavedMealRecipe(meal,context);return true}catch(_){return false}}
+window.addEventListener('pageshow',event=>{if(event.persisted)openRecipeFromLink()});
 function resumeRecipeViewer(){try{restoreRecipeViewerHistory(window.history.state?.mealRotationRecipeViewer);mealPersistence.finishStartup()}catch(error){mealPersistence.failStartup(error)}}
 function recipeGuidanceEnabled(){return recipeViewingMode()==='split'&&recipeViewPrefs.syncIngredients===true}
 function cancelRecipeAdvance(view=recipeViewer){if(!view)return;clearTimeout(view.advanceTimer);view.advanceTimer=null}
@@ -1603,12 +1617,12 @@ function mealTodoHandoff(){
    tab order, as the This Week cards show them: the main meal and its sides (recipe sides after swaps, simple sides; a 'sometimes' side
    switched off this week is left out), no group label. Days past the tab's week come from its next-week preview. Read only by other apps. */
 function mealHandoffSides(plan,parent,linked){
- const names=[],shown=new Set(),add=entry=>{const id=String(entry.meal.id);if(shown.has(id))return;shown.add(id);
+ const names=[],ids=[],shown=new Set(),add=entry=>{const id=String(entry.meal.id);if(shown.has(id))return;shown.add(id);
   const off=typeof linkIsSometimes==='function'&&linkIsSometimes(parent.meal.id,entry.meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent.meal.id,cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))));
-  if(!off&&!entry.meal.deletedRecipe)names.push(String(entry.meal.name||''))};
- for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){names.push(String(side.name||''));continue}const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
+  if(!off&&!entry.meal.deletedRecipe&&String(entry.meal.name||'').trim()){names.push(String(entry.meal.name).trim());ids.push(String(entry.meal.id))}};
+ for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){if(String(side.name||'').trim()){names.push(String(side.name).trim());ids.push(null)}continue}/* v861: a simple side has no recipe */const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
  for(const entry of linked)add(entry);
- return names.map(name=>name.trim()).filter(Boolean);
+ return {names,ids};
 }
 function mealHandoffMeals(today,last){
  const out=[],plans=showMealPlanTabs?mealPlans:mealPlans.filter(p=>p.id===activePlanId);
@@ -1619,7 +1633,7 @@ function mealHandoffMeals(today,last){
    for(const entry of source.entries){order++;if(!entry.meal||inline.hidden.has(entry)||entry.meal.deletedRecipe)continue;
     const date=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar));if(!date||date<today||date>last)continue;
     if(out.some(m=>m.planId===String(plan.id)&&m.date===date&&m.mealId===String(entry.meal.id)))continue;
-    out.push({date,planId:String(plan.id),plan:String(plan.name||''),mealId:String(entry.meal.id),name:String(entry.meal.name||''),sides:mealHandoffSides(source.plan,entry,inline.byParent.get(entry.day+'|'+entry.meal.id)||[]),_tab:tab,_order:order})}}
+    out.push({date,planId:String(plan.id),plan:String(plan.name||''),mealId:String(entry.meal.id),name:String(entry.meal.name||''),...(({names,ids})=>({sides:names,sideIds:ids}))(mealHandoffSides(source.plan,entry,inline.byParent.get(entry.day+'|'+entry.meal.id)||[])),_tab:tab,_order:order})}}
  }catch(_){/* one tab that cannot be read never blocks the others */}});
  return out.sort((a,b)=>a.date.localeCompare(b.date)||a._tab-b._tab||a._order-b._order).map(({_tab,_order,...meal})=>meal);
 }

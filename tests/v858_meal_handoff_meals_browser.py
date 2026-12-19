@@ -37,7 +37,7 @@ def run(b, name):
     if sandbox: assert raw('sharedHandoffV1:mealTodos') is None, 'test app never writes the real key'
     today, last = h['today'], '2026-11-22'
     assert all(today <= m['date'] <= last for m in h['meals']), [m['date'] for m in h['meals']]
-    assert all(set(m) == {'date', 'planId', 'plan', 'mealId', 'name', 'sides'} for m in h['meals'])
+    assert all(set(m) == {'date', 'planId', 'plan', 'mealId', 'name', 'sides', 'sideIds'} for m in h['meals'])
     def same_as_cards():
         cards = [x for x in ev('h858.cards()') if today <= x['date'] <= last]
         mine = [{'date': m['date'], 'name': m['name'], 'sides': m['sides']} for m in h['meals'] if m['planId'] == ev('activePlanId' if not sandbox else 'h858.plans()[0][0]')]
