@@ -1,4 +1,5 @@
 DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. Add a line whenever she decides something; keep reasons short. Older reasons live in the entries they came from.)
+2026-12-19 12:59 PM (her time) O31: in the Add grocery item pop-up, Import a list is an icon in line with the title on the right, not a separate button (her call; built v866).
 2026-12-19 12:48 PM (her time) Groceries title row too busy (her call): the tips (i) goes into the ⋯ menu as 'Show tips', and Import a list goes into the + pop-up (Claude's form: a full-width icon-and-label button under Repeat weekly, new items only); the title row keeps only ⋯ and +. Other pages' tip icons not changed (she named Groceries only). Built v864.
 2026-12-19 12:29 PM (her time) O31: the Import a list icon sits between the ⋯ and the + (her ask, swapped with the ⋯; built v862).
 2026-12-19 11:37 AM (her time) O31: Import a list is used often, so it is NOT under the ⋯: an icon (the recipe Import row's photo icon) in the Groceries title row, left of the ⋯ (Claude's placement); placeholder from her words 'Paste or text the list here, one item per line', read as 'Paste or type'.

@@ -3911,5 +3911,5 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 .serving-mix-tip{margin:0 0 4px}
 .week-swap-row strong{font-weight:500;color:#3c4850}/* v865 her 12:50: gentle like the week card day labels (Android Roboto draws 600 as bold) */
 .weekday-pin-row .smallbtn svg{color:#637080;flex:0 0 16px}.weekday-pin-row .smallbtn{display:inline-flex;align-items:center;gap:6px}
-/* v864: Import a list in the Add grocery item pop-up (icon and label, like Ask Claude to read a photo) */
-.recipe-bulk-dialog .grocery-import-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:12px;font-size:16px}
+/* v866: Import a list icon level with the Add grocery item title, at the right */
+.recipe-bulk-dialog .grocery-add-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-9px -9px 0 0}.recipe-bulk-dialog .grocery-add-head>strong{margin:0}
