@@ -14,6 +14,7 @@ import sides_batch127_browser as sb
 sb.fixture.HOOK += r'''window.h874={
  meals:()=>meals.map(m=>({id:String(m.id),name:m.name,cat:m.cat,clipped:m.clippedRecipe===true,rotation:!!m.rotation,url:m.url||'',ing:m.ingredients||[],draft:!!m._scheduledEditorDraft})),
  sec:()=>readGroupPageSections(),
+ newIn:cat=>{addRecipeToGroup(cat);return true},
  editing:()=>editId===null?null:String(editId),
  viewer:()=>recipeViewer?String(recipeViewer.mealId??recipeViewer.meal?.id):null,
  setCat:(id,cat)=>{const m=meals.find(x=>String(x.id)===String(id));m.cat=cat;persist();return m.clippedRecipe===undefined},
@@ -23,8 +24,9 @@ sb.fixture.HOOK += r'''window.h874={
 LONG = 'Lemon Garlic Butter Chicken Thighs with Crispy Smashed Potatoes and a Very Long Wrapping Name'
 PAGE = '<!doctype html><html><head><title>x</title><script type="application/ld+json">' + json.dumps({
     '@context': 'https://schema.org', '@type': 'Recipe', 'name': LONG, 'url': 'https://www.example.com/lemon-chicken/',
-    'recipeIngredient': ['2 lb chicken thighs', '4 cloves garlic, minced', '1 lemon, juiced', '3 tbsp butter'],
-    'recipeInstructions': [{'@type': 'HowToStep', 'text': 'Season the chicken.'}, {'@type': 'HowToStep', 'text': 'Roast at 425F for 35 minutes.'}],
+    'recipeIngredient': ['2 lb chicken thighs', '4 cloves garlic, minced', '1 lemon, juiced', '3 tbsp butter', '1/2 cup half &amp; half'],
+    'description': 'It&#039;s easy &amp; quick.',
+    'recipeInstructions': [{'@type': 'HowToStep', 'text': 'Season the chicken. Don&#039;t skip it.'}, {'@type': 'HowToStep', 'text': 'Roast at 425F for 35 minutes.'}],
     'prepTime': 'PT15M', 'totalTime': 'PT50M', 'recipeYield': '4'}) + '</script></head><body><h1>x</h1></body></html>'
 
 
@@ -51,6 +53,12 @@ def run(b, name):
     assert 'Roast at 425F' in p.locator('#recipeInstructions').input_value()
     assert p.locator('#url').input_value().startswith('https://www.example.com/lemon-chicken')
     assert not p.locator('#rotation').is_checked(), 'starts Paused'
+    # v875: HTML codes from the website become real characters
+    assert 'half & half' in p.locator('#ingredients').input_value(), p.locator('#ingredients').input_value()
+    assert "Don't skip it." in p.locator('#recipeInstructions').input_value()
+    assert p.locator('#recipeNotes').input_value() == "It's easy & quick.", p.locator('#recipeNotes').input_value()
+    # v875: no group, so no In rotation / Paused
+    assert not p.locator('#recipeStatus').is_visible(), 'status hidden with no group'
     assert p.locator('.meal-group-assigned-list').first.text_content() == 'Clipped recipes'
     assert [m['name'] for m in ev('h874.meals()') if m['name'] not in names0 + ['Leftovers']] == [''], 'only the unsaved draft (Leftovers card appears on a fresh load)'
     p.screenshot(path='/tmp/v874-%s-editor.png' % short, full_page=False)
@@ -63,6 +71,13 @@ def run(b, name):
     assert sec.locator(".master-group-section-body").is_visible() and sec.locator('.unassigned-row[data-meal-id="%s"]' % eid).is_visible()
     assert p.locator('.master-group-section[data-group-section="unassigned"]').count() == 0, 'not in Unassigned meals'
     p.screenshot(path='/tmp/v874-%s-groups.png' % short, full_page=False)
+    # v875: the search list says just 'Clipped recipes' (no Paused: that section has no In rotation / Paused)
+    p.locator('.groups-page-search').fill('Lemon Garlic Butter'); p.wait_for_timeout(400)
+    metas = p.locator('.groups-search-result .groups-search-meta').all_text_contents(); assert metas == ['Clipped recipes'], metas
+    p.locator('.groups-page-search').fill('Chicken Curry'); p.wait_for_timeout(400)
+    metas = p.locator('.groups-search-result .groups-search-meta').all_text_contents(); assert metas and all(' · ' in m for m in metas), metas
+    p.screenshot(path='/tmp/v875-%s-search.png' % short)
+    p.locator('.groups-page-search').fill(''); p.wait_for_timeout(200)
     assert ev('h874.valid(false)') is True and 'clipped' in ev('h874.valid(true)'), 'backup check'
     p.reload(); p.wait_for_timeout(1300); assert ev('h874.editing()') is None, 'reload does not repeat it'
 
@@ -93,6 +108,12 @@ def run(b, name):
     p.locator('#cancel').tap(); p.wait_for_timeout(600)
     assert ev('h874.editing()') is None and len(ev('h874.meals()')) == n, 'cancel keeps nothing'
 
+    # v875: a new recipe in a weekly group shows In rotation / Paused right under Meal Groups
+    p.goto(base); p.wait_for_timeout(1200); ev('h874.newIn("Rice")'); p.wait_for_timeout(500)
+    st = p.locator('#recipeStatus'); assert st.is_visible()
+    assert ev("document.getElementById('categoryRows').nextElementSibling===document.getElementById('recipeStatus')")
+    st.scroll_into_view_if_needed(); p.evaluate('window.scrollBy(0,-260)'); p.wait_for_timeout(200); p.screenshot(path='/tmp/v875-%s-status.png' % short)
+    p.locator('#cancel').tap(); p.wait_for_timeout(500)
     # 3. shared text with no link: Paste a whole recipe
     text = 'Easy Pancakes\nIngredients\n1 cup flour\n2 eggs\n1 cup milk\nInstructions\nWhisk everything.\nCook on a hot pan.'
     p.goto(base + '?share-text=' + quote(text)); p.wait_for_timeout(1500)
@@ -118,7 +139,8 @@ def run(b, name):
     c.close(); print(name, 'PASS')
 
 
-with sync_playwright() as pw:
+if __name__ == '__main__':
+  with sync_playwright() as pw:
     b = pw.chromium.launch()
     for n in ['index.html', 'meal-rotation-test.html']:
         run(b, n)

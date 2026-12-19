@@ -2006,7 +2006,7 @@ fieldset.ai-suggest-choices legend{padding:0;margin:0 0 4px;font-size:13px;color
 .recipe-source-action{flex:0 1 auto!important;height:auto!important;border:0;background:transparent;display:inline-flex!important;align-items:center;gap:7px;width:auto!important;min-height:44px;padding:4px 0!important;font:inherit!important;}
 .recipe-source-action span{white-space:normal;}
 .recipe-source-action svg{flex:none;}
-#editor #recipeStatus[hidden]{display:none!important;}
+#editor #recipeStatus[hidden]{display:none!important;}#editor #recipeStatus>input[type=checkbox]{display:none!important}/* v875: the status sits under Meal Groups; its hidden checkbox stays hidden there too */
 #editor .meal-card-linked-heading,#editor .meal-group-editor-heading{font-size:calc(15px * var(--meal-text-factor,1))!important;font-weight:650!important;}
 #editor .meal-editor-fields>.meal-card-linked{margin:0!important;}
 #editor .meal-group-editor-heading,#editor .meal-linked-picker-trigger{gap:8px!important;align-items:center;min-height:44px;}

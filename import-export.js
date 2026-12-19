@@ -287,7 +287,10 @@ function recipeImportServings(value){
  }
  return '';
 }
-function completeRecipeFields(r,source=''){
+/* v875 (her screenshot 2026-12-19 2:15 PM: notes read 'It&#039;s'): websites put HTML codes like &#039; and &amp; in their recipe data; turn them into the real characters */
+function decodeImportedEntities(value){let out=String(value??'');for(let i=0;i<2&&/&(?:#\d{1,7}|#x[0-9a-f]{1,6}|[a-z][a-z0-9]{1,31});/i.test(out);i++){const t=document.createElement('textarea');t.innerHTML=out;if(t.value===out)break;out=t.value}return out}
+function completeRecipeFields(r,source=''){const d=completeRecipeFieldsRaw(r,source);if(typeof d.name==='string')d.name=decodeImportedEntities(d.name);if(typeof d.notes==='string')d.notes=decodeImportedEntities(d.notes);if(Array.isArray(d.ingredients))d.ingredients=d.ingredients.map(x=>typeof x==='string'?decodeImportedEntities(x):x);if(Array.isArray(d.instructions))d.instructions=d.instructions.map(b=>b&&typeof b.text==='string'?{...b,text:decodeImportedEntities(b.text)}:b);return d}
+function completeRecipeFieldsRaw(r,source=''){
  const props=Array.isArray(r.additionalProperty)?r.additionalProperty:[];
  const rawMarinate=r.marinateTime??r.marinatingTime??r.marinate_time??r.marinate??props.find(p=>/marinat/i.test(p.name||''))?.value??'';
  const marinate=typeof rawMarinate==='string'&&/[-–]/.test(rawMarinate)?rawMarinate:(recipeImportMinutes(rawMarinate)!==''?recipeImportMinutes(rawMarinate):String(rawMarinate||''));
