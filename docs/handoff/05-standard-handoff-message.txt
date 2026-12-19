@@ -1,11 +1,16 @@
 Continue work on the ORIGINAL Meal Rotation app (vanilla JS PWA): https://github.com/elisabethball19-netizen/meal-rotation. Follow the repo's CLAUDE.md (it holds all standing rules). Never read docs/archive. Push to main, no PR.
 
-STATE (2026-12-18 12:07): v830 is built, pushed and phone-checked (service worker v830). Nothing is built and waiting for a phone test. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt. Finished items and phone-test logs are in docs/archive/04-remaining-work-history-2026-12-16.txt (write only; read only to search one item number).
+STATE (2026-12-18 16:13): v831 (O10 paste import: one Import row with paste, link and photo on New and Edit recipe) is built and pushed, AWAITING PHONE TEST. Checklist items 1-3 pass, item 4 checked by Claude at 360px; next is item 5 of 8 (Replace + Undo toast). The checklist is in 04-remaining-work.txt under CURRENT PHONE TEST. Everything open is in docs/handoff/04-remaining-work.txt; decisions are in 07-decisions.txt; UI rules in 06-ui-rules.txt. Finished items and phone-test logs are in docs/archive/04-remaining-work-history-2026-12-16.txt (write only; read only to search one item number).
 
-DISCUSSION: D20 rethink the notes under the Scale window's switches. D21 redesign the Add a side and Change meal pickers together (no two-option switch at the top).
+PARALLEL CHAT: O25 (per-group grocery extras, e.g. charcoal for Grill) may be in progress in another chat. Only the chat I am phone-testing pushes; the other waits for my "OK to push", then pulls main and takes the next free version number.
+
+DISCUSSION: D20 rethink the notes under the Scale window's switches. D21 redesign the Add a side and Change meal pickers together. D22 recipe versions beyond two. D23 Tidy up recipes redesign.
 
 OPEN, LOGGED, NOT BUILT (wait for my "go"):
-- O20 (ongoing): I send step-linker misses as I cook; log each, fix together. Still open: Italian Beef step 3 (main app only).
+- O20 (ongoing): step-linker misses. Open: Italian Beef step 3 (main app only); 2026-12-18 pork chops and pork skewers misses (fix after the v831 checklist).
+- S198 photo menu as a centered pop-up with side-by-side labelled buttons.
+- S199 rename Meal Groups section labels (Weekly meal groups, Other meal groups, Unassigned meals, AI meals).
+- O25 per-group grocery extras (see PARALLEL CHAT). Others: S1, S3, S4, S5, S17, S148, O2, O12, test repair.
 
 HOW I LIKE TO WORK (details in CLAUDE.md):
 - Gather my feedback as I send it; build only when I say "go". Give me your honest opinion and constructive criticism.
