@@ -47,6 +47,12 @@ def run(browser, name):
     assert p.get_by_label('Clear search').is_visible()
     geo = p.evaluate("(()=>{const i=document.querySelector('.groups-page-search').getBoundingClientRect(),x=document.querySelector('.groups-search-clear').getBoundingClientRect(),g=document.querySelector('.groups-search-clear svg').getBoundingClientRect();return [x.left>i.left&&x.right<=i.right-2&&x.top>=i.top&&x.bottom<=i.bottom+1,Math.round(g.width)]})()")
     assert geo == [True, 22], geo
+    # S228: open but empty, the X still shows and closes the search
+    bar.fill(''); p.wait_for_timeout(150)
+    assert p.get_by_label('Clear search').is_visible(), 'X shows while the search is open'
+    p.get_by_label('Clear search').click(); p.wait_for_timeout(300)
+    assert p.locator('.groups-search-panel').is_hidden() and not p.get_by_label('Clear search').is_visible()
+    bar.click(); p.keyboard.type('zzqvanilla'); p.wait_for_timeout(300)
     p.screenshot(path=str(OUT / (tag + '-5-clear-x.png'))); p.get_by_label('Clear search').click(); p.wait_for_timeout(300)
     assert bar.input_value() == '' and p.locator('.groups-search-panel').is_hidden() and bar.is_visible() and not p.get_by_label('Clear search').is_visible()
     bar.click(); p.keyboard.type('zzqvanilla'); p.wait_for_timeout(300); r = p.locator('.groups-search-result')
