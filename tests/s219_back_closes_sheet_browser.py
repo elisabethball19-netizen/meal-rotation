@@ -17,10 +17,14 @@ def run(b, name):
     c, p, errors, _ = sb.open_page(b, name)
     p.evaluate('sh.rich(%s)' % json.dumps(LONG)); saved = p.evaluate('sh.meal()')
     p.evaluate('sh.view()'); p.wait_for_timeout(1200); tools(p)
-    depth = p.evaluate('history.length')
+    depth = p.evaluate('window.history.length')
     print("step 1", flush=True)  # Back closes the sheet, recipe stays; Back again closes the recipe
     open_sheet(p); p.screenshot(path='/tmp/s219/%s-sheet.png' % name)
+    # v884: the sheet adds its own Back step when it opens (from the tap). Pushing one during a Back press made Android's Back skip the recipe.
+    assert p.evaluate('window.history.length') == depth + 1 and p.evaluate('!!window.history.state.mealRotationGroupDialog'), ('sheet has its own step', depth, p.evaluate('[window.history.length,JSON.stringify(window.history.state),editId,!!recipeViewer]'))
+    p.evaluate("(()=>{window.__pushes=0;const h=window.history,ps=h.pushState.bind(h);h.pushState=(...a)=>{window.__pushes++;return ps(...a)}})()")
     back(p); assert state(p) == [True, False], ('back 1', state(p))
+    assert p.evaluate('window.__pushes') == 0, 'no step added during the Back press'
     back(p); assert state(p) == [False, False], ('back 2', state(p))
     print("step 2", flush=True)  # X closes the sheet; one Back then closes the recipe (no leftover step)
     p.evaluate('sh.view()'); p.wait_for_timeout(900); tools(p); open_sheet(p)
@@ -51,6 +55,13 @@ def run(b, name):
     back(p)
     if name == 'index.html': assert state(p) == [False, False], ('third', state(p))
     else: print(name, 'note: one more Back needed to leave the recipe here (same before S219)'); back(p) if state(p)[0] else None
+    # 7. Would I like it? from the sheet opens its pop-up over the recipe: one step for it, Back closes it, Back closes the recipe
+    if name == 'index.html':
+        p.evaluate('sh.view()'); p.wait_for_timeout(900); tools(p); before = p.evaluate('window.history.length'); open_sheet(p)
+        p.locator('.ai-recipe-menu .ai-choice-list button').filter(has_text='Would I like it?').first.click(); p.wait_for_timeout(1500)
+        assert p.evaluate('window.history.length') == before + 1 and p.evaluate('window.history.state.mealRotationGroupDialog').startswith('editor-dialog'), 'the sheet step was taken back, the pop-up has its own'
+        back(p); assert state(p) == [True, False] and p.locator('.recipe-bulk-dialog').count() == 0, ('pop-up closed', state(p))
+        back(p); assert state(p) == [False, False], ('recipe closed', state(p))
     assert p.evaluate('sh.meal()') == saved, 'no data change'
     assert not errors, errors
     c.close(); print('PASS', name)

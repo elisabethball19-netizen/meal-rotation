@@ -1515,7 +1515,8 @@ function compactMealDialog(title,label,opts={}){
  const box=document.createElement('div');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',label);
  let closed=false;
  // Keep the dismissed surface over queued retaps, including during synchronous work.
- const dismiss=()=>{if(closed)return null;closed=true;box.querySelectorAll('button').forEach(button=>button.disabled=true);return shieldMealDialog(shade,box)};
+ let finishHistory=null;
+ const dismiss=()=>{if(closed)return null;closed=true;box.querySelectorAll('button').forEach(button=>button.disabled=true);const release=shieldMealDialog(shade,box);finishHistory?.();return release};
  const close=()=>dismiss()?.();
  const run=(action,resume=null)=>{
   const release=dismiss();if(!release)return;
@@ -1532,6 +1533,9 @@ function compactMealDialog(title,label,opts={}){
  document.body.append(shade);
  /* v611: on the Groceries, AI, Days and Menu pages the back arrow closes just this menu (it used to leave the page and strand the menu) */
  if(editId===null&&!recipeViewer)trackGroupPopup(shade,close,true);
+ /* S219 fix (her phone 2026-12-19 6:44 PM: the second Back left the app): over the recipe view the pop-up adds its own Back step when it
+    opens, from her tap. Adding that step during a Back press instead made Android skip the recipe's step. Its step is taken back as soon as it closes. */
+ else if(editId===null&&recipeViewer)finishHistory=trackGroupPopup(shade,close,true);
  return {shade,box,close,run};
 }
 /* v645 (item 18): bottom sheet = the compact dialog anchored to the bottom, with a drag handle; drag the handle or title down to close */
@@ -3498,7 +3502,7 @@ function recipeBulkDialog(title,returnFocus=null,historyScope=false){
  const overlay=document.createElement('div');overlay.className='recipe-timer-dialog recipe-bulk-dialog';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.dataset.recipeEditDraft='';const panel=document.createElement('div'),heading=document.createElement('strong');heading.textContent=title;panel.append(heading);
  const focused=document.activeElement,inert=[...document.body.children].filter(el=>!el.classList.contains('meal-action-shield')).map(el=>[el,el.inert]);for(const [el]of inert)el.inert=true;let closed=false;
  const layered=editId!==null&&!!mealEditorReturnView&&!recipeViewer&&!recipeEditorReturn,layer={id:'editor-dialog-'+(crypto.randomUUID?.()||Date.now()),close:null,overlay};
- const groupLayer=!layered&&(historyScope||!showTop&&editId===null&&!recipeViewer||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')}
+ const groupLayer=!layered&&(historyScope||!showTop&&editId===null&&!recipeViewer||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);const push=()=>{if(!closed)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};/* S219: opened right after a pop-up closed (Ask AI menu > a job): add its step once that pop-up's step is gone */if(groupHistoryClosing)groupHistorySettled.then(push);else push()}
  if(layered){editorDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationEditorDialog:layer.id},'')}
  const close=(fromHistory=false,force=false)=>{if(closed||recipeBulkBusy)return;if(!force&&layer.guard&&layer.guard(fromHistory)===false){if(fromHistory===true&&groupLayer)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'');return}closed=true;if(groupLayer){const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationGroupDialog===layer.id)stepGroupHistoryBack()}if(layered){const index=editorDialogStack.indexOf(layer);if(index>=0)editorDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationEditorDialog===layer.id){stepEditorHistoryBack()}}overlay.remove();for(const [el,was]of inert)if(el.isConnected)el.inert=was;const target=focused?.isConnected?focused:typeof returnFocus==='function'?returnFocus():null;if(target?.isConnected&&!target.closest('[inert]'))target.focus({preventScroll:true})};
  overlay.onclick=e=>{if(e.target===overlay)close()};overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const inputs=[...panel.querySelectorAll('button:not([disabled]),input,textarea,select,summary')].filter(el=>el.getClientRects().length),first=inputs[0],last=inputs.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};overlay.append(panel);document.body.append(overlay);fitOneTimeMealViewport(overlay,panel);layer.close=close;return {overlay,panel,close,layer};

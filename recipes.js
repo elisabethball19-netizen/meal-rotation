@@ -1227,7 +1227,7 @@ function closeRecipeViewer(){
  if(recipeViewer?.contentEdit)return;
  if(recipeViewer?.linkEdit){const view=recipeViewer;settleRecipeLinkEditBeforeClose(view).then(ok=>{if(ok&&recipeViewer===view)closeRecipeViewer()});return}
  const state=window.history.state?.mealRotationRecipeViewer;finishRecipeViewerClose();
- if(state){recipeViewerHistoryClosing=true;window.history.back()}
+ if(state){recipeViewerHistoryClosing=true;/* S219: a pop-up that just closed is still taking back its own step; go back after it */if(typeof groupHistoryClosing!=='undefined'&&groupHistoryClosing)groupHistorySettled.then(()=>window.history.back());else window.history.back()}
 }
 window.addEventListener('popstate',e=>{
  // v476: a dialog opened over the viewer/editor owns this Back press; the group-dialog handler closes it.
