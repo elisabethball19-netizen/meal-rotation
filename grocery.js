@@ -821,7 +821,7 @@ function openIngredientMaster(options={}){
    snapshot(JSON.stringify(before));
    saveIngredientMaster({version:1,rules:10,items});if(Object.keys(changedSelections).length)localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
   }catch(e){showAppMessage('The master grocery list could not be saved. '+e.message);return}
-  d.close();if(typeof renderList==='function'&&typeof groceryTabActive!=='undefined'&&groceryTabActive)renderList({readOnly:true});else if(typeof render==='function')render();
+  d.close();if(typeof renderList==='function'&&typeof groceryTabActive!=='undefined'&&groceryTabActive)renderList({readOnly:true});else if(options.fromSettings&&typeof renderList==='function')renderList();/* opened from Settings: a full render would hide the open Settings panel; closing Settings renders */else if(typeof render==='function')render();
   if(typeof aiToast==='function')aiToast('Master grocery list saved.');
  };
  /* closing by back or tapping outside works like X: new items stay New */

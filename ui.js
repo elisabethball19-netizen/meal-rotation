@@ -852,7 +852,7 @@ const sizeLabel=document.createElement('span');sizeLabel.className='meal-text-si
 const sizeSet=document.createElement('fieldset');sizeSet.className='text-size-options';sizeSet.setAttribute('aria-label','Text Size');
 for(const [value,label] of [['normal','Normal'],['large','Large'],['extra','Extra Large']]){const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='mealTextSize';radio.value=value;radio.checked=mealTextSize===value;radio.onchange=()=>{if(!radio.checked)return;mealTextSize=value;localStorage.setItem(mealTextSizeKey,mealTextSize);applyMealTextSize()};row.append(radio,document.createTextNode(label));sizeSet.append(row)}
 sizeWrap.append(sizeLabel,sizeSet);subs.general.content.prepend(sizeWrap);
-subs.refresh();panel.append(displayGroup.details,aiGroup.details);
+subs.refresh();const masterListsGroup=masterListsSettingsGroup();panel.append(masterListsGroup,displayGroup.details,aiGroup.details);/* her ask 2026-12-20: master lists in Settings */
 recipeBulkBackupAPI={capture:captureBackupStorage,validate:validateBackupStorage,restore:restoreBackupStorage};
 let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
 const exportRecipesBtn=document.createElement('button');exportRecipesBtn.textContent='Export recipes';exportRecipesBtn.onclick=()=>exportRecipeBackup({version:2,cats,meals:meals.filter(meal=>!meal._scheduledEditorDraft)},'meal-rotation-recipes.json');
@@ -918,7 +918,7 @@ let closeSettings=document.createElement('button');closeSettings.textContent='Cl
  }
  if(settingsBaseline===null)settingsBaseline=captureSettingsDraft();
  activeSettingsPanel='upper';
- renderTopSettingsPanel();topPanel.classList.remove('hidden');panel.insertBefore(topPanel,displayGroup.details);
+ renderTopSettingsPanel();topPanel.classList.remove('hidden');panel.insertBefore(topPanel,masterListsGroup);
  panel.classList.remove('hidden');settings.classList.add('active');settings.setAttribute('aria-expanded','true');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));/* v662: the browser keeps the list steady when the panel opens above it, which pushed Settings off screen */
  };t.append(actions,panel,categoryRow);if(menuCat&&cats.includes(menuCat)){const menu=$('catmenu');categoryRow.append(menu)}if(splitPlanSettings()&&document.querySelector('#list .meal-plan-tabs'))document.querySelector('#list .meal-plan-tabs').after(categoryRow);if(keepSettingsOpen){settings.click();t.querySelectorAll('details[data-settings-group]').forEach(d=>{d.open=openSettingsGroups.has(d.dataset.settingsGroup)})}}// Capture the category before opening a dialog: a click on the dialog is outside
 // the category toolbar and will clear menuCat via the document pointer handler.
@@ -3917,6 +3917,16 @@ function openHowWasItDialog(meal){
 function howWasItAfterAiAdjust(original){if(original?.triedFeedbackV1?.answer!=='adjust'&&original?.needsTweaking!==true)return;assignSharedRecipeFields(original,{needsTweaking:undefined,needsTweakingNote:undefined,tryingV1:{reason:'adjusted',date:cookingLocalDate(new Date())}})}
 function howWasItAiLines(){const seen=new Set(),out=[];for(const m of meals){const f=m.triedFeedbackV1,k=String(m.name||'').trim().toLowerCase();if(!f||f.answer==='no'||!k||seen.has(k))continue;seen.add(k);out.push([String(f.date||''),'- '+m.name+': '+({loved:'loved it',keep:'liked it',adjust:'good, but needs changes'}[f.answer]||'tried it')+(f.note?' ('+f.note+')':'')])}return out.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,20).map(x=>x[1])}
 function removeRecipeDislike(dislikeId){snapshot();writeRecipeBinList('mealRotationRecipeDislikesV1',recipeDislikes().filter(item=>item.id!==dislikeId))}
+/* Settings > Master lists (her ask 2026-12-20: every master list reachable from Settings, so she doesn't have to hunt
+   for them). Opens the same window as Groceries > More > Master grocery list; that window saves on its own check, so
+   Settings' own check and X don't touch it. Task Planner has the matching section. */
+function masterListsSettingsGroup(){
+ const group=makeSettingsGroup('lists','Master lists');
+ const row=document.createElement('button');row.type='button';row.className='settings-master-list-row';
+ row.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg><span>Master grocery list</span>';
+ row.onclick=()=>openIngredientMaster({fromSettings:true});
+ group.content.append(row);return group.details;
+}
 function deletedRecipesSettingsGroup(){
  const group=makeSettingsGroup('deleted','Deleted recipes'),body=document.createElement('div');body.className='deleted-recipes-settings';group.content.append(body);
  let dislikesOpen=false;const dateLabel=value=>{const t=Date.parse(value);return Number.isFinite(t)?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''};
