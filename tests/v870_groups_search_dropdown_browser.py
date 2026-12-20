@@ -43,10 +43,12 @@ def run(browser, name):
     assert p.evaluate("document.activeElement.classList.contains('groups-page-search')"), 'keyboard stays after ticking'
     r = p.locator('.groups-search-result'); assert r.count() == 1 and marker in r.inner_text() and 'Ingredient: 1 tsp zzqvanilla' in r.inner_text(), r.all_inner_texts()
     p.screenshot(path=str(OUT / (tag + '-2-ingredients.png')))
-    # v872: big X beside the bar clears it (the bar stays); no small clear x inside
+    # v887 (her note 2026-12-19 8:44 PM): the clear X sits inside the box at the right, medium (22px glyph), shown while there is text
     assert p.get_by_label('Clear search').is_visible()
+    geo = p.evaluate("(()=>{const i=document.querySelector('.groups-page-search').getBoundingClientRect(),x=document.querySelector('.groups-search-clear').getBoundingClientRect(),g=document.querySelector('.groups-search-clear svg').getBoundingClientRect();return [x.left>i.left&&x.right<=i.right-2&&x.top>=i.top&&x.bottom<=i.bottom+1,Math.round(g.width)]})()")
+    assert geo == [True, 22], geo
     p.screenshot(path=str(OUT / (tag + '-5-clear-x.png'))); p.get_by_label('Clear search').click(); p.wait_for_timeout(300)
-    assert bar.input_value() == '' and p.locator('.groups-search-panel').is_hidden() and bar.is_visible() and p.get_by_label('Clear search').is_visible()
+    assert bar.input_value() == '' and p.locator('.groups-search-panel').is_hidden() and bar.is_visible() and not p.get_by_label('Clear search').is_visible()
     bar.click(); p.keyboard.type('zzqvanilla'); p.wait_for_timeout(300); r = p.locator('.groups-search-result')
     r.click(); p.wait_for_timeout(1000)
     assert p.locator('#recipeViewer').is_visible() and marker in p.locator('#recipeViewer h1').inner_text()

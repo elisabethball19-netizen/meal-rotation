@@ -4435,7 +4435,7 @@ function groupsPageSearchBox(){
  const ingRow=document.createElement('label');ingRow.className='groups-search-ingredients';const ing=document.createElement('input');ing.type='checkbox';ing.className='check';ing.checked=groupsPageSearchIngredients;ingRow.append(ing,document.createTextNode('Search ingredients too'));
  const list=document.createElement('div');list.className='groups-search-results';list.setAttribute('aria-live','polite');
  panel.append(ingRow,list);
- /* v872 (her 1:36 PM): a large X beside the bar (like the filter's) clears the search; the bar stays */const clear=document.createElement('button');clear.type='button';clear.className='iconbtn groups-filter-close groups-search-clear';setIconButton(clear,'cancel','Clear search');clear.onclick=()=>{input.value='';groupsPageSearch='';list.replaceChildren();input.blur();panel.hidden=true};
+ /* v872 (her 1:36 PM): an X clears the search; the bar stays. v887 (her note 2026-12-19 8:44 PM): back inside the box, medium size, shown while there is text */const clear=document.createElement('button');clear.type='button';clear.className='iconbtn groups-search-clear';setIconButton(clear,'cancel','Clear search');clear.hidden=!input.value;clear.onclick=()=>{input.value='';groupsPageSearch='';clear.hidden=true;list.replaceChildren();input.blur();panel.hidden=true};
  const line=document.createElement('div');line.className='groups-page-filter-row groups-search-line';line.append(input,clear);box.append(line,panel);
  const open=async meal=>{input.blur();panel.hidden=true;const m=meals.find(x=>String(x.id)===String(meal.id));if(m)openSavedMealRecipe(m,null,captureMealEditorOrigin())};
  const draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value);if(!q)return;
@@ -4449,7 +4449,7 @@ function groupsPageSearchBox(){
  };
  const sync=()=>{const show=document.activeElement===input;panel.hidden=!show;input.setAttribute('aria-expanded',String(show))};
  input.onfocus=()=>{draw();sync()};input.onblur=()=>setTimeout(sync,0);
- input.oninput=()=>{groupsPageSearch=input.value;draw();sync()};
+ input.oninput=()=>{groupsPageSearch=input.value;clear.hidden=!input.value;draw();sync()};
  input.onkeydown=e=>{if(e.key==='Enter'){const first=list.querySelector('.groups-search-result');if(first){e.preventDefault();first.click()}}else if(e.key==='Escape')input.blur()};
  ing.onchange=()=>{groupsPageSearchIngredients=ing.checked;draw();input.focus({preventScroll:true})};
  return box;
