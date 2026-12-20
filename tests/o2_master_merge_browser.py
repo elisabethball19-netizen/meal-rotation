@@ -27,7 +27,7 @@ sb.fixture.HOOK += r'''window.o2={
  shop:()=>{groceryPeriod='this';return [...groceryAdjacentOrder(getMasterGroceryItems()).values()].map(i=>i.line)},
  addLine:(id,l)=>{const m=meals.find(x=>x.id===id);m.ingredients=[...m.ingredients,l];persist()},
  undo:()=>document.getElementById('undo')?.click(),redo:()=>document.getElementById('redo')?.click(),
- depth:()=>history.length,open:()=>openIngredientMaster(),state:l=>ingredientMasterState(l),
+ depth:()=>history.length,large:on=>{mealTextSize=on?'extra':'normal';applyMealTextSize()},open:()=>openIngredientMaster(),state:l=>ingredientMasterState(l),
  backup:()=>JSON.stringify(JSON.parse(captureState())),
  rows:()=>[...document.querySelectorAll('.ingredient-master-dialog .ingredient-master-row')].map(r=>r.querySelector('.ingredient-master-name').textContent+(r.querySelector('.ingredient-master-note')?' | '+r.querySelector('.ingredient-master-note').textContent:''))
 };'''
@@ -69,12 +69,25 @@ def run(browser, name):
     assert dlg.locator('.ingredient-master-selaction[aria-label=Combine]').is_disabled() and not dlg.locator('.ingredient-master-selaction[aria-label=Split]').is_disabled()
     pick(p, 'Cremini mushrooms')
     assert not dlg.locator('.ingredient-master-selaction[aria-label=Combine]').is_disabled() and dlg.locator('.ingredient-master-selaction[aria-label=Split]').is_disabled()
-    assert dlg.locator('.ingredient-master-selcount').inner_text() == '2 selected'
+    assert dlg.locator('.ingredient-master-head > strong').inner_text() == '2 selected'
     bar = ev("(()=>{const b=document.querySelector('.ingredient-master-selbar').getBoundingClientRect(),d=document.querySelector('.ingredient-master-dialog>div').getBoundingClientRect();return b.left>=d.left&&b.right<=d.right})()")
     assert bar, 'selection bar fits at 360px'
+    for size in [True, False]:  # her note 2026-12-19 8:05 PM: the X ran into Split; check with the largest text too
+        ev('o2.large(%s)' % ('true' if size else 'false')); p.wait_for_timeout(200)
+        gaps = ev("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),b=r('.ingredient-master-selbar'),d=r('.ingredient-master-dialog>div'),c=r('.ingredient-master-selaction[aria-label=Combine]'),sp=r('.ingredient-master-selaction[aria-label=Split]'),x=r('.ingredient-master-selend');return [b.left-d.left,d.right-b.right,sp.left-c.right,x.left-sp.right]})()")
+        assert min(gaps) >= 4, gaps
+        if size:
+            shot(p, name, '1-select-xlarge')
     shot(p, name, '1-select')
     p.go_back(); p.wait_for_timeout(300)
     assert dlg.count() == 1 and not dlg.locator('.ingredient-master-selbar').is_visible(), 'Back leaves Select, the list stays'
+    assert not str(ev('window.history.state?.mealRotationGroupDialog||""')).startswith('group-popup'), 'no step left behind'
+    # leaving Select with its X takes its Back step away too: the next Back closes the list
+    dlg.locator('.ingredient-master-select').click(); p.wait_for_timeout(150)
+    dlg.locator('.ingredient-master-selend').click(); p.wait_for_timeout(300)
+    p.go_back(); p.wait_for_timeout(400)
+    assert dlg.count() == 0, 'Back after X closes the list'
+    ev('o2.open()'); p.wait_for_timeout(400)
 
     # Combine: a switch flip staged before stays only for items not combined; X cancels with nothing changed
     search(p, 'tomato')
@@ -111,7 +124,7 @@ def run(browser, name):
     assert rows == ['Cremini mushrooms | Combined from 2 items'], rows
     shot(p, name, '3-combined')
     # S225: Select stays on with nothing picked, ready for the next clean-up
-    assert dlg.locator('.ingredient-master-selbar').is_visible() and dlg.locator('.ingredient-master-selcount').inner_text() == '0 selected'
+    assert dlg.locator('.ingredient-master-selbar').is_visible() and dlg.locator('.ingredient-master-head > strong').inner_text() == '0 selected'
     assert dlg.locator('.ingredient-master-row input.ingredient-master-pick').count() == 1
     dlg.locator('.ingredient-master-selend').click(); p.wait_for_timeout(150)
     # shopping list: cups add up under the combined name, oz sits next to them

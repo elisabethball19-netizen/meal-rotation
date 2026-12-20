@@ -3546,7 +3546,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-pick{flex:none}
 .ingredient-master-pop .recipe-bulk-choice>.preference-switch-control{flex:none;min-width:44px}
 .ingredient-master-pop .recipe-bulk-choice{align-items:center}
-.ingredient-master-selbar{display:flex;align-items:center;gap:0;align-self:center;padding:2px 2px 2px 14px;border:1px solid #74a28b;border-radius:999px;background:#f0f7f3;box-shadow:0 3px 14px rgba(49,91,168,.28);max-width:100%;box-sizing:border-box;flex:none}
+.ingredient-master-selbar{display:flex;align-items:center;gap:6px;align-self:center;padding:2px 4px 2px 8px;border:1px solid #74a28b;border-radius:999px;background:#f0f7f3;box-shadow:0 3px 14px rgba(49,91,168,.28);max-width:100%;box-sizing:border-box;flex:none}
 .ingredient-master-selbar[hidden],.ingredient-master-actions[hidden]{display:none!important}
 .ingredient-master-selcount{font-size:14px;color:#327453;white-space:nowrap;margin-right:2px}
 .ingredient-master-selaction{display:flex;align-items:center;gap:5px;min-height:44px;padding:4px 8px;border:0;border-radius:999px;background:transparent;color:#333;font:inherit;font-size:14px;cursor:pointer}
