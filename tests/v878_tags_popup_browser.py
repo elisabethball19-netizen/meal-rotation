@@ -13,6 +13,8 @@ sb.fixture.HOOK += r'''window.h878={
  open:id=>{openEditor(Number(id));return true},
  labels:id=>{const m=meals.find(x=>String(x.id)===String(id));return m.labels||[]},
  cat:id=>meals.find(x=>String(x.id)===String(id)).cat,
+ rot:id=>!!meals.find(x=>String(x.id)===String(id)).rotation,
+ nonRotation:()=>{let m=meals.find(x=>x.cat&&!groupUsesRotation(x.cat)&&!x.leftoversCard&&!x.spiceMix);if(!m){const g=createMealGroup('Drinks');saveMealGroupSettings(g,g,false,false);m={name:'Lemonade',cat:g,rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],id:id++};meals.push(m);persist()}return groupUsesRotation(m.cat)?null:String(m.id)},
  editing:()=>editId===null?null:String(editId)
 };'''
 
@@ -25,7 +27,40 @@ def run(b, name):
     # Meal Groups is back (with its group), the status is not
     head = p.locator('.meal-group-editor-heading'); assert head.is_visible()
     assert p.locator('.meal-group-assigned-list').first.text_content() == ev('h878.cat(%s)' % rid)
-    assert not p.locator('#recipeStatus').is_visible()
+    rows = p.locator('.meal-group-row'); assert rows.count() == 1 and rows.first.is_visible() and rows.first.text_content() == ev('h878.cat(%s)' % rid), 'v880: groups listed as rows'
+    assert not p.locator('.meal-group-assigned-list').first.is_visible()
+    rb, hb = rows.first.bounding_box(), head.bounding_box(); assert abs(rb['x'] - 30) <= 1 and abs(rb['height'] - 27) <= 2 and rb['y'] >= hb['y'] + hb['height'] - 4, (rb, hb)
+    # v880: In rotation / Paused show under Meal Groups for an existing recipe; a change saves; Undo; muted for a group without a rotation
+    st = p.locator('#recipeStatus'); assert st.is_visible() and not ev("document.getElementById('recipeStatus').classList.contains('is-muted')"), ev('h878.cat(%s)' % rid)
+    assert ev("document.getElementById('categoryRows').nextElementSibling===document.getElementById('recipeStatus')")
+    ev('window.scrollTo(0,document.documentElement.scrollHeight)'); p.wait_for_timeout(200); p.screenshot(path='/tmp/v880-%s-status.png' % short)
+    was = ev('h878.rot(%s)' % rid); other = 'Paused' if was else 'In rotation'
+    st.get_by_label(other).check(); p.locator('#save').tap(); p.wait_for_timeout(900)
+    for b in p.get_by_role('button', name='Yes').all() + p.locator('.recipe-bulk-dialog button[aria-label^=Save]').all():
+        if b.is_visible(): b.tap(); p.wait_for_timeout(600)
+    assert ev('h878.rot(%s)' % rid) == (not was) and ev('h878.editing()') is None, 'status change saved'
+    p.locator('#undo').tap(); p.wait_for_timeout(600); assert ev('h878.rot(%s)' % rid) == was, 'Undo'
+    nid = ev('h878.nonRotation()')
+    if nid:
+        ev('h878.open(%s)' % nid); p.wait_for_timeout(600)
+        assert st.is_visible() and ev("document.getElementById('recipeStatus').classList.contains('is-muted')") and st.locator('input[type=radio]').first.is_disabled(), 'muted'
+        assert abs(float(ev("getComputedStyle(document.getElementById('recipeStatus')).opacity")) - .45) < .01
+        ev('window.scrollTo(0,document.documentElement.scrollHeight)'); p.wait_for_timeout(200); p.screenshot(path='/tmp/v880-%s-muted.png' % short)
+        before = ev('h878.rot(%s)' % nid); p.locator('#cancel').tap(); p.wait_for_timeout(400); assert ev('h878.rot(%s)' % nid) == before
+        # v880: tapping a group row opens the picker; picking only a group without a rotation mutes the status at once; Cancel keeps the saved group
+        ncat = ev('h878.cat(%s)' % nid); ev('h878.open(%s)' % rid); p.wait_for_timeout(600); assert not ev("document.getElementById('recipeStatus').classList.contains('is-muted')")
+        p.locator('.meal-group-row').first.tap(); p.wait_for_timeout(500)
+        pick = lambda name: ev('''n=>{const l=[...document.querySelectorAll('.meal-group-picker-options label')].find(l=>l.textContent.trim()===n);l.querySelector('input').click();return true}''', name)
+        assert pick(ev('h878.cat(%s)' % rid)) and pick(ncat); p.get_by_label('Apply selected groups').tap(); p.wait_for_timeout(500)
+        assert p.locator('.meal-group-row').all_text_contents() == [ncat], p.locator('.meal-group-row').all_text_contents()
+        assert ev("document.getElementById('recipeStatus').classList.contains('is-muted')") and st.locator('input[type=radio]').first.is_disabled(), 'muted after picking'
+        cat0 = ev('h878.cat(%s)' % rid); p.locator('#cancel').tap(); p.wait_for_timeout(400)
+        for b in p.get_by_role('button', name='Discard').all() + p.get_by_role('button', name='Yes').all():
+            if b.is_visible(): b.tap(); p.wait_for_timeout(400)
+        assert ev('h878.cat(%s)' % rid) == cat0 and ev('h878.editing()') is None
+    else:
+        print('  (no group without a rotation in this fixture; muting checked on the clipped recipe test)')
+    ev('h878.open(%s)' % rid); p.wait_for_timeout(600)
     # Tags: a + on the heading, no add box on the page, + lined up with the others
     plus = p.locator('.tags-header-add'); assert plus.is_visible() and not p.locator('#recipeTagInput').is_visible()
     rights = ev('''()=>['#recipeMakeAhead .todo-header-add svg','.meal-group-picker-button svg','.tags-header-add svg','#recipeNotes'].map(q=>Math.round(document.querySelector(q).getBoundingClientRect().right))''')

@@ -22,8 +22,8 @@ with sync_playwright() as pw:
         p.add_style_tag(content='#aiToast{display:none!important}')
         before = p.evaluate('h756.state()')
         p.evaluate('h756.open()'); p.wait_for_timeout(500)
-        for sel in ['#recipeStatus', '[data-editor-section=serve]']:
-            assert not shown(p, sel), sel
+        assert not shown(p, '[data-editor-section=serve]')
+        assert shown(p, '#recipeStatus'), 'v880: In rotation / Paused show under Meal Groups for existing recipes too'
         assert shown(p, '.meal-group-editor-heading'), 'v878: Meal Groups back on the full-page editor'
         p.screenshot(path=str(OUT / (tag + '-existing.png')))
         p.locator('#name').click(); p.locator('#name').fill(p.evaluate('h756.name()') + ' x'); p.locator('#save').click(); p.wait_for_timeout(800)
