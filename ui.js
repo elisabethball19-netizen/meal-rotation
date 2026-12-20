@@ -6284,6 +6284,15 @@ function organizeMealEditor(){
 // The toolbar belongs to this bounded editor, never to the surrounding page.
 function installMealEditorLayout(root,fields){
  const events=new AbortController(),viewport=window.visualViewport,vk=navigator.virtualKeyboard;let frame=0,baseline=Math.max(viewport?.height||0,innerHeight,document.documentElement.clientHeight),width=innerWidth,keyboardOpen=false;
+ /* D17 (her pick 2026-12-19 3:55 PM): with the keyboard up the editor's check/trash/X row scrolls out of sight, so a slim bar just above
+    the keyboard holds a small check and X that press the real Save and Cancel. It shows only while the keyboard is up and the row is hidden. */
+ const bar=document.createElement('div');bar.className='meal-editor-keyboard-bar';bar.hidden=true;bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Save or cancel');
+ for(const [id,label,path]of [['save','Save','M5 12l4 4L19 6'],['cancel','Cancel','M18 6 6 18M6 6l12 12']]){const b=document.createElement('button');b.type='button';b.dataset.editorAction=id;b.setAttribute('aria-label',label+' recipe');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+  b.addEventListener('pointerdown',e=>e.preventDefault(),{signal:events.signal});/* keeps the field focused until the tap lands */b.onclick=()=>{const real=root.querySelector(':scope>.actions #'+id);if(!real)return;const active=document.activeElement;if(active&&root.contains(active))active.blur();real.click()};bar.append(b)}
+ document.body.append(bar);
+ const placeBar=(height,offset)=>{const actions=root.querySelector(':scope>.actions'),barHeight=40,bottom=offset+height;let show=keyboardOpen&&!!actions&&root.isConnected&&!root.closest('[inert]');
+  if(show){const box=actions.getBoundingClientRect();show=!(box.height>0&&box.top>=offset-1&&box.bottom<=bottom+1)}/* hidden once the real row is fully in sight */
+  bar.hidden=!show;if(show){bar.style.top=(bottom-barHeight)+'px';const host=root.closest('.recipe-timer-dialog')||root.closest('#editor');bar.style.zIndex=String((parseInt(getComputedStyle(host||root).zIndex,10)||5000)+1)}};
  const fit=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
   if(!root.isConnected)return;const height=viewport?.height||innerHeight,offset=viewport?.offsetTop||0;
   if(Math.abs(innerWidth-width)>80){baseline=Math.max(height,innerHeight,document.documentElement.clientHeight);width=innerWidth;keyboardOpen=false}else baseline=Math.max(baseline,height,innerHeight,document.documentElement.clientHeight);
@@ -6293,10 +6302,11 @@ function installMealEditorLayout(root,fields){
   // Keyboard open: the whole editor scrolls (check/trash/X are its last row); carry the scroll position across the switch.
   if(keyboardOpen!==wasOpen){const inner=wasOpen?root.scrollTop:fields.scrollTop;root.classList.toggle('meal-editor-keyboard-open',keyboardOpen);if(keyboardOpen){fields.scrollTop=0;root.scrollTop=inner}else{root.scrollTop=0;fields.scrollTop=inner}}
   const top=root.closest('[role=dialog]')?130:Math.max(0,root.getBoundingClientRect().top-offset)+16;root.style.setProperty('--meal-editor-height',Math.max(140,height-top)+'px');
-  if(fields.contains(active)){const sc=keyboardOpen?root:fields,field=active.getBoundingClientRect(),box=sc.getBoundingClientRect();if(field.height>box.height-16)sc.scrollTop+=field.top-box.top-8;else if(field.bottom>box.bottom-8)sc.scrollTop+=field.bottom-box.bottom+8;else if(field.top<box.top+8)sc.scrollTop-=box.top+8-field.top}
+  if(fields.contains(active)){const sc=keyboardOpen?root:fields,field=active.getBoundingClientRect(),box=sc.getBoundingClientRect(),cover=keyboardOpen?40:0;/* D17: the field stays above the bar */if(field.height>box.height-16-cover)sc.scrollTop+=field.top-box.top-8;else if(field.bottom>Math.min(box.bottom,offset+height-cover)-8)sc.scrollTop+=field.bottom-Math.min(box.bottom,offset+height-cover)+8;else if(field.top<box.top+8)sc.scrollTop-=box.top+8-field.top}
+  placeBar(height,offset);
  })};
  viewport?.addEventListener('resize',fit,{signal:events.signal});viewport?.addEventListener('scroll',fit,{signal:events.signal});vk?.addEventListener('geometrychange',fit,{signal:events.signal});window.addEventListener('resize',fit,{signal:events.signal});fields.addEventListener('focusin',fit,{signal:events.signal});window.addEventListener('scroll',fit,{passive:true,signal:events.signal});
- const resize=new ResizeObserver(fit);resize.observe(root);const observer=new MutationObserver(()=>{if(!root.isConnected){events.abort();cancelAnimationFrame(frame);resize.disconnect();observer.disconnect()}});observer.observe(document.body,{childList:true,subtree:true});fit();
+ const resize=new ResizeObserver(fit);resize.observe(root);const observer=new MutationObserver(()=>{if(!root.isConnected){events.abort();cancelAnimationFrame(frame);resize.disconnect();observer.disconnect();bar.remove()}});observer.observe(document.body,{childList:true,subtree:true});document.addEventListener('scroll',()=>placeBar(viewport?.height||innerHeight,viewport?.offsetTop||0),{capture:true,passive:true,signal:events.signal});/* the editor page or the editor itself scrolls */fields.addEventListener('focusout',fit,{signal:events.signal});fit();
 }
 function revealMealEditorField(field){
  if(!field)return;field.revealCardField?.();for(let parent=field;parent&&parent.id!=='editor';parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
@@ -7018,7 +7028,7 @@ function performOutsideAction(originalTarget){
 document.addEventListener('click',e=>{
  if(replayingOutsidePaneClick||!(e.target instanceof Element))return;
  // An existing modal (e.g. a recipe import or deletion confirmation) owns its taps.
- if(e.target.closest('[role="dialog"],[role="alertdialog"],#categoryDeleteDialog,#mealSwipeMenu,#mealSaveWarning,#mealDataRecovery,.import-undo-toast'))return;/* O10: Undo for an import stays inside the editor */
+ if(e.target.closest('[role="dialog"],[role="alertdialog"],#categoryDeleteDialog,#mealSwipeMenu,#mealSaveWarning,#mealDataRecovery,.import-undo-toast,.meal-editor-keyboard-bar'))return;/* O10: Undo for an import stays inside the editor; D17: so does the keyboard check/X bar */
  const upper=document.getElementById('settingsPanel');
  const lower=document.getElementById('planSettingsPanel');
  const editor=document.querySelector('#editor .editor');
