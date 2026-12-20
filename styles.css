@@ -3532,6 +3532,35 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-cat-chevbtn{flex:none;border:0;background:transparent;padding:4px 2px 4px 0;min-width:28px;min-height:40px;display:grid;place-items:center;color:#333}
 .ingredient-master-cat-all{border:0;background:transparent;padding:4px;display:grid;place-items:center;min-width:40px;min-height:40px}
 .ingredient-master-cat-all:disabled{opacity:.4}
+/* O2 + O12 (her design 2026-12-19 4:04-4:11 PM): Select, Combine and Split in the master grocery list */
+.recipe-bulk-dialog .ingredient-master-head{margin-right:-9px}
+.ingredient-master-head>strong{flex:1 1 auto;min-width:0}
+.ingredient-master-head>.tip-restore{position:static;flex:none;margin:0}
+.recipe-bulk-dialog .tip-has-restore .ingredient-master-head>strong{padding-right:0}
+.ingredient-master-select[aria-pressed="true"]{color:#3f7a5c}
+.ingredient-master-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.ingredient-master-note{border:0;background:none;padding:2px 0 0;margin:0;font:inherit;font-size:13px;line-height:1.3;color:#4a5563;text-align:left;cursor:pointer}
+.ingredient-master-undo{flex:none!important;margin-left:auto;width:36px!important;height:36px!important;color:#4a5563}
+.ingredient-master-undo svg{width:20px;height:20px}
+.ingredient-master-row .ingredient-master-tag+.ingredient-master-undo{margin-left:0}
+.ingredient-master-pick{flex:none}
+.ingredient-master-pop .recipe-bulk-choice>.preference-switch-control{flex:none;min-width:44px}
+.ingredient-master-pop .recipe-bulk-choice{align-items:center}
+.ingredient-master-selbar{display:flex;align-items:center;gap:0;align-self:center;padding:2px 2px 2px 14px;border:1px solid #74a28b;border-radius:999px;background:#f0f7f3;box-shadow:0 3px 14px rgba(49,91,168,.28);max-width:100%;box-sizing:border-box;flex:none}
+.ingredient-master-selbar[hidden],.ingredient-master-actions[hidden]{display:none!important}
+.ingredient-master-selcount{font-size:14px;color:#327453;white-space:nowrap;margin-right:2px}
+.ingredient-master-selaction{display:flex;align-items:center;gap:5px;min-height:44px;padding:4px 8px;border:0;border-radius:999px;background:transparent;color:#333;font:inherit;font-size:14px;cursor:pointer}
+.ingredient-master-selaction svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ingredient-master-selaction:disabled{opacity:.45}
+.ingredient-master-pop-name{margin:-6px 0 0;font-size:15px;color:#4a5563;overflow-wrap:anywhere}
+.ingredient-master-pop-list{max-height:none;overflow:auto}
+.recipe-bulk-choice.ingredient-master-own input.manual-grocery-field,.recipe-bulk-choice input.ingredient-master-name-field{flex:1 1 0;width:auto!important;min-width:0;margin:0;box-sizing:border-box}
+.ingredient-master-error{margin:0;color:#a3352b;font-size:14px}
+.ingredient-master-error[hidden]{display:none}
+.ingredient-master-wordings{overflow:auto;flex:0 1 auto}
+.ingredient-master-wording{padding:8px 2px;border-bottom:1px solid #e3e6e8;overflow-wrap:anywhere}
+.ingredient-master-actions-one{justify-content:center}
+body:has(.ingredient-master-dialog) .serving-undo-toast{z-index:36100}/* the Undo toast shows above the master list */
 .ingredient-master-cat-items{padding-left:8px;border-bottom:1px solid #e3e6e8}
 .ingredient-master-cat[aria-expanded="true"]{position:sticky;top:0;z-index:2;background:#fff}/* v675: an open section header stays in view */
 .grocery-row-actions{display:flex;flex-direction:column;align-items:center;flex:0 0 34px;margin-left:auto}.grocery-row-actions>*{margin:0!important;flex:none!important}.grocery-row-actions>.grocery-source-edit[hidden]{display:none!important}.grocery-row-actions>.grocery-source-edit{min-height:28px!important;height:28px!important;margin-top:-8px!important}.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-row-actions{margin-top:-4px}

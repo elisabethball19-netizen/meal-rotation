@@ -3508,6 +3508,35 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-cat-chevbtn{flex:none;border:0;background:transparent;padding:4px 2px 4px 0;min-width:28px;min-height:40px;display:grid;place-items:center;color:#333}
 .ingredient-master-cat-all{border:0;background:transparent;padding:4px;display:grid;place-items:center;min-width:40px;min-height:40px}
 .ingredient-master-cat-all:disabled{opacity:.4}
+/* O2 + O12 (her design 2026-12-19 4:04-4:11 PM): Select, Combine and Split in the master grocery list */
+.recipe-bulk-dialog .ingredient-master-head{margin-right:-9px}
+.ingredient-master-head>strong{flex:1 1 auto;min-width:0}
+.ingredient-master-head>.tip-restore{position:static;flex:none;margin:0}
+.recipe-bulk-dialog .tip-has-restore .ingredient-master-head>strong{padding-right:0}
+.ingredient-master-select[aria-pressed="true"]{color:#3f7a5c}
+.ingredient-master-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.ingredient-master-note{border:0;background:none;padding:2px 0 0;margin:0;font:inherit;font-size:13px;line-height:1.3;color:#4a5563;text-align:left;cursor:pointer}
+.ingredient-master-undo{flex:none!important;margin-left:auto;width:36px!important;height:36px!important;color:#4a5563}
+.ingredient-master-undo svg{width:20px;height:20px}
+.ingredient-master-row .ingredient-master-tag+.ingredient-master-undo{margin-left:0}
+.ingredient-master-pick{flex:none}
+.ingredient-master-pop .recipe-bulk-choice>.preference-switch-control{flex:none;min-width:44px}
+.ingredient-master-pop .recipe-bulk-choice{align-items:center}
+.ingredient-master-selbar{display:flex;align-items:center;gap:0;align-self:center;padding:2px 2px 2px 14px;border:1px solid #74a28b;border-radius:999px;background:#f0f7f3;box-shadow:0 3px 14px rgba(49,91,168,.28);max-width:100%;box-sizing:border-box;flex:none}
+.ingredient-master-selbar[hidden],.ingredient-master-actions[hidden]{display:none!important}
+.ingredient-master-selcount{font-size:14px;color:#327453;white-space:nowrap;margin-right:2px}
+.ingredient-master-selaction{display:flex;align-items:center;gap:5px;min-height:44px;padding:4px 8px;border:0;border-radius:999px;background:transparent;color:#333;font:inherit;font-size:14px;cursor:pointer}
+.ingredient-master-selaction svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ingredient-master-selaction:disabled{opacity:.45}
+.ingredient-master-pop-name{margin:-6px 0 0;font-size:15px;color:#4a5563;overflow-wrap:anywhere}
+.ingredient-master-pop-list{max-height:none;overflow:auto}
+.recipe-bulk-choice.ingredient-master-own input.manual-grocery-field,.recipe-bulk-choice input.ingredient-master-name-field{flex:1 1 0;width:auto!important;min-width:0;margin:0;box-sizing:border-box}
+.ingredient-master-error{margin:0;color:#a3352b;font-size:14px}
+.ingredient-master-error[hidden]{display:none}
+.ingredient-master-wordings{overflow:auto;flex:0 1 auto}
+.ingredient-master-wording{padding:8px 2px;border-bottom:1px solid #e3e6e8;overflow-wrap:anywhere}
+.ingredient-master-actions-one{justify-content:center}
+body:has(.ingredient-master-dialog) .serving-undo-toast{z-index:36100}/* the Undo toast shows above the master list */
 .ingredient-master-cat-items{padding-left:8px;border-bottom:1px solid #e3e6e8}
 .ingredient-master-cat[aria-expanded="true"]{position:sticky;top:0;z-index:2;background:#fff}/* v675: an open section header stays in view */
 .grocery-row-actions{display:flex;flex-direction:column;align-items:center;flex:0 0 34px;margin-left:auto}.grocery-row-actions>*{margin:0!important;flex:none!important}.grocery-row-actions>.grocery-source-edit[hidden]{display:none!important}.grocery-row-actions>.grocery-source-edit{min-height:28px!important;height:28px!important;margin-top:-8px!important}.master-grocery-item:has(.grocery-recipe-source:not([hidden]))>.grocery-row-actions{margin-top:-4px}
@@ -10639,12 +10668,14 @@ function groceryMergeName(text){
  const raw=String(text??''),cut=raw.split(/[,(]/)[0],words=syncIngredientWords(cut).filter(w=>!groceryMergePrep.has(w));
  return (words.length?words:syncIngredientWords(raw)).join(' ');
 }
+/* O2 (her answer 2026-12-19 4:07 PM): lines of one combined master-list item sit next to each other */
+function groceryMasterCore(item){const combined=typeof ingredientMasterCombinedKey==='function'?ingredientMasterCombinedKey(item.line):'';return combined?'master:'+combined:groceryMergeName(item.quantity?item.quantity.name:item.line)}
 function groceryAdjacentOrder(groceries){
  const groups=new Map();
- for(const entry of groceries){const [,item]=entry,core=groceryMergeName(item.quantity?item.quantity.name:item.line);if(!core)continue;if(!groups.has(core))groups.set(core,[]);groups.get(core).push(entry)}
+ for(const entry of groceries){const [,item]=entry,core=groceryMasterCore(item);if(!core)continue;if(!groups.has(core))groups.set(core,[]);groups.get(core).push(entry)}
  // Each group sits where its first line was.
  const order=[],placed=new Set();
- for(const entry of groceries){const [,item]=entry,core=groceryMergeName(item.quantity?item.quantity.name:item.line);if(!core){order.push(entry);continue}if(placed.has(core))continue;placed.add(core);order.push(...groups.get(core))}
+ for(const entry of groceries){const [,item]=entry,core=groceryMasterCore(item);if(!core){order.push(entry);continue}if(placed.has(core))continue;placed.add(core);order.push(...groups.get(core))}
  return new Map(order);
 }
 function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeriod)){
@@ -10652,9 +10683,9 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
  for(const source of sources){
   const line=groceryContributionText(source,overrides),quantity=groceryQuantityParts(line),baseKey=source.baseKey;
   // Combining follows shopping wording; checks retain their canonical source quantities.
-  const key=quantity?.key||'unmeasured:'+ingredientKey(line);
+  const combined=quantity&&typeof ingredientMasterCombinedKey==='function'?ingredientMasterCombinedKey(line):'',key=combined?'quantity:'+JSON.stringify([quantity.unit,'master:'+combined]):quantity?.key||'unmeasured:'+ingredientKey(line);/* O2: amounts of one combined item in the same unit add up */
   if(!groceries.has(key))groceries.set(key,{line,recipes:[],checkKeys:[],checkGroups:[],quantity:quantity?{...quantity,lo:0,hi:0}:null,baseKey,contributions:[]});
-  const item=groceries.get(key);item.contributions.push(source);
+  const item=groceries.get(key);item.contributions.push(source);if(combined&&item.quantity&&!item.combinedName&&groceryMergeName(quantity.name)!==groceryMergeName(item.quantity.name)){const name=ingredientMasterItemName(readIngredientMaster(),combined);item.combinedName=true;item.quantity.name=name.charAt(0).toLowerCase()+name.slice(1)}/* two wordings: the combined item's name */
   if(!item.recipes.includes(source.mealName))item.recipes.push(source.mealName);
   if(!item.checkGroups.some(group=>group[0]===source.checkKeys[0]))item.checkGroups.push(source.checkKeys);
   for(const checkKey of source.checkKeys)if(!item.checkKeys.includes(checkKey))item.checkKeys.push(checkKey);
@@ -10846,7 +10877,7 @@ document.addEventListener('focusin',updateMealNavigationKeyboard);document.addEv
 const INGREDIENT_MASTER_KEY='mealRotationIngredientMasterV1';
 let ingredientMasterCache={raw:undefined,value:null};const ingredientMasterKeyCache=new Map();
 function readIngredientMaster(){let raw=null;try{raw=testStorage.getItem(INGREDIENT_MASTER_KEY)}catch(e){}if(raw===ingredientMasterCache.raw)return ingredientMasterCache.value;let value=null;try{const parsed=raw?JSON.parse(raw):null;if(parsed&&parsed.version===1&&parsed.items&&typeof parsed.items==='object'&&!Array.isArray(parsed.items))value=parsed}catch(e){}ingredientMasterCache={raw,value};return value}
-function saveIngredientMaster(value){const raw=JSON.stringify(value);testStorage.setItem(INGREDIENT_MASTER_KEY,raw);ingredientMasterCache={raw,value}}
+function saveIngredientMaster(value){/* O2/O12: a save that does not name the combine/split records keeps them */if(value&&!Object.hasOwn(value,'merge')){const old=readIngredientMaster();if(old&&old.merge)value={...value,merge:old.merge}}const raw=JSON.stringify(value);testStorage.setItem(INGREDIENT_MASTER_KEY,raw);ingredientMasterCache={raw,value}}
 function ingredientMasterActive(){return !!readIngredientMaster()}
 // Item name: amounts, units, sizes and prep words go; 'minced' + 'garlic' is always minced garlic (her rule), and fresh garlic is its own item.
 const INGREDIENT_MASTER_DROP=/\b(?:fresh(?:ly)?|chopped|finely|thinly|roughly|coarsely|large|small|medium|extra[- ]virgin|packed|heaping|peeled|softened|melted|room temperature|to taste|divided|optional|plus more|for (?:serving|garnish(?:ing)?|topping|rolling|dusting|frying|brushing|greasing|the pan)|minced|lightly|firmly|opened|very)\b/g;
@@ -10881,6 +10912,34 @@ function ingredientMasterSingular(word){if(/^(?:molasses|hummus|asparagus|cousco
 function ingredientMasterKeyFromLabel(label){const words=label.split(' ');words[words.length-1]=ingredientMasterSingular(words[words.length-1]);return words.join(' ')}
 function ingredientMasterKey(line){const cacheKey=String(line??'');if(ingredientMasterKeyCache.has(cacheKey))return ingredientMasterKeyCache.get(cacheKey);const label=ingredientMasterLabel(line),key=label?ingredientMasterKeyFromLabel(label):'';if(ingredientMasterKeyCache.size>20000)ingredientMasterKeyCache.clear();ingredientMasterKeyCache.set(cacheKey,key);return key}
 function ingredientMasterDisplayName(key,label){const text=key==='garlic'?'garlic cloves':label||key;return text.charAt(0).toUpperCase()+text.slice(1)}
+// O2 + O12 (her design 2026-12-19 4:04-4:11 PM): Combine and Split items of the master grocery list. store.merge holds
+// aliases {key: the item it was combined into}, wordings {recipe wording: the item it was moved to}, splits {key: {parts, item,
+// created}} and moves {key: {from, wordings, created}}. Recipes never change; a line goes on the shopping list when any item it
+// belongs to is on, and lines with a combined wording join the combined item by themselves. Each change is one Undo step.
+function ingredientMasterMergeOf(store){const m=store&&store.merge&&typeof store.merge==='object'&&!Array.isArray(store.merge)?store.merge:{},obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};return {aliases:obj(m.aliases),wordings:obj(m.wordings),splits:obj(m.splits),moves:obj(m.moves)}}
+function ingredientMasterWording(line){let s=String(line??'').normalize('NFKC').toLowerCase().replace(/&(?:nbsp|#160);?/gi,' ').replace(/⁄/g,'/').replace(/[*_#]+/g,' ').replace(/^[^a-z0-9¼-¾⅐-⅞]+/,'');for(let before;before!==s;){before=s;s=s.replace(INGREDIENT_MASTER_LEAD,'').trim()}return s.replace(/\s+/g,' ').replace(/[\s,;:.]+$/,'')}
+function ingredientMasterAliasOf(merge,key){for(let i=0;i<30&&typeof merge.aliases[key]==='string'&&merge.aliases[key]&&merge.aliases[key]!==key;i++)key=merge.aliases[key];return key}
+function ingredientMasterResolve(merge,key,depth=0){key=ingredientMasterAliasOf(merge,key);const split=merge.splits[key];if(split&&Array.isArray(split.parts)&&split.parts.length&&depth<6)return [...new Set(split.parts.flatMap(part=>ingredientMasterResolve(merge,part,depth+1)))];return [key]}
+function ingredientMasterKeys(line,store=readIngredientMaster()){const raw=ingredientMasterKey(line);if(!raw)return [];if(!store||!store.merge)return [raw];const merge=ingredientMasterMergeOf(store),moved=Object.keys(merge.wordings).length?merge.wordings[ingredientMasterWording(line)]:null;return ingredientMasterResolve(merge,typeof moved==='string'&&moved?moved:raw)}
+function ingredientMasterLineOnIn(store,line){const keys=ingredientMasterKeys(line,store);if(!keys.length)return false;const raw=ingredientMasterKey(line);return keys.some(key=>{const item=store?.items?.[key];return item?item.on===true:ingredientMasterDefaultOn(key,key===raw?ingredientMasterLabel(line):key)})}
+function ingredientMasterItemName(store,key){const item=store?.items?.[key];return item&&typeof item.name==='string'&&item.name.trim()?item.name.trim():ingredientMasterDisplayName(key,item?.label)}
+function ingredientMasterNameKey(name){/* a typed name is taken as written (no words dropped); a name already on the list joins that item */const text=String(name||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');return text?ingredientMasterKeyFromLabel(text):''}
+/* the item a shopping line adds up under when it belongs to one combined item (Q4: same units add into one line) */
+function ingredientMasterCombinedKey(line,store=readIngredientMaster()){if(!store||!store.merge)return '';const keys=ingredientMasterKeys(line,store);return keys.length===1&&store.items?.[keys[0]]?.combine?keys[0]:''}
+/* 'Cheddar and mozzarella cheese' -> Cheddar cheese, Mozzarella cheese; null when the name is not two ingredients */
+function ingredientMasterSplitGuess(name){const text=String(name||'').trim(),parts=text.split(/\s*(?:,?\s+and\/or\s+|,?\s+and\s+or\s+|,?\s+and\s+|\s*&\s*|\s+or\s+|\s+plus\s+|\s+with\s+)\s*/i).map(s=>s.trim()).filter(Boolean);if(parts.length!==2)return null;let [a,b]=parts;const words=b.split(' '),last=words[words.length-1];if(!a.includes(' ')&&words.length>1&&/^(?:cheeses?|sauces?|oils?|flours?|beans?|peppers?|seeds?|juices?|vinegars?|sugars?|broth|stock|rice|onions?|leaves|powders?|extracts?|chil(?:e|i|ie)s?)$/i.test(last))a+=' '+last;const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);return [cap(a),cap(b)]}
+function ingredientMasterClone(store){return {items:JSON.parse(JSON.stringify(store.items||{})),merge:JSON.parse(JSON.stringify(ingredientMasterMergeOf(store)))}}
+function ingredientMasterCombine(store,keys,target,name,on){const {items,merge}=ingredientMasterClone(store),before=JSON.parse(JSON.stringify(items[target]||{on,label:target})),members={};for(const key of keys){if(key===target)continue;members[key]=JSON.parse(JSON.stringify(items[key]||{on:false,label:key}));delete items[key];merge.aliases[key]=target}items[target]={...before,on,set:true,mine:true,combine:{members,before}};delete items[target].isNew;if(name)items[target].name=name;return {...store,items,merge}}
+function ingredientMasterSeparate(store,key){const {items,merge}=ingredientMasterClone(store),item=items[key];if(!item?.combine)return null;for(const [member,old]of Object.entries(item.combine.members||{})){items[member]=old;if(merge.aliases[member]===key)delete merge.aliases[member]}if(item.combine.before&&typeof item.combine.before==='object')items[key]=item.combine.before;else{items[key]={...item};delete items[key].combine}return {...store,items,merge}}
+function ingredientMasterSplitTwo(store,key,parts){const {items,merge}=ingredientMasterClone(store),keys=[],created=[];for(const part of parts){const own=ingredientMasterNameKey(part.name),target=ingredientMasterAliasOf(merge,own);if(items[target])items[target]={...items[target],on:part.on,set:true,mine:true};else{items[target]={on:part.on,label:part.name.trim().toLowerCase(),name:part.name.trim(),set:true,mine:true};created.push(target)}keys.push(own)}merge.splits[key]={parts:keys,item:JSON.parse(JSON.stringify(items[key]||{on:false,label:key})),created};delete items[key];return {...store,items,merge}}
+function ingredientMasterJoin(store,from){const {items,merge}=ingredientMasterClone(store),split=merge.splits[from];if(!split)return null;const aimed=new Set(Object.values(merge.aliases));for(const key of split.created||[])if(!items[key]?.combine&&!aimed.has(key)&&!merge.moves[key])delete items[key];items[from]=split.item||{on:false,label:from};delete merge.splits[from];return {...store,items,merge}}
+function ingredientMasterMoveWordings(store,from,wordings,name,on){const {items,merge}=ingredientMasterClone(store),target=ingredientMasterAliasOf(merge,ingredientMasterNameKey(name));let created=false;if(items[target])items[target]={...items[target],on,set:true,mine:true};else{items[target]={on,label:name.trim().toLowerCase(),name:name.trim(),set:true,mine:true};created=true}for(const w of wordings)merge.wordings[w]=target;const prev=merge.moves[target];merge.moves[target]={from:prev?.from||from,wordings:[...new Set([...(prev?.wordings||[]),...wordings])],created:prev?prev.created===true:created};return {...store,items,merge}}
+function ingredientMasterUnmove(store,key){const {items,merge}=ingredientMasterClone(store),move=merge.moves[key];if(!move)return null;for(const w of move.wordings||[])if(merge.wordings[w]===key)delete merge.wordings[w];const aimed=new Set(Object.values(merge.aliases));if(move.created&&!items[key]?.combine&&!aimed.has(key))delete items[key];delete merge.moves[key];return {...store,items,merge}}
+/* the small note under a combined or split row, and what its undo arrow does */
+function ingredientMasterRowNote(store,key){const item=store?.items?.[key],merge=ingredientMasterMergeOf(store);if(item?.combine){const n=Object.keys(item.combine.members||{}).length+1;return {kind:'combine',text:'Combined from '+n+' items'}}
+ for(const [from,split]of Object.entries(merge.splits))if(Array.isArray(split?.parts)&&split.parts.some(part=>ingredientMasterResolve(merge,part).includes(key))){const name=split.item&&typeof split.item.name==='string'&&split.item.name.trim()?split.item.name.trim():ingredientMasterDisplayName(from,split.item?.label);return {kind:'split',from,name,text:'Split from '+name}}
+ const move=merge.moves[key];if(move){const from=ingredientMasterResolve(merge,move.from)[0]||move.from,name=ingredientMasterItemName(store,from);return {kind:'move',from,name,text:'Split from '+name}}return null}
+function ingredientMasterUndoNote(store,key,note){return note.kind==='combine'?ingredientMasterSeparate(store,key):note.kind==='split'?ingredientMasterJoin(store,note.from):ingredientMasterUnmove(store,key)}
 // v674 categories (her request 17:13): store-aisle groups so the master list can be reviewed a header at a time.
 const INGREDIENT_MASTER_CATEGORIES=[['produce','Produce'],['meat','Meat & seafood'],['dairy','Dairy & eggs'],['frozen','Frozen'],['pantry','Pantry'],['sauces','Sauces & condiments'],['drinks','Drinks & alcohol'],['spices','Spices & seasonings'],['baking','Baking'],['oils','Oils & vinegars'],['other','Other']];
 function ingredientMasterCategory(key,label=''){
@@ -10904,7 +10963,7 @@ function ingredientMasterCategory(key,label=''){
 }
 function ingredientMasterRecipes(){return (typeof meals!=='undefined'?meals:[]).filter(m=>m&&!m.temporaryMeal&&!m._scheduledEditorDraft&&Array.isArray(m.ingredients))}
 // Every item used by the recipes: key -> {label, recipes (distinct recipe count)}.
-function ingredientMasterScan(){const found=new Map();for(const meal of ingredientMasterRecipes()){const id=typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id);for(const line of meal.ingredients){const key=ingredientMasterKey(line);if(!key)continue;let item=found.get(key);if(!item){item={label:ingredientMasterLabel(line),recipes:new Set()};found.set(key,item)}item.recipes.add(id)}}return found}
+function ingredientMasterScan(){const store=readIngredientMaster(),found=new Map();for(const meal of ingredientMasterRecipes()){const id=typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id);for(const line of meal.ingredients){const raw=ingredientMasterKey(line);if(!raw)continue;/* O2/O12: combined and split items */for(const key of ingredientMasterKeys(line,store)){let item=found.get(key);if(!item){item={label:key===raw?ingredientMasterLabel(line):store?.items?.[key]?.label||key,recipes:new Set(),lines:new Map()};found.set(key,item)}item.recipes.add(id);const w=ingredientMasterWording(line);if(w&&!item.lines.has(w))item.lines.set(w,String(line))}}}return found}
 /* v674: Spices & seasonings, Baking and Oils & vinegars start off (her choice); flips she saved are marked set:true */
 /* v675 (her 18:14): everyday spices start off; less common ones start on so they reach the shopping list */
 const INGREDIENT_MASTER_COMMON_SPICES=/\bsalt\b|\b(?:black|white|ground|cracked|mixed)\s+pepper|peppercorns?|^pepper$|pepper corns|garlic powder|onion powder|garlic pepper|\bpaprika\b|\bcumin\b|^(?:mild\s+|red\s+)?chil[ie] powder|cayenne|red pepper|pepper flakes|chili flakes|cinnamon|nutmeg|ginger|turmeric|^(?:dried\s+)?(?:oregano|basil|thyme|rosemary|parsley(?: flakes)?|dill(?: weed)?|sage|marjoram|italian seasoning)$|italian seasoning|bay leaf|^(?:whole\s+|ground\s+)?cloves$|curry powder|mustard|dried onion|dehydrated onion|seasoning salt|seasoned salt/;
@@ -10912,7 +10971,7 @@ const INGREDIENT_MASTER_COMMON_BAKING=/^(?:(?:white |unbleached |all purpose |br
 const INGREDIENT_MASTER_COMMON_OILS=/^(?:(?:extra virgin |good quality |light )?olive oil(?: spray)?|vegetable oil|canola oil|neutral oil|cooking oil(?: spray)?|oil(?: spray)?|cooking spray|non stick cooking spray|avocado oil|coconut oil|(?:distilled )?white vinegar|vinegar|(?:raw )?apple cider vinegar|balsamic vinegar|red wine vinegar|rice vinegar|sesame(?: seed)? oil|toasted sesame oil)$/;
 function ingredientMasterDefaultOn(key,label,recipeCount=0){const cat=ingredientMasterCategory(key,label);if(cat==='spices'){const text=String(label||key);return /sichuan|thai chili flakes|margarita salt|smoked salt|johnny/.test(text)||!INGREDIENT_MASTER_COMMON_SPICES.test(text)}/* v678 (her 18:38): Baking and Oils & vinegars follow the same rule as spices: everyday items off, less common on */if(cat==='baking')return !INGREDIENT_MASTER_COMMON_BAKING.test(String(label||key));if(cat==='oils')return !INGREDIENT_MASTER_COMMON_OILS.test(String(label||key));return ingredientMasterBaseDefaultOn(key,label,recipeCount)}
 function ingredientMasterBaseDefaultOn(key,label,recipeCount=0){if(key==='minced garlic')return false;if(/\b(?:cracked|crushed red)\s+(?:black\s+)?pepper\b|^dry\s+(?:mustard|ginger|oregano|basil|thyme|rosemary|sage|parsley|dill|herbs?)\b|^(?:whole\s+|ground\s+)?cloves$/.test(label||key))return false;/* v671 */if(typeof groceryStapleLine==='function'&&groceryStapleLine(label||key))return false;const condiment=typeof GROCERY_CONDIMENTS!=='undefined'&&GROCERY_CONDIMENTS.find(c=>(label||key).includes(c));return !(condiment&&recipeCount>=3)}
-function ingredientMasterLineOn(line){const key=ingredientMasterKey(line);if(!key)return false;const item=readIngredientMaster()?.items?.[key];if(item)return item.on===true;return ingredientMasterDefaultOn(key,ingredientMasterLabel(line))}
+function ingredientMasterLineOn(line){return ingredientMasterLineOnIn(readIngredientMaster(),line)}
 // Adds items that are not on the list yet. The first build (or an empty list) adds everything quietly; later additions are marked New.
 function syncIngredientMaster(){
  let store=readIngredientMaster();const scan=ingredientMasterScan();
@@ -10942,16 +11001,30 @@ function ingredientMasterScheduled(meal){try{const ids=new Set(mealLinkedCopies(
 function ingredientMasterAddedText(item){const list=item.lines.length===1?item.lines[0]:item.lines.length===2?item.lines[0]+' and '+item.lines[1]:item.lines.length+' new ingredients from '+(item.meal.name||'this recipe');return ingredientMasterScheduled(item.meal)?'Added '+list+' to your shopping list.':'Added '+list+' to the grocery items for '+(item.meal.name||'this recipe')+'.'}
 function scheduleIngredientMasterSync(delay=900){clearTimeout(ingredientMasterSyncTimer);ingredientMasterSyncTimer=setTimeout(()=>{if(ingredientMasterBusy()){scheduleIngredientMasterSync(2000);return}const added=syncIngredientMaster();let gaps=[];try{gaps=ingredientMasterSavedChoiceGaps()}catch(e){}if(added>0||gaps.length){showIngredientMasterNote(added,gaps);if(gaps.length&&typeof groceryTabActive!=='undefined'&&groceryTabActive&&typeof renderList==='function')renderList({readOnly:true})}},delay)}
 function showIngredientMasterNote(count,gaps=[]){if(typeof aiToast!=='function')return;const parts=[];if(count>0)parts.push(count+(count===1?' new ingredient was':' new ingredients were')+' added to your master grocery list.');/* v668: only a scheduled meal gets a note */const shown=gaps.filter(item=>ingredientMasterScheduled(item.meal));for(const item of shown.slice(0,2))parts.push(ingredientMasterAddedText(item));if(shown.length>2)parts.push((shown.length-2)+' more scheduled meals got new items on your shopping list too.');if(!parts.length)return;const show=()=>aiToast(parts.join(' '),{width:'min(88vw,400px)',...(count>0?{action:{label:'Review',run:()=>openIngredientMaster({focusNew:true})}}:{})});/* v855 (S211): with a pop-up open (such as Start next week) the note waits until it closes, so it never covers the pop-up's buttons */const popupOpen=()=>[...document.querySelectorAll('[role=dialog],[role=alertdialog],[aria-modal=true]')].some(d=>d.isConnected&&d.getClientRects().length&&!d.closest('#topSettingsPanel'));if(!popupOpen()){show();return}const started=Date.now(),obs=new MutationObserver(()=>{if(Date.now()-started>600000){obs.disconnect();return}if(!popupOpen()){obs.disconnect();setTimeout(show,250)}});obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','style','class']})}
-// Turning an item on or off changes it in every recipe's saved choices. Returns {selections, before} where before holds old values (null = unset).
-function applyIngredientMasterFlips(changes,selections){
+// Turning an item on or off (or combining and splitting items) changes it in every recipe's saved choices: each line whose
+// on/off changes between the two lists is added or removed. Returns the old lists of the recipes it changed.
+function ingredientMasterSelectionDiff(oldStore,newStore,selections){
  const before={};
  for(const [id,list]of Object.entries(selections)){
   if(!Array.isArray(list))continue;const meal=meals.find(m=>String(m.id)===id);if(!meal||meal.temporaryMeal||!Array.isArray(meal.ingredients))continue;
   let next=[...list];
-  for(const line of meal.ingredients){const key=ingredientMasterKey(line);if(!key||!changes.has(key))continue;const present=next.some(item=>ingredientKey(item)===ingredientKey(line));if(changes.get(key)&&!present)next.push(String(line));if(!changes.get(key)&&present)next=next.filter(item=>ingredientKey(item)!==ingredientKey(line))}
+  for(const line of meal.ingredients){const was=ingredientMasterLineOnIn(oldStore,line),now=ingredientMasterLineOnIn(newStore,line);if(was===now)continue;const present=next.some(item=>ingredientKey(item)===ingredientKey(line));if(now&&!present)next.push(String(line));if(!now&&present)next=next.filter(item=>ingredientKey(item)!==ingredientKey(line))}
   if(JSON.stringify(next)!==JSON.stringify(list)){before[id]=list;selections[id]=next}
  }
  return before;
+}
+function applyIngredientMasterFlips(changes,selections,base=readIngredientMaster()){const items={...(base?.items||{})};for(const [key,on]of changes)items[key]={...(items[key]||{}),on};return ingredientMasterSelectionDiff(base,{...(base||{}),items},selections)}
+/* O2/O12: saves a combine or split as one Undo step, with an Undo toast */
+function commitIngredientMasterChange(next,message,afterUndo=null){
+ const store=readIngredientMaster();if(!store||!next)return false;
+ try{
+  const before=JSON.parse(captureState());before.ingredientMasterUndo=testStorage.getItem(INGREDIENT_MASTER_KEY);
+  const selections=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}'),changed=ingredientMasterSelectionDiff(store,next,selections);
+  before.groupUndoIngredientSelections=changed;snapshot(JSON.stringify(before));
+  saveIngredientMaster(next);if(Object.keys(changed).length)testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
+ }catch(e){showAppMessage('The master grocery list could not be changed. '+e.message);return false}
+ if(typeof showServingUndoToast==='function')showServingUndoToast(message,afterUndo);
+ return true;
 }
 function clearIngredientMasterNew(){const store=readIngredientMaster();if(!store||!Object.values(store.items).some(item=>item.isNew))return;const items={};for(const [key,item]of Object.entries(store.items)){items[key]={...item};delete items[key].isNew}try{saveIngredientMaster({version:1,rules:10,items})}catch(e){}}
 /* v682: helpers for the Edit groceries pop-up master-list button */
@@ -11010,30 +11083,34 @@ function dismissibleTip(host,el,id,companions=[],onChange=null){
  group.sync();
  return el;
 }
-function ingredientMasterState(line){const store=readIngredientMaster();if(!store)return null;const key=ingredientMasterKey(line),item=key?store.items[key]:null;return item?{key,on:item.on===true,name:ingredientMasterDisplayName(key,ingredientMasterLabel(line))}:null}
+function ingredientMasterState(line){const store=readIngredientMaster();if(!store)return null;const keys=ingredientMasterKeys(line,store).filter(key=>store.items[key]);if(!keys.length)return null;/* O12: a line split into two items is on when either is */return {key:keys[0],keys,on:keys.some(key=>store.items[key].on===true),name:keys.length===1&&(store.items[keys[0]].name||store.items[keys[0]].combine)?ingredientMasterItemName(store,keys[0]):ingredientMasterDisplayName(keys.length===1?keys[0]:'',ingredientMasterLabel(line))}}
 function setIngredientMasterFromEdit(line,on,inMemorySelections){
- const store=readIngredientMaster(),key=ingredientMasterKey(line);if(!store||!key||!store.items[key])return false;
+ const store=readIngredientMaster(),keys=store?ingredientMasterKeys(line,store).filter(key=>store.items[key]):[];if(!keys.length)return false;
  try{
-  const changes=new Map([[key,on]]),before=JSON.parse(captureState());before.ingredientMasterUndo=testStorage.getItem(INGREDIENT_MASTER_KEY);
+  const changes=new Map(keys.map(key=>[key,on])),before=JSON.parse(captureState());before.ingredientMasterUndo=testStorage.getItem(INGREDIENT_MASTER_KEY);
   const selections=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}'),changed=applyIngredientMasterFlips(changes,selections);
-  const items={};for(const [k,item]of Object.entries(store.items))items[k]=k===key?{...item,on,set:true,mine:true}:{...item};
+  const items={};for(const [k,item]of Object.entries(store.items))items[k]=changes.has(k)?{...item,on,set:true,mine:true}:{...item};
   before.groupUndoIngredientSelections=Object.fromEntries(Object.entries(changed));
   snapshot(JSON.stringify(before));
   saveIngredientMaster({version:1,rules:10,items});if(Object.keys(changed).length)testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
-  if(inMemorySelections)applyIngredientMasterFlips(changes,inMemorySelections);/* keeps the open pop-up's copy in step so its Save does not undo other recipes */
+  if(inMemorySelections)applyIngredientMasterFlips(changes,inMemorySelections,store);/* keeps the open pop-up's copy in step so its Save does not undo other recipes */
   return true;
  }catch(e){if(typeof showAppMessage==='function')showAppMessage('The master grocery list could not be changed. '+e.message);return false}
 }
 function openIngredientMaster(options={}){
- syncIngredientMaster();const store=readIngredientMaster();if(!store){showAppMessage('The master grocery list could not be opened.');return}
- const scan=ingredientMasterScan(),staged=new Map(),current=key=>staged.has(key)?staged.get(key):store.items[key]?.on===true;
- const entries=[...scan.keys()].filter(key=>store.items[key]).map(key=>{const label=store.items[key].label||scan.get(key).label;return {key,name:ingredientMasterDisplayName(key,label),isNew:store.items[key].isNew===true,cat:ingredientMasterCategory(key,label)}}).sort((a,b)=>a.name.localeCompare(b.name));
+ syncIngredientMaster();let store=readIngredientMaster();if(!store){showAppMessage('The master grocery list could not be opened.');return}
+ let scan=ingredientMasterScan();const staged=new Map(),current=key=>staged.has(key)?staged.get(key):store.items[key]?.on===true;
+ let entries=[];const buildEntries=()=>{entries=[...scan.keys()].filter(key=>store.items[key]).map(key=>{const label=store.items[key].label||scan.get(key).label;return {key,name:ingredientMasterItemName(store,key),isNew:store.items[key].isNew===true,cat:ingredientMasterCategory(key,label),recipes:scan.get(key).recipes.size,lines:scan.get(key).lines,note:ingredientMasterRowNote(store,key)}}).sort((a,b)=>a.name.localeCompare(b.name))};buildEntries();
+ /* O2 + O12 (her design 2026-12-19 4:04-4:11 PM): a Select icon at the top; picked rows get Combine (2 or more) and Split (1) */
+ let selecting=false;const picked=new Set();
  const openCats=new Set(),triStores={};/* v674: categories start closed */
  const d=recipeBulkDialog('Master grocery list',null,true);d.overlay.classList.add('ingredient-master-dialog');
+ const selectBtn=document.createElement('button');selectBtn.type='button';selectBtn.className='iconbtn ingredient-master-select';selectBtn.innerHTML=grocerySelectionIcon(true);selectBtn.setAttribute('aria-pressed','false');selectBtn.title='Select items to combine or split';selectBtn.setAttribute('aria-label','Select items to combine or split');
+ {const title=d.panel.querySelector(':scope > strong');if(title){const head=document.createElement('div');head.className='grocery-add-head ingredient-master-head';title.replaceWith(head);head.append(title,selectBtn)}}
  const intro=document.createElement('p');intro.className='muted ingredient-master-intro';intro.textContent='Turn on the ingredients you want on your shopping list when a scheduled meal uses them. Turn off what you always keep on hand.';
  const search=document.createElement('input');search.type='search';search.className='manual-grocery-field ingredient-master-search';search.placeholder='Search ingredients';search.setAttribute('aria-label','Search ingredients');
  const list=document.createElement('div');list.className='recipe-bulk-choice-list ingredient-master-list';
- const row=entry=>{const label=document.createElement('label');label.className='recipe-bulk-choice ingredient-master-row'+(entry.isNew?' ingredient-master-new':'');label.dataset.key=entry.key;const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=current(entry.key);check.onchange=()=>{if(check.checked===(store.items[entry.key]?.on===true))staged.delete(entry.key);else staged.set(entry.key,check.checked);for(const other of list.querySelectorAll('.ingredient-master-row'))if(other!==label&&other.dataset.key===entry.key)other.querySelector('input').checked=check.checked;syncSave();if(!search.value.trim())renderRows()};const text=document.createElement('span');text.className='ingredient-master-name';text.textContent=entry.name;label.append(check,text);if(entry.isNew){const tag=document.createElement('span');tag.className='ingredient-master-tag';tag.textContent='New';label.append(tag)}return label};
+ const row=entry=>{const label=document.createElement('label');label.className='recipe-bulk-choice ingredient-master-row'+(entry.isNew?' ingredient-master-new':'');label.dataset.key=entry.key;const check=document.createElement('input');check.type='checkbox';if(selecting){label.classList.add('ingredient-master-picking');check.className='check ingredient-master-pick';check.setAttribute('aria-label','Select '+entry.name);check.checked=picked.has(entry.key);check.onchange=()=>{if(check.checked)picked.add(entry.key);else picked.delete(entry.key);for(const other of list.querySelectorAll('.ingredient-master-row'))if(other!==label&&other.dataset.key===entry.key)other.querySelector('input').checked=check.checked;syncSelect()}}else{check.setAttribute('role','switch');check.className='preference-switch';check.checked=current(entry.key);check.onchange=()=>{if(check.checked===(store.items[entry.key]?.on===true))staged.delete(entry.key);else staged.set(entry.key,check.checked);for(const other of list.querySelectorAll('.ingredient-master-row'))if(other!==label&&other.dataset.key===entry.key)other.querySelector('input').checked=check.checked;syncSave();if(!search.value.trim())renderRows()};}const text=document.createElement('span');text.className='ingredient-master-name';text.textContent=entry.name;let body=text;if(entry.note){/* her ask 4:10 PM: a small note says it was combined or split; tapping it shows the wordings */body=document.createElement('span');body.className='ingredient-master-text';const note=document.createElement('button');note.type='button';note.className='ingredient-master-note';note.textContent=entry.note.text;note.onclick=e=>{e.preventDefault();e.stopPropagation();showWordings(entry)};body.append(text,note)}label.append(check,body);if(entry.isNew){const tag=document.createElement('span');tag.className='ingredient-master-tag';tag.textContent='New';label.append(tag)}if(entry.note&&!selecting){/* and a small undo arrow at the right separates just this one, with an Undo toast */const undo=document.createElement('button');undo.type='button';undo.className='iconbtn ingredient-master-undo';const what=entry.note.kind==='combine'?'Separate '+entry.name:entry.note.kind==='split'?'Put '+entry.note.name+' back together':'Put '+entry.name+' back into '+entry.note.name;undo.title=what;undo.setAttribute('aria-label',what);undo.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-2"/></svg>';undo.onclick=e=>{e.preventDefault();e.stopPropagation();undoRow(entry)};label.append(undo)}return label};
  const heading=text=>{const h=document.createElement('div');h.className='ingredient-master-heading';h.textContent=text;return h};
  const switchSvg=on=>'<svg viewBox="0 0 40 23" width="34" height="20" aria-hidden="true"><rect x="1" y="1" width="38" height="21" rx="10.5" fill="'+(on?'#3f7a5c" stroke="#33634a':'#c4cbd1" stroke="#8c969f')+'"/><circle cx="'+(on?29:11)+'" cy="11.5" r="8" fill="#fff"/></svg>';
  const catHeader=(id,title,group)=>{const head=document.createElement('div');head.className='ingredient-master-cat';const open=openCats.has(id);head.setAttribute('aria-expanded',String(open));
@@ -11046,7 +11123,7 @@ function openIngredientMaster(options={}){
    openCats.add(id);renderRows();const h=find();if(h)list.scrollTo({top:list.scrollTop+h.getBoundingClientRect().top-listTop(),behavior:'smooth'})};
   const setAll=on=>{for(const e of group){if(on===(store.items[e.key]?.on===true))staged.delete(e.key);else staged.set(e.key,on)}syncSave();renderRows()};
   const triStore=(triStores[id]=triStores[id]||{v:null,after:''}),all=createTriToggle({className:'ingredient-master-cat-all',width:34,height:20,store:triStore,label:'Turn all '+title+' on or off',get:()=>group.map(e=>current(e.key)),apply:states=>{group.forEach((e,i)=>{const on=states[i];if(on===(store.items[e.key]?.on===true))staged.delete(e.key);else staged.set(e.key,on)});syncSave();renderRows()}});
-  /* v674 (her 17:31-17:32): name first; the on/off pair shows only while the section is open; chevron last */const pair=document.createElement('span');pair.className='ingredient-master-cat-pair';pair.append(all);head.append(chevBtn,toggle);if(open)head.append(pair);return head};/* v674 (her 17:32): arrow, name, then the on/off pair at the far right while open */
+  /* v674 (her 17:31-17:32): name first; the on/off pair shows only while the section is open; chevron last */const pair=document.createElement('span');pair.className='ingredient-master-cat-pair';pair.append(all);head.append(chevBtn,toggle);if(open&&!selecting)head.append(pair);return head};/* v674 (her 17:32): arrow, name, then the on/off pair at the far right while open */
  const renderRows=()=>{const q=search.value.trim().toLowerCase(),shown=entries.filter(e=>!q||e.name.toLowerCase().includes(q)),keep=list.scrollTop;list.replaceChildren();const fresh=q?[]:shown.filter(e=>e.isNew);if(fresh.length){list.append(heading('New'));fresh.forEach(e=>list.append(row(e)))}
   /* v674: store-aisle categories; closed headers with a count and an on/off pair; a search shows the matches under each category */
   for(const [id,title]of INGREDIENT_MASTER_CATEGORIES){const group=shown.filter(e=>e.cat===id&&!fresh.includes(e));if(!group.length)continue;if(q){list.append(heading(title));group.forEach(e=>list.append(row(e)));continue}list.append(catHeader(id,title,group));if(openCats.has(id)){const box=document.createElement('div');box.className='ingredient-master-cat-items';group.forEach(e=>box.append(row(e)));list.append(box)}}
@@ -11071,8 +11148,55 @@ function openIngredientMaster(options={}){
  };
  /* closing by back or tapping outside works like X: new items stay New */
  const actions=document.createElement('div');actions.className='meal-unified-actions ingredient-master-actions';actions.append(ok,no);
+ /* O2/O12: the selection bar (same pill as Meal Groups' Select), the Combine and Split pop-ups, and the row undo arrow */
+ const reload=()=>{store=readIngredientMaster()||store;scan=ingredientMasterScan();buildEntries();for(const [key,on]of [...staged])if(!store.items[key]||on===(store.items[key].on===true))staged.delete(key);for(const key of [...picked])if(!store.items[key])picked.delete(key);if(d.overlay.isConnected){renderRows();syncSave();if(selecting)syncSelect()}if(typeof renderList==='function'&&typeof groceryTabActive!=='undefined'&&groceryTabActive)renderList({readOnly:true})};
+ const selbar=document.createElement('div');selbar.className='ingredient-master-selbar';selbar.hidden=true;const selCount=document.createElement('span');selCount.className='ingredient-master-selcount';selCount.setAttribute('role','status');
+ const selAction=(label,svg,run)=>{const b=document.createElement('button');b.type='button';b.className='ingredient-master-selaction';b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg><span>'+label+'</span>';b.onclick=run;return b};
+ const combineBtn=selAction('Combine','<path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.17 2.87L4 22"/><path d="m20 22-5-5"/>',()=>openCombine()),splitBtn=selAction('Split','<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"/><path d="m15 9 6-6"/>',()=>openSplit());
+ const selEnd=document.createElement('button');selEnd.type='button';selEnd.className='iconbtn ingredient-master-selend';setIconButton(selEnd,'cancel','Stop selecting');selEnd.onclick=()=>setSelecting(false);selbar.append(selCount,combineBtn,splitBtn,selEnd);
+ const syncSelect=()=>{selCount.textContent=picked.size+' selected';combineBtn.disabled=picked.size<2;splitBtn.disabled=picked.size!==1};
+ const setSelecting=on=>{selecting=on;picked.clear();selectBtn.setAttribute('aria-pressed',String(on));const label=on?'Stop selecting':'Select items to combine or split';selectBtn.title=label;selectBtn.setAttribute('aria-label',label);actions.hidden=on;selbar.hidden=!on;d.overlay.classList.toggle('ingredient-master-selecting',on);syncSelect();renderRows()};
+ selectBtn.onclick=()=>setSelecting(!selecting);
+ d.layer.guard=()=>{if(selecting){setSelecting(false);return false}return true};/* Back or a tap outside leaves Select first */
+ const popActions=(pd,run)=>{const yes=document.createElement('button'),cancel=document.createElement('button');yes.type=cancel.type='button';yes.className='example-groups-add ingredient-master-save';setIconButton(yes,'save','Save');setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>pd.close();yes.onclick=run;const bar=document.createElement('div');bar.className='meal-unified-actions ingredient-master-actions';bar.append(yes,cancel);return bar};
+ const switchRow=on=>{const label=document.createElement('label');label.className='recipe-bulk-choice ingredient-master-switch-row';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';cb.checked=on;const text=document.createElement('span');text.textContent='Turn on in master list';label.append(cb,text);return {label,cb}};
+ const nameRow=(value,on,aria)=>{const label=document.createElement('label');label.className='recipe-bulk-choice ingredient-master-name-row';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';cb.checked=on;cb.setAttribute('aria-label','Turn on in master list');const input=document.createElement('input');input.type='text';input.className='manual-grocery-field ingredient-master-name-field';input.value=value;input.setAttribute('aria-label',aria);input.placeholder='Name';label.append(cb,input);return {label,cb,input}};
+ const errorLine=()=>{const p=document.createElement('p');p.className='ingredient-master-error';p.setAttribute('role','alert');p.hidden=true;queueMicrotask(()=>{const panel=p.closest('.ingredient-master-pop > div');if(panel)for(const type of ['input','change'])panel.addEventListener(type,()=>{p.hidden=true})});return p};const fail=(p,text,focus)=>{p.textContent=text;p.hidden=false;focus?.focus()};
+ const takenBy=(key,skip)=>{const found=ingredientMasterAliasOf(ingredientMasterMergeOf(store),key);return store.items[found]&&!skip.includes(found)&&scan.has(found)?entries.find(e=>e.key===found):null};
+ const finishPop=(pd,next,message,keys)=>{for(const key of keys)staged.delete(key);pd.close(false,true);if(commitIngredientMasterChange(next,message,reload)){setSelecting(false);reload()}};
+ const openCombine=()=>{const picks=entries.filter(e=>picked.has(e.key)).sort((a,b)=>b.recipes-a.recipes||a.name.localeCompare(b.name));if(picks.length<2)return;
+  const pd=recipeBulkDialog('Combine items',null,true);pd.overlay.classList.add('ingredient-master-pop');let choice=picks[0].key;
+  const names=document.createElement('div');names.className='recipe-bulk-choice-list ingredient-master-pop-list';
+  for(const e of picks){const l=document.createElement('label');l.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='ingredient-master-combine-name';r.checked=choice===e.key;r.onchange=()=>{if(r.checked)choice=e.key};const s=document.createElement('span');s.textContent=e.name;l.append(r,s);names.append(l)}
+  const own=document.createElement('label');own.className='recipe-bulk-choice ingredient-master-own';const ownRadio=document.createElement('input');ownRadio.type='radio';ownRadio.name='ingredient-master-combine-name';ownRadio.setAttribute('aria-label','Type a name');const typed=document.createElement('input');typed.type='text';typed.className='manual-grocery-field';typed.placeholder='Type a name';typed.setAttribute('aria-label','Type a name');ownRadio.onchange=()=>{if(ownRadio.checked){choice='';typed.focus()}};typed.onfocus=()=>{ownRadio.checked=true;choice=''};typed.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run()}};own.append(ownRadio,typed);names.append(own);
+  const sw=switchRow(picks.some(e=>current(e.key))),err=errorLine();
+  const run=()=>{const name=choice?'':typed.value.trim();if(!choice&&!name){fail(err,'Type a name, or pick one of the names.',typed);return}const keys=picks.map(e=>e.key);let target=choice||picks[0].key;if(name){const own=ingredientMasterAliasOf(ingredientMasterMergeOf(store),ingredientMasterNameKey(name));if(keys.includes(own))target=own;else{const other=takenBy(own,keys);if(other){fail(err,other.name+' is already on the list. Select it too to combine them.',typed);return}}}
+   finishPop(pd,ingredientMasterCombine(store,keys,target,name,sw.cb.checked),'Combined into '+(name||picks.find(e=>e.key===target).name)+'.',keys)};
+  pd.panel.append(heading('Name'),names,sw.label,err,popActions(pd,run));decoratePreferenceSwitches(pd.panel)};
+ const openSplit=()=>{const entry=entries.find(e=>picked.has(e.key));if(!entry)return;const guess=ingredientMasterSplitGuess(entry.name),wordings=[...entry.lines.keys()];
+  if(!guess&&wordings.length<2){showAppMessage('Your recipes write '+entry.name+' only one way, so there is nothing to split.');return}
+  const pd=recipeBulkDialog('Split item',null,true);pd.overlay.classList.add('ingredient-master-pop');const what=document.createElement('p');what.className='ingredient-master-pop-name';what.textContent=entry.name;const err=errorLine();
+  const onFor=name=>{const key=ingredientMasterAliasOf(ingredientMasterMergeOf(store),ingredientMasterNameKey(name));return store.items[key]&&key!==entry.key?store.items[key].on===true:current(entry.key)};
+  if(guess){/* O12 (her answer 4:08 PM): two names, each with its own switch; the recipe line stays as written */const rows=guess.map((name,i)=>nameRow(name,onFor(name),(i?'Second':'First')+' item name'));
+   const run=()=>{const parts=rows.map(r=>({name:r.input.value.trim(),on:r.cb.checked}));const empty=rows.find(r=>!r.input.value.trim());if(empty){fail(err,'Give both items a name.',empty.input);return}const merge=ingredientMasterMergeOf(store),keys=parts.map(p=>ingredientMasterAliasOf(merge,ingredientMasterNameKey(p.name)));if(keys[0]===keys[1]){fail(err,'Give the two items different names.',rows[1].input);return}const same=keys.findIndex(k=>k===entry.key);if(same>=0){fail(err,'Use a name that is different from '+entry.name+'.',rows[same].input);return}
+    finishPop(pd,ingredientMasterSplitTwo(store,entry.key,parts),'Split into '+parts[0].name+' and '+parts[1].name+'.',[entry.key,...keys])};
+   for(const r of rows)r.input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run()}};
+   pd.panel.append(what,...rows.map(r=>r.label),err,popActions(pd,run))}
+  else{/* O12 (her answer 4:09 PM): pick the recipe wordings that move to a new item */const box=document.createElement('div');box.className='recipe-bulk-choice-list ingredient-master-pop-list';const chosen=new Set();
+   for(const w of wordings){const l=document.createElement('label');l.className='recipe-bulk-choice';const c=document.createElement('input');c.type='checkbox';c.className='check';c.onchange=()=>{if(c.checked)chosen.add(w);else chosen.delete(w)};const s=document.createElement('span');s.textContent=w.charAt(0).toUpperCase()+w.slice(1);l.append(c,s);box.append(l)}
+   const target=nameRow('',current(entry.key),'New item name');target.input.placeholder='New item name';
+   const run=()=>{if(!chosen.size){fail(err,'Select the wordings to move.');return}if(chosen.size===wordings.length){fail(err,'Leave at least one wording in '+entry.name+'.');return}const name=target.input.value.trim();if(!name){fail(err,'Give the new item a name.',target.input);return}const key=ingredientMasterAliasOf(ingredientMasterMergeOf(store),ingredientMasterNameKey(name));if(key===entry.key){fail(err,'Use a name that is different from '+entry.name+'.',target.input);return}
+    finishPop(pd,ingredientMasterMoveWordings(store,entry.key,[...chosen],name,target.cb.checked),'Moved to '+name+'.',[entry.key,key])};
+   target.input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run()}};
+   pd.panel.append(what,heading('Move to a new item'),box,target.label,err,popActions(pd,run))}
+  decoratePreferenceSwitches(pd.panel)};
+ const undoRow=entry=>{const note=entry.note,next=note?ingredientMasterUndoNote(store,entry.key,note):null;if(!next)return;const message=note.kind==='combine'?'Separated '+entry.name+'.':note.kind==='split'?'Put '+note.name+' back together.':'Put '+entry.name+' back into '+note.name+'.';const involved=[entry.key,...(note.kind==='combine'?Object.keys(store.items[entry.key]?.combine?.members||{}):note.from?[note.from]:[])];for(const key of involved)staged.delete(key);if(commitIngredientMasterChange(next,message,reload))reload()};
+ const showWordings=entry=>{const pd=recipeBulkDialog(entry.name,null,true);pd.overlay.classList.add('ingredient-master-pop');const what=document.createElement('p');what.className='ingredient-master-pop-name';const members=entry.note?.kind==='combine'?Object.entries(store.items[entry.key].combine.members||{}).map(([key,item])=>item&&typeof item.name==='string'&&item.name.trim()?item.name.trim():ingredientMasterDisplayName(key,item?.label)):[];const before=store.items[entry.key]?.combine?.before;if(members.length)members.unshift(before&&typeof before.name==='string'&&before.name.trim()?before.name.trim():ingredientMasterDisplayName(entry.key,before?.label));what.textContent=members.length?'Combined from '+members.join(', ')+'.':entry.note?entry.note.text+'.':'';
+  const box=document.createElement('div');box.className='ingredient-master-wordings';for(const w of entry.lines.keys()){const li=document.createElement('div');li.className='ingredient-master-wording';li.textContent=w.charAt(0).toUpperCase()+w.slice(1);box.append(li)}
+  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close');close.onclick=()=>pd.close();const bar=document.createElement('div');bar.className='meal-unified-actions ingredient-master-actions ingredient-master-actions-one';bar.append(close);
+  pd.panel.append(what,heading('Recipe wordings'),box,bar)};
 
- d.panel.append(intro,search,list,actions);dismissibleTip(d.panel,intro,'master-list-intro');/* v676: temporary ingredient-lines download removed (names cleaned) */renderRows();syncSave();
+ d.panel.append(intro,search,list,actions,selbar);dismissibleTip(d.panel,intro,'master-list-intro');{const restore=d.panel.querySelector(':scope > .tip-restore'),head=d.panel.querySelector(':scope > .ingredient-master-head');if(restore&&head)head.insertBefore(restore,selectBtn)}/* O2: the tips (i) sits in the title row, left of Select *//* v676: temporary ingredient-lines download removed (names cleaned) */renderRows();syncSave();
  if(options.focusNew)list.querySelector('.ingredient-master-new')?.scrollIntoView({block:'nearest'});
 }
 
