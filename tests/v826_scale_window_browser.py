@@ -49,7 +49,8 @@ def apply(p, label=None, other=None, week=None, follow=None, ok=True):
     if other is not None: d.get_by_label('Other multiplier').fill(other)
     if week is not None and sw(p, 'This week only').is_checked() != week: d.locator('label', has_text='This week only').click()
     d.get_by_role('button', name='Apply recipe scale' if ok else 'Cancel').click(); p.wait_for_timeout(350)
-def note(p): return dlg(p).locator('.recipe-scale-note').inner_text()
+def note(p):  # D20 (her call 2026-12-19): no notes under the switches
+    assert dlg(p).locator('.recipe-scale-note').count() == 0; return ''
 def ev(p, js): return p.evaluate(js)
 def viewer_scale(p):
     v = p.locator('#recipeViewer')
@@ -67,7 +68,7 @@ with sync_playwright() as pw:
         # ---- Meal Groups row: switch starts OFF (remembered)
         t.inline(p, 100); p.wait_for_timeout(300); t.row(p, 100).locator('.group-scale-action').click(); p.wait_for_timeout(300)
         assert not sw(p, 'This week only').is_checked() and sw(p, 'Scale to parent recipe').count() == 0
-        assert 'from now on' in note(p); dlg(p).screenshot(path=str(OUT / (tag + '-1-groups-off.png')))
+        assert note(p) == ''; dlg(p).screenshot(path=str(OUT / (tag + '-1-groups-off.png')))
         apply(p, label='2×')
         assert ev(p, 'h826.def(100)') == 2 and ev(p, 'h826.days(100).map(d=>h826.m(100,d))') == [1, 1] and ev(p, 'h826.fresh(100)') == 2
         # ---- Meal Groups row with the switch ON: this-week recipe scale
@@ -75,7 +76,7 @@ with sync_playwright() as pw:
         t.row(p, 100).locator('.group-scale-badge').click(); p.wait_for_timeout(300)
         assert dlg(p).get_by_label('Other multiplier').input_value() == '2'
         d = dlg(p); d.locator('label', has_text='This week only').click(); p.wait_for_timeout(100)
-        assert 'until the week rolls over' in note(p); d.screenshot(path=str(OUT / (tag + '-2-groups-on.png')))
+        assert note(p) == ''; d.screenshot(path=str(OUT / (tag + '-2-groups-on.png')))
         apply(p, label='3×')
         assert ev(p, 'h826.hist()') == h0 + 1
         assert ev(p, 'h826.def(100)') == 2 and ev(p, 'h826.base(100)') == 3, 'remembered stays 2, this week 3'
@@ -93,21 +94,17 @@ with sync_playwright() as pw:
         assert ev(p, 'h826.base(100)') == 1.5 and ev(p, 'h826.weekly()') == '{}'
         # ---- week card: switch starts ON = this one meal
         p.evaluate("h826.week('Sunday')"); p.wait_for_timeout(300)
-        assert sw(p, 'This week only').is_checked() and 'Just this meal, this week.' in note(p)
+        assert sw(p, 'This week only').is_checked() and note(p) == ''
         apply(p, label='3×')
         assert ev(p, "h826.m(100,'Sunday')") == 3 and ev(p, "h826.m(100,'Thursday')") == 1 and ev(p, 'h826.def(100)') == 1.5
         # week card with the switch OFF: this meal + remembered; the other planned meal keeps its size
         p.evaluate("h826.week('Sunday')"); p.wait_for_timeout(300)
         apply(p, label='2×', week=False)
         assert ev(p, "h826.m(100,'Sunday')") == 2 and ev(p, "h826.m(100,'Thursday')") == 1 and ev(p, 'h826.def(100)') == 2
-        # ---- the note is closable, for every Scale window
+        # ---- D20: no note (and no tip X) on any Scale window with switches
         p.evaluate("h826.week('Sunday')"); p.wait_for_timeout(300)
-        close = dlg(p).get_by_role('button', name='Hide this tip'); assert close.count() == 1
-        close.first.click(); p.wait_for_timeout(200); assert not dlg(p).locator('.recipe-scale-note').is_visible()
+        assert dlg(p).get_by_role('button', name='Hide this tip').count() == 0 and note(p) == ''
         apply(p, ok=False)
-        t.row(p, 100).locator('.group-scale-badge').click(); p.wait_for_timeout(300); assert not dlg(p).locator('.recipe-scale-note').is_visible(), 'closed on all Scale windows'
-        apply(p, ok=False)
-        p.evaluate("h826.showTips()")
         # ---- recipe view: no meal -> switch on = this-week scale; with a meal -> that meal
         p.evaluate('h826.view(100,false)'); p.wait_for_timeout(500)
         viewer_scale(p)
@@ -133,7 +130,7 @@ with sync_playwright() as pw:
         assert sw(p, 'Scale to parent recipe').is_checked() and sw(p, 'This week only').is_disabled()
         assert dlg(p).locator('.recipe-scale-grid.scale-muted').count() == 0 and dlg(p).locator('.recipe-scale-custom.scale-muted').count() == 0, 'v827 (S189): sizes never look muted'
         assert dlg(p).get_by_label('Other multiplier').input_value() == '2' and dlg(p).get_by_role('button', name='2×', exact=True).get_attribute('aria-pressed') == 'true', 'the main recipe size shows as selected'
-        assert 'Follows' in note(p) or not dlg(p).locator('.recipe-scale-note').is_visible()
+        assert note(p) == ''
         dlg(p).screenshot(path=str(OUT / (tag + '-4-side-follow.png')))
         dlg(p).get_by_role('button', name='1×', exact=True).click(); p.wait_for_timeout(100)
         assert not sw(p, 'Scale to parent recipe').is_checked() and sw(p, 'This week only').is_checked() and not sw(p, 'This week only').is_disabled(), 'a manual size turns follow off'
@@ -187,7 +184,7 @@ with sync_playwright() as pw:
         p.locator('#undo').click(); p.wait_for_timeout(500); assert ev(p, 'h826.sides()') == before, 'Undo puts the old side back'
         # ---- Other meals: This week only on and muted
         p.evaluate('h826.extra()'); p.wait_for_timeout(300)
-        assert sw(p, 'This week only').is_checked() and not sw(p, 'This week only').is_disabled() and 'Just this meal, this week.' in note(p), 'v827 (S191): can turn it off'
+        assert sw(p, 'This week only').is_checked() and not sw(p, 'This week only').is_disabled() and note(p) == '', 'v827 (S191): can turn it off'
         d101 = ev(p, 'h826.def(101)'); apply(p, label='2×'); assert ev(p, 'h826.extraScale()') == 2 and ev(p, 'h826.def(101)') == d101, 'on: this Other meal only'
         p.evaluate('h826.extraOpen()'); p.wait_for_timeout(300); h1 = ev(p, 'h826.hist()'); apply(p, label='3×', week=False)
         assert ev(p, 'h826.extraScale()') == 3 and ev(p, 'h826.def(101)') == 3 and ev(p, 'h826.hist()') == h1 + 1, 'off: remembered too, one Undo step'

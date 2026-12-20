@@ -1234,6 +1234,10 @@ window.addEventListener('popstate',e=>{
  if(typeof groupDialogStack!=='undefined'&&groupDialogStack.length)return;
  // v526: the Back step that closes such a dialog belongs to the group-dialog handler too (else it stays 'closing' forever and search, locate, etc. hang).
  if(typeof groupHistoryClosing!=='undefined'&&groupHistoryClosing)return;
+ /* S219 (found 2026-12-19): a pop-up over the recipe view (the Ask AI sheet, the cooking timer, a question) takes this Back press and
+    the recipe stays; before, Back closed the recipe and left the pop-up showing. Same way as a pop-up over the meal editor (ui.js). */
+ if(recipeViewer&&!recipeViewerHistoryClosing){const view=recipeViewer,over=[...document.querySelectorAll('[aria-modal=true]')].filter(el=>el!==view.cover&&!view.cover.contains(el)&&el.getClientRects().length&&!el.closest('[inert]')&&view.cover.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING).at(-1);
+  if(over){window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');const cancel=['button[aria-label^=Cancel]','button[aria-label^=Close]','button[aria-label=No]'].map(q=>over.querySelector(q)).find(Boolean);if(cancel)cancel.click();else over.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));e.stopImmediatePropagation();return}}
  if(recipeViewer?.cover.querySelector('#recipeScaleMenu:not([hidden])')){window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:recipeViewer.mealId,context:recipeViewer.context}},'');recipeViewer.cancelScaleDraft?.();e.stopImmediatePropagation();return}
  if(recipeViewer?.contentEdit){const view=recipeViewer;window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');e.stopImmediatePropagation();return}
  if(recipeViewer?.linkEdit){const view=recipeViewer;window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');recipeLinkMessage(view,'Save or cancel the current ingredient links before leaving the recipe.');e.stopImmediatePropagation();return}

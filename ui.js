@@ -597,13 +597,13 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
   if(followSw)followSw.cb.checked=state.follow;
   if(weekSw){const off=state.follow||weekForced!==null;weekSw.cb.checked=state.week;weekSw.cb.disabled=off;weekSw.row.classList.toggle('scale-muted',off)}
   /* v827 (S189): the sizes stay tappable-looking while following; the main recipe's size shows as selected */if(state.follow)input.value=String(parentValue);sync();
-  noteText.textContent=note||(state.follow?'Follows the main recipe’s size every time.':parent?(state.week?'Just this side, this week.':'Every time it is served with this main recipe.'):state.week?(context||weekLocked||oneMeal?'Just this meal, this week.':'This recipe, until the week rolls over.'):'Every time it is scheduled from now on. Meals already planned keep their size.');
+  /* D20 (her call 2026-12-19 3:53 PM): no notes under the switches, the switch says enough; a note passed in (Ask AI scale) stays */if(note)noteText.textContent=note;
  };
  for(const [value,text]of [[.5,'½×'],[1,'1×'],[1.5,'1½×'],[2,'2×'],[3,'3×']]){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=text;b.dataset.multiplier=String(value);b.style.cssText='flex:1 1 0;min-width:0;padding:10px 0;font-size:16px';b.onclick=()=>{state.follow=false;input.value=String(value);input.setCustomValidity('');refresh()};grid.append(b)}
  input.oninput=()=>{input.setCustomValidity('');if(state.follow){state.follow=false;refresh()}else sync()};
  if(followSw)followSw.cb.onchange=()=>{state.follow=followSw.cb.checked;if(!state.follow)input.value=String(parentValue);refresh()};
  if(weekSw)weekSw.cb.onchange=()=>{state.week=weekSw.cb.checked;refresh()};
- d.panel.append(grid,custom,...[followSw?.row,weekSw?.row].filter(Boolean),p);decoratePreferenceSwitches(d.panel);dismissibleTip(d.panel,p,'scale-note');refresh();
+ d.panel.append(grid,custom,...[followSw?.row,weekSw?.row].filter(Boolean),...(note?[p]:[]));decoratePreferenceSwitches(d.panel);if(note)dismissibleTip(d.panel,p,'scale-note');refresh();
  servingDialogFooter(d,'Apply recipe scale',()=>{
   const value=input.value.trim()?Number(input.value):NaN;if(!state.follow&&!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
   const ok=onApply?onApply(value,state):applyRecipeScale({meal,value,weekOnly:state.week,context,parent,follow:state.follow});if(ok===false)return;
