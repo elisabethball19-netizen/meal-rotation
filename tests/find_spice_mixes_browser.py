@@ -107,7 +107,9 @@ def run(browser, name):
     p.locator('.master-categories-heading .master-edit-groups').click(); p.wait_for_timeout(300)  # v904: header pencil, then pick the group
     p.locator('[aria-label="Edit groups"] .group-edit-pick', has_text='Mixes').first.click(); p.wait_for_timeout(300)
     assert p.locator('.recipe-bulk-new-group').count() == 1 and p.get_by_text('Use for weekly meals').count() == 0 and p.get_by_text('Automatically move pinned meals').count() == 0
-    p.get_by_label('Cancel group editing').click(); p.wait_for_timeout(300)
+    p.get_by_label('Cancel group editing').click(); p.wait_for_timeout(500)
+    assert p.locator('[aria-label="Edit groups"]').count() == 1  # v907: backing out returns to Edit groups; close it too
+    p.mouse.click(180, 6); p.wait_for_timeout(400); assert p.locator('[aria-label="Edit groups"]').count() == 0
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-mixes-group.png')))
     # Mixes group menu: Find spice mixes + Delete mixes, no Move or copy
     mg.get_by_label('More options for meals').first.click(); p.wait_for_timeout(250)
