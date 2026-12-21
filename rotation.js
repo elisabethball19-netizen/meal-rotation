@@ -1342,7 +1342,7 @@ function openMealSearch(saved=null){
     if(!q&&!selectedGroups.size)return;
     const matches=meals.filter(m=>(!selectedGroups.size||selectedGroups.has(m.cat))&&(!q||mealMatchesSearch(m,q,searchIngredients)||mealLabelHit(m,q)));
     // Name matches first; recipes found only by an ingredient follow, showing the matching ingredient line.
-    const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));const rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2;matches.sort((a,b)=>rank(a)-rank(b));
+    const byName=new Set(q?matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id):matches.map(m=>m.id));const rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2,live=searchInRotationOrder();/* S231 (her ask 2026-12-20 6:55 PM): meals in rotation first, then name, tag and ingredient matches */matches.sort((a,b)=>live(a)-live(b)||rank(a)-rank(b));
     // v568: a shared recipe (one recipe in several groups) is one row listing all its groups. The row stands for the selected copy, else the copy in the bulk source group, else the first.
     const prefer=m=>selectedRecipes.has(String(m.id))?2:selectedSourceGroup!==null&&m.cat===selectedSourceGroup?1:0,shown=new Map();for(const m of matches){const key=sharedRecipeIdentity(m),cur=shown.get(key);if(!cur||prefer(m)>prefer(cur))shown.set(key,m)}
     const rows=[...new Set(matches.map(sharedRecipeIdentity))].map(key=>shown.get(key)),groupsOf=meal=>{const key=sharedRecipeIdentity(meal);return [...new Set([meal,...meals.filter(m=>m!==meal&&sharedRecipeIdentity(m)===key)].map(m=>m.cat||'Unassigned meals'))].join(', ')};
@@ -1416,4 +1416,5 @@ function setRecipeStatus(meal,status){
 }
 /* v741 (S74): the group editor's 'Use for sides' choice; null means she has not chosen, so the groups already used for sides count */
 function sideGroupSetting(category){let values={};try{values=JSON.parse(localStorage.getItem(SIDE_GROUPS_KEY)||'{}')}catch(e){}const key=groupIdentity(category);return key&&typeof values[key]==='boolean'?values[key]:null}
+/* S231: search results put meals in rotation first. Returns m=>0 for a meal marked In rotation in a group that has a rotation, else 1. */function searchInRotationOrder(){const uses=new Map(),on=c=>{if(!uses.has(c))uses.set(c,groupUsesRotation(c));return uses.get(c)};return m=>m?.rotation&&m.cat&&on(m.cat)?0:1}
 function groupUsesRotation(category){const values=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');const key=groupIdentity(category);return !key||values[key]!==false}
