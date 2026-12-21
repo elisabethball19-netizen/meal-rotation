@@ -625,13 +625,18 @@ function openGroupRowScale(meal){
  if(!meal)return;openRecipeScaleWindow({meal,current:recipeBaseMultiplier(meal.id),weekDefault:false});
 }
 /* v826 (S188): Scale on a side row (week card Sides box or a Meal Groups row's Sides box) */
-function openSideScale(session,meal){
- const owner=meals.find(m=>String(m.id)===String(session.parent?.id));if(!owner||!meal)return;
+/* v898 (her ask 2026-12-21): the side's scale comes from one place, for its Scale window and its ×2 pill */
+function sideScaleInfo(session,meal){
+ const owner=meals.find(m=>String(m.id)===String(session.parent?.id));if(!owner||!meal)return null;
  let context=null;const target=session.groupRow?null:session.target;
  if(target){const source=target.week?previewMealPlanAdvance(null,null,target.planId):{plan:mealPlans.find(p=>p.id===target.planId),entries:recipePlanEntries(target.planId)},entry=source?.entries.find(e=>e.day===target.day&&String(e.meal.id)===String(meal.id)&&String(e.linkedTo||e.servingParentId||'')===String(owner.id))||source?.entries.find(e=>e.day===target.day&&String(e.meal.id)===String(meal.id));if(entry)context=target.week?pendingContext(source.plan,entry):cookingContext(target.planId,entry.day,entry.cat,meal,entry.linkedTo)}
  const parent=context?sideParentFor(context):owner;
  const fixed=parent?.sideScaleV1?.[String(meal.id)],current=context?occurrenceMultiplier(context):validRecipeMultiplier(fixed)?fixed:parent?recipeBaseMultiplier(parent.id):recipeBaseMultiplier(meal.id);
- openRecipeScaleWindow({meal,context,parent,current,weekDefault:true,onDone:()=>{keepPlanCardScroll();renderList({readOnly:true})}});
+ return {context,parent,current};
+}
+function openSideScale(session,meal){
+ const info=sideScaleInfo(session,meal);if(!info)return;
+ openRecipeScaleWindow({meal,...info,weekDefault:true,onDone:()=>{keepPlanCardScroll();renderList({readOnly:true})}});
 }
 function appendWeekNeedsTweaking(title,name,meal,card){/* v727 (S42): the Adjust icon sits right after the last word of the name, not by the chevron; a past collapsed card keeps it beside the name */
  const icon=needsTweakingIndicator(meal);if(!icon)return;
