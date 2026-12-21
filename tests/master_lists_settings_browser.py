@@ -32,7 +32,7 @@ def run(browser, name):
     heads = [h.strip() for h in p.locator('#settingsPanel details.settings-group > summary').all_inner_texts()]
     assert heads[:3] == ['Weekly schedule', 'Master lists', 'Display'], heads
     p.locator('[data-settings-group=lists] > summary').click(); p.wait_for_timeout(200)
-    row = p.locator('.settings-master-list-row')
+    row = p.locator('.settings-master-list-row:not([data-event-groceries])')  # D19 added Trip groceries and Company snacks below it
     assert row.inner_text().strip() == 'Master grocery list'
     look = ev('''(()=>{const r=document.querySelector('.settings-master-list-row'),s=document.querySelector('[data-settings-group=display] .settings-subgroup>summary'),a=getComputedStyle(r),b=getComputedStyle(s);
       return [a.fontSize===b.fontSize,a.color===b.color,Math.abs(r.getBoundingClientRect().height-s.getBoundingClientRect().height)<1,r.getBoundingClientRect().left===s.getBoundingClientRect().left,a.borderTopWidth==='0px']})()''')

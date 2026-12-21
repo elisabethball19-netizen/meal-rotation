@@ -1,0 +1,208 @@
+"""D19 shared calendar (her answers 2026-12-20 4:32-4:39 PM): Meal Rotation reads Task Planner's read-only hand-off
+'sharedHandoffV1:taskCalendar' (trips, company with guests, busy days). Both app files at 360px.
+
+Day notes on the first card of each day this week; the Coming up window (one day from its note, or the whole week after
+Start next week, each thing asked once); Leave empty for a trip (Undo); Swap with an easy meal / Easy meal / Pick a meal for
+a busy day; Scale for N more / Company meal / Pick a meal for company; Trip groceries and Company snacks in Settings > Master
+lists (copied once from the packing list's food, add, paste, remove, Cancel); ticking them onto groceries (Undo, never twice);
+nothing shows with no hand-off, a broken one, a wrong app, on Next week or on past days.
+Run: python3 tests/d19_shared_calendar_browser.py  (screenshots in /tmp/d19)"""
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+
+OUT = Path(os.environ.get('D19_OUT', '/tmp/d19'))
+OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.d19={
+ st:()=>typeof testStorage!=='undefined'?testStorage:localStorage,
+ week:()=>{follow126.seed();const p=mealPlans[0],days={Tuesday:'3',Wednesday:'4',Thursday:'5',Friday:'2',Saturday:'1'};
+  meals.find(m=>m.id===2).total=25;meals.find(m=>m.id===4).total=60;meals.find(m=>m.id===5).labels=['Company'];meals.find(m=>m.id===1).labels=['easy'];
+  meals.push({id:20,name:'Slow-braised short ribs with a very long name that wraps onto two lines',cat:'Potatoes',rotation:true,recipeStatus:'rotation',ingredients:['2 lb ribs'],groceryDefaultAll:true,url:'',labels:['Company'],total:240});
+  p.weekdayCategories={};p.weekdayMealOverrides={};p.cycleSlotChoices={};for(const [d,id]of Object.entries(days)){p.weekdayCategories[d]=['Rice'];p.weekdayMealOverrides[d+'::Rice']=id;p.cycleSlotChoices[d+'::Rice']={mealId:id,parentId:'',substitution:false}}
+  weekdayCategories=JSON.parse(JSON.stringify(p.weekdayCategories));weekdayMealOverrides=JSON.parse(JSON.stringify(p.weekdayMealOverrides));
+  restoringRotationCalendars=true;const entries=getDisplayedWeekdayMealsForPlan(p),calendar=rotationCalendarForPlan(p,entries),anchor=parseCookingLocalDate(p.mealPlanWeekStartV1);calendar.weekStart=p.mealPlanWeekStartV1;for(const e of entries){const key=rotationOccurrenceKey({...e,planId:p.id}),date=cookingLocalDate(cookingDateInWeek(e.day,anchor));calendar.occurrences[key]=date;calendar.assignedOn[key]=date;calendar.assignedAt[key]='2026-11-16T12:00:00.000Z';calendar.slots[rotationCalendarSlot(e)]=date}p.rotationCalendar=calendar;restoringRotationCalendars=false;
+  saveActiveMealPlan(false);persist();follow126.home()},
+ hand:(over={})=>{d19.st().setItem('sharedHandoffV1:taskCalendar',JSON.stringify({app:'task-planner',version:1,writtenAt:'2026-11-16T19:00:00.000Z',today:'2026-11-16',from:'2026-11-09',to:'2027-01-18',household:5,packingFood:['Pretzels','Beef jerky','Pretzels'],
+  days:{'2026-11-17':{busy:['Piano lessons']},'2026-11-18':{trip:{id:'t1@2026-11-18',name:'Lake Tahoe',start:'2026-11-18',end:'2026-11-19'}},'2026-11-19':{trip:{id:'t1@2026-11-18',name:'Lake Tahoe',start:'2026-11-18',end:'2026-11-19'}},
+   '2026-11-21':{company:{id:'c1@2026-11-21',name:'Grandma',start:'2026-11-21',end:'2026-11-21',guests:3}},'2026-11-15':{busy:['Past']}},...over}));follow126.home()},
+ notes:()=>[...document.querySelectorAll('.calendar-day-note')].map(n=>n.dataset.calendarDate+' '+n.textContent),
+ mealOn:day=>calendarDayEntries(mealPlans[0],day).map(e=>e.meal.id).join(','),
+ manual:()=>manualGroceryItems().map(i=>i.text),
+ store:()=>eventGroceryStore(),
+ x:src=>eval(src)
+};'''
+
+
+def run(browser, name):
+    c, p, errors, prefix = sb.open_page(browser, name)
+    ev0 = p.evaluate
+    ev = lambda code: ev0('d19.x(%s)' % json.dumps(code))
+    ev('d19.week()'); p.wait_for_timeout(300)
+    short = name.split('.')[0]
+    top = lambda: p.locator('[role=dialog]').last
+    # nothing without a hand-off, or with a broken one / another app's
+    assert ev('d19.notes()') == [], 'no notes without a hand-off'
+    for bad in ['"nope"', '{"app":"x","version":1,"days":{}}', '{"app":"task-planner","version":2,"days":{}}']:
+        ev(f"d19.st().setItem('sharedHandoffV1:taskCalendar',{json.dumps(bad)});follow126.home()")
+        assert ev('d19.notes()') == [], ('nothing from a bad hand-off', bad)
+    if name == 'meal-rotation-test.html':
+        ev("window.localStorage.setItem('sharedHandoffV1:taskCalendar',JSON.stringify({app:'task-planner',version:1,days:{'2026-11-17':{busy:['Real']}}}));follow126.home()")
+        assert ev('d19.notes()') == [], 'the test app never reads the real app\'s hand-off'
+        ev("window.localStorage.removeItem('sharedHandoffV1:taskCalendar')")
+    ev('d19.hand()'); p.wait_for_timeout(200)
+    notes = ev('d19.notes()')
+    assert notes == ['2026-11-17 Busy · Piano lessons', '2026-11-18 Away · Lake Tahoe', '2026-11-19 Away · Lake Tahoe', '2026-11-21 Company · Grandma · 3 guests'], notes
+    look = ev('''(()=>{const n=document.querySelector('.calendar-day-note');return getComputedStyle(n).fontSize})()''')
+    assert look == '12px', ('the note is the size of Last cooked (12px)', look)
+    p.screenshot(path=str(OUT / f'{short}-1-notes.png'), full_page=True)
+    # Next week shows no notes
+    ev('follow126.home(1)'); p.wait_for_timeout(150)
+    assert ev('d19.notes()') == [], 'no notes on Next week'
+    ev('follow126.home()'); p.wait_for_timeout(150)
+    # Trip: leave the day empty, the window comes back, Undo brings the meal back
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    assert top().get_attribute('aria-label') == 'Coming up this week'
+    assert 'Wednesday · Away · Lake Tahoe' in top().inner_text()
+    p.screenshot(path=str(OUT / f'{short}-2-trip.png'))
+    top().get_by_role('button', name='Leave Wednesday empty').click(); p.wait_for_timeout(600)
+    assert ev("d19.mealOn('Wednesday')") == '', 'Wednesday is empty'
+    assert top().get_by_text('Nothing is planned that day.').count() == 1, 'the window comes back, now with nothing planned'
+    top().get_by_role('button', name='Done').click(); p.wait_for_timeout(300)
+    assert p.locator('.compact-meal-dialog').count() == 0
+    p.click('#undo'); p.wait_for_timeout(400)
+    assert ev("d19.mealOn('Wednesday')") == '4', 'Undo brings Wednesday\'s meal back'
+    # Busy Tuesday (Thai Garlic Pork, no time saved): swap with the easy meal on Friday (25 min); Thursday's Easy tag is on a trip day
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
+    links = top().locator('.calendar-question-links button').all_inner_texts()
+    assert links == ['Swap with Chili-Garlic Broth Bowls (Fri)', 'Easy meal', 'Pick a meal'], links
+    top().get_by_role('button', name='Swap with Chili-Garlic Broth Bowls (Fri)').click(); p.wait_for_timeout(600)
+    assert ev("d19.mealOn('Tuesday')") == '2' and ev("d19.mealOn('Friday')") == '3', ('swapped', ev("d19.mealOn('Tuesday')"))
+    assert 'Chili-Garlic Broth Bowls is already an easy one.' in top().inner_text(), 'after the swap Tuesday is already easy'
+    top().get_by_role('button', name='Done').click(); p.wait_for_timeout(300)
+    p.click('#undo'); p.wait_for_timeout(400)
+    assert ev("d19.mealOn('Tuesday')") == '3'
+    # Easy meal opens the meal picker with Easy meals first (tagged Easy before quick ones)
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
+    top().get_by_role('button', name='Easy meal').click(); p.wait_for_timeout(500)
+    picker = p.locator('.weekday-meal-picker')
+    assert picker.count() == 1
+    first = picker.locator('.calendar-suggest-card')
+    assert first.locator('.master-category-title strong').inner_text() == 'Easy meals'
+    easy = [t.strip() for t in first.locator('.master-category-meals > *').all_inner_texts()]
+    assert easy[0].startswith('Chicken Curry') and easy[1].startswith('Chili-Garlic') and len(easy) == 2, easy
+    p.screenshot(path=str(OUT / f'{short}-3-easy-picker.png'))
+    p.go_back(); p.wait_for_timeout(600)
+    assert picker.count() == 0, 'Back closes the picker'
+    # Company Saturday: Scale for 3 more starts at 1.5 (5 at home + 3 = 1.6, nearest quarter); Apply sets this week's scale
+    if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
+        top().get_by_role('button', name='Done').click(); p.wait_for_timeout(300)
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
+    links = top().locator('.calendar-question-links button').all_inner_texts()
+    assert links == ['Scale for 3 more', 'Company meal', 'Pick a meal'], links
+    p.screenshot(path=str(OUT / f'{short}-4-company.png'))
+    top().get_by_role('button', name='Scale for 3 more').click(); p.wait_for_timeout(500)
+    scale = p.locator('.recipe-scale-window')
+    assert scale.count() == 1 and scale.locator('strong').first.inner_text() == 'Scale for 3 guests'
+    assert scale.locator('input[type=number]').input_value() == '1.5'
+    assert scale.locator('.recipe-scale-option[aria-pressed=true]').inner_text() == '1½×'
+    scale.get_by_role('button', name='Apply recipe scale').click(); p.wait_for_timeout(600)
+    mult = ev("(()=>{const e=calendarDayEntries(mealPlans[0],'Saturday')[0];return planEntryMultiplier(mealPlans[0],e,false)})()")
+    assert mult == 1.5, mult
+    assert top().get_attribute('aria-label') == 'Coming up this week', 'the window comes back after Scale'
+    top().get_by_role('button', name='Company meal').click(); p.wait_for_timeout(500)
+    comp = [t.strip() for t in picker.locator('.calendar-suggest-card .master-category-meals > *').all_inner_texts()]
+    assert len(comp) == 2 and any(t.startswith('Crying Tiger') for t in comp) and any(t.startswith('Slow-braised') for t in comp), comp
+    p.screenshot(path=str(OUT / f'{short}-5-company-picker.png'))
+    picker.locator('.calendar-suggest-card .master-category-meals > *', has_text='Slow-braised').first.click(); p.wait_for_timeout(200)
+    picker.locator('button[aria-label=Save]').click(); p.wait_for_timeout(700)
+    assert ev("d19.mealOn('Saturday')") == '20', ('company meal picked', ev("d19.mealOn('Saturday')"))
+    if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
+        top().get_by_role('button', name='Done').click(); p.wait_for_timeout(300)
+    p.click('#undo'); p.wait_for_timeout(400)
+    assert ev("d19.mealOn('Saturday')") == '1', ('Undo puts the old meal back', ev("d19.mealOn('Saturday')"), ev('document.querySelectorAll("[role=dialog]").length'), ev('history.length'))
+    # Trip groceries in Settings > Master lists: copied once from the packing list's food
+    p.click('#settings'); p.wait_for_timeout(400)
+    p.locator('[data-settings-group=lists] > summary').click(); p.wait_for_timeout(200)
+    rows = [t.strip() for t in p.locator('.settings-master-list-row').all_inner_texts()]
+    assert rows == ['Master grocery list', 'Trip groceries', 'Company snacks'], rows
+    p.locator('[data-event-groceries=trip]').click(); p.wait_for_timeout(400)
+    dlg = p.locator('.event-grocery-list-dialog')
+    names = [i.input_value() for i in dlg.locator('.event-grocery-name').all()]
+    assert names == ['Pretzels', 'Beef jerky'], names
+    dlg.locator('.manual-grocery-field').fill('Trail mix'); dlg.locator('.manual-grocery-field').press('Enter')
+    dlg.locator('.manual-grocery-field').evaluate('f=>{const dt=new DataTransfer();dt.setData("text/plain","- Apples\\n- Pretzels\\nGranola bars");f.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}))}')
+    dlg.locator('.event-grocery-name').last.fill('Granola bars with a very long name that should wrap or scroll nicely in the box')
+    dlg.locator('button[aria-label="Remove Beef jerky"]').click()
+    p.screenshot(path=str(OUT / f'{short}-6-trip-list.png'))
+    dlg.locator('button[aria-label="Save trip groceries"]').click(); p.wait_for_timeout(300)
+    got = [i['name'] for i in ev('d19.store().lists.trip.items')]
+    assert got == ['Pretzels', 'Trail mix', 'Apples', 'Granola bars with a very long name that should wrap or scroll nicely in the box'], got
+    assert ev('d19.st().getItem("mealRotationEventGroceriesV1")') is not None and ev('settingsOpen=!document.getElementById("settingsPanel").classList.contains("hidden")'), 'saved, Settings stays open'
+    # Emptying it never copies the packing food again; Cancel keeps it as it was
+    p.locator('[data-event-groceries=trip]').click(); p.wait_for_timeout(300)
+    dlg.locator('button[aria-label="Remove Pretzels"]').click(); dlg.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    assert len(ev('d19.store().lists.trip.items')) == 4, 'Cancel changes nothing'
+    p.locator('[data-event-groceries=company]').click(); p.wait_for_timeout(300)
+    assert dlg.locator('.event-grocery-name').count() == 0 and 'Nothing on this list yet.' in dlg.inner_text(), 'Company snacks starts empty'
+    dlg.locator('.manual-grocery-field').fill('Crackers'); dlg.locator('button[aria-label="Save company snacks"]').click(); p.wait_for_timeout(300)
+    p.go_back(); p.wait_for_timeout(400)
+    if not ev('document.getElementById("settingsPanel").classList.contains("hidden")'):
+        p.locator('#settingsPanel .settings-footer button, #settingsPanel button[aria-label*="Cancel"], #settingsPanel button[aria-label*="Close"]').last.click(); p.wait_for_timeout(400)
+    # The whole-week window: groceries first; ticking onto this week's groceries, never twice, with Undo
+    ev('saveManualGroceryItems([{id:"m1",text:"Milk",checked:false}]);follow126.home()')
+    ev('openCalendarQuestions(null)'); p.wait_for_timeout(300)
+    assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Trip groceries', 'Company snacks']
+    days = top().locator('.calendar-question-day').all_inner_texts()
+    assert days == ['Tuesday · Busy · Piano lessons', 'Wednesday · Away · Lake Tahoe', 'Thursday · Away · Lake Tahoe', 'Saturday · Company · Grandma · 3 guests'], days
+    assert top().get_by_text('Its meals come back after you’re back.').count() == 1, 'the trip hint shows once'
+    p.screenshot(path=str(OUT / f'{short}-7-week.png'), full_page=False)
+    top().get_by_role('button', name='Trip groceries').click(); p.wait_for_timeout(400)
+    pick = p.locator('.event-grocery-picker')
+    pick.locator('.event-grocery-pick', has_text='Trail mix').locator('input').check()
+    pick.locator('.event-grocery-pick', has_text='Apples').locator('input').check()
+    p.screenshot(path=str(OUT / f'{short}-8-pick.png'))
+    pick.get_by_role('button', name='Add to groceries').click(); p.wait_for_timeout(400)
+    assert ev('d19.manual()') == ['Milk', 'Trail mix', 'Apples'], ev('d19.manual()')
+    p.screenshot(path=str(OUT / f'{short}-8b-toast.png'))
+    assert '2 items added to groceries' in p.locator('.serving-undo-toast').inner_text()
+    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    assert ev('d19.manual()') == ['Milk'], 'Undo takes them off'
+    ev('saveManualGroceryItems([...manualGroceryItems(),{id:"m2",text:"trail mix",checked:true}])')
+    if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
+        top().get_by_role('button', name='Done').click(); p.wait_for_timeout(300)
+    ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(300)
+    on = pick.locator('.event-grocery-pick', has_text='Trail mix').locator('input')
+    assert on.is_checked() and on.is_disabled() and 'On your list' in pick.inner_text(), 'already on the list: ticked and muted'
+    pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    # Start next week asks about the new week once (each thing once)
+    ev('''d19.hand({days:{'2026-11-26':{company:{id:'c2@2026-11-26',name:'Thanksgiving with the cousins',start:'2026-11-26',end:'2026-11-26',guests:null}}}})''')
+    assert ev('maybeAskCalendarQuestions()') is False, 'nothing new this week: no window'
+    asked = ev('Object.keys(calendarAsked()).length')
+    p.clock.set_fixed_time(datetime(2026, 11, 23, 20, tzinfo=timezone.utc)); ev('follow126.home()')
+    ev('openStartNextWeek(false)'); p.wait_for_timeout(400)
+    p.locator('.start-next-week-dialog button', has_text='Start next week →').last.click(); p.wait_for_timeout(1200)
+    assert top().get_attribute('aria-label') == 'Coming up this week', 'Start next week asks about the new week'
+    txt = top().inner_text()
+    assert 'Thursday · Company · Thanksgiving with the cousins' in txt and 'Scale' in txt and 'Company snacks' in txt, txt
+    p.screenshot(path=str(OUT / f'{short}-9-after-start.png'))
+    top().get_by_role('button', name='Done').click(); p.wait_for_timeout(300)
+    assert ev('maybeAskCalendarQuestions()') is False and ev('Object.keys(calendarAsked()).length') == asked + 1, 'asked once'
+    ev('''(()=>{const h=JSON.parse(d19.st().getItem('sharedHandoffV1:taskCalendar'));h.days['2026-11-26'].company.guests=4;d19.st().setItem('sharedHandoffV1:taskCalendar',JSON.stringify(h))})()''')
+    assert ev('maybeAskCalendarQuestions()') is True, 'a changed guest count asks again'
+    top().get_by_role('button', name='Done').click(); p.wait_for_timeout(300)
+    assert not errors, errors
+    c.close()
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    for name in ['index.html', 'meal-rotation-test.html']:
+        run(browser, name)
+        print('PASS', name)
+    browser.close()

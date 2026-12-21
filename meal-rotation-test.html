@@ -3935,6 +3935,21 @@ html{-webkit-tap-highlight-color:transparent}
 .meal-editor-keyboard-bar[hidden]{display:none!important}
 .meal-editor-keyboard-bar button{width:56px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:#242424}
 #editor.meal-editor-page:has(.meal-editor-keyboard-open),#editor .editor.meal-editor-keyboard-open{scroll-padding-bottom:48px}/* D17: a focused field is brought into view above the bar */
+/* D19 shared calendar: the day note on a week card (same size and colour as Last cooked), the Coming up window, Trip groceries and Company snacks */
+.calendar-day-note{display:flex;align-items:center;gap:5px;margin:5px 0 0;padding:2px 0;border:0;background:transparent;font:inherit;font-size:calc(12px * var(--text-factor,1));line-height:1.35;color:#4f5862;text-align:left;cursor:pointer;max-width:100%;touch-action:manipulation}
+.calendar-day-note svg{flex:none}.calendar-day-note span{min-width:0;overflow-wrap:anywhere}
+.calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
+.calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
+.calendar-questions-dialog .calendar-question-hint{margin:4px 0 2px;font-size:14px}
+.calendar-questions-dialog .calendar-question-links{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.calendar-questions-dialog .calendar-question-links button{flex:1 1 auto;margin:0}
+body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Undo toast shows above the Coming up window */
+.calendar-questions-dialog .calendar-question-groceries{display:flex;gap:8px;margin:2px 0 4px}.calendar-questions-dialog .calendar-question-groceries button{flex:1 1 0;min-width:0}
+.calendar-questions-dialog .calendar-question-done{width:100%;margin-top:14px}
+.event-grocery-add,.event-grocery-row{display:flex;align-items:center;gap:6px}.event-grocery-add input,.event-grocery-name{flex:1;min-width:0}
+.event-grocery-name{border:1px solid #d8dde2;border-radius:8px;padding:8px 10px;font:inherit;font-size:16px}
+.event-grocery-rows{display:grid;gap:6px;margin-top:10px}.event-grocery-hint{margin:4px 0 10px;font-size:14px}
+.event-grocery-picks{display:grid;gap:2px}.event-grocery-pick{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:16px;overflow-wrap:anywhere}.event-grocery-pick small{font-size:13px}
+.grocery-add-head .event-grocery-edit{margin-left:auto;border:0;background:transparent;color:#2f6b4f;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:6px 2px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -11607,6 +11622,7 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
   const ok=onApply?onApply(value,state):applyRecipeScale({meal,value,weekOnly:state.week,context,parent,follow:state.follow});if(ok===false)return;
   d.close();if(onDone)onDone();else renderList({readOnly:true});
  });
+ return d;/* D19: the Coming up window comes back when this closes */
 }
 function openPlanCardScale(plan,entry,preview){
  markCardControlUsed('scale');
@@ -13705,6 +13721,151 @@ function populateAutoMoveSetting(parent){
 }
 function pinIconNode(label){const span=document.createElement('span');span.className='plan-pin-mark';span.setAttribute('role','img');span.setAttribute('aria-label',label);span.innerHTML=pinSvgMarkup(true,16);span.style.cssText='display:inline-flex;align-items:center;margin-left:4px;color:#5c6670;vertical-align:middle';return span}
 function clearedSlotMeal(plan,item){const slot=weekSchedule(plan).slots?.[temporarySlotKey(item.day,item.cat)];if(!slot||slot.kind!=='empty')return null;return underlyingSlotMeal(plan,item.day,item.cat)?.meal||null}
+/* D19 shared calendar (her answers 2026-12-20 4:32-4:39 PM, thread 'Plan shared calendar and trips home'). Task Planner is the
+   only place trips, company and busy days are entered; it writes the read-only hand-off 'sharedHandoffV1:taskCalendar' (Task
+   Planner O20: {app:'task-planner',version:1,today,from,to,days:{date:{trip,company:{guests},busy:[names],dayKind}},household,
+   packingFood}). Meal Rotation never writes it. (1) Start next week then asks about the new week in one window; anything added
+   later shows as a small note on that day's card that opens the same window for the day. (2) Away: the day can be left empty
+   and its meals come back after (the rotation waits). (3) Company dinners: Scale for N more, a Company meal (tagged Company)
+   or Pick a meal. (4) Busy days: an easy meal (tagged Easy first, else 30 minutes or less), a swap with this week's first.
+   (5) Trip groceries and Company snacks master lists (Settings > Master lists); a coming trip or visit offers its list to
+   tick onto this week's groceries. (6) Trip groceries starts as a one-time copy of the packing list's food. */
+const TASK_CALENDAR_KEY='sharedHandoffV1:taskCalendar',CALENDAR_ASKED_KEY='mealRotationCalendarAskedV1',EVENT_GROCERIES_KEY='mealRotationEventGroceriesV1';
+const EVENT_GROCERY_TITLE={trip:'Trip groceries',company:'Company snacks'},EASY_MINUTES=30;
+function readTaskCalendar(){try{const h=JSON.parse(testStorage.getItem(TASK_CALENDAR_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&h.days&&typeof h.days==='object'&&!Array.isArray(h.days)?h:null}catch(e){return null}}
+function taskCalendarDay(date,h=readTaskCalendar()){const d=h?.days?.[date];return d&&typeof d==='object'?d:null}
+function calendarDayBusy(d){return !!d&&!d.trip&&(Array.isArray(d.busy)&&d.busy.length>0||d.dayKind==='busy'||d.dayKind==='off')}
+function calendarDayHasNote(d){return !!d&&(!!d.trip||!!d.company||calendarDayBusy(d))}
+function calendarGuestText(n){return n+' '+(n===1?'guest':'guests')}
+function calendarDayNoteText(d){
+ if(d.trip)return 'Away · '+String(d.trip.name||'Trip');
+ const parts=[];if(d.company)parts.push('Company · '+String(d.company.name||'Visit')+(d.company.guests?' · '+calendarGuestText(d.company.guests):''));
+ if(calendarDayBusy(d))parts.push(Array.isArray(d.busy)&&d.busy.length?'Busy · '+d.busy.join(', '):'Busy day');return parts.join(' · ');
+}
+function mealTotalMinutes(meal){const n=v=>['string','number'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null,total=n(meal?.total);if(total!=null)return total;const prep=n(meal?.prep),cook=n(meal?.cook);return prep==null&&cook==null?null:(prep||0)+(cook||0)}
+function mealHasLabel(meal,label){return Array.isArray(meal?.labels)&&meal.labels.some(l=>String(l).trim().toLowerCase()===label)}
+function mealIsEasy(meal){if(mealHasLabel(meal,'easy'))return true;const t=mealTotalMinutes(meal);return t!=null&&t>0&&t<=EASY_MINUTES}
+function calendarSuggest(kind){return kind==='easy'?{label:'Easy meals',test:mealIsEasy,rank:meal=>mealHasLabel(meal,'easy')?0:1}:{label:'Company meals',test:meal=>mealHasLabel(meal,'company'),rank:()=>0}}
+// This week's dates for the open meal tab (Next week shows no notes or questions: its days are planned by Start next week).
+function calendarWeekDays(plan=mealPlans.find(p=>p.id===activePlanId)){if(!plan)return [];return orderedDays().map(day=>({day,date:cookingLocalDate(cookingDateInWeek(day,mealPlanWeekStart(plan)))}))}
+function calendarDayEntries(plan,day){return recipePlanEntries(plan.id).filter(e=>e.day===day&&e.linkedTo==null&&!e.servingParentId&&e.meal&&!String(e.meal.id).startsWith('empty:')&&!e.temporaryEmpty)}
+function calendarAskKeys(plan,date,d){const keys=[];if(d.trip)keys.push(plan.id+'|trip|'+d.trip.id+'|'+date);if(d.company)keys.push(plan.id+'|company|'+d.company.id+'|'+date+'|'+(d.company.guests||0));if(calendarDayBusy(d))keys.push(plan.id+'|busy|'+date);return keys}
+function calendarAsked(){try{const v=JSON.parse(testStorage.getItem(CALENDAR_ASKED_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
+// After Start next week: one window for everything in the new week she hasn't been asked about (each thing once).
+function maybeAskCalendarQuestions(){
+ if(rotationWeekOffset||!showTop||groceryTabActive||allMealsActive||editId!==null||document.querySelector('[role="dialog"],.modal-overlay'))return false;
+ const h=readTaskCalendar(),plan=mealPlans.find(p=>p.id===activePlanId);if(!h||!plan)return false;
+ const today=cookingLocalDate(new Date()),asked=calendarAsked(),fresh=[];
+ for(const {date}of calendarWeekDays(plan)){const d=taskCalendarDay(date,h);if(date<today||!calendarDayHasNote(d))continue;const keys=calendarAskKeys(plan,date,d);if(keys.some(k=>!asked[k]))fresh.push(...keys)}
+ if(!fresh.length)return false;
+ const cutoff=cookingLocalDate(new Date(Date.now()-60*864e5)),next=Object.fromEntries(Object.entries(asked).filter(([k])=>(k.match(/\d{4}-\d{2}-\d{2}/)?.[0]||'')>=cutoff));for(const k of fresh)next[k]=today;
+ try{testStorage.setItem(CALENDAR_ASKED_KEY,JSON.stringify(next))}catch(e){}
+ openCalendarQuestions(null);return true;
+}
+// The window: every day this week (today on) with a note, or just one day (from its card's note). Each choice opens the
+// app's own window for it (Leave empty, Scale, the meal picker, Swap); this window comes back when that one closes.
+function openCalendarQuestions(onlyDate=null){
+ const h=readTaskCalendar(),plan=mealPlans.find(p=>p.id===activePlanId);if(!h||!plan)return null;
+ const today=cookingLocalDate(new Date()),days=calendarWeekDays(plan).filter(x=>(onlyDate?x.date===onlyDate:x.date>=today)&&calendarDayHasNote(taskCalendarDay(x.date,h)));if(!days.length)return null;
+ const one=days.length===1&&onlyDate;
+ const dialog=compactMealDialog(one?days[0].day+' · '+calendarDayNoteText(taskCalendarDay(days[0].date,h)):'Coming up this week','Coming up this week',{sheet:true});dialog.box.classList.add('meal-options-compact','calendar-questions-dialog');
+ const reopen=()=>openCalendarQuestions(onlyDate),again=action=>()=>dialog.run(action,reopen);
+ const links=(actions)=>{const row=document.createElement('div');row.className='calendar-question-links';for(const [label,action]of actions){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=label;b.onclick=again(action);row.append(b)}dialog.box.append(row);return row};
+ const line=(text,cls='calendar-question-meal')=>{const p=document.createElement('p');p.className=cls;p.textContent=text;dialog.box.append(p);return p};
+ // Groceries first: a trip or visit this week or in the week after (her ask 4:35 PM).
+ const soon=new Set();for(let i=0;i<14;i++){const date=cookingLocalDate(new Date(parseCookingLocalDate(today).getTime()+i*864e5)),d=taskCalendarDay(date,h);if(d?.trip)soon.add('trip');if(d?.company)soon.add('company')}
+ if(!one&&soon.size){const row=document.createElement('div');row.className='calendar-question-groceries';for(const kind of ['trip','company'])if(soon.has(kind)){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=EVENT_GROCERY_TITLE[kind];b.setAttribute('aria-label','Show '+EVENT_GROCERY_TITLE[kind].toLowerCase());b.onclick=again(()=>openEventGroceryPicker(kind));row.append(b)}dialog.box.append(row)}
+ let tripHint=false;
+ for(const {day,date}of days){
+  const d=taskCalendarDay(date,h),entries=calendarDayEntries(plan,day),cats=getDayCategories(day);
+  if(!one){const head=line(day+' · '+calendarDayNoteText(d),'calendar-question-day');head.style.background=colorForDay(day)}
+  if(d.trip){
+   if(entries.length){const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';b.textContent='Leave '+day+' empty';b.onclick=again(()=>leaveWeekEmpty(day,null,true));dialog.box.append(b);if(!tripHint){tripHint=true;line('Its meals come back after you’re back.','muted calendar-question-hint')}}
+   else line(day===days[0].day&&one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
+   continue;
+  }
+  const busy=calendarDayBusy(d);
+  if(!entries.length){links([['Pick a meal',()=>openWeekdayMealChooser(day,cats[0]||null,null,!cats.length,busy&&!d.company?{suggest:calendarSuggest('easy')}:d.company?{suggest:calendarSuggest('company')}:{})]]);continue}
+  for(const entry of entries){
+   const meal=entry.meal,actions=[],slow=busy&&!mealIsEasy(meal);
+   if(busy&&!slow&&!d.company){line((meal.name||'Meal')+' is already an easy one.','muted calendar-question-hint');continue}
+   line(meal.name||'Meal');
+   if(d.company){
+    const guests=d.company.guests,context=cookingContext(plan.id,entry.day,entry.cat,meal,entry.linkedTo);
+    if(guests){const home=Number(h.household)>0?Number(h.household):Number(meal.servings)>0?Number(meal.servings):4,factor=Math.max(1.25,Math.round((home+guests)/home*4)/4);
+     actions.push(['Scale for '+guests+' more',()=>openRecipeScaleWindow({meal,context,current:factor,weekDefault:true,title:'Scale for '+calendarGuestText(guests)})])}
+    else actions.push(['Scale',()=>openRecipeScaleWindow({meal,context,current:planEntryMultiplier(plan,entry,false),weekDefault:true})]);
+    actions.push(['Company meal',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional,{suggest:calendarSuggest('company')})]);
+   }
+   if(slow){
+    const swap=weekSwapTargets(plan.id,day,entry.cat,meal.id,0).find(t=>{if(t.disabled||!t.entry?.meal||!mealIsEasy(t.entry.meal))return false;const other=calendarWeekDays(plan).find(x=>x.day===t.day)?.date,o=taskCalendarDay(other,h);return other>=today&&!o?.trip&&!calendarDayBusy(o)});
+    if(swap)actions.push(['Swap with '+(swap.entry.meal.name||'meal')+' ('+swap.day.slice(0,3)+')',()=>applyWeekSwap(plan.id,day,entry.cat,meal,0,swap)]);
+    actions.push(['Easy meal',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional,{suggest:calendarSuggest('easy')})]);
+   }
+   actions.push(['Pick a meal',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional)]);
+   links(actions);
+  }
+ }
+ const done=document.createElement('button');done.type='button';done.className='smallbtn calendar-question-done';done.textContent='Done';done.onclick=dialog.close;dialog.box.append(done);
+ done.focus({preventScroll:true});return dialog;
+}
+// The small note on the first card of each day this week (from today on) that has something on Task Planner's calendar.
+function appendCalendarDayNotes(list,plan){
+ if(rotationWeekOffset)return;const h=readTaskCalendar();if(!h)return;const today=cookingLocalDate(new Date()),seen=new Set();
+ for(const card of list.querySelectorAll('.plan-meal-card[data-date]')){
+  const date=card.dataset.date;if(seen.has(date))continue;seen.add(date);const d=taskCalendarDay(date,h);if(date<today||!calendarDayHasNote(d))continue;
+  const note=document.createElement('button');note.type='button';note.className='calendar-day-note';note.dataset.calendarDate=date;
+  const icon=d.trip?'<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>':d.company?'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>':'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
+  note.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';
+  const text=document.createElement('span');text.textContent=calendarDayNoteText(d);note.append(text);note.setAttribute('aria-label',calendarDayNoteText(d)+'. Meal choices for '+card.dataset.scheduleDay);
+  note.onclick=event=>{event.preventDefault();event.stopPropagation();openCalendarQuestions(date)};
+  (card.querySelector('.plan-card-content')||card).append(note);
+ }
+}
+// Trip groceries and Company snacks: plain lists of names. {version:1,lists:{trip:{items:[{id,name}],seeded},company:{items}}}
+function eventGroceryStore(){let v=null;try{v=JSON.parse(testStorage.getItem(EVENT_GROCERIES_KEY)||'null')}catch(e){}if(!v||typeof v!=='object'||!v.lists||typeof v.lists!=='object')v={version:1,lists:{}};for(const k of ['trip','company']){const l=v.lists[k];v.lists[k]={items:Array.isArray(l?.items)?l.items.filter(i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&i.name.trim()):[],seeded:!!l?.seeded}}return v}
+function saveEventGroceryStore(v){testStorage.setItem(EVENT_GROCERIES_KEY,JSON.stringify(v))}
+function newEventGroceryId(){return 'eg-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))}
+// Her pick 4:39 PM: Trip groceries starts as a copy of the packing list's food, once; after that the lists are separate.
+function eventGroceryItems(kind){
+ const v=eventGroceryStore(),l=v.lists[kind];
+ if(kind==='trip'&&!l.seeded&&!l.items.length){const food=readTaskCalendar()?.packingFood;if(Array.isArray(food)){const seen=new Set(),items=[];for(const raw of food){const name=String(raw||'').trim(),k=name.toLowerCase();if(name&&!seen.has(k)){seen.add(k);items.push({id:newEventGroceryId(),name})}}if(items.length){l.items=items;l.seeded=true;try{saveEventGroceryStore(v)}catch(e){}}}}
+ return l.items;
+}
+function openEventGroceryList(kind,after=null){
+ let draft=eventGroceryItems(kind).map(i=>({...i}));
+ const d=recipeBulkDialog(EVENT_GROCERY_TITLE[kind],null,true);d.panel.classList.add('serving-add-dialog','event-grocery-list-dialog');
+ const hint=document.createElement('p');hint.className='muted event-grocery-hint';hint.textContent=kind==='trip'?'Things you buy before a trip. A coming trip offers this list.':'Snacks to have in when company comes. A coming visit offers this list.';
+ const rows=document.createElement('div');rows.className='event-grocery-rows';
+ const add=document.createElement('div');add.className='event-grocery-add';const field=document.createElement('input');field.type='text';field.className='manual-grocery-field';field.placeholder=kind==='trip'?'Add an item, like Trail mix':'Add an item, like Crackers';field.setAttribute('aria-label','Add an item');field.enterKeyHint='done';
+ const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add item');add.append(field,plus);
+ const draw=()=>{rows.replaceChildren();if(!draft.length){const p=document.createElement('p');p.className='muted';p.textContent='Nothing on this list yet.';rows.append(p)}
+  for(const item of draft){const row=document.createElement('div');row.className='event-grocery-row';const name=document.createElement('input');name.type='text';name.className='event-grocery-name';name.value=item.name;name.setAttribute('aria-label','Item name');name.oninput=()=>{item.name=name.value};
+   const del=document.createElement('button');del.type='button';del.className='iconbtn';setIconButton(del,'delete','Remove '+item.name);del.onclick=()=>{draft=draft.filter(x=>x!==item);draw()};row.append(name,del);rows.append(row)}};
+ // A pasted list adds one item per line.
+ const put=(raw=field.value)=>{const lines=String(raw).split(/\r?\n/).map(s=>s.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean);for(const name of lines)if(!draft.some(x=>x.name.trim().toLowerCase()===name.toLowerCase()))draft.push({id:newEventGroceryId(),name});field.value='';draw()};
+ plus.onclick=()=>{put();field.focus({preventScroll:true})};field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();put()}};field.addEventListener('paste',e=>{const text=e.clipboardData?.getData('text')||'';if(!/\r?\n/.test(text.trim()))return;e.preventDefault();put(text)});
+ d.panel.append(hint,add,rows);draw();
+ servingDialogFooter(d,'Save '+EVENT_GROCERY_TITLE[kind].toLowerCase(),()=>{if(field.value.trim())put();const v=eventGroceryStore();v.lists[kind]={items:draft.map(i=>({id:i.id,name:i.name.trim()})).filter(i=>i.name),seeded:true};saveEventGroceryStore(v);d.close();after?.()});
+ return d;
+}
+// Tick what goes on this week's groceries (added unticked to the list's own items, never twice).
+function openEventGroceryPicker(kind){
+ const items=eventGroceryItems(kind),have=new Set(manualGroceryItems().map(i=>i.text.trim().toLowerCase()));
+ const d=recipeBulkDialog(EVENT_GROCERY_TITLE[kind],null,true);d.panel.classList.add('serving-add-dialog','event-grocery-picker');
+ const head=document.createElement('div');head.className='grocery-add-head';const heading=d.panel.querySelector(':scope > strong');const edit=document.createElement('button');edit.type='button';edit.className='text-link event-grocery-edit';edit.textContent='Edit list';edit.onclick=()=>{d.close();openEventGroceryList(kind,()=>openEventGroceryPicker(kind));};if(heading){heading.replaceWith(head);head.append(heading,edit)}
+ const hint=document.createElement('p');hint.className='muted event-grocery-hint';hint.textContent='Tick what to add to this week’s groceries.';
+ const list=document.createElement('div');list.className='event-grocery-picks';const boxes=[];
+ if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent='Nothing on this list yet. Tap Edit list to add some.';list.append(p)}
+ for(const item of items){const label=document.createElement('label');label.className='settings-display-option event-grocery-pick';const cb=document.createElement('input');cb.type='checkbox';const on=have.has(item.name.trim().toLowerCase());cb.checked=on;cb.disabled=on;label.append(cb,document.createTextNode(item.name));if(on){const s=document.createElement('small');s.className='muted';s.textContent=' On your list';label.append(s)}list.append(label);if(!on)boxes.push({item,cb})}
+ d.panel.append(hint,list);
+ servingDialogFooter(d,'Add to groceries',()=>{const picked=boxes.filter(x=>x.cb.checked).map(x=>x.item.name.trim());d.close();if(!picked.length)return;const before=manualGroceryItems();
+  // One Undo step (the top bar's Undo or the toast's): the list goes back to how it was.
+  const undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;snapshot(JSON.stringify(undo));
+  saveManualGroceryItems([...before,...picked.map(text=>({id:crypto.randomUUID?.()||'manual-'+Date.now()+'-'+Math.random().toString(36).slice(2),text,checked:false}))]);
+  renderList({readOnly:true});showServingUndoToast((picked.length===1?'1 item':picked.length+' items')+' added to groceries')});
+ return d;
+}
 function openRotateOptions(allTabs=false,auto=false){
  // Reuse the existing active-plan scope; hidden plans are never included implicitly.
  if(allTabs)saveActiveMealPlan();const plans=advanceScopePlans(allTabs);if(!plans.length)return;
@@ -13758,6 +13919,7 @@ function openRotateOptions(allTabs=false,auto=false){
   }
   else if(autoChanged)snapshot(JSON.stringify(before));
   if(autoMoved){const name=autoMoved.name||'Meal';setTimeout(()=>showServingUndoToast(name+' moved to rotation'),0)}
+  setTimeout(()=>maybeAskCalendarQuestions(),350);/* D19: then ask about the new week's trips, company and busy days */
  };
  if(auto){const row=document.createElement('div');row.className='start-week-actions';const later=document.createElement('button');later.type='button';later.className='smallbtn';later.textContent='Not yet';later.onclick=d.close;row.append(apply,later);d.panel.append(list,label,row)}else d.panel.append(list,label,apply);decoratePreferenceSwitches(d.panel);close.focus({preventScroll:true});
 }
@@ -14947,7 +15109,10 @@ function masterListsSettingsGroup(){
  const row=document.createElement('button');row.type='button';row.className='settings-master-list-row';
  row.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg><span>Master grocery list</span>';
  row.onclick=()=>openIngredientMaster({fromSettings:true});
- group.content.append(row);return group.details;
+ group.content.append(row);
+ /* D19: Trip groceries and Company snacks (her ask 2026-12-20 4:35 PM) */
+ for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceryList(kind);group.content.append(r)}
+ return group.details;
 }
 function deletedRecipesSettingsGroup(){
  const group=makeSettingsGroup('deleted','Deleted recipes'),body=document.createElement('div');body.className='deleted-recipes-settings';group.content.append(body);
@@ -16075,7 +16240,7 @@ const mealSlotsByDay={};
 for(const item of displayedTop)mealSlotsByDay[item.day]=(mealSlotsByDay[item.day]||0)+1;
 let previousRenderedDay=null;
 const renderedSlotsByDay={};
-const cardTasks=null;displayedTop.forEach(entry=>{list.append(decoratePastAndTodayCard(renderPlanMealCard(currentPlan,entry,{tasks:cardTasks,linked:inlineLinkedByParent.get(entry.day+'|'+String(entry.meal?.id))||[]})))});appendExtraMealsCard(list,currentPlan);return}if(!showTop){renderMasterCategories(list);return}if(!active)return;const featuredColorById=new Map();for(const entry of getDisplayedWeekdayMealsForPlan(masterDisplayPlan())){if(!featuredColorById.has(String(entry.meal.id)))featuredColorById.set(String(entry.meal.id),colorForDay(entry.day))} [['IN ROTATION',true],['IDEAS',false]].forEach(([title,rot])=>{let h=document.createElement('div');h.className='section';h.textContent=title;list.append(h);masterRecipeOrder(active).filter(m=>m.rotation===rot).forEach(m=>{let row=document.createElement('div');row.className='meal';row.dataset.mealId=String(m.id);if(featuredColorById.has(String(m.id))){row.style.backgroundColor=featuredColorById.get(String(m.id));row.style.borderRadius='8px';row.classList.add('featured-top-meal')}bindMealSwipe(row,m);if(rot&&manualRecipeOrdering){let up=document.createElement('button');up.className='move';up.textContent='↑';up.title='Tap: move to top; long press: move up one';up.setAttribute('aria-label','Move '+(m.name||'meal')+' up');function bindMoveArrow(btn,dir){let holdTimer=null,held=false;btn.addEventListener('pointerdown',()=>{held=false;holdTimer=setTimeout(()=>{held=true;const group=meals.filter(x=>x.cat===m.cat&&x.rotation);const pos=group.findIndex(x=>x.id===m.id),target=pos+dir;if(pos<0||target<0||target>=group.length)return;snapshot();const other=group[target],a=meals.indexOf(m),b=meals.indexOf(other);if(a>=0&&b>=0){meals[a]=other;meals[b]=m;clearOverridesForCat(m.cat);persist();renderList()}},500)});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearTimeout(holdTimer)));btn.onclick=()=>{if(held){held=false;return}moveMasterCategoryMeal(m,dir,false)}}bindMoveArrow(up,-1);row.append(up);let down=document.createElement('button');down.className='move';down.textContent='↓';down.title='Tap: move to bottom; long press: move down one';down.setAttribute('aria-label','Move '+(m.name||'meal')+' down');bindMoveArrow(down,1);row.append(down)}else if(!rot){let cb=document.createElement('input');cb.type='checkbox';cb.className='check';cb.setAttribute('aria-label','Add to rotation');cb.onchange=()=>{if(cb.checked)promoteMealToRotation(m)};row.append(cb)}let body=document.createElement('div');body.className='mealbody';let name=document.createElement('button');name.className='mealname';name.textContent=m.name;name.style.userSelect='none';name.style.webkitUserSelect='none';name.style.webkitTouchCallout='none';name.style.touchAction='pan-y';name.addEventListener('selectstart',e=>e.preventDefault());name.onclick=e=>{if(m.url){e.preventDefault();window.open(m.url,'_blank','noopener')}};bindRenameLongPress(name,m);name.oncontextmenu=e=>e.preventDefault();body.append(name);bindRecipeTimerName(name,m);appendNeedsTweakingIndicator(body,m);appendMealTimes(body,m);row.append(body);list.append(row)})});let add=document.createElement('button');add.className='smallbtn add-meal-floating';add.textContent='+';add.title='Add meal';add.setAttribute('aria-label','Add meal');add.onclick=()=>{snapshot();let m={id:id++,cat:active,name:'',rotation:false,prep:'',cook:'',total:'',url:''};meals.push(m);openEditor(m.id)};document.body.append(add)}function openLinkedMealEditorInline(meal,navigationOrigin=null){openEditor(meal.id,false,navigationOrigin)}
+const cardTasks=null;displayedTop.forEach(entry=>{list.append(decoratePastAndTodayCard(renderPlanMealCard(currentPlan,entry,{tasks:cardTasks,linked:inlineLinkedByParent.get(entry.day+'|'+String(entry.meal?.id))||[]})))});appendExtraMealsCard(list,currentPlan);appendCalendarDayNotes(list,currentPlan);return}if(!showTop){renderMasterCategories(list);return}if(!active)return;const featuredColorById=new Map();for(const entry of getDisplayedWeekdayMealsForPlan(masterDisplayPlan())){if(!featuredColorById.has(String(entry.meal.id)))featuredColorById.set(String(entry.meal.id),colorForDay(entry.day))} [['IN ROTATION',true],['IDEAS',false]].forEach(([title,rot])=>{let h=document.createElement('div');h.className='section';h.textContent=title;list.append(h);masterRecipeOrder(active).filter(m=>m.rotation===rot).forEach(m=>{let row=document.createElement('div');row.className='meal';row.dataset.mealId=String(m.id);if(featuredColorById.has(String(m.id))){row.style.backgroundColor=featuredColorById.get(String(m.id));row.style.borderRadius='8px';row.classList.add('featured-top-meal')}bindMealSwipe(row,m);if(rot&&manualRecipeOrdering){let up=document.createElement('button');up.className='move';up.textContent='↑';up.title='Tap: move to top; long press: move up one';up.setAttribute('aria-label','Move '+(m.name||'meal')+' up');function bindMoveArrow(btn,dir){let holdTimer=null,held=false;btn.addEventListener('pointerdown',()=>{held=false;holdTimer=setTimeout(()=>{held=true;const group=meals.filter(x=>x.cat===m.cat&&x.rotation);const pos=group.findIndex(x=>x.id===m.id),target=pos+dir;if(pos<0||target<0||target>=group.length)return;snapshot();const other=group[target],a=meals.indexOf(m),b=meals.indexOf(other);if(a>=0&&b>=0){meals[a]=other;meals[b]=m;clearOverridesForCat(m.cat);persist();renderList()}},500)});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearTimeout(holdTimer)));btn.onclick=()=>{if(held){held=false;return}moveMasterCategoryMeal(m,dir,false)}}bindMoveArrow(up,-1);row.append(up);let down=document.createElement('button');down.className='move';down.textContent='↓';down.title='Tap: move to bottom; long press: move down one';down.setAttribute('aria-label','Move '+(m.name||'meal')+' down');bindMoveArrow(down,1);row.append(down)}else if(!rot){let cb=document.createElement('input');cb.type='checkbox';cb.className='check';cb.setAttribute('aria-label','Add to rotation');cb.onchange=()=>{if(cb.checked)promoteMealToRotation(m)};row.append(cb)}let body=document.createElement('div');body.className='mealbody';let name=document.createElement('button');name.className='mealname';name.textContent=m.name;name.style.userSelect='none';name.style.webkitUserSelect='none';name.style.webkitTouchCallout='none';name.style.touchAction='pan-y';name.addEventListener('selectstart',e=>e.preventDefault());name.onclick=e=>{if(m.url){e.preventDefault();window.open(m.url,'_blank','noopener')}};bindRenameLongPress(name,m);name.oncontextmenu=e=>e.preventDefault();body.append(name);bindRecipeTimerName(name,m);appendNeedsTweakingIndicator(body,m);appendMealTimes(body,m);row.append(body);list.append(row)})});let add=document.createElement('button');add.className='smallbtn add-meal-floating';add.textContent='+';add.title='Add meal';add.setAttribute('aria-label','Add meal');add.onclick=()=>{snapshot();let m={id:id++,cat:active,name:'',rotation:false,prep:'',cook:'',total:'',url:''};meals.push(m);openEditor(m.id)};document.body.append(add)}function openLinkedMealEditorInline(meal,navigationOrigin=null){openEditor(meal.id,false,navigationOrigin)}
 // Undo restores only the removed occurrence and its linked cooking contexts.
 // Progress made on retained meals after Skip must remain untouched.
 function captureSkippedCookingState(plan,entry){
@@ -16331,7 +16496,14 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
    if(canAdd)list.append(addRow('once',typed),addRow('recipe',typed));else if(pendingAdd)pendingAdd=null;
    for(const meal of matches)list.append(recipeButton(meal,true));
    if(!matches.length&&!canAdd){const empty=document.createElement('p');empty.textContent='No matching meals.';empty.style.color='#666';list.append(empty)}
-  }else for(const cat of order){
+  }else{
+   /* D19: from the Coming up window, Company meals or Easy meals first (open), then the groups as usual */
+   if(options.suggest){const seen=new Set(),picks=[];for(const cat of order)for(const meal of masterRecipeOrder(cat))if(!seen.has(String(meal.id))&&options.suggest.test(meal)){seen.add(String(meal.id));picks.push(meal)}picks.sort((a,b)=>options.suggest.rank(a)-options.suggest.rank(b));
+    const card=document.createElement('div');card.className='master-category-card calendar-suggest-card';card.style.marginBottom='6px';const toggle=document.createElement('button');toggle.type='button';toggle.className='master-category-title';const open=!expanded.has('@suggest-closed');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',options.suggest.label+' ('+picks.length+' recipes)');toggle.style.cssText='width:100%;min-height:44px;padding:10px;gap:8px';
+    const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 24 24');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="'+(open?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/>';const name=document.createElement('strong');name.textContent=options.suggest.label;name.style.flex='1';const count=document.createElement('span');count.className='master-category-count';count.textContent=picks.length+' '+(picks.length===1?'recipe':'recipes');toggle.append(arrow,name,count);
+    toggle.onclick=()=>{if(expanded.has('@suggest-closed'))expanded.delete('@suggest-closed');else expanded.add('@suggest-closed');renderChoices()};card.append(toggle);
+    if(open){const body=document.createElement('div');body.className='master-category-meals';for(const meal of picks)body.append(recipeButton(meal,true));if(!picks.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=options.suggest.label==='Company meals'?'No recipes tagged Company yet.':'No recipes tagged Easy or 30 minutes or less yet.';body.append(empty)}card.append(body)}list.append(card)}
+   for(const cat of order){
    const entries=pickerBrowseRecipes(cat,[currentMeal,pendingMeal,...nextOptions.map(option=>option.meal)]),open=expanded.has(cat);if(!entries.length&&!assigned.includes(cat))continue;
    const card=document.createElement('div');card.className='master-category-card';card.dataset.group=cat;card.style.marginBottom='6px';
    const toggle=document.createElement('button');toggle.type='button';toggle.className='master-category-title';toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',cat+' ('+entries.length+' recipes)');toggle.style.cssText='width:100%;min-height:44px;padding:10px;gap:8px';
@@ -16339,6 +16511,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
    const name=document.createElement('strong');name.textContent=cat;name.style.flex='1';const count=document.createElement('span');count.className='master-category-count';count.textContent=entries.length+' '+(entries.length===1?'recipe':'recipes');toggle.append(arrow,name,count);
    toggle.onclick=()=>{if(expanded.has(cat))expanded.delete(cat);else expanded.add(cat);renderChoices()};card.append(toggle);
    if(open){const body=document.createElement('div');body.className='master-category-meals';for(const meal of entries)body.append(recipeButton(meal));if(!entries.length){const empty=document.createElement('p');empty.textContent='No recipes in this group.';empty.className='muted';body.append(empty)}card.append(body)}list.append(card);
+  }
   }
   list.scrollTop=scroll;
  }
@@ -16415,7 +16588,8 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
   list.addEventListener('scroll',()=>{const y=list.scrollTop,dy=y-lastY;lastY=y;if(mode!=='choose'||topBox.contains(document.activeElement)){showTop();return}topOffset=Math.min(Math.max(0,Math.min(topBox.offsetHeight,topOffset+dy)),Math.max(0,y));topBox.style.transform=topOffset?'translateY(-'+topOffset+'px)':''},{passive:true});
   topBox.addEventListener('focusin',showTop);if(window.ResizeObserver)new ResizeObserver(place).observe(topBox);
   box.append(header,pane,actions);overlay.append(box);
- overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close()}});document.body.append(overlay);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);fit();place();renderChoices();heldHeight=box.getBoundingClientRect().height;fit();scrollToNext();lastY=list.scrollTop;trackGroupPopup(overlay,close,true);
+ overlay.addEventListener('click',event=>{if(event.target===overlay)close()});overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close()}});document.body.append(overlay);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);fit();place();renderChoices();heldHeight=box.getBoundingClientRect().height;fit();if(!options.suggest)scrollToNext();/* D19: Company or Easy meals stay in view at the top */lastY=list.scrollTop;trackGroupPopup(overlay,close,true);
+ return {overlay};/* D19: the Coming up window comes back when this closes */
 }
 
 // The expanded Top Recipes list edits the same saved ingredient records as the

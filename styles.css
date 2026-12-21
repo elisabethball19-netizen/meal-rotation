@@ -3966,3 +3966,18 @@ html{-webkit-tap-highlight-color:transparent}
 .meal-editor-keyboard-bar[hidden]{display:none!important}
 .meal-editor-keyboard-bar button{width:56px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:#242424}
 #editor.meal-editor-page:has(.meal-editor-keyboard-open),#editor .editor.meal-editor-keyboard-open{scroll-padding-bottom:48px}/* D17: a focused field is brought into view above the bar */
+/* D19 shared calendar: the day note on a week card (same size and colour as Last cooked), the Coming up window, Trip groceries and Company snacks */
+.calendar-day-note{display:flex;align-items:center;gap:5px;margin:5px 0 0;padding:2px 0;border:0;background:transparent;font:inherit;font-size:calc(12px * var(--text-factor,1));line-height:1.35;color:#4f5862;text-align:left;cursor:pointer;max-width:100%;touch-action:manipulation}
+.calendar-day-note svg{flex:none}.calendar-day-note span{min-width:0;overflow-wrap:anywhere}
+.calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
+.calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
+.calendar-questions-dialog .calendar-question-hint{margin:4px 0 2px;font-size:14px}
+.calendar-questions-dialog .calendar-question-links{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.calendar-questions-dialog .calendar-question-links button{flex:1 1 auto;margin:0}
+body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Undo toast shows above the Coming up window */
+.calendar-questions-dialog .calendar-question-groceries{display:flex;gap:8px;margin:2px 0 4px}.calendar-questions-dialog .calendar-question-groceries button{flex:1 1 0;min-width:0}
+.calendar-questions-dialog .calendar-question-done{width:100%;margin-top:14px}
+.event-grocery-add,.event-grocery-row{display:flex;align-items:center;gap:6px}.event-grocery-add input,.event-grocery-name{flex:1;min-width:0}
+.event-grocery-name{border:1px solid #d8dde2;border-radius:8px;padding:8px 10px;font:inherit;font-size:16px}
+.event-grocery-rows{display:grid;gap:6px;margin-top:10px}.event-grocery-hint{margin:4px 0 10px;font-size:14px}
+.event-grocery-picks{display:grid;gap:2px}.event-grocery-pick{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:16px;overflow-wrap:anywhere}.event-grocery-pick small{font-size:13px}
+.grocery-add-head .event-grocery-edit{margin-left:auto;border:0;background:transparent;color:#2f6b4f;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:6px 2px}
