@@ -96,7 +96,7 @@ def run(browser, name):
             card.locator('.master-category-meal .recipe-bulk-check .check').first.click(force=True); p.wait_for_timeout(450)
             (card.locator('.master-category-header button[aria-label="Add meal"]') if label == 'Add meal' else p.locator('.master-categories-heading button[aria-label="Edit a group"]')).first.click(); p.wait_for_timeout(800)
             if label != 'Add meal':
-                assert p.locator('[aria-label="Edit which group?"]').count() == 1, 'the picker opens once the selection ends'
+                assert p.locator('[aria-label="Edit groups"]').count() == 1, 'the picker opens once the selection ends'
                 p.keyboard.press('Escape'); p.wait_for_timeout(300)
             assert p.locator('.recipe-bulk-check input:checked').count() == 0 and p.locator('#recipeBulkToolbar').count() == 0 and p.locator('#save').count() == 0, ('header icon only ends the selection', label)
             assert p.locator('.recipe-bulk-check').count() > 0, 'boxes are back'

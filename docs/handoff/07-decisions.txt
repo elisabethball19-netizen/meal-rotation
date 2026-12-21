@@ -154,3 +154,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-21 8:04 AM (her time): every meal reminder carries forward only until the day its meal is scheduled for has passed (S238, v903; widens the 2026-12-01 defrost/marinate rule).
 - 2026-12-21 8:36 AM (her time): the group pencil lives in the Meal Groups header, not on each group card; tapping it lists the groups and the picked one opens Edit group (S239, v904).
 - 2026-12-21 9:19 AM (her time): Add group moves from the Meal Groups header into Edit which group? (+ in its heading); that list has no radio circles (tap the name) and its Weekly / Other headings fold (S239, v905).
+- 2026-12-21 9:46 AM (her time, both apps): the group picker is titled 'Edit groups' with 'Tap on a group to edit it.' under it, keeps its size when sections fold, and shows each group's count (S239, v906).

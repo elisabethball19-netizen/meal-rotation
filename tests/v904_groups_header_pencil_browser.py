@@ -27,8 +27,10 @@ def run(b, name):
     p.screenshot(path=str(OUT / (name + '-header.png')))
     # picker lists every group under Weekly / Other headings
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
-    pick = p.locator('[role=dialog][aria-label="Edit which group?"]'); assert pick.is_visible()
-    names = pick.locator('.group-edit-pick').all_inner_texts(); assert sorted(x.strip() for x in names) == sorted(ev('cats')), names
+    pick = p.locator('[role=dialog][aria-label="Edit groups"]'); assert pick.is_visible()
+    names = pick.locator('.group-edit-pick').all_inner_texts()
+    want = ev("cats.map(c=>c+' ('+document.querySelector('.master-category-card[data-category=\"'+CSS.escape(c)+'\"] .group-name-count').textContent.trim().replace(/[()]/g,'')+')')")
+    assert sorted(x.strip() for x in names) == sorted(want), (names, want)  # v906: counts match the group cards
     assert pick.locator('input').count() == 0, 'v905: no radio circles'
     kinds = pick.locator('.bulk-group-section-head').all_text_contents(); assert kinds == ['Weekly meal groups', 'Other meal groups'], kinds
     weekly = pick.locator('.bulk-group-section').nth(0); other = pick.locator('.bulk-group-section').nth(1)
@@ -38,8 +40,14 @@ def run(b, name):
     assert pb['x'] + pb['width'] > tb['x'] + tb['width'] - 60 and abs((pb['y'] + pb['height'] / 2) - (tb['y'] + tb['height'] / 2)) < 6, (tb, pb)
     p.screenshot(path=str(OUT / (name + '-picker.png')))
     # v905: the headings fold (down chevron; flips when open)
+    assert pick.locator('.group-edit-hint').inner_text() == 'Tap on a group to edit it.'
+    ph = lambda: round(pick.locator(':scope>div').bounding_box()['height']); h0 = ph(); top0 = round(pick.locator(':scope>div').bounding_box()['y'])
     wh = weekly.locator('.bulk-group-section-head'); assert wh.get_attribute('aria-expanded') == 'true'
     wh.click(); p.wait_for_timeout(200); assert wh.get_attribute('aria-expanded') == 'false' and not weekly.locator('.group-edit-pick').first.is_visible()
+    other.locator('.bulk-group-section-head').click(); p.wait_for_timeout(200)
+    assert ph() == h0 and round(pick.locator(':scope>div').bounding_box()['y']) == top0, ('v906: the window keeps its size when sections fold', h0, ph())
+    p.screenshot(path=str(OUT / (name + '-picker-both-folded.png')))
+    other.locator('.bulk-group-section-head').click(); p.wait_for_timeout(200); assert ph() == h0
     p.screenshot(path=str(OUT / (name + '-picker-folded.png')))
     wh.click(); p.wait_for_timeout(200); assert weekly.locator('.group-edit-pick').first.is_visible()
     p.screenshot(path=str(OUT / (name + '-picker.png')))
