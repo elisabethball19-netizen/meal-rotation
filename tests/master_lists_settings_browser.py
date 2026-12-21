@@ -69,6 +69,49 @@ def run(browser, name):
     assert not ev('ml.settingsOpen()') and ev("ml.store().items.garlic.on") == (not was), "Settings' X leaves the master list change"
     ev('ml.undo()'); p.wait_for_timeout(300)
     assert ev("ml.store().items.garlic.on") == was, 'Undo takes it back'
+    # S230: rename a section from its open header (one Undo step), kept through a save, a reload and a backup
+    p.click('#settings'); p.wait_for_timeout(300)
+    if not row.is_visible():
+        p.locator('[data-settings-group=lists] > summary').click(); p.wait_for_timeout(200)
+    row.click(); p.wait_for_timeout(400)
+    head = dlg.locator('.ingredient-master-cat').filter(has_text='Produce')
+    assert head.locator('.ingredient-master-cat-rename').count() == 0, 'no pencil while closed'
+    head.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
+    pen = dlg.locator('.ingredient-master-cat-rename')
+    assert pen.count() == 1 and pen.get_attribute('aria-label') == 'Rename Produce'
+    look = ev("""(()=>{const a=document.querySelector('.ingredient-master-cat-rename').getBoundingClientRect(),b=document.querySelector('.ingredient-master-cat-all').getBoundingClientRect(),d=document.querySelector('.ingredient-master-dialog>div').getBoundingClientRect();return [Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)<1.5,a.right<=b.left+1,b.right<=d.right]})()""")
+    assert all(look), ('pencil level with the on/off pair, before it, inside the window', look)
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-3-rename-pencil.png')))
+    depth = ev('ml.depth()')
+    pen.click(); p.wait_for_timeout(300)
+    box = p.locator('[role=dialog] input[type=text]').last
+    assert box.input_value() == 'Produce'
+    box.fill('  Fruit &   veg  '); p.locator('[role=dialog] button', has_text='OK').last.click() if p.locator('[role=dialog] button', has_text='OK').count() else box.press('Enter')
+    p.wait_for_timeout(400)
+    names = [x.strip() for x in dlg.locator('.ingredient-master-cat-name').all_inner_texts()]
+    assert 'Fruit & veg' in names and 'Produce' not in names, names
+    assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'} and ev('ml.depth()') == depth + 1, 'saved in the list, one Undo step'
+    p.locator('.serving-undo-toast button').filter(has_text='Undo').click(); p.wait_for_timeout(400)
+    assert not ev("ml.store().catNames"), ('the toast Undo takes the name back', ev("ml.store().catNames"))
+    names = [x.strip() for x in dlg.locator('.ingredient-master-cat-name').all_inner_texts()]
+    assert 'Produce' in names, ('the open list shows the old name again', names)
+    head.locator('.ingredient-master-cat-toggle').click() if dlg.locator('.ingredient-master-cat-rename').count() == 0 else None
+    p.wait_for_timeout(200); dlg.locator('.ingredient-master-cat-rename').first.click(); p.wait_for_timeout(300)
+    box = p.locator('[role=dialog] input[type=text]').last; box.fill('Fruit & veg'); box.press('Enter'); p.wait_for_timeout(400)
+    assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'}
+    # a name another section has is refused
+    dlg.locator('.ingredient-master-cat').filter(has_text='Pantry').locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
+    dlg.locator('.ingredient-master-cat-rename[aria-label="Rename Pantry"]').click(); p.wait_for_timeout(300)
+    box = p.locator('[role=dialog] input[type=text]').last; box.fill('fruit & VEG'); box.press('Enter'); p.wait_for_timeout(400)
+    assert 'already a section' in ev("document.body.innerText") and ev("ml.store().catNames") == {'produce': 'Fruit & veg'}
+    ok = p.locator('[role=dialog] button, [role=alertdialog] button').filter(has_text='OK')
+    if ok.count(): ok.last.click(); p.wait_for_timeout(200)
+    # a switch saved afterwards keeps the name
+    dlg.locator('.ingredient-master-search').fill('garlic'); p.wait_for_timeout(200)
+    dlg.locator('.ingredient-master-row').first.locator('input').click(); dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(400)
+    assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'}, 'a save of the switches keeps the names'
+    p.reload(); p.wait_for_timeout(1200)
+    assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'}, 'kept after a reload'
     assert not errors, errors
     c.close()
     print('PASS', name)

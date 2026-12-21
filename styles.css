@@ -3541,6 +3541,8 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-cat-pair{flex:none;display:flex;gap:2px}
 .ingredient-master-cat-chevbtn{flex:none;border:0;background:transparent;padding:4px 2px 4px 0;min-width:28px;min-height:40px;display:grid;place-items:center;color:#333}
 .ingredient-master-cat-all{border:0;background:transparent;padding:4px;display:grid;place-items:center;min-width:40px;min-height:40px}
+/* S230: the rename pencil on an open master list section, sized like the on/off pair's box */
+.ingredient-master-cat-rename{border:0;background:transparent;padding:4px;display:grid;place-items:center;min-width:40px;min-height:40px;color:#333}
 .ingredient-master-cat-all:disabled{opacity:.4}
 /* O2 + O12 (her design 2026-12-19 4:04-4:11 PM): Select, Combine and Split in the master grocery list */
 .recipe-bulk-dialog .ingredient-master-head{margin-right:-9px}
