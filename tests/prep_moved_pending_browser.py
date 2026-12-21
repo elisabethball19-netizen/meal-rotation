@@ -1,5 +1,5 @@
 """2026-12-14: a carried (saved) prep reminder is dropped when its meal now has a different date (paused / moved to
-next week); one whose meal was removed from the displayed week is dropped too; one dated before the displayed week (rolled meal) is kept. Run: python3 tests/prep_moved_pending_browser.py
+next week); one whose meal was removed from the displayed week is dropped too; one dated before the displayed week (rolled meal) is kept; v902: one for today or later that is before a week started early is dropped. Run: python3 tests/prep_moved_pending_browser.py
 """
 from playwright.sync_api import sync_playwright
 import start_week_window_browser as s
@@ -13,16 +13,18 @@ s.fixture.HOOK += '''window.pm={check:()=>{sw130.seed();makeAheadDisplayPrefs.sh
  plan.makeAheadPending=[mk(gone,'2026-11-10')];const kept=scheduledMakeAheadTasks().filter(r=>r.key===JSON.stringify(gone)).length;
  plan.makeAheadPending=[mk(removed,'2026-11-20')];const removedN=scheduledMakeAheadTasks().filter(r=>r.key===JSON.stringify(removed)).length;
  plan.makeAheadPending=[mk([parts[0],row.scheduled,parts[2],parts[3]],row.scheduled)];const same=scheduledMakeAheadTasks().filter(r=>r.key===row.key).length;
- return {live:live.length,moved,kept,removed:removedN,same}}};'''
+ const today=cookingLocalDate(new Date()),later=new Date();later.setDate(later.getDate()+2);const savedStart=plan.rotationCalendar.weekStart,early=['["no-such-occurrence"]',today,parts[2],parts[3]];
+ plan.rotationCalendar.weekStart=cookingLocalDate(later);plan.makeAheadPending=[mk(early,today)];const earlyN=scheduledMakeAheadTasks().filter(r=>r.key===JSON.stringify(early)).length;plan.rotationCalendar.weekStart=savedStart;
+ return {live:live.length,moved,kept,removed:removedN,same,early:earlyN}}};'''
 
 
 def run(browser, name):
     c, p, errors, prefix = s.fixture.setup(browser, name, navigation_timeout=30000)
     r = p.evaluate('pm.check()')
-    assert r.get('moved') == 0 and r.get('kept') == 1 and r.get('removed') == 0 and r.get('same') == 1, r
+    assert r.get('moved') == 0 and r.get('kept') == 1 and r.get('removed') == 0 and r.get('same') == 1 and r.get('early') == 0, r
     assert not errors, errors
     c.close()
-    print('PASS', name, 'stale carried reminder dropped when its meal moved dates', flush=True)
+    print('PASS', name, 'stale carried reminder dropped when its meal moved dates, or its day fell off a week started early', flush=True)
 
 
 if __name__ == '__main__':
