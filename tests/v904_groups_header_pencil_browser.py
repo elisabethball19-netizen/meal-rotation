@@ -57,7 +57,7 @@ def run(b, name):
     # pick -> Edit group for that group; Cancel saves nothing
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
     pick.locator('.group-edit-pick', has_text=LONG).click(); p.wait_for_timeout(300)
-    assert pick.count() == 0
+    assert not pick.is_visible(), 'v908: Edit groups stays open but hidden underneath'
     ed = p.locator('[role=dialog][aria-label="Edit group"]'); assert ed.is_visible()
     assert ed.get_by_label('Group name').input_value() == LONG
     p.screenshot(path=str(OUT / (name + '-edit.png')))
@@ -65,6 +65,7 @@ def run(b, name):
     assert LONG in ev('cats') and 'Changed' not in ev('cats')
     # v907: backing out of Edit group lands back in Edit groups (X, Back, a tap outside), folds kept
     assert pick.is_visible() and ed.count() == 0, 'X did not return to Edit groups'
+    ev("document.querySelector('[aria-label=\"Edit groups\"]').dataset.same='yes'")  # v908: the same window stays open underneath (no close and reopen = no flicker)
     pick.locator('.bulk-group-section-head').first.click(); p.wait_for_timeout(200)  # fold Weekly
     pick.locator('.group-edit-pick', has_text=LONG).click(); p.wait_for_timeout(300)
     p.evaluate('window.history.back()'); p.wait_for_timeout(500)
@@ -74,13 +75,18 @@ def run(b, name):
     pick.locator('.group-edit-pick', has_text=LONG).click(); p.wait_for_timeout(300)
     p.mouse.click(180, 6); p.wait_for_timeout(500)
     assert pick.is_visible() and ed.count() == 0, 'tap outside did not return to Edit groups'
+    assert ev("document.querySelector('[aria-label=\"Edit groups\"]').dataset.same") == 'yes', 'v908: Edit groups was rebuilt (flicker)'
+    pick.locator('.group-edit-pick', has_text=LONG).click(); p.wait_for_timeout(300)
+    assert ev("getComputedStyle(document.querySelector('[aria-label=\"Edit groups\"]')).visibility") == 'hidden', 'v908: Edit groups shows behind Edit group'
+    ed.get_by_role('button', name='Cancel group editing').click(); p.wait_for_timeout(300)
     p.evaluate('window.history.back()'); p.wait_for_timeout(500)
     assert pick.count() == 0 and p.locator('[role=dialog]').count() == 0 and head.is_visible() and ('index' in p.url or 'test' in p.url), ('Back from Edit groups', p.url)
     # rename saves; Undo restores
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
     pick.locator('.group-edit-pick', has_text='Potatoes').click(); p.wait_for_timeout(300)
     ed.get_by_label('Group name').fill('Spuds'); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
-    assert pick.count() == 0, 'v907: Save goes to the page, not back to Edit groups'
+    p.wait_for_timeout(300); assert pick.count() == 0 and p.locator('[role=dialog]').count() == 0, 'v907: Save goes to the page, not back to Edit groups'
+    assert not ev("window.history.state?.mealRotationGroupDialog"), 'v908: a leftover history step after Save'
     if p.locator('[role=dialog]').count():  # a confirmation, if any
         print('note: dialog after save:', p.locator('[role=dialog]').last.inner_text()[:120])
     assert 'Spuds' in ev('cats') and 'Potatoes' not in ev('cats'), ev('cats')
@@ -90,10 +96,11 @@ def run(b, name):
     # v905: the + in the window adds a group (the old header + flow), and Undo removes it
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
     pick.get_by_role('button', name='Add group').click(); p.wait_for_timeout(400)
-    assert pick.count() == 0
+    assert not pick.is_visible(), 'v908: Edit groups stays open but hidden underneath'
     nd = p.locator('[role=dialog]').last; assert 'New group name' in nd.inner_text(), nd.inner_text()
     nd.locator('input[type=text]').fill('Breakfast'); nd.locator('input[type=text]').press('Enter'); p.wait_for_timeout(600)
     assert 'Breakfast' in ev('cats'), ev('cats')
+    assert pick.count() == 0 and not ev("window.history.state?.mealRotationGroupDialog"), 'v908: Edit groups closed after adding'
     assert p.locator('.master-category-card[data-category="Breakfast"]').count() == 1
     p.locator('#undo').click(); p.wait_for_timeout(500); assert 'Breakfast' not in ev('cats')
     # Cancel on New group name adds nothing
@@ -106,6 +113,13 @@ def run(b, name):
     assert pick.is_visible() and len(ev('cats')) == n0, 'v907: Cancel on New group name returns to Edit groups'
     p.evaluate('window.history.back()'); p.wait_for_timeout(500)
     assert p.locator('[role=dialog]').count() == 0 and head.is_visible(), p.url
+    # v908: Delete from Edit group closes Edit groups and opens the delete window; Cancel there leaves the group
+    head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
+    pick.locator('.group-edit-pick', has_text='Vegetables').click(); p.wait_for_timeout(300)
+    ed.get_by_role('button', name='Delete group').click(); p.wait_for_timeout(700)
+    assert pick.count() == 0 and p.locator('.recipe-delete-reasons').count() == 1, [x.get_attribute('aria-label') for x in p.locator('[role=dialog]').all()]
+    p.evaluate('window.history.back()'); p.wait_for_timeout(500)
+    assert p.locator('[role=dialog]').count() == 0 and 'Vegetables' in ev('cats') and head.is_visible()
     # two-column layout: no card pencils either
     ev("localStorage.setItem('mealRotationGroupsLayoutV1','two');renderList({readOnly:true})"); p.wait_for_timeout(300)
     assert p.locator('.master-category-header .group-settings').count() == 0
