@@ -1448,8 +1448,10 @@ function saveOneTimeMeal(day,cat,name,ingredients=[],existingId=null,details={})
  const clean=String(name||'').trim();if(!clean)return false;
  return changeTemporaryWeek(plan=>{editableWeekSchedule(plan).slots[temporarySlotKey(day,cat)]={kind:'once',meal:{...details,id:existingId||'once-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),name:clean,cat:cat||'@day',rotation:false,temporaryMeal:true,ingredients:ingredients.map(line=>String(line).trim()).filter(Boolean)}}});
 }
+/* S233: a window under a newer one keeps its pixel size while the keyboard is up; it follows the keyboard again once it is on top */
+function holdKeyboardSize(shade){const box=shade.__fitBox;if(!box||box.dataset.keyboardHeld)return;box.dataset.keyboardHeld=box.style.height||' ';box.style.height=box.offsetHeight+'px'}
 function fitOneTimeMealViewport(shade,box){
- if(shade.dataset.viewportFitted)return;shade.dataset.viewportFitted='true';const view=window.visualViewport;if(!view)return;
+ if(shade.dataset.viewportFitted)return;for(const other of document.querySelectorAll('[data-viewport-fitted]'))holdKeyboardSize(other);shade.dataset.viewportFitted='true';shade.__fitBox=box;const view=window.visualViewport;if(!view)return;
  // v544: page scroll lock is counted, so overlapping dialogs can't leave the page stuck unscrollable (the last one to close restores it).
  const pageY=scrollY,pageX=scrollX;if(!(window.__pageScrollLocks>0))window.__pageScrollSaved=[document.documentElement.style.overflow,document.body.style.overflow];window.__pageScrollLocks=(window.__pageScrollLocks||0)+1;
  document.documentElement.style.overflow='hidden';document.body.style.overflow='hidden';box.style.overscrollBehavior='contain';
@@ -1467,13 +1469,14 @@ function fitOneTimeMealViewport(shade,box){
  };
  let pinned=null;/* v820 (S179): a small window with one text box opens near the top and stays there, so the keyboard sliding in cannot re-centre (jog) it */
  const fit=()=>{
+  /* S233 (her phone 2026-12-20 8:15 PM): only the top window follows the keyboard; a window behind a pop-up keeps its size */const fitted=[...document.querySelectorAll('[data-viewport-fitted]')];if(fitted.length&&fitted.at(-1)!==shade&&fitted.indexOf(shade)>=0&&shade.style.height){holdKeyboardSize(shade);return}if(box.dataset.keyboardHeld){box.style.height=box.dataset.keyboardHeld.trim();delete box.dataset.keyboardHeld}
   if(pinned===null&&box.querySelector('input[type=text],input:not([type]),textarea')){const fields=box.querySelectorAll('input[type=text],input:not([type]),textarea').length;pinned=fields===1&&!box.querySelector('input[type=checkbox]')&&box.offsetHeight<window.innerHeight*0.6;/* list windows (switches) stay centred */if(pinned){shade.classList.add('keyboard-pinned');shade.style.alignItems='flex-start';shade.style.paddingTop='64px'}}
   shade.style.inset='auto';shade.style.top=view.offsetTop+'px';shade.style.left=view.offsetLeft+'px';shade.style.width=view.width+'px';shade.style.height=view.height+'px';
   box.style.maxHeight=Math.max(80,view.height-(pinned?82:36))+'px';box.style.overflowY='auto';
   cancelAnimationFrame(frame);frame=requestAnimationFrame(reveal);
  };
- const observer=new MutationObserver(()=>{if(!shade.isConnected){view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);box.removeEventListener('focusin',fit);window.removeEventListener('scroll',keepPage);cancelAnimationFrame(frame);window.__pageScrollLocks=Math.max(0,(window.__pageScrollLocks||1)-1);if(!window.__pageScrollLocks){const [r,b]=window.__pageScrollSaved||['',''];document.documentElement.style.overflow=r==='hidden'?'':r;document.body.style.overflow=b==='hidden'?'':b}window.scrollTo({left:pageX,top:pageY,behavior:'instant'});observer.disconnect()}});
- view.addEventListener('resize',fit);view.addEventListener('scroll',fit);box.addEventListener('focusin',fit);observer.observe(document.body,{childList:true});fit();
+ const observer=new MutationObserver(()=>{if(!shade.isConnected){requestAnimationFrame(()=>[...document.querySelectorAll('[data-viewport-fitted]')].at(-1)?.__fit?.());view.removeEventListener('resize',fit);view.removeEventListener('scroll',fit);box.removeEventListener('focusin',fit);window.removeEventListener('scroll',keepPage);cancelAnimationFrame(frame);window.__pageScrollLocks=Math.max(0,(window.__pageScrollLocks||1)-1);if(!window.__pageScrollLocks){const [r,b]=window.__pageScrollSaved||['',''];document.documentElement.style.overflow=r==='hidden'?'':r;document.body.style.overflow=b==='hidden'?'':b}window.scrollTo({left:pageX,top:pageY,behavior:'instant'});observer.disconnect()}});
+ shade.__fit=fit;view.addEventListener('resize',fit);view.addEventListener('scroll',fit);box.addEventListener('focusin',fit);observer.observe(document.body,{childList:true});fit();
  requestAnimationFrame(()=>{if(shade.isConnected)fit()});/* v840 (S205): decide the top position once the window's content is in, before it shows; deciding on the first tap moved the window under her finger and the tap missed */
 }
 /* v811 (S155): a one-time meal works like a simple side: rename in place, its own grocery list, Save as recipe */

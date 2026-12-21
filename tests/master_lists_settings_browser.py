@@ -90,10 +90,22 @@ def run(browser, name):
     top = ev("""(()=>{const i=document.querySelector('.ingredient-master-rename-pop input'),r=i.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),s=document.querySelector('.ingredient-master-rename-pop .ingredient-master-save').getBoundingClientRect(),hs=document.elementFromPoint(s.left+s.width/2,s.top+s.height/2);return [hit===i,!!hs?.closest('.ingredient-master-save'),!i.closest('[inert]')]})()""")
     assert all(top), ('rename pop-up on top and usable', top)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-4-rename-pop.png')))
+    # S233: the keyboard opening shrinks only the pop-up's layer; the master list behind keeps its size
+    vp = p.viewport_size
+    size = "(()=>{const b=document.querySelector('.ingredient-master-dialog>div').getBoundingClientRect(),s=document.querySelector('.ingredient-master-dialog').getBoundingClientRect(),q=document.querySelector('.ingredient-master-rename-pop').getBoundingClientRect();return [Math.round(b.height),Math.round(s.height),Math.round(q.height)]})()"
+    before = ev(size)
+    p.set_viewport_size({'width': vp['width'], 'height': 420}); p.wait_for_timeout(300)
+    after = ev(size)
+    assert after[0] == before[0] and after[1] == before[1] and after[2] <= 421, ('window behind keeps its size', before, after)
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-5-rename-keyboard.png')))
+    p.set_viewport_size(vp); p.wait_for_timeout(300)
     box.fill('  Fruit &   veg  '); p.locator('.ingredient-master-rename-pop .ingredient-master-save').click()
     p.wait_for_timeout(400)
     names = [x.strip() for x in dlg.locator('.ingredient-master-cat-name').all_inner_texts()]
     assert 'Fruit & veg' in names and 'Produce' not in names, names
+    p.set_viewport_size({'width': vp['width'], 'height': 420}); p.wait_for_timeout(300)
+    assert ev("document.querySelector('.ingredient-master-dialog').getBoundingClientRect().height") <= 421, 'once on top again, the list follows the keyboard'
+    p.set_viewport_size(vp); p.wait_for_timeout(300)
     assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'} and ev('ml.depth()') == depth + 1, 'saved in the list, one Undo step'
     p.locator('.serving-undo-toast button').filter(has_text='Undo').click(); p.wait_for_timeout(400)
     assert not ev("ml.store().catNames"), ('the toast Undo takes the name back', ev("ml.store().catNames"))
