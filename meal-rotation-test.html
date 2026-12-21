@@ -12478,7 +12478,7 @@ function leaveWeekEmpty(dayArg,cat=null,wholeDay=false){/* D19: wholeDay can tak
 /* v775: a day left empty by Swap day (or with nothing to plan) gets its planned meal back */
 function emptyChoiceRestorable(plan,day,cat){const c=plan?.cycleSlotChoices?.[weekdaySlotKey(day,cat)];return !!c&&c.empty===true&&!c.mealId}
 function restoreEmptyChoice(planId,day,cat){servingTransaction(()=>{const plan=mealPlans.find(p=>p.id===planId),key=weekdaySlotKey(day,cat),next={...(plan.cycleSlotChoices||{})};delete next[key];plan.cycleSlotChoices=next});expandedPlanCards.clear();renderList({readOnly:true})}
-function resumeWeekSlot(day,cat=null,wholeDay=false){return changeTemporaryWeek(plan=>{for(const key of Object.keys(weekSchedule(plan).slots))if(wholeDay?key.startsWith(day+'::'):key===temporarySlotKey(day,cat)){restoreEmptySlotCalendar(plan,weekSchedule(plan).slots[key]);delete plan.weekSchedule.slots[key]}})}
+function resumeWeekSlot(day,cat=null,wholeDay=false){/* D19: wholeDay can take several days (Restore the whole trip's meals), one Undo step */const days=[].concat(day);return changeTemporaryWeek(plan=>{for(const key of Object.keys(weekSchedule(plan).slots))if(wholeDay?days.some(d=>key.startsWith(d+'::')):key===temporarySlotKey(day,cat)){restoreEmptySlotCalendar(plan,weekSchedule(plan).slots[key]);delete plan.weekSchedule.slots[key]}})}
 function saveOneTimeMeal(day,cat,name,ingredients=[],existingId=null,details={}){
  const clean=String(name||'').trim();if(!clean)return false;
  return changeTemporaryWeek(plan=>{editableWeekSchedule(plan).slots[temporarySlotKey(day,cat)]={kind:'once',meal:{...details,id:existingId||'once-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),name:clean,cat:cat||'@day',rotation:false,temporaryMeal:true,ingredients:ingredients.map(line=>String(line).trim()).filter(Boolean)}}});
@@ -13793,6 +13793,9 @@ function openCalendarQuestions(onlyDate=null){
  if(!one&&soon.size){const row=document.createElement('div');row.className='calendar-question-groceries';for(const kind of ['trip','company'])if(soon.has(kind)){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=EVENT_GROCERY_TITLE[kind];b.setAttribute('aria-label','Show '+EVENT_GROCERY_TITLE[kind].toLowerCase());b.onclick=again(()=>openEventGroceryPicker(kind));row.append(b)}dialog.box.append(row)}
  // Her ask 8:14 PM: leave the whole trip empty in one tap (the days of it in this week, today on, that have meals; one Undo step).
  const tripDays=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&calendarDayEntries(plan,x.day,weekEntries).length).map(x=>x.day);
+ // Her ask 8:57 PM: a day left empty (with its meal underneath) can be restored, one day or the whole trip.
+ const cleared=x=>!week&&Object.entries(weekSchedule(plan).slots||{}).some(([k,v])=>{if(!k.startsWith(x+'::')||v?.kind!=='empty')return false;const cat=k.slice(k.indexOf('::')+2);return !!underlyingSlotMeal(plan,x,cat==='null'?null:cat)});
+ const tripCleared=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&cleared(x.day)).map(x=>x.day);
  const tripsShown=new Set();
  for(const {day,date}of days){
   const d=taskCalendarDay(date,h),entries=calendarDayEntries(plan,day,weekEntries),cats=getDayCategories(day);
@@ -13800,10 +13803,12 @@ function openCalendarQuestions(onlyDate=null){
   if(d.trip){
    const first=!tripsShown.has(d.trip.id);tripsShown.add(d.trip.id);
    if(week){if(first)line(entries.length?'When this week starts, you can leave the trip’s days empty here.':'Nothing planned.','muted calendar-question-hint');continue}
-   const whole=tripDays(d.trip.id);
+   const whole=tripDays(d.trip.id),back=tripCleared(d.trip.id),isCleared=cleared(day);
    if(entries.length)full('Leave '+day+' empty',()=>leaveWeekEmpty(day,null,true));
+   else if(isCleared)full('Restore '+day+'’s meal',()=>resumeWeekSlot(day,null,true));/* her ask 8:57 PM: in case the trip is cancelled */
    if(first&&whole.length>1)full('Leave the whole trip empty',()=>leaveWeekEmpty(whole,null,true));
-   if(!entries.length)line(one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
+   if(first&&back.length>1)full('Restore the whole trip’s meals',()=>resumeWeekSlot(back,null,true));
+   if(!entries.length&&!isCleared)line(one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
    if((entries.length||whole.length>1)&&!tripsShown.hinted){tripsShown.hinted=true;line('The meals come back after you’re back.','muted calendar-question-hint')}
    continue;
   }

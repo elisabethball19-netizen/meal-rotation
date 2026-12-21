@@ -90,14 +90,29 @@ def run(browser, name):
     assert top().get_by_role('button', name='Leave the whole trip empty').count() == 1, 'a second choice for the whole trip (her ask 8:14 PM)'
     top().get_by_role('button', name='Leave the whole trip empty').click(); p.wait_for_timeout(600)
     assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '', 'both trip days are empty'
+    # Her ask 8:57 PM: restore a day or the whole trip, in case the trip is cancelled
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    btns = top().locator('button').all_inner_texts()
+    assert 'Restore Wednesday’s meal' in btns and 'Restore the whole trip’s meals' in btns and 'Leave the whole trip empty' not in btns, btns
+    assert top().get_by_text('Nothing is planned that day.').count() == 0, 'no Nothing planned line when the meal can come back'
+    p.screenshot(path=str(OUT / f'{short}-2b-restore.png'))
+    top().get_by_role('button', name='Restore the whole trip’s meals').click(); p.wait_for_timeout(600)
+    assert p.locator('.compact-meal-dialog').count() == 0, 'Restore closes the window'
+    assert ev("d19.mealOn('Wednesday')") == '4' and ev("d19.mealOn('Thursday')") == '5', 'both meals back'
     p.click('#undo'); p.wait_for_timeout(400)
-    assert ev("d19.mealOn('Wednesday')") == '4' and ev("d19.mealOn('Thursday')") == '5', 'one Undo brings both back'
+    assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '', 'one Undo empties both again'
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-19"]').click(); p.wait_for_timeout(300)
+    top().get_by_role('button', name='Restore Thursday’s meal').click(); p.wait_for_timeout(600)
+    assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '5', 'just Thursday back'
+    p.click('#undo'); p.wait_for_timeout(400)
+    p.click('#undo'); p.wait_for_timeout(400)
+    assert ev("d19.mealOn('Wednesday')") == '4' and ev("d19.mealOn('Thursday')") == '5', 'Undo back to the start'
     p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Leave Wednesday empty').click(); p.wait_for_timeout(600)
     assert ev("d19.mealOn('Wednesday')") == '', 'Wednesday is empty'
     assert p.locator('.compact-meal-dialog').count() == 0, 'a choice closes the window and leaves her on the week (her note 8:12 PM)'
     p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
-    assert top().get_by_text('Nothing is planned that day.').count() == 1 and top().get_by_role('button', name='Done').count() == 0, 'reopened: nothing planned; no Done button (the X closes it)'
+    assert top().get_by_role('button', name='Restore Wednesday’s meal').count() == 1 and top().get_by_role('button', name='Restore the whole trip’s meals').count() == 0 and top().get_by_role('button', name='Done').count() == 0, 'reopened: Restore Wednesday (one day cleared, no whole-trip restore); no Done button (the X closes it)'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     assert p.locator('.compact-meal-dialog').count() == 0
     p.click('#undo'); p.wait_for_timeout(400)
