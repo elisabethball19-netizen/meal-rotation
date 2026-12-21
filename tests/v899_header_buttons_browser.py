@@ -1,4 +1,4 @@
-"""v899 (her ask 2026-12-21): Meal Groups and Shopping List title rows show + then ⋯, same icons, same box and glyph sizes, same spacing.
+"""v899/v900 (her asks 2026-12-21): Meal Groups and Shopping List title rows show + then ⋯, same icons, same box and glyph sizes, same spacing.
 Run: python3 tests/v899_header_buttons_browser.py
 """
 import sys
@@ -7,22 +7,24 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 
-MEASURE = '''sel=>[...document.querySelectorAll(sel)].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect(),s=b.querySelector('svg').getBoundingClientRect();return {label:b.getAttribute('aria-label'),w:Math.round(r.width),h:Math.round(r.height),glyph:Math.round(s.width),right:Math.round(innerWidth-r.right),icon:b.querySelector('svg').innerHTML}})'''
+MEASURE = '''sel=>[...document.querySelectorAll(sel)].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect(),s=b.querySelector('svg').getBoundingClientRect();return {label:b.getAttribute('aria-label'),w:Math.round(r.width),h:Math.round(r.height),glyph:Math.round(s.width),right:Math.round(innerWidth-r.right),pos:[r.left,r.top,s.left,s.top],icon:b.querySelector('svg').innerHTML}})'''
 
 
 def run(browser, name, width):
     c, p, errors, prefix = sb.open_page(browser, name, width=width)
-    rows = {}
+    rows, titles = {}, {}
     for tab, sel in (('Meal Groups', '.master-expansion-controls > button'), ('Groceries', '.grocery-title-actions > button:not([hidden])')):
         p.locator('.unified-nav-fab').filter(has_text=tab).first.click(); p.wait_for_timeout(500)
         rows[tab] = p.evaluate(MEASURE, sel)
+        p.evaluate('scrollTo(0,0)'); titles[tab] = p.evaluate("(()=>{const r=[...document.querySelectorAll('h2')].find(h=>h.offsetParent).getBoundingClientRect();return [r.left,r.top]})()")
         assert p.evaluate('document.documentElement.scrollWidth') <= width, (tab, width)
     g, s = rows['Meal Groups'], rows['Groceries']
     assert [b['label'] for b in g] == ['Add group', 'More options for Meal Groups'], g
     assert [b['label'] for b in s] == ['Add grocery item', 'More grocery options'], s
     for a, b in zip(g, s):
         assert (a['w'], a['h'], a['glyph'], a['icon']) == (b['w'], b['h'], b['glyph'], b['icon']) == (a['w'], 44, 25, a['icon']), (a, b)
-        assert abs(a['right'] - b['right']) <= 1, (a, b)
+        assert a['pos'] == b['pos'], ('v900: same pixels, no jog when switching pages', a, b)
+    assert titles['Meal Groups'] == titles['Groceries'], ('v900: titles on the same pixels', titles)
     assert not errors, errors
     c.close()
     print('PASS', name, width, 'Meal Groups and Shopping List: + then ⋯, 44px buttons, 25px icons')
