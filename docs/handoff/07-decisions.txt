@@ -150,3 +150,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-20 8:57 PM (her time): a trip day left empty can be restored from the Coming up window, one day or the whole trip, in case the trip is cancelled (O32, v896).
 - 2026-12-20 9:04-9:06 PM (her time): company heading reads 'You have five guests coming on Monday' (visit name kept in brackets); Next week's trip days can be left empty ahead; Restore buttons sit together under the Leave buttons (O32, v897).
 - 2026-12-20 9:09 PM (her time): a scaled side shows a ×2 pill beside its name, like its main recipe, so she can tell at a glance (S234, v898).
+- 2026-12-20 11:05 PM (her time): when a week is started early, reminders for the skipped days (today up to the new week's first day) go away with those meals (S237, v902).
