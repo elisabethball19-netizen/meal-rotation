@@ -92,9 +92,12 @@ def run(browser, name):
         ev("(c)=>{const v=JSON.parse(localStorage.getItem('mealRotationGroupRotationV1')||'{}');v[groupIdentity(c)]=false;localStorage.setItem('mealRotationGroupRotationV1',JSON.stringify(v))}", cat)
         ev('(c)=>v20.open(c)', cat); p.wait_for_timeout(900)
         card = p.locator('.master-category-card[data-category="%s"]' % cat)
-        for label in ('Add meal', 'Edit group'):
+        for label in ('Add meal', 'Edit a group'):  # v904: the group pencil moved to the Meal Groups header (ends the selection, then asks which group)
             card.locator('.master-category-meal .recipe-bulk-check .check').first.click(force=True); p.wait_for_timeout(450)
-            card.locator('.master-category-header button[aria-label="%s"]' % label).first.click(); p.wait_for_timeout(800)
+            (card.locator('.master-category-header button[aria-label="Add meal"]') if label == 'Add meal' else p.locator('.master-categories-heading button[aria-label="Edit a group"]')).first.click(); p.wait_for_timeout(800)
+            if label != 'Add meal':
+                assert p.locator('[aria-label="Edit which group?"]').count() == 1, 'the picker opens once the selection ends'
+                p.keyboard.press('Escape'); p.wait_for_timeout(300)
             assert p.locator('.recipe-bulk-check input:checked').count() == 0 and p.locator('#recipeBulkToolbar').count() == 0 and p.locator('#save').count() == 0, ('header icon only ends the selection', label)
             assert p.locator('.recipe-bulk-check').count() > 0, 'boxes are back'
         c.close()

@@ -1185,7 +1185,7 @@ function openHelpModal(){
   ['Ask AI','Turn on Show Ask AI in Settings to get recipe ideas and help from an AI of your choice.']
  ]:[
   ['Open a group','Tap its heading or chevron to expand or collapse it. Opening one section closes the others.'],
-  ['Edit a group','Tap its pencil to rename or delete it. Choose Reorder groups from the ⋯ menu to change their order.'],
+  ['Edit a group','Tap the pencil beside Meal Groups and pick a group to rename or delete it. Choose Reorder groups from the ⋯ menu to change their order.'],
   ['Add a meal','Tap + to add a meal to the selected group.'],
   ['Edit a meal','Tap its chevron and choose Edit recipe.'],
   ['Select several meals','Press and hold a meal’s name to select meals to move or delete together.'],

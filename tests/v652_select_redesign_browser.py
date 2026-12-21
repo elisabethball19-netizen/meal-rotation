@@ -48,7 +48,7 @@ def run(browser, name):
     card.locator('[data-recipe-section="up-next"] .row-select-check').nth(0).click(); p.wait_for_timeout(400)
     card.locator('[data-recipe-section="up-next"] .recipe-bulk-check').nth(1).click(); p.wait_for_timeout(400)
     assert ev('v20.bulk()') == [True, 2] and card.get_by_label('Deselect all', exact=True).count() == 0
-    assert card.locator('.master-category-header .group-settings').is_visible()
+    assert p.locator('.master-categories-heading .master-edit-groups').is_visible()  # v904: the group pencil is in the page header
     p.screenshot(path=str(SHOTS / (tag + '-3-two.png')))
     p.locator('#recipeBulkToolbar [aria-label="Done"]').click(); p.wait_for_timeout(500)
     assert ev('v20.bulk()') == [False, 0] and p.locator('#recipeBulkToolbar').count() == 0

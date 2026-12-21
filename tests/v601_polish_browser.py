@@ -36,7 +36,10 @@ def run(browser, name):
     assert chips and all(len(t) == 3 for t in chips), chips
     # delete group dialog: keep first and outlined
     p.locator('.master-category-header').first.click(); p.wait_for_timeout(400)
-    p.locator('.master-category-header .group-settings').first.click(); p.wait_for_timeout(400)
+    # v904: the group pencil is in the Meal Groups header; it asks which group
+    first_group = p.locator('.master-category-card').first.get_attribute('data-category')
+    p.locator('.master-categories-heading .master-edit-groups').click(); p.wait_for_timeout(300)
+    p.locator('[aria-label="Edit which group?"] label', has_text=first_group).first.click(); p.wait_for_timeout(400)
     p.get_by_role('button', name='Delete group').click(); p.wait_for_timeout(500)
     first = p.locator('.recipe-delete-reasons label').first
     assert 'keep recipes' in first.inner_text() and 'recommended-choice' not in (first.get_attribute('class') or '')  # v834: radio rows have no green outline (her word at v831)

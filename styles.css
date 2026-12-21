@@ -176,7 +176,7 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-categories{display:flex;flex-direction:column;gap:10px;padding-bottom:80px;}
 .master-categories-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .master-categories-heading h2{font-size:19px;font-weight:650;}
-.master-expansion-controls{display:flex;align-items:center;gap:4px}.master-expansion-controls .iconbtn{width:35px;height:35px;min-width:35px;}.master-expansion-controls:has(.master-add-group){gap:2px}.master-expansion-controls .master-add-group,.master-expansion-controls .master-layout-toggle{width:44px;height:44px;min-width:44px!important;min-height:44px!important;margin:0!important}/* v899: + and ⋯ match Shopping List's 44px buttons */
+.master-expansion-controls{display:flex;align-items:center;gap:4px}.master-expansion-controls .iconbtn{width:35px;height:35px;min-width:35px;}.master-expansion-controls:has(.master-add-group){gap:2px}.master-expansion-controls .master-add-group,.master-expansion-controls .master-edit-groups,.master-expansion-controls .master-layout-toggle{width:44px;height:44px;min-width:44px!important;min-height:44px!important;margin:0!important}/* v899: + and ⋯ match Shopping List's 44px buttons */
 .master-hidden-categories-toggle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0;padding:13px;border:1px solid #d4d4d4;border-radius:12px;background:#fff;color:#333;font:inherit;cursor:pointer;}
 .master-hidden-categories-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
 .master-categories-actions{display:flex;gap:5px;flex-wrap:wrap;}
