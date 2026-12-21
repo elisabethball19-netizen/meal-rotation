@@ -176,7 +176,7 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-categories{display:flex;flex-direction:column;gap:10px;padding-bottom:80px;}
 .master-categories-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .master-categories-heading h2{font-size:19px;font-weight:650;}
-.master-expansion-controls{display:flex;align-items:center;gap:4px}.master-add-group{font-size:28px!important;font-weight:400;line-height:1}.master-expansion-controls .iconbtn{width:35px;height:35px;min-width:35px;}
+.master-expansion-controls{display:flex;align-items:center;gap:4px}.master-expansion-controls .iconbtn{width:35px;height:35px;min-width:35px;}.master-expansion-controls:has(.master-add-group){gap:2px}.master-expansion-controls .master-add-group,.master-expansion-controls .master-layout-toggle{width:44px;height:44px;min-width:44px!important;min-height:44px!important;margin:0!important}/* v899: + and ⋯ match Shopping List's 44px buttons */
 .master-hidden-categories-toggle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0;padding:13px;border:1px solid #d4d4d4;border-radius:12px;background:#fff;color:#333;font:inherit;cursor:pointer;}
 .master-hidden-categories-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
 .master-categories-actions{display:flex;gap:5px;flex-wrap:wrap;}
@@ -2594,7 +2594,7 @@ body:has([role=dialog]) .settings-footer,body:has(.editor) .settings-footer{bott
 .master-categories .master-category-card,.master-categories .master-category-card.master-category-this-week{position:relative;margin:0 0 11px;background:#fff;border:1px solid #e3e6ea!important;box-shadow:none!important}
 .master-categories .master-category-card>.master-category-header{background:#fff!important;min-height:44px;padding-top:4px;padding-bottom:4px}
 .master-categories .master-category-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--group-stripe,#c9ced4);border-radius:11px 0 0 11px;z-index:9;pointer-events:none}
-.master-layout-toggle svg{width:22px;height:22px}
+/* v899: the ⋯ keeps the standard 25px icon, like Shopping List */
 /* Temporary comparison layout: two columns; Edit/Plus/select only on the open card, which goes full width. */
 .master-categories[data-groups-layout="two"] .master-group-section[data-group-section="weekly"]>.master-group-section-body,.master-categories[data-groups-layout="two"] .master-group-section[data-group-section="other"]>.master-group-section-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
 .master-categories[data-groups-layout="two"] .master-group-section-body>.master-category-card{margin:0}

@@ -1,0 +1,36 @@
+"""v899 (her ask 2026-12-21): Meal Groups and Shopping List title rows show + then ⋯, same icons, same box and glyph sizes, same spacing.
+Run: python3 tests/v899_header_buttons_browser.py
+"""
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import sides_batch127_browser as sb  # noqa: E402
+
+MEASURE = '''sel=>[...document.querySelectorAll(sel)].filter(b=>b.offsetParent).map(b=>{const r=b.getBoundingClientRect(),s=b.querySelector('svg').getBoundingClientRect();return {label:b.getAttribute('aria-label'),w:Math.round(r.width),h:Math.round(r.height),glyph:Math.round(s.width),right:Math.round(innerWidth-r.right),icon:b.querySelector('svg').innerHTML}})'''
+
+
+def run(browser, name, width):
+    c, p, errors, prefix = sb.open_page(browser, name, width=width)
+    rows = {}
+    for tab, sel in (('Meal Groups', '.master-expansion-controls > button'), ('Groceries', '.grocery-title-actions > button:not([hidden])')):
+        p.locator('.unified-nav-fab').filter(has_text=tab).first.click(); p.wait_for_timeout(500)
+        rows[tab] = p.evaluate(MEASURE, sel)
+        assert p.evaluate('document.documentElement.scrollWidth') <= width, (tab, width)
+    g, s = rows['Meal Groups'], rows['Groceries']
+    assert [b['label'] for b in g] == ['Add group', 'More options for Meal Groups'], g
+    assert [b['label'] for b in s] == ['Add grocery item', 'More grocery options'], s
+    for a, b in zip(g, s):
+        assert (a['w'], a['h'], a['glyph'], a['icon']) == (b['w'], b['h'], b['glyph'], b['icon']) == (a['w'], 44, 25, a['icon']), (a, b)
+        assert abs(a['right'] - b['right']) <= 1, (a, b)
+    assert not errors, errors
+    c.close()
+    print('PASS', name, width, 'Meal Groups and Shopping List: + then ⋯, 44px buttons, 25px icons')
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    for n in ('index.html', 'meal-rotation-test.html'):
+        for w in (320, 360, 412):
+            run(b, n, w)
+    b.close()

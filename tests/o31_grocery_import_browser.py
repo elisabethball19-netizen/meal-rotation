@@ -57,7 +57,7 @@ def run(browser, name):
     assert any('chicken' in line and not done for line, done in master), master
     before = ev('o31.items()')
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
-    assert title == ['More grocery options', 'Add grocery item'], title  # v864: tips and Import a list left the title row
+    assert title == ['Add grocery item', 'More grocery options'], title  # v899: + then ⋯, like Meal Groups (was v864): tips and Import a list left the title row
     # v864: Show tips is in the ⋯ menu, muted until a Groceries tip is closed
     p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
     assert p.get_by_role('button', name='Show tips').is_disabled(); p.get_by_label('Close grocery options').click(); p.wait_for_timeout(400)
