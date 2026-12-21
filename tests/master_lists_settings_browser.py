@@ -84,9 +84,13 @@ def run(browser, name):
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-3-rename-pencil.png')))
     depth = ev('ml.depth()')
     pen.click(); p.wait_for_timeout(300)
-    box = p.locator('[role=dialog] input[type=text]').last
+    box = p.locator('.ingredient-master-rename-pop input[type=text]')
     assert box.input_value() == 'Produce'
-    box.fill('  Fruit &   veg  '); p.locator('[role=dialog] button', has_text='OK').last.click() if p.locator('[role=dialog] button', has_text='OK').count() else box.press('Enter')
+    # S232: the rename pop-up is the top layer, not hidden behind the master list (her phone 2026-12-21)
+    top = ev("""(()=>{const i=document.querySelector('.ingredient-master-rename-pop input'),r=i.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),s=document.querySelector('.ingredient-master-rename-pop .ingredient-master-save').getBoundingClientRect(),hs=document.elementFromPoint(s.left+s.width/2,s.top+s.height/2);return [hit===i,!!hs?.closest('.ingredient-master-save'),!i.closest('[inert]')]})()""")
+    assert all(top), ('rename pop-up on top and usable', top)
+    p.screenshot(path=str(OUT / (name.split('.')[0] + '-4-rename-pop.png')))
+    box.fill('  Fruit &   veg  '); p.locator('.ingredient-master-rename-pop .ingredient-master-save').click()
     p.wait_for_timeout(400)
     names = [x.strip() for x in dlg.locator('.ingredient-master-cat-name').all_inner_texts()]
     assert 'Fruit & veg' in names and 'Produce' not in names, names
@@ -103,9 +107,9 @@ def run(browser, name):
     dlg.locator('.ingredient-master-cat').filter(has_text='Pantry').locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
     dlg.locator('.ingredient-master-cat-rename[aria-label="Rename Pantry"]').click(); p.wait_for_timeout(300)
     box = p.locator('[role=dialog] input[type=text]').last; box.fill('fruit & VEG'); box.press('Enter'); p.wait_for_timeout(400)
-    assert 'already a section' in ev("document.body.innerText") and ev("ml.store().catNames") == {'produce': 'Fruit & veg'}
-    ok = p.locator('[role=dialog] button, [role=alertdialog] button').filter(has_text='OK')
-    if ok.count(): ok.last.click(); p.wait_for_timeout(200)
+    assert 'already a section' in p.locator('.ingredient-master-rename-pop .ingredient-master-error').inner_text() and ev("ml.store().catNames") == {'produce': 'Fruit & veg'}
+    p.locator('.ingredient-master-rename-pop .ingredient-master-actions button').nth(1).click(); p.wait_for_timeout(300)
+    assert p.locator('.ingredient-master-rename-pop').count() == 0, 'Cancel closes the rename pop-up'
     # a switch saved afterwards keeps the name
     dlg.locator('.ingredient-master-search').fill('garlic'); p.wait_for_timeout(200)
     dlg.locator('.ingredient-master-row').first.locator('input').click(); dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(400)
