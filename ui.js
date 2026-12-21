@@ -522,6 +522,7 @@ function renderRotationWeekPreview(list){
   if(!shown.length){const groups=source.plan.weekdayCategories[day]||[];for(const cat of groups.length?groups:[null])list.append(renderPlanMealCard(source.plan,{day,cat:cats.includes(cat)?cat:null,meal:null},{preview:true}))}
   for(const entry of shown)list.append(renderPlanMealCard(source.plan,entry,{preview:true,linked:inline.byParent.get(day+'|'+entry.meal.id)||[],tasks}));
  }
+ appendCalendarDayNotes(list,source.plan);/* D19: Next week shows the calendar notes too (her ask 2026-12-20 8:14 PM) */
 
  renderTodayTodo(makeAheadDisplayPrefs.showMakeAheadReminders?tasks.filter(item=>item.plan.id===activePlanId):[]);
 }
@@ -1430,14 +1431,14 @@ function changeTemporaryWeek(update,occurrence=null){
  const sameCycle=new Map(before);for(const [id,checked]of Object.entries(remembered))if(!sameCycle.has(id))sameCycle.set(id,{checked,amount:rememberedAmounts[id]});
  saveActiveMealPlan();reconcileRotatedGroceryChecks(sameCycle,[]);persist();renderList();finishScheduleChangeUndo(undo);return true;
 }
-function leaveWeekEmpty(day,cat=null,wholeDay=false){
+function leaveWeekEmpty(dayArg,cat=null,wholeDay=false){/* D19: wholeDay can take several days (Leave the whole trip empty), one Undo step */
  return changeTemporaryWeek(plan=>{
   const state=editableWeekSchedule(plan);
-  if(wholeDay){
+  if(wholeDay)for(const day of [].concat(dayArg)){
    const entries=getDisplayedWeekdayMealsForPlan(plan,null,null,null,true).filter(entry=>entry.day===day),raw=plan.weekdayCategories?.[day],groups=(Array.isArray(raw)?raw:[raw]).filter(group=>cats.includes(group));
    const independent=entries.filter(entry=>entry.linkedTo==null);const keys=new Set([...groups.map(group=>temporarySlotKey(day,group)),...independent.map(entry=>temporarySlotKey(day,entry.cat)),...Object.keys(state.slots).filter(key=>key.startsWith(day+'::')&&(key===temporarySlotKey(day,null)||groups.some(group=>key===temporarySlotKey(day,group))))]);
    if(!keys.size)keys.add(temporarySlotKey(day,null));for(const key of keys){const split=key.indexOf('::');state.slots[key]=emptyWeekSlotRecord(plan,key.slice(0,split),key.slice(split+2))}
-  }else state.slots[temporarySlotKey(day,cat)]=emptyWeekSlotRecord(plan,day,cat);
+  }else state.slots[temporarySlotKey(dayArg,cat)]=emptyWeekSlotRecord(plan,dayArg,cat);
  });
 }
 /* v775: a day left empty by Swap day (or with nothing to plan) gets its planned meal back */
@@ -2714,13 +2715,21 @@ function calendarDayNoteText(d){
  const parts=[];if(d.company)parts.push('Company · '+String(d.company.name||'Visit')+(d.company.guests?' · '+calendarGuestText(d.company.guests):''));
  if(calendarDayBusy(d))parts.push(Array.isArray(d.busy)&&d.busy.length?'Busy · '+d.busy.join(', '):'Busy day');return parts.join(' · ');
 }
+// Her note 2026-12-20 8:13 PM: the window's headings read like a sentence, not a list (the short card notes stay as they are).
+function calendarDaySentence(day,d){
+ if(d.trip)return 'You’re away on '+day+' ('+String(d.trip.name||'trip')+')';
+ const busy=calendarDayBusy(d),what=Array.isArray(d.busy)&&d.busy.length?d.busy.join(' and '):'';
+ if(d.company){const who=String(d.company.name||'a visit')+(d.company.guests?', '+calendarGuestText(d.company.guests):'');return busy?'You have company on '+day+' ('+who+'), and it’s a busy day':'You have company on '+day+': '+who}
+ return what?day+' is busy with '+what:day+' is a busy day';
+}
 function mealTotalMinutes(meal){const n=v=>['string','number'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null,total=n(meal?.total);if(total!=null)return total;const prep=n(meal?.prep),cook=n(meal?.cook);return prep==null&&cook==null?null:(prep||0)+(cook||0)}
 function mealHasLabel(meal,label){return Array.isArray(meal?.labels)&&meal.labels.some(l=>String(l).trim().toLowerCase()===label)}
 function mealIsEasy(meal){if(mealHasLabel(meal,'easy'))return true;const t=mealTotalMinutes(meal);return t!=null&&t>0&&t<=EASY_MINUTES}
 function calendarSuggest(kind){return kind==='easy'?{label:'Easy meals',test:mealIsEasy,rank:meal=>mealHasLabel(meal,'easy')?0:1}:{label:'Company meals',test:meal=>mealHasLabel(meal,'company'),rank:()=>0}}
-// This week's dates for the open meal tab (Next week shows no notes or questions: its days are planned by Start next week).
+// The open meal tab's week: This week, or Next week (her ask 2026-12-20 8:14 PM: the notes and choices on Next week too).
+function calendarWeekPlan(week=rotationWeekOffset){const plan=mealPlans.find(p=>p.id===activePlanId);if(!plan)return null;if(!week)return {plan,entries:recipePlanEntries(plan.id),week:0};const source=previewMealPlanAdvance(null,null,plan.id);return {plan:source.plan,entries:source.entries,week:1}}
 function calendarWeekDays(plan=mealPlans.find(p=>p.id===activePlanId)){if(!plan)return [];return orderedDays().map(day=>({day,date:cookingLocalDate(cookingDateInWeek(day,mealPlanWeekStart(plan)))}))}
-function calendarDayEntries(plan,day){return recipePlanEntries(plan.id).filter(e=>e.day===day&&e.linkedTo==null&&!e.servingParentId&&e.meal&&!String(e.meal.id).startsWith('empty:')&&!e.temporaryEmpty)}
+function calendarDayEntries(plan,day,entries=null){return (entries||recipePlanEntries(plan.id)).filter(e=>e.day===day&&e.linkedTo==null&&!e.servingParentId&&e.meal&&!String(e.meal.id).startsWith('empty:')&&!e.temporaryEmpty&&!e.emptyWeek)}
 function calendarAskKeys(plan,date,d){const keys=[];if(d.trip)keys.push(plan.id+'|trip|'+d.trip.id+'|'+date);if(d.company)keys.push(plan.id+'|company|'+d.company.id+'|'+date+'|'+(d.company.guests||0));if(calendarDayBusy(d))keys.push(plan.id+'|busy|'+date);return keys}
 function calendarAsked(){try{const v=JSON.parse(localStorage.getItem(CALENDAR_ASKED_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
 // After Start next week: one window for everything in the new week she hasn't been asked about (each thing once).
@@ -2734,56 +2743,64 @@ function maybeAskCalendarQuestions(){
  try{localStorage.setItem(CALENDAR_ASKED_KEY,JSON.stringify(next))}catch(e){}
  openCalendarQuestions(null);return true;
 }
-// The window: every day this week (today on) with a note, or just one day (from its card's note). Each choice opens the
-// app's own window for it (Leave empty, Scale, the meal picker, Swap); this window comes back when that one closes.
+// The window: every day of the shown week (today on) with a note, or just one day (from its card's note). Each choice opens the
+// app's own window for it (Leave empty, Scale, the meal picker, Swap) and closes this one (her note 2026-12-20 8:12 PM).
 function openCalendarQuestions(onlyDate=null){
- const h=readTaskCalendar(),plan=mealPlans.find(p=>p.id===activePlanId);if(!h||!plan)return null;
- const today=cookingLocalDate(new Date()),days=calendarWeekDays(plan).filter(x=>(onlyDate?x.date===onlyDate:x.date>=today)&&calendarDayHasNote(taskCalendarDay(x.date,h)));if(!days.length)return null;
+ const h=readTaskCalendar(),shown=calendarWeekPlan();if(!h||!shown)return null;const {plan,entries:weekEntries,week}=shown;
+ const today=cookingLocalDate(new Date()),allDays=calendarWeekDays(plan),days=allDays.filter(x=>(onlyDate?x.date===onlyDate:x.date>=today)&&calendarDayHasNote(taskCalendarDay(x.date,h)));if(!days.length)return null;
  const one=days.length===1&&onlyDate;
- const dialog=compactMealDialog(one?days[0].day+' · '+calendarDayNoteText(taskCalendarDay(days[0].date,h)):'Coming up this week','Coming up this week',{sheet:true});dialog.box.classList.add('meal-options-compact','calendar-questions-dialog');
- const reopen=()=>openCalendarQuestions(onlyDate),again=action=>()=>dialog.run(action,reopen);
+ const dialog=compactMealDialog(one?calendarDaySentence(days[0].day,taskCalendarDay(days[0].date,h)):week?'Coming up next week':'Coming up this week','Coming up this week',{sheet:true});dialog.box.classList.add('meal-options-compact','calendar-questions-dialog');
+ const again=action=>()=>dialog.run(action);
  const links=(actions)=>{const row=document.createElement('div');row.className='calendar-question-links';for(const [label,action]of actions){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=label;b.onclick=again(action);row.append(b)}dialog.box.append(row);return row};
  const line=(text,cls='calendar-question-meal')=>{const p=document.createElement('p');p.className=cls;p.textContent=text;dialog.box.append(p);return p};
- // Groceries first: a trip or visit this week or in the week after (her ask 4:35 PM).
- const soon=new Set();for(let i=0;i<14;i++){const date=cookingLocalDate(new Date(parseCookingLocalDate(today).getTime()+i*864e5)),d=taskCalendarDay(date,h);if(d?.trip)soon.add('trip');if(d?.company)soon.add('company')}
+ const full=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';b.textContent=label;b.onclick=again(action);dialog.box.append(b);return b};
+ // Groceries first: a trip or visit in the shown week or the week after it (her ask 4:35 PM).
+ const soon=new Set(),from=allDays[0].date>today?allDays[0].date:today;for(let i=0;i<14;i++){const date=cookingLocalDate(new Date(parseCookingLocalDate(from).getTime()+i*864e5)),d=taskCalendarDay(date,h);if(d?.trip)soon.add('trip');if(d?.company)soon.add('company')}
  if(!one&&soon.size){const row=document.createElement('div');row.className='calendar-question-groceries';for(const kind of ['trip','company'])if(soon.has(kind)){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=EVENT_GROCERY_TITLE[kind];b.setAttribute('aria-label','Show '+EVENT_GROCERY_TITLE[kind].toLowerCase());b.onclick=again(()=>openEventGroceryPicker(kind));row.append(b)}dialog.box.append(row)}
- let tripHint=false;
+ // Her ask 8:14 PM: leave the whole trip empty in one tap (the days of it in this week, today on, that have meals; one Undo step).
+ const tripDays=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&calendarDayEntries(plan,x.day,weekEntries).length).map(x=>x.day);
+ const tripsShown=new Set();
  for(const {day,date}of days){
-  const d=taskCalendarDay(date,h),entries=calendarDayEntries(plan,day),cats=getDayCategories(day);
-  if(!one){const head=line(day+' · '+calendarDayNoteText(d),'calendar-question-day');head.style.background=colorForDay(day)}
+  const d=taskCalendarDay(date,h),entries=calendarDayEntries(plan,day,weekEntries),cats=getDayCategories(day);
+  if(!one){const head=line(calendarDaySentence(day,d),'calendar-question-day');head.style.background=colorForDay(day)}
   if(d.trip){
-   if(entries.length){const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';b.textContent='Leave '+day+' empty';b.onclick=again(()=>leaveWeekEmpty(day,null,true));dialog.box.append(b);if(!tripHint){tripHint=true;line('Its meals come back after you’re back.','muted calendar-question-hint')}}
-   else line(day===days[0].day&&one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
+   const first=!tripsShown.has(d.trip.id);tripsShown.add(d.trip.id);
+   if(week){if(first)line(entries.length?'When this week starts, you can leave the trip’s days empty here.':'Nothing planned.','muted calendar-question-hint');continue}
+   const whole=tripDays(d.trip.id);
+   if(entries.length)full('Leave '+day+' empty',()=>leaveWeekEmpty(day,null,true));
+   if(first&&whole.length>1)full('Leave the whole trip empty',()=>leaveWeekEmpty(whole,null,true));
+   if(!entries.length)line(one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
+   if((entries.length||whole.length>1)&&!tripsShown.hinted){tripsShown.hinted=true;line('The meals come back after you’re back.','muted calendar-question-hint')}
    continue;
   }
   const busy=calendarDayBusy(d);
-  if(!entries.length){links([['Pick a meal',()=>openWeekdayMealChooser(day,cats[0]||null,null,!cats.length,busy&&!d.company?{suggest:calendarSuggest('easy')}:d.company?{suggest:calendarSuggest('company')}:{})]]);continue}
+  if(!entries.length){links([[d.company?'Company meal':busy?'Easy meal':'Pick a meal',()=>openWeekdayMealChooser(day,cats[0]||null,null,!cats.length,d.company?{suggest:calendarSuggest('company')}:busy?{suggest:calendarSuggest('easy')}:{})]]);continue}
   for(const entry of entries){
    const meal=entry.meal,actions=[],slow=busy&&!mealIsEasy(meal);
    if(busy&&!slow&&!d.company){line((meal.name||'Meal')+' is already an easy one.','muted calendar-question-hint');continue}
    line(meal.name||'Meal');
    if(d.company){
-    const guests=d.company.guests,context=cookingContext(plan.id,entry.day,entry.cat,meal,entry.linkedTo);
+    const guests=d.company.guests,context=week?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,meal,entry.linkedTo);
     if(guests){const home=Number(h.household)>0?Number(h.household):Number(meal.servings)>0?Number(meal.servings):4,factor=Math.max(1.25,Math.round((home+guests)/home*4)/4);
      actions.push(['Scale for '+guests+' more',()=>openRecipeScaleWindow({meal,context,current:factor,weekDefault:true,title:'Scale for '+calendarGuestText(guests)})])}
-    else actions.push(['Scale',()=>openRecipeScaleWindow({meal,context,current:planEntryMultiplier(plan,entry,false),weekDefault:true})]);
+    else actions.push(['Scale',()=>openRecipeScaleWindow({meal,context,current:planEntryMultiplier(plan,entry,!!week),weekDefault:true})]);
     actions.push(['Company meal',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional,{suggest:calendarSuggest('company')})]);
    }
    if(slow){
-    const swap=weekSwapTargets(plan.id,day,entry.cat,meal.id,0).find(t=>{if(t.disabled||!t.entry?.meal||!mealIsEasy(t.entry.meal))return false;const other=calendarWeekDays(plan).find(x=>x.day===t.day)?.date,o=taskCalendarDay(other,h);return other>=today&&!o?.trip&&!calendarDayBusy(o)});
-    if(swap)actions.push(['Swap with '+(swap.entry.meal.name||'meal')+' ('+swap.day.slice(0,3)+')',()=>applyWeekSwap(plan.id,day,entry.cat,meal,0,swap)]);
+    const swap=weekSwapTargets(plan.id,day,entry.cat,meal.id,week).find(t=>{if(t.disabled||!t.entry?.meal||!mealIsEasy(t.entry.meal))return false;const other=allDays.find(x=>x.day===t.day)?.date,o=taskCalendarDay(other,h);return other>=today&&!o?.trip&&!calendarDayBusy(o)});
+    if(swap)actions.push(['Swap with '+(swap.entry.meal.name||'meal')+' ('+swap.day.slice(0,3)+')',()=>applyWeekSwap(plan.id,day,entry.cat,meal,week,swap)]);
     actions.push(['Easy meal',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional,{suggest:calendarSuggest('easy')})]);
    }
-   actions.push(['Pick a meal',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional)]);
+   /* her note 8:12 PM: Company meal and Easy meal already open the meal picker, so no separate Pick a meal */
    links(actions);
   }
  }
- const done=document.createElement('button');done.type='button';done.className='smallbtn calendar-question-done';done.textContent='Done';done.onclick=dialog.close;dialog.box.append(done);
- done.focus({preventScroll:true});return dialog;
+ /* her note 8:12 PM: the X at the top closes it, so no Done button */
+ dialog.box.querySelector('button')?.focus({preventScroll:true});return dialog;
 }
-// The small note on the first card of each day this week (from today on) that has something on Task Planner's calendar.
+// The small note on the first card of each day of the shown week (from today on) that has something on Task Planner's calendar.
 function appendCalendarDayNotes(list,plan){
- if(rotationWeekOffset)return;const h=readTaskCalendar();if(!h)return;const today=cookingLocalDate(new Date()),seen=new Set();
+ const h=readTaskCalendar();if(!h)return;const today=cookingLocalDate(new Date()),seen=new Set();
  for(const card of list.querySelectorAll('.plan-meal-card[data-date]')){
   const date=card.dataset.date;if(seen.has(date))continue;seen.add(date);const d=taskCalendarDay(date,h);if(date<today||!calendarDayHasNote(d))continue;
   const note=document.createElement('button');note.type='button';note.className='calendar-day-note';note.dataset.calendarDate=date;
@@ -5187,7 +5204,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
    if(!matches.length&&!canAdd){const empty=document.createElement('p');empty.textContent='No matching meals.';empty.style.color='#666';list.append(empty)}
   }else{
    /* D19: from the Coming up window, Company meals or Easy meals first (open), then the groups as usual */
-   if(options.suggest){const seen=new Set(),picks=[];for(const cat of order)for(const meal of masterRecipeOrder(cat))if(!seen.has(String(meal.id))&&options.suggest.test(meal)){seen.add(String(meal.id));picks.push(meal)}picks.sort((a,b)=>options.suggest.rank(a)-options.suggest.rank(b));
+   if(options.suggest){const seen=new Set(),picks=[];for(const cat of order)for(const meal of masterRecipeOrder(cat)){/* one row per recipe, even when it sits in two groups (her screenshot 8:12 PM) */const key=mealLinkedCopies(meal).map(copy=>String(copy.id)).sort().join('|')||String(meal.id);if(seen.has(key)||!options.suggest.test(meal))continue;const copies=mealLinkedCopies(meal).filter(copy=>options.suggest.test(copy));seen.add(key);picks.push(copies.find(copy=>copy.cat===category)||meal)}picks.sort((a,b)=>options.suggest.rank(a)-options.suggest.rank(b));
     const card=document.createElement('div');card.className='master-category-card calendar-suggest-card';card.style.marginBottom='6px';const toggle=document.createElement('button');toggle.type='button';toggle.className='master-category-title';const open=!expanded.has('@suggest-closed');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',options.suggest.label+' ('+picks.length+' recipes)');toggle.style.cssText='width:100%;min-height:44px;padding:10px;gap:8px';
     const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 24 24');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="'+(open?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/>';const name=document.createElement('strong');name.textContent=options.suggest.label;name.style.flex='1';const count=document.createElement('span');count.className='master-category-count';count.textContent=picks.length+' '+(picks.length===1?'recipe':'recipes');toggle.append(arrow,name,count);
     toggle.onclick=()=>{if(expanded.has('@suggest-closed'))expanded.delete('@suggest-closed');else expanded.add('@suggest-closed');renderChoices()};card.append(toggle);
