@@ -85,8 +85,14 @@ def run(b, name):
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
     pick.locator('.group-edit-pick', has_text='Potatoes').click(); p.wait_for_timeout(300)
     ed.get_by_label('Group name').fill('Spuds'); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
-    p.wait_for_timeout(300); assert pick.count() == 0 and p.locator('[role=dialog]').count() == 0, 'v907: Save goes to the page, not back to Edit groups'
-    assert not ev("window.history.state?.mealRotationGroupDialog"), 'v908: a leftover history step after Save'
+    p.wait_for_timeout(300)
+    # v909 (her 10:15 AM): the check mark returns to Edit groups, redrawn: new name, same place, count kept
+    assert pick.is_visible() and ed.count() == 0, 'v909: Save did not return to Edit groups'
+    rows = [x.strip() for x in pick.locator('.bulk-group-section').nth(0).locator('.group-edit-pick').all_inner_texts()]
+    assert rows == ['Rice (5)', 'Spuds (2)', 'Vegetables (1)'], rows
+    p.evaluate('window.history.back()'); p.wait_for_timeout(500)
+    assert pick.count() == 0 and p.locator('[role=dialog]').count() == 0 and head.is_visible()
+    assert not ev("window.history.state?.mealRotationGroupDialog"), 'leftover history step'
     if p.locator('[role=dialog]').count():  # a confirmation, if any
         print('note: dialog after save:', p.locator('[role=dialog]').last.inner_text()[:120])
     assert 'Spuds' in ev('cats') and 'Potatoes' not in ev('cats'), ev('cats')
@@ -100,9 +106,14 @@ def run(b, name):
     nd = p.locator('[role=dialog]').last; assert 'New group name' in nd.inner_text(), nd.inner_text()
     nd.locator('input[type=text]').fill('Breakfast'); nd.locator('input[type=text]').press('Enter'); p.wait_for_timeout(600)
     assert 'Breakfast' in ev('cats'), ev('cats')
-    assert pick.count() == 0 and not ev("window.history.state?.mealRotationGroupDialog"), 'v908: Edit groups closed after adding'
+    p.wait_for_timeout(300); assert pick.is_visible() and pick.locator('.group-edit-pick', has_text='Breakfast (0)').count() == 1, 'v909: adding returns to Edit groups with the new group'
+    # switching a group to Other moves it under Other meal groups
+    pick.locator('.group-edit-pick', has_text='Breakfast').click(); p.wait_for_timeout(300)
+    sw = ed.locator('label', has_text='Use for weekly meals'); sw.click(); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
+    assert pick.locator('.bulk-group-section').nth(1).locator('.group-edit-pick', has_text='Breakfast').count() == 1, 'v909: sections redrawn'
+    p.evaluate('window.history.back()'); p.wait_for_timeout(500); assert pick.count() == 0 and head.is_visible()
     assert p.locator('.master-category-card[data-category="Breakfast"]').count() == 1
-    p.locator('#undo').click(); p.wait_for_timeout(500); assert 'Breakfast' not in ev('cats')
+    p.locator('#undo').click(); p.wait_for_timeout(500); p.locator('#undo').click(); p.wait_for_timeout(500); assert 'Breakfast' not in ev('cats')  # two steps: the switch, then the add
     # Cancel on New group name adds nothing
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
     pick.get_by_role('button', name='Add group').click(); p.wait_for_timeout(400)
