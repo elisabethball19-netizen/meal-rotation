@@ -449,7 +449,7 @@ function savePendingSelection(change){
  const cat=change.category,slot=source.entries.find(e=>e.day===change.day&&(change.occasional?e.occasional:e.cat===cat));
  if(change.destinationKey&&slot&&simpleSideOccurrenceKey(plan,slot)!==change.destinationKey)throw Error('Next week changed. Reopen the picker.');
  const pending=real.pendingNextWeekV1?.week===plan.mealPlanWeekStartV1?real.pendingNextWeekV1:{version:1,week:plan.mealPlanWeekStartV1,choices:{}};
- const key=pendingChoiceKey(change.day,cat);pending.choices[key]={day:change.day,groupId:cat?groupIdentity(cat,true):'@day',mealId:change.mealId,provenance:change.automatic?'automatic':'manual',empty:!!change.empty};
+ const key=pendingChoiceKey(change.day,cat);pending.choices[key]={day:change.day,groupId:cat?groupIdentity(cat,true):'@day',mealId:change.mealId,provenance:change.automatic?'automatic':'manual',empty:!!change.empty};if(Array.isArray(pending.emptyDaysV1)&&!change.empty){pending.emptyDaysV1=pending.emptyDaysV1.filter(day=>day!==change.day);if(!pending.emptyDaysV1.length)delete pending.emptyDaysV1}/* D19: picking a meal for a day left empty ahead fills it */
  if(change.sourceKey){const duplicate=source.entries.find(e=>simpleSideOccurrenceKey(plan,e)===change.sourceKey);if(duplicate){const replacement=futureReplacement(source,duplicate,change.mealId);pending.choices[pendingChoiceKey(duplicate.day,duplicate.cat)]={day:duplicate.day,groupId:groupIdentity(duplicate.cat,true),mealId:String(replacement.id),provenance:'automatic'}}}
  real.pendingNextWeekV1=pending;
 }
@@ -492,6 +492,8 @@ function advanceMealPlanWeekCore(selectedSlots=null,allTabs=false,markCooked=fal
   for(const entry of getDisplayedWeekdayMealsForPlan(plan)){const key=rotationOccurrenceKey({...entry,planId:plan.id});const target=cookingLocalDate(cookingDateInWeek(entry.day,start)),prior=plan.rotationCalendar.occurrences[key];copyOccurrenceDate(plan,entry,retainedKeys.has(key)&&prior>target?prior:target,retainedKeys.has(key));const carried=carriedParents.get(key);if(carried&&carried.entry.cat!==entry.cat){const sideKey=servingParentKey(plan,entry);plan.servingSidesV1={...plan.servingSidesV1,[sideKey]:JSON.parse(JSON.stringify(carried.sides))};if(!preview){const context={...cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),scaleGroupId:groupIdentity(entry.cat,true)};occurrenceScales.occurrences[scaleOccurrenceKey(context)]={context,multiplier:carried.scale}}}}
   plan.rotationCalendar=rotationCalendarForPlan(plan,getDisplayedWeekdayMealsForPlan(plan));
   const scheduled=getDisplayedWeekdayMealsForPlan(plan);for(const parent of scheduled.filter(e=>!e.linkedTo&&!e.servingParentId&&Array.isArray(e.meal.serveWithEntriesV1))){const key=servingParentKey(plan,parent);if(!Object.hasOwn(plan.servingSidesV1||{},key))plan.servingSidesV1={...plan.servingSidesV1,[key]:servingSides(plan,parent,scheduled)}}
+  /* D19: Next week's days left empty ahead (a trip) start the week empty, their meals underneath (Restore brings them back) */
+  const ahead=pending.get(plan.id);if(ahead?.week===plan.mealPlanWeekStartV1&&Array.isArray(ahead.emptyDaysV1)&&ahead.emptyDaysV1.length)emptyWholeDays(plan,ahead.emptyDaysV1.filter(day=>weekdays.includes(day)));
  }
  if(!preview){for(const plan of scope)for(const [key,record]of Object.entries(occurrenceScales.occurrences)){if(record.context.planId!==plan.id||!record.context.scaleDate||record.context.scaleDate<plan.mealPlanWeekStartV1)continue;const entry=getDisplayedWeekdayMealsForPlan(plan).find(e=>e.day===record.context.day&&e.cat===record.context.cat&&String(e.meal.id)===record.context.mealId);if(!entry||cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))!==record.context.scaleDate)continue;const context={...record.context};delete context.scaleDate;occurrenceScales.occurrences[scaleOccurrenceKey(context)]={context,multiplier:record.multiplier}}for(const plan of scope)for(const [key,record]of Object.entries(cookingSessions.occurrences)){const context=record.context;if(context.planId!==plan.id||!context.scaleDate||context.scaleDate<plan.mealPlanWeekStartV1)continue;if(!getDisplayedWeekdayMealsForPlan(plan).some(e=>e.day===context.day&&e.cat===context.cat&&String(e.meal.id)===context.mealId))continue;const next={...context};delete next.scaleDate;cookingSessions.occurrences[cookingOccurrenceKey(next)]={...record,context:next}}writeCookingSessions(cookingSessions);writeOccurrenceScales(occurrenceScales);carryDatedGroceryChecks(grocery,retainedKeys);saveActiveMealPlan();renderList({readOnly:true})}return retainedKeys;
 }
@@ -1433,13 +1435,19 @@ function changeTemporaryWeek(update,occurrence=null){
 }
 function leaveWeekEmpty(dayArg,cat=null,wholeDay=false){/* D19: wholeDay can take several days (Leave the whole trip empty), one Undo step */
  return changeTemporaryWeek(plan=>{
-  const state=editableWeekSchedule(plan);
-  if(wholeDay)for(const day of [].concat(dayArg)){
-   const entries=getDisplayedWeekdayMealsForPlan(plan,null,null,null,true).filter(entry=>entry.day===day),raw=plan.weekdayCategories?.[day],groups=(Array.isArray(raw)?raw:[raw]).filter(group=>cats.includes(group));
-   const independent=entries.filter(entry=>entry.linkedTo==null);const keys=new Set([...groups.map(group=>temporarySlotKey(day,group)),...independent.map(entry=>temporarySlotKey(day,entry.cat)),...Object.keys(state.slots).filter(key=>key.startsWith(day+'::')&&(key===temporarySlotKey(day,null)||groups.some(group=>key===temporarySlotKey(day,group))))]);
-   if(!keys.size)keys.add(temporarySlotKey(day,null));for(const key of keys){const split=key.indexOf('::');state.slots[key]=emptyWeekSlotRecord(plan,key.slice(0,split),key.slice(split+2))}
-  }else state.slots[temporarySlotKey(dayArg,cat)]=emptyWeekSlotRecord(plan,dayArg,cat);
+  if(wholeDay)emptyWholeDays(plan,[].concat(dayArg));
+  else editableWeekSchedule(plan).slots[temporarySlotKey(dayArg,cat)]=emptyWeekSlotRecord(plan,dayArg,cat);
  });
+}
+/* Whole days left empty, the meals kept underneath (no Undo step of its own: callers make it). Also used by Start next week for
+   Next week's trip days left empty ahead (pendingNextWeekV1.emptyDaysV1, her ask 2026-12-20 9:04 PM). */
+function emptyWholeDays(plan,days){
+ const state=editableWeekSchedule(plan);
+ for(const day of days){
+  const entries=getDisplayedWeekdayMealsForPlan(plan,null,null,null,true).filter(entry=>entry.day===day),raw=plan.weekdayCategories?.[day],groups=(Array.isArray(raw)?raw:[raw]).filter(group=>cats.includes(group));
+  const independent=entries.filter(entry=>entry.linkedTo==null);const keys=new Set([...groups.map(group=>temporarySlotKey(day,group)),...independent.map(entry=>temporarySlotKey(day,entry.cat)),...Object.keys(state.slots).filter(key=>key.startsWith(day+'::')&&(key===temporarySlotKey(day,null)||groups.some(group=>key===temporarySlotKey(day,group))))]);
+  if(!keys.size)keys.add(temporarySlotKey(day,null));for(const key of keys){const split=key.indexOf('::');state.slots[key]=emptyWeekSlotRecord(plan,key.slice(0,split),key.slice(split+2))}
+ }
 }
 /* v775: a day left empty by Swap day (or with nothing to plan) gets its planned meal back */
 function emptyChoiceRestorable(plan,day,cat){const c=plan?.cycleSlotChoices?.[weekdaySlotKey(day,cat)];return !!c&&c.empty===true&&!c.mealId}
@@ -2709,6 +2717,7 @@ function readTaskCalendar(){try{const h=JSON.parse(localStorage.getItem(TASK_CAL
 function taskCalendarDay(date,h=readTaskCalendar()){const d=h?.days?.[date];return d&&typeof d==='object'?d:null}
 function calendarDayBusy(d){return !!d&&!d.trip&&(Array.isArray(d.busy)&&d.busy.length>0||d.dayKind==='busy'||d.dayKind==='off')}
 function calendarDayHasNote(d){return !!d&&(!!d.trip||!!d.company||calendarDayBusy(d))}
+function calendarNumberWord(n){return ['zero','one','two','three','four','five','six','seven','eight','nine','ten'][n]||String(n)}
 function calendarGuestText(n){return n+' '+(n===1?'guest':'guests')}
 function calendarDayNoteText(d){
  if(d.trip)return 'Away · '+String(d.trip.name||'Trip');
@@ -2719,7 +2728,8 @@ function calendarDayNoteText(d){
 function calendarDaySentence(day,d){
  if(d.trip)return 'You’re away on '+day+' ('+String(d.trip.name||'trip')+')';
  const busy=calendarDayBusy(d),what=Array.isArray(d.busy)&&d.busy.length?d.busy.join(' and '):'';
- if(d.company){const who=String(d.company.name||'a visit')+(d.company.guests?', '+calendarGuestText(d.company.guests):'');return busy?'You have company on '+day+' ('+who+'), and it’s a busy day':'You have company on '+day+': '+who}
+ /* her wording 2026-12-20 9:04 PM: 'You have five guests coming on Monday' */
+ if(d.company){const g=Number(d.company.guests)||0,name=String(d.company.name||'').trim(),head=(g?'You have '+calendarNumberWord(g)+' '+(g===1?'guest':'guests')+' coming on '+day:'You have company on '+day)+(name?' ('+name+')':'');return busy?head+', and it’s a busy day':head}
  return what?day+' is busy with '+what:day+' is a busy day';
 }
 function mealTotalMinutes(meal){const n=v=>['string','number'].includes(typeof v)&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null,total=n(meal?.total);if(total!=null)return total;const prep=n(meal?.prep),cook=n(meal?.cook);return prep==null&&cook==null?null:(prep||0)+(cook||0)}
@@ -2745,6 +2755,15 @@ function maybeAskCalendarQuestions(){
 }
 // The window: every day of the shown week (today on) with a note, or just one day (from its card's note). Each choice opens the
 // app's own window for it (Leave empty, Scale, the meal picker, Swap) and closes this one (her note 2026-12-20 8:12 PM).
+function setNextWeekEmptyDays(planId,days,empty){
+ servingTransaction(()=>{const real=mealPlans.find(p=>p.id===planId),source=previewMealPlanAdvance(null,null,planId);if(!real||!source)throw Error('Next week changed. Reopen it.');
+  const pending=real.pendingNextWeekV1?.week===source.plan.mealPlanWeekStartV1?real.pendingNextWeekV1:{version:1,week:source.plan.mealPlanWeekStartV1,choices:{}};
+  const set=new Set(pending.emptyDaysV1||[]);for(const day of days)empty?set.add(day):set.delete(day);
+  if(set.size)pending.emptyDaysV1=weekdays.filter(day=>set.has(day));else delete pending.emptyDaysV1;
+  if(!set.size&&!Object.keys(pending.choices||{}).length)delete real.pendingNextWeekV1;else real.pendingNextWeekV1=pending;
+ });
+ if(typeof clearAllocationMemo==='function')clearAllocationMemo();renderList({readOnly:true});
+}
 function openCalendarQuestions(onlyDate=null){
  const h=readTaskCalendar(),shown=calendarWeekPlan();if(!h||!shown)return null;const {plan,entries:weekEntries,week}=shown;
  const today=cookingLocalDate(new Date()),allDays=calendarWeekDays(plan),days=allDays.filter(x=>(onlyDate?x.date===onlyDate:x.date>=today)&&calendarDayHasNote(taskCalendarDay(x.date,h)));if(!days.length)return null;
@@ -2760,7 +2779,10 @@ function openCalendarQuestions(onlyDate=null){
  // Her ask 8:14 PM: leave the whole trip empty in one tap (the days of it in this week, today on, that have meals; one Undo step).
  const tripDays=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&calendarDayEntries(plan,x.day,weekEntries).length).map(x=>x.day);
  // Her ask 8:57 PM: a day left empty (with its meal underneath) can be restored, one day or the whole trip.
- const cleared=x=>!week&&Object.entries(weekSchedule(plan).slots||{}).some(([k,v])=>{if(!k.startsWith(x+'::')||v?.kind!=='empty')return false;const cat=k.slice(k.indexOf('::')+2);return !!underlyingSlotMeal(plan,x,cat==='null'?null:cat)});
+ // Her ask 9:04 PM: Next week's trip days can be left empty ahead too (saved with next week's plan, applied by Start next week).
+ const real=mealPlans.find(p=>p.id===plan.id),aheadEmpty=week&&real?.pendingNextWeekV1?.week===plan.mealPlanWeekStartV1&&Array.isArray(real.pendingNextWeekV1.emptyDaysV1)?real.pendingNextWeekV1.emptyDaysV1:[];
+ const leave=list=>week?setNextWeekEmptyDays(plan.id,[].concat(list),true):leaveWeekEmpty(list,null,true),restore=list=>week?setNextWeekEmptyDays(plan.id,[].concat(list),false):resumeWeekSlot(list,null,true);
+ const cleared=x=>week?aheadEmpty.includes(x):Object.entries(weekSchedule(plan).slots||{}).some(([k,v])=>{if(!k.startsWith(x+'::')||v?.kind!=='empty')return false;const cat=k.slice(k.indexOf('::')+2);return !!underlyingSlotMeal(plan,x,cat==='null'?null:cat)});
  const tripCleared=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&cleared(x.day)).map(x=>x.day);
  const tripsShown=new Set();
  for(const {day,date}of days){
@@ -2768,12 +2790,12 @@ function openCalendarQuestions(onlyDate=null){
   if(!one){const head=line(calendarDaySentence(day,d),'calendar-question-day');head.style.background=colorForDay(day)}
   if(d.trip){
    const first=!tripsShown.has(d.trip.id);tripsShown.add(d.trip.id);
-   if(week){if(first)line(entries.length?'When this week starts, you can leave the trip’s days empty here.':'Nothing planned.','muted calendar-question-hint');continue}
    const whole=tripDays(d.trip.id),back=tripCleared(d.trip.id),isCleared=cleared(day);
-   if(entries.length)full('Leave '+day+' empty',()=>leaveWeekEmpty(day,null,true));
-   else if(isCleared)full('Restore '+day+'’s meal',()=>resumeWeekSlot(day,null,true));/* her ask 8:57 PM: in case the trip is cancelled */
-   if(first&&whole.length>1)full('Leave the whole trip empty',()=>leaveWeekEmpty(whole,null,true));
-   if(first&&back.length>1)full('Restore the whole trip’s meals',()=>resumeWeekSlot(back,null,true));
+   /* her ask 9:06 PM: the Leave choices first, the Restore choices together under them */
+   if(entries.length)full('Leave '+day+' empty',()=>leave(day));
+   if(first&&whole.length>1)full('Leave the whole trip empty',()=>leave(whole));
+   if(isCleared&&!entries.length)full('Restore '+day+'’s meal',()=>restore(day));/* her ask 8:57 PM: in case the trip is cancelled */
+   if(first&&back.length>1)full('Restore the whole trip’s meals',()=>restore(back));
    if(!entries.length&&!isCleared)line(one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
    if((entries.length||whole.length>1)&&!tripsShown.hinted){tripsShown.hinted=true;line('The meals come back after you’re back.','muted calendar-question-hint')}
    continue;
