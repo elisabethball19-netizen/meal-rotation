@@ -98,6 +98,8 @@ def run(browser, name):
     after = ev(size)
     assert after[0] == before[0] and after[1] == before[1] and after[2] <= 421, ('window behind keeps its size', before, after)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-5-rename-keyboard.png')))
+    shade = ev("(()=>{const o=document.querySelector('.ingredient-master-rename-pop'),a=getComputedStyle(o,'::after'),r=o.getBoundingClientRect();return [a.content!=='none',a.position,parseFloat(a.top)>=r.height-1,parseFloat(a.height)>=400,a.backgroundColor===getComputedStyle(o).backgroundColor]})()")
+    assert shade[0] and shade[1] == 'absolute' and all(shade[2:]), ('S236: shade runs on below the visible area', shade)
     p.set_viewport_size(vp); p.wait_for_timeout(300)
     box.fill('  Fruit &   veg  '); p.locator('.ingredient-master-rename-pop .ingredient-master-save').click()
     p.wait_for_timeout(400)
