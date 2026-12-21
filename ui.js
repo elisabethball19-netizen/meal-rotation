@@ -3110,8 +3110,13 @@ function chooseGroupToEdit(order,weekly){
   if(!groups.length){const none=document.createElement('p');none.className='muted';none.textContent='No groups yet. Tap + to add one.';list.append(none)}
  };
  picker.refresh=()=>{if(!picker.overlay.isConnected)return;paint();picker.overlay.style.visibility=''};
+ /* v910 (her ask 2026-12-21 11:44 AM, her pick on the card): check mark and X at the bottom; the check keeps this visit's changes, the X undoes them all (one Redo step brings them back) */
+ const startState=captureState(),actions=document.createElement('div');actions.className='meal-unified-actions group-edit-actions';
+ const done=document.createElement('button');done.type='button';setIconButton(done,'save','Done editing groups');done.onclick=()=>picker.close();
+ const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel group changes');cancel.onclick=()=>{const now=captureState();if(now!==startState){const target=JSON.parse(startState),counterpart=captureHistoryCounterpart(target),at=history.lastIndexOf(startState);if(at>=0)history.length=at;redoHistory.push(counterpart);restoreState(target)}picker.close()};
+ actions.append(done,cancel);
  paint();
- /* v906 (her ask 2026-12-21 9:43 AM): 'Edit groups' with a hint line; the window keeps its opening height when sections fold */const hint=document.createElement('p');hint.className='muted recipe-bulk-note group-edit-hint';hint.textContent='Tap on a group to edit it.';picker.panel.append(hint,list);
+ /* v906 (her ask 2026-12-21 9:43 AM): 'Edit groups' with a hint line; the window keeps its opening height when sections fold */const hint=document.createElement('p');hint.className='muted recipe-bulk-note group-edit-hint';hint.textContent='Tap on a group to edit it.';picker.panel.append(hint,list,actions);
  requestAnimationFrame(()=>{if(picker.panel.isConnected)picker.panel.style.height=Math.round(picker.panel.getBoundingClientRect().height)+'px'});
 }
 function openMasterCategoryEditMenu(category,draft=null,opts={}){

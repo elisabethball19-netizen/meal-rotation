@@ -157,3 +157,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-21 9:46 AM (her time, both apps): the group picker is titled 'Edit groups' with 'Tap on a group to edit it.' under it, keeps its size when sections fold, and shows each group's count (S239, v906).
 - 2026-12-21 9:56 AM (her time, both apps): backing out of Edit group or the add-group pop-up returns to Edit groups (S239, v907).
 - 2026-12-21 10:15 AM (her time): the check mark in Edit group (and adding a group) also returns to Edit groups (S239, v909).
+- 2026-12-21 11:45 AM (her time): Edit groups has a check mark and X at the bottom; the X undoes every change made since the window opened (S239, v910).

@@ -131,6 +131,34 @@ def run(b, name):
     assert pick.count() == 0 and p.locator('.recipe-delete-reasons').count() == 1, [x.get_attribute('aria-label') for x in p.locator('[role=dialog]').all()]
     p.evaluate('window.history.back()'); p.wait_for_timeout(500)
     assert p.locator('[role=dialog]').count() == 0 and 'Vegetables' in ev('cats') and head.is_visible()
+    # v910 (her pick 2026-12-21): check mark keeps this visit's changes, X undoes them all (Redo brings them back)
+    orig = ev('cats.slice()')
+    head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
+    bb = pick.get_by_role('button', name='Cancel group changes').bounding_box(); panel = pick.locator(':scope>div').bounding_box()
+    assert bb['y'] + bb['height'] <= panel['y'] + panel['height'] and bb['y'] > pick.locator('.group-edit-picker').bounding_box()['y'], ('X below the list, inside the window', bb, panel)
+    p.screenshot(path=str(OUT / (name + '-actions.png')))
+    pick.locator('.group-edit-pick', has_text='Rice').click(); p.wait_for_timeout(300)
+    ed.get_by_label('Group name').fill('Grains'); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
+    pick.get_by_role('button', name='Add group').click(); p.wait_for_timeout(400)
+    nd = p.locator('[role=dialog]').last; nd.locator('input[type=text]').fill('Snacks'); nd.locator('input[type=text]').press('Enter'); p.wait_for_timeout(700)
+    assert 'Grains' in ev('cats') and 'Snacks' in ev('cats'), ev('cats')
+    pick.get_by_role('button', name='Cancel group changes').click(); p.wait_for_timeout(600)
+    assert pick.count() == 0 and p.locator('[role=dialog]').count() == 0 and head.is_visible()
+    assert ev('cats.slice()') == orig, ('X did not undo the visit', ev('cats'))
+    assert ev("meals.filter(m=>m.cat==='Rice').length") == 5
+    assert not ev("window.history.state?.mealRotationGroupDialog")
+    p.locator('#redo').click(); p.wait_for_timeout(500)
+    assert 'Grains' in ev('cats') and 'Snacks' in ev('cats'), ('Redo', ev('cats'))
+    p.locator('#undo').click(); p.wait_for_timeout(500); assert ev('cats.slice()') == orig
+    # X with no changes closes and leaves Undo alone; check mark keeps changes
+    hl = ev('history.length'); head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
+    pick.get_by_role('button', name='Cancel group changes').click(); p.wait_for_timeout(400); assert pick.count() == 0 and ev('history.length') == hl
+    head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
+    pick.locator('.group-edit-pick', has_text='Rice').click(); p.wait_for_timeout(300)
+    ed.get_by_label('Group name').fill('Grains'); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
+    pick.get_by_role('button', name='Done editing groups').click(); p.wait_for_timeout(500)
+    assert pick.count() == 0 and 'Grains' in ev('cats') and not ev("window.history.state?.mealRotationGroupDialog")
+    p.locator('#undo').click(); p.wait_for_timeout(500); assert ev('cats.slice()') == orig
     # two-column layout: no card pencils either
     ev("localStorage.setItem('mealRotationGroupsLayoutV1','two');renderList({readOnly:true})"); p.wait_for_timeout(300)
     assert p.locator('.master-category-header .group-settings').count() == 0
