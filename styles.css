@@ -176,7 +176,7 @@ body:has(#list.top-summary) .all-meals-fab{bottom:calc(77px + env(safe-area-inse
 .master-categories{display:flex;flex-direction:column;gap:10px;padding-bottom:80px;}
 .master-categories-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .master-categories-heading h2{font-size:19px;font-weight:650;}
-.master-expansion-controls{display:flex;align-items:center;gap:4px}.master-expansion-controls .iconbtn{width:35px;height:35px;min-width:35px;}.master-expansion-controls:has(.master-add-group){gap:2px}.master-expansion-controls .master-add-group,.master-expansion-controls .master-edit-groups,.master-expansion-controls .master-layout-toggle{width:44px;height:44px;min-width:44px!important;min-height:44px!important;margin:0!important}/* v899: + and ⋯ match Shopping List's 44px buttons */
+.master-expansion-controls{display:flex;align-items:center;gap:4px}.master-expansion-controls .iconbtn{width:35px;height:35px;min-width:35px;}.master-expansion-controls:has(.master-add-group,.master-edit-groups){gap:2px}.master-expansion-controls .master-add-group,.master-expansion-controls .master-edit-groups,.master-expansion-controls .master-layout-toggle{width:44px;height:44px;min-width:44px!important;min-height:44px!important;margin:0!important}/* v899: + and ⋯ match Shopping List's 44px buttons */
 .master-hidden-categories-toggle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0;padding:13px;border:1px solid #d4d4d4;border-radius:12px;background:#fff;color:#333;font:inherit;cursor:pointer;}
 .master-hidden-categories-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
 .master-categories-actions{display:flex;gap:5px;flex-wrap:wrap;}
@@ -1436,6 +1436,7 @@ body.recipe-bulk-select{--recipe-bulk-space:96px;}body.recipe-bulk-select .unifi
 #editor .meal-group-picker-button{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;}
 .meal-group-picker-options{max-height:min(50dvh,360px);overflow-y:auto;margin:10px 0;}
 .meal-group-picker-options label,.first-meal-new-group{display:flex;align-items:center;gap:10px;padding:9px 4px;margin:0;min-height:40px;font-size:14px;border-bottom:1px solid #eee;box-sizing:border-box;}
+.meal-group-picker-options .group-edit-pick{display:flex;align-items:center;width:100%;min-height:44px;padding:9px 4px;margin:0;border:0;border-bottom:1px solid #eee;border-radius:0;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:left;overflow-wrap:anywhere;cursor:pointer;box-sizing:border-box;}/* v905: tap the name, no radio */
 .meal-group-picker-options label:has(input:checked){background:transparent;border-radius:5px;}
 .meal-group-picker-options label:has(input:disabled){color:#888;}
 .meal-group-picker-options input,.first-meal-new-group input[type="checkbox"]{width:18px;height:18px;flex:0 0 18px;accent-color:#327453;}

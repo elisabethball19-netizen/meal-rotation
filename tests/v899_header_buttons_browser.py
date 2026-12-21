@@ -19,10 +19,11 @@ def run(browser, name, width):
         p.evaluate('scrollTo(0,0)'); titles[tab] = p.evaluate("(()=>{const r=[...document.querySelectorAll('h2')].find(h=>h.offsetParent).getBoundingClientRect();return [r.left,r.top]})()")
         assert p.evaluate('document.documentElement.scrollWidth') <= width, (tab, width)
     g, s = rows['Meal Groups'], rows['Groceries']
-    assert [b['label'] for b in g] == ['Add group', 'More options for Meal Groups'], g
+    assert [b['label'] for b in g] == ['Edit a group', 'More options for Meal Groups'], g  # v905: the + moved into Edit which group?; the pencil takes its place
     assert [b['label'] for b in s] == ['Add grocery item', 'More grocery options'], s
     for a, b in zip(g, s):
-        assert (a['w'], a['h'], a['glyph'], a['icon']) == (b['w'], b['h'], b['glyph'], b['icon']) == (a['w'], 44, 25, a['icon']), (a, b)
+        assert (a['w'], a['h'], a['glyph']) == (b['w'], b['h'], b['glyph']) == (a['w'], 44, 25), (a, b)
+        if a['label'] != 'Edit a group': assert a['icon'] == b['icon'], (a, b)
         assert a['pos'] == b['pos'], ('v900: same pixels, no jog when switching pages', a, b)
     assert titles['Meal Groups'] == titles['Groceries'], ('v900: titles on the same pixels', titles)
     assert not errors, errors

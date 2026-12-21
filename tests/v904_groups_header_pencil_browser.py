@@ -1,4 +1,4 @@
-"""v904 (her ask 2026-12-21): the group pencil moved from each group card to the Meal Groups header, between + and ⋯.
+"""v904/v905 (her asks 2026-12-21): the group pencil moved from each group card to the Meal Groups header, between + and ⋯.
 Tapping it lists the groups (Weekly / Other headings, page order); picking one opens that group's Edit group window.
 Checks: icon order, no pencil on any card (open or closed, one or two columns), picker lists every group, Back and close
 cancel it, pick -> Edit group for that group, rename saves and Undo restores, Cancel saves nothing, hidden while reordering
@@ -18,7 +18,7 @@ def run(b, name):
     ev("openMasterCategories('Rice')"); p.wait_for_timeout(400)
     head = p.locator('.master-categories-heading')
     labels = head.locator('.master-expansion-controls > button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
-    assert labels == ['Add group', 'Edit a group', 'More options for Meal Groups'], labels
+    assert labels == ['Edit a group', 'More options for Meal Groups'], labels  # v905: no + in the header
     assert p.locator('.master-category-header .group-settings').count() == 0, 'a card still has its pencil'
     assert p.locator('.master-category-card[data-category="Rice"].master-category-open').count() == 1
     # icons match: same size and same row as + and ⋯
@@ -28,18 +28,27 @@ def run(b, name):
     # picker lists every group under Weekly / Other headings
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
     pick = p.locator('[role=dialog][aria-label="Edit which group?"]'); assert pick.is_visible()
-    names = pick.locator('label').all_inner_texts(); assert sorted(x.strip() for x in names) == sorted(ev('cats')), names
-    print(ev("cats.map(c=>[c,groupUsesRotation(c)])"));p.screenshot(path=str(OUT / (name + '-picker.png')))
-    kinds = pick.locator('.group-ideas-kind').all_text_contents(); assert kinds == ['Weekly meal groups', 'Other meal groups'], kinds
-    assert pick.locator('label', has_text='Rice').evaluate('l=>l.compareDocumentPosition(document.querySelector(".group-ideas-kind:last-of-type"))&Node.DOCUMENT_POSITION_FOLLOWING')
-    assert pick.locator('input:checked').count() == 0
+    names = pick.locator('.group-edit-pick').all_inner_texts(); assert sorted(x.strip() for x in names) == sorted(ev('cats')), names
+    assert pick.locator('input').count() == 0, 'v905: no radio circles'
+    kinds = pick.locator('.bulk-group-section-head').all_text_contents(); assert kinds == ['Weekly meal groups', 'Other meal groups'], kinds
+    weekly = pick.locator('.bulk-group-section').nth(0); other = pick.locator('.bulk-group-section').nth(1)
+    assert weekly.locator('.group-edit-pick', has_text='Rice').count() == 1 and other.locator('.group-edit-pick', has_text='Sides').count() == 1
+    # v905: + sits at the right of the heading, on the title's line
+    tb = pick.locator('strong').first.bounding_box(); pb = pick.get_by_role('button', name='Add group').bounding_box()
+    assert pb['x'] + pb['width'] > tb['x'] + tb['width'] - 60 and abs((pb['y'] + pb['height'] / 2) - (tb['y'] + tb['height'] / 2)) < 6, (tb, pb)
+    p.screenshot(path=str(OUT / (name + '-picker.png')))
+    # v905: the headings fold (down chevron; flips when open)
+    wh = weekly.locator('.bulk-group-section-head'); assert wh.get_attribute('aria-expanded') == 'true'
+    wh.click(); p.wait_for_timeout(200); assert wh.get_attribute('aria-expanded') == 'false' and not weekly.locator('.group-edit-pick').first.is_visible()
+    p.screenshot(path=str(OUT / (name + '-picker-folded.png')))
+    wh.click(); p.wait_for_timeout(200); assert weekly.locator('.group-edit-pick').first.is_visible()
     p.screenshot(path=str(OUT / (name + '-picker.png')))
     # Back closes the picker and stays on Meal Groups
     p.evaluate('window.history.back()'); p.wait_for_timeout(400)
     assert pick.count() == 0 and head.is_visible(), 'Back did not close the picker'
     # pick -> Edit group for that group; Cancel saves nothing
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
-    pick.locator('label', has_text=LONG).click(); p.wait_for_timeout(300)
+    pick.locator('.group-edit-pick', has_text=LONG).click(); p.wait_for_timeout(300)
     assert pick.count() == 0
     ed = p.locator('[role=dialog][aria-label="Edit group"]'); assert ed.is_visible()
     assert ed.get_by_label('Group name').input_value() == LONG
@@ -48,7 +57,7 @@ def run(b, name):
     assert LONG in ev('cats') and 'Changed' not in ev('cats')
     # rename saves; Undo restores
     head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
-    pick.locator('label', has_text='Potatoes').click(); p.wait_for_timeout(300)
+    pick.locator('.group-edit-pick', has_text='Potatoes').click(); p.wait_for_timeout(300)
     ed.get_by_label('Group name').fill('Spuds'); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
     if p.locator('[role=dialog]').count():  # a confirmation, if any
         print('note: dialog after save:', p.locator('[role=dialog]').last.inner_text()[:120])
@@ -56,6 +65,20 @@ def run(b, name):
     assert ev("meals.filter(m=>m.cat==='Spuds').length") >= 1
     p.locator('#undo').click(); p.wait_for_timeout(500)
     assert 'Potatoes' in ev('cats') and 'Spuds' not in ev('cats'), ev('cats')
+    # v905: the + in the window adds a group (the old header + flow), and Undo removes it
+    head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
+    pick.get_by_role('button', name='Add group').click(); p.wait_for_timeout(400)
+    assert pick.count() == 0
+    nd = p.locator('[role=dialog]').last; assert 'New group name' in nd.inner_text(), nd.inner_text()
+    nd.locator('input[type=text]').fill('Breakfast'); nd.locator('input[type=text]').press('Enter'); p.wait_for_timeout(600)
+    assert 'Breakfast' in ev('cats'), ev('cats')
+    assert p.locator('.master-category-card[data-category="Breakfast"]').count() == 1
+    p.locator('#undo').click(); p.wait_for_timeout(500); assert 'Breakfast' not in ev('cats')
+    # Cancel on New group name adds nothing
+    head.get_by_role('button', name='Edit a group').click(); p.wait_for_timeout(300)
+    pick.get_by_role('button', name='Add group').click(); p.wait_for_timeout(400)
+    p.evaluate('window.history.back()'); p.wait_for_timeout(400); n0 = len(ev('cats'))
+    assert p.locator('[role=dialog]').count() == 0 and len(ev('cats')) == n0
     # two-column layout: no card pencils either
     ev("localStorage.setItem('mealRotationGroupsLayoutV1','two');renderList({readOnly:true})"); p.wait_for_timeout(300)
     assert p.locator('.master-category-header .group-settings').count() == 0
