@@ -18,7 +18,7 @@ def run(b, name):
     ev("openMasterCategories('Rice')"); p.wait_for_timeout(400)
     head = p.locator('.master-categories-heading')
     labels = head.locator('.master-expansion-controls > button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
-    assert labels == ['Edit a group', 'More options for Meal Groups'], labels  # v905: no + in the header
+    assert labels == ['Filter groups', 'Edit a group', 'More options for Meal Groups'], labels  # v912: filter icon first  # v905: no + in the header
     assert p.locator('.master-category-header .group-settings').count() == 0, 'a card still has its pencil'
     assert p.locator('.master-category-card[data-category="Rice"].master-category-open').count() == 1
     # icons match: same size and same row as + and ⋯
