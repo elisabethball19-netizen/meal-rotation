@@ -208,26 +208,33 @@ def run(browser, name):
     rows = [t.strip() for t in p.locator('.settings-master-list-row').all_inner_texts()]
     assert rows == ['Master grocery list', 'Trip groceries', 'Company snacks'], rows
     p.locator('[data-event-groceries=trip]').click(); p.wait_for_timeout(400)
-    dlg = p.locator('.event-grocery-list-dialog')
-    names = [i.input_value() for i in dlg.locator('.event-grocery-name').all()]
-    assert names == ['Pretzels', 'Beef jerky'], names
-    dlg.locator('.manual-grocery-field').fill('Trail mix'); dlg.locator('.manual-grocery-field').press('Enter')
-    dlg.locator('.manual-grocery-field').evaluate('f=>{const dt=new DataTransfer();dt.setData("text/plain","- Apples\\n- Pretzels\\nGranola bars");f.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}))}')
-    dlg.locator('.event-grocery-name').last.fill('Granola bars with a very long name that should wrap or scroll nicely in the box')
-    dlg.locator('button[aria-label="Remove Beef jerky"]').click()
+    dlg = pick = p.locator('.event-grocery-window')
+    rows_of = lambda: [' '.join(t.split()) for t in dlg.locator('.grocery-include-row').all_inner_texts()]
+    prompt = p.locator('[role=dialog][aria-label="Edit ingredient"]')
+    assert rows_of() == ['Pretzels', 'Beef jerky'] and dlg.locator('input[role=switch]').count() == 0, 'v914: the list as rows, no switches in Settings'
+    dlg.locator('input').fill('Trail mix'); dlg.locator('input').press('Enter')
+    dlg.locator('input').evaluate('f=>{const dt=new DataTransfer();dt.setData("text/plain","- Apples\\n- Pretzels\\nGranola bars");f.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}))}')
+    dlg.get_by_role('button', name='Change Granola bars').click(); p.wait_for_timeout(200)
+    prompt.locator('input').fill('Granola bars with a very long name that should wrap or scroll nicely in the box'); prompt.get_by_role('button', name='Save ingredient').click(); p.wait_for_timeout(200)
+    dlg.get_by_role('button', name='Change Beef jerky').click(); p.wait_for_timeout(200)
+    prompt.get_by_role('button', name='Delete ingredient').click(); p.wait_for_timeout(200)
     p.screenshot(path=str(OUT / f'{short}-6-trip-list.png'))
-    assert dlg.evaluate('e=>e.scrollWidth<=e.clientWidth'), 'the list editor never slides sideways'
-    dlg.locator('button[aria-label="Save trip groceries"]').click(); p.wait_for_timeout(300)
+    before_manual = ev('d19.manual()')
+    dlg.locator('button[aria-label=Save]').click(); p.wait_for_timeout(300)
     got = [i['name'] for i in ev('d19.store().lists.trip.items')]
     assert got == ['Pretzels', 'Trail mix', 'Apples', 'Granola bars with a very long name that should wrap or scroll nicely in the box'], got
+    assert ev('d19.manual()') == before_manual, 'editing the list in Settings puts nothing on the groceries'
     assert ev('d19.st().getItem("mealRotationEventGroceriesV1")') is not None and ev('settingsOpen=!document.getElementById("settingsPanel").classList.contains("hidden")'), 'saved, Settings stays open'
     # Emptying it never copies the packing food again; Cancel keeps it as it was
     p.locator('[data-event-groceries=trip]').click(); p.wait_for_timeout(300)
-    dlg.locator('button[aria-label="Remove Pretzels"]').click(); dlg.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    dlg.get_by_role('button', name='Change Pretzels').click(); p.wait_for_timeout(200)
+    prompt.get_by_role('button', name='Delete ingredient').click(); p.wait_for_timeout(200)
+    dlg.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     assert len(ev('d19.store().lists.trip.items')) == 4, 'Cancel changes nothing'
     p.locator('[data-event-groceries=company]').click(); p.wait_for_timeout(300)
-    assert dlg.locator('.event-grocery-name').count() == 0 and 'Nothing on this list yet.' in dlg.inner_text(), 'Company snacks starts empty'
-    dlg.locator('.manual-grocery-field').fill('Crackers'); dlg.locator('button[aria-label="Save company snacks"]').click(); p.wait_for_timeout(300)
+    assert rows_of() == [], 'Company snacks starts empty'
+    dlg.locator('input').fill('Crackers'); dlg.locator('button[aria-label=Save]').click(); p.wait_for_timeout(300)
+    assert [i['name'] for i in ev('d19.store().lists.company.items')] == ['Crackers'], 'the check adds a typed item'
     p.go_back(); p.wait_for_timeout(400)
     if not ev('document.getElementById("settingsPanel").classList.contains("hidden")'):
         p.locator('#settingsPanel .settings-footer button, #settingsPanel button[aria-label*="Cancel"], #settingsPanel button[aria-label*="Close"]').last.click(); p.wait_for_timeout(400)
@@ -240,11 +247,12 @@ def run(browser, name):
     assert top().get_by_text('The meals come back after you’re back.').count() == 1 and top().get_by_role('button', name='Leave the whole trip empty').count() == 1, 'the trip hint and the whole-trip choice show once'
     p.screenshot(path=str(OUT / f'{short}-7-week.png'), full_page=False)
     top().get_by_role('button', name='Trip groceries').click(); p.wait_for_timeout(400)
-    pick = p.locator('.event-grocery-picker')
-    pick.locator('.event-grocery-pick', has_text='Trail mix').locator('input').check()
-    pick.locator('.event-grocery-pick', has_text='Apples').locator('input').check()
+    sw = lambda name: pick.locator('.grocery-include-row', has_text=name).locator('input')
+    flip = lambda name: pick.locator('.grocery-include-row', has_text=name).locator('.preference-switch-control, input').first.click()
+    flip('Trail mix'); flip('Apples')
+    assert sw('Trail mix').is_checked() and sw('Apples').is_checked()
     p.screenshot(path=str(OUT / f'{short}-8-pick.png'))
-    pick.get_by_role('button', name='Add to groceries').click(); p.wait_for_timeout(400)
+    pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(400)
     assert ev('d19.manual()') == ['Milk', 'Trail mix', 'Apples'], ev('d19.manual()')
     p.screenshot(path=str(OUT / f'{short}-8b-toast.png'))
     assert '2 items added to groceries' in p.locator('.serving-undo-toast').inner_text()
@@ -253,10 +261,47 @@ def run(browser, name):
     ev('saveManualGroceryItems([...manualGroceryItems(),{id:"m2",text:"trail mix",checked:true}])')
     if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
         top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
-    ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(300)
-    on = pick.locator('.event-grocery-pick', has_text='Trail mix').locator('input')
-    assert on.is_checked() and on.is_disabled() and 'On your list' in pick.inner_text(), 'already on the list: ticked and muted'
+    # v914: already on the groceries = switched on; switching it off takes it off again, with Undo; no change = no toast, no Undo step
+    ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
+    assert sw('Trail mix').is_checked() and not sw('Apples').is_checked()
+    depth = ev('history.length'); p.evaluate("document.querySelector('.serving-undo-toast')?.remove()")
+    pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(300)
+    assert ev('history.length') == depth and p.locator('.serving-undo-toast').count() == 0, 'nothing changed'
+    ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
+    flip('Trail mix'); flip('Apples'); pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(300)
+    assert ev('d19.manual()') == ['Milk', 'Apples'] and '1 item added to groceries, 1 taken off' in p.locator('.serving-undo-toast').inner_text(), ev('d19.manual()')
+    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    assert ev('d19.manual()') == ['Milk', 'trail mix'], 'one Undo puts both back'
+    # v914 (S242, her ask 2026-12-22 8:20 AM): the same window as Edit groceries. Company snacks: add, rename, delete, X, typed-but-not-added
+    company = lambda: [i['name'] for i in ev('d19.store().lists.company.items')]
+    ev('openEventGroceries("company")'); p.wait_for_timeout(300)
+    look = lambda sel: ev("(()=>{const o=document.querySelector(%s),b=o.firstElementChild,i=b.querySelector('input[type=text]'),a=i.nextElementSibling,h=b.querySelector('h3'),c=(e,...k)=>k.map(x=>getComputedStyle(e)[x]);const acts=[...b.lastElementChild.classList.contains('tip-restore')?b.lastElementChild.previousElementSibling.children:b.lastElementChild.children];return JSON.stringify([c(b,'padding','borderRadius','width'),c(h,'fontSize','fontWeight'),c(i,'padding','borderRadius','fontSize','height'),c(a,'fontSize','borderRadius','height'),i.placeholder,a.textContent,acts.map(x=>[x.offsetWidth,x.offsetHeight,x.querySelector('svg').getBoundingClientRect().width])])})()" % json.dumps(sel))
+    mine = look('.event-grocery-window')
+    p.screenshot(path=str(OUT / f'{short}-15-company.png'))
+    pick.locator('input[type=text]').fill('Cheese  cubes'); pick.get_by_role('button', name='Add', exact=True).click(); p.wait_for_timeout(200)
+    assert rows_of() == ['Crackers', 'Cheese cubes'] and sw('Cheese cubes').is_checked() and not sw('Crackers').is_checked(), 'an added item is switched on'
+    pick.get_by_role('button', name='Change Cheese cubes').click(); p.wait_for_timeout(200)
+    prompt.locator('input').fill('Crackers'); prompt.get_by_role('button', name='Save ingredient').click(); p.wait_for_timeout(200)
+    assert rows_of() == ['Crackers', 'Cheese cubes'], 'no renaming onto another item'
+    pick.get_by_role('button', name='Change Cheese cubes').click(); p.wait_for_timeout(200)
+    prompt.locator('input').fill('Cheese sticks'); prompt.get_by_role('button', name='Save ingredient').click(); p.wait_for_timeout(200)
+    assert sw('Cheese sticks').is_checked(), 'a rename keeps its switch'
     pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    assert pick.count() == 0 and company() == ['Crackers'] and ev('d19.manual()') == ['Milk', 'trail mix'], 'X changes nothing'
+    ev('openEventGroceries("company")'); p.wait_for_timeout(300)
+    pick.locator('input[type=text]').fill('Olives'); p.go_back(); p.wait_for_timeout(400)
+    assert p.locator('.typed-ingredient-prompt').count() == 1, 'Back asks about a typed item, like Edit groceries'
+    p.locator('.typed-ingredient-prompt button').first.click(); p.wait_for_timeout(400)
+    while pick.count():
+        pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+        if p.locator('.typed-ingredient-prompt').count():
+            p.locator('.typed-ingredient-prompt button').last.click(); p.wait_for_timeout(300)
+    ev('d19.st().setItem("mealRotationEventGroceriesV1",JSON.stringify({...d19.store(),lists:{...d19.store().lists,company:{items:[{id:"c",name:"Crackers"}],seeded:true}}}));saveManualGroceryItems([{id:"m1",text:"Milk",checked:false},{id:"m2",text:"trail mix",checked:true}])')
+    ev('openSimpleSideGroceries({name:"Rice",ingredients:[]},()=>{})'); p.wait_for_timeout(300)
+    theirs = look('.simple-side-groceries')
+    p.screenshot(path=str(OUT / f'{short}-16-edit-groceries.png'))
+    assert mine == theirs, ('measured the same as Edit groceries', mine, theirs)
+    p.locator('.simple-side-groceries button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     # S241 (her ask 2026-12-21 7:28 PM): each trip's own food from Task Planner, from the Shopping List's More menu and a day's window
     ev('saveManualGroceryItems([{id:"m1",text:"Milk",checked:false},{id:"m2",text:"trail mix",checked:true}])')
     long = 'Homemade banana bread with walnuts and chocolate chips for the long drive'
@@ -269,31 +314,36 @@ def run(browser, name):
     p.get_by_role('button', name='Add trip groceries').click(); p.wait_for_timeout(400)
     parts = pick.locator('.event-grocery-part h4').all_inner_texts()
     assert parts == ['Food for Lake Tahoe', 'Food for Grandma and Grandpa’s house in Idaho', 'Trip groceries'], parts
-    names = [' '.join(t.split()) for t in pick.locator('.event-grocery-pick').all_inner_texts()]
-    assert names[:5] == ['Apples', 'Trail Mix On your list', long, 'Apples', 'Brats'] and 'Apples' not in names[5:] and 'Pretzels' in names[5:], names
-    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
-    assert pick.locator('input:checked').count() == 3 and pick.get_by_role('button', name='Deselect all Food for Lake Tahoe').count() == 1, 'only that trip (and the one already on the list)'
-    rights = pick.locator('.event-grocery-edit').evaluate_all('xs=>xs.map(x=>Math.round(x.getBoundingClientRect().right))')
-    assert len(set(rights)) == 1, ('the links share one right edge', rights)
-    pick.get_by_role('button', name='Deselect all Food for Lake Tahoe').click()
-    assert pick.locator('input:checked').count() == 1
-    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
-    pick.get_by_role('button', name='Select all Food for Grandma').click()
+    names = rows_of()
+    assert names[:5] == ['Apples', 'Trail Mix', long, 'Apples', 'Brats'] and 'Apples' not in names[5:] and 'Pretzels' in names[5:], names
+    tri = lambda name: pick.get_by_role('button', name='Turn all on or off: ' + name)
+    assert sw('Trail Mix').is_checked() and tri('Food for Lake Tahoe').get_attribute('data-state') == 'mixed'
+    tri('Food for Lake Tahoe').click()
+    assert pick.locator('input:checked').count() == 4 and tri('Food for Lake Tahoe').get_attribute('data-state') == 'on' and tri('Food for Grandma').get_attribute('data-state') == 'mixed', 'Apples is on both trips, so both show it on'
+    flip('Trail Mix')
+    assert tri('Food for Lake Tahoe').get_attribute('data-state') == 'mixed', 'the heading switch follows a row'
+    flip('Trail Mix')
+    tri('Food for Grandma').click()
+    pick.get_by_role('button', name='Turn all on or off', exact=True).click(); assert pick.locator('input:not(:checked)').and_(pick.locator('[role=switch]')).count() == 0, 'the bottom switch turns everything on'
+    pick.get_by_role('button', name='Turn all on or off', exact=True).click(); assert pick.locator('input:checked').count() == 0
+    tri('Food for Lake Tahoe').click(); tri('Food for Grandma').click()
+    if not tri('Food for Lake Tahoe').get_attribute('data-state') == 'on': tri('Food for Lake Tahoe').click()
+    xs = pick.locator('.preference-switch-control, .event-grocery-part .event-grocery-all svg').evaluate_all('xs=>xs.map(x=>Math.round(x.getBoundingClientRect().left))')
+    assert max(xs) - min(xs) <= 3, ('the switches share one left edge (a row switch is drawn 3px inside its box)', xs)
     assert ev('document.documentElement.scrollWidth') <= 360 and pick.locator(':scope > div, > div').first.evaluate('e=>e.scrollWidth<=e.clientWidth'), 'nothing pokes out sideways'
     p.screenshot(path=str(OUT / f'{short}-11-trip-food.png'))
-    pick.get_by_role('button', name='Add to groceries').click(); p.wait_for_timeout(400)
+    pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(400)
     assert ev('d19.manual()') == ['Milk', 'trail mix', 'Apples', long, 'Brats'], ('an item two trips share is added once', ev('d19.manual()'))
     p.screenshot(path=str(OUT / f'{short}-12-list.png'))
     p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk', 'trail mix'], 'Undo takes them all off'
-    ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(300)
-    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
+    ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
+    tri('Food for Lake Tahoe').click()
     p.go_back(); p.wait_for_timeout(400)
     assert pick.count() == 0 and ev('d19.manual()') == ['Milk', 'trail mix'], 'Back adds nothing'
-    ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(300)
-    pick.get_by_role('button', name='Edit list').click(); p.wait_for_timeout(300)
-    assert p.locator('.event-grocery-name').count() == 4, 'Edit list holds only Trip groceries, not the trips\' food'
-    p.locator('.event-grocery-list-dialog button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
+    assert pick.get_by_role('button', name='Change Brats').count() == 0 and pick.get_by_role('button', name='Change Pretzels').count() == 1, 'Task Planner food is not renamed here'
+    pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     # a trip day's own window offers just that trip's food; a company day's window its snacks; a busy day's nothing
     ev('follow126.home()'); p.wait_for_timeout(200)
     p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
@@ -307,10 +357,10 @@ def run(browser, name):
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     # 54 items, like her real list: scrolls inside the window, the check stays reachable
     ev('d19.hand(%s)' % json.dumps({'days': trips, 'tripFood': {'t1@2026-11-18': ['Snack number %d' % i for i in range(54)]}}))
-    ev('openEventGroceryPicker("trip","t1@2026-11-18")'); p.wait_for_timeout(300)
-    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
+    ev('openEventGroceries("trip",{tripId:"t1@2026-11-18"})'); p.wait_for_timeout(300)
+    tri('Food for Lake Tahoe').click()
     p.screenshot(path=str(OUT / f'{short}-14-long.png'))
-    save = pick.get_by_role('button', name='Add to groceries')
+    save = pick.locator('button[aria-label=Save]')
     seen = save.evaluate("b=>{const r=b.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return b.contains(h)&&r.bottom<=innerHeight}")
     assert seen, 'the check stays in view without scrolling'
     save.click(); p.wait_for_timeout(500)
@@ -319,9 +369,8 @@ def run(browser, name):
     assert len(ev('d19.manual()')) == 2
     # a hand-off without tripFood, or a broken one, shows plain Trip groceries as before
     for bad in ('null', '[]', '"x"', '{"t1@2026-11-18":"Apples"}', '{"t1@2026-11-18":[]}'):
-        ev('d19.hand({tripFood:%s})' % bad); ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(200)
-        assert pick.locator('.event-grocery-part h4').count() == 0 and pick.locator('.event-grocery-pick').count() == 4, bad
-        assert pick.get_by_role('button', name='Select all').count() == 1
+        ev('d19.hand({tripFood:%s})' % bad); ev('openEventGroceries("trip")'); p.wait_for_timeout(200)
+        assert pick.locator('.event-grocery-part h4').count() == 0 and pick.locator('.grocery-include-row').count() == 4, bad
         pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(200)
     p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
     assert top().locator('.calendar-question-groceries').count() == 0, 'a busy day offers no groceries'

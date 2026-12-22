@@ -3946,12 +3946,7 @@ html{-webkit-tap-highlight-color:transparent}
 body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Undo toast shows above the Coming up window */
 .calendar-questions-dialog .calendar-question-groceries{display:flex;gap:8px;margin:2px 0 4px}.calendar-questions-dialog .calendar-question-groceries button{flex:1 1 0;min-width:0}
 .calendar-questions-dialog .calendar-question-done{width:100%;margin-top:14px}
-.event-grocery-add,.event-grocery-row{display:flex;align-items:center;gap:6px}.event-grocery-add input,.event-grocery-name{flex:1;min-width:0}
-.event-grocery-name{border:1px solid #d8dde2;border-radius:8px;padding:8px 10px;font:inherit;font-size:16px}
-.event-grocery-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:10px}.event-grocery-hint{margin:4px 0 10px;font-size:14px}
-.event-grocery-picks{display:grid;gap:2px}.event-grocery-pick{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:16px;overflow-wrap:anywhere}.event-grocery-pick small{font-size:13px}
-.grocery-add-head .event-grocery-edit,.event-grocery-part .event-grocery-edit{margin-left:auto;border:0;background:transparent;color:#2f6b4f;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;padding:6px 2px}
-.event-grocery-picker .grocery-add-head{margin-right:0}.event-grocery-picker>.serving-dialog-footer,.event-grocery-list-dialog>.serving-dialog-footer{position:sticky;bottom:-20px;background:#fff;z-index:2;padding-bottom:12px;flex:0 0 auto}.event-grocery-part{display:flex;align-items:center;gap:10px;min-height:36px}.event-grocery-part h4{margin:0;font-size:16px;min-width:0;overflow-wrap:anywhere}.event-grocery-pick + .event-grocery-part{margin-top:10px}.event-grocery-part .event-grocery-edit{flex:0 0 auto}
+.event-grocery-part{display:flex;align-items:center;gap:10px;min-height:44px}.event-grocery-part h4{margin:0;flex:1;font-size:16px;min-width:0;overflow-wrap:anywhere}.event-grocery-part .event-grocery-all{flex:0 0 44px;min-width:44px;min-height:44px;padding:0 0 0 3px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:flex-start}.grocery-include-row + .event-grocery-part{margin-top:10px}
 .inline-side-heading .inline-side-scale-badge{border:0;font:inherit;font-size:calc(12.8px * var(--meal-text-factor,1));font-weight:650;line-height:1.3;align-self:flex-start;margin:12px 0 0 6px;cursor:pointer;touch-action:manipulation}/* v898: a scaled side's pill sits on the first line of its name */
 
 /* S236 (her phone 2026-12-20 10:43 PM): a window fitted to the keyboard stops at the visible area; its shade runs on under the keyboard and autofill strip so nothing behind shows undimmed */
@@ -13825,7 +13820,7 @@ function openCalendarQuestions(onlyDate=null){
  // Groceries first: a trip or visit in the shown week or the week after it (her ask 4:35 PM).
  const soon=new Set(),from=allDays[0].date>today?allDays[0].date:today;for(let i=0;i<14;i++){const date=cookingLocalDate(new Date(parseCookingLocalDate(from).getTime()+i*864e5)),d=taskCalendarDay(date,h);if(d?.trip)soon.add('trip');if(d?.company)soon.add('company')}
  if(one){soon.clear();const d=taskCalendarDay(days[0].date,h);if(d.trip)soon.add('trip');if(d.company)soon.add('company')}/* S241: a day's own window offers its groceries too */
- if(soon.size){const row=document.createElement('div');row.className='calendar-question-groceries';for(const kind of ['trip','company'])if(soon.has(kind)){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=EVENT_GROCERY_TITLE[kind];b.setAttribute('aria-label','Show '+EVENT_GROCERY_TITLE[kind].toLowerCase());b.onclick=again(()=>openEventGroceryPicker(kind,one&&kind==='trip'?String(taskCalendarDay(days[0].date,h).trip.id):null));row.append(b)}dialog.box.append(row)}
+ if(soon.size){const row=document.createElement('div');row.className='calendar-question-groceries';for(const kind of ['trip','company'])if(soon.has(kind)){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=EVENT_GROCERY_TITLE[kind];b.setAttribute('aria-label','Show '+EVENT_GROCERY_TITLE[kind].toLowerCase());b.onclick=again(()=>openEventGroceries(kind,{tripId:one&&kind==='trip'?String(taskCalendarDay(days[0].date,h).trip.id):null}));row.append(b)}dialog.box.append(row)}
  // Her ask 8:14 PM: leave the whole trip empty in one tap (the days of it in this week, today on, that have meals; one Undo step).
  const tripDays=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&calendarDayEntries(plan,x.day,weekEntries).length).map(x=>x.day);
  // Her ask 8:57 PM: a day left empty (with its meal underneath) can be restored, one day or the whole trip.
@@ -13898,23 +13893,6 @@ function eventGroceryItems(kind){
  if(kind==='trip'&&!l.seeded&&!l.items.length){const food=readTaskCalendar()?.packingFood;if(Array.isArray(food)){const seen=new Set(),items=[];for(const raw of food){const name=String(raw||'').trim(),k=name.toLowerCase();if(name&&!seen.has(k)){seen.add(k);items.push({id:newEventGroceryId(),name})}}if(items.length){l.items=items;l.seeded=true;try{saveEventGroceryStore(v)}catch(e){}}}}
  return l.items;
 }
-function openEventGroceryList(kind,after=null){
- let draft=eventGroceryItems(kind).map(i=>({...i}));
- const d=recipeBulkDialog(EVENT_GROCERY_TITLE[kind],null,true);d.panel.classList.add('serving-add-dialog','event-grocery-list-dialog');
- const hint=document.createElement('p');hint.className='muted event-grocery-hint';hint.textContent=kind==='trip'?'Things you buy before a trip. A coming trip offers this list.':'Snacks to have in when company comes. A coming visit offers this list.';
- const rows=document.createElement('div');rows.className='event-grocery-rows';
- const add=document.createElement('div');add.className='event-grocery-add';const field=document.createElement('input');field.type='text';field.className='manual-grocery-field';field.placeholder=kind==='trip'?'Add an item, like Trail mix':'Add an item, like Crackers';field.setAttribute('aria-label','Add an item');field.enterKeyHint='done';
- const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add item');add.append(field,plus);
- const draw=()=>{rows.replaceChildren();if(!draft.length){const p=document.createElement('p');p.className='muted';p.textContent='Nothing on this list yet.';rows.append(p)}
-  for(const item of draft){const row=document.createElement('div');row.className='event-grocery-row';const name=document.createElement('input');name.type='text';name.className='event-grocery-name';name.value=item.name;name.setAttribute('aria-label','Item name');name.oninput=()=>{item.name=name.value};
-   const del=document.createElement('button');del.type='button';del.className='iconbtn';setIconButton(del,'delete','Remove '+item.name);del.onclick=()=>{draft=draft.filter(x=>x!==item);draw()};row.append(name,del);rows.append(row)}};
- // A pasted list adds one item per line.
- const put=(raw=field.value)=>{const lines=String(raw).split(/\r?\n/).map(s=>s.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean);for(const name of lines)if(!draft.some(x=>x.name.trim().toLowerCase()===name.toLowerCase()))draft.push({id:newEventGroceryId(),name});field.value='';draw()};
- plus.onclick=()=>{put();field.focus({preventScroll:true})};field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();put()}};field.addEventListener('paste',e=>{const text=e.clipboardData?.getData('text')||'';if(!/\r?\n/.test(text.trim()))return;e.preventDefault();put(text)});
- d.panel.append(hint,add,rows);draw();
- servingDialogFooter(d,'Save '+EVENT_GROCERY_TITLE[kind].toLowerCase(),()=>{if(field.value.trim())put();const v=eventGroceryStore();v.lists[kind]={items:draft.map(i=>({id:i.id,name:i.name.trim()})).filter(i=>i.name),seeded:true};saveEventGroceryStore(v);d.close();after?.()});
- return d;
-}
 // S241: the food switched on for each coming trip in Task Planner (hand-off field tripFood), soonest trip first.
 function comingTripFood(h=readTaskCalendar()){
  if(!h?.tripFood||typeof h.tripFood!=='object'||Array.isArray(h.tripFood))return [];
@@ -13922,33 +13900,68 @@ function comingTripFood(h=readTaskCalendar()){
  for(const date of Object.keys(h.days).filter(x=>x>=today).sort()){const t=taskCalendarDay(date,h)?.trip;if(t&&!trips.has(String(t.id)))trips.set(String(t.id),String(t.name||'').trim()||'Trip')}
  return [...trips].map(([id,name])=>{const seen=new Set(),items=[];for(const raw of Array.isArray(h.tripFood[id])?h.tripFood[id]:[]){const text=typeof raw==='string'?raw.trim():'',k=text.toLowerCase();if(text&&!seen.has(k)){seen.add(k);items.push({name:text})}}return {id,name,items}}).filter(t=>t.items.length);
 }
-// Tick what goes on this week's groceries (added unticked to the list's own items, never twice). tripId: just that trip's food.
-function openEventGroceryPicker(kind,tripId=null){
- const items=eventGroceryItems(kind),have=new Set(manualGroceryItems().map(i=>i.text.trim().toLowerCase())),same=name=>name.trim().toLowerCase();
- const trips=kind==='trip'?comingTripFood().filter(t=>!tripId||t.id===tripId):[],inTrip=new Set(trips.flatMap(t=>t.items.map(i=>same(i.name))));
- const d=recipeBulkDialog(EVENT_GROCERY_TITLE[kind],null,true);d.panel.classList.add('serving-add-dialog','event-grocery-picker');
- const head=document.createElement('div');head.className='grocery-add-head';const heading=d.panel.querySelector(':scope > strong');const edit=document.createElement('button');edit.type='button';edit.className='text-link event-grocery-edit';edit.textContent='Edit list';edit.onclick=()=>{d.close();openEventGroceryList(kind,()=>openEventGroceryPicker(kind,tripId));};if(heading){heading.replaceWith(head);head.append(heading,edit)}
- const hint=document.createElement('p');hint.className='muted event-grocery-hint';hint.textContent='Tick what to add to this week’s groceries.';
- const list=document.createElement('div');list.className='event-grocery-picks';const boxes=[];
- // Each part of the list has its own Select all, which turns into Deselect all.
- const part=(title,own)=>{
-  const row=document.createElement('div');row.className='event-grocery-part';const name=document.createElement(title?'h4':'span');name.textContent=title;row.append(name);list.append(row);const mine=[];
-  for(const item of own){const label=document.createElement('label');label.className='settings-display-option event-grocery-pick';const cb=document.createElement('input');cb.type='checkbox';const on=have.has(same(item.name));cb.checked=on;cb.disabled=on;label.append(cb,document.createTextNode(item.name));if(on){const s=document.createElement('small');s.className='muted';s.textContent=' On your list';label.append(s)}list.append(label);if(!on)mine.push({item,cb})}
-  boxes.push(...mine);if(mine.length<2){if(!title)row.remove();return}
-  const all=document.createElement('button');all.type='button';all.className='text-link event-grocery-edit';const paint=()=>{const every=mine.every(x=>x.cb.checked);all.textContent=every?'Deselect all':'Select all';all.setAttribute('aria-label',all.textContent+(title?' '+title:''))};
-  all.onclick=()=>{const next=!mine.every(x=>x.cb.checked);for(const x of mine)x.cb.checked=next;paint()};for(const x of mine)x.cb.onchange=paint;paint();row.append(all);
- };
- for(const trip of trips)part('Food for '+trip.name,trip.items);
- const rest=items.filter(i=>!inTrip.has(same(i.name)));
- if(rest.length)part(trips.length?EVENT_GROCERY_TITLE[kind]:'',rest);
- if(!items.length&&!trips.length){const p=document.createElement('p');p.className='muted';p.textContent='Nothing on this list yet. Tap Edit list to add some.';list.append(p)}
- d.panel.append(hint,list);
- servingDialogFooter(d,'Add to groceries',()=>{const picked=[],seen=new Set();for(const x of boxes)if(x.cb.checked&&!seen.has(same(x.item.name))){seen.add(same(x.item.name));picked.push(x.item.name.trim())}d.close();if(!picked.length)return;const before=manualGroceryItems();
-  // One Undo step (the top bar's Undo or the toast's): the list goes back to how it was.
-  const undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;snapshot(JSON.stringify(undo));
-  saveManualGroceryItems([...before,...picked.map(text=>({id:crypto.randomUUID?.()||'manual-'+Date.now()+'-'+Math.random().toString(36).slice(2),text,checked:false}))]);
-  renderList({readOnly:true});showServingUndoToast((picked.length===1?'1 item':picked.length+' items')+' added to groceries')});
- return d;
+// v914 (S242, her ask 2026-12-22 8:20 AM): Trip groceries and Company snacks look and work like Edit groceries: one window with
+// Add an ingredient, a switch per item, tap a name to edit or delete, switch all, check and X (before: tick boxes plus a separate
+// Edit list window). A switch says whether the item is on this week's groceries, so switching one off takes it back off. What is
+// typed here stays on the list for next time. tripId: just that trip's food. editOnly (Settings > Master lists): the same window
+// without switches. A trip's food (from Task Planner) is read-only here, so tapping its name only flips the switch.
+function openEventGroceries(kind,{tripId=null,editOnly=false}={}){
+ const same=name=>String(name).trim().toLowerCase(),clean=text=>String(text).trim().replace(/\s+/g,' ');
+ let items=eventGroceryItems(kind).map(i=>({...i}));const original=JSON.stringify(items);
+ const trips=!editOnly&&kind==='trip'?comingTripFood().filter(t=>!tripId||t.id===tripId):[],inTrip=new Set(trips.flatMap(t=>t.items.map(i=>same(i.name))));
+ const have=new Set(manualGroceryItems().map(i=>same(i.text))),on=new Set(),started=new Map();/* started: rows already on the groceries when it opened */
+ for(const item of [...trips.flatMap(t=>t.items),...items])if(have.has(same(item.name))){on.add(same(item.name));started.set(item,same(item.name))}
+ const title=EVENT_GROCERY_TITLE[kind],overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.className='event-grocery-window';overlay.style.cssText='position:fixed;inset:0;background:#0008;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
+ const box=document.createElement('div');box.style.cssText='background:white;color:#222;border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 30px #0004';
+ const heading=document.createElement('h3');heading.textContent=title;heading.style.marginTop='0';
+ const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent=editOnly?(kind==='trip'?'Things you buy before a trip. Add them to your shopping list from the ⋯ menu there.':'Snacks to have in when company comes. Add them to your shopping list from the ⋯ menu there.'):'Switch on what to add to this week’s shopping list. What you add here stays for next time.';
+ const list=document.createElement('div');list.className='event-grocery-items';list.style.cssText='overflow-y:auto;min-height:0;flex:1 1 auto';
+ const rest=()=>items.filter(i=>!inTrip.has(same(i.name))),shown=()=>[...trips.flatMap(t=>t.items),...rest()];
+ const flip=(rows,states)=>{const next=new Map();rows.forEach((r,i)=>next.set(same(r.name),states[i]));for(const [key,value]of next)value?on.add(key):on.delete(key);render()};
+ const allSwitch=(rows,label,scope,store={v:null,after:''})=>createTriToggle({className:'smallbtn event-grocery-all',width:34,height:20,scope,store,label,get:()=>rows().map(r=>on.has(same(r.name))),apply:states=>flip(rows(),states)});
+ const edit=async item=>{const choice=await editGroceryIngredientDialog(item.name);if(!overlay.isConnected||choice.action==='cancel')return;
+  if(choice.action==='delete'){on.delete(same(item.name));items=items.filter(x=>x!==item);render();return}
+  const value=clean(choice.value||'');if(!value||items.some(x=>x!==item&&same(x.name)===same(value)))return;const was=on.delete(same(item.name));item.name=value;if(was)on.add(same(value));render()};
+ const row=(item,own)=>{const label=document.createElement(editOnly?'div':'label');label.className='grocery-include-row';label.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;touch-action:pan-y';
+  if(editOnly)label.style.minHeight='44px';else{const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+item.name);cb.checked=on.has(same(item.name));cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{const key=same(item.name);cb.checked?on.add(key):on.delete(key);/* the same food on two trips is one item */for(const other of list.querySelectorAll('input.grocery-include-switch'))if(other.dataset.key===key)other.checked=cb.checked};cb.dataset.key=same(item.name);label.append(cb)}
+  const text=document.createElement('span');text.textContent=item.name;text.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere;cursor:pointer';
+  if(own){text.setAttribute('role','button');text.setAttribute('aria-label','Change '+item.name);text.tabIndex=0;const run=e=>{e.preventDefault();e.stopPropagation();edit(item)};text.onclick=run;text.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')run(e)}}
+  label.append(text);list.append(label)};
+ /* a part's switch listens to its own signal, not the list it sits in (redrawing itself there would never end) */
+ let signal=null;const stores=new Map();list.addEventListener('change',()=>signal?.dispatchEvent(new Event('change')));
+ const head=(name,rows)=>{if(!stores.has(name))stores.set(name,{v:null,after:''});const h=document.createElement('div');h.className='event-grocery-part';const t=document.createElement('h4');t.textContent=name;h.append(allSwitch(rows,'Turn all on or off: '+name,signal,stores.get(name)),t);list.append(h)};
+ const render=()=>{const scroll=list.scrollTop;list.replaceChildren();signal=document.createElement('i');
+  for(const trip of trips){head('Food for '+trip.name,()=>trip.items);for(const item of trip.items)row(item,false)}
+  const own=rest();if(trips.length&&own.length)head(title,rest);for(const item of own)row(item,true);
+  if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);list.scrollTop=scroll};
+ const addRow=document.createElement('div');addRow.style.cssText='display:flex;gap:8px;align-items:center;padding-top:12px';
+ const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','Add an ingredient');input.enterKeyHint='done';input.style.cssText='min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit';
+ const addBtn=document.createElement('button');addBtn.type='button';addBtn.className='smallbtn';addBtn.textContent='Add';
+ // One item, or a pasted list with one item per line. A name already here is switched on instead of added twice.
+ const add=(raw=input.value)=>{const names=String(raw).split(/\r?\n/).map(s=>clean(s.replace(/^\s*[-*•]\s*/,''))).filter(Boolean);if(!names.length)return;for(const name of names){if(!shown().some(x=>same(x.name)===same(name)))items.push({id:newEventGroceryId(),name});on.add(same(name))}
+  input.value='';render();const last=same(names.at(-1));showNewGroceryRow(list,()=>[...list.querySelectorAll('.grocery-include-row')].find(r=>same(r.textContent)===last));input.focus({preventScroll:true})};
+ addBtn.onclick=()=>add();input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};input.addEventListener('paste',e=>{const text=e.clipboardData?.getData('text')||'';if(!/\r?\n/.test(text.trim()))return;e.preventDefault();add(text)});addRow.append(input,addBtn);
+ const save=document.createElement('button'),cancel=document.createElement('button');
+ for(const [button,label,path]of [[save,'Save','<path d="M5 12l4 4L19 6"/>'],[cancel,'Cancel','<path d="M18 6 6 18M6 6l12 12"/>']]){button.type='button';button.className='smallbtn';button.title=label;button.setAttribute('aria-label',label);button.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>'}
+ const buttons=editOnly?[save,cancel]:[allSwitch(shown,'Turn all on or off',list),save,cancel];
+ for(const button of buttons){const muted=button.style.opacity,events=button.style.pointerEvents;button.style.cssText='border:0;background:transparent;color:inherit;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:7px;cursor:pointer';button.style.opacity=muted;button.style.pointerEvents=events}
+ const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:repeat('+buttons.length+',minmax(0,1fr));justify-items:center;align-items:center;margin-top:14px;width:100%;flex:0 0 auto';actions.append(...buttons);
+ const finish=()=>{
+  const changed=JSON.stringify(items)!==original;let added=[],gone=new Set();
+  try{
+   if(!editOnly){const wanted=new Map();for(const item of shown())if(on.has(same(item.name)))wanted.set(same(item.name),clean(item.name));
+    added=[...wanted].filter(([key])=>!have.has(key)).map(([,name])=>name);gone=new Set(shown().filter(i=>started.has(i)&&!wanted.has(started.get(i))).map(i=>started.get(i)))}
+   if(changed){const v=eventGroceryStore();v.lists[kind]={items,seeded:true};saveEventGroceryStore(v)}
+   if(added.length||gone.size){const before=manualGroceryItems(),undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;snapshot(JSON.stringify(undo));/* one Undo step for the groceries */
+    saveManualGroceryItems([...before.filter(i=>!gone.has(same(i.text))),...added.map(text=>({id:newGroceryId('manual'),text,checked:false}))])}
+  }catch(error){showAppMessage('Could not save. '+error.message);return}
+  overlay.remove();if(!added.length&&!gone.size)return;renderList({readOnly:true});
+  const count=n=>n===1?'1 item':n+' items';showServingUndoToast(added.length?count(added.length)+' added to groceries'+(gone.size?', '+gone.size+' taken off':''):count(gone.size)+' taken off groceries')};
+ save.onclick=()=>{if(input.value.trim())add();finish()};
+ let asking=false;const requestClose=async()=>{if(!input.value.trim()){overlay.remove();return}if(asking)return;asking=true;try{const keep=await askAddTypedIngredient(input.value.trim());if(!overlay.isConnected||keep===null)return;if(keep){add();finish()}else overlay.remove()}finally{asking=false}};
+ cancel.onclick=requestClose;trackGroupPopup(overlay,requestClose,editId===null&&!recipeViewer);
+ box.append(heading,purpose,list,addRow,actions);overlay.append(box);dismissibleTip(box,purpose,editOnly?'event-groceries-list':'event-groceries-purpose');const opened=Date.now();overlay.addEventListener('click',e=>{if(e.target===overlay&&Date.now()-opened>650)requestClose()});
+ render();document.body.append(overlay);if(typeof fitOneTimeMealViewport==='function')fitOneTimeMealViewport(overlay,box);return overlay;
 }
 function openRotateOptions(allTabs=false,auto=false){
  // Reuse the existing active-plan scope; hidden plans are never included implicitly.
@@ -14113,8 +14126,8 @@ function openGroceryMoreMenu(expandAll,expandState){
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
  /* S241 (her ask 2026-12-21 7:28 PM): trip food (and company's snacks) onto the shopping list from the page itself */
- row('<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>','Add '+EVENT_GROCERY_TITLE.trip.toLowerCase(),()=>openEventGroceryPicker('trip'));
- row('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>','Add '+EVENT_GROCERY_TITLE.company.toLowerCase(),()=>openEventGroceryPicker('company'));
+ row('<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>','Add '+EVENT_GROCERY_TITLE.trip.toLowerCase(),()=>openEventGroceries('trip'));
+ row('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>','Add '+EVENT_GROCERY_TITLE.company.toLowerCase(),()=>openEventGroceries('company'));
  if(typeof showPageTips==='function')row(appIconSvg.tip,'Show tips',()=>showPageTips('groceries'),!pageTipsAnyHidden('groceries'));/* v864 (her note 2026-12-19 12:48 PM): from the title row; muted while no tip is closed */
  centerMoreRows(dialog.box);
 }
@@ -15228,7 +15241,7 @@ function masterListsSettingsGroup(){
  row.onclick=()=>openIngredientMaster({fromSettings:true});
  group.content.append(row);
  /* D19: Trip groceries and Company snacks (her ask 2026-12-20 4:35 PM) */
- for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceryList(kind);group.content.append(r)}
+ for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceries(kind,{editOnly:true});group.content.append(r)}
  return group.details;
 }
 function deletedRecipesSettingsGroup(){
