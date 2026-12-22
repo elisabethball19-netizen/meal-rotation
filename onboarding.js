@@ -332,12 +332,16 @@ function pageTip(id,page,lines,inCard=false){
 function pageTipsRestoreButton(page){const b=document.createElement('button');b.type='button';b.className='iconbtn page-tips-restore';setIconButton(b,'tip','Show tips');b.dataset.tipsPage=page;b.hidden=!pageTipsAnyHidden(page);b.onclick=()=>showPageTips(page);return b}
 function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render()}
 function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;const tip=pageTip('meals-rotation-tip','meals',['Each day selects its next meal from the group assigned to it. Meals are rotated in their groups based on how long ago they were cooked.','Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
-// v839 (O27): one tip under a recipe's Steps heading; its restore icon sits beside the Steps pencil.
+// v839 (O27): one tip under a recipe's Steps heading.
 function appendRecipeStepsTip(dest){
  const head=dest.lastElementChild;if(!head||!head.classList.contains('recipe-section-head'))return;
  const p=document.createElement('p');p.className='recipe-steps-tip';p.textContent='Tap a step to check it off, or its timer to start it. Hold a step to change which ingredients are linked to it. The lightbulb in the recipe tools keeps your screen on.';
- dest.append(p);dismissibleTip(head,p,'recipe-steps-tip');
- const restore=head.querySelector(':scope>.tip-restore'),pencil=[...head.children].find(c=>c.tagName==='BUTTON'&&!c.classList.contains('tip-restore'));if(restore&&pencil)head.insertBefore(restore,pencil);
+ // v925 (her mark-up 2026-12-22): the restore icon sits in the recipe top bar, between Reset and Settings; tapping it also scrolls to the tip when it is out of sight.
+ const button=recipeViewer?.tipsButton,sync=()=>{if(button)button.hidden=!pageTipHidden('recipe-steps-tip')};
+ dest.append(p);dismissibleTip(head,p,'recipe-steps-tip',[],sync);
+ const restore=head.querySelector(':scope>.tip-restore');if(!restore||!button)return;
+ restore.remove();sync();
+ button.onclick=()=>{restore.click();const r=p.getBoundingClientRect(),top=Math.max(button.parentElement.parentElement.getBoundingClientRect().bottom,dest.getBoundingClientRect().top),bottom=Math.min(innerHeight,dest.getBoundingClientRect().bottom);if(r.top<top||r.bottom>bottom)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
 }
 // v839 (O27): about a week after first use, one reminder to save a backup. Shown once; never on top of another pop-up.
 const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';

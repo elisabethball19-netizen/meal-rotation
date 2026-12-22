@@ -167,3 +167,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-22 2:36 PM (her time): food added for a trip or visit is its own folding section on the Shopping List when grouped by meal, and merges into the list when not (S246, v923).
 - 2026-12-22 2:38 PM: Filter meals applies only on the check; X closes without applying; Clear all at the top right (S240, v922).
 - 2026-12-22 2:45-2:50 PM (her time): trip food starts switched on; saving the Trip groceries or Company snacks window never touches the shopping list, only the card's check does, and the card then becomes the folding section in place (S247, S248, v924).
+- 2026-12-22 3:01 PM (her time): the recipe page's info (i) icon sits in the top bar between Reset and Settings, not on the Steps heading (S250, v925).
