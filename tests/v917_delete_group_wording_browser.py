@@ -1,4 +1,4 @@
-"""v917 (her ask 2026-12-22): Delete group window wording. Counts under the title (N recipes: X also in other groups, Y only here);
+"""v917/v919 (her asks 2026-12-22): Delete group window wording. Counts under the title (N recipes: X also in other groups, Y only here);
 keep + Unassigned says 'Move recipes that are only in this group to:' and 'Recipes also in other groups stay there.'; the picker hides
 when every recipe is also elsewhere; Delete says only-here recipes are deleted. Behaviour unchanged: shared recipes stay in their
 other groups, only-here ones move (or are deleted). Run: python3 tests/v917_delete_group_wording_browser.py (shots in /tmp/v917)"""
@@ -19,8 +19,8 @@ def run(b, name):
     ev(SEED); p.wait_for_timeout(300)
     ev("openCategoryDeleteDialog('Company')"); p.wait_for_timeout(400)
     d = p.locator('#categoryDeleteDialog'); txt = lambda: d.inner_text()
-    assert '3 recipes: 2 also in other groups, 1 only here' in txt(), txt()
-    assert 'Move recipes that are only in this group to:' in txt() and 'Recipes also in other groups stay there.' in txt(), txt()
+    assert 'recipes' not in txt().split('Delete group, but keep')[0].split('group?')[1], ('v919: no count line when recipes are shared', txt())
+    assert 'Move recipes that don’t share another group to:' in txt() and 'All other recipes will remain in their other groups.' in txt(), txt()
     assert 'deleted' not in txt().lower().replace('delete group', ''), txt()
     p.screenshot(path=str(OUT / (name + '-keep.png')))
     d.get_by_text('Delete group and its recipes').click(); p.wait_for_timeout(200)
@@ -30,7 +30,7 @@ def run(b, name):
     # a named target: plain label, 'stay there too'
     d.get_by_role('button', name='Move recipes to group').click(); p.wait_for_timeout(300)
     p.locator('[aria-label="Move recipes to"] label', has_text='Rice').click(); p.wait_for_timeout(300)
-    assert 'Move recipes to:' in txt() and 'only in this group to' not in txt() and 'Recipes also in other groups stay there too.' in txt(), txt()
+    assert 'Move recipes to:' in txt() and 'share another group' not in txt() and 'All other recipes will remain in their other groups.' in txt(), txt()
     d.get_by_role('button', name='Move recipes to group').click(); p.wait_for_timeout(300)
     p.locator('[aria-label="Move recipes to"] label', has_text='Unassigned meals').click(); p.wait_for_timeout(300)
     # keep + Unassigned: only-here moves to Unassigned, shared ones stay in their other groups, Company gone
@@ -40,7 +40,7 @@ def run(b, name):
     p.locator('#undo').click(); p.wait_for_timeout(600); assert 'Company' in ev('cats') and ev("meals.filter(m=>m.cat==='Company').length") == 3
     # every recipe shared: no picker, one line
     ev("meals=meals.filter(m=>m.id!==62);persist();openCategoryDeleteDialog('Company')"); p.wait_for_timeout(400)
-    assert '2 recipes: 2 also in other groups, 0 only here' in txt() and 'Move recipes' not in txt() and 'Every recipe here is also in another group and stays there.' in txt(), txt()
+    assert 'Move recipes' not in txt() and 'other groups' not in txt() and 'recipes in this group' not in txt(), ('v919: nothing to explain when every recipe is shared', txt())
     p.screenshot(path=str(OUT / (name + '-all-shared.png')))
     d.get_by_role('button', name='Cancel group deletion').click(); p.wait_for_timeout(300)
     # no shared recipes: the old plain wording
