@@ -68,24 +68,12 @@ def run(browser, name):
     assert p.get_by_role('button', name='Search meals').count() == 0 and p.locator('.compact-meal-dialog').get_by_role('button', name='Filter groups').count() == 0
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     if p.locator('.compact-meal-dialog').count(): p.mouse.click(180, 20); p.wait_for_timeout(300)
+    # v913: the header's filter icon opens the preset/tag choices (tests/v913_groups_facet_filter_browser.py); the typed filter bar is gone
     hb = p.locator('.master-categories-heading .master-filter-groups'); assert hb.get_attribute('aria-pressed') == 'false'
     hb.click(); p.wait_for_timeout(500)
-    assert p.locator('.master-categories-heading .master-filter-groups').get_attribute('aria-pressed') == 'true'
-    f = p.locator('.groups-page-filter'); assert f.is_visible()
-    assert p.locator('.groups-page-search:not(.groups-page-filter)').count() == 0, 'v872: no search bar while filtering'
-    assert p.evaluate("document.activeElement.classList.contains('groups-page-filter')")
-    f.type(word); p.wait_for_timeout(400)
-    assert p.evaluate("document.activeElement.classList.contains('groups-page-filter')"), 'focus stays while filtering'
-    v = visible(p); assert v and all(rows for _, rows in v), v
-    for cat, rows in v:
-        if word not in cat.lower(): assert all(word in x.lower() for x in rows), (cat, rows)
-    p.screenshot(path=str(OUT / (tag + '-3-filter.png')))
-    p.get_by_label('Stop filtering').click(); p.wait_for_timeout(400)
-    assert p.locator('.groups-page-filter').count() == 0 and visible(p) == before and p.locator('.groups-page-search').count() == 1
-    # the header icon also closes the filter bar
-    p.locator('.master-categories-heading .master-filter-groups').click(); p.wait_for_timeout(400); f = p.locator('.groups-page-filter'); f.type(word); p.wait_for_timeout(300)
-    p.locator('.master-categories-heading .master-filter-groups').click(); p.wait_for_timeout(400)
-    assert p.locator('.groups-page-filter').count() == 0 and visible(p) == before
+    assert p.locator('[role=dialog][aria-label="Filter meals"]').is_visible() and p.locator('.groups-page-filter').count() == 0
+    p.evaluate('window.history.back()'); p.wait_for_timeout(400)
+    assert visible(p) == before and p.locator('.groups-page-search').count() == 1
     # v873: no (i) in the header; Show tips is in ⋯ once a tip is hidden, and brings it back
     assert p.locator('.master-categories-heading .page-tips-restore').count() == 0
     p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
