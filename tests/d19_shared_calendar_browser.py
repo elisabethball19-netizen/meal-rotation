@@ -211,7 +211,7 @@ def run(browser, name):
     dlg = pick = p.locator('.event-grocery-window')
     rows_of = lambda: [' '.join(t.split()) for t in dlg.locator('.grocery-include-row').all_inner_texts()]
     prompt = p.locator('[role=dialog][aria-label="Edit ingredient"]')
-    assert rows_of() == ['Pretzels', 'Beef jerky'] and dlg.locator('input[role=switch]').count() == 0, 'v914: the list as rows, no switches in Settings'
+    assert rows_of() == ['Pretzels', 'Beef jerky'] and dlg.locator('input[role=switch]').count() == 0, 'v915: the list as rows, no switches in Settings'
     dlg.locator('input').fill('Trail mix'); dlg.locator('input').press('Enter')
     dlg.locator('input').evaluate('f=>{const dt=new DataTransfer();dt.setData("text/plain","- Apples\\n- Pretzels\\nGranola bars");f.dispatchEvent(new ClipboardEvent("paste",{clipboardData:dt,bubbles:true,cancelable:true}))}')
     dlg.get_by_role('button', name='Change Granola bars').click(); p.wait_for_timeout(200)
@@ -261,7 +261,7 @@ def run(browser, name):
     ev('saveManualGroceryItems([...manualGroceryItems(),{id:"m2",text:"trail mix",checked:true}])')
     if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
         top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
-    # v914: already on the groceries = switched on; switching it off takes it off again, with Undo; no change = no toast, no Undo step
+    # v915: already on the groceries = switched on; switching it off takes it off again, with Undo; no change = no toast, no Undo step
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
     assert sw('Trail mix').is_checked() and not sw('Apples').is_checked()
     depth = ev('history.length'); p.evaluate("document.querySelector('.serving-undo-toast')?.remove()")
@@ -272,7 +272,7 @@ def run(browser, name):
     assert ev('d19.manual()') == ['Milk', 'Apples'] and '1 item added to groceries, 1 taken off' in p.locator('.serving-undo-toast').inner_text(), ev('d19.manual()')
     p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk', 'trail mix'], 'one Undo puts both back'
-    # v914 (S242, her ask 2026-12-22 8:20 AM): the same window as Edit groceries. Company snacks: add, rename, delete, X, typed-but-not-added
+    # v915 (S242, her ask 2026-12-22 8:20 AM): the same window as Edit groceries. Company snacks: add, rename, delete, X, typed-but-not-added
     company = lambda: [i['name'] for i in ev('d19.store().lists.company.items')]
     ev('openEventGroceries("company")'); p.wait_for_timeout(300)
     look = lambda sel: ev("(()=>{const o=document.querySelector(%s),b=o.firstElementChild,i=b.querySelector('input[type=text]'),a=i.nextElementSibling,h=b.querySelector('h3'),c=(e,...k)=>k.map(x=>getComputedStyle(e)[x]);const acts=[...b.lastElementChild.classList.contains('tip-restore')?b.lastElementChild.previousElementSibling.children:b.lastElementChild.children];return JSON.stringify([c(b,'padding','borderRadius','width'),c(h,'fontSize','fontWeight'),c(i,'padding','borderRadius','fontSize','height'),c(a,'fontSize','borderRadius','height'),i.placeholder,a.textContent,acts.map(x=>[x.offsetWidth,x.offsetHeight,x.querySelector('svg').getBoundingClientRect().width])])})()" % json.dumps(sel))
