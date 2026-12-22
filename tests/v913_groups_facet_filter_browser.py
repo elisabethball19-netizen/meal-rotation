@@ -41,16 +41,26 @@ def run(b, name):
     # Back closes the sheet; the filter stays on; header icon green; showing line
     p.evaluate('window.history.back()'); p.wait_for_timeout(400)
     assert sheet.count() == 0 and head.is_visible()
-    assert fb.get_attribute('aria-pressed') == 'true' and fb.get_attribute('aria-label') == 'Filter meals (on)'
+    assert fb.get_attribute('aria-pressed') == 'true' and fb.get_attribute('aria-label') == 'Turn off filter'
+    assert fb.locator('path').count() == 2, 'v920: struck funnel while filtering'
     line = p.locator('.groups-facet-line'); assert line.inner_text().startswith('Showing 1 meal: Quick (30 minutes or less), Chicken.'), line.inner_text()
     p.screenshot(path=str(OUT / (name + '-page.png')))
+    # v920: tapping the line reopens the choices with the picks kept
+    line.locator('.groups-facet-edit').click(); p.wait_for_timeout(400)
+    assert sheet.is_visible() and chip('Chicken').get_attribute('aria-pressed') == 'true'
+    p.evaluate('window.history.back()'); p.wait_for_timeout(400)
+    # v920: one tap on the struck funnel turns the filter off
+    fb.click(); p.wait_for_timeout(400)
+    assert sheet.count() == 0 and p.locator('.groups-facet-line').count() == 0 and fb.get_attribute('aria-pressed') == 'false' and fb.get_attribute('aria-label') == 'Filter meals' and fb.locator('path').count() == 1
+    assert len(shown(p)) >= 3
     # Clear on the line
-    line.get_by_role('button', name='Clear').click(); p.wait_for_timeout(400)
+    fb.click(); p.wait_for_timeout(300); chip('Quick').click(); p.wait_for_timeout(300); p.evaluate('window.history.back()'); p.wait_for_timeout(300)
+    p.locator('.groups-facet-line').get_by_role('button', name='Clear').click(); p.wait_for_timeout(400)
     assert p.locator('.groups-facet-line').count() == 0 and fb.get_attribute('aria-pressed') == 'false'
     # presets one at a time against the fixture (clock 2026-11-16)
     def only(t):
+        if fb.get_attribute('aria-pressed') == 'true': fb.click(); p.wait_for_timeout(300)  # v920: struck funnel turns it off
         fb.click(); p.wait_for_timeout(300)
-        if sheet.locator('.groups-facet-clear').count(): sheet.locator('.groups-facet-clear').click(); p.wait_for_timeout(300)
         chip(t).click(); p.wait_for_timeout(300); r = shown(p); p.evaluate('window.history.back()'); p.wait_for_timeout(300); return r
     nm = lambda i: i
     never = only('Never cooked'); assert nm(2) in never.get('Rice', []) and nm(1) not in never.get('Rice', []), never
@@ -61,7 +71,7 @@ def run(b, name):
     rot = only('In rotation'); assert nm(50) not in rot.get('Rice', []) and nm(1) in rot['Rice'], rot
     spicy = only('Spicy'); assert set(spicy) >= {'Rice', 'Potatoes'} and spicy['Rice'] == [nm(1)], spicy
     # Clear all in the sheet; nothing matched shows 0
-    fb.click(); p.wait_for_timeout(300); sheet.locator('.groups-facet-clear').click(); p.wait_for_timeout(300)
+    fb.click(); p.wait_for_timeout(300); fb.click(); p.wait_for_timeout(300)
     assert sheet.locator('.ai-ingredient-chip[aria-pressed=true]').count() == 0
     chip('Favorites').click(); chip('Paused').click(); p.wait_for_timeout(300)
     assert '0 meals match.' in sheet.inner_text() and shown(p) == {}, shown(p)
