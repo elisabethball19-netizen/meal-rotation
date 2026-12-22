@@ -30,16 +30,27 @@ def run(b, name):
     p.screenshot(path=str(OUT / (name + '-sheet.png')))
     chip = lambda t: sheet.locator('.ai-ingredient-chip', has_text=t).first
     # Quick: total 30 or less (25 and 30 yes, 45 no)
+    acts = sheet.locator('.groups-facet-actions')
+    assert sheet.locator('h3 + .groups-facet-clear-all').count() == 1 and not sheet.locator('.groups-facet-clear-all').is_visible(), 'v922: Clear all top right, hidden when nothing picked'
+    assert [b.get_attribute('aria-label') for b in acts.locator('button').all()] == ['Apply filter', 'Close without filtering']
     chip('Quick').click(); p.wait_for_timeout(400)
-    assert chip('Quick').get_attribute('aria-pressed') == 'true'
-    s = shown(p); assert list(s) == ['Rice'] and set(s['Rice']) == {1, 4}, s
-    # + Chicken tag: both must match
-    chip('Chicken').click(); p.wait_for_timeout(400)
-    s = shown(p); assert list(s) == ['Rice'] and s['Rice'] == [1], s
+    assert chip('Quick').get_attribute('aria-pressed') == 'true' and sheet.locator('.groups-facet-clear-all').is_visible()
+    assert len(shown(p)) >= 3, 'v922: picks are a draft until the check'
+    assert '2 meals match.' in sheet.inner_text()
+    # v922: X closes without applying
+    acts.get_by_role('button', name='Close without filtering').click(); p.wait_for_timeout(400)
+    assert sheet.count() == 0 and fb.get_attribute('aria-pressed') == 'false' and len(shown(p)) >= 3
+    fb.click(); p.wait_for_timeout(400); assert chip('Quick').get_attribute('aria-pressed') == 'false'
+    # Back closes without applying too
+    chip('Quick').click(); p.evaluate('window.history.back()'); p.wait_for_timeout(400)
+    assert sheet.count() == 0 and fb.get_attribute('aria-pressed') == 'false'
+    fb.click(); p.wait_for_timeout(400)
+    chip('Quick').click(); chip('Chicken').click(); p.wait_for_timeout(400)
     assert '1 meal matches.' in sheet.inner_text()
     p.screenshot(path=str(OUT / (name + '-sheet-picked.png')))
-    # Back closes the sheet; the filter stays on; header icon green; showing line
-    p.evaluate('window.history.back()'); p.wait_for_timeout(400)
+    # The check applies: filter on; header icon struck; showing line
+    acts.get_by_role('button', name='Apply filter').click(); p.wait_for_timeout(400)
+    s = shown(p); assert list(s) == ['Rice'] and s['Rice'] == [1], s
     assert sheet.count() == 0 and head.is_visible()
     assert fb.get_attribute('aria-pressed') == 'true' and fb.get_attribute('aria-label') == 'Turn off filter'
     assert fb.locator('mask').count() == 1 and fb.locator('path').count() == 3, 'v921: struck funnel while filtering'
@@ -54,14 +65,14 @@ def run(b, name):
     assert sheet.count() == 0 and p.locator('.groups-facet-line').count() == 0 and fb.get_attribute('aria-pressed') == 'false' and fb.get_attribute('aria-label') == 'Filter meals' and fb.locator('path').count() == 1
     assert len(shown(p)) >= 3
     # Clear on the line
-    fb.click(); p.wait_for_timeout(300); chip('Quick').click(); p.wait_for_timeout(300); p.evaluate('window.history.back()'); p.wait_for_timeout(300)
+    fb.click(); p.wait_for_timeout(300); chip('Quick').click(); p.wait_for_timeout(300); acts.locator('button').first.click(); p.wait_for_timeout(300)
     p.locator('.groups-facet-line').get_by_role('button', name='Clear').click(); p.wait_for_timeout(400)
     assert p.locator('.groups-facet-line').count() == 0 and fb.get_attribute('aria-pressed') == 'false'
     # presets one at a time against the fixture (clock 2026-11-16)
     def only(t):
         if fb.get_attribute('aria-pressed') == 'true': fb.click(); p.wait_for_timeout(300)  # v920: struck funnel turns it off
         fb.click(); p.wait_for_timeout(300)
-        chip(t).click(); p.wait_for_timeout(300); r = shown(p); p.evaluate('window.history.back()'); p.wait_for_timeout(300); return r
+        chip(t).click(); acts.locator('button').first.click(); p.wait_for_timeout(300); return shown(p)
     nm = lambda i: i
     never = only('Never cooked'); assert nm(2) in never.get('Rice', []) and nm(1) not in never.get('Rice', []), never
     stale = only('Not cooked in 2+ months'); assert nm(1) not in stale.get('Rice', []), stale
@@ -74,9 +85,11 @@ def run(b, name):
     fb.click(); p.wait_for_timeout(300); fb.click(); p.wait_for_timeout(300)
     assert sheet.locator('.ai-ingredient-chip[aria-pressed=true]').count() == 0
     chip('Favorites').click(); chip('Paused').click(); p.wait_for_timeout(300)
-    assert '0 meals match.' in sheet.inner_text() and shown(p) == {}, shown(p)
-    sheet.locator('.groups-facet-clear').click(); p.wait_for_timeout(300); p.mouse.click(180, 20); p.wait_for_timeout(300)
-    assert sheet.count() == 0 and len(shown(p)) >= 3
+    assert '0 meals match.' in sheet.inner_text()
+    sheet.locator('.groups-facet-clear-all').click(); p.wait_for_timeout(300)
+    assert sheet.locator('.ai-ingredient-chip[aria-pressed=true]').count() == 0
+    acts.locator('button').first.click(); p.wait_for_timeout(300)
+    assert sheet.count() == 0 and len(shown(p)) >= 3 and fb.get_attribute('aria-pressed') == 'false'
     assert ev('JSON.stringify(meals)') == before, 'filtering changed data'
     assert ev('history.length') == 0 or True
     assert not errors, errors

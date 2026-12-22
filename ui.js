@@ -4816,16 +4816,25 @@ function groupsFacetMatch(meal,f=groupsFacets,now=Date.now()){
 }
 function groupsFacetSummary(){return [...groupsFacets.presets.map(k=>(GROUP_FACET_PRESETS.find(x=>x[0]===k)||[k,k])[1]),...groupsFacets.tags].join(', ')}
 function openGroupsFacetFilter(){
+ /* v922 (her ask 2026-12-22 2:38 PM): picks are a draft; the check applies them, the X (and Back) closes without applying; Clear all sits where the top X was */
+ let draft={presets:[...groupsFacets.presets],tags:[...groupsFacets.tags]};const draftOn=()=>draft.presets.length>0||draft.tags.length>0;
  const dialog=compactMealDialog('Filter meals','Filter meals',{sheet:true});dialog.box.classList.add('meal-options-compact','groups-facet-dialog');
+ const head=dialog.box.querySelector('h3')?.parentElement,topX=head?.querySelector('button');
+ const clearAll=document.createElement('button');clearAll.type='button';clearAll.className='text-link groups-facet-clear groups-facet-clear-all';clearAll.textContent='Clear all';clearAll.onclick=()=>{draft={presets:[],tags:[]};paint()};
+ if(topX)topX.replaceWith(clearAll);else dialog.box.append(clearAll);
  const body=document.createElement('div');body.className='groups-facet-body';dialog.box.append(body);
- const paint=()=>{body.replaceChildren();
-  const section=(title,items,list)=>{if(!items.length)return;const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;const chips=document.createElement('div');chips.className='ai-ingredient-chips groups-facet-chips';for(const [value,text]of items){const b=document.createElement('button');b.type='button';b.className='ai-ingredient-chip';b.textContent=text;const on=groupsFacets[list].some(x=>list==='tags'?labelKey(x)===labelKey(value):x===value);b.setAttribute('aria-pressed',String(on));b.onclick=()=>{groupsFacets={...groupsFacets,[list]:on?groupsFacets[list].filter(x=>list==='tags'?labelKey(x)!==labelKey(value):x!==value):[...groupsFacets[list],value]};paint();renderList({readOnly:true})};chips.append(b)}body.append(h,chips)};
+ const paint=()=>{body.replaceChildren();clearAll.style.visibility=draftOn()?'':'hidden';
+  const section=(title,items,list)=>{if(!items.length)return;const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;const chips=document.createElement('div');chips.className='ai-ingredient-chips groups-facet-chips';for(const [value,text]of items){const b=document.createElement('button');b.type='button';b.className='ai-ingredient-chip';b.textContent=text;const on=draft[list].some(x=>list==='tags'?labelKey(x)===labelKey(value):x===value);b.setAttribute('aria-pressed',String(on));b.onclick=()=>{draft={...draft,[list]:on?draft[list].filter(x=>list==='tags'?labelKey(x)!==labelKey(value):x!==value):[...draft[list],value]};paint()};chips.append(b)}body.append(h,chips)};
   {/* v920 (her mark-up 2:32 PM): 'Tap to choose.' at the top; no 'must match every choice' line */const tip=document.createElement('p');tip.className='muted recipe-bulk-note groups-facet-tip';tip.textContent='Tap to choose.';body.append(tip)}
   section('Show',GROUP_FACET_PRESETS,'presets');
   const tags=allRecipeLabels();if(tags.length)section('Tags',tags.map(t=>[t,t]),'tags');else{const none=document.createElement('p');none.className='muted recipe-bulk-note';none.textContent='No tags yet. Add tags on a recipe to filter by them.';body.append(none)}
-  const count=document.createElement('p');count.className='muted recipe-bulk-note groups-facet-count';const n=meals.filter(m=>!m._scheduledEditorDraft&&groupsFacetMatch(m)).length;count.textContent=n+(n===1?' meal matches.':' meals match.');if(groupsFacetsOn())body.append(count);
-  if(groupsFacetsOn()){const clear=document.createElement('button');clear.type='button';clear.className='text-link groups-facet-clear';clear.textContent='Clear all';clear.onclick=()=>{groupsFacets={presets:[],tags:[]};paint();renderList({readOnly:true})};body.append(clear)}
- };paint();
+  if(draftOn()){const count=document.createElement('p');count.className='muted recipe-bulk-note groups-facet-count';const n=meals.filter(m=>!m._scheduledEditorDraft&&groupsFacetMatch(m,draft)).length;count.textContent=n+(n===1?' meal matches.':' meals match.');body.append(count)}
+ };
+ const actions=document.createElement('div');actions.className='meal-unified-actions groups-facet-actions';
+ const apply=document.createElement('button');apply.type='button';setIconButton(apply,'save','Apply filter');apply.onclick=()=>{groupsFacets=draft;dialog.close();renderList({readOnly:true})};
+ const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Close without filtering');cancel.onclick=()=>dialog.close();
+ actions.append(apply,cancel);dialog.box.append(actions);
+ paint();
 }
 function groupsFacetLine(){
  const line=document.createElement('p');line.className='muted groups-facet-line';const n=meals.filter(m=>!m._scheduledEditorDraft&&groupsFacetMatch(m)).length;
