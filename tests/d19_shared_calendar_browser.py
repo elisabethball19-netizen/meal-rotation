@@ -435,6 +435,9 @@ def run(browser, name):
     assert pick.locator('.event-grocery-part h4').first.inner_text() == 'Food for Lake Tahoe'
     pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     assert notes_() == [T, G], 'X in the window leaves the reminder'
+    assert p.locator('.event-notice .spice-mix-notice-name').all_inner_texts() == ['food for Lake Tahoe', 'snacks for Grandma'], 'the link covers food for / snacks for too'
+    ev('d19.hand(%s);%s' % (json.dumps({'days': {'2026-11-18': {'trip': {'id': 'L', 'name': 'Grandma and Grandpa’s house in Idaho with the cousins'}}, '2026-11-21': trips['2026-11-21']}}), shop)); p.wait_for_timeout(200); p.screenshot(path=str(OUT / f'{short}-21-long-notice.png'))
+    ev('d19.hand(%s);%s' % (json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats']}}), shop)); p.wait_for_timeout(200)
     p.locator('.event-notice .spice-mix-notice-name').first.click(); p.wait_for_timeout(300); flip('Pretzels'); save_()
     assert which.count() == 0 and sent() == [['Pretzels', 't1@2026-11-18']] and notes_() == [G], (sent(), notes_())
     p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and sent() == [] and ev('d19.manual()') == ['Milk'], 'one Undo brings it all back'
@@ -447,6 +450,62 @@ def run(browser, name):
     assert notes_() == [T] and 'Dip' in ev('d19.manual()'), notes_()
     ev("d19.st().setItem('mealRotationEventNoticesV1','{bad');render()"); assert notes_() == [T, G], 'a broken record only shows them again'
     ev(reset + ";d19.st().removeItem('sharedHandoffV1:taskCalendar');render()"); assert notes_() == [], 'nothing without Task Planner'
+    ev('d19.st().setItem("mealRotationEventGroceriesV1",JSON.stringify({...d19.store(),lists:{...d19.store().lists,company:{items:[{id:"c",name:"Crackers"}],seeded:true}}}))'); ev('d19.hand(%s)' % json.dumps({'days': two, 'tripFood': {}}))
+    # S246 (her ask 2026-12-22 2:36 PM): once food is added the card becomes a folding section (Group by meal), or merges into the list
+    view = lambda v: (ev("d19.st().setItem('mealRotationGroceryViewV1',%s);render()" % json.dumps(v)), p.wait_for_timeout(200))
+    sect = p.locator('.grocery-event-section')
+    heads = lambda: sect.locator('.grocery-meal-title').all_inner_texts()
+    ev(reset); ev('d19.hand(%s)' % json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', long]}})); ev(shop); view('meal')
+    assert notes_() == [T, G] and heads() == []
+    p.get_by_role('button', name='Choose food for Lake Tahoe').click(); p.wait_for_timeout(300)
+    tri('Food for Lake Tahoe').click(); flip('Pretzels'); save_()
+    assert notes_() == [G] and heads() == ['Food for Lake Tahoe'], (notes_(), heads())
+    assert ev("document.querySelector('.master-grocery-list').firstElementChild.classList.contains('grocery-event-section')"), 'where the card was'
+    rows_in = lambda i=0: [t.strip() for t in sect.nth(i).locator('.manual-grocery-item').all_inner_texts()]
+    assert rows_in() == ['Brats', long, 'Pretzels'] and p.locator('.manual-groceries .manual-grocery-item').all_inner_texts() == ['Milk'], rows_in()
+    assert p.locator('.manual-groceries h3').inner_text() == 'Additional items'
+    box = lambda sel: p.locator(sel).first.evaluate('e=>{const r=e.getBoundingClientRect();return [r.left,r.right]}')
+    meal_ = ".grocery-meal-section:not(.grocery-event-section)"
+    p.evaluate("scrollTo(0,0)")
+    p.screenshot(path=str(OUT / f'{short}-22-section.png'))
+    assert box('.grocery-event-section') == box(meal_), 'as wide as a meal'
+    a_, b_ = box('.grocery-event-section .grocery-meal-heading > .iconbtn'), box(meal_ + ' .grocery-meal-heading > .iconbtn')
+    assert abs(a_[1] - b_[1]) <= 1, ('chevrons on one line', a_, b_)
+    c_, d_ = box('.grocery-event-section .master-grocery-item input'), box(meal_ + ' .master-grocery-item input')
+    assert abs(c_[0] - d_[0]) <= 1, ('tick boxes on one line', c_, d_)
+    toggle = p.get_by_role('button', name='Items: Food for Lake Tahoe')
+    toggle.click(); assert not sect.locator('.manual-grocery-item').first.is_visible() and toggle.get_attribute('aria-expanded') == 'false'
+    ev('render()'); assert not sect.locator('.manual-grocery-item').first.is_visible(), 'stays folded'
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Expand all', exact=True).click(); p.wait_for_timeout(400)
+    assert sect.locator('.manual-grocery-item').first.is_visible(), 'Expand all opens it too'
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); assert p.locator('.meal-option-row', has_text='Expand all').is_disabled(); p.get_by_role('button', name='Collapse all', exact=True).click(); p.wait_for_timeout(400)
+    assert not sect.locator('.manual-grocery-item').first.is_visible(); toggle.click()
+    sect.locator('input[type=checkbox]').first.click(); p.wait_for_timeout(200)
+    assert ev("manualGroceryItems().find(i=>i.text==='Brats').checked") is True and heads() == ['Food for Lake Tahoe']
+    ev("d19.st().setItem('mealRotationHideCheckedGroceriesV1','true');render()"); assert rows_in() == [long, 'Pretzels'], 'hidden when ticked, like the rest'
+    ev("d19.st().setItem('mealRotationHideCheckedGroceriesV1','false');render()")
+    sect.locator('.manual-grocery-text > span', has_text='Pretzels').first.click(); p.wait_for_timeout(300)
+    ed = p.locator('[role=dialog][aria-label="Edit grocery item"]'); ed.locator('.manual-grocery-field').fill('2 bags pretzels'); ed.get_by_role('button', name='Save grocery item').click(); p.wait_for_timeout(300)
+    assert rows_in() == ['Brats', long, '2 bags pretzels'], ('a renamed item stays in its section', rows_in())
+    sect.locator('.grocery-meal-title').click(); p.wait_for_timeout(300); assert pick.get_attribute('aria-label') == 'Trip groceries' and sw('Brats').is_checked()
+    pick.locator('input[type=text]').fill('Grapes'); save_(); assert rows_in()[-1] == 'Grapes' and which.count() == 0
+    p.get_by_role('button', name='Choose snacks for Grandma').click(); p.wait_for_timeout(300); pick.locator('input[type=text]').fill('Dip'); save_()
+    assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and rows_in(1) == ['Dip'] and notes_() == [], (heads(), notes_())
+    p.click('#undo'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe'] and notes_() == [G]
+    p.click('#redo'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and notes_() == [], 'Redo brings the section back'
+    # not grouped: plain rows in the list, before Additional items; tapping one shows what it is for
+    view('combined')
+    main = lambda: [t.strip() for t in p.locator('.master-grocery-list > .manual-grocery-item .manual-grocery-text > span:first-child').all_inner_texts()]
+    assert main() == ['Brats', long, '2 bags pretzels', 'Grapes', 'Dip'] and sect.count() == 0 and p.locator('.manual-groceries .manual-grocery-item').count() == 1, main()
+    p.locator('.master-grocery-list > .manual-grocery-item .manual-grocery-text > span:first-child').nth(3).click(); p.wait_for_timeout(200)
+    assert p.locator('.grocery-recipe-link:visible', has_text='Food for Lake Tahoe').is_visible()
+    p.evaluate("scrollTo(0,0)"); p.screenshot(path=str(OUT / f'{short}-23-merged.png'))
+    p.locator('.grocery-recipe-link:visible', has_text='Food for Lake Tahoe').click(); p.wait_for_timeout(300); assert pick.count() == 1; pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    # after the trip the section stays while its food is still on the list; 'Not for a trip' stays in Additional items
+    ev('d19.hand(%s)' % json.dumps({'days': {}, 'tripFood': {}})); ev(shop); view('meal'); assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma']
+    ev(reset); ev('d19.hand(%s)' % json.dumps({'days': two, 'tripFood': {}})); ev('openEventGroceries("trip")'); p.wait_for_timeout(300); flip('Pretzels'); save_(); which.get_by_role('button', name='Not for a trip').click(); p.wait_for_timeout(400); ev(shop); p.wait_for_timeout(200)
+    assert heads() == [] and 'Pretzels' in p.locator('.manual-groceries').inner_text()
+    ev(reset); view('combined')
     ev('d19.st().setItem("mealRotationEventGroceriesV1",JSON.stringify({...d19.store(),lists:{...d19.store().lists,company:{items:[{id:"c",name:"Crackers"}],seeded:true}}}))'); ev('d19.hand(%s)' % json.dumps({'days': two, 'tripFood': {}}))
     # Settings: a new item joins the master packing list only; company snacks and a phone without Task Planner send nothing
     ev(clear); ev('openEventGroceries("trip",{editOnly:true})'); p.wait_for_timeout(300)

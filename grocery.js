@@ -59,9 +59,27 @@ function askAddTypedIngredient(value){return new Promise(resolve=>{const shade=d
  shade.onclick=e=>{if(e.target===shade)finish(null)};panel.append(heading,actions);shade.append(panel);document.body.append(shade)})}
 const manualRecipeOpen=new Set();
 function appendManualGroceries(rows,refresh){
- const items=manualGroceryItems().filter(item=>localStorage.getItem('mealRotationHideCheckedGroceriesV1')!=='true'||!item.checked);if(!items.length)return;
+ const items=shownManualGroceries(),own=items.filter(item=>!item.event),grouped=localStorage.getItem('mealRotationGroceryViewV1')==='meal';
+ if(!grouped)for(const item of items)if(item.event)rows.append(manualGroceryRow(item,refresh));
+ if(!own.length)return;
  const section=document.createElement('section');section.className='manual-groceries';const heading=document.createElement('h3');heading.textContent='Additional items';section.append(heading);
- for(const item of items){
+ for(const item of own)section.append(manualGroceryRow(item,refresh));rows.append(section);
+}
+/* S246 (her ask 2026-12-22 2:36 PM): food added for a trip or visit carries item.event {kind,id,name}. Grouped by meal it is a folding
+   section under its own header, like a meal; otherwise its rows merge into the list and the name shows what it is for. */
+function shownManualGroceries(){return manualGroceryItems().filter(item=>localStorage.getItem('mealRotationHideCheckedGroceriesV1')!=='true'||!item.checked)}
+function groceryEventKey(event){return 'event|'+event.kind+'|'+event.id}
+function groceryEventTitle(event){return (event.kind==='trip'?'Food for ':'Snacks for ')+event.name}
+function openGroceryEvent(event){openEventGroceries(event.kind,event.kind==='trip'?{tripId:event.id}:{visitId:event.id})}
+function eventGrocerySections(refresh){
+ const sections=new Map();
+ for(const item of shownManualGroceries()){if(!item.event)continue;const key=groceryEventKey(item.event);
+  if(!sections.has(key)){const section=document.createElement('section');section.className='grocery-meal-section grocery-extra-section grocery-event-section';section.dataset.eventKey=key;const header=document.createElement('div');header.className='grocery-meal-heading';const title=document.createElement('button'),toggle=document.createElement('button'),body=document.createElement('div'),name=groceryEventTitle(item.event);title.type=toggle.type='button';title.className='grocery-meal-title';title.textContent=name;title.onclick=()=>openGroceryEvent(item.event);toggle.className='iconbtn';
+   const draw=()=>{const closed=collapsedGroceryMeals.has(key);body.hidden=closed;setIconButton(toggle,closed?'down':'up','Items: '+name);toggle.setAttribute('aria-expanded',String(!closed))};toggle.onclick=()=>{if(!collapsedGroceryMeals.delete(key))collapsedGroceryMeals.add(key);draw()};draw();header.append(title,toggle);section.append(header,body);sections.set(key,section)}
+  sections.get(key).lastElementChild.append(manualGroceryRow(item,refresh,true))}
+ return sections;
+}
+function manualGroceryRow(item,refresh,inSection=false){
   const row=document.createElement('label');row.className='master-grocery-item manual-grocery-item';row.dataset.manualId=item.id;
   const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.text);check.onchange=()=>{try{saveManualGroceryItems(manualGroceryItems().map(record=>record.id===item.id?{...record,checked:check.checked}:record));refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
   row.addEventListener('pointerdown',()=>{held=false},true);row.addEventListener('keydown',()=>{held=false},true);
@@ -72,16 +90,16 @@ function appendManualGroceries(rows,refresh){
   const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.text,refresh):null;
   const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-item-edit manual-grocery-edit';setIconButton(pencil,'rename','Edit '+item.text);pencil.onclick=event=>{event.preventDefault();event.stopPropagation();openManualGroceryEditor(item,refresh)};
   let chevron=null;
-  if(item.recipeId&&item.recipeName){
-   const source=document.createElement('span');source.className='grocery-recipe-source';const detail=document.createElement('span');detail.className='grocery-contribution';const link=document.createElement('button');link.type='button';link.className='grocery-recipe-link';link.textContent=item.recipeName;
-   link.onclick=event=>{event.preventDefault();event.stopPropagation();const meal=meals.find(m=>String(m.id)===String(item.recipeId));if(!meal){showAppMessage('This recipe is no longer saved.');return}openRecipeViewer(meal)};
+  if(inSection){/* like a meal's own rows: no pencil, tapping the name edits */pencil.hidden=true;words.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(held){held=false;return}openManualGroceryEditor(item,refresh)})}
+  else if(item.event||item.recipeId&&item.recipeName){
+   const source=document.createElement('span');source.className='grocery-recipe-source';const detail=document.createElement('span');detail.className='grocery-contribution';const link=document.createElement('button');link.type='button';link.className='grocery-recipe-link';link.textContent=item.event?groceryEventTitle(item.event):item.recipeName;
+   link.onclick=event=>{event.preventDefault();event.stopPropagation();if(item.event){openGroceryEvent(item.event);return}const meal=meals.find(m=>String(m.id)===String(item.recipeId));if(!meal){showAppMessage('This recipe is no longer saved.');return}openRecipeViewer(meal)};
    detail.append(link);source.append(detail);source.hidden=!manualRecipeOpen.has(item.id);text.append(source);
    /* v681 (her design): no chevron; tapping the item name opens the recipe link and the edit pencil */
    words.setAttribute('aria-expanded',String(!source.hidden));pencil.classList.add('grocery-source-edit');pencil.hidden=source.hidden;chevron=true;
    words.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();source.hidden=!source.hidden;if(source.hidden)manualRecipeOpen.delete(item.id);else manualRecipeOpen.add(item.id);words.setAttribute('aria-expanded',String(!source.hidden));pencil.hidden=source.hidden});
   }
-  {const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.append(check,text,actions)}section.append(row);
- }rows.append(section);
+  {const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.append(check,text,actions)}return row;
 }
 // Regular items: reusable grocery templates (name, optional amount, Repeat weekly). Templates never change
 // recipes. "This week" adds an unchecked Additional item linked by regularId; Repeat weekly adds a fresh unchecked
@@ -580,7 +598,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    footer.append(save,cancel);box.append(footer);overlay.append(box);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);
   };
   const toolbar=list.querySelector(':scope > .top-controls');
-  const icons=document.createElement('div');icons.className='grocery-header-icons';icons.append(chooseMeals);if(toolbar){icons.append(...toolbar.children);toolbar.remove()}const titleActions=document.createElement('div');titleActions.className='grocery-title-actions';groceryHeader.append(titleActions);const expandAll=expand=>{if(view.checked){for(const source of getGroceryContributions(false,groceryPeriod)){const key=JSON.stringify([source.occurrence,source.scheduledDate]);if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}}else for(const line of getMasterGroceryItems().values()){const key=groceryTextKey(line);if(expand)expandedGrocerySources.add(key);else expandedGrocerySources.delete(key)}updateRows()};const expandState=()=>{let total=0,open=0;if(view.checked){for(const source of getGroceryContributions(false,groceryPeriod)){total++;if(!collapsedGroceryMeals.has(JSON.stringify([source.occurrence,source.scheduledDate])))open++}}else for(const line of getMasterGroceryItems().values()){total++;if(expandedGrocerySources.has(groceryTextKey(line)))open++}return{allOpen:!total||open===total,allClosed:!total||open===0}};const moreGroceries=document.createElement('button');moreGroceries.type='button';moreGroceries.className='iconbtn';setIconButton(moreGroceries,'more','More grocery options');moreGroceries.onclick=()=>openGroceryMoreMenu(expandAll,expandState);titleActions.append(addManual,moreGroceries);/* v899 (her ask 2026-12-21): + then ⋯, like Meal Groups *//* v864 (her note 2026-12-19 12:48 PM, a busy row): Show tips moved into the ⋯ menu, Import a list into the + pop-up */icons.append(viewLabel);panel.append(icons);
+  const icons=document.createElement('div');icons.className='grocery-header-icons';icons.append(chooseMeals);if(toolbar){icons.append(...toolbar.children);toolbar.remove()}const titleActions=document.createElement('div');titleActions.className='grocery-title-actions';groceryHeader.append(titleActions);const expandAll=expand=>{if(view.checked){for(const source of getGroceryContributions(false,groceryPeriod)){const key=JSON.stringify([source.occurrence,source.scheduledDate]);if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}for(const key of eventGrocerySections(()=>{}).keys())if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}else for(const line of getMasterGroceryItems().values()){const key=groceryTextKey(line);if(expand)expandedGrocerySources.add(key);else expandedGrocerySources.delete(key)}updateRows()};const expandState=()=>{let total=0,open=0;if(view.checked){for(const source of getGroceryContributions(false,groceryPeriod)){total++;if(!collapsedGroceryMeals.has(JSON.stringify([source.occurrence,source.scheduledDate])))open++}for(const key of eventGrocerySections(()=>{}).keys()){total++;if(!collapsedGroceryMeals.has(key))open++}}else for(const line of getMasterGroceryItems().values()){total++;if(expandedGrocerySources.has(groceryTextKey(line)))open++}return{allOpen:!total||open===total,allClosed:!total||open===0}};const moreGroceries=document.createElement('button');moreGroceries.type='button';moreGroceries.className='iconbtn';setIconButton(moreGroceries,'more','More grocery options');moreGroceries.onclick=()=>openGroceryMoreMenu(expandAll,expandState);titleActions.append(addManual,moreGroceries);/* v899 (her ask 2026-12-21): + then ⋯, like Meal Groups *//* v864 (her note 2026-12-19 12:48 PM, a busy row): Show tips moved into the ⋯ menu, Import a list into the + pop-up */icons.append(viewLabel);panel.append(icons);
   panel.append(rows);list.append(panel);decoratePreferenceSwitches(panel);updateRows();
  }
  function toggleMasterGroceryTab(){
