@@ -42,7 +42,7 @@ def run(b, name):
     p.evaluate('window.history.back()'); p.wait_for_timeout(400)
     assert sheet.count() == 0 and head.is_visible()
     assert fb.get_attribute('aria-pressed') == 'true' and fb.get_attribute('aria-label') == 'Turn off filter'
-    assert fb.locator('path').count() == 2, 'v920: struck funnel while filtering'
+    assert fb.locator('mask').count() == 1 and fb.locator('path').count() == 3, 'v921: struck funnel while filtering'
     line = p.locator('.groups-facet-line'); assert line.inner_text().startswith('Showing 1 meal: Quick (30 minutes or less), Chicken.'), line.inner_text()
     p.screenshot(path=str(OUT / (name + '-page.png')))
     # v920: tapping the line reopens the choices with the picks kept
