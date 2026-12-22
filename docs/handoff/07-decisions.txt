@@ -165,3 +165,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-22 2:18-2:20 PM (her time): food added in Trip groceries also goes on the trip's packing list and the master packing list in Task Planner (S244); coming trips and visits offer their food at the top of the Shopping List like spice mix notices (S245, v918). WHY: she forgets to pack what she bought, and doesn't want to hunt in the menu.
 - 2026-12-22 2:31 PM (her time): a struck-through filter icon turns the Meal Groups filter off in one tap (S240, v920).
 - 2026-12-22 2:36 PM (her time): food added for a trip or visit is its own folding section on the Shopping List when grouped by meal, and merges into the list when not (S246, v923).
+- 2026-12-22 2:38 PM: Filter meals applies only on the check; X closes without applying; Clear all at the top right (S240, v922).
