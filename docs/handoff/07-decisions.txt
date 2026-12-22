@@ -159,4 +159,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-21 10:15 AM (her time): the check mark in Edit group (and adding a group) also returns to Edit groups (S239, v909).
 - 2026-12-21 11:45 AM (her time): Edit groups has a check mark and X at the bottom; the X undoes every change made since the window opened (S239, v910).
 - 2026-12-21 11:52 AM (her time, both apps): Edit groups has just an X at the bottom, which keeps changes and closes; replaces the 11:45 AM check mark + undo X (S239, v911).
-- 2026-12-22 8:17 AM (her time): the Meal Groups filter shows tags and preset values (Never cooked, Quick under 30 minutes...), not a typed search (S240, v913).
+- 2026-12-22 8:17 AM (her time): the Meal Groups filter shows tags and preset values (Never cooked, Quick under 30 minutes...), not a typed search (S240, v914).
