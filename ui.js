@@ -2856,12 +2856,56 @@ function eventGroceryItems(kind){
  if(kind==='trip'&&!l.seeded&&!l.items.length){const food=readTaskCalendar()?.packingFood;if(Array.isArray(food)){const seen=new Set(),items=[];for(const raw of food){const name=String(raw||'').trim(),k=name.toLowerCase();if(name&&!seen.has(k)){seen.add(k);items.push({id:newEventGroceryId(),name})}}if(items.length){l.items=items;l.seeded=true;try{saveEventGroceryStore(v)}catch(e){}}}}
  return l.items;
 }
+/* S245 (her ask 2026-12-22 2:19 PM): a coming trip or visit offers its food at the top of the Shopping List, exactly like a spice
+   mix that needs making. The check opens Trip groceries or Company snacks for it; the X closes it. Adding food answers it too. It
+   comes back only when Task Planner has new food for that trip. Shown from 14 days before (as the Coming up window) to the last day.
+   Answers: {version:1,answered:{'trip|<id>':{at,food:[names]}}}. */
+const EVENT_NOTICE_KEY='mealRotationEventNoticesV1';
+function eventNoticeAnswers(){try{const v=JSON.parse(localStorage.getItem(EVENT_NOTICE_KEY)||'null');return v?.version===1&&v.answered&&typeof v.answered==='object'&&!Array.isArray(v.answered)?v.answered:{}}catch(e){return {}}}
+function saveEventNoticeAnswers(answered){const cutoff=new Date(Date.now()-120*864e5).toISOString();localStorage.setItem(EVENT_NOTICE_KEY,JSON.stringify({version:1,answered:Object.fromEntries(Object.entries(answered).filter(([,a])=>String(a?.at||'')>=cutoff))}))}
+function tripFoodNames(id,h=readTaskCalendar()){return (Array.isArray(h?.tripFood?.[id])?h.tripFood[id]:[]).filter(n=>typeof n==='string').map(n=>n.trim().toLowerCase()).filter(Boolean)}
+function answerEventNotices(kind,ids,names=[]){if(!ids.length)return;const answered=eventNoticeAnswers(),h=readTaskCalendar();for(const id of ids)answered[kind+'|'+id]={at:new Date().toISOString(),food:kind==='trip'?[...new Set([...(answered[kind+'|'+id]?.food||[]),...tripFoodNames(id,h),...names.map(n=>n.trim().toLowerCase())])]:[]};saveEventNoticeAnswers(answered)}
+function comingEvents(){
+ const h=readTaskCalendar();if(!h)return [];const today=cookingLocalDate(new Date()),last=cookingLocalDate(new Date(parseCookingLocalDate(today).getTime()+13*864e5+36e5)),seen=new Map();
+ for(const date of Object.keys(h.days).filter(x=>x>=today&&x<=last).sort())for(const kind of ['trip','company']){const e=taskCalendarDay(date,h)?.[kind];if(e&&!seen.has(kind+'|'+e.id))seen.set(kind+'|'+e.id,{kind,id:String(e.id),name:String(e.name||'').trim()||(kind==='trip'?'your trip':'your guests')})}
+ return [...seen.values()];
+}
+function eventNotices(){const answered=eventNoticeAnswers(),h=readTaskCalendar();return comingEvents().filter(e=>{const a=answered[e.kind+'|'+e.id];return !a||e.kind==='trip'&&tripFoodNames(e.id,h).some(n=>!(Array.isArray(a.food)?a.food:[]).includes(n))})}
+function appendEventNotices(rows,refresh){
+ if(groceryPeriod!=='current'&&groceryPeriod!=='both')return;
+ rows.prepend(...eventNotices().map(e=>{
+  const open=()=>openEventGroceries(e.kind,e.kind==='trip'?{tripId:e.id}:{}),box=document.createElement('div');box.className='spice-mix-tip spice-mix-notice event-notice';box.dataset.kind=e.kind;
+  const p=document.createElement('span');p.className='spice-mix-tip-text';const name=document.createElement('button');name.type='button';name.className='spice-mix-notice-name';name.textContent=e.name;name.onclick=open;
+  p.append(e.kind==='trip'?'Add food for ':'Add snacks for ',name,' to your shopping list?');
+  const ok=document.createElement('button');ok.type='button';ok.className='iconbtn spice-mix-notice-yes';setIconButton(ok,'save',(e.kind==='trip'?'Choose food for ':'Choose snacks for ')+e.name);ok.onclick=open;
+  const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close the '+e.name+' reminder');x.onclick=()=>{const undo=JSON.parse(captureState());undo.eventNoticesUndo=eventNoticeAnswers();snapshot(JSON.stringify(undo));answerEventNotices(e.kind,[e.id]);refresh()};
+  const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(ok,x);box.append(p,acts);return box;
+ }));
+}
+/* S244 (her ask 2026-12-22 2:18 PM): food added in Trip groceries goes back to Task Planner, so she remembers to pack it after buying
+   it. Meal Rotation writes 'sharedHandoffV1:tripFoodAdds' {app:'meal-rotation',version:1,writtenAt,adds:[{id,tripId,name,addedAt}]};
+   Task Planner takes each id once: onto that trip's packing list and the master packing list (tripId null: master list only). */
+const TRIP_FOOD_ADDS_KEY='sharedHandoffV1:tripFoodAdds';
+function tripFoodAdds(){try{const h=JSON.parse(localStorage.getItem(TRIP_FOOD_ADDS_KEY)||'null');return h&&h.app==='meal-rotation'&&h.version===1&&Array.isArray(h.adds)?h.adds.filter(a=>a&&typeof a.id==='string'&&typeof a.name==='string'):[]}catch(e){return []}}
+function saveTripFoodAdds(adds){const cutoff=new Date(Date.now()-60*864e5).toISOString();localStorage.setItem(TRIP_FOOD_ADDS_KEY,JSON.stringify({app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),adds:adds.filter(a=>String(a.addedAt||'')>=cutoff).slice(-200)}))}
+function sendTripFood(entries){if(!entries.length)return;const addedAt=new Date().toISOString();saveTripFoodAdds([...tripFoodAdds(),...entries.map(e=>({id:'tf-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),tripId:e.tripId||null,name:e.name,addedAt}))])}
+// Trips not over yet on Task Planner's calendar, soonest first.
+function comingTrips(h=readTaskCalendar()){
+ if(!h)return [];const today=cookingLocalDate(new Date()),trips=new Map();
+ for(const date of Object.keys(h.days).filter(x=>x>=today).sort()){const t=taskCalendarDay(date,h)?.trip;if(t&&!trips.has(String(t.id)))trips.set(String(t.id),{id:String(t.id),name:String(t.name||'').trim()||'Trip',start:String(t.start||date)})}
+ return [...trips.values()];
+}
+// With more than one trip coming up she says which one; closing it means none of them.
+function askWhichTrip(trips){return new Promise(resolve=>{
+ let picked=null;const dialog=compactMealDialog('Which trip is this food for?','Which trip',{sheet:true});dialog.box.classList.add('meal-options-compact');
+ const add=(label,id)=>{const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';b.textContent=label;b.onclick=()=>{picked=id;dialog.run(()=>{})};dialog.box.append(b)};
+ for(const t of trips){const d=parseCookingLocalDate(t.start);add(t.name+(d&&!Number.isNaN(+d)?' ('+d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+')':''),t.id)}add('Not for a trip',null);
+ const gone=new MutationObserver(()=>{if(dialog.box.isConnected)return;gone.disconnect();resolve(picked)});gone.observe(document.body,{childList:true,subtree:true});
+})}
 // S241: the food switched on for each coming trip in Task Planner (hand-off field tripFood), soonest trip first.
 function comingTripFood(h=readTaskCalendar()){
  if(!h?.tripFood||typeof h.tripFood!=='object'||Array.isArray(h.tripFood))return [];
- const today=cookingLocalDate(new Date()),trips=new Map();
- for(const date of Object.keys(h.days).filter(x=>x>=today).sort()){const t=taskCalendarDay(date,h)?.trip;if(t&&!trips.has(String(t.id)))trips.set(String(t.id),String(t.name||'').trim()||'Trip')}
- return [...trips].map(([id,name])=>{const seen=new Set(),items=[];for(const raw of Array.isArray(h.tripFood[id])?h.tripFood[id]:[]){const text=typeof raw==='string'?raw.trim():'',k=text.toLowerCase();if(text&&!seen.has(k)){seen.add(k);items.push({name:text})}}return {id,name,items}}).filter(t=>t.items.length);
+ return comingTrips(h).map(({id,name})=>{const seen=new Set(),items=[];for(const raw of Array.isArray(h.tripFood[id])?h.tripFood[id]:[]){const text=typeof raw==='string'?raw.trim():'',k=text.toLowerCase();if(text&&!seen.has(k)){seen.add(k);items.push({name:text})}}return {id,name,items}}).filter(t=>t.items.length);
 }
 // v915 (S242, her ask 2026-12-22 8:20 AM): Trip groceries and Company snacks look and work like Edit groceries: one window with
 // Add an ingredient, a switch per item, tap a name to edit or delete, switch all, check and X (before: tick boxes plus a separate
@@ -2870,14 +2914,14 @@ function comingTripFood(h=readTaskCalendar()){
 // without switches. A trip's food (from Task Planner) is read-only here, so tapping its name only flips the switch.
 function openEventGroceries(kind,{tripId=null,editOnly=false}={}){
  const same=name=>String(name).trim().toLowerCase(),clean=text=>String(text).trim().replace(/\s+/g,' ');
- let items=eventGroceryItems(kind).map(i=>({...i}));const original=JSON.stringify(items);
+ let items=eventGroceryItems(kind).map(i=>({...i}));const original=JSON.stringify(items),known=new Set(items.map(i=>i.id));
  const trips=!editOnly&&kind==='trip'?comingTripFood().filter(t=>!tripId||t.id===tripId):[],inTrip=new Set(trips.flatMap(t=>t.items.map(i=>same(i.name))));
  const have=new Set(manualGroceryItems().map(i=>same(i.text))),on=new Set(),started=new Map();/* started: rows already on the groceries when it opened */
  for(const item of [...trips.flatMap(t=>t.items),...items])if(have.has(same(item.name))){on.add(same(item.name));started.set(item,same(item.name))}
  const title=EVENT_GROCERY_TITLE[kind],overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.className='event-grocery-window';overlay.style.cssText='position:fixed;inset:0;background:#0008;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
  const box=document.createElement('div');box.style.cssText='background:white;color:#222;border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 30px #0004';
  const heading=document.createElement('h3');heading.textContent=title;heading.style.marginTop='0';
- const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent=editOnly?(kind==='trip'?'Things you buy before a trip. Add them to your shopping list from the ⋯ menu there.':'Snacks to have in when company comes. Add them to your shopping list from the ⋯ menu there.'):'Switch on what to add to this week’s shopping list. What you add here stays for next time.';
+ const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent=editOnly?(kind==='trip'?'Things you buy before a trip. Add them to your shopping list from the ⋯ menu there.':'Snacks to have in when company comes. Add them to your shopping list from the ⋯ menu there.'):'Switch on what to buy this week. '+(kind==='trip'&&comingTrips().length?'It also goes on your trip’s packing list. ':'')+'New items are saved in your '+title+' list for next time.';
  const list=document.createElement('div');list.className='event-grocery-items';list.style.cssText='overflow-y:auto;min-height:0;flex:1 1 auto';
  const rest=()=>items.filter(i=>!inTrip.has(same(i.name))),shown=()=>[...trips.flatMap(t=>t.items),...rest()];
  const flip=(rows,states)=>{const next=new Map();rows.forEach((r,i)=>next.set(same(r.name),states[i]));for(const [key,value]of next)value?on.add(key):on.delete(key);render()};
@@ -2896,6 +2940,7 @@ function openEventGroceries(kind,{tripId=null,editOnly=false}={}){
  const render=()=>{const scroll=list.scrollTop;list.replaceChildren();signal=document.createElement('i');
   for(const trip of trips){head('Food for '+trip.name,()=>trip.items);for(const item of trip.items)row(item,false)}
   const own=rest();if(trips.length&&own.length)head(title,rest);for(const item of own)row(item,true);
+  list.style.marginTop=list.childElementCount?'8px':'';list.style.borderTop=list.childElementCount?'1px solid #eee':'';/* her screenshot 2026-12-22: a scrolled row slid right up against the tip */
   if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(list);list.scrollTop=scroll};
  const addRow=document.createElement('div');addRow.style.cssText='display:flex;gap:8px;align-items:center;padding-top:12px';
  const input=document.createElement('input');input.type='text';input.placeholder='Add an ingredient';input.setAttribute('aria-label','Add an ingredient');input.enterKeyHint='done';input.style.cssText='min-width:0;flex:1;padding:10px;border:1px solid #bbb;border-radius:8px;font:inherit';
@@ -2909,17 +2954,29 @@ function openEventGroceries(kind,{tripId=null,editOnly=false}={}){
  const buttons=editOnly?[save,cancel]:[allSwitch(shown,'Turn all on or off',list),save,cancel];
  for(const button of buttons){const muted=button.style.opacity,events=button.style.pointerEvents;button.style.cssText='border:0;background:transparent;color:inherit;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:7px;cursor:pointer';button.style.opacity=muted;button.style.pointerEvents=events}
  const actions=document.createElement('div');actions.style.cssText='display:grid;grid-template-columns:repeat('+buttons.length+',minmax(0,1fr));justify-items:center;align-items:center;margin-top:14px;width:100%;flex:0 0 auto';actions.append(...buttons);
- const finish=()=>{
-  const changed=JSON.stringify(items)!==original;let added=[],gone=new Set();
+ const finish=async()=>{
+  const changed=JSON.stringify(items)!==original,linked=kind==='trip'&&!!readTaskCalendar(),packBefore=linked?tripFoodAdds():null;let added=[],gone=new Set();
   try{
    if(!editOnly){const wanted=new Map();for(const item of shown())if(on.has(same(item.name)))wanted.set(same(item.name),clean(item.name));
     added=[...wanted].filter(([key])=>!have.has(key)).map(([,name])=>name);gone=new Set(shown().filter(i=>started.has(i)&&!wanted.has(started.get(i))).map(i=>started.get(i)))}
    if(changed){const v=eventGroceryStore();v.lists[kind]={items,seeded:true};saveEventGroceryStore(v)}
-   if(added.length||gone.size){const before=manualGroceryItems(),undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;snapshot(JSON.stringify(undo));/* one Undo step for the groceries */
+   if(added.length||gone.size){const before=manualGroceryItems(),undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;if(linked)undo.tripFoodAddsUndo=packBefore;undo.eventNoticesUndo=eventNoticeAnswers();snapshot(JSON.stringify(undo));/* one Undo step for the groceries */
     saveManualGroceryItems([...before.filter(i=>!gone.has(same(i.text))),...added.map(text=>({id:newGroceryId('manual'),text,checked:false}))])}
   }catch(error){showAppMessage('Could not save. '+error.message);return}
-  overlay.remove();if(!added.length&&!gone.size)return;renderList({readOnly:true});
-  const count=n=>n===1?'1 item':n+' items';showServingUndoToast(added.length?count(added.length)+' added to groceries'+(gone.size?', '+gone.size+' taken off':''):count(gone.size)+' taken off groceries')};
+  overlay.remove();if(added.length||gone.size)renderList({readOnly:true});
+  let packed='';
+  if(linked){
+   /* new on the groceries and not already on a trip's own food; a typed item left off still joins the master packing list */
+   const fresh=items.filter(i=>!known.has(i.id)),pack=added.filter(name=>!inTrip.has(same(name))),off=fresh.filter(i=>!pack.some(name=>same(name)===same(i.name))),coming=comingTrips();
+   let trip=null;if(pack.length){if(tripId)trip=coming.find(t=>t.id===tripId)||null;else if(coming.length>1){const id=await askWhichTrip(coming);trip=coming.find(t=>t.id===id)||null}else trip=coming[0]||null}
+   const stay=trip?[]:pack.filter(name=>fresh.some(i=>same(i.name)===same(name)));
+   try{sendTripFood([...(trip?pack.map(name=>({tripId:trip.id,name})):stay.map(name=>({tripId:null,name}))),...off.map(i=>({tripId:null,name:clean(i.name)}))])}catch(error){showAppMessage('Added to your groceries, but not sent to your packing list. '+error.message);return}
+   if(trip)packed=trip.name;
+   if(added.length)answerEventNotices('trip',[...new Set([...(trip?[trip.id]:[]),...(tripId?[tripId]:[]),...trips.filter(t=>t.items.some(i=>added.some(name=>same(name)===same(i.name)))).map(t=>t.id)])],added);
+  }else if(kind==='company'&&added.length)answerEventNotices('company',comingEvents().filter(e=>e.kind==='company').map(e=>e.id));
+  if(added.length)renderList({readOnly:true});/* the reminder at the top goes away */
+  if(!added.length&&!gone.size)return;
+  const count=n=>n===1?'1 item':n+' items';showServingUndoToast(added.length?count(added.length)+' added to groceries'+(packed?' and your '+packed+' packing list':'')+(gone.size?', '+gone.size+' taken off':''):count(gone.size)+' taken off groceries')};
  save.onclick=()=>{if(input.value.trim())add();finish()};
  let asking=false;const requestClose=async()=>{if(!input.value.trim()){overlay.remove();return}if(asking)return;asking=true;try{const keep=await askAddTypedIngredient(input.value.trim());if(!overlay.isConnected||keep===null)return;if(keep){add();finish()}else overlay.remove()}finally{asking=false}};
  cancel.onclick=requestClose;trackGroupPopup(overlay,requestClose,editId===null&&!recipeViewer);

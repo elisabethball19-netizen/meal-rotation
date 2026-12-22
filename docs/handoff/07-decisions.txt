@@ -162,3 +162,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-22 8:20 AM (her time): Trip groceries and Company snacks use the Edit groceries look and controls instead of tick boxes and a separate Edit list window (S242, v915).
 - 2026-12-22 8:17 AM (her time): the Meal Groups filter shows tags and preset values (Never cooked, Quick under 30 minutes...), not a typed search (S240, v914).
 - 2026-12-22 2:15 PM (her time): the Delete group window says which recipes are only in this group and that shared ones stay in their other groups (S243, v917).
+- 2026-12-22 2:18-2:20 PM (her time): food added in Trip groceries also goes on the trip's packing list and the master packing list in Task Planner (S244); coming trips and visits offer their food at the top of the Shopping List like spice mix notices (S245, v918). WHY: she forgets to pack what she bought, and doesn't want to hunt in the menu.

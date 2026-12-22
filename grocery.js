@@ -534,6 +534,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    });
    if(grouped)[...rows.querySelectorAll(':scope>.grocery-meal-section')].sort((x,y)=>String(x.dataset.sortDate).localeCompare(String(y.dataset.sortDate))||Number(x.dataset.sortPlan||0)-Number(y.dataset.sortPlan||0)).forEach(section=>rows.append(section));/* v574: sections follow the week, Breakfast before Lunch before Dinner */
    appendSpiceMixNotices(rows,updateRows);
+   if(typeof appendEventNotices==='function')appendEventNotices(rows,updateRows);/* S245: above everything else */
    appendManualGroceries(rows,updateRows);
   }
   const chooseMeals=document.createElement('button');chooseMeals.type='button';chooseMeals.className='iconbtn grocery-choose-meals';
