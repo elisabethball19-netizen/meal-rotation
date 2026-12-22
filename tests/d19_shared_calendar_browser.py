@@ -216,6 +216,7 @@ def run(browser, name):
     dlg.locator('.event-grocery-name').last.fill('Granola bars with a very long name that should wrap or scroll nicely in the box')
     dlg.locator('button[aria-label="Remove Beef jerky"]').click()
     p.screenshot(path=str(OUT / f'{short}-6-trip-list.png'))
+    assert dlg.evaluate('e=>e.scrollWidth<=e.clientWidth'), 'the list editor never slides sideways'
     dlg.locator('button[aria-label="Save trip groceries"]').click(); p.wait_for_timeout(300)
     got = [i['name'] for i in ev('d19.store().lists.trip.items')]
     assert got == ['Pretzels', 'Trail mix', 'Apples', 'Granola bars with a very long name that should wrap or scroll nicely in the box'], got
@@ -256,6 +257,75 @@ def run(browser, name):
     on = pick.locator('.event-grocery-pick', has_text='Trail mix').locator('input')
     assert on.is_checked() and on.is_disabled() and 'On your list' in pick.inner_text(), 'already on the list: ticked and muted'
     pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    # S241 (her ask 2026-12-21 7:28 PM): each trip's own food from Task Planner, from the Shopping List's More menu and a day's window
+    ev('saveManualGroceryItems([{id:"m1",text:"Milk",checked:false},{id:"m2",text:"trail mix",checked:true}])')
+    long = 'Homemade banana bread with walnuts and chocolate chips for the long drive'
+    trips = {'2026-11-18': {'trip': {'id': 't1@2026-11-18', 'name': 'Lake Tahoe'}}, '2026-11-19': {'trip': {'id': 't1@2026-11-18', 'name': 'Lake Tahoe'}}, '2026-11-21': {'company': {'id': 'c1', 'name': 'Grandma', 'guests': 3}}, '2026-12-20': {'trip': {'id': 't2', 'name': 'Grandma and Grandpa’s house in Idaho'}}, '2026-11-10': {'trip': {'id': 'old', 'name': 'Old trip'}}}
+    food = {'t1@2026-11-18': ['Apples', 'Trail Mix', ' apples ', '', 7, long], 't2': ['Apples', 'Brats'], 'old': ['Stale bread'], 'gone': ['Ghost']}
+    ev('d19.hand(%s)' % json.dumps({'days': trips, 'tripFood': food}))
+    ev('showTop=true;allMealsActive=false;groceryTabActive=true;render()'); p.wait_for_timeout(400)
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300)
+    p.screenshot(path=str(OUT / f'{short}-10-more-menu.png'))
+    p.get_by_role('button', name='Add trip groceries').click(); p.wait_for_timeout(400)
+    parts = pick.locator('.event-grocery-part h4').all_inner_texts()
+    assert parts == ['Food for Lake Tahoe', 'Food for Grandma and Grandpa’s house in Idaho', 'Trip groceries'], parts
+    names = [' '.join(t.split()) for t in pick.locator('.event-grocery-pick').all_inner_texts()]
+    assert names[:5] == ['Apples', 'Trail Mix On your list', long, 'Apples', 'Brats'] and 'Apples' not in names[5:] and 'Pretzels' in names[5:], names
+    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
+    assert pick.locator('input:checked').count() == 3 and pick.get_by_role('button', name='Deselect all Food for Lake Tahoe').count() == 1, 'only that trip (and the one already on the list)'
+    rights = pick.locator('.event-grocery-edit').evaluate_all('xs=>xs.map(x=>Math.round(x.getBoundingClientRect().right))')
+    assert len(set(rights)) == 1, ('the links share one right edge', rights)
+    pick.get_by_role('button', name='Deselect all Food for Lake Tahoe').click()
+    assert pick.locator('input:checked').count() == 1
+    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
+    pick.get_by_role('button', name='Select all Food for Grandma').click()
+    assert ev('document.documentElement.scrollWidth') <= 360 and pick.locator(':scope > div, > div').first.evaluate('e=>e.scrollWidth<=e.clientWidth'), 'nothing pokes out sideways'
+    p.screenshot(path=str(OUT / f'{short}-11-trip-food.png'))
+    pick.get_by_role('button', name='Add to groceries').click(); p.wait_for_timeout(400)
+    assert ev('d19.manual()') == ['Milk', 'trail mix', 'Apples', long, 'Brats'], ('an item two trips share is added once', ev('d19.manual()'))
+    p.screenshot(path=str(OUT / f'{short}-12-list.png'))
+    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    assert ev('d19.manual()') == ['Milk', 'trail mix'], 'Undo takes them all off'
+    ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(300)
+    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
+    p.go_back(); p.wait_for_timeout(400)
+    assert pick.count() == 0 and ev('d19.manual()') == ['Milk', 'trail mix'], 'Back adds nothing'
+    ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(300)
+    pick.get_by_role('button', name='Edit list').click(); p.wait_for_timeout(300)
+    assert p.locator('.event-grocery-name').count() == 4, 'Edit list holds only Trip groceries, not the trips\' food'
+    p.locator('.event-grocery-list-dialog button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    # a trip day's own window offers just that trip's food; a company day's window its snacks; a busy day's nothing
+    ev('follow126.home()'); p.wait_for_timeout(200)
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Trip groceries']
+    p.screenshot(path=str(OUT / f'{short}-13-day.png'))
+    top().get_by_role('button', name='Trip groceries').click(); p.wait_for_timeout(400)
+    assert pick.locator('.event-grocery-part h4').all_inner_texts() == ['Food for Lake Tahoe', 'Trip groceries']
+    pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
+    assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Company snacks']
+    top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
+    # 54 items, like her real list: scrolls inside the window, the check stays reachable
+    ev('d19.hand(%s)' % json.dumps({'days': trips, 'tripFood': {'t1@2026-11-18': ['Snack number %d' % i for i in range(54)]}}))
+    ev('openEventGroceryPicker("trip","t1@2026-11-18")'); p.wait_for_timeout(300)
+    pick.get_by_role('button', name='Select all Food for Lake Tahoe').click()
+    p.screenshot(path=str(OUT / f'{short}-14-long.png'))
+    save = pick.get_by_role('button', name='Add to groceries')
+    seen = save.evaluate("b=>{const r=b.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return b.contains(h)&&r.bottom<=innerHeight}")
+    assert seen, 'the check stays in view without scrolling'
+    save.click(); p.wait_for_timeout(500)
+    assert len(ev('d19.manual()')) == 56 and '54 items added' in p.locator('.serving-undo-toast').inner_text()
+    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    assert len(ev('d19.manual()')) == 2
+    # a hand-off without tripFood, or a broken one, shows plain Trip groceries as before
+    for bad in ('null', '[]', '"x"', '{"t1@2026-11-18":"Apples"}', '{"t1@2026-11-18":[]}'):
+        ev('d19.hand({tripFood:%s})' % bad); ev('openEventGroceryPicker("trip")'); p.wait_for_timeout(200)
+        assert pick.locator('.event-grocery-part h4').count() == 0 and pick.locator('.event-grocery-pick').count() == 4, bad
+        assert pick.get_by_role('button', name='Select all').count() == 1
+        pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(200)
+    p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
+    assert top().locator('.calendar-question-groceries').count() == 0, 'a busy day offers no groceries'
+    top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     # Start next week asks about the new week once (each thing once)
     ev('''d19.hand({days:{'2026-11-26':{company:{id:'c2@2026-11-26',name:'Thanksgiving with the cousins',start:'2026-11-26',end:'2026-11-26',guests:null}}}})''')
     assert ev('maybeAskCalendarQuestions()') is False, 'nothing new this week: no window'
@@ -283,7 +353,7 @@ def run(browser, name):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
-    for name in ['index.html', 'meal-rotation-test.html']:
+    for name in sys.argv[1:] or ['index.html', 'meal-rotation-test.html']:
         run(browser, name)
         print('PASS', name)
     browser.close()
