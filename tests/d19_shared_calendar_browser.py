@@ -249,15 +249,20 @@ def run(browser, name):
     top().get_by_role('button', name='Trip groceries').click(); p.wait_for_timeout(400)
     sw = lambda name: pick.locator('.grocery-include-row', has_text=name).locator('input')
     flip = lambda name: pick.locator('.grocery-include-row', has_text=name).locator('.preference-switch-control, input').first.click()
+    # S248: the window's check saves the list only; the card's check puts it on the shopping list
+    put_ = lambda: (ev('eventNotices(false).forEach(addEventFood)'), p.wait_for_timeout(300))
+    toast = lambda: p.locator('.serving-undo-toast').inner_text()
     flip('Trail mix'); flip('Apples')
     assert sw('Trail mix').is_checked() and sw('Apples').is_checked()
     p.screenshot(path=str(OUT / f'{short}-8-pick.png'))
     pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(400)
-    assert ev('d19.manual()') == ['Milk', 'Trail mix', 'Apples'], ev('d19.manual()')
+    assert ev('d19.manual()') == ['Milk'], 'the shopping list is untouched'
     p.screenshot(path=str(OUT / f'{short}-8b-toast.png'))
-    assert '2 items added to groceries and your Lake Tahoe packing list' in p.locator('.serving-undo-toast').inner_text()
+    assert 'List saved, 2 items added to your Lake Tahoe packing list. Add it from your Shopping List.' in toast(), toast()
+    put_(); assert ev('d19.manual()') == ['Milk', 'Trail mix', 'Apples'] and '2 items added to groceries' in toast(), ev('d19.manual()')
     p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
-    assert ev('d19.manual()') == ['Milk'], 'Undo takes them off'
+    assert ev('d19.manual()') == ['Milk'] and len(ev('eventNotices(false)')) == 1, 'Undo takes them off and the card waits again'
+    p.click('#undo'); p.wait_for_timeout(300); assert ev('eventNotices(false)') == [] and not any(a['tripId'] for a in ev('tripFoodAdds()')), 'and the next Undo the saved list'
     ev('saveManualGroceryItems([...manualGroceryItems(),{id:"m2",text:"trail mix",checked:true}])')
     if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
         top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
@@ -269,9 +274,12 @@ def run(browser, name):
     assert ev('history.length') == depth and p.locator('.serving-undo-toast').count() == 0, 'nothing changed'
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
     flip('Trail mix'); flip('Apples'); pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(300)
-    assert ev('d19.manual()') == ['Milk', 'Apples'] and '1 item added to groceries and your Lake Tahoe packing list, 1 taken off' in p.locator('.serving-undo-toast').inner_text(), ev('d19.manual()')
+    assert ev('d19.manual()') == ['Milk', 'trail mix'] and 'List saved, 1 item added to your Lake Tahoe packing list' in toast(), (ev('d19.manual()'), toast())
+    ev('openEventGroceries("trip")'); p.wait_for_timeout(300); assert sw('Apples').is_checked() and not sw('Trail mix').is_checked(), 'the switches are remembered'; pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    put_(); assert ev('d19.manual()') == ['Milk', 'Apples'] and '1 item added to groceries, 1 taken off' in toast(), (ev('d19.manual()'), toast())
     p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk', 'trail mix'], 'one Undo puts both back'
+    ev('d19.st().removeItem("mealRotationEventNoticesV1");d19.st().removeItem("sharedHandoffV1:tripFoodAdds")')
     # v915 (S242, her ask 2026-12-22 8:20 AM): the same window as Edit groceries. Company snacks: add, rename, delete, X, typed-but-not-added
     company = lambda: [i['name'] for i in ev('d19.store().lists.company.items')]
     ev('openEventGroceries("company")'); p.wait_for_timeout(300)
@@ -279,7 +287,7 @@ def run(browser, name):
     mine = look('.event-grocery-window')
     p.screenshot(path=str(OUT / f'{short}-15-company.png'))
     pick.locator('input[type=text]').fill('Cheese  cubes'); pick.get_by_role('button', name='Add', exact=True).click(); p.wait_for_timeout(200)
-    assert rows_of() == ['Crackers', 'Cheese cubes'] and sw('Cheese cubes').is_checked() and not sw('Crackers').is_checked(), 'an added item is switched on'
+    assert rows_of() == ['Crackers', 'Cheese cubes'] and sw('Cheese cubes').is_checked() and sw('Crackers').is_checked(), 'an added item is switched on; the list starts on'
     pick.get_by_role('button', name='Change Cheese cubes').click(); p.wait_for_timeout(200)
     prompt.locator('input').fill('Crackers'); prompt.get_by_role('button', name='Save ingredient').click(); p.wait_for_timeout(200)
     assert rows_of() == ['Crackers', 'Cheese cubes'], 'no renaming onto another item'
@@ -308,6 +316,7 @@ def run(browser, name):
     trips = {'2026-11-18': {'trip': {'id': 't1@2026-11-18', 'name': 'Lake Tahoe'}}, '2026-11-19': {'trip': {'id': 't1@2026-11-18', 'name': 'Lake Tahoe'}}, '2026-11-21': {'company': {'id': 'c1', 'name': 'Grandma', 'guests': 3}}, '2026-12-20': {'trip': {'id': 't2', 'name': 'Grandma and Grandpa’s house in Idaho'}}, '2026-11-10': {'trip': {'id': 'old', 'name': 'Old trip'}}}
     food = {'t1@2026-11-18': ['Apples', 'Trail Mix', ' apples ', '', 7, long], 't2': ['Apples', 'Brats'], 'old': ['Stale bread'], 'gone': ['Ghost']}
     ev('d19.hand(%s)' % json.dumps({'days': trips, 'tripFood': food}))
+    ev("saveEventNoticeAnswers({'trip|t1@2026-11-18':{at:new Date().toISOString(),food:[],decided:['apples','trail mix',%s]}})" % json.dumps(long.lower()))  # already decided: S247 has its own part below
     ev('showTop=true;allMealsActive=false;groceryTabActive=true;render()'); p.wait_for_timeout(400)
     p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300)
     p.screenshot(path=str(OUT / f'{short}-10-more-menu.png'))
@@ -333,11 +342,13 @@ def run(browser, name):
     assert ev('document.documentElement.scrollWidth') <= 360 and pick.locator(':scope > div, > div').first.evaluate('e=>e.scrollWidth<=e.clientWidth'), 'nothing pokes out sideways'
     p.screenshot(path=str(OUT / f'{short}-11-trip-food.png'))
     pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(400)
-    assert ev('d19.manual()') == ['Milk', 'trail mix', 'Apples', long, 'Brats'], ('an item two trips share is added once', ev('d19.manual()'))
+    assert ev('d19.manual()') == ['Milk', 'trail mix'] and len(ev('eventNotices(false)')) == 2, 'a card for each trip, the December one too'
+    p.evaluate('scrollTo(0,0)'); p.screenshot(path=str(OUT / f'{short}-12a-cards.png'))
+    put_(); assert ev('d19.manual()') == ['Milk', 'trail mix', 'Apples', long, 'Brats'], ('an item two trips share is added once', ev('d19.manual()'))
     assert not {'Brats', long} & {a['name'] for a in ev('tripFoodAdds()')}, 'food from a trip in Task Planner is not sent back'
     p.screenshot(path=str(OUT / f'{short}-12-list.png'))
-    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
-    assert ev('d19.manual()') == ['Milk', 'trail mix'], 'Undo takes them all off'
+    for _ in range(3): p.click('#undo'); p.wait_for_timeout(200)
+    assert ev('d19.manual()') == ['Milk', 'trail mix'] and ev('eventNotices(false)') == [], 'Undo takes them all off'
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
     tri('Food for Lake Tahoe').click()
     p.go_back(); p.wait_for_timeout(400)
@@ -359,25 +370,24 @@ def run(browser, name):
     # 54 items, like her real list: scrolls inside the window, the check stays reachable
     ev('d19.hand(%s)' % json.dumps({'days': trips, 'tripFood': {'t1@2026-11-18': ['Snack number %d' % i for i in range(54)]}}))
     ev('openEventGroceries("trip",{tripId:"t1@2026-11-18"})'); p.wait_for_timeout(300)
-    tri('Food for Lake Tahoe').click()
     p.screenshot(path=str(OUT / f'{short}-14-long.png'))
     save = pick.locator('button[aria-label=Save]')
     seen = save.evaluate("b=>{const r=b.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return b.contains(h)&&r.bottom<=innerHeight}")
     assert seen, 'the check stays in view without scrolling'
     save.click(); p.wait_for_timeout(500)
-    assert len(ev('d19.manual()')) == 56 and '54 items added' in p.locator('.serving-undo-toast').inner_text()
-    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    put_(); assert len(ev('d19.manual()')) == 56 and '54 items added' in toast()
+    for _ in range(2): p.click('#undo'); p.wait_for_timeout(200)
     assert len(ev('d19.manual()')) == 2
     # S244 (her ask 2026-12-22 2:18 PM): food added here goes back to Task Planner's packing lists
     sent = lambda: [[a['name'], a['tripId']] for a in ev('tripFoodAdds()')]
-    clear = "d19.st().removeItem('sharedHandoffV1:tripFoodAdds');saveManualGroceryItems([{id:'m1',text:'Milk',checked:false}])"
+    clear = "d19.st().removeItem('mealRotationEventNoticesV1');d19.st().removeItem('sharedHandoffV1:tripFoodAdds');saveManualGroceryItems([{id:'m1',text:'Milk',checked:false}])"
     one = {'2026-11-18': trips['2026-11-18'], '2026-11-19': trips['2026-11-19'], '2026-11-10': trips['2026-11-10']}
     save_ = lambda: (pick.locator('button[aria-label=Save]').click(), p.wait_for_timeout(500))
     ev(clear); ev('d19.hand(%s)' % json.dumps({'days': one, 'tripFood': {'t1@2026-11-18': ['Brats']}}))
     trip_items = ev('JSON.stringify(d19.store())')
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
-    assert 'It also goes on your trip’s packing list. New items are saved in your Trip groceries list for next time.' in pick.inner_text()
-    flip('Pretzels'); flip('Brats')
+    assert 'The check on its Shopping List card adds the rest. New items stay in your Trip groceries list and on your trip’s packing list.' in pick.inner_text()
+    assert sw('Brats').is_checked(), 'S247: trip food starts on'; flip('Pretzels')
     pick.locator('input[type=text]').fill('Test'); pick.get_by_role('button', name='Add', exact=True).click(); p.wait_for_timeout(200)
     pick.locator('input[type=text]').fill('Left off'); pick.get_by_role('button', name='Add', exact=True).click(); p.wait_for_timeout(200); flip('Left off')
     save_()
@@ -385,12 +395,12 @@ def run(browser, name):
     assert sent() == [['Pretzels', 't1@2026-11-18'], ['Test', 't1@2026-11-18'], ['Left off', None]], sent()
     raw = json.loads(ev("d19.st().getItem('sharedHandoffV1:tripFoodAdds')"))
     assert raw['app'] == 'meal-rotation' and raw['version'] == 1 and raw['writtenAt'] and len({a['id'] for a in raw['adds']}) == 3 and all(a['addedAt'] for a in raw['adds']), raw
-    assert '3 items added to groceries and your Lake Tahoe packing list' in p.locator('.serving-undo-toast').inner_text()
+    assert ev('d19.manual()') == ['Milk'] and 'List saved, 2 items added to your Lake Tahoe packing list' in toast(), toast()
     p.screenshot(path=str(OUT / f'{short}-17-packed-toast.png'))
     p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk'] and sent() == [], ('Undo takes back both', sent())
     p.click('#redo'); p.wait_for_timeout(300)
-    assert len(ev('d19.manual()')) == 4 and [a['id'] for a in ev('tripFoodAdds()')] == [a['id'] for a in raw['adds']], 'Redo sends the same adds, same ids'
+    put_(); assert len(ev('d19.manual()')) == 4 and [a['id'] for a in ev('tripFoodAdds()')] == [a['id'] for a in raw['adds']], 'Redo sends the same adds, same ids'
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300); save_()
     assert len(sent()) == 3, 'nothing new, nothing sent'
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300); flip('Apples'); pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
@@ -406,6 +416,7 @@ def run(browser, name):
     which.get_by_role('button', name='Grandma and Grandpa').click(); p.wait_for_timeout(500)
     assert sent() == [['Pretzels', 't2']] and which.count() == 0 and 'Grandma and Grandpa’s house in Idaho packing list' in p.locator('.serving-undo-toast').inner_text(), sent()
     p.screenshot(path=str(OUT / f'{short}-19-long-toast.png'))
+    put_(); assert ev('d19.manual()') == ['Milk', 'Pretzels'] and ev('manualGroceryItems()[1].event.name').startswith('Grandma and')
     ev(clear); ev('openEventGroceries("trip",{tripId:"t1@2026-11-18"})'); p.wait_for_timeout(300); flip('Pretzels'); save_()
     assert sent() == [['Pretzels', 't1@2026-11-18']] and which.count() == 0, sent()
     for how in ('button', 'back'):
@@ -415,9 +426,13 @@ def run(browser, name):
         else: p.go_back()
         p.wait_for_timeout(500)
         assert which.count() == 0 and sent() == [['New ' + how, None]], (how, sent())
-        assert ev('d19.manual()') == ['Milk', 'Pretzels', 'New ' + how]
+        ev("showTop=true;allMealsActive=false;groceryTabActive=true;render()"); p.wait_for_timeout(200)
+        if how == 'button':
+            assert ' '.join(p.locator('.event-notice').last.inner_text().split()) == 'Add trip groceries to your shopping list?'
+            p.locator('.event-notice .spice-mix-notice-name').last.click(); p.wait_for_timeout(300); assert sw('Pretzels').is_checked() and sw('New button').is_checked(); pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+        put_(); assert ev('d19.manual()') == ['Milk', 'Pretzels', 'New ' + how] and not any('event' in i for i in ev('manualGroceryItems()'))
     # S245 (her ask 2026-12-22 2:19 PM): offered at the top of the Shopping List, exactly like a spice mix notice
-    reset = clear + ";d19.st().removeItem('mealRotationEventNoticesV1')"
+    reset = clear
     shop = "showTop=true;allMealsActive=false;groceryTabActive=true;render()"
     notes_ = lambda: [' '.join(t.split()) for t in p.locator('.event-notice').all_inner_texts()]
     days5 = {**two, '2026-11-21': trips['2026-11-21']}
@@ -431,7 +446,7 @@ def run(browser, name):
     ev("d19.st().setItem('mealRotationGroceryViewV1','combined');render()")
     ev("saveGroceryPeriod('next');render()"); assert notes_() == [], 'not on Next week, like the mix notices'
     ev("saveGroceryPeriod('current');render()"); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Choose food for Lake Tahoe').click(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='Edit food for Lake Tahoe').click(); p.wait_for_timeout(300)
     assert pick.locator('.event-grocery-part h4').first.inner_text() == 'Food for Lake Tahoe'
     pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     assert notes_() == [T, G], 'X in the window leaves the reminder'
@@ -439,16 +454,20 @@ def run(browser, name):
     ev('d19.hand(%s);%s' % (json.dumps({'days': {'2026-11-18': {'trip': {'id': 'L', 'name': 'Grandma and Grandpa’s house in Idaho with the cousins'}}, '2026-11-21': trips['2026-11-21']}}), shop)); p.wait_for_timeout(200); p.screenshot(path=str(OUT / f'{short}-21-long-notice.png'))
     ev('d19.hand(%s);%s' % (json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats']}}), shop)); p.wait_for_timeout(200)
     p.locator('.event-notice .spice-mix-notice-name').first.click(); p.wait_for_timeout(300); flip('Pretzels'); save_()
-    assert which.count() == 0 and sent() == [['Pretzels', 't1@2026-11-18']] and notes_() == [G], (sent(), notes_())
-    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and sent() == [] and ev('d19.manual()') == ['Milk'], 'one Undo brings it all back'
-    p.click('#redo'); p.wait_for_timeout(300); assert notes_() == [G] and len(sent()) == 1
+    assert which.count() == 0 and sent() == [['Pretzels', 't1@2026-11-18']] and notes_() == [T, G] and ev('d19.manual()') == ['Milk'], ('saving the list leaves the card and the shopping list', sent(), notes_())
+    ev("saveGroceryPeriod('next');render()"); assert notes_() == [T], 'a saved list waits on Next week too'; ev("saveGroceryPeriod('current');render()")
+    yes = lambda n: (p.get_by_role('button', name=n).click(), p.wait_for_timeout(400))
+    yes('Add food for Lake Tahoe to your shopping list'); assert notes_() == [G] and ev('d19.manual()') == ['Milk', 'Brats', 'Pretzels'] and pick.count() == 0, (notes_(), ev('d19.manual()'))
+    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and ev('d19.manual()') == ['Milk']
+    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and sent() == [] and ev('d19.manual()') == ['Milk'], 'Undo brings it all back'
+    p.click('#redo'); p.wait_for_timeout(300); p.click('#redo'); p.wait_for_timeout(300); assert notes_() == [G] and len(sent()) == 1
     ev('d19.hand(%s);%s' % (json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', 'Pretzels']}}), shop)); assert notes_() == [G], 'the item she sent coming back is not news'
-    ev('d19.hand(%s);%s' % (json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', 'Grapes']}}), shop)); assert notes_() == [T, G], 'new trip food brings it back'
+    ev('d19.hand(%s);%s' % (json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', 'Grapes']}}), shop)); U = T.replace('Add', 'Update').replace(' to ', ' on '); assert notes_() == [U, G], 'new trip food brings it back'
     p.get_by_role('button', name='Close the Lake Tahoe reminder').click(); p.wait_for_timeout(200); assert notes_() == [G]
-    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G], 'Undo after the X'
-    p.get_by_role('button', name='Choose snacks for Grandma').click(); p.wait_for_timeout(300); pick.locator('input[type=text]').fill('Dip'); save_()
-    assert notes_() == [T] and 'Dip' in ev('d19.manual()'), notes_()
-    ev("d19.st().setItem('mealRotationEventNoticesV1','{bad');render()"); assert notes_() == [T, G], 'a broken record only shows them again'
+    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [U, G], 'Undo after the X'
+    p.get_by_role('button', name='Edit snacks for Grandma').click(); p.wait_for_timeout(300); pick.locator('input[type=text]').fill('Dip'); save_(); assert 'Dip' not in ev('d19.manual()') and notes_() == [U, G]; yes('Add snacks for Grandma')
+    assert notes_() == [U] and 'Crackers' in ev('d19.manual()') and 'Dip' in ev('d19.manual()'), notes_()
+    ev("d19.st().setItem('mealRotationEventNoticesV1','{bad');render()"); assert notes_() == [U, G.replace('Add', 'Update').replace(' to ', ' on ')], 'a broken record only shows them again'
     ev(reset + ";d19.st().removeItem('sharedHandoffV1:taskCalendar');render()"); assert notes_() == [], 'nothing without Task Planner'
     ev('d19.st().setItem("mealRotationEventGroceriesV1",JSON.stringify({...d19.store(),lists:{...d19.store().lists,company:{items:[{id:"c",name:"Crackers"}],seeded:true}}}))'); ev('d19.hand(%s)' % json.dumps({'days': two, 'tripFood': {}}))
     # S246 (her ask 2026-12-22 2:36 PM): once food is added the card becomes a folding section (Group by meal), or merges into the list
@@ -457,8 +476,10 @@ def run(browser, name):
     heads = lambda: sect.locator('.grocery-meal-title').all_inner_texts()
     ev(reset); ev('d19.hand(%s)' % json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', long]}})); ev(shop); view('meal')
     assert notes_() == [T, G] and heads() == []
-    p.get_by_role('button', name='Choose food for Lake Tahoe').click(); p.wait_for_timeout(300)
-    tri('Food for Lake Tahoe').click(); flip('Pretzels'); save_()
+    yes('Add food for Lake Tahoe'); assert heads() == ['Food for Lake Tahoe'] and ev('d19.manual()') == ['Milk', 'Brats', long], 'the check alone adds the food that starts on'
+    p.click('#undo'); p.wait_for_timeout(300); assert heads() == [] and notes_() == [T, G]
+    p.get_by_role('button', name='Edit food for Lake Tahoe').click(); p.wait_for_timeout(300)
+    flip('Pretzels'); save_(); yes('Add food for Lake Tahoe')
     assert notes_() == [G] and heads() == ['Food for Lake Tahoe'], (notes_(), heads())
     assert ev("document.querySelector('.master-grocery-list').firstElementChild.classList.contains('grocery-event-section')"), 'where the card was'
     rows_in = lambda i=0: [t.strip() for t in sect.nth(i).locator('.manual-grocery-item').all_inner_texts()]
@@ -488,8 +509,11 @@ def run(browser, name):
     ed = p.locator('[role=dialog][aria-label="Edit grocery item"]'); ed.locator('.manual-grocery-field').fill('2 bags pretzels'); ed.get_by_role('button', name='Save grocery item').click(); p.wait_for_timeout(300)
     assert rows_in() == ['Brats', long, '2 bags pretzels'], ('a renamed item stays in its section', rows_in())
     sect.locator('.grocery-meal-title').click(); p.wait_for_timeout(300); assert pick.get_attribute('aria-label') == 'Trip groceries' and sw('Brats').is_checked()
-    pick.locator('input[type=text]').fill('Grapes'); save_(); assert rows_in()[-1] == 'Grapes' and which.count() == 0
-    p.get_by_role('button', name='Choose snacks for Grandma').click(); p.wait_for_timeout(300); pick.locator('input[type=text]').fill('Dip'); save_()
+    pick.locator('input[type=text]').fill('Grapes'); save_(); assert notes_() == [T.replace('Add', 'Update').replace(' to ', ' on '), G] and 'Grapes' not in rows_in(), notes_()
+    p.evaluate('scrollTo(0,0)'); p.screenshot(path=str(OUT / f'{short}-25-update.png')); yes('Update food for Lake Tahoe'); assert rows_in()[-1] == 'Grapes' and which.count() == 0
+    p.get_by_role('button', name='Edit snacks for Grandma').click(); p.wait_for_timeout(300); flip('Crackers')
+    if pick.locator('.grocery-include-row', has_text='Dip').count() == 0: pick.locator('input[type=text]').fill('Dip')
+    save_(); yes('Add snacks for Grandma')
     assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and rows_in(1) == ['Dip'] and notes_() == [], (heads(), notes_())
     p.click('#undo'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe'] and notes_() == [G]
     p.click('#redo'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and notes_() == [], 'Redo brings the section back'
@@ -501,9 +525,21 @@ def run(browser, name):
     assert p.locator('.grocery-recipe-link:visible', has_text='Food for Lake Tahoe').is_visible()
     p.evaluate("scrollTo(0,0)"); p.screenshot(path=str(OUT / f'{short}-23-merged.png'))
     p.locator('.grocery-recipe-link:visible', has_text='Food for Lake Tahoe').click(); p.wait_for_timeout(300); assert pick.count() == 1; pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
+    # her report 2026-12-22 2:50 PM ('nothing happens'): everything is already on the shopping list, added before v923 with no trip on it
+    old_list = ev('JSON.stringify([manualGroceryItems(),eventNoticeAnswers()])')
+    ev("d19.st().removeItem('mealRotationEventNoticesV1');saveManualGroceryItems([{id:'m1',text:'Milk',checked:false},{id:'b1',text:'Brats',checked:true},{id:'b2',text:%s,checked:false},{id:'b3',text:'Crackers',checked:false}])" % json.dumps(long)); ev(shop); view('meal')
+    assert notes_() == [T, G] and heads() == []
+    before_ = [p.locator('.event-notice').first.bounding_box()[k] for k in ('x', 'y', 'width')]
+    yes('Add food for Lake Tahoe'); assert notes_() == [G] and heads() == ['Food for Lake Tahoe'] and rows_in() == ['Brats', long] and pick.count() == 0, (notes_(), heads())
+    after_ = [sect.first.bounding_box()[k] for k in ('x', 'y', 'width')]; assert max(abs(x - y) for x, y in zip(before_, after_)) <= 1, ('the section is where the card was', before_, after_)
+    assert ev("manualGroceryItems().find(i=>i.id==='b1').checked") is True, 'a ticked item stays ticked'
+    yes('Add snacks for Grandma'); assert notes_() == [] and heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and p.locator('.manual-groceries .manual-grocery-item').all_inner_texts() == ['Milk'], (notes_(), heads())
+    p.evaluate('scrollTo(0,0)'); p.screenshot(path=str(OUT / f'{short}-26-both-sections.png'))
+    p.click('#undo'); p.wait_for_timeout(300); p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and heads() == [], 'Undo'
+    ev("(()=>{const k=%s;saveManualGroceryItems(k[0]);saveEventNoticeAnswers(k[1])})()" % old_list)
     # after the trip the section stays while its food is still on the list; 'Not for a trip' stays in Additional items
     ev('d19.hand(%s)' % json.dumps({'days': {}, 'tripFood': {}})); ev(shop); view('meal'); assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma']
-    ev(reset); ev('d19.hand(%s)' % json.dumps({'days': two, 'tripFood': {}})); ev('openEventGroceries("trip")'); p.wait_for_timeout(300); flip('Pretzels'); save_(); which.get_by_role('button', name='Not for a trip').click(); p.wait_for_timeout(400); ev(shop); p.wait_for_timeout(200)
+    ev(reset); ev('d19.hand(%s)' % json.dumps({'days': two, 'tripFood': {}})); ev('openEventGroceries("trip")'); p.wait_for_timeout(300); flip('Pretzels'); save_(); which.get_by_role('button', name='Not for a trip').click(); p.wait_for_timeout(400); ev(shop); p.wait_for_timeout(200); put_()
     assert heads() == [] and 'Pretzels' in p.locator('.manual-groceries').inner_text()
     ev(reset); view('combined')
     ev('d19.st().setItem("mealRotationEventGroceriesV1",JSON.stringify({...d19.store(),lists:{...d19.store().lists,company:{items:[{id:"c",name:"Crackers"}],seeded:true}}}))'); ev('d19.hand(%s)' % json.dumps({'days': two, 'tripFood': {}}))
@@ -514,13 +550,49 @@ def run(browser, name):
     ev(clear); ev('openEventGroceries("company")'); p.wait_for_timeout(300); pick.locator('input[type=text]').fill('Dip'); save_()
     assert sent() == [], 'company snacks are not packed'
     ev(clear); ev("d19.st().removeItem('sharedHandoffV1:taskCalendar')"); ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
-    assert 'Switch on what to buy this week. New items are saved in your Trip groceries list for next time.' in pick.inner_text(); flip('Pretzels'); save_()
+    assert 'New items stay in your Trip groceries list.' in pick.inner_text(); flip('Pretzels'); save_(); put_()
     assert sent() == [] and ev('d19.manual()') == ['Milk', 'Pretzels']
     # old adds are dropped after 60 days, 200 at most; a broken key is ignored
     ev("saveTripFoodAdds([{id:'o',name:'Old',tripId:null,addedAt:'2026-08-01T00:00:00.000Z'},...Array.from({length:205},(_,i)=>({id:'n'+i,name:'N'+i,tripId:null,addedAt:'2026-11-16T00:00:00.000Z'}))])")
     assert ev('tripFoodAdds().length') == 200 and ev('tripFoodAdds()[0].id') == 'n5'
     ev("d19.st().setItem('sharedHandoffV1:tripFoodAdds','{broken')"); assert sent() == []
     ev(clear); ev("d19.st().setItem('mealRotationEventGroceriesV1',%s);saveManualGroceryItems([{id:'m1',text:'Milk',checked:false},{id:'m2',text:'trail mix',checked:true}])" % json.dumps(trip_items)); ev('d19.hand()'); ev('follow126.home()'); p.wait_for_timeout(200)
+    # S247 (her note 2026-12-22 2:45 PM): food from a trip starts switched on, unless her master grocery list has it off; saved = decided
+    keep = ev("JSON.stringify([manualGroceryItems(),d19.st().getItem('mealRotationEventGroceriesV1'),d19.st().getItem('mealRotationIngredientMasterV1')])")
+    T1, T2 = 't1@2026-11-18', 't2'
+    def food_(t1, t2=()): ev('d19.hand(%s)' % json.dumps({'days': days5, 'tripFood': {T1: t1, T2: list(t2)}}))
+    def open_(arg=''): ev('openEventGroceries("trip"%s)' % arg); p.wait_for_timeout(300)
+    def ons(): return [r.inner_text().strip() for r in pick.locator('.grocery-include-row').all() if r.locator('input').is_checked()]
+    cancel_ = lambda: (pick.locator('button[aria-label=Cancel]').click(), p.wait_for_timeout(300))
+    ev(reset)
+    ev("saveIngredientMaster({version:1,rules:10,items:{apple:{on:true,label:'apples'},[ingredientMasterKey('Butter')]:{on:false,label:'butter',mine:true}}})")
+    food_(['Apples', 'Butter', 'Cuties', long], ['Brats', 'Cuties'])
+    open_()
+    assert ons() == ['Apples', 'Cuties', long, 'Cuties'], ('on, but for Butter (off in the master list) and food only a December trip needs', ons())
+    p.screenshot(path=str(OUT / f'{short}-24-starts-on.png'))
+    cancel_(); assert ev('d19.manual()') == ['Milk'] and ev('eventNoticeAnswers()') == {}, 'nothing is added or decided until the check'
+    open_(); p.go_back(); p.wait_for_timeout(400); assert ev('d19.manual()') == ['Milk'], 'Back adds nothing'
+    open_(); flip('Apples'); save_(); assert ev('d19.manual()') == ['Milk']; open_(); assert ons() == ['Cuties', long, 'Cuties']; cancel_(); put_()
+    assert ev('d19.manual()') == ['Milk', 'Cuties', long] and sent() == [], (ev('d19.manual()'), sent())
+    open_(); assert ons() == ['Cuties', long, 'Cuties'], ('Apples stays off', ons()); cancel_()
+    ev("saveManualGroceryItems([{id:'m1',text:'Milk',checked:false}])"); open_(); assert ons() == [], ('bought and cleared: not switched on again', ons()); cancel_()
+    food_(['Apples', 'Butter', 'Cuties', long, 'Grapes'], ['Brats', 'Cuties'])
+    open_(); assert ons() == ['Grapes'], ('only the new item starts on', ons())
+    depth = ev('history.length'); flip('Grapes'); save_()
+    assert ev('d19.manual()') == ['Milk'] and ev('history.length') == depth + 1; open_(); assert ons() == []; cancel_()
+    p.click('#undo'); p.wait_for_timeout(300); open_(); assert ons() == ['Grapes'], 'Undo takes the choice back too'; cancel_()
+    p.click('#redo'); p.wait_for_timeout(300); open_(); assert ons() == []; depth = ev('history.length'); save_(); assert ev('history.length') == depth, 'nothing new, no Undo step'
+    open_(',{tripId:"t2"}'); assert ons() == ['Brats'], ('opened for the December trip itself; Cuties was decided with it', ons()); cancel_()
+    # switched off and saved, then the card's check takes it off the shopping list; with nothing switched on the check opens the list
+    ev("saveManualGroceryItems([{id:'m1',text:'Milk',checked:false},{id:'b',text:'Cuties',checked:false,event:{kind:'trip',id:'t1@2026-11-18',name:'Lake Tahoe'}}])"); ev(shop); view('meal')
+    open_(',{tripId:"%s"}' % T1); assert ons() == ['Cuties']; flip('Cuties'); save_(); assert 'Cuties' in ev('d19.manual()') and notes_()[0].startswith('Update food for Lake Tahoe'), notes_()
+    yes('Update food for Lake Tahoe'); assert ev('d19.manual()') == ['Milk'] and '1 item taken off groceries' in toast() and T not in notes_() and heads() == [], notes_()
+    view('combined'); yes_g = p.get_by_role('button', name='Add snacks for Grandma'); ev("(()=>{const v=d19.store();v.lists.company.items=[];d19.st().setItem('mealRotationEventGroceriesV1',JSON.stringify(v))})();render()"); yes_g.click(); p.wait_for_timeout(300)
+    assert pick.get_attribute('aria-label') == 'Company snacks', 'an empty list opens so she can fill it'; cancel_()
+    food_(['Apples', 'Kiwis']); ev(shop); p.wait_for_timeout(200); assert T in notes_()
+    p.get_by_role('button', name='Close the Lake Tahoe reminder').click(); p.wait_for_timeout(200); open_(); assert ons() == ['Kiwis'], ('closing the card decides nothing, and forgets nothing', ons()); cancel_()
+    ev(reset); ev("d19.st().removeItem('mealRotationIngredientMasterV1')"); food_(['Butter']); open_(); assert ons() == ['Butter'], 'no master list yet: everything starts on'; cancel_()
+    ev("(()=>{const k=%s,s=d19.st();saveManualGroceryItems(k[0]);s.setItem('mealRotationEventGroceriesV1',k[1]);k[2]===null?s.removeItem('mealRotationIngredientMasterV1'):s.setItem('mealRotationIngredientMasterV1',k[2])})()" % keep)
     # a hand-off without tripFood, or a broken one, shows plain Trip groceries as before
     for bad in ('null', '[]', '"x"', '{"t1@2026-11-18":"Apples"}', '{"t1@2026-11-18":[]}'):
         ev('d19.hand({tripFood:%s})' % bad); ev('openEventGroceries("trip")'); p.wait_for_timeout(200)

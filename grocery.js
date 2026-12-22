@@ -7,7 +7,7 @@ function readGroceryPeriod(){
 let groceryPeriod=readGroceryPeriod();
 // v575: the week the list covers is shown as a dated banner, and a Next-week choice made in an earlier week becomes This week when that week starts.
 const GROCERY_PERIOD_WEEK_KEY='mealRotationGroceryPeriodWeekV1';
-function groceryWeekStart(){const plan=mealPlans.find(p=>p.id===activePlanId)||mealPlans[0],cal=plan?.rotationCalendar,legacy=cal?.legacyCalendar||cal;const start=parseCookingLocalDate(legacy?.weekStart)||cookingPlanningWeekStart(new Date());return cookingLocalDate(start)}
+function groceryWeekStart(){/* S249: the plan's own week, as the meals use; it read an old saved calendar that no longer moved on */const plan=mealPlans.find(p=>p.id===activePlanId)||mealPlans[0];return cookingLocalDate(plan?mealPlanWeekStart(plan):cookingPlanningWeekStart(new Date()))}
 function saveGroceryPeriod(period){localStorage.setItem(GROCERY_PERIOD_KEY,period);try{localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,groceryWeekStart())}catch(_){}}
 function applyGroceryWeekRollover(){try{const period=readGroceryPeriod(),start=groceryWeekStart(),chosen=localStorage.getItem(GROCERY_PERIOD_WEEK_KEY);if(!chosen){localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,start);return}if(chosen<start&&(period==='next'||period==='both'))localStorage.setItem(GROCERY_PERIOD_KEY,'current');if(chosen!==start)localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,start)}catch(_){}}
 function groceryWeekBannerText(period){const start=parseCookingLocalDate(groceryWeekStart()),add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},fmt=(a,b)=>{const m=d=>d.toLocaleDateString(undefined,{month:'short'});return m(a)+' '+a.getDate()+' \u2013 '+(m(a)===m(b)?'':m(b)+' ')+b.getDate()};
@@ -70,7 +70,7 @@ function appendManualGroceries(rows,refresh){
 function shownManualGroceries(){return manualGroceryItems().filter(item=>localStorage.getItem('mealRotationHideCheckedGroceriesV1')!=='true'||!item.checked)}
 function groceryEventKey(event){return 'event|'+event.kind+'|'+event.id}
 function groceryEventTitle(event){return (event.kind==='trip'?'Food for ':'Snacks for ')+event.name}
-function openGroceryEvent(event){openEventGroceries(event.kind,event.kind==='trip'?{tripId:event.id}:{visitId:event.id})}
+function openGroceryEvent(event){openEventGroceries(event.kind,!event.id?{}:event.kind==='trip'?{tripId:event.id}:{visitId:event.id})}
 function eventGrocerySections(refresh){
  const sections=new Map();
  for(const item of shownManualGroceries()){if(!item.event)continue;const key=groceryEventKey(item.event);
