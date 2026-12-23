@@ -46,6 +46,8 @@ with sync_playwright() as pw:
         labels = p.locator('.extra-meal-row').nth(1).locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label")||b.textContent)')
         assert any('Edit recipe' in x for x in labels) and any('Groceries' in x for x in labels) and any('Scale' in x for x in labels) and any('Adjust' in x for x in labels), labels
         fav = any('avorite' in x for x in labels); assert not fav, labels  # v767: never Favorite on Other meals
+        # v931 (S256): an open Other meal's icons line up under its name
+        ends = p.evaluate("(()=>{const r=[...document.querySelectorAll('.extra-meal-row')].find(r=>r.querySelector('.side-action-grid svg'));return [r.querySelector('.inline-side-name').getBoundingClientRect().left,r.querySelector('.side-action-grid svg').getBoundingClientRect().left]})()"); assert abs(ends[0] - ends[1]) <= 3, ('icons under the name', ends)
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-open.png')))
         p.evaluate('h760.icons(true)'); p.wait_for_timeout(400); p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-icons.png')))
         order = p.locator('.extra-meal-row').nth(1).locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
