@@ -35,29 +35,32 @@ def run(browser, name):
     p.evaluate('o=>tidyT.add(o)', {'name': "Mom's Bún Chả", 'cat': '', 'ingredients': ['x'], 'instructions': STEP})
     p.evaluate('o=>tidyT.add(o)', {'name': 'Never Answered', 'cat': '', 'ingredients': ['x'], 'instructions': STEP})
     d = open_tidy(p)
-    d.locator('.tidy-section-head', has_text='Names to tidy').click()
-    row = d.locator('.tidy-name-row', has_text='Moist Banana Bread Recipe')
-    assert row.locator('.tidy-new-name').inner_text() == 'Moist Banana Bread' and row.locator('.tidy-name-field').is_hidden()
-    row.get_by_label('Edit new name for Moist Banana Bread Recipe').click()
-    row.locator('.tidy-name-field').fill('Moist Banana Bread')
-    assert row.get_by_role('button', name='Rename Moist Banana Bread Recipe').inner_text() == 'Rename'
-    row.get_by_role('button', name='Rename Moist Banana Bread Recipe').click(); p.wait_for_timeout(400)
-    assert p.evaluate("tidyT.count('Moist Banana Bread')") == 1 and p.evaluate("tidyT.count('Moist Banana Bread Recipe')") == 0
-    d = p.locator('.tidy-recipes-dialog')
-    d.get_by_role('button', name='Keep the name Tzatziki Sauce Recipe').click(); p.wait_for_timeout(300)
-    assert d.locator('.tidy-name-row', has_text='Tzatziki').count() == 0 and p.evaluate("tidyT.count('Tzatziki Sauce Recipe')") == 1
-    # X -> Undo changes reverses the rename and the keep
-    d.get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
-    p.get_by_role('button', name='Undo changes').click(); p.wait_for_timeout(700)
+    job = lambda k: (p.locator('.tidy-job[data-job=%s]' % k).click(), p.wait_for_timeout(300))
+    job('names'); page = p.locator('.tidy-page').last; go = page.locator('.tidy-rename-all'); toast = p.locator('.serving-undo-toast')
+    row = lambda n: page.locator('.tidy-name-row', has_text=n)
+    total = page.locator('.tidy-name-row').count(); assert total >= 2 and go.inner_text() == 'Rename %d' % total, 'all ticked to start'
+    page.get_by_label('Deselect all names').click(); assert go.is_disabled() and row('Moist Banana').locator('.tidy-keep-name').is_visible()
+    # edited name; only ticked rows are renamed, as one Undo step
+    row('Moist Banana').get_by_label('Edit new name for Moist Banana Bread Recipe').click(); p.wait_for_timeout(300)
+    p.get_by_label('Name', exact=True).fill('Best Banana Bread'); p.get_by_label('Save name').click(); p.wait_for_timeout(300)
+    assert go.inner_text() == 'Rename 1' and row('Moist Banana').locator('.tidy-new-name').inner_text() == 'Best Banana Bread', 'editing ticks the row'
+    go.click(); p.wait_for_timeout(300)
+    assert p.evaluate("tidyT.count('Best Banana Bread')") == 1 and p.evaluate("tidyT.count('Tzatziki Sauce Recipe')") == 1
+    toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(300)
     assert p.evaluate("tidyT.count('Moist Banana Bread Recipe')") == 1
-    d = open_tidy(p)
-    d.locator('.tidy-section-head', has_text='Names to tidy').click()
-    assert d.locator('.tidy-name-row', has_text='Tzatziki').count() == 1, 'keep undone too'
+    row('Tzatziki').get_by_role('button', name='Keep the name Tzatziki Sauce Recipe').click(); p.wait_for_timeout(300)
+    assert row('Tzatziki').count() == 0
+    page.locator('.tidy-undo').click(); p.wait_for_timeout(300); assert row('Tzatziki').count() == 1, 'keep undone too'
+    page.get_by_label('Select all names', exact=True).click(); go.click(); p.wait_for_timeout(300)
+    assert p.evaluate("tidyT.count('Tzatziki Sauce')") == 1 and 'All done here' in page.inner_text() and page.locator('.tidy-names-bar').count() == 0
+    page.locator('.tidy-undo').click(); p.wait_for_timeout(300)
+    assert p.evaluate("tidyT.count('Tzatziki Sauce Recipe')") == 1 and p.evaluate("tidyT.count('Moist Banana Bread Recipe')") == 1, 'one Undo for all renames'
+    p.go_back(); p.wait_for_timeout(300)
     # Unassigned -> AI groups
     req = p.evaluate('t2.req()')
     assert '- Rice' in req and '- Moist Banana Bread' in req and 'Recipe name => Group name' in req
-    d.locator('.tidy-section-head', has_text='Unassigned').click()
-    d.get_by_role('button', name='Suggest groups with AI').click(); p.wait_for_timeout(900)
+    job('groups')
+    p.get_by_role('button', name='Suggest groups with AI').click(); p.wait_for_timeout(900)
     pend = p.evaluate('t2.pending()')
     assert pend and pend['job'] == 'groups' and len(pend['recipeIds']) >= 2, pend
     card = p.locator('.ai-paste-card')
@@ -109,17 +112,17 @@ def run(browser, name):
     rv.get_by_label('Apply suggested groups').click(); p.wait_for_timeout(1200)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == cat0 and p.evaluate("tidyT.get('Unsorted Mystery').cat") == ''
     assert p.locator('.tidy-recipes-dialog').count() == 1, 'Tidy reopened'
-    # v503: the move is part of this Tidy visit: X -> Undo changes moves the recipe back; then redo it via a fresh apply
-    p.locator('.tidy-recipes-dialog').get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
-    p.get_by_role('button', name='Undo changes').click(); p.wait_for_timeout(800)
-    assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'Tidy Undo changes reverses the group move'
+    # v940: the move can be undone from the reopened page (toast and icon)
+    toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(400)
+    assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'Undo reverses the group move'
+    p.go_back(); p.wait_for_timeout(300)
     p.evaluate("c=>t2.move('Unsorted Lentil Soup',c)", cat0)
     d = open_tidy(p)
     assert p.evaluate('t2.pending()') is None
-    p.locator('.tidy-recipes-dialog').get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(400)
+    p.go_back(); p.wait_for_timeout(400)
     # v501: suggestions are kept for recipes still unassigned (Mystery was unticked, with her changed group)
     d = open_tidy(p)
-    d.locator('.tidy-section-head', has_text='Unassigned').click(); p.wait_for_timeout(600)
+    job('groups'); p.wait_for_timeout(600)
     rv = p.get_by_role('dialog', name='Suggested groups')
     assert rv.get_by_label('Group for Unsorted Mystery').inner_text() == other, 'her change was saved'
     assert rv.get_by_role('button', name='Unsorted Lentil Soup', exact=True).count() == 0, 'grouped recipe dropped off'

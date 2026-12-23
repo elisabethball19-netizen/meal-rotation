@@ -122,8 +122,7 @@ def run(browser, name):
         assert got == want, (t, got)
     # Find spice mixes offers 'Use Taco Mix' and links instead of making a duplicate; no second rename offer
     ev('mixT.groups()'); p.wait_for_timeout(300)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    p.evaluate('mixT.review()'); p.wait_for_timeout(400)
     rd = p.locator('.spice-mix-dialog')
     card = rd.locator('.spice-mix-card').filter(has_text='Turkey Tacos')
     assert card.locator('.spice-mix-names').inner_text() == 'Use Taco Mix', card.inner_text()

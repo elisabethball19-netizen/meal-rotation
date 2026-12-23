@@ -37,15 +37,16 @@ def run(browser, name):
     p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
-    for head in d.locator('.tidy-section-head').filter(has_text='Possible duplicates').all() + d.locator('.tidy-section-head').filter(has_text='Names to tidy').all():
-        head.click()
-    sets = d.locator('.tidy-dup-set')
+    d.locator('.tidy-job[data-job=dups]').click(); p.wait_for_timeout(300)
+    sets = p.locator('.tidy-dup-set')
     mixes = sets.filter(has_text='Pollo Brasa Mix')
     assert mixes.count() == 1 and mixes.get_by_role('button', name='Merge').count() == 0
     assert mixes.get_by_role('button', name='Not duplicates').count() == 1
     plain = sets.filter(has_text='Pollo Brasa').filter(has_not_text='Pollo Brasa Mix')
     assert plain.count() == 1 and plain.get_by_role('button', name='Merge').count() == 1
-    names = d.locator('.tidy-name-row').all_inner_texts()
+    p.go_back(); p.wait_for_timeout(300)
+    d.locator('.tidy-job[data-job=names]').click(); p.wait_for_timeout(300)
+    names = p.locator('.tidy-name-row').all_inner_texts()
     assert any('Pork Chops' in n for n in names) and not any('Pork Bites' in n for n in names), names
     assert not errors, errors
     c.close()
