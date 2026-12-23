@@ -111,7 +111,7 @@ def run(browser, name):
     rv.get_by_label('Move Unsorted Mystery').uncheck()
     rv.get_by_label('Apply suggested groups').click(); p.wait_for_timeout(1200)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == cat0 and p.evaluate("tidyT.get('Unsorted Mystery').cat") == ''
-    assert p.locator('.tidy-recipes-dialog').count() == 1, 'Tidy reopened'
+    assert p.locator('.tidy-recipes-dialog').count() == 1 and rv.count() == 0, 'check returns to Tidy'
     # v940: the move can be undone from the reopened page (toast and icon)
     toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(400)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'Undo reverses the group move'
@@ -128,7 +128,19 @@ def run(browser, name):
     assert rv.get_by_role('button', name='Unsorted Lentil Soup', exact=True).count() == 0, 'grouped recipe dropped off'
     assert rv.get_by_role('button', name='Suggest different groups').count() == 1
     rv.get_by_label('Cancel suggested groups').click(); p.wait_for_timeout(800)
-    assert p.locator('.tidy-recipes-dialog').count() == 0 and p.get_by_role('dialog', name='Suggested groups').count() == 0, 'X closes everything'
+    first = p.locator('.tidy-page')
+    assert first.count() == 1 and rv.count() == 0, 'v942: X returns to Tidy'
+    job('groups'); assert rv.count() == 1; p.go_back(); p.wait_for_timeout(300)
+    assert first.count() == 1 and rv.count() == 0, 'Back returns to Tidy'
+    # after viewing a recipe from the list, closing still returns to Tidy; a delete there can be undone in Tidy
+    job('groups'); rv.get_by_role('button', name='Unsorted Mystery', exact=True).click(); p.wait_for_timeout(700)
+    assert first.count() == 0 and p.locator('#recipeViewer').count() == 1
+    p.go_back(); p.wait_for_timeout(1000); assert rv.count() == 1 and first.count() == 1
+    rv.get_by_label('Delete Unsorted Mystery').click(); p.wait_for_timeout(200)
+    rv.get_by_label('Cancel suggested groups').click(); p.wait_for_timeout(300)
+    assert first.count() == 1 and p.evaluate("tidyT.count('Unsorted Mystery')") == 0
+    first.locator('.tidy-undo').click(); p.wait_for_timeout(300); assert p.evaluate("tidyT.count('Unsorted Mystery')") == 1
+    p.go_back(); p.wait_for_timeout(300); assert first.count() == 0
     p.evaluate('hwi.undo()'); p.wait_for_timeout(400)
     assert p.evaluate("tidyT.get('Unsorted Lentil Soup').cat") == '', 'one Undo reverses the move'
     assert not errors, errors
@@ -155,6 +167,8 @@ def run_link(browser, name):
     link.click(); p.wait_for_timeout(500)
     rv = p.get_by_role('dialog', name='Suggested groups')
     assert rv.count() == 1 and rv.get_by_label('Group for Linky Stew').inner_text() == cat0
+    rv.get_by_label('Cancel suggested groups').click(); p.wait_for_timeout(400)
+    assert p.locator('.tidy-page').count() == 0 and rv.count() == 0, 'opened from Meal Groups: closing stays in Meal Groups'
     assert not errors, errors
     c.close(); print('PASS', name, 'v511 Unassigned Suggest groups link', flush=True)
 

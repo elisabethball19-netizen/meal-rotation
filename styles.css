@@ -3041,7 +3041,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .start-next-week-dialog .start-week-checklist{scrollbar-gutter:stable;padding-right:6px!important}
 
 /* v507 Suggested groups: every row has the same layout - check + name on line 1; group button under the name and trash at the far right on line 2 */
-.ai-group-review .ai-group-row{display:grid!important;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:'check name name' '. pick trash';align-items:center;column-gap:10px;row-gap:4px;flex-wrap:nowrap}
+.ai-group-review .ai-group-row{display:grid!important;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:'check name trash' '. pick pick';align-items:start;column-gap:10px;row-gap:4px;flex-wrap:nowrap}
 .ai-group-review .ai-group-row>.check{grid-area:check}
 .ai-group-review .ai-group-row>.ai-group-name{grid-area:name;flex:none}
 .ai-group-review .ai-group-row>.ai-group-pick{grid-area:pick;justify-self:start;min-height:38px}
@@ -4008,8 +4008,11 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .tidy-page .tidy-dup-set{margin:0 0 8px}.tidy-page .tidy-badge{font-size:14px!important}
 .tidy-diff{background:#f5f7f6;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px;line-height:1.4;color:#333}.tidy-diff strong{display:block;font-size:13px!important}.tidy-diff p{margin:0 0 6px;overflow-wrap:anywhere}.tidy-diff p:last-child{margin-bottom:0}
 .tidy-diff-more{background:transparent;border:0;padding:6px 0;min-height:36px;color:#22563c;font:inherit;font-size:13px;text-decoration:underline}
-.tidy-page .tidy-name-row{align-items:flex-start;flex-wrap:wrap;gap:0 8px;padding:9px 0}.tidy-name-pick{display:flex;align-items:flex-start;gap:12px;flex:1 1 calc(100% - 60px);max-width:calc(100% - 46px);min-width:0}.tidy-name-pick input{width:20px;height:20px;flex:none;margin:3px 0 0 2px}
-.tidy-page .tidy-name-row .tidy-edit-name{flex:none;margin:-6px -6px 0 0}.tidy-page .tidy-name-row .tidy-keep-name{margin:6px 0 2px 34px}.tidy-name-off .tidy-new-name{color:#707782;font-weight:400}.tidy-name-off .tidy-old-name{text-decoration:none!important}
+.tidy-page .tidy-name-row{align-items:flex-start;flex-wrap:wrap;gap:0 8px;padding:9px 0}.tidy-name-pick{display:flex;align-items:flex-start;gap:12px;flex:1 1 calc(100% - 60px);max-width:calc(100% - 44px);min-width:0}.tidy-name-pick input{width:20px;height:20px;flex:none;margin:3px 0 0 2px}
+.tidy-page .tidy-name-row .tidy-edit-name{flex:none;margin:-10px -8px 0 0}.tidy-page .tidy-name-row .tidy-keep-name{margin:6px 0 2px 34px}.tidy-name-off .tidy-new-name{color:#707782;font-weight:400}.tidy-name-off .tidy-old-name{text-decoration:none!important}
 .tidy-names-bar{flex:none;display:flex;align-items:center;gap:4px;border-top:1px solid #dfe3e1;margin:0 -14px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px)) 6px}.tidy-names-bar .spice-mix-all svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tidy-names-bar .spice-mix-all:disabled{opacity:.3}
 .tidy-names-bar .tidy-rename-all{margin-left:auto;min-height:44px;border-radius:22px;padding:4px 20px;background:#e9f4ee;border-color:#3f7a5c;color:#1f1f1f;font-weight:650;font-size:15px}.tidy-names-bar .tidy-rename-all:disabled{opacity:.4}
 .tidy-page.spice-mix-dialog>div>.meal-unified-actions{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.tidy-page.spice-mix-dialog>div>.meal-unified-actions.spice-mix-selectactions{grid-template-columns:repeat(3,minmax(0,1fr))}.tidy-page .meal-unified-actions button[hidden]{display:none!important}
+/* v942 (her note 2026-12-23): in Suggested groups the trash sits on the meal's name line, so it reads as deleting the meal, not the group; icons level with the first line (rule 23) and on one right edge on every Tidy up page */
+.ai-group-review .ai-group-row>.check{margin-top:11px}.ai-group-review .ai-group-row>.ai-group-trash{margin:-6px -10px -6px 0}
+.tidy-page .tidy-row{align-items:flex-start}.tidy-page .tidy-row>.iconbtn{width:44px;height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-top:-8px;margin-bottom:-4px}.tidy-page .tidy-row>.iconbtn:last-of-type{margin-right:-8px}.tidy-page .tidy-row>.iconbtn.tidy-edit-name{margin:-12px -8px 0 0}.tidy-page .spice-mix-not{margin-right:-7px}
