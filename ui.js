@@ -3422,14 +3422,20 @@ const TIDY_INGREDIENT_STOP=new Set(['cup','cups','c','tbsp','tablespoon','tables
 function tidyWord(w){return w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w}
 function tidyWords(text,stop){return String(text||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/\ba\s+la\b/g,'ala').replace(/\([^)]*\)/g,' ').replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w&&!stop.has(w)).map(tidyWord).filter(w=>!stop.has(w))}
 function tidyJaccard(a,b){if(!a.size||!b.size)return 0;let shared=0;for(const x of a)if(b.has(x))shared++;return shared/(a.size+b.size-shared)}
+// v937 (D23): a saved spice mix and an ordinary recipe (its own or another) are never duplicates of each other.
+// Two mixes still can be, and so can a mix and a recipe that is itself a seasoning (named '... mix', '... rub').
+function tidyRecipeAndMix(a,b){
+ if(!!a.spiceMix===!!b.spiceMix)return false;
+ return !/\b(?:mix|seasoning|rub|blend|spices?)\s*$/i.test(String((a.spiceMix?b:a).name||'').trim());
+}
 function tidyFindings(){
  const seen=new Set(),reps=[];
  for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal||m.leftoversCard)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);reps.push(m)}
  const empty=[],noSteps=[],full=[];
  for(const m of reps){const ing=tidyIngredientCount(m),steps=tidyStepCount(m);if(!ing&&!steps)empty.push(m);else{if(ing&&!steps)noSteps.push(m);full.push(m)}}
- const dismissed=tidyNotDuplicates(),info=full.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP)),ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
+ const dismissed=tidyNotDuplicates(),info=full.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP).filter(w=>!m.spiceMix||w!=='mix'))/* v937: two mixes share more than the word Mix */,ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
  // Two recipes match only when the names are (nearly) the same, or the real ingredients are almost the same and the names share a main word.
- const match=(a,b)=>{if(dismissed.has(tidyPairKey(a.key,b.key)))return false;
+ const match=(a,b)=>{if(dismissed.has(tidyPairKey(a.key,b.key))||tidyRecipeAndMix(a.m,b.m))return false;
   if(a.name.size&&b.name.size&&tidyJaccard(a.name,b.name)>=0.75)return true;
   const shared=[...a.name].some(w=>b.name.has(w));return shared&&a.lines>=4&&b.lines>=4&&a.ing.size>=5&&b.ing.size>=5&&tidyJaccard(a.ing,b.ing)>=0.8};
  // Sets never chain: every recipe in a set matches every other one in it.
@@ -3651,11 +3657,11 @@ function openTidyRecipes(state={}){
    const tag=document.createElement('div');tag.className='tidy-set-tag';const badge=document.createElement('strong');badge.className='tidy-badge'+(identical?' identical':'');badge.textContent=identical?'Identical':'Similar';const why=document.createElement('small');why.className='tidy-meta';why.textContent=hint;tag.append(badge,why);box.append(tag);
    const rows=document.createElement('div');rows.className='unassigned-checklist';set.forEach(m=>rows.append(row(m)));box.append(rows);
    const acts=document.createElement('div');acts.className='tidy-set-actions';
-   if(set.length===2){const merge=document.createElement('button');merge.type='button';merge.className='tidy-set-btn tidy-merge';merge.textContent='Merge';merge.onclick=()=>openTidyMerge(set,()=>{noteChange();reopen()});acts.append(merge)}
+   if(set.length===2&&!set.some(m=>m.spiceMix)){/* v937: merging two mixes would unlink the recipes that use one of them */const merge=document.createElement('button');merge.type='button';merge.className='tidy-set-btn tidy-merge';merge.textContent='Merge';merge.onclick=()=>openTidyMerge(set,()=>{noteChange();reopen()});acts.append(merge)}
    const not=document.createElement('button');not.type='button';not.className='tidy-set-btn tidy-not-dup';not.textContent='Not duplicates';
    not.onclick=()=>{const v=tidyNotDuplicates(),keys=set.map(m=>sharedRecipeIdentity(m));for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)v.add(tidyPairKey(keys[i],keys[j]));try{localStorage.setItem(TIDY_NOT_DUP_KEY,JSON.stringify([...v]))}catch(e){}noteChange();reopen()};
    acts.append(not);box.append(acts);s.append(box)}}
- const kept=tidyKeptNames(),seenNames=new Set(),renames=[];for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seenNames.has(k))continue;seenNames.add(k);const sug=tidyNameSuggestion(m.name);if(sug&&!kept.has(k+'|'+m.name))renames.push([m,sug])}renames.sort((a,b)=>String(a[0].name).localeCompare(String(b[0].name)));
+ const kept=tidyKeptNames(),seenNames=new Set(),renames=[];for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seenNames.has(k))continue;seenNames.add(k);const sug=tidyNameSuggestion(m.name);if(m.spiceMix&&!/\bmix$/i.test(sug))continue;/* v937: a mix never takes its recipe's plain name */if(sug&&!kept.has(k+'|'+m.name))renames.push([m,sug])}renames.sort((a,b)=>String(a[0].name).localeCompare(String(b[0].name)));
  if(renames.length){const s=section('Names to tidy','Rename uses the new name; Keep leaves the name as it is. Tap the pencil to change the new name first.',renames.length);const rows=document.createElement('div');rows.className='unassigned-checklist';
   for(const [m,sug]of renames){const r=document.createElement('div');r.className='unassigned-row tidy-row tidy-name-row';r.dataset.mealId=String(m.id);const text=document.createElement('div');text.className='tidy-row-text';const old=document.createElement('small');old.className='tidy-meta tidy-old-name';old.textContent=m.name;
    // v498: the new name shows in full (wraps); a pencil turns it into a wrapping text box; labeled Rename / Keep buttons.

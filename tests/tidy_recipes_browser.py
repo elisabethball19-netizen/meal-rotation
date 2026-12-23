@@ -114,6 +114,7 @@ def run(browser, name):
     p.locator('.tidy-recipes-dialog .tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(500)
     assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-recipes-dialog').is_hidden()
     # Edit pencil in the recipe: the editor opens, the Tidy page does NOT pop up over it
+    p.get_by_label('Show recipe tools').first.click(); p.wait_for_timeout(300)
     p.get_by_label('Edit Recipe', exact=True).first.click(); p.wait_for_timeout(1200)
     assert p.locator('.tidy-recipes-dialog').is_hidden(), 'tidy page must stay hidden while editing'
     assert p.locator('#editor .editor').count() == 1, 'editor open'

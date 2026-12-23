@@ -28,6 +28,5 @@ how_was_it_browser
 meal_groups_bulk_browser
 promotion_schedule_browser
 sides_batch127_browser
-tidy_recipes_browser
 v623_sometimes_links_browser
 run_launch_patch
