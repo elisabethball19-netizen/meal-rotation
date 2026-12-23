@@ -1,4 +1,4 @@
-"""v475 Tidy up recipes: checkbox rows; bar Delete / Merge / Not duplicates (two ticked in one set); simple merge step; delete + Undo.
+"""v940 Tidy up recipes: a page of jobs, a page per job; delete / Merge / Not duplicates with Undo; Back and recipe round trip.
 Run: python3 tests/tidy_recipes_browser.py"""
 import sys
 from pathlib import Path
@@ -51,105 +51,86 @@ def run(browser, name):
     assert not any('Company Lasagna' in s and s.count('Company Lasagna') > 1 for s in f['dups'])
     for _ in range(2):
         add({'name': 'Twin Soup', 'ingredients': ['1 cup lentils', '2 carrots', '1 onion', '2 cups broth', '1 tsp salt'], 'instructions': step})
-    # Menu row -> page
-    p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
-    d = p.locator('.tidy-recipes-dialog')
-    assert d.count() == 1 and 'Possible duplicates' in d.inner_text()
-    heads = d.locator('.tidy-section-head')
-    assert heads.count() >= 3 and all(heads.nth(i).get_attribute('aria-expanded') == 'false' for i in range(heads.count()))
-    assert d.locator('.tidy-row:visible').count() == 0, 'all sections start closed'
-    heads.nth(2).click(); assert heads.nth(2).get_attribute('aria-expanded') == 'true' and d.locator('.tidy-dup-set').first.is_visible()
-    heads.nth(0).click(); assert d.locator('.tidy-row:visible').count() > 0
-    # The list scrolls inside the page (phone-sized window, many rows)
-    p.set_viewport_size({'width': 390, 'height': 760})
+    # v940: menu row -> a full page of jobs with counts; each job is its own page
+    undo = lambda: p.evaluate('hwi.undo()')
+    def start():
+        p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+        assert p.get_by_role('button', name='Find spice mixes').count() == 0, 'moved into Tidy'
+        p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(300)
+    def job(key):
+        p.locator('.tidy-job[data-job=%s]' % key).click(); p.wait_for_timeout(250); return p.locator('.tidy-page').last
+    count = lambda key: int(p.locator('.tidy-job[data-job=%s] .tidy-job-count' % key).inner_text())
+    toast = p.locator('.serving-undo-toast')
     for i in range(25):
         add({'name': 'Tidy Blank %02d' % i})
-    d = p.locator('.tidy-recipes-dialog')
-    sc = p.evaluate("(()=>{const b=document.querySelector('.tidy-recipes-dialog .tidy-body');return [b.scrollHeight,b.clientHeight,getComputedStyle(b).overflowY]})()")
-    assert sc[0] > sc[1] and sc[2] == 'auto', sc
-    p.mouse.wheel(0, 3000); p.wait_for_timeout(300)
-    assert p.evaluate("document.querySelector('.tidy-recipes-dialog .tidy-body').scrollTop") > 0
-    d.locator('.tidy-dup-set').first.scroll_into_view_if_needed(); assert d.locator('.tidy-dup-set').first.is_visible()
-    assert d.get_by_label('Close Tidy up recipes').is_visible()
-    # Identical vs Similar labels, identical first
-    sets = d.locator('.tidy-dup-set')
-    assert sets.first.locator('.tidy-badge').inner_text() == 'Identical', sets.first.inner_text()
-    assert 'Similar' in d.inner_text()
-    # Not duplicates removes the Pinchos set
-    dup = d.locator('.tidy-dup-set').filter(has_text='Pinchos de Pollo ala Moi')
-    dup.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(400)
-    d = p.locator('.tidy-recipes-dialog')
-    assert d.locator('.tidy-dup-set').filter(has_text='Pinchos de Pollo ala Moi').count() == 0
-    # Trash deletes immediately (no checkbox, no bar, no confirmation)
-    assert d.locator('.tidy-bar').count() == 0 and d.locator('input.check').count() == 0
-    d.get_by_label('Delete Tidy Placeholder').click(); p.wait_for_timeout(500)
-    assert not p.evaluate("tidyT.has('Tidy Placeholder')")
-    assert p.locator('.tidy-recipes-dialog').count() == 1 and 'Tidy Placeholder' not in p.locator('.tidy-recipes-dialog').inner_text()
-    # Merge: default question only after tapping Merge; no bin entry for the merged-away recipe
-    d = p.locator('.tidy-recipes-dialog')
-    ms = d.locator('.tidy-dup-set').filter(has_text='Lemon Chicken Bake')
-    assert ms.count() == 1 and 'default' not in ms.inner_text().lower()
-    bin_before = p.evaluate("(JSON.parse(localStorage.getItem('mealRotationDeletedRecipesV1')||'[]')).length")
-    ms.get_by_role('button', name='Merge').click(); p.wait_for_timeout(300)
-    md = p.get_by_role('dialog', name='Merge into one recipe')
-    assert md.get_by_role('radio').count() == 2 and 'Which one do you want as your default?' in md.inner_text() and '30 days' not in md.inner_text()
-    md.get_by_label('Lemon Chicken Bake (dairy free) ·', exact=False).first.check()
-    md.get_by_label('Merge recipes').click(); p.wait_for_timeout(600)
-    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 0 and p.evaluate("tidyT.count('Lemon Chicken Bake (dairy free)')") == 1
-    merged = p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')")
+    p.evaluate('tidyT.groups()'); p.wait_for_timeout(300); start()
+    main = p.locator('.tidy-page'); box = main.locator('> div').bounding_box(); vp = p.viewport_size
+    assert main.count() == 1 and box['x'] == 0 and box['y'] == 0 and box['width'] == vp['width'] and box['height'] == vp['height'], box
+    assert count('dups') == len(p.evaluate('tidyT.f()')['dups']) and count('empty') >= 26 and 'Group ideas' not in main.inner_text()
+    assert main.locator('.tidy-undo').get_attribute('aria-disabled') == 'true'
+    # Just a name: scrolls inside the page; trash deletes at once with Undo; the count behind follows
+    d = job('empty'); before = p.evaluate("tidyT.f()")['empty']; n = len(before)
+    sc = d.locator('.tidy-body').evaluate('b=>[b.scrollHeight,b.clientHeight,getComputedStyle(b).overflowY]'); assert sc[0] > sc[1] and sc[2] == 'auto', sc
+    d.get_by_label('Delete Tidy Blank 20').click(); p.wait_for_timeout(200); spot = d.locator('.tidy-body').evaluate('b=>b.scrollTop')
+    assert not p.evaluate("tidyT.has('Tidy Blank 20')") and spot > 0 and 'Deleted Tidy Blank 20' in toast.inner_text()
+    assert p.locator('.tidy-page').count() == 2 and count('empty') == n - 1
+    toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(200)
+    assert p.evaluate("tidyT.has('Tidy Blank 20')") and toast.count() == 0 and count('empty') == n and abs(d.locator('.tidy-body').evaluate('b=>b.scrollTop') - spot) < 60
+    # The Undo icon goes back step by step, newest first
+    for x in ('01', '02'): d.get_by_label('Delete Tidy Blank ' + x).click(); p.wait_for_timeout(150)
+    d.get_by_label('Undo the last tidy change').click(); p.wait_for_timeout(200)
+    assert p.evaluate("tidyT.has('Tidy Blank 02')") and not p.evaluate("tidyT.has('Tidy Blank 01')")
+    d.get_by_label('Undo the last tidy change').click(); p.wait_for_timeout(200)
+    assert p.evaluate("tidyT.has('Tidy Blank 01')") and d.locator('.tidy-undo').get_attribute('aria-disabled') == 'true'
+    d.locator('.tidy-undo').evaluate('b=>b.click()'); assert len(p.evaluate("tidyT.f()")['empty']) == n, 'nothing left to undo'
+    p.go_back(); p.wait_for_timeout(250); assert p.locator('.tidy-page').count() == 1, 'Back goes to the first page'
+    # Duplicates: identical first; similar ones list what differs, matched lines left out
+    d = job('dups'); sets = d.locator('.tidy-dup-set')
+    assert sets.first.locator('.tidy-badge').inner_text() == 'Identical' and sets.first.locator('.tidy-diff').count() == 0
+    ms = sets.filter(has_text='Lemon Chicken Bake'); diff = ms.locator('.tidy-diff').inner_text()
+    assert ms.count() == 1 and 'Only in the first' in diff and 'white wine' in diff and 'olive oil' in diff and 'capers' not in diff, diff
+    # Not duplicates, with Undo
+    pin = d.locator('.tidy-dup-set').filter(has_text='Pinchos de Pollo ala Moi')
+    pin.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(200); assert pin.count() == 0
+    toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(200); assert pin.count() == 1
+    pin.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(200)
+    # Merge: asks which is the default; nothing goes to the bin; Undo splits them again
+    bin_n = "(JSON.parse(localStorage.getItem('mealRotationDeletedRecipesV1')||'[]')).length"; bin_before = p.evaluate(bin_n)
+    def merge():
+        ms.get_by_role('button', name='Merge').click(); p.wait_for_timeout(250)
+        md = p.get_by_role('dialog', name='Merge into one recipe'); assert md.get_by_role('radio').count() == 2
+        md.get_by_label('Lemon Chicken Bake (dairy free) ·', exact=False).first.check(); md.get_by_label('Merge recipes').click(); p.wait_for_timeout(400)
+        assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 0 and p.evaluate("tidyT.count('Lemon Chicken Bake (dairy free)')") == 1
+    merge(); toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(250)
+    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 1 and ms.count() == 1
+    merge(); merged = p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')")
     assert merged['aiAltVersion']['kind'] == 'original' and merged['aiAltVersion'].get('merged') is True and 'white wine' in merged['aiAltVersion']['ingredients'][-1], merged.get('aiAltVersion')
-    assert 'olive oil' in merged['ingredients'][-1]
-    bin_after = p.evaluate("(JSON.parse(localStorage.getItem('mealRotationDeletedRecipesV1')||'[]')).length")
-    assert bin_after == bin_before, ('merge adds nothing to the bin', bin_before, bin_after)
-    # Unmerge from the viewer's version dialog; one Undo re-merges
-    p.evaluate("tidyT.unmerge('Lemon Chicken Bake (dairy free)')"); p.wait_for_timeout(300)
-    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 1 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion') is None, 'unmerge makes two recipes'
-    ordr = p.evaluate('tidyT.order()'); i = ordr.index('Lemon Chicken Bake')
-    assert i < len(ordr) - 1 and ordr[i + 1] > 'Lemon Chicken Bake', ('placed before the next alphabetical recipe, not at the bottom', ordr)
-    p.evaluate('hwi.undo()'); p.wait_for_timeout(300)
-    assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 0 and p.evaluate("tidyT.get('Lemon Chicken Bake (dairy free)')").get('aiAltVersion'), 'Undo re-merges'
-    # Tap a name: recipe opens over the page; Back returns to the page
-    p.locator('.tidy-recipes-dialog .tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(500)
-    assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-recipes-dialog').is_hidden()
-    # Edit pencil in the recipe: the editor opens, the Tidy page does NOT pop up over it
+    assert 'olive oil' in merged['ingredients'][-1] and p.evaluate(bin_n) == bin_before
+    # Tap a name: the recipe opens; its editor is never covered; Back returns to the same page and spot
+    d.locator('.tidy-name').filter(has_text='Korean Chix').scroll_into_view_if_needed(); spot = d.locator('.tidy-body').evaluate('b=>[b.scrollTop,b.scrollHeight-b.clientHeight]')
+    d.locator('.tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(600)
+    assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-page').count() == 0
     p.get_by_label('Show recipe tools').first.click(); p.wait_for_timeout(300)
-    p.get_by_label('Edit Recipe', exact=True).first.click(); p.wait_for_timeout(1200)
-    assert p.locator('.tidy-recipes-dialog').is_hidden(), 'tidy page must stay hidden while editing'
-    assert p.locator('#editor .editor').count() == 1, 'editor open'
+    p.get_by_label('Edit Recipe', exact=True).first.click(); p.wait_for_timeout(900)
+    assert p.locator('.tidy-page').count() == 0 and p.locator('#editor .editor').count() == 1
     assert p.evaluate("[...document.body.children].filter(x=>x.inert).length") == 0, 'nothing blocked while editing'
-    p.locator('#cancel').click(); p.wait_for_timeout(900)
-    assert p.locator('#recipeViewer').count() == 1, 'recipe returns after editing'
-    assert p.locator('.tidy-recipes-dialog').is_hidden()
-    p.go_back(); p.wait_for_timeout(700)
-    assert p.locator('#recipeViewer').count() == 0, 'viewer closed'
-    assert p.locator('.tidy-recipes-dialog').is_visible(), 'tidy page back'
-    assert p.locator('.tidy-recipes-dialog .tidy-dup-set').first.is_visible(), 'open sections kept'
-    assert p.locator('.master-categories').count() == 1
-    # X after changes asks first: Keep returns; Undo changes puts Tidy's own changes back; check closes without a prompt
-    t = p.locator('.tidy-recipes-dialog')
-    # (the unmerge/Undo above acted like an outside edit, so Tidy's baseline restarted; do one new Tidy action)
-    t.get_by_label('Delete Tidy Blank 00').click(); p.wait_for_timeout(500)
-    assert not p.evaluate("tidyT.has('Tidy Blank 00')")
-    t.get_by_label('Close Tidy up recipes').click(); p.wait_for_timeout(300)
-    q = p.get_by_role('dialog', name='Undo the changes you made here?'); assert q.count() == 1
-    q.get_by_role('button', name='Keep changes').click(); p.wait_for_timeout(300)
-    assert p.locator('.tidy-recipes-dialog').is_visible(), 'Keep returns to Tidy'
-    p.go_back(); p.wait_for_timeout(400)
-    assert p.get_by_role('dialog', name='Undo the changes you made here?').count() == 1, 'Back asks too'
-    p.get_by_role('button', name='Undo changes').click(); p.wait_for_timeout(700)
-    assert p.locator('.tidy-recipes-dialog').count() == 0
-    assert p.evaluate("tidyT.has('Tidy Blank 00')"), 'deleted recipe is back'
-    assert not p.evaluate("tidyT.has('Tidy Placeholder')"), 'changes before an outside edit are not undone'
-    # Always in the menu; no changes -> check closes silently
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
-    p.get_by_label('Done tidying: keep changes').click(); p.wait_for_timeout(300)
-    assert p.locator('.tidy-recipes-dialog').count() == 0 and p.get_by_role('dialog', name='Undo the changes you made here?').count() == 0
+    p.locator('#cancel').click(); p.wait_for_timeout(700); assert p.locator('#recipeViewer').count() == 1
+    p.go_back(); p.wait_for_timeout(900)
+    d = p.locator('.tidy-page').last
+    assert p.locator('#recipeViewer').count() == 0 and p.locator('.tidy-page').count() == 2 and d.get_attribute('aria-label') == 'Possible duplicates'
+    now = d.locator('.tidy-body').evaluate('b=>b.scrollTop'); assert abs(now - spot[0]) < 4, ('same spot', spot, now)
+    # earlier changes can still be undone after looking at a recipe
+    d.locator('.tidy-undo').click(); p.wait_for_timeout(250); assert p.evaluate("tidyT.count('Lemon Chicken Bake')") == 1
+    d.locator('.tidy-back').click(); p.wait_for_timeout(250); assert p.locator('.tidy-page').count() == 1
+    # Spice mixes open as a page too, and leaving asks nothing even after changes
+    d = job('empty'); d.get_by_label('Delete Tidy Placeholder').click(); p.wait_for_timeout(200)
+    p.go_back(); p.wait_for_timeout(250); p.go_back(); p.wait_for_timeout(300)
+    assert p.locator('.tidy-page').count() == 0 and p.get_by_role('dialog').count() == 0 and p.locator('.master-categories').count() == 1
+    assert not p.evaluate("tidyT.has('Tidy Placeholder')"); undo(); p.wait_for_timeout(200); assert p.evaluate("tidyT.has('Tidy Placeholder')"), "the app's own Undo works after leaving"
+    assert p.evaluate("[...document.body.children].filter(x=>x.inert).length") == 0
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v480 Tidy up recipes', flush=True)
+    print('PASS', name, 'v940 Tidy up recipes', flush=True)
 
 
 if __name__ == '__main__':

@@ -41,8 +41,9 @@ def run(browser, name):
         assert rv.get_by_role('button', name='Robot Stew', exact=True).count() == 1 and rv.get_by_role('button', name='Plain Orphan', exact=True).count() == 0, 'AI recipes list only'
         rv.get_by_label('Cancel suggested groups').click(); p.wait_for_timeout(400)
     # Group ideas
-    d = t2m.open_tidy(p)
-    d.locator('.tidy-section-head', has_text='Group ideas').click()
+    d = p.locator('body')
+    p.locator('#mealBottomNav button', has_text='Ask AI').click(); p.wait_for_timeout(400)
+    if p.locator('.group-ideas-view, .ai-job-card.open[data-ai-card=regroup]').count() == 0: p.locator('.ai-job-card-head', has_text='Group ideas').click(); p.wait_for_timeout(300)
     d.get_by_role('button', name='Suggest new groups with AI').click(); p.wait_for_timeout(500)
     k = p.get_by_role('dialog', name='Groups to keep')
     assert k.count() == 1, 'groups-to-keep step first'
@@ -53,7 +54,7 @@ def run(browser, name):
     pend = p.evaluate('gi.pending()')
     assert pend and pend.get('job') == 'regroup', 'v521: paste-back for group ideas'
     assert p.locator('.tidy-recipes-dialog').count() == 0
-    # v521: paste on Ask AI saves quietly (no recap), then Tidy shows the saved plans, all closed
+    # v521: paste on Ask AI saves quietly (no recap), then Ask AI shows the saved plans, all closed
     card = p.locator('.ai-paste-card')
     card.locator('textarea').fill('nothing useful here')
     card.get_by_role('button', name='Save group ideas').click(); p.wait_for_timeout(300)
@@ -62,8 +63,9 @@ def run(browser, name):
     card.get_by_role('button', name='Save group ideas').click(); p.wait_for_timeout(600)
     assert p.evaluate('gi.pending()') is None and p.locator('.group-ideas-dialog').count() == 0
     assert 'Saved 2 group plans' in p.locator('body').inner_text()
-    d = t2m.open_tidy(p)
-    d.locator('.tidy-section-head', has_text='Group ideas').click()
+    d = p.locator('body')
+    p.locator('#mealBottomNav button', has_text='Ask AI').click(); p.wait_for_timeout(400)
+    if p.locator('.group-ideas-view, .ai-job-card.open[data-ai-card=regroup]').count() == 0: p.locator('.ai-job-card-head', has_text='Group ideas').click(); p.wait_for_timeout(300)
     d.get_by_role('button', name='See saved ideas (2 plans)').click(); p.wait_for_timeout(500)
     v = p.locator('.group-ideas-dialog')
     assert v.locator('.tidy-section-body:visible').count() == 0, 'all plans closed'

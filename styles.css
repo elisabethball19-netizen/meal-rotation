@@ -3027,7 +3027,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .ai-group-again{margin:8px 0 2px;align-self:flex-start}
 
 /* v502 Suggested groups: small 'Suggest different groups' link in the help line; app-style group picker button */
-.ai-group-review .ai-group-again{display:inline;margin:0;padding:0;border:0;background:none;color:#327453;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.group-ideas-dialog .ai-group-again,.ai-group-review .ai-group-again{display:inline;margin:0;padding:0;border:0;background:none;color:#327453;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .ai-group-row .ai-group-pick{flex:0 1 46%;width:auto;min-height:40px;font-size:14px}
 
 /* v504 Suggested groups: group buttons stay on one line, sized to their text */
@@ -3992,3 +3992,23 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 [data-viewport-fitted]::after{content:'';position:absolute;left:0;right:0;top:100%;height:100vh;background:inherit;}
 /* v933 (D10): a typed side's Save as recipe is the longest label, so it has its own row; a skipped typed side is grey on a closed card, like a recipe side */body:not(.hide-action-labels) .inline-side-body .side-action-grid.shared-meal-action-grid:not(.group-inline-actions)>button.side-save-recipe[aria-label]{order:8;grid-column:1/-1}.plan-linked-names>span.side-sometimes-off{color:#8a9198!important}
 /* S259 (her ask 2026-12-23): ticked groceries are muted and crossed out, like To-dos and Task Planner's To buy list; only the item's own name, never the recipe names under it */.master-grocery-item:has(>.grocery-checkbox-target>input:checked) .grocery-ingredient-name,.manual-grocery-item:has(input:checked) .manual-grocery-text>span:first-child{text-decoration:line-through;color:#9aa3a0}
+/* v940 (D23): Tidy up recipes as full pages: back arrow, title, Undo; a page per job */
+.recipe-bulk-dialog.tidy-page{padding:0!important;background:#fff}
+.recipe-bulk-dialog.tidy-page>div{max-width:none!important;max-height:none!important;height:100%;border-radius:0;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 0;gap:0;overflow:hidden!important}
+.tidy-page-head{display:flex;align-items:center;gap:2px;flex:none;min-height:48px;margin:0 -6px 8px -10px}
+.tidy-page-head>strong{flex:1 1 auto;min-width:0;font-size:21px!important;line-height:1.2;font-weight:700}
+.tidy-page-head .iconbtn{flex:none;width:44px;height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;color:inherit}
+.tidy-page-head .tidy-undo.nothing-to-do{opacity:.35}
+.tidy-page>div>.tidy-body,.tidy-page>div>.spice-mix-body{flex:1 1 auto;min-height:0;overflow-y:auto;margin:0;padding:2px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+.tidy-page .tidy-job{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #dfe3e1;border-radius:12px;padding:10px 10px 10px 14px;margin:0 0 6px;min-height:62px;cursor:pointer}
+.tidy-job-text{flex:1 1 auto;min-width:0}.tidy-job-text strong{display:block;font-size:16px!important;line-height:1.25}.tidy-job-text small{display:block;color:#707782;font-size:13px;line-height:1.35;margin-top:2px}
+.tidy-job-count{flex:none;color:#3f7a5c;font-weight:650;font-size:15px}.tidy-job-arrow{flex:none;display:inline-flex;color:#555}
+.tidy-foot{margin:14px 2px 0;font-size:13px}
+.tidy-page .tidy-dup-set{margin:0 0 8px}.tidy-page .tidy-badge{font-size:14px!important}
+.tidy-diff{background:#f5f7f6;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px;line-height:1.4;color:#333}.tidy-diff strong{display:block;font-size:13px!important}.tidy-diff p{margin:0 0 6px;overflow-wrap:anywhere}.tidy-diff p:last-child{margin-bottom:0}
+.tidy-diff-more{background:transparent;border:0;padding:6px 0;min-height:36px;color:#22563c;font:inherit;font-size:13px;text-decoration:underline}
+.tidy-page .tidy-name-row{align-items:flex-start;flex-wrap:wrap;gap:0 8px;padding:9px 0}.tidy-name-pick{display:flex;align-items:flex-start;gap:12px;flex:1 1 calc(100% - 60px);max-width:calc(100% - 46px);min-width:0}.tidy-name-pick input{width:20px;height:20px;flex:none;margin:3px 0 0 2px}
+.tidy-page .tidy-name-row .tidy-edit-name{flex:none;margin:-6px -6px 0 0}.tidy-page .tidy-name-row .tidy-keep-name{margin:6px 0 2px 34px}.tidy-name-off .tidy-new-name{color:#707782;font-weight:400}.tidy-name-off .tidy-old-name{text-decoration:none!important}
+.tidy-names-bar{flex:none;display:flex;align-items:center;gap:4px;border-top:1px solid #dfe3e1;margin:0 -14px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px)) 6px}.tidy-names-bar .spice-mix-all svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tidy-names-bar .spice-mix-all:disabled{opacity:.3}
+.tidy-names-bar .tidy-rename-all{margin-left:auto;min-height:44px;border-radius:22px;padding:4px 20px;background:#e9f4ee;border-color:#3f7a5c;color:#1f1f1f;font-weight:650;font-size:15px}.tidy-names-bar .tidy-rename-all:disabled{opacity:.4}
+.tidy-page.spice-mix-dialog>div>.meal-unified-actions{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.tidy-page.spice-mix-dialog>div>.meal-unified-actions.spice-mix-selectactions{grid-template-columns:repeat(3,minmax(0,1fr))}.tidy-page .meal-unified-actions button[hidden]{display:none!important}

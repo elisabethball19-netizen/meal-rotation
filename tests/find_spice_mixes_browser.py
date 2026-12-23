@@ -12,7 +12,7 @@ import how_was_it_browser  # noqa: E402,F401
 
 OUT = Path(os.environ.get('SPICE_OUT', '/tmp/spice_mixes'))
 OUT.mkdir(parents=True, exist_ok=True)
-sb.fixture.HOOK += r'''window.mixT={
+sb.fixture.HOOK += r'''window.mixT={review:()=>openSpiceMixReview(),
  add:o=>{const m={id:id++,cat:o.cat||cats[0],rotation:false,recipeStatus:'up-next',ingredients:[],instructions:[],...o};meals.push(m);persist();return m.id},
  found:()=>spiceMixFindings().found.map(c=>[c.meal.name,c.lines.length]),
  saved:()=>spiceMixFindings().saved.map(s=>s.mix.name),
@@ -59,8 +59,7 @@ def run(browser, name):
     assert not ev("mixT.hasGroup('Mixes')")
     # Meal Groups ⋯ -> Find spice mixes
     ev('mixT.groups()'); p.wait_for_timeout(300)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    p.evaluate('mixT.review()'); p.wait_for_timeout(400)
     d = p.locator('.spice-mix-dialog')
     assert d.count() == 1 and d.locator('.spice-mix-card').count() == 3, d.inner_text()
     assert 'Select which recipes you\u2019d like to create bulk mixes for.' in d.inner_text()
@@ -122,16 +121,14 @@ def run(browser, name):
     # One Undo removes the mix and the new group; then save again
     ev('hwi.undo()'); p.wait_for_timeout(300)
     assert ev("mixT.count('Shrimp Taco Mix')") == 0 and not ev("mixT.hasGroup('Mixes')"), 'Undo removes mix + group'
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    p.evaluate('mixT.review()'); p.wait_for_timeout(400)
     d = p.locator('.spice-mix-dialog')
     assert d.locator('.spice-mix-card').count() == 2, 'Fajitas stays dismissed'
     d.locator('.spice-mix-card').filter(has_text='Shrimp Tacos').locator('.spice-mix-tick').check()
     d.get_by_label('Save ticked mixes').click(); p.wait_for_timeout(500)
     assert ev("mixT.count('Shrimp Taco Mix')") == 1 and ev("mixT.groupOn('Mixes')") is False
     # Saved mixes are not offered again (and there is no Saved list)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
-    p.get_by_role('button', name='Find spice mixes').click(); p.wait_for_timeout(400)
+    p.evaluate('mixT.review()'); p.wait_for_timeout(400)
     d = p.locator('.spice-mix-dialog')
     assert d.locator('.spice-mix-card').count() == 1 and 'Saved' not in d.inner_text() and 'Shrimp' not in d.inner_text(), d.inner_text()
     d.get_by_label('Close Find spice mixes').click(); p.wait_for_timeout(300)
