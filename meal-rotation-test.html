@@ -6782,6 +6782,16 @@ function makeAheadTaskDescription(item,todayContext=false){
  if(item.preview&&!displayedOffset&&!useTomorrow&&!useToday)context+=' next week';
  return item.task.description+context;
 }
+// v788 (her 13:13): a card in the upper two thirds of the visible page stays put; otherwise the page scrolls so it sits near the middle, not at the very top.
+// highlightPageCard then plays the tapped to-do's shadow once scrolling stops. Shared by to-dos and a group picked in search (S261, v939).
+function bringPageCardIntoView(el){
+ const r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*2/3;
+ if(!inView)scrollTo({top:Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+function highlightPageCard(card){
+ let quiet;const highlight=()=>{clearTimeout(quiet);window.removeEventListener('scroll',settle);if(!card.isConnected)return;card.classList.add('preparation-meal-target');setTimeout(()=>card.classList.remove('preparation-meal-target'),2200)},settle=()=>{clearTimeout(quiet);quiet=setTimeout(highlight,140)};
+ window.addEventListener('scroll',settle,{passive:true});settle();
+}
 function navigateToPreparationMeal(item){
  const occurrence=rotationOccurrenceKey({...item.entry,planId:item.plan.id}),matches=(plan,entry)=>rotationOccurrenceKey({...entry,planId:plan.id})===occurrence&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))===item.scheduled;
  const locate=()=>{const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return null;
@@ -6797,9 +6807,8 @@ function navigateToPreparationMeal(item){
   if(activePlanId!==target.plan.id)loadMealPlan(target.plan.id,false);
   showTop=true;groceryTabActive=false,aiTabActive=false;allMealsActive=false;rotationWeekOffset=target.offset;editId=null;render();
   requestAnimationFrame(()=>{const meal=[...document.querySelectorAll('#list [data-rotation-occurrence]')].find(node=>node.dataset.rotationOccurrence===occurrence);
-   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');/* v788 (her 13:13): a card in the upper two thirds of the visible page is only highlighted; otherwise scroll so it sits near the middle of the visible page, not at the very top */
-   {const el=card||meal,r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*2/3;if(!inView){const want=Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2));scrollTo({top:want,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}
-   meal.focus({preventScroll:true});if(card){let quiet;const highlight=()=>{clearTimeout(quiet);window.removeEventListener('scroll',settle);if(!card.isConnected)return;card.classList.add('preparation-meal-target');setTimeout(()=>card.classList.remove('preparation-meal-target'),2200)},settle=()=>{clearTimeout(quiet);quiet=setTimeout(highlight,140)};window.addEventListener('scroll',settle,{passive:true});settle()};
+   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');bringPageCardIntoView(card||meal);
+   meal.focus({preventScroll:true});if(card)highlightPageCard(card);
   });
  });
 }
@@ -16262,10 +16271,13 @@ function groupsPageSearchBox(){
  const open=async meal=>{input.blur();panel.hidden=true;const m=meals.find(x=>String(x.id)===String(meal.id));if(m)openSavedMealRecipe(m,null,captureMealEditorOrigin())};
  /* S261 (her pick 2026-12-23 3:05 PM): search finds meal groups too, listed above the meals. A group matches when each typed word starts a word of its name (2+ letters), so meals are not buried. */
  const groupHits=q=>{const words=searchWords(q);return q.length<2||!words.length?[]:currentMasterGroupOrder().filter(cat=>{const own=searchWords(cat);return words.every(w=>own.some(c=>c.startsWith(w)||singularSearchWord(c)===singularSearchWord(w)))})};
- const goToGroup=cat=>{input.blur();panel.hidden=true;groupsPageSearch='';/* a filter would hide a group with no matching meals */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};openMasterCategories(cat)};
+ /* v939 (her note 2026-12-23 3:22 PM): the group stays closed, and is placed and highlighted like the meal card of a tapped to-do */
+ const goToFoundGroup=cat=>{input.blur();panel.hidden=true;groupsPageSearch='';/* a filter would hide a group with no matching meals */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};
+  const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;if(!recipeBulkMode)masterExpandedCategories.clear();renderList({readOnly:true});
+  requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat);if(card){bringPageCardIntoView(card);highlightPageCard(card)}})};
  const draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value);if(!q)return;
   const groups=groupHits(q);
-  for(const cat of groups){const b=document.createElement('button');b.type='button';b.className='groups-search-result groups-search-group';b.dataset.group=cat;const name=document.createElement('span');name.className='groups-search-name';name.textContent=cat;const meta=document.createElement('span');meta.className='groups-search-meta';const n=masterRecipeOrder(cat).length;meta.textContent='Meal group · '+n+(n===1?' meal':' meals');b.append(name,meta);b.onclick=()=>goToGroup(cat);list.append(b)}
+  for(const cat of groups){const b=document.createElement('button');b.type='button';b.className='groups-search-result groups-search-group';b.dataset.group=cat;const name=document.createElement('span');name.className='groups-search-name';name.textContent=cat;const meta=document.createElement('span');meta.className='groups-search-meta';const n=masterRecipeOrder(cat).length;meta.textContent='Meal group · '+n+(n===1?' meal':' meals');b.append(name,meta);b.onclick=()=>goToFoundGroup(cat);list.append(b)}
   const matches=meals.filter(m=>!m.leftoversCard&&(mealMatchesSearch(m,q,groupsPageSearchIngredients)||mealLabelHit(m,q)));
   const byName=new Set(matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id)),rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2,live=searchInRotationOrder();/* S231 (her ask 2026-12-20 6:55 PM): meals in rotation first */matches.sort((a,b)=>live(a)-live(b)||rank(a)-rank(b)||String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'}));
   const seen=new Set(),rows=matches.filter(m=>{const k=sharedRecipeIdentity(m);if(seen.has(k))return false;seen.add(k);return true});

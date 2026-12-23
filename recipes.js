@@ -1986,6 +1986,16 @@ function makeAheadTaskDescription(item,todayContext=false){
  if(item.preview&&!displayedOffset&&!useTomorrow&&!useToday)context+=' next week';
  return item.task.description+context;
 }
+// v788 (her 13:13): a card in the upper two thirds of the visible page stays put; otherwise the page scrolls so it sits near the middle, not at the very top.
+// highlightPageCard then plays the tapped to-do's shadow once scrolling stops. Shared by to-dos and a group picked in search (S261, v939).
+function bringPageCardIntoView(el){
+ const r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*2/3;
+ if(!inView)scrollTo({top:Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+function highlightPageCard(card){
+ let quiet;const highlight=()=>{clearTimeout(quiet);window.removeEventListener('scroll',settle);if(!card.isConnected)return;card.classList.add('preparation-meal-target');setTimeout(()=>card.classList.remove('preparation-meal-target'),2200)},settle=()=>{clearTimeout(quiet);quiet=setTimeout(highlight,140)};
+ window.addEventListener('scroll',settle,{passive:true});settle();
+}
 function navigateToPreparationMeal(item){
  const occurrence=rotationOccurrenceKey({...item.entry,planId:item.plan.id}),matches=(plan,entry)=>rotationOccurrenceKey({...entry,planId:plan.id})===occurrence&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))===item.scheduled;
  const locate=()=>{const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return null;
@@ -2001,9 +2011,8 @@ function navigateToPreparationMeal(item){
   if(activePlanId!==target.plan.id)loadMealPlan(target.plan.id,false);
   showTop=true;groceryTabActive=false,aiTabActive=false;allMealsActive=false;rotationWeekOffset=target.offset;editId=null;render();
   requestAnimationFrame(()=>{const meal=[...document.querySelectorAll('#list [data-rotation-occurrence]')].find(node=>node.dataset.rotationOccurrence===occurrence);
-   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');/* v788 (her 13:13): a card in the upper two thirds of the visible page is only highlighted; otherwise scroll so it sits near the middle of the visible page, not at the very top */
-   {const el=card||meal,r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*2/3;if(!inView){const want=Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2));scrollTo({top:want,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}
-   meal.focus({preventScroll:true});if(card){let quiet;const highlight=()=>{clearTimeout(quiet);window.removeEventListener('scroll',settle);if(!card.isConnected)return;card.classList.add('preparation-meal-target');setTimeout(()=>card.classList.remove('preparation-meal-target'),2200)},settle=()=>{clearTimeout(quiet);quiet=setTimeout(highlight,140)};window.addEventListener('scroll',settle,{passive:true});settle()};
+   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');bringPageCardIntoView(card||meal);
+   meal.focus({preventScroll:true});if(card)highlightPageCard(card);
   });
  });
 }
