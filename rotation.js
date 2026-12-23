@@ -1257,16 +1257,18 @@ function mealMatchesSearch(m,query,withIngredients=false){
 }
 // Search -> "Show in Meal Groups" (2026-11-19): open the recipe's section, group and Regulars/Off menu list,
 // scroll it to the middle of the screen and flash it. Shared copies go to the first one in a Weekly group.
-function locateRecipeInGroups(meal){
+function locateRecipeInGroups(meal,land=null){
  const copies=meal.linkGroup?meals.filter(m=>m.linkGroup===meal.linkGroup):[meal],target=copies.find(m=>m.cat&&groupUsesRotation(m.cat))||copies[0]||meal,cat=target.cat&&cats.includes(target.cat)?target.cat:'';
  setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;editId=null;menuCat=null;expandedGroupRecipe=null;masterExpansionInitialized=true;
  if(cat){const assigned=new Set([weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].flatMap(map=>Object.values(map||{}).flatMap(v=>Array.isArray(v)?v:[v])));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned.has(cat)?'weekly':'other',true);masterExpandedCategories.add(cat);if(groupUsesRotation(cat))setMasterRecipeSectionOpen(cat,recipeStatus(target)==='rotation'?'rotation':'up-next',true)}
  else{setGroupPageSectionOpen(target.aiRecipe?'ai':target.clippedRecipe?'clipped':'unassigned',true);masterExpandedCategories.add('')}/* v874: AI and Clipped recipes open their own section */
  render();
- const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,find=()=>{
   const card=cat?[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat):null;
-  const row=[...(card||document.getElementById('list')).querySelectorAll('[data-meal-id]')].find(el=>el.dataset.mealId===String(target.id)&&el.getClientRects().length);if(!row)return;
+  return [...(card||document.getElementById('list')).querySelectorAll('[data-meal-id]')].find(el=>el.dataset.mealId===String(target.id)&&el.getClientRects().length)};
+ if(land){land(find);return}/* v941: the Meal Groups search bar places and highlights it like a group */
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const row=find();if(!row)return;
   row.scrollIntoView({block:'center',behavior:reduce?'instant':'smooth'});row.classList.remove('search-locate-flash');void row.offsetWidth;row.classList.add('search-locate-flash');setTimeout(()=>row.classList.remove('search-locate-flash'),1600);
  }));
 }

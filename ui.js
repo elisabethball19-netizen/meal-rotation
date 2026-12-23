@@ -4841,6 +4841,7 @@ function groupsPageSearchBox(){
  const input=document.createElement('input');input.type='search';input.className='groups-page-search';input.placeholder='Search meals or groups';input.setAttribute('aria-label','Search meals or groups');input.autocomplete='off';input.value=groupsPageSearch;input.setAttribute('aria-expanded','false');input.setAttribute('aria-controls','groupsSearchResults');
  const panel=document.createElement('div');panel.className='groups-search-panel';panel.id='groupsSearchResults';panel.hidden=true;
  panel.addEventListener('pointerdown',e=>{if(!e.target.closest('.groups-search-results'))e.preventDefault()});/* keep the keyboard up while ticking the box */
+ panel.addEventListener('mousedown',e=>e.preventDefault());/* v941: pressing a result must not take the focus and close the list before the tap lands */
  const ingRow=document.createElement('label');ingRow.className='groups-search-ingredients';const ing=document.createElement('input');ing.type='checkbox';ing.className='check';ing.checked=groupsPageSearchIngredients;ingRow.append(ing,document.createTextNode('Search ingredients too'));
  const list=document.createElement('div');list.className='groups-search-results';list.setAttribute('aria-live','polite');
  panel.append(ingRow,list);
@@ -4849,10 +4850,15 @@ function groupsPageSearchBox(){
  const open=async meal=>{input.blur();panel.hidden=true;const m=meals.find(x=>String(x.id)===String(meal.id));if(m)openSavedMealRecipe(m,null,captureMealEditorOrigin())};
  /* S261 (her pick 2026-12-23 3:05 PM): search finds meal groups too, listed above the meals. A group matches when each typed word starts a word of its name (2+ letters), so meals are not buried. */
  const groupHits=q=>{const words=searchWords(q);return q.length<2||!words.length?[]:currentMasterGroupOrder().filter(cat=>{const own=searchWords(cat);return words.every(w=>own.some(c=>c.startsWith(w)||singularSearchWord(c)===singularSearchWord(w)))})};
- /* v939 (her note 2026-12-23 3:22 PM): the group stays closed, and is placed and highlighted like the meal card of a tapped to-do */
- const goToFoundGroup=cat=>{input.blur();panel.hidden=true;groupsPageSearch='';/* a filter would hide a group with no matching meals */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};
-  const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;if(!recipeBulkMode)masterExpandedCategories.clear();renderList({readOnly:true});
-  requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat);if(card){bringPageCardIntoView(card);highlightPageCard(card)}})};
+ /* v939-v941 (her notes 2026-12-23 3:22-3:31 PM): a picked group stays closed, lands a little above the middle of the page and is highlighted like a tapped to-do's meal card.
+    The page slides only once the phone keyboard has closed; sliding while the page was still growing landed in the wrong place. */
+ const viewHeight=()=>window.visualViewport?.height||innerHeight;let fullHeight=viewHeight();
+ const leaveSearch=()=>{input.blur();panel.hidden=true;groupsPageSearch='';/* a filter could hide the group or meal */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};if(!recipeBulkMode)masterExpandedCategories.clear()};
+ const land=find=>{const until=performance.now()+900,go=()=>{if(viewHeight()<fullHeight-60&&performance.now()<until){setTimeout(go,50);return}requestAnimationFrame(()=>{const el=find();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5))})};go()};
+ const goToFoundGroup=cat=>{leaveSearch();
+  const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;renderList({readOnly:true});
+  land(()=>[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat))};
+ const showInGroup=meal=>{const m=meals.find(x=>String(x.id)===String(meal.id));if(!m)return;leaveSearch();locateRecipeInGroups(m,land)};
  const draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value);if(!q)return;
   const groups=groupHits(q);
   for(const cat of groups){const b=document.createElement('button');b.type='button';b.className='groups-search-result groups-search-group';b.dataset.group=cat;const name=document.createElement('span');name.className='groups-search-name';name.textContent=cat;const meta=document.createElement('span');meta.className='groups-search-meta';const n=masterRecipeOrder(cat).length;meta.textContent='Meal group · '+n+(n===1?' meal':' meals');b.append(name,meta);b.onclick=()=>goToFoundGroup(cat);list.append(b)}
@@ -4862,10 +4868,13 @@ function groupsPageSearchBox(){
   if(!rows.length){if(!groups.length){const none=document.createElement('p');none.className='muted groups-search-none';none.textContent='No matching meals or groups.';list.append(none)}return}
   for(const m of rows){const b=document.createElement('button');b.type='button';b.className='groups-search-result';b.dataset.mealId=String(m.id);const name=document.createElement('span');name.className='groups-search-name';name.textContent=m.name||'Untitled meal';const key=sharedRecipeIdentity(m),where=[...new Set(meals.filter(x=>sharedRecipeIdentity(x)===key).map(x=>x.cat||(x.aiRecipe?'AI recipes':x.clippedRecipe?'Clipped recipes':'Unassigned meals')))].join(', ');const meta=document.createElement('span');meta.className='groups-search-meta';/* v875 (her note 2026-12-19 2:18 PM): In rotation / Paused only where the group has those sections (not Clipped, AI, Unassigned or groups without a rotation) */const sectioned=meals.some(x=>sharedRecipeIdentity(x)===key&&x.cat&&groupUsesRotation(x.cat));meta.textContent=where+(sectioned?' · '+recipeStatusLabel(recipeStatus(m)):'');b.append(name,meta);
    if(!byName.has(m.id)){const tag=mealLabelHit(m,q),hit=tag?'Tag: '+tag:mealIngredientHit(m,q)&&'Ingredient: '+mealIngredientHit(m,q);if(hit){const h=document.createElement('span');h.className='groups-search-meta groups-search-hit';h.textContent=hit;b.append(h)}}
-   b.onclick=()=>open(m);list.append(b)}
+   b.onclick=()=>open(m);
+   /* v941 (her ask 2026-12-23 3:34 PM): the old Search meals pop-up's arrow is back; it goes to the meal in its group instead of the recipe */
+   const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(m.name||'Untitled meal')+' in Meal Groups');locate.onclick=()=>showInGroup(m);
+   const row=document.createElement('div');row.className='groups-search-row';row.append(b,locate);list.append(row)}
  };
  const sync=()=>{const show=document.activeElement===input;panel.hidden=!show;input.setAttribute('aria-expanded',String(show));clear.hidden=!show&&!input.value/* S228 (her note 9:16 PM): the X shows as soon as the search is open, to close it */};
- input.onfocus=()=>{draw();sync()};input.onblur=()=>setTimeout(sync,0);
+ input.onfocus=()=>{fullHeight=Math.max(fullHeight,viewHeight());draw();sync()};input.onblur=()=>setTimeout(sync,0);
  input.oninput=()=>{groupsPageSearch=input.value;clear.hidden=!input.value;draw();sync()};
  input.onkeydown=e=>{if(e.key==='Enter'){const first=list.querySelector('.groups-search-result');if(first){e.preventDefault();first.click()}}else if(e.key==='Escape')input.blur()};
  ing.onchange=()=>{groupsPageSearchIngredients=ing.checked;draw();input.focus({preventScroll:true})};

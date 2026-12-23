@@ -1988,13 +1988,17 @@ function makeAheadTaskDescription(item,todayContext=false){
 }
 // v788 (her 13:13): a card in the upper two thirds of the visible page stays put; otherwise the page scrolls so it sits near the middle, not at the very top.
 // highlightPageCard then plays the tapped to-do's shadow once scrolling stops. Shared by to-dos and a group picked in search (S261, v939).
-function bringPageCardIntoView(el){
- const r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*2/3;
- if(!inView)scrollTo({top:Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+// at / keep: where its middle goes, and how low it may already be, as parts of the visible page (a group from search sits a little higher, v941).
+function bringPageCardIntoView(el,at=1/2,keep=2/3){
+ const r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*keep;
+ const top=Math.max(0,scrollY+r.top-Math.max(8,bottom*at-r.height/2)),moves=!inView&&Math.abs(Math.min(top,document.documentElement.scrollHeight-innerHeight)-scrollY)>2;
+ if(moves)scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ return moves;
 }
-function highlightPageCard(card){
+// moving: a slide was just asked for, so give a slow phone time to start it (v941; the highlight could play before the page moved).
+function highlightPageCard(card,moving=false){
  let quiet;const highlight=()=>{clearTimeout(quiet);window.removeEventListener('scroll',settle);if(!card.isConnected)return;card.classList.add('preparation-meal-target');setTimeout(()=>card.classList.remove('preparation-meal-target'),2200)},settle=()=>{clearTimeout(quiet);quiet=setTimeout(highlight,140)};
- window.addEventListener('scroll',settle,{passive:true});settle();
+ window.addEventListener('scroll',settle,{passive:true});quiet=setTimeout(highlight,moving?800:140);
 }
 function navigateToPreparationMeal(item){
  const occurrence=rotationOccurrenceKey({...item.entry,planId:item.plan.id}),matches=(plan,entry)=>rotationOccurrenceKey({...entry,planId:plan.id})===occurrence&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))===item.scheduled;
@@ -2011,8 +2015,8 @@ function navigateToPreparationMeal(item){
   if(activePlanId!==target.plan.id)loadMealPlan(target.plan.id,false);
   showTop=true;groceryTabActive=false,aiTabActive=false;allMealsActive=false;rotationWeekOffset=target.offset;editId=null;render();
   requestAnimationFrame(()=>{const meal=[...document.querySelectorAll('#list [data-rotation-occurrence]')].find(node=>node.dataset.rotationOccurrence===occurrence);
-   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');bringPageCardIntoView(card||meal);
-   meal.focus({preventScroll:true});if(card)highlightPageCard(card);
+   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');const moving=bringPageCardIntoView(card||meal);
+   meal.focus({preventScroll:true});if(card)highlightPageCard(card,moving);
   });
  });
 }

@@ -380,7 +380,7 @@ body{padding-bottom:calc(310px + env(safe-area-inset-bottom, 0px));}
 /* Unified headings and separators across the app views. */
 #list .view-page-title,#list .master-categories-heading h2,#list .meal-plan-grocery > h2,#list .all-meals-overview > h2{font-size:20px;line-height:1.3;font-weight:700;text-align:left;}
 #list .master-categories-heading{border-bottom:1px solid #dedede;}
-.groups-page-search{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:10px 0 8px;padding:8px;border:1px solid #cfd5dd;border-radius:7px;background:#fff;color:inherit;font:inherit;font-size:16px}.groups-page-search:focus{outline:2px solid #3f7a5c;outline-offset:-1px}.groups-search-empty{margin:12px 2px}.groups-page-search-box{position:relative;margin:10px 0 8px}.groups-page-search-box>.groups-page-search{margin:0}.groups-search-panel{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;background:#fff;border:1px solid #cfd5dd;border-radius:10px;box-shadow:0 8px 22px rgba(35,48,60,.18);max-height:min(60vh,420px);display:flex;flex-direction:column;overflow:hidden}.groups-search-panel[hidden]{display:none}.groups-search-ingredients{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 12px;border-bottom:1px solid #e6e9ed;font-size:15px;color:#3c4850;cursor:pointer;flex-shrink:0}.groups-search-results{overflow-y:auto;overscroll-behavior:contain}.groups-search-result{display:block;width:100%;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid #eef0f2;background:#fff;color:inherit;font:inherit;border-radius:0}.groups-search-result:last-child{border-bottom:0}.groups-search-name{display:block;font-size:16px}.groups-search-meta{display:block;font-size:13px;color:#637080;margin-top:3px}.groups-search-none{margin:10px 12px}.groups-page-filter-row{display:flex;align-items:center;gap:6px;margin:0 0 8px}.groups-page-filter-row>.groups-page-search{margin:0;flex:1 1 auto;min-width:0}.groups-search-line{margin:0}
+.groups-page-search{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:10px 0 8px;padding:8px;border:1px solid #cfd5dd;border-radius:7px;background:#fff;color:inherit;font:inherit;font-size:16px}.groups-page-search:focus{outline:2px solid #3f7a5c;outline-offset:-1px}.groups-search-empty{margin:12px 2px}.groups-page-search-box{position:relative;margin:10px 0 8px}.groups-page-search-box>.groups-page-search{margin:0}.groups-search-panel{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;background:#fff;border:1px solid #cfd5dd;border-radius:10px;box-shadow:0 8px 22px rgba(35,48,60,.18);max-height:min(60vh,420px);display:flex;flex-direction:column;overflow:hidden}.groups-search-panel[hidden]{display:none}.groups-search-ingredients{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 12px;border-bottom:1px solid #e6e9ed;font-size:15px;color:#3c4850;cursor:pointer;flex-shrink:0}.groups-search-results{overflow-y:auto;overscroll-behavior:contain}.groups-search-result{display:block;width:100%;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid #eef0f2;background:#fff;color:inherit;font:inherit;border-radius:0}.groups-search-result:last-child{border-bottom:0}.groups-search-row{display:flex;align-items:center;border-bottom:1px solid #eef0f2}.groups-search-row:last-child{border-bottom:0}.groups-search-row>.groups-search-result{flex:1 1 auto;width:auto;min-width:0;border-bottom:0;padding-right:4px}.groups-search-row>.recipe-search-locate{margin-right:4px}/* v941 */.groups-search-name{display:block;font-size:16px}.groups-search-meta{display:block;font-size:13px;color:#637080;margin-top:3px}.groups-search-none{margin:10px 12px}.groups-page-filter-row{display:flex;align-items:center;gap:6px;margin:0 0 8px}.groups-page-filter-row>.groups-page-search{margin:0;flex:1 1 auto;min-width:0}.groups-search-line{margin:0}
 /* v887 (her note 2026-12-19 8:44 PM): the search's clear X sits back inside the box, medium: a 22px glyph (lines 11px) in a 36px button, shown while there is text. Same size in Task Planner. */
 .groups-search-line{position:relative}
 .groups-search-line>.groups-page-search{padding-right:42px}
@@ -1876,6 +1876,7 @@ fieldset.ai-suggest-choices legend{padding:0;margin:0 0 4px;font-size:13px;color
 #recipeViewer .recipe-step-return .recipe-current-step::after{content:none;}
 #recipeViewer .recipe-step-return .recipe-current-step svg{width:32px;height:32px;stroke-width:2.2;}
 #list .preparation-meal-target{animation:preparation-phone-feedback 2.2s ease-out forwards!important;}
+#list :is(.master-category-meal,.unassigned-row).preparation-meal-target{background-color:#fff;border-radius:8px;position:relative;z-index:1;}/* v941: a plain row needs a surface, or the shadow falls on its words; a coloured row keeps its own color */
 @keyframes preparation-phone-feedback{0%,55%{filter:drop-shadow(0 3px 9px rgba(35,48,60,.48));}100%{filter:drop-shadow(0 0 0 transparent);}}
 @media(prefers-reduced-motion:reduce){#list .preparation-meal-target{animation:none!important;filter:drop-shadow(0 3px 8px rgba(35,48,60,.4));}}
 .recipe-source-action{flex:0 1 auto!important;height:auto!important;border:0;background:transparent;display:inline-flex!important;align-items:center;gap:7px;width:auto!important;min-height:44px;padding:4px 0!important;font:inherit!important;}
@@ -6784,13 +6785,17 @@ function makeAheadTaskDescription(item,todayContext=false){
 }
 // v788 (her 13:13): a card in the upper two thirds of the visible page stays put; otherwise the page scrolls so it sits near the middle, not at the very top.
 // highlightPageCard then plays the tapped to-do's shadow once scrolling stops. Shared by to-dos and a group picked in search (S261, v939).
-function bringPageCardIntoView(el){
- const r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*2/3;
- if(!inView)scrollTo({top:Math.max(0,scrollY+r.top-Math.max(8,(bottom-r.height)/2)),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+// at / keep: where its middle goes, and how low it may already be, as parts of the visible page (a group from search sits a little higher, v941).
+function bringPageCardIntoView(el,at=1/2,keep=2/3){
+ const r=el.getBoundingClientRect(),nav=document.getElementById('mealBottomNav'),bottom=nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight,inView=r.top>=0&&(r.top+r.bottom)/2<=bottom*keep;
+ const top=Math.max(0,scrollY+r.top-Math.max(8,bottom*at-r.height/2)),moves=!inView&&Math.abs(Math.min(top,document.documentElement.scrollHeight-innerHeight)-scrollY)>2;
+ if(moves)scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ return moves;
 }
-function highlightPageCard(card){
+// moving: a slide was just asked for, so give a slow phone time to start it (v941; the highlight could play before the page moved).
+function highlightPageCard(card,moving=false){
  let quiet;const highlight=()=>{clearTimeout(quiet);window.removeEventListener('scroll',settle);if(!card.isConnected)return;card.classList.add('preparation-meal-target');setTimeout(()=>card.classList.remove('preparation-meal-target'),2200)},settle=()=>{clearTimeout(quiet);quiet=setTimeout(highlight,140)};
- window.addEventListener('scroll',settle,{passive:true});settle();
+ window.addEventListener('scroll',settle,{passive:true});quiet=setTimeout(highlight,moving?800:140);
 }
 function navigateToPreparationMeal(item){
  const occurrence=rotationOccurrenceKey({...item.entry,planId:item.plan.id}),matches=(plan,entry)=>rotationOccurrenceKey({...entry,planId:plan.id})===occurrence&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))===item.scheduled;
@@ -6807,8 +6812,8 @@ function navigateToPreparationMeal(item){
   if(activePlanId!==target.plan.id)loadMealPlan(target.plan.id,false);
   showTop=true;groceryTabActive=false,aiTabActive=false;allMealsActive=false;rotationWeekOffset=target.offset;editId=null;render();
   requestAnimationFrame(()=>{const meal=[...document.querySelectorAll('#list [data-rotation-occurrence]')].find(node=>node.dataset.rotationOccurrence===occurrence);
-   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');bringPageCardIntoView(card||meal);
-   meal.focus({preventScroll:true});if(card)highlightPageCard(card);
+   if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');const moving=bringPageCardIntoView(card||meal);
+   meal.focus({preventScroll:true});if(card)highlightPageCard(card,moving);
   });
  });
 }
@@ -8795,16 +8800,18 @@ function mealMatchesSearch(m,query,withIngredients=false){
 }
 // Search -> "Show in Meal Groups" (2026-11-19): open the recipe's section, group and Regulars/Off menu list,
 // scroll it to the middle of the screen and flash it. Shared copies go to the first one in a Weekly group.
-function locateRecipeInGroups(meal){
+function locateRecipeInGroups(meal,land=null){
  const copies=meal.linkGroup?meals.filter(m=>m.linkGroup===meal.linkGroup):[meal],target=copies.find(m=>m.cat&&groupUsesRotation(m.cat))||copies[0]||meal,cat=target.cat&&cats.includes(target.cat)?target.cat:'';
  setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;editId=null;menuCat=null;expandedGroupRecipe=null;masterExpansionInitialized=true;
  if(cat){const assigned=new Set([weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].flatMap(map=>Object.values(map||{}).flatMap(v=>Array.isArray(v)?v:[v])));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned.has(cat)?'weekly':'other',true);masterExpandedCategories.add(cat);if(groupUsesRotation(cat))setMasterRecipeSectionOpen(cat,recipeStatus(target)==='rotation'?'rotation':'up-next',true)}
  else{setGroupPageSectionOpen(target.aiRecipe?'ai':target.clippedRecipe?'clipped':'unassigned',true);masterExpandedCategories.add('')}/* v874: AI and Clipped recipes open their own section */
  render();
- const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,find=()=>{
   const card=cat?[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat):null;
-  const row=[...(card||document.getElementById('list')).querySelectorAll('[data-meal-id]')].find(el=>el.dataset.mealId===String(target.id)&&el.getClientRects().length);if(!row)return;
+  return [...(card||document.getElementById('list')).querySelectorAll('[data-meal-id]')].find(el=>el.dataset.mealId===String(target.id)&&el.getClientRects().length)};
+ if(land){land(find);return}/* v941: the Meal Groups search bar places and highlights it like a group */
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const row=find();if(!row)return;
   row.scrollIntoView({block:'center',behavior:reduce?'instant':'smooth'});row.classList.remove('search-locate-flash');void row.offsetWidth;row.classList.add('search-locate-flash');setTimeout(()=>row.classList.remove('search-locate-flash'),1600);
  }));
 }
@@ -16263,6 +16270,7 @@ function groupsPageSearchBox(){
  const input=document.createElement('input');input.type='search';input.className='groups-page-search';input.placeholder='Search meals or groups';input.setAttribute('aria-label','Search meals or groups');input.autocomplete='off';input.value=groupsPageSearch;input.setAttribute('aria-expanded','false');input.setAttribute('aria-controls','groupsSearchResults');
  const panel=document.createElement('div');panel.className='groups-search-panel';panel.id='groupsSearchResults';panel.hidden=true;
  panel.addEventListener('pointerdown',e=>{if(!e.target.closest('.groups-search-results'))e.preventDefault()});/* keep the keyboard up while ticking the box */
+ panel.addEventListener('mousedown',e=>e.preventDefault());/* v941: pressing a result must not take the focus and close the list before the tap lands */
  const ingRow=document.createElement('label');ingRow.className='groups-search-ingredients';const ing=document.createElement('input');ing.type='checkbox';ing.className='check';ing.checked=groupsPageSearchIngredients;ingRow.append(ing,document.createTextNode('Search ingredients too'));
  const list=document.createElement('div');list.className='groups-search-results';list.setAttribute('aria-live','polite');
  panel.append(ingRow,list);
@@ -16271,10 +16279,15 @@ function groupsPageSearchBox(){
  const open=async meal=>{input.blur();panel.hidden=true;const m=meals.find(x=>String(x.id)===String(meal.id));if(m)openSavedMealRecipe(m,null,captureMealEditorOrigin())};
  /* S261 (her pick 2026-12-23 3:05 PM): search finds meal groups too, listed above the meals. A group matches when each typed word starts a word of its name (2+ letters), so meals are not buried. */
  const groupHits=q=>{const words=searchWords(q);return q.length<2||!words.length?[]:currentMasterGroupOrder().filter(cat=>{const own=searchWords(cat);return words.every(w=>own.some(c=>c.startsWith(w)||singularSearchWord(c)===singularSearchWord(w)))})};
- /* v939 (her note 2026-12-23 3:22 PM): the group stays closed, and is placed and highlighted like the meal card of a tapped to-do */
- const goToFoundGroup=cat=>{input.blur();panel.hidden=true;groupsPageSearch='';/* a filter would hide a group with no matching meals */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};
-  const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;if(!recipeBulkMode)masterExpandedCategories.clear();renderList({readOnly:true});
-  requestAnimationFrame(()=>{const card=[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat);if(card){bringPageCardIntoView(card);highlightPageCard(card)}})};
+ /* v939-v941 (her notes 2026-12-23 3:22-3:31 PM): a picked group stays closed, lands a little above the middle of the page and is highlighted like a tapped to-do's meal card.
+    The page slides only once the phone keyboard has closed; sliding while the page was still growing landed in the wrong place. */
+ const viewHeight=()=>window.visualViewport?.height||innerHeight;let fullHeight=viewHeight();
+ const leaveSearch=()=>{input.blur();panel.hidden=true;groupsPageSearch='';/* a filter could hide the group or meal */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};if(!recipeBulkMode)masterExpandedCategories.clear()};
+ const land=find=>{const until=performance.now()+900,go=()=>{if(viewHeight()<fullHeight-60&&performance.now()<until){setTimeout(go,50);return}requestAnimationFrame(()=>{const el=find();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5))})};go()};
+ const goToFoundGroup=cat=>{leaveSearch();
+  const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;renderList({readOnly:true});
+  land(()=>[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat))};
+ const showInGroup=meal=>{const m=meals.find(x=>String(x.id)===String(meal.id));if(!m)return;leaveSearch();locateRecipeInGroups(m,land)};
  const draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value);if(!q)return;
   const groups=groupHits(q);
   for(const cat of groups){const b=document.createElement('button');b.type='button';b.className='groups-search-result groups-search-group';b.dataset.group=cat;const name=document.createElement('span');name.className='groups-search-name';name.textContent=cat;const meta=document.createElement('span');meta.className='groups-search-meta';const n=masterRecipeOrder(cat).length;meta.textContent='Meal group · '+n+(n===1?' meal':' meals');b.append(name,meta);b.onclick=()=>goToFoundGroup(cat);list.append(b)}
@@ -16284,10 +16297,13 @@ function groupsPageSearchBox(){
   if(!rows.length){if(!groups.length){const none=document.createElement('p');none.className='muted groups-search-none';none.textContent='No matching meals or groups.';list.append(none)}return}
   for(const m of rows){const b=document.createElement('button');b.type='button';b.className='groups-search-result';b.dataset.mealId=String(m.id);const name=document.createElement('span');name.className='groups-search-name';name.textContent=m.name||'Untitled meal';const key=sharedRecipeIdentity(m),where=[...new Set(meals.filter(x=>sharedRecipeIdentity(x)===key).map(x=>x.cat||(x.aiRecipe?'AI recipes':x.clippedRecipe?'Clipped recipes':'Unassigned meals')))].join(', ');const meta=document.createElement('span');meta.className='groups-search-meta';/* v875 (her note 2026-12-19 2:18 PM): In rotation / Paused only where the group has those sections (not Clipped, AI, Unassigned or groups without a rotation) */const sectioned=meals.some(x=>sharedRecipeIdentity(x)===key&&x.cat&&groupUsesRotation(x.cat));meta.textContent=where+(sectioned?' · '+recipeStatusLabel(recipeStatus(m)):'');b.append(name,meta);
    if(!byName.has(m.id)){const tag=mealLabelHit(m,q),hit=tag?'Tag: '+tag:mealIngredientHit(m,q)&&'Ingredient: '+mealIngredientHit(m,q);if(hit){const h=document.createElement('span');h.className='groups-search-meta groups-search-hit';h.textContent=hit;b.append(h)}}
-   b.onclick=()=>open(m);list.append(b)}
+   b.onclick=()=>open(m);
+   /* v941 (her ask 2026-12-23 3:34 PM): the old Search meals pop-up's arrow is back; it goes to the meal in its group instead of the recipe */
+   const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(m.name||'Untitled meal')+' in Meal Groups');locate.onclick=()=>showInGroup(m);
+   const row=document.createElement('div');row.className='groups-search-row';row.append(b,locate);list.append(row)}
  };
  const sync=()=>{const show=document.activeElement===input;panel.hidden=!show;input.setAttribute('aria-expanded',String(show));clear.hidden=!show&&!input.value/* S228 (her note 9:16 PM): the X shows as soon as the search is open, to close it */};
- input.onfocus=()=>{draw();sync()};input.onblur=()=>setTimeout(sync,0);
+ input.onfocus=()=>{fullHeight=Math.max(fullHeight,viewHeight());draw();sync()};input.onblur=()=>setTimeout(sync,0);
  input.oninput=()=>{groupsPageSearch=input.value;clear.hidden=!input.value;draw();sync()};
  input.onkeydown=e=>{if(e.key==='Enter'){const first=list.querySelector('.groups-search-result');if(first){e.preventDefault();first.click()}}else if(e.key==='Escape')input.blur()};
  ing.onchange=()=>{groupsPageSearchIngredients=ing.checked;draw();input.focus({preventScroll:true})};
