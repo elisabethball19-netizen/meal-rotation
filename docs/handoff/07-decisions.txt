@@ -175,3 +175,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-23 12:18 PM (her time): ticking a supply on the Shopping List ticks it in Task Planner too, and the other way round (S257, v932); replaces 'one-way for now' of 2026-12-18. WHY: tick once while shopping, and restock reminders count from the purchase.
 - 2026-12-23 12:32 PM (her time): a simple side gets Change side, Skip side and Save as recipe (D10, v933); no Ask AI, Favorite, Adjust, Scale or Last cooked. WHY: those need a recipe, and its groceries already scale with the main meal.
 - 2026-12-23 12:49 PM (her time): ticked groceries are muted and crossed out (S259, v934).
+- 2026-12-23 2:57 PM (her time): Skip side asks how long: just this week, or until she restores it (S260, v936; her idea). WHY: a skipped side should stay skipped until she resets it, unless she says it is only for this week.

@@ -531,7 +531,8 @@ let pendingRecipeViewProgress=null;
 const CLOSED_LINKED_KEY='mealRotationClosedLinkedTabsV1';
 function closedLinkedPairs(){try{const v=JSON.parse(localStorage.getItem(CLOSED_LINKED_KEY)||'{}');return v&&v.date===cookingLocalDate(new Date())&&Array.isArray(v.pairs)?v.pairs:[]}catch(e){return []}}
 function rememberClosedLinked(parentId,childId){const pairs=new Set(closedLinkedPairs());pairs.add(String(parentId)+'>'+String(childId));try{localStorage.setItem(CLOSED_LINKED_KEY,JSON.stringify({date:cookingLocalDate(new Date()),pairs:[...pairs]}))}catch(e){}}
-function autoOpenLinkedMeals(parent){const closed=new Set(closedLinkedPairs());return (parent.linkedMealIds||[]).map(id=>meals.find(m=>String(m.id)===String(id))).filter(child=>child&&!closed.has(String(parent.id)+'>'+String(child.id))&&!(typeof linkIsSometimes==='function'&&linkIsSometimes(parent.id,child.id)))}
+function viewerSideDate(context){/* v936 */if(!context)return null;if(context.scaleDate)return context.scaleDate;const plan=mealPlans.find(p=>String(p.id)===String(context.planId)),entry=plan&&recipePlanEntries(plan.id).find(e=>e.day===context.day&&(context.mealId==null||String(e.meal.id)===String(context.mealId)));return entry?planEntryDate(plan,entry):null}
+function autoOpenLinkedMeals(parent,context=null){const date=viewerSideDate(context);const closed=new Set(closedLinkedPairs());return (parent.linkedMealIds||[]).map(id=>meals.find(m=>String(m.id)===String(id))).filter(child=>child&&!closed.has(String(parent.id)+'>'+String(child.id))&&!(typeof linkIsSometimes==='function'&&sideSkippedOn(parent.id,child.id,date)))}
 function installRecipeViewerTabs(view,meal,context,saved=null){
  const initial=createRecipeTab(meal,viewerRecipeContext(meal,context));
  // A version switch rebuilds the viewer: hand the progress kept for the version now showing to the new viewer (2026-11-24).
@@ -553,7 +554,7 @@ function installRecipeViewerTabs(view,meal,context,saved=null){
   const anchor=remapped.get(saved.anchor.key)||initial;
   view.tabCache=remapped;view.tabCache.set(anchor.key,anchor);view.anchorTab=anchor;view.anchorClosed=!!saved.anchorClosed;view.tabs=saved.tabs.filter(t=>remapped.get(t.key)===t);if(!view.tabs.includes(anchor))view.tabs.unshift(anchor);view.activeTab=view.tabs.find(t=>t===saved.active)||anchor;view.restoreTabScroll=true;view.syncGeometryHold=true;
  }else{
-  for(const child of autoOpenLinkedMeals(meal))openLinkedRecipeTab(child,view.anchorTab,false)
+  for(const child of autoOpenLinkedMeals(meal,initial.context))openLinkedRecipeTab(child,view.anchorTab,false)
  }
 }
 function captureRecipeTab(view){
@@ -599,7 +600,7 @@ function addViewerRecipes(entries,selection=null,linkedSources=new Map()){
   const parent=linkedSources.get(String(meal.id)),sourceTab=parent&&view.tabs.find(tab=>tab.mealId===parent);
   if(sourceTab&&!view.tabs.some(tab=>tab.mealId===String(meal.id)))openLinkedRecipeTab(meal,sourceTab,false);
   const source=addViewerRecipe(meal,context);if(!source||selection)continue;
-  for(const child of autoOpenLinkedMeals(meal)){if(view.tabs.some(t=>t.mealId===String(child.id)))continue;openLinkedRecipeTab(child,source,false)}
+  for(const child of autoOpenLinkedMeals(meal,context)){if(view.tabs.some(t=>t.mealId===String(child.id)))continue;openLinkedRecipeTab(child,source,false)}
  }
  if(!view.tabs.includes(active))switchRecipeTab(view.anchorTab);else renderRecipeTabs(view);return true;
 }
@@ -615,7 +616,7 @@ function openViewerRecipes(){
  const primary=view.anchorTab.mealId,open=new Set(view.tabs.map(tab=>tab.mealId)),selected=new Set([...open,...ready]),listed=new Set([...unique.map(meal=>String(meal.id)),...open]),excluded=new Set(),linkedSources=new Map();
  // Reflect linked opening in the draft checkboxes, never in the live viewer.
  // Explicit unchecking wins over automatic linking for this confirmation.
- function selectRecipe(id,scope=null){selected.add(id);listed.add(id);const meal=meals.find(m=>String(m.id)===id);if(!meal)return;const autoKids=new Set(autoOpenLinkedMeals(meal).map(c=>String(c.id)));for(const raw of meal.linkedMealIds||[]){const child=String(raw);if(!autoKids.has(child)||(scope&&!scope.has(child))||excluded.has(child)||selected.has(child)||!meals.some(m=>String(m.id)===child))continue;selected.add(child);listed.add(child);linkedSources.set(child,id)}}
+ function selectRecipe(id,scope=null){selected.add(id);listed.add(id);const meal=meals.find(m=>String(m.id)===id);if(!meal)return;const autoKids=new Set(autoOpenLinkedMeals(meal,contextFor(meal)).map(c=>String(c.id)));for(const raw of meal.linkedMealIds||[]){const child=String(raw);if(!autoKids.has(child)||(scope&&!scope.has(child))||excluded.has(child)||selected.has(child)||!meals.some(m=>String(m.id)===child))continue;selected.add(child);listed.add(child);linkedSources.set(child,id)}}
  for(const id of ready)selectRecipe(id);
  const cover=document.createElement('div');cover.className='recipe-timer-dialog recipe-open-dialog';cover.setAttribute('role','dialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-label','Open Recipes');
  const panel=document.createElement('div'),header=document.createElement('div');header.className='recipe-open-heading';const title=document.createElement('strong');title.textContent='Open Recipes';const close=document.createElement('button');close.type='button';close.className='recipe-timer-icon';setRecipeToolbarIcon(close,'close','Close open recipes');header.append(title,close);
@@ -1688,9 +1689,9 @@ function mealTodoHandoff(){
    switched off this week is left out), no group label. Days past the tab's week come from its next-week preview. Read only by other apps. */
 function mealHandoffSides(plan,parent,linked){
  const names=[],ids=[],shown=new Set(),add=entry=>{const id=String(entry.meal.id);if(shown.has(id))return;shown.add(id);
-  const off=typeof linkIsSometimes==='function'&&linkIsSometimes(parent.meal.id,entry.meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent.meal.id,cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))));
+  const off=sideWeekSkipped(parent.meal.id,entry.meal.id,planEntryDate(plan,parent))||typeof linkIsSometimes==='function'&&linkIsSometimes(parent.meal.id,entry.meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent.meal.id,cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))));
   if(!off&&!entry.meal.deletedRecipe&&String(entry.meal.name||'').trim()){names.push(String(entry.meal.name).trim());ids.push(String(entry.meal.id))}};
- for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){if(String(side.name||'').trim()&&!simpleSideSkipped(parent.meal.id,side)){names.push(String(side.name).trim());ids.push(null)}continue}/* v861: a simple side has no recipe */const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
+ for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){if(String(side.name||'').trim()&&!simpleSideSkipped(parent.meal.id,side,planEntryDate(plan,parent))){names.push(String(side.name).trim());ids.push(null)}continue}/* v861: a simple side has no recipe */const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
  for(const entry of linked)add(entry);
  return {names,ids};
 }
@@ -1907,7 +1908,7 @@ function makeAheadTaskComplete(plan,key){
   // differs. A different date never matches, so prep for a moved meal shows again.
   return checked&&parts[0]===target[0]&&parts[1]===target[1]&&parts[3]===target[3]}catch(_){return false}});
 }
-function makeAheadSideOff(plan,entries,entry,date){if(typeof linkIsSometimes!=='function')return false;const parent=entry.linkedTo??entries.find(p=>p.day===entry.day&&p.cat!==entry.cat&&(p.meal.linkedMealIds||[]).some(id=>String(id)===String(entry.meal.id)))?.meal.id;return parent!=null&&linkIsSometimes(parent,entry.meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent,date))}
+function makeAheadSideOff(plan,entries,entry,date){if(typeof linkIsSometimes!=='function')return false;const parent=entry.linkedTo??entries.find(p=>p.day===entry.day&&p.cat!==entry.cat&&(p.meal.linkedMealIds||[]).some(id=>String(id)===String(entry.meal.id)))?.meal.id;return parent!=null&&(sideWeekSkipped(parent,entry.meal.id,date)||linkIsSometimes(parent,entry.meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent,date)))}
 function scheduledMakeAheadTasks(includeUpcoming=true,upcoming=null){
  const start=cookingPlanningWeekStart(),rows=[],seen=new Set(),current=mealPlans.map(plan=>({plan:plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan,entries:null}));
  for(const source of current.concat(includeUpcoming?(upcoming||previewNextWeekPlans()):[])){

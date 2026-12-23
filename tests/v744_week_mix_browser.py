@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         assert opened <= 8, ('open gap', opened)
         # S95 (v746): a Mix it up side can be paused and resumed like other sides.
         assert row.first.get_by_role('button', name='Skip side').count() == 1, 'pause offered on a Mix it up side'
-        row.first.get_by_role('button', name='Skip side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+        row.first.get_by_role('button', name='Skip side').evaluate('e=>e.click()'); p.wait_for_timeout(300); p.get_by_role('button', name='Until I restore it').click(); p.wait_for_timeout(500)
         row = card.locator('.inline-side-row').last
         assert row.get_by_role('button', name='Restore side').count() == 1, 'resume offered after pausing'
         row.get_by_role('button', name='Restore side').evaluate('e=>e.click()'); p.wait_for_timeout(500)

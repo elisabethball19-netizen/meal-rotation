@@ -86,7 +86,8 @@ def run(browser, name):
     assert 'side-sometimes-off' not in (row.get_attribute('class') or '')
     assert 'Skip side' in [t.strip() for t in row.locator('.serving-icon-row button').all_inner_texts()]
     ev("document.getElementById('aiToast')?.remove()"); p.screenshot(path=str(OUT / (tag + '-side-restored.png')))
-    row.get_by_role('button', name='Skip side').evaluate('e=>e.click()'); p.wait_for_timeout(500)
+    row.get_by_role('button', name='Skip side').evaluate('e=>e.click()'); p.wait_for_timeout(300); p.get_by_role('button', name='Until I restore it').click();  # v936: asks for how long
+    p.wait_for_timeout(500)
     assert ev('s=>sl.salsa(s)', sid) == [], 'cleared: off the list'
     row = p.locator('.inline-side-row', has_text='Salsa Roja').first
     assert 'side-sometimes-off' in (row.get_attribute('class') or '')

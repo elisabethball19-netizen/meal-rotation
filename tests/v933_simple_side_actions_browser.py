@@ -39,7 +39,7 @@ def run(b, name):
     p.screenshot(path=OUT / (tag + '-open.png'))
     # Skip and Restore: groceries and hand-off
     assert p.evaluate("d10.groc('2 cucumbers')") > 0; hand = p.evaluate('d10.hand()')
-    r.get_by_role('button', name='Skip side').click(); p.wait_for_timeout(500)
+    r.get_by_role('button', name='Skip side').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Until I restore it').click(); p.wait_for_timeout(500)
     assert p.evaluate("d10.groc('2 cucumbers')") == 0 and not p.evaluate('d10.hand()') and len([s for s in sides() if s[0] == 'simple']) == 1
     r = opened(); assert 'Restore side' in labels(r) and 'side-sometimes-off' in r.get_attribute('class'); p.screenshot(path=OUT / (tag + '-skipped.png'))
     p.locator('.plan-meal-card', has_text=info['name']).last.locator('.meal-actions-toggle').first.click(); p.wait_for_timeout(500)
@@ -64,7 +64,7 @@ def run(b, name):
         else: p.go_back(); p.wait_for_timeout(500); p.get_by_role('dialog').last.locator('button').nth(1).click()  # the usual 'Save meal changes?' question, answered no
         p.wait_for_timeout(900); assert not p.locator('#editor .editor').count() and sides() == before and p.evaluate('d10.count()') == n, how
     # saved while skipped: takes the side's place, stays skipped, one Undo
-    opened().get_by_role('button', name='Skip side').click(); p.wait_for_timeout(400)
+    opened().get_by_role('button', name='Skip side').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Until I restore it').click(); p.wait_for_timeout(400)
     opened().get_by_role('button', name='Save as recipe').click(); p.wait_for_timeout(800); p.locator('#editor .editor>.actions').get_by_role('button', name='Save').click(); p.wait_for_timeout(1200)
     assert not p.locator('#editor .editor').count(), p.locator('body').inner_text()[-400:]
     assert [s[1] for s in sides()] == [s[1] for s in before] and sides() != before and ['fixed', NAME] in sides(), sides()

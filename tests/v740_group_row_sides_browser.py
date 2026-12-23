@@ -47,7 +47,7 @@ with sync_playwright() as pw:
         over = r.evaluate('r=>{const w=r.getBoundingClientRect().right;return [...r.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>w+0.5).map(e=>e.className+":"+Math.round(e.getBoundingClientRect().right-w))}'); assert not over, over
         body.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-side-open.png')))
         # Pause / Resume is the same per-link setting as on the week card.
-        box.get_by_role('button', name='Skip side', exact=True).click(); p.wait_for_timeout(300)
+        box.get_by_role('button', name='Skip side', exact=True).click(); p.wait_for_timeout(300); p.get_by_role('button', name='Until I restore it').click(); p.wait_for_timeout(300)
         r = t.row(p, 100); assert r.locator('.inline-side-row.side-sometimes-off').count() == 1
         p.screenshot(path=str(OUT / (tag + '-3-paused.png')))
         r.locator('.group-sides-box').get_by_role('button', name='Restore side', exact=True).click(); p.wait_for_timeout(300)
