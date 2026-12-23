@@ -17,6 +17,8 @@ def run(browser, filename, width, height, long_list=False):
         }''')
     # Save Active Plan runs when opening the all-plans chooser. Capture after that
     # intentional pre-existing operation, before testing selection-only changes.
+    # The app saves its backup-reminder start date 1.6 s after opening; let that land before the snapshot.
+    page.wait_for_timeout(2000)
     page.evaluate('slotTest.open(true)')
     before = page.evaluate('slotTest.storage()')
     title = page.get_by_role('heading', name='Select meals to rotate out', exact=True)
