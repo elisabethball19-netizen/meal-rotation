@@ -59,7 +59,7 @@ with sync_playwright() as pw:
         # cancel and invalid and same value change nothing
         btn.click(); p.wait_for_timeout(300)
         assert 'Scale ' in dlg(p).inner_text()
-        assert 'from now on' in dlg(p).inner_text() and 'already planned keep' in dlg(p).inner_text()
+        assert dlg(p).locator('.recipe-scale-note').count() == 0 and not dlg(p).get_by_role('switch', name='This week only').is_checked(), 'D20: no note; This week only starts off here'
         assert dlg(p).get_by_role('button', name='1×', exact=True).get_attribute('aria-pressed') == 'true', 'current scale preselected'
         set_scale(p, label='2×', apply=False); assert p.evaluate('h825.defs()') == d0 and p.evaluate('h825.hist()') == h0, 'cancel changes nothing'
         click_scale(p)
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
         p.evaluate('h825.week()'); p.wait_for_timeout(300); set_scale(p, label='3×')
         assert p.evaluate('h825.def(100)') == 2 and sorted(x['m'] for x in p.evaluate('h825.mult()')) == [1, 3], 'week card: one meal only'
         wchip = t.row(p, 100).locator('.group-scale-badge'); assert wchip.count() == 1 and wchip.inner_text() == '×3', 'a scaled meal this week keeps its own chip (this week)'
-        wchip.click(); p.wait_for_timeout(300); assert 'just this meal, this week' in dlg(p).inner_text().lower(); set_scale(p, label='3×', apply=False)
+        wchip.click(); p.wait_for_timeout(300); set_scale(p, label='3×', apply=False)
         # Undo restores default and the frozen sizes (the week-card change is its own earlier-undo step)
         p.locator('#undo').click(); p.wait_for_timeout(400); assert [x['m'] for x in p.evaluate('h825.mult()')] == [1, 1] and p.evaluate('h825.def(100)') == 2
         p.locator('#undo').click(); p.wait_for_timeout(400)

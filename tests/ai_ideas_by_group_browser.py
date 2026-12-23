@@ -51,7 +51,7 @@ async def check(page_name, browser):
     await pg.locator('.ai-suggest-refill', has_text='Get more recipes').click(); await pg.wait_for_timeout(400)
     dlg = pg.get_by_role('dialog', name='Groups for ideas')
     t = await dlg.inner_text()
-    t = t.lower(); assert t.index('weekly groups') < t.index('mains') < t.index('other groups') < t.index('sides'), t
+    t = t.lower(); assert t.index('weekly meal groups') < t.index('mains') < t.index('other meal groups') < t.index('sides'), t
     assert await dlg.locator('label', has_text='Mains').locator('input').is_checked() and not await dlg.locator('label', has_text='Sides').locator('input').is_checked()
     await dlg.get_by_label('Send to AI').click(); await pg.wait_for_timeout(500)
     assert await ev('()=>aiPending()?.job') == 'suggest'

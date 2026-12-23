@@ -176,10 +176,12 @@ with sync_playwright() as pw:
         # v828 (S193): Change side replaces the side in place (from now on), one Undo
         before = ev(p, 'h826.sides()'); r = t.row(p, 100); sb = r.locator('.inline-side-body .side-action-grid')
         sb.get_by_role('button', name='Change side').click(); p.wait_for_timeout(400)
-        cd = p.get_by_role('dialog').last; assert 'Change side for' in cd.inner_text() and cd.get_by_role('tab').count() == 2
+        cd = p.get_by_role('dialog').last; assert 'Change side for' in cd.inner_text() and cd.get_by_role('tab').count() == 0, 'D21: one list, no Choose a side / Mix it up tabs'
         cd.screenshot(path=str(OUT / (tag + '-8-change-side.png')))
+        # D21: the current side opens ticked; untick it first (both ticked = they take turns)
+        cd.get_by_label('Search recipes or type a side').fill('Independent taco'); p.wait_for_timeout(300); was = cd.locator('.serving-tick-row', has_text='Independent taco').first.locator('input'); assert was.is_checked(), 'current side ticked'; was.uncheck()
         cd.get_by_label('Search recipes or type a side').fill('Soup idea 104'); p.wait_for_timeout(300)
-        cd.locator('.serving-add-row', has_text='Soup idea 104').first.click(); cd.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
+        cd.locator('.serving-tick-row', has_text='Soup idea 104').first.locator('input').check(); cd.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
         after = ev(p, 'h826.sides()'); assert '104' in after and '201' not in after and len(after) == len(before), (before, after)
         p.locator('#undo').click(); p.wait_for_timeout(500); assert ev(p, 'h826.sides()') == before, 'Undo puts the old side back'
         # ---- Other meals: This week only on and muted

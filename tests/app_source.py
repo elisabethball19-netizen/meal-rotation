@@ -15,7 +15,7 @@ _read_text = Path.read_text
 
 
 def _move_startup(code):
-    code, count = re.subn(r'resumeRecipeViewer\(\);(?=if\(builtinSidesMigrationNotice\))', '', code)
+    code, count = re.subn(r'(?<=showRecipePhotoRestoreNotice\(\);)resumeRecipeViewer\(\);', '', code)
     assert count == 1, 'app startup line changed; update tests/app_source.py'
     return code
 

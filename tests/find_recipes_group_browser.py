@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 sb.fixture.HOOK += r'''window.fr={setup:()=>{if(!cats.includes('Tacos'))cats=[...cats,'Tacos'];groupIdentity('Tacos',true);
   for(const [name,ing] of [['Chicken Tacos','1 lb chicken'],['Beef Burrito Bowl','1 lb beef'],['Lentil Soup','1 cup lentils'],['Mystery Dinner','2 tortillas']])meals.push({id:id++,name,cat:'',rotation:true,ingredients:[ing],instructions:[{type:'step',text:'Cook.'}]});
-  persist();showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;masterExpandedCategories.clear();masterExpandedCategories.add('Tacos');render()},
+  persist();syncIngredientMaster();/* quiet: its note would replace the Moved note */showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;masterExpandedCategories.clear();masterExpandedCategories.add('Tacos');render()},
  open:g=>openFindRecipesForGroup(g),cat:n=>meals.find(m=>m.name===n)?.cat,many:()=>{if(!cats.includes('Casserole'))cats=[...cats,'Casserole'];groupIdentity('Casserole',true);for(let i=0;i<6;i++)meals.push({id:id++,name:'Bake '+i,cat:'Casserole',rotation:false,recipeStatus:'up-next',ingredients:['x'],instructions:[{type:'step',text:'Bake.'}]});persist();masterExpandedCategories.clear();masterExpandedCategories.add('Casserole');render()}};'''
 
 

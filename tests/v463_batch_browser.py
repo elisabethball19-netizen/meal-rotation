@@ -1,4 +1,4 @@
-"""v463: Save note + Adjust with AI in both dialogs, one-tap send, status radios hidden for non-rotation groups, no double line.
+"""v463: Save note + Adjust with AI in both dialogs, one-tap send, status radios muted for non-rotation groups, no double line.
 Run: python3 tests/v463_batch_browser.py"""
 import sys
 from pathlib import Path
@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 import how_was_it_browser as hw  # noqa: E402,F401  (registers the hwi hooks)
+sb.fixture.HOOK += '''Object.assign(window.hwi,{statusMuted:i=>{editId=i;render();const g=document.getElementById('recipeStatus');return [g.hidden||g.style.display==='none',g.classList.contains('is-muted'),[...g.querySelectorAll('input[type=radio]')].map(r=>r.disabled)]}});'''
 
 
 def run(browser, name):
@@ -30,10 +31,12 @@ def run(browser, name):
     assert p.evaluate('i=>hwi.get(i)', m)['needsTweakingNote'] == 'much less salt'
     # Saving the AI's changes clears Needs Adjusting and asks again after the next cook
     r = p.evaluate('i=>hwi.adjusted(i)', m); assert not r.get('needsTweaking') and r['tryingV1']['reason'] == 'adjusted', r
-    # Recipe status radios hidden for a group that does not use rotation
+    # v880: In rotation / Paused always show on the recipe page, muted for a group that does not use rotation (UI rule 33)
+    assert p.evaluate('i=>hwi.statusMuted(i)', m) == [False, False, [False, False]], 'live for a group with a rotation'
     p.evaluate('x=>hwi.noRot(x)', g)
     n = p.evaluate('o=>hwi.add(o)', {'name': 'Plain Naan', 'cat': g})
-    assert p.evaluate('i=>hwi.statusHidden(i)', n) is True
+    st = p.evaluate('i=>hwi.statusMuted(i)', n)
+    assert st == [False, True, [True, True]], ('shown but muted, not tappable', st)
     assert not errors, errors
     c.close()
     print('PASS', name, 'v463 batch', flush=True)

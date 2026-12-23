@@ -2,6 +2,7 @@
 grocery checks and cooking progress move with the meal; rotation order unchanged) and the rename check button.
 Run: python3 tests/v766_swap_days_browser.py (360px shots in /tmp/v766)"""
 import os, sys, json
+from datetime import date, timedelta
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 exec((Path(__file__).parent / 'v756_short_editor_browser.py').read_text().split("def shown")[0].split('"""', 2)[2])
@@ -64,7 +65,8 @@ with sync_playwright() as pw:
         assert p.evaluate('h766.scale("Wednesday","9301")') == 1
         assert p.evaluate('h766.sides("Friday","9201")') == ['Garlic bread'], p.evaluate('h766.sides("Friday","9201")')
         assert p.evaluate('h766.checked("Friday","9201")') == 1 and p.evaluate('h766.checked("Wednesday","9301")') == 0, 'grocery check moved'
-        assert dict(p.evaluate('h766.dates()'))['Friday'] == '2026-12-18'
+        today = date.fromisoformat(p.evaluate('h766.today()')); friday = today - timedelta(days=today.weekday()) + timedelta(days=4)
+        assert dict(p.evaluate('h766.dates()'))['Friday'] == friday.isoformat(), (p.evaluate('h766.dates()'), friday)  # this week's Friday
         assert p.evaluate('h766.queue()') == queue0, 'rotation order unchanged'
         assert p.evaluate('h766.next()') == next0, ('next week unchanged', next0, p.evaluate('h766.next()'))
         assert p.locator('.serving-undo-toast').count() == 1

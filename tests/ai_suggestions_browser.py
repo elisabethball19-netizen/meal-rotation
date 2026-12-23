@@ -28,7 +28,7 @@ async def check(page_name, browser):
         await pg.route(f'**/{page_name}', lambda r: r.fulfill(status=200, content_type='text/html', body=src))
     async def ev(js, arg=None):
         if closure:
-            return await pg.evaluate('([c,a])=>window.__t("("+c+")")(a)', [js, arg])
+            return await pg.evaluate('([c,a])=>window.__t("("+c+")")(a)', [js.replace('localStorage', 'testStorage'), arg])
         return await pg.evaluate(js, arg)
     await pg.goto(f'{BASE}/{page_name}'); await pg.wait_for_timeout(1200)
     if await pg.locator('[aria-label="Dismiss startup prompt"]').count():

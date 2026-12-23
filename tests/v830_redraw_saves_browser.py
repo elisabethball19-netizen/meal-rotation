@@ -22,6 +22,10 @@ def side_row(p, name):
     open_card(p); r = card(p).locator('.inline-side-row', has_text=name).first
     if not r.locator('.inline-side-body').first.is_visible() if r.locator('.inline-side-body').count() else True: r.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); r = card(p).locator('.inline-side-row', has_text=name).first
     return r
+def swap_tick(p, d, old, new):  # v860 (D21): the current side opens ticked; untick it, tick the new one (both ticked = they take turns)
+    box = d.get_by_label('Search recipes or type a side')
+    box.fill(old); p.wait_for_timeout(300); was = d.locator('.serving-tick-row', has_text=old).first.locator('input'); assert was.is_checked(), 'the current side opens ticked'; was.uncheck()
+    box.fill(new); p.wait_for_timeout(300); d.locator('.serving-tick-row', has_text=new).first.locator('input').check()
 results = []
 for name in ['index.html', 'meal-rotation-test.html']:
   with sync_playwright() as pw:
@@ -48,15 +52,15 @@ for name in ['index.html', 'meal-rotation-test.html']:
     # C. Add side
     def cc():
         open_card(p); card(p).locator('.serving-sides-box').get_by_role('button', name='Add side', exact=True).click(); p.wait_for_timeout(400)
-        d = p.get_by_role('dialog').last; d.get_by_label('Search recipes or type a side').fill('Zulu soon'); p.wait_for_timeout(300); d.locator('.serving-add-row', has_text='Zulu soon').first.click(); redraw(p)
+        d = p.get_by_role('dialog').last; d.get_by_label('Search recipes or type a side').fill('Zulu soon'); p.wait_for_timeout(300); d.locator('.serving-tick-row', has_text='Zulu soon').first.locator('input').check(); redraw(p)
         d.get_by_role('button', name='Add selected side').click(); p.wait_for_timeout(600)
     case('Add side', cc, lambda: '"2"' in p.evaluate('h826.weekSides()'))
     # D. Change side
     def dd():
         r = side_row(p, 'Independent taco'); r.get_by_role('button', name='Change side').click(); p.wait_for_timeout(400)
-        d = p.get_by_role('dialog').last; d.get_by_label('Search recipes or type a side').fill('Active'); p.wait_for_timeout(300); d.locator('.serving-add-row', has_text='Active').first.click(); redraw(p)
+        d = p.get_by_role('dialog').last; swap_tick(p, d, 'Independent taco', 'Active'); redraw(p)
         d.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
-    case('Change side', dd, lambda: '"1"' in p.evaluate('h826.weekSides()') and '"201"' not in p.evaluate('h826.weekSides()'))
+    case('Change side', dd, lambda: '["fixed","1"' in p.evaluate('h826.weekSides()') and '"201"' not in p.evaluate('h826.weekSides()'))
     # E. side Scale
     def ee():
         r = side_row(p, 'Active'); r.get_by_role('button', name='Scale').click(); p.wait_for_timeout(300)
@@ -79,8 +83,8 @@ for name in ['index.html', 'meal-rotation-test.html']:
         r = t.row(p, 100); sr = r.locator('.inline-side-row').first
         if sr.locator('.inline-side-body').count() == 0: sr.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); sr = t.row(p, 100).locator('.inline-side-row').first
         sr.get_by_role('button', name='Change side').click(); p.wait_for_timeout(400); d = p.get_by_role('dialog').last
-        d.get_by_label('Search recipes or type a side').fill('Zulu soon'); p.wait_for_timeout(300); d.locator('.serving-add-row', has_text='Zulu soon').first.click(); redraw(p); d.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
-    case('Meal Groups Change side', hh, lambda: p.evaluate('h826.rules()').count('"2"') >= 1)
+        swap_tick(p, d, 'Independent taco', 'Zulu soon'); redraw(p); d.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
+    case('Meal Groups Change side', hh, lambda: '["fixed","2"' in p.evaluate('h826.rules()'))
     b.close()
 bad = [r for r in results if not r[2]]
 print('FAILURES', bad)
