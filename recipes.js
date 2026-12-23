@@ -1690,7 +1690,7 @@ function mealHandoffSides(plan,parent,linked){
  const names=[],ids=[],shown=new Set(),add=entry=>{const id=String(entry.meal.id);if(shown.has(id))return;shown.add(id);
   const off=typeof linkIsSometimes==='function'&&linkIsSometimes(parent.meal.id,entry.meal.id)&&!sometimesWeekOn(sometimesWeekKey(plan.id,entry.day,entry.meal.id,parent.meal.id,cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))));
   if(!off&&!entry.meal.deletedRecipe&&String(entry.meal.name||'').trim()){names.push(String(entry.meal.name).trim());ids.push(String(entry.meal.id))}};
- for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){if(String(side.name||'').trim()){names.push(String(side.name).trim());ids.push(null)}continue}/* v861: a simple side has no recipe */const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
+ for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){if(String(side.name||'').trim()&&!simpleSideSkipped(parent.meal.id,side)){names.push(String(side.name).trim());ids.push(null)}continue}/* v861: a simple side has no recipe */const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
  for(const entry of linked)add(entry);
  return {names,ids};
 }
