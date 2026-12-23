@@ -3342,7 +3342,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .spice-mix-pick{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;font-weight:650}
 .spice-mix-pick input{width:20px;height:20px;flex:none;margin:0}
 .spice-mix-not{flex:none;color:#707782}
-.spice-mix-names{margin:0 0 0 30px;font-size:14px;line-height:1.35}
+.spice-mix-names{display:block;margin:2px 0 0;font-size:14px;line-height:1.35;font-weight:400}.spice-mix-from{display:block;line-height:1.25}
 .spice-mix-dialog .spice-mix-save:disabled{opacity:.3}
 .spice-mix-row .recipe-up-next-star,.spice-mix-row .favorite-watermark,.spice-mix-row .group-recipe-toggle,.spice-mix-row .group-last-cooked,.spice-mix-row .master-meal-weekdays{display:none!important}
 .spice-mix-row .spice-mix-row-edit{margin-left:auto}
@@ -3999,8 +3999,8 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .tidy-page-head{display:flex;align-items:center;gap:2px;flex:none;min-height:48px;margin:0 -6px 8px -10px}
 .tidy-page-head>strong{flex:1 1 auto;min-width:0;font-size:21px!important;line-height:1.2;font-weight:700}
 .tidy-page-head .iconbtn{flex:none;width:44px;height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;color:inherit}
-.tidy-page-head .tidy-undo.nothing-to-do{opacity:.35}
-.tidy-page>div>.tidy-body,.tidy-page>div>.spice-mix-body{flex:1 1 auto;min-height:0;overflow-y:auto;margin:0;padding:2px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+.tidy-page-head .tidy-undo[hidden]{display:none!important}
+.tidy-page>div>.tidy-body,.tidy-page>div>.spice-mix-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;margin:0 -14px;padding:2px 14px calc(24px + env(safe-area-inset-bottom,0px))}
 .tidy-page .tidy-job{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #dfe3e1;border-radius:12px;padding:10px 10px 10px 14px;margin:0 0 6px;min-height:62px;cursor:pointer}
 .tidy-job-text{flex:1 1 auto;min-width:0}.tidy-job-text strong{display:block;font-size:16px!important;line-height:1.25}.tidy-job-text small{display:block;color:#707782;font-size:13px;line-height:1.35;margin-top:2px}
 .tidy-job-count{flex:none;color:#3f7a5c;font-weight:650;font-size:15px}.tidy-job-arrow{flex:none;display:inline-flex;color:#555}
@@ -4008,11 +4008,18 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .tidy-page .tidy-dup-set{margin:0 0 8px}.tidy-page .tidy-badge{font-size:14px!important}
 .tidy-diff{background:#f5f7f6;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px;line-height:1.4;color:#333}.tidy-diff strong{display:block;font-size:13px!important}.tidy-diff p{margin:0 0 6px;overflow-wrap:anywhere}.tidy-diff p:last-child{margin-bottom:0}
 .tidy-diff-more{background:transparent;border:0;padding:6px 0;min-height:36px;color:#22563c;font:inherit;font-size:13px;text-decoration:underline}
-.tidy-page .tidy-name-row{align-items:flex-start;flex-wrap:wrap;gap:0 8px;padding:9px 0}.tidy-name-pick{display:flex;align-items:flex-start;gap:12px;flex:1 1 calc(100% - 60px);max-width:calc(100% - 44px);min-width:0}.tidy-name-pick input{width:20px;height:20px;flex:none;margin:3px 0 0 2px}
-.tidy-page .tidy-name-row .tidy-edit-name{flex:none;margin:-10px -8px 0 0}.tidy-page .tidy-name-row .tidy-keep-name{margin:6px 0 2px 34px}.tidy-name-off .tidy-new-name{color:#707782;font-weight:400}.tidy-name-off .tidy-old-name{text-decoration:none!important}
+.tidy-page .tidy-name-row{align-items:center;flex-wrap:wrap;gap:0 8px;padding:9px 0}.tidy-name-pick{display:flex;align-items:center;gap:12px;flex:1 1 calc(100% - 60px);max-width:calc(100% - 44px);min-width:0}.tidy-name-pick input{width:20px;height:20px;flex:none;margin:0 0 0 2px}
+.tidy-page .tidy-name-row .tidy-edit-name{flex:none}.tidy-page .tidy-name-row .tidy-keep-name{margin:6px 0 2px 34px}.tidy-name-off .tidy-new-name{color:#707782;font-weight:400}.tidy-name-off .tidy-old-name{text-decoration:none!important}
 .tidy-names-bar{flex:none;display:flex;align-items:center;gap:4px;border-top:1px solid #dfe3e1;margin:0 -14px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px)) 6px}.tidy-names-bar .spice-mix-all svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tidy-names-bar .spice-mix-all:disabled{opacity:.3}
 .tidy-names-bar .tidy-rename-all{margin-left:auto;min-height:44px;border-radius:22px;padding:4px 20px;background:#e9f4ee;border-color:#3f7a5c;color:#1f1f1f;font-weight:650;font-size:15px}.tidy-names-bar .tidy-rename-all:disabled{opacity:.4}
 .tidy-page.spice-mix-dialog>div>.meal-unified-actions{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.tidy-page.spice-mix-dialog>div>.meal-unified-actions.spice-mix-selectactions{grid-template-columns:repeat(3,minmax(0,1fr))}.tidy-page .meal-unified-actions button[hidden]{display:none!important}
 /* v942 (her note 2026-12-23): in Suggested groups the trash sits on the meal's name line, so it reads as deleting the meal, not the group; icons level with the first line (rule 23) and on one right edge on every Tidy up page */
 .ai-group-review .ai-group-row>.check{margin-top:11px}.ai-group-review .ai-group-row>.ai-group-trash{margin:-6px -10px -6px 0}
-.tidy-page .tidy-row{align-items:flex-start}.tidy-page .tidy-row>.iconbtn{width:44px;height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-top:-8px;margin-bottom:-4px}.tidy-page .tidy-row>.iconbtn:last-of-type{margin-right:-8px}.tidy-page .tidy-row>.iconbtn.tidy-edit-name{margin:-12px -8px 0 0}.tidy-page .spice-mix-not{margin-right:-7px}
+.tidy-page .tidy-row:not(.tidy-name-row){align-items:flex-start}.tidy-page .tidy-row>.iconbtn{width:44px;height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-top:-8px;margin-bottom:-4px}.tidy-page .tidy-row>.iconbtn:last-of-type{margin-right:-8px}.tidy-page .tidy-row>.iconbtn.tidy-edit-name{margin:-6px -8px -6px 0}.tidy-page .spice-mix-not{margin-right:-7px}
+/* v943: a duplicate set's own icons sit on its Similar line, in line with the trash icons; the still page behind an opening recipe */
+.tidy-page .tidy-set-tag{flex-wrap:nowrap;align-items:center;padding:0;min-height:40px}.tidy-set-tag>.tidy-meta{flex:1 1 auto;min-width:0}.tidy-set-icons{display:flex;flex:none;margin:0 -8px 0 auto}.tidy-page .tidy-set-icons .iconbtn{margin:0;width:40px;height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;color:#333}.tidy-page .tidy-set-icons .iconbtn:last-child{width:44px}
+.tidy-page .tidy-dup-set{padding-bottom:12px}.tidy-curtain{position:fixed;inset:0;z-index:29000;pointer-events:none}.tidy-curtain>*{z-index:auto!important}
+/* v943 (her note 2026-12-23): Spice mixes to save has even rows like Names to clean up; a small x in a row is 20px in #555; the i sits level with the title */
+.tidy-page .spice-mix-card{padding:9px 0}.tidy-page .spice-mix-top{min-height:0}.tidy-page .spice-mix-pick{gap:12px}.tidy-page .spice-mix-pick input{margin-left:2px}
+.tidy-page .spice-mix-not{width:44px;height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:-6px -11px -6px 0;color:#555}.tidy-page .spice-mix-not svg,.tidy-set-icons .tidy-not-dup svg{width:20px!important;height:20px!important}.tidy-page .tidy-set-icons .tidy-not-dup{color:#555}
+.tidy-page-head>.tip-restore{position:static;order:9;flex:none;width:44px;height:44px;margin:0 -7px 0 0;display:inline-flex;align-items:center;justify-content:center;padding:0}.tidy-page-head>.tip-restore[hidden]{display:none}

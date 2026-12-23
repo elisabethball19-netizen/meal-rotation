@@ -11,6 +11,7 @@ sb.fixture.HOOK += r'''window.tidyT={
  add:o=>{const m={id:id++,cat:o.cat||cats[0],rotation:false,recipeStatus:'up-next',ingredients:[],instructions:[],...o};meals.push(m);persist();return m.id},
  f:()=>{const f=tidyFindings();return {empty:f.empty.map(m=>m.name),noSteps:f.noSteps.map(m=>m.name),dups:f.duplicates.map(s=>s.map(m=>m.name).sort())}},
  refresh:()=>{},
+ ask:on=>{if(on){window.__asked=[];window.__send=sendAiRequest;sendAiRequest=async r=>{__asked.push(typeof r==='string'?r:JSON.stringify(r));return ''}}else sendAiRequest=__send},
  groups:()=>{showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()},
  has:n=>meals.some(m=>m.name===n),
  get:n=>JSON.parse(JSON.stringify(meals.find(m=>m.name===n)||null)),
@@ -40,7 +41,7 @@ def run(browser, name):
     for n, ing in [('Cheesy Chicken Casserole', ['chicken', 'cheddar', 'cream of chicken soup', 'rice', 'broccoli']), ('Stuffing chicken casserole', ['chicken', 'stuffing mix', 'sour cream', 'celery', 'peas']), ('Chicken Casserole (Chicken Gloria)', ['chicken', 'mushrooms', 'swiss cheese', 'wine', 'cream'])]:
         add({'name': n, 'ingredients': ing, 'instructions': step})
     add({'name': 'Lemon Chicken Bake', 'ingredients': ['2 chicken breasts', '1 lemon', 'thyme', 'capers', 'white wine'], 'instructions': [{'type': 'step', 'text': 'Bake original.'}]})
-    add({'name': 'Lemon Chicken Bake (dairy free)', 'ingredients': ['2 chicken breasts', '1 lemon', 'thyme', 'capers', 'olive oil'], 'instructions': [{'type': 'step', 'text': 'Bake updated.'}]})
+    add({'name': 'Lemon Chicken Bake (dairy free)', 'ingredients': ['3 chicken breasts', 'One lemon', 'thyme', 'capers', 'olive oil'], 'instructions': [{'type': 'step', 'text': 'Bake updated.'}]})
     f = p.evaluate('tidyT.f()')
     assert not any(len(x) > 2 for x in f['dups']), f['dups']
     assert not any(any('Casserole' in n for n in x) for x in f['dups']), f['dups']
@@ -67,7 +68,7 @@ def run(browser, name):
     main = p.locator('.tidy-page'); box = main.locator('> div').bounding_box(); vp = p.viewport_size
     assert main.count() == 1 and box['x'] == 0 and box['y'] == 0 and box['width'] == vp['width'] and box['height'] == vp['height'], box
     assert count('dups') == len(p.evaluate('tidyT.f()')['dups']) and count('empty') >= 26 and 'Group ideas' not in main.inner_text()
-    assert main.locator('.tidy-undo').get_attribute('aria-disabled') == 'true'
+    assert not main.locator('.tidy-undo').is_visible(), 'v943: no Undo arrow until there is something to undo'
     # Just a name: scrolls inside the page; trash deletes at once with Undo; the count behind follows
     d = job('empty'); before = p.evaluate("tidyT.f()")['empty']; n = len(before)
     sc = d.locator('.tidy-body').evaluate('b=>[b.scrollHeight,b.clientHeight,getComputedStyle(b).overflowY]'); assert sc[0] > sc[1] and sc[2] == 'auto', sc
@@ -77,11 +78,11 @@ def run(browser, name):
     toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(200)
     assert p.evaluate("tidyT.has('Tidy Blank 20')") and toast.count() == 0 and count('empty') == n and abs(d.locator('.tidy-body').evaluate('b=>b.scrollTop') - spot) < 60
     # The Undo icon goes back step by step, newest first
-    for x in ('01', '02'): d.get_by_label('Delete Tidy Blank ' + x).click(); p.wait_for_timeout(150)
+    for x in ('01', '02'): d.get_by_label('Delete Tidy Blank ' + x).click(); p.wait_for_timeout(150); assert d.locator('.tidy-undo').is_visible()
     d.get_by_label('Undo the last tidy change').click(); p.wait_for_timeout(200)
     assert p.evaluate("tidyT.has('Tidy Blank 02')") and not p.evaluate("tidyT.has('Tidy Blank 01')")
     d.get_by_label('Undo the last tidy change').click(); p.wait_for_timeout(200)
-    assert p.evaluate("tidyT.has('Tidy Blank 01')") and d.locator('.tidy-undo').get_attribute('aria-disabled') == 'true'
+    assert p.evaluate("tidyT.has('Tidy Blank 01')") and not d.locator('.tidy-undo').is_visible()
     d.locator('.tidy-undo').evaluate('b=>b.click()'); assert len(p.evaluate("tidyT.f()")['empty']) == n, 'nothing left to undo'
     p.go_back(); p.wait_for_timeout(250); assert p.locator('.tidy-page').count() == 1, 'Back goes to the first page'
     # Duplicates: identical first; similar ones list what differs, matched lines left out
@@ -89,9 +90,17 @@ def run(browser, name):
     assert sets.first.locator('.tidy-badge').inner_text() == 'Identical' and sets.first.locator('.tidy-diff').count() == 0
     ms = sets.filter(has_text='Lemon Chicken Bake'); diff = ms.locator('.tidy-diff').inner_text()
     assert ms.count() == 1 and 'Only in the first' in diff and 'white wine' in diff and 'olive oil' in diff and 'capers' not in diff, diff
+    assert 'Different amounts' in diff and 'chicken breasts (2 vs 3)' in diff and 'lemon' not in diff, diff
+    # v943: Ask AI which one, for similar sets only; both recipes go in the request, nothing changes in the app
+    assert sets.first.locator('.tidy-compare').count() == 0
+    p.evaluate('tidyT.ask(true)')
+    ms.locator('.tidy-compare').click(); p.wait_for_timeout(200); asked = p.evaluate('__asked'); p.evaluate('tidyT.ask(false)')
+    assert len(asked) == 1 and 'white wine' in asked[0] and 'olive oil' in asked[0] and 'Which one would my family like best?' in asked[0], asked
+    assert ms.count() == 1 and not d.locator('.tidy-undo').is_visible()
+    mids = ms.locator('.tidy-set-icons svg').evaluate_all('x=>x.map(e=>{const r=e.getBoundingClientRect();return r.top+r.height/2})'); assert len(mids) == 3 and max(mids) - min(mids) < 1.5, mids
     # Not duplicates, with Undo
     pin = d.locator('.tidy-dup-set').filter(has_text='Pinchos de Pollo ala Moi')
-    pin.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(200); assert pin.count() == 0
+    pin.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(200); assert pin.count() == 0 and d.locator('.tidy-undo').is_visible()
     toast.get_by_role('button', name='Undo').click(); p.wait_for_timeout(200); assert pin.count() == 1
     pin.get_by_role('button', name='Not duplicates').click(); p.wait_for_timeout(200)
     # Merge: asks which is the default; nothing goes to the bin; Undo splits them again
@@ -108,6 +117,8 @@ def run(browser, name):
     assert 'olive oil' in merged['ingredients'][-1] and p.evaluate(bin_n) == bin_before
     # Tap a name: the recipe opens; its editor is never covered; Back returns to the same page and spot
     d.locator('.tidy-name').filter(has_text='Korean Chix').scroll_into_view_if_needed(); spot = d.locator('.tidy-body').evaluate('b=>[b.scrollTop,b.scrollHeight-b.clientHeight]')
+    # v943: Meal Groups never shows between the page and the recipe, on the way in or out
+    p.evaluate("()=>{window.__bare=0;window.__watch=true;const f=()=>{if(!document.querySelector('.tidy-page,#recipeViewer,#editor .editor'))__bare++;if(__watch)requestAnimationFrame(f)};f()}")
     d.locator('.tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(600)
     assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-page').count() == 0
     p.get_by_label('Show recipe tools').first.click(); p.wait_for_timeout(300)
@@ -116,7 +127,7 @@ def run(browser, name):
     assert p.evaluate("[...document.body.children].filter(x=>x.inert).length") == 0, 'nothing blocked while editing'
     p.locator('#cancel').click(); p.wait_for_timeout(700); assert p.locator('#recipeViewer').count() == 1
     p.go_back(); p.wait_for_timeout(900)
-    d = p.locator('.tidy-page').last
+    d = p.locator('.tidy-page').last; p.evaluate('()=>{__watch=false}'); assert p.evaluate('__bare') == 0 and p.locator('.tidy-curtain').count() == 0, p.evaluate('__bare')
     assert p.locator('#recipeViewer').count() == 0 and p.locator('.tidy-page').count() == 2 and d.get_attribute('aria-label') == 'Possible duplicates'
     now = d.locator('.tidy-body').evaluate('b=>b.scrollTop'); assert abs(now - spot[0]) < 4, ('same spot', spot, now)
     # earlier changes can still be undone after looking at a recipe
