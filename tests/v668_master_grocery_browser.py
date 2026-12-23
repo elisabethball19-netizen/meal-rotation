@@ -22,6 +22,7 @@ sb.fixture.HOOK += r'''window.mg={
  saved:id=>JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')[String(id)]||null,
  setSaved:(id,v)=>{const s=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');s[String(id)]=v;localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(s))},
  resume:n=>confirmRegularsMove([meals.find(m=>m.name===n)]),
+ uses:id=>grocerySelectionsForMeal(meals.find(m=>m.id===id),JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')),
  open:()=>openIngredientMaster(),
  oneTime:n=>openAddRecipeToGroceries(meals.find(m=>m.name===n)),
  groceries:()=>{showTop=true;allMealsActive=false;groceryTabActive=true;renderList({readOnly:true})},
@@ -129,24 +130,19 @@ def run(browser, name):
     ev('mg.redo()'); p.wait_for_timeout(500)
     assert ev('mg.saved(1)') == ['1 cup rice'], ('redo', ev('mg.saved(1)'))
     assert ev('mg.items()')['chicken']['on'] is False
-    # a recipe with saved choices gains an ingredient: the note says how to add it
+    # v765 (O17): the master list decides, so an added ingredient is on that recipe's groceries at once; the old saved choice is ignored
     p.wait_for_timeout(1500); ev("document.getElementById('aiToast')?.remove()")
     ev("mg.addLine(1,'2 limes')"); p.wait_for_timeout(1500)
     t = p.locator('#aiToast').inner_text()
     assert 'Chicken Curry' not in t and 'added to your master grocery list' in t, t
-    assert ev('mg.saved(1)') == ['1 cup rice', '2 limes'], ev('mg.saved(1)')
+    assert ev('mg.uses(1)') == ['1 cup rice', '2 limes'], ev('mg.uses(1)')
     # an added line the master list has off is not added
     p.wait_for_timeout(500); ev("document.getElementById('aiToast')?.remove()")
     ev("mg.addLine(1,'1 tsp salt')"); p.wait_for_timeout(1500)
-    assert ev('mg.saved(1)') == ['1 cup rice', '2 limes'] and p.locator('#aiToast').count() == 0
-    # a scheduled meal: the note says shopping list
+    assert ev('mg.uses(1)') == ['1 cup rice', '2 limes'] and p.locator('#aiToast').count() == 0, ev('mg.uses(1)')
+    # a scheduled meal gets it on its groceries too, without a second note (the item is already on the master list)
     ev("mg.setSaved(2,['1 cup rice','1 lb chicken'])"); ev("mg.addLine(2,'2 limes')"); p.wait_for_timeout(1500)
-    t = p.locator('#aiToast').inner_text()
-    assert t.startswith('Added 2 limes to your shopping list.'), t
-    shot(p, name, '6-added-note')
-    tb = p.locator('#aiToast').bounding_box()
-    assert tb['width'] >= 300, tb
-    shot(p, name, '6-gap-note')
+    assert '2 limes' in ev('mg.uses(2)') and p.locator('#aiToast').count() == 0, ev('mg.uses(2)')
     # Groceries ... menu has the entry
     ev('mg.groceries()'); p.wait_for_timeout(400)
     p.get_by_role('button', name='More grocery options').first.click(); p.wait_for_timeout(300)

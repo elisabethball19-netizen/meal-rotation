@@ -7,6 +7,6 @@ export PYTHONDONTWRITEBYTECODE=1
 mkdir -p /tmp/suite; rm -f /tmp/suite/results.txt
 run(){ f=$1; n=$(basename "$f" .py); s=$(date +%s); timeout 400 python3 "$f" >/tmp/suite/$n.out 2>&1; echo "$n $? $(( $(date +%s)-s ))" >> /tmp/suite/results.txt; }
 export -f run
-# helper_scripts.txt lists files that other tests load; they are not tests themselves
+# helper_scripts.txt lists files that other tests load; they are not tests themselves, and most fail when run on their own (old screens)
 ls tests/*.py | grep -vFf <(sed 's|^|tests/|;s|$|.py|' tests/helper_scripts.txt) | xargs -P 2 -I{} bash -c 'run {}'
 echo DONE >> /tmp/suite/results.txt
