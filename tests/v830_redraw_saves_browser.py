@@ -83,7 +83,7 @@ for name in ['index.html', 'meal-rotation-test.html']:
         r = t.row(p, 100); sr = r.locator('.inline-side-row').first
         if sr.locator('.inline-side-body').count() == 0: sr.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); sr = t.row(p, 100).locator('.inline-side-row').first
         sr.get_by_role('button', name='Change side').click(); p.wait_for_timeout(400); d = p.get_by_role('dialog').last
-        swap_tick(p, d, 'Independent taco', 'Zulu soon'); redraw(p); d.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
+        swap_tick(p, d, 'Active', 'Zulu soon'); redraw(p); d.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
     case('Meal Groups Change side', hh, lambda: '["fixed","2"' in p.evaluate('h826.rules()'))
     b.close()
 bad = [r for r in results if not r[2]]
