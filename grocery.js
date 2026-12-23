@@ -140,7 +140,7 @@ function appendRestockGroceries(rows,refresh){
  for(const item of items){
   const row=document.createElement('label');row.className='master-grocery-item manual-grocery-item';row.dataset.restockId=item.id;
   const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.name);check.onchange=()=>{try{setRestockTicks([item],check.checked);refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
-  const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';text.textContent=item.name;
+  const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';const words=document.createElement('span');words.textContent=item.name;text.append(words);
   const actions=document.createElement('span');actions.className='grocery-row-actions';const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.name,refresh):null;if(shop)actions.append(shop);
   row.append(check,text,actions);section.append(row);
  }

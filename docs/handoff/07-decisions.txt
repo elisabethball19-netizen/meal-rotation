@@ -174,3 +174,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-23 11:38 AM (her time): go on Restock to groceries (S254, v929): supplies running low in Task Planner show on the Shopping List under their own Restock heading, one-way (her 2026-12-18 decision). Section choice was Claude's: a heading of its own, so she can see where the items come from.
 - 2026-12-23 12:18 PM (her time): ticking a supply on the Shopping List ticks it in Task Planner too, and the other way round (S257, v932); replaces 'one-way for now' of 2026-12-18. WHY: tick once while shopping, and restock reminders count from the purchase.
 - 2026-12-23 12:32 PM (her time): a simple side gets Change side, Skip side and Save as recipe (D10, v933); no Ask AI, Favorite, Adjust, Scale or Last cooked. WHY: those need a recipe, and its groceries already scale with the main meal.
+- 2026-12-23 12:49 PM (her time): ticked groceries are muted and crossed out (S259, v934).

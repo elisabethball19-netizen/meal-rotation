@@ -92,6 +92,22 @@ def run(browser, name):
     q[0] = {'id': 'q', 'name': 'Foil', 'since': 5, 'at': now + 90000}; hand(q); draw(); assert rows() == 'q,r', 'unticked there later: back here'
     ev("localStorage.setItem(RESTOCK_TICKS_KEY,JSON.stringify({b:{since:950}}))" if not pre else "testStorage.setItem(RESTOCK_TICKS_KEY,JSON.stringify({b:{since:950}}))"); ev('saveRestockTicks(restockTicks())'); assert out() == {'b': True}, 'ticks from v929 are sent'
     ev("saveRestockTicks({old:{since:1,name:'x',at:'2020-01-01T00:00:00.000Z'}})"); ev("saveRestockTicks(restockTicks())"); assert 'old' not in ev('restockTicks()'), 'old ticks are cleaned up'
+    # S259: every ticked row on the Shopping List is muted and crossed out, in both views; recipe names under it are not
+    hand([{'id': 'z1', 'name': LONG, 'since': 2000}, {'id': 'z2', 'name': 'Bleach', 'since': 2100}]); ev("saveManualGroceryItems([{id:'m1',text:'2 cartons oat milk',checked:false},{id:'m2',text:'Eggs',checked:false}])")
+    look = '''e=>{const s=getComputedStyle(e);return s.textDecorationLine+' '+s.color}'''; ON = 'line-through rgb(154, 163, 160)'
+    for view in ('combined', 'meal'):
+        ev("%s.setItem('mealRotationGroceryViewV1','%s')" % ('testStorage' if pre else 'localStorage', view)); draw()
+        for sel in ('.master-grocery-item:not(.manual-grocery-item)', '[data-manual-id=m1]', '[data-restock-id=z1]'):
+            text = '.grocery-ingredient-name' if 'not' in sel else '.manual-grocery-text>span'
+            assert p.locator(sel).count(), (view, sel); label = p.locator(sel).first.locator('input').first.get_attribute('aria-label')
+            r = p.locator(sel).filter(has=p.locator('input[aria-label=%s]' % json.dumps(label))).first
+            assert 'line-through' not in r.locator(text).first.evaluate(look), (view, sel)
+            r.locator('input').first.click(); p.wait_for_timeout(50); assert r.locator(text).first.evaluate(look) == ON, (view, sel, r.locator(text).first.evaluate(look))
+            if 'not' in sel and view == 'combined':
+                r.locator(text).click(); assert 'line-through' not in r.locator('.grocery-recipe-link').first.evaluate(look); r.locator(text).click()
+        assert 'line-through' not in p.locator('[data-manual-id=m2] .manual-grocery-text>span').first.evaluate(look)
+        p.screenshot(path='/tmp/v934-%s-%s-top.png' % (name.split('.')[0], view)); p.locator('.restock-groceries').scroll_into_view_if_needed(); p.screenshot(path='/tmp/v934-%s-%s.png' % (name.split('.')[0], view))
+        ev('groceryMenuState.tickAll(false)')
     assert not errors, errors
     c.close(); print('PASS', name)
 

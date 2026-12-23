@@ -3959,6 +3959,7 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 /* S236 (her phone 2026-12-20 10:43 PM): a window fitted to the keyboard stops at the visible area; its shade runs on under the keyboard and autofill strip so nothing behind shows undimmed */
 [data-viewport-fitted]::after{content:'';position:absolute;left:0;right:0;top:100%;height:100vh;background:inherit;}
 /* v933 (D10): a typed side's Save as recipe is the longest label, so it has its own row; a skipped typed side is grey on a closed card, like a recipe side */body:not(.hide-action-labels) .inline-side-body .side-action-grid.shared-meal-action-grid:not(.group-inline-actions)>button.side-save-recipe[aria-label]{order:8;grid-column:1/-1}.plan-linked-names>span.side-sometimes-off{color:#8a9198!important}
+/* S259 (her ask 2026-12-23): ticked groceries are muted and crossed out, like To-dos and Task Planner's To buy list; only the item's own name, never the recipe names under it */.master-grocery-item:has(>.grocery-checkbox-target>input:checked) .grocery-ingredient-name,.manual-grocery-item:has(input:checked) .manual-grocery-text>span:first-child{text-decoration:line-through;color:#9aa3a0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -10450,7 +10451,7 @@ function appendRestockGroceries(rows,refresh){
  for(const item of items){
   const row=document.createElement('label');row.className='master-grocery-item manual-grocery-item';row.dataset.restockId=item.id;
   const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.name);check.onchange=()=>{try{setRestockTicks([item],check.checked);refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
-  const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';text.textContent=item.name;
+  const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';const words=document.createElement('span');words.textContent=item.name;text.append(words);
   const actions=document.createElement('span');actions.className='grocery-row-actions';const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.name,refresh):null;if(shop)actions.append(shop);
   row.append(check,text,actions);section.append(row);
  }
