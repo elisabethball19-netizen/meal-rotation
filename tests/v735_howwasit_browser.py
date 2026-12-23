@@ -47,11 +47,12 @@ def run(b, name):
     p.locator(panel + ' input[value=adjust]').check(); p.locator(panel + ' textarea').fill('less sauce')
     p.locator(panel + ' .how-was-it-ai').click(); p.wait_for_timeout(400)
     assert not p.evaluate("h735.note()"), 'note NOT kept when AI is used'
-    # Not for us asks to confirm
+    # Not for us deletes at once with Undo (v927, her pick 2026-12-23)
     p.evaluate('h735.open(3)'); p.wait_for_timeout(300)
     p.locator(panel + ' input[value=no]').check(); p.locator(panel + ' [aria-label="Save answer"]').click(); p.wait_for_timeout(500)
-    assert 'Delete this recipe?' in p.evaluate('document.body.innerText'), 'delete confirmation'
-    assert p.evaluate('h735.status()') is not None, 'not deleted before confirming'
+    assert p.evaluate('h735.status()') is None and 'Deleted recipes' in p.locator('.serving-undo-toast').inner_text(), 'deleted with an Undo note'
+    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(400)
+    assert p.evaluate('h735.status()') is not None, 'Undo brings the recipe back'
     # S63: field stays focused after the keyboard closes -> bar comes back
     p.evaluate("document.querySelectorAll('[role=dialog],.modal-overlay').forEach(e=>e.remove())")
     p.evaluate("document.body.insertAdjacentHTML('beforeend','<textarea id=kbt style=position:fixed;top:0;left:0></textarea>');document.getElementById('kbt').focus()"); p.wait_for_timeout(200)

@@ -3982,6 +3982,7 @@ html{-webkit-tap-highlight-color:transparent}
 .calendar-questions-dialog .calendar-question-hint{margin:4px 0 2px;font-size:14px}
 .calendar-questions-dialog .calendar-question-links{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.calendar-questions-dialog .calendar-question-links button{flex:1 1 auto;margin:0}
 body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Undo toast shows above the Coming up window */
+.serving-undo-toast.staged-undo-toast{z-index:37000}/* v927: Undo for something deleted inside a window shows above that window */
 .calendar-questions-dialog .calendar-question-groceries{display:flex;gap:8px;margin:2px 0 4px}.calendar-questions-dialog .calendar-question-groceries button{flex:1 1 0;min-width:0}
 .calendar-questions-dialog .calendar-question-done{width:100%;margin-top:14px}
 .grocery-event-section .manual-grocery-text{white-space:normal}.event-grocery-part{display:flex;align-items:center;gap:10px;min-height:44px}.event-grocery-part h4{margin:0;flex:1;font-size:16px;min-width:0;overflow-wrap:anywhere}.event-grocery-part .event-grocery-all{flex:0 0 44px;min-width:44px;min-height:44px;padding:0 0 0 3px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:flex-start}.grocery-include-row + .event-grocery-part{margin-top:10px}

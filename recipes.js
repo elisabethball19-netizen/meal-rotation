@@ -1590,18 +1590,10 @@ function createMealGroup(value){
 function assignRecipeTweaking(meal,marked,note=''){
  assignSharedRecipeFields(meal,{needsTweaking:marked?true:undefined,needsTweakingNote:marked?String(note).trim():undefined})
 }
-let needsTweakingRemovalPending=false;
-async function confirmNeedsTweakingRemoval(description='This removes only the Needs Adjusting status and its note. Recipes will not be deleted, and rotation positions will not change.'){
- if(needsTweakingRemovalPending)return false;
- needsTweakingRemovalPending=true;
- const focus=document.activeElement,inert=[...document.body.children].map(el=>[el,el.inert]);inert.forEach(([el])=>el.inert=true);
- try{return await appDialog('Remove Needs Adjusting?',null,'tracking-remove',[],description)===true}
- finally{needsTweakingRemovalPending=false;for(const [el,was]of inert)if(el.isConnected)el.inert=was;if(focus?.isConnected)focus.focus({preventScroll:true})}
-}
-async function removeRecipeNeedsTweaking(meal,updated=null,onRemoved=null){
+function removeRecipeNeedsTweaking(meal,updated=null,onRemoved=null){
  if(recipeViewer?.linkEdit){recipeLinkMessage(recipeViewer,'Save or cancel ingredient links before removing Needs Adjusting.');return false}
- if(!meals.includes(meal)||!await confirmNeedsTweakingRemoval()||!meals.includes(meal))return false;
- snapshot();assignRecipeTweaking(meal,false);persist();onRemoved?.();refreshNeedsTweakingViews(updated);return true;
+ if(!meals.includes(meal))return false;
+ snapshot();assignRecipeTweaking(meal,false);persist();onRemoved?.();refreshNeedsTweakingViews(updated);showServingUndoToast('Needs Adjusting removed');return true;/* v927: no question first */
 }
 function recipeTweakingAction(text,action){const button=document.createElement('button');button.type='button';button.className='recipe-tweaking-action';button.textContent=text;button.onclick=e=>{e.preventDefault();e.stopPropagation();action()};return button}
 function recipeTweakingEditAction(action){const button=recipeTweakingAction('Edit note',action);button.classList.add('recipe-tweaking-edit');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=appIconSvg.rename;button.prepend(svg);return button}
@@ -1868,7 +1860,7 @@ function openPreparationDraftDialog(meal,task,onSave,onDelete=null){
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');const actions=document.createElement('div');actions.className='meal-unified-actions';
  const button=(icon,label,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=action;actions.append(b)};
  button('save','Save to-do',()=>{const draft=editor.readDraft()[0];if(!draft||!editor.validDraft()){error.textContent='Enter a task and a valid lead time.';return}d.close();onSave(draft)});
- if(onDelete)button('delete','Delete to-do',async()=>{const ask=appDialog('Delete this to-do?',null,'yesno');const shade=document.body.lastElementChild;if(shade)shade.style.zIndex='37000';/* above the to-do window */if(await ask!==true)return;d.close();onDelete()});/* v816 (S164) */
+ if(onDelete)button('delete','Delete to-do',()=>{d.close();onDelete()});/* v927: no question first; the editor shows an Undo note */
  button('cancel','Cancel to-do',()=>d.close());
  d.panel.append(error,actions);const field=editor.querySelector('.make-ahead-description');field.style.overflowY='hidden';field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';if(field.scrollHeight>220)field.style.overflowY='auto';/* v819 (S179): the box gets its size before the window is placed and focused, so the window does not move once it is open */fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
@@ -1889,7 +1881,7 @@ function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
   row.validDraft=()=>!description.value.trim()||task.id!==undefined&&untouched()||number.value.trim()!==''&&validMakeAheadLead(row.readDraft())&&(unit.value!=='hours'||Number(number.value)>0);
   const remove=document.createElement('button');remove.type='button';remove.className='meal-editor-inline-icon';setIconButton(remove,'delete','Remove preparation task');remove.onclick=()=>{row.remove();changed()};
   const fields=document.createElement('div');fields.className='prep-task-fields';fields.hidden=!options.single;
-  const summary=document.createElement('div');summary.className='prep-task-summary';const caption=document.createElement('span');const pencil=document.createElement('button');pencil.type='button';pencil.className='meal-editor-inline-icon';setIconButton(pencil,'rename','Edit preparation task');pencil.onclick=()=>{if(options.single){fields.hidden=!fields.hidden;if(!fields.hidden){resize();description.focus({preventScroll:true})}return}const current=row.readDraft();openPreparationDraftDialog(meal,current,next=>{if(JSON.stringify(next)===JSON.stringify(current))return;taskRow(next,row);row.remove();changed()},()=>{row.remove();changed()})};
+  const summary=document.createElement('div');summary.className='prep-task-summary';const caption=document.createElement('span');const pencil=document.createElement('button');pencil.type='button';pencil.className='meal-editor-inline-icon';setIconButton(pencil,'rename','Edit preparation task');pencil.onclick=()=>{if(options.single){fields.hidden=!fields.hidden;if(!fields.hidden){resize();description.focus({preventScroll:true})}return}const current=row.readDraft();openPreparationDraftDialog(meal,current,next=>{if(JSON.stringify(next)===JSON.stringify(current))return;taskRow(next,row);row.remove();changed()},()=>{const next=row.nextSibling;row.remove();changed();showStagedUndoToast('To-do deleted',body,()=>{body.insertBefore(row,next?.parentNode===body?next:null);resize();changed()})})};
   const resize=()=>{if(!fields.hidden){description.style.height='auto';const h=Math.min(220,Math.max(40,description.scrollHeight));description.style.height=h+'px';description.style.overflowY=description.scrollHeight>220?'auto':'hidden'}};
   const refresh=()=>{resize();summary.classList.toggle('prep-task-long',description.value.length>55);caption.textContent=(description.value||'New preparation task')+' · '+makeAheadTiming(Number(number.value),unit.value==='hours'?Number(number.value):undefined);if(!options.single)summary.setAttribute('aria-label','Edit preparation task: '+caption.textContent)};description.addEventListener('input',refresh);number.addEventListener('input',refresh);units.addEventListener('click',refresh);refresh();if(options.single)summary.append(caption,pencil,remove);else{summary.append(caption);summary.classList.add('prep-task-tap');summary.tabIndex=0;summary.setAttribute('role','button');summary.onclick=()=>pencil.onclick();summary.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pencil.onclick()}}}/* v816 (D19): tap the whole row to edit; no pencil */fields.append(description,timing,hint);row.append(summary,fields);if(after)after.after(row);else body.append(row);requestAnimationFrame(resize);return row;
  }

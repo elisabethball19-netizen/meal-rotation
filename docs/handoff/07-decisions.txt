@@ -169,3 +169,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-22 2:45-2:50 PM (her time): trip food starts switched on; saving the Trip groceries or Company snacks window never touches the shopping list, only the card's check does, and the card then becomes the folding section in place (S247, S248, v924).
 - 2026-12-22 3:01 PM (her time): the recipe page's info (i) icon sits in the top bar between Reset and Settings, not on the Steps heading (S250, v925).
 - 2026-12-23 9:46 AM (her time): both apps should look and work the same, inside each app and between them; she asked for the differences to be found and corrected (S251, v926; Task Planner S59, v159).
+- 2026-12-23 9:49 AM (her time): delete at once with Undo in both apps, ask first only when Undo can't bring it back (S252, v927; replaces 'Delete to-do asks first' of 2026-12-17); the X in Settings undoes in both.

@@ -2472,7 +2472,7 @@ function editMealCookedDate(meal,onChanged=null,context=null){
  const actions=document.createElement('div');actions.className='meal-unified-actions';actions.style.marginTop='10px';
  const button=(label,type,fn)=>{const el=document.createElement('button');el.type='button';setIconButton(el,type,label);el.style.width='52px';el.style.height='48px';el.onclick=fn;actions.append(el)};
  button('Save','save',()=>{if(!field.value)return;const date=new Date(field.value+'T12:00:00');if(Number.isNaN(date.getTime()))return;snapshot();for(const m of meals)if(m.id===meal.id||(meal.linkGroup&&m.linkGroup===meal.linkGroup))m.lastCooked=date.toISOString();spiceMixRecordUse(meal,field.value,context?occurrenceMultiplier(context):recipeDefaultMultiplier(meal.id));if(context){cookingSession(context,true);const next=JSON.parse(JSON.stringify(cookingSessions));next.occurrences[cookingOccurrenceKey(context)].cookedDate=field.value;writeCookingSessions(next)}refreshAutomaticCookedOrder(meal);persist();d.close();renderList();onChanged?.()});
- button('Clear date','delete',async()=>{if(await appDialog('Are you sure you want to delete '+(meal.lastCooked?lastCookedLabel(meal).replace(/^Last cooked /,''):'this date')+'?',null,'yesno')!==true)return;snapshot();for(const m of meals)if(m.id===meal.id||(meal.linkGroup&&m.linkGroup===meal.linkGroup))delete m.lastCooked;if(context&&cookingSession(context)){const next=JSON.parse(JSON.stringify(cookingSessions));delete next.occurrences[cookingOccurrenceKey(context)].cookedDate;writeCookingSessions(next)}refreshAutomaticCookedOrder(meal);persist();d.close();renderList();onChanged?.()});
+ button('Clear date','delete',()=>{snapshot();for(const m of meals)if(m.id===meal.id||(meal.linkGroup&&m.linkGroup===meal.linkGroup))delete m.lastCooked;if(context&&cookingSession(context)){const next=JSON.parse(JSON.stringify(cookingSessions));delete next.occurrences[cookingOccurrenceKey(context)].cookedDate;writeCookingSessions(next)}refreshAutomaticCookedOrder(meal);persist();d.close();renderList();onChanged?.();showServingUndoToast('Last cooked date cleared',onChanged)});
  button('Cancel','cancel',()=>d.close()); panel.append(actions);overlay.append(panel);
  overlay.addEventListener('click',e=>{if(e.target===overlay)d.close()});
  overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();d.close()}});
@@ -2979,7 +2979,7 @@ function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
  const flip=(rows,states)=>{const next=new Map();rows.forEach((r,i)=>next.set(same(r.name),states[i]));for(const [key,value]of next)value?on.add(key):on.delete(key);render()};
  const allSwitch=(rows,label,scope,store={v:null,after:''})=>createTriToggle({className:'smallbtn event-grocery-all',width:34,height:20,scope,store,label,get:()=>rows().map(r=>on.has(same(r.name))),apply:states=>flip(rows(),states)});
  const edit=async item=>{const choice=await editGroceryIngredientDialog(item.name);if(!overlay.isConnected||choice.action==='cancel')return;
-  if(choice.action==='delete'){on.delete(same(item.name));items=items.filter(x=>x!==item);render();return}
+  if(choice.action==='delete'){const at=items.indexOf(item),was=on.delete(same(item.name));items=items.filter(x=>x!==item);render();showStagedUndoToast(ingredientToastName(item.name)+' deleted',overlay,()=>{items.splice(Math.min(at,items.length),0,item);if(was)on.add(same(item.name));render()});return}
   const value=clean(choice.value||'');if(!value||items.some(x=>x!==item&&same(x.name)===same(value)))return;const was=on.delete(same(item.name));item.name=value;if(was)on.add(same(value));render()};
  const row=(item,own)=>{const label=document.createElement(editOnly?'div':'label');label.className='grocery-include-row';label.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;touch-action:pan-y';
   if(editOnly)label.style.minHeight='44px';else{const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+item.name);cb.checked=on.has(same(item.name));cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{const key=same(item.name);cb.checked?on.add(key):on.delete(key);/* the same food on two trips is one item */for(const other of list.querySelectorAll('input.grocery-include-switch'))if(other.dataset.key===key)other.checked=cb.checked};cb.dataset.key=same(item.name);label.append(cb)}
@@ -3287,7 +3287,7 @@ function openMasterCategoryEditMenu(category,draft=null,opts={}){
  /* O25: grocery extras (charcoal for Grill) join the shopping list once a week while a meal from this group is on the menu */
  const extras=(draft?.extras??groupGroceryExtras(category)).map(x=>({...x})),extrasBox=document.createElement('div');extrasBox.className='group-extras';const extrasHead=document.createElement('p');extrasHead.className='group-ideas-kind group-extras-head';extrasHead.textContent='Shopping list extras';const extrasList=document.createElement('div');extrasList.className='group-extras-list';
  /* her design 2026-12-18 17:57: rows like Edit groceries (switch + name; tap the name to edit or delete), no X */
- const paintExtras=()=>{extrasList.replaceChildren(...extras.map(item=>{const row=document.createElement('label');row.className='grocery-include-row group-extra-item';const sw=document.createElement('input');sw.type='checkbox';sw.setAttribute('role','switch');sw.className='preference-switch grocery-include-switch';sw.setAttribute('aria-label','Include '+item.text);sw.checked=item.off!==true;sw.onchange=()=>{if(sw.checked)delete item.off;else item.off=true};const name=document.createElement('span');name.className='group-extra-name';name.textContent=item.text;name.onclick=async e=>{e.preventDefault();e.stopPropagation();const choice=await editGroceryIngredientDialog(item.text,{zIndex:36010});if(!d.panel.isConnected||choice.action==='cancel')return;if(choice.action==='delete'){extras.splice(extras.indexOf(item),1);paintExtras();return}const value=String(choice.value||'').trim().replace(/\s+/g,' ');if(value&&!extras.some(x=>x!==item&&ingredientKey(x.text)===ingredientKey(value))){item.text=value;paintExtras()}};row.append(sw,name);return row}));decoratePreferenceSwitches(extrasList)};
+ const paintExtras=()=>{extrasList.replaceChildren(...extras.map(item=>{const row=document.createElement('label');row.className='grocery-include-row group-extra-item';const sw=document.createElement('input');sw.type='checkbox';sw.setAttribute('role','switch');sw.className='preference-switch grocery-include-switch';sw.setAttribute('aria-label','Include '+item.text);sw.checked=item.off!==true;sw.onchange=()=>{if(sw.checked)delete item.off;else item.off=true};const name=document.createElement('span');name.className='group-extra-name';name.textContent=item.text;name.onclick=async e=>{e.preventDefault();e.stopPropagation();const choice=await editGroceryIngredientDialog(item.text,{zIndex:36010});if(!d.panel.isConnected||choice.action==='cancel')return;if(choice.action==='delete'){const at=extras.indexOf(item);extras.splice(at,1);paintExtras();showStagedUndoToast(ingredientToastName(item.text)+' deleted',d.panel,()=>{extras.splice(Math.min(at,extras.length),0,item);paintExtras()});return}const value=String(choice.value||'').trim().replace(/\s+/g,' ');if(value&&!extras.some(x=>x!==item&&ingredientKey(x.text)===ingredientKey(value))){item.text=value;paintExtras()}};row.append(sw,name);return row}));decoratePreferenceSwitches(extrasList)};
  const extraAdd=document.createElement('div');extraAdd.className='group-extras-add';const extraField=document.createElement('input');extraField.type='text';extraField.placeholder='Add an item';extraField.setAttribute('aria-label','Add a shopping list extra');extraField.enterKeyHint='done';const extraPlus=document.createElement('button');extraPlus.type='button';extraPlus.className='smallbtn';extraPlus.textContent='Add';extraPlus.setAttribute('aria-label','Add this item');
  const addExtra=()=>{const text=extraField.value.trim().replace(/\s+/g,' ');if(!text)return;if(!extras.some(x=>ingredientKey(x.text)===ingredientKey(text)))extras.push({text});extraField.value='';error.textContent='';paintExtras()};
  extraPlus.onclick=addExtra;extraField.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addExtra()}};extraAdd.append(extraField,extraPlus);extrasBox.append(extrasHead,extrasList,extraAdd);
@@ -4296,7 +4296,7 @@ function openHowWasItDialog(meal){
   if(answer==='adjust'&&!usingAi){patch.needsTweaking=true;if(text)patch.needsTweakingNote=text}/* with AI the recipe is not marked Needs Adjusting; the AI adjusts it *//* with AI the comment only goes to the AI */
   assignSharedRecipeFields(record,patch);persist();renderList();return record;
  };
- save.onclick=async()=>{try{if(answer==='no'){const text=note.value.trim().slice(0,300);if(await appDialog('Delete this recipe?',null,'confirm',[],'It moves to Settings › Deleted recipes for 30 days.')!==true)return;if(deleteRecipesToBin({ids:[id],reason:'disliked',note:text})===false)throw Error('The recipe could not be deleted.');renderList();d.close();return}commit();d.close()}catch(e){error.textContent=e.message}};
+ save.onclick=async()=>{try{if(answer==='no'){const text=note.value.trim().slice(0,300);const gone=meals.find(m=>String(m.id)===id)?.name||'Recipe';if(deleteRecipesToBin({ids:[id],reason:'disliked',note:text})===false)throw Error('The recipe could not be deleted.');renderList();d.close();showServingUndoToast(gone+' deleted. It stays in Settings › Deleted recipes for 30 days.');return}commit();d.close()}catch(e){error.textContent=e.message}};
  adjust.onclick=()=>{try{const text=note.value.trim(),record=commit(true);d.close();if(record)openAiCardFromRecipe('convert',record,{extra:text,chosenId:String(record.id),autoSend:true})}catch(e){error.textContent=e.message}};
  extra.append(noteWrap,...(groupWrap?[groupWrap]:[]));
  actions.append(save,adjust,cancel);d.panel.append(list,extra,error,actions);sync();
@@ -5089,7 +5089,7 @@ function openMealSlotManager(planId){
  for(const [dir,label]of [[-1,'Move slot left'],[1,'Move slot right']]){const button=document.createElement('button');button.type='button';setIconButton(button,dir<0?'left':'right',label);button.onclick=()=>{const i=ids.indexOf(planId),j=i+dir;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];position.textContent='Position '+(j+1)+' of '+ids.length};actions.append(button)}
  const position=document.createElement('small');position.textContent='Position '+(ids.indexOf(planId)+1)+' of '+ids.length;
  const save=document.createElement('button');save.type='button';setIconButton(save,'save','Save meal slot');save.onclick=()=>{const name=field.value.trim();if(!name){field.focus();return}if(initialIds.join()!==mealPlans.map(p=>p.id).join())return;const before=captureState(),oldName=plan.name,oldPlans=mealPlans;plan.name=name;mealPlans=ids.map(id=>oldPlans.find(p=>p.id===id));try{localStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}));if(oldName!==name||ids.join()!==initialIds.join())snapshot(before);d.close();renderList({readOnly:true})}catch(error){plan.name=oldName;mealPlans=oldPlans;showAppMessage('Meal slot could not be saved. Your previous name and order are unchanged.')}};
- const remove=document.createElement('button');remove.type='button';setIconButton(remove,'delete','Delete meal slot');remove.disabled=mealPlans.length<2;remove.onclick=async()=>{if(!await appDialog('Delete meal plan “'+plan.name+'”? Recipes will be kept.',null,'yesno'))return;snapshot();saveActiveMealPlan();mealPlans=mealPlans.filter(p=>p.id!==planId);d.close();if(activePlanId===planId)loadMealPlan(mealPlans[0].id);else{saveActiveMealPlan();renderList()}};
+ const remove=document.createElement('button');remove.type='button';setIconButton(remove,'delete','Delete meal slot');remove.disabled=mealPlans.length<2;remove.onclick=()=>{const name=plan.name;snapshot();saveActiveMealPlan();mealPlans=mealPlans.filter(p=>p.id!==planId);d.close();if(activePlanId===planId)loadMealPlan(mealPlans[0].id);else{saveActiveMealPlan();renderList()}showServingUndoToast(name+' deleted. Recipes are kept.')};
  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Cancel meal slot changes');close.onclick=d.close;actions.append(save,remove,close);d.panel.append(field,position,actions);close.focus({preventScroll:true});
 }
 let mealSlotSuppressClickUntil=0;
@@ -5158,14 +5158,13 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
   }
   async function remove(){
    if(mealPlans.length===1){await showAppMessage('Keep at least one meal plan.');return}
-   if(!await appDialog('Delete meal plan “'+selected.name+'”? Recipes will be kept.',null,'yesno'))return;
    snapshot();saveActiveMealPlan();mealPlans=mealPlans.filter(p=>p.id!==selected.id);
    activeTabMenuId=null;
    if(activePlanId===selected.id){
     const plan=mealPlans[0];activePlanId=plan.id;
     weekdayCategories=JSON.parse(JSON.stringify(plan.weekdayCategories));weekdayMealOverrides={...(plan.weekdayMealOverrides||{})};autoPinTopCategories=true;
    }
-   saveActiveMealPlan();render();
+   saveActiveMealPlan();render();showServingUndoToast(selected.name+' deleted. Recipes are kept.');
   }
   for(const [title,type,action] of [['Rename','rename',rename],['Delete','delete',remove],['Cancel','cancel',()=>{activeTabMenuId=null;renderList()}]]){
    const b=document.createElement('button');b.className='smallbtn';setIconButton(b,type,title);b.onclick=action;menu.append(b);
@@ -5563,6 +5562,8 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  return {overlay};/* D19: the Coming up window comes back when this closes */
 }
 
+/* a short name for the Undo note */
+function ingredientToastName(line){const text=String(line).trim();return text.length>40?text.slice(0,38).trimEnd()+'…':text}
 // The expanded Top Recipes list edits the same saved ingredient records as the
 // grocery chooser. Keep its selection and grocery check status when renaming.
 async function editTopRecipeIngredient(meal,originalLine){
@@ -5572,9 +5573,7 @@ async function editTopRecipeIngredient(meal,originalLine){
   const index=meal.ingredients.findIndex(x=>String(x).trim()===originalLine);
   if(index<0)return;
   let newLine='';
-  if(response.action==='delete'){
-    if(!await appDialog('Delete ingredient “'+originalLine+'”?',null,'yesno'))return;
-  }else if(response.action==='save'){
+  if(response.action==='delete'){/* v927: no question first; Undo note below */}else if(response.action==='save'){
     newLine=String(response.value||'').trim();
     if(!newLine){await showAppMessage('Enter an ingredient name.');return}
     if(newLine===originalLine)return;
@@ -5605,6 +5604,7 @@ async function editTopRecipeIngredient(meal,originalLine){
   if(newLine)renameGrocerySourceChecks(meal,originalLine,newLine);saveGroceryOccurrenceChecks();
   persist();
   renderList();
+  if(!newLine)showServingUndoToast(ingredientToastName(originalLine)+' deleted');
 }
 /* v649: lines she adds in a recipe's Edit groceries can be deleted there later (recipe lines only hide); kept per recipe identity */
 const GROCERY_ADDED_KEY='mealRotationGroceryAddedV1';
@@ -5781,16 +5781,20 @@ function openTopIngredientChooser(meal,options={}){
   overlay.mealRecoveryDraft={ownerId:'grocery:'+key,kind:'ingredient-editor',capture:()=>({recipe:JSON.parse(JSON.stringify(meal)),selectedIngredients:checks.filter(x=>x.cb.checked).map(x=>x.line),pendingRecipeUrl,pendingIngredientImportUrl,pendingRecipeDetails,renamedIngredients:[...renamedIngredients]}),dirty:()=>true,discard:()=>overlay.remove()};
   // Keep checkbox changes made in this dialog when a row has to be rebuilt.
   function rememberCheckedIngredients(){selectedByMeal[key]=checks.filter(x=>x.cb.checked).map(x=>x.line)}
+  /* v927: deleting takes the lines out at once; Undo puts just those back and keeps other changes made here */
+  function removeDraftIngredients(indexes,onUndo=null){
+    const draw=()=>{const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll};
+    rememberCheckedIngredients();const removed=indexes.map(i=>({i,line:meal.ingredients[i]})),picked=new Set(selectedByMeal[key]);
+    meal.ingredients=meal.ingredients.filter((_,i)=>!indexes.includes(i));
+    const gone=new Set(removed.map(r=>r.line));selectedByMeal[key]=selectedByMeal[key].filter(x=>!gone.has(x));draw();
+    showStagedUndoToast(removed.length===1?ingredientToastName(removed[0].line)+' deleted':removed.length+' ingredients deleted',overlay,()=>{rememberCheckedIngredients();for(const r of removed)meal.ingredients.splice(Math.min(r.i,meal.ingredients.length),0,r.line);selectedByMeal[key].push(...[...gone].filter(line=>picked.has(line)));onUndo?.();draw()});
+  }
   async function editGroceryIngredient(index,line){
     const choice=await editGroceryIngredientDialog(line);
     if(!overlay.isConnected||choice.action==='cancel')return;
     // Preserve all edits as pending until the grocery popup's main Save is pressed.
     if(choice.action==='delete'){
-      if(!await appDialog('Delete ingredient “'+line+'”?',null,'yesno')||!overlay.isConnected)return;
-      rememberCheckedIngredients();
-      meal.ingredients.splice(index,1);
-      selectedByMeal[key]=selectedByMeal[key].filter(x=>x!==line);
-      renderIngredientRows();
+      removeDraftIngredients([index]);
       return;
     }
     const revised=String(choice.value).trim();
@@ -5835,7 +5839,7 @@ function openTopIngredientChooser(meal,options={}){
       const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-include-edit';setIconButton(pencil,'rename','Edit shopping name for '+shown);
       pencil.onclick=async e=>{e.preventDefault();e.stopPropagation();const sources=shoppingSources(line),current=shoppingRenames.get(line)||pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||ingredientDisplayText(shown);/* v625: the editor starts from the name shown in the list; v694: exactly as the row shows it, asterisk included */const oneTimeMeal=meal.temporaryMeal===true||/^once-/.test(String(meal.id)),added=groceryAddedSet(meal),own=groupLines.every(l=>added.has(String(l).trim().toLowerCase()));/* v649 (her rule): delete only what she added here, or on a one-time meal; recipe lines are deleted in the meal editor */
        const choice=await editGroceryIngredientDialog(current,{lockedDelete:!(oneTimeMeal||own)});/* v650: rename or delete only (no hide); recipe lines show a greyed trash */if(!overlay.isConnected||choice.action==='cancel')return;
-       if(choice.action==='delete'){if(!(oneTimeMeal||own))return;rememberCheckedIngredients();const gone=new Set(groupLines.map(String));meal.ingredients=meal.ingredients.filter(x=>!gone.has(String(x)));selectedByMeal[key]=(selectedByMeal[key]||[]).filter(item=>!groupLines.some(l=>ingredientKey(item)===ingredientKey(l)));for(const l of groupLines)shoppingRenames.delete(l);const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll;return}/* v648: delete, staged until Save like Add */
+       if(choice.action==='delete'){if(!(oneTimeMeal||own))return;const gone=new Set(groupLines.map(String)),names=groupLines.filter(l=>shoppingRenames.has(l)).map(l=>[l,shoppingRenames.get(l)]);for(const l of groupLines)shoppingRenames.delete(l);removeDraftIngredients(meal.ingredients.flatMap((x,i)=>gone.has(String(x))?[i]:[]),()=>{for(const [l,name]of names)shoppingRenames.set(l,name)});return}/* v648: delete, staged until Save like Add */
        if(choice.action==='delete'){cb.checked=false;for(const l of groupLines){const hiddenKey=pendingShoppingNameKey(meal,l);if(hiddenKey)hiddenStaged.add(hiddenKey);selectedByMeal[key]=(selectedByMeal[key]||[]).filter(item=>ingredientKey(item)!==ingredientKey(l))}rememberCheckedIngredients();const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll;return}
        const value=String(choice.value).trim();if(!value)return;for(const l of groupLines){if(value===ingredientDisplayText(shown)&&!savedShoppingName(l)&&!pendingShoppingNames()[pendingShoppingNameKey(meal,l)]?.text)shoppingRenames.delete(l);else shoppingRenames.set(l,value)}const scroll=list.scrollTop;renderIngredientRows();list.scrollTop=scroll};
       /* v682 (her design): no pencil; tapping the ingredient name opens the edit box. A small master-list button appears at the right when she flips a row so it differs from the master grocery list. */
@@ -5866,12 +5870,7 @@ function openTopIngredientChooser(meal,options={}){
         const dx=e.clientX-sx,dy=e.clientY-sy;
         if(dx>70&&dx>Math.abs(dy)*1.25){
           e.preventDefault();e.stopPropagation();
-          if(confirm('Delete ingredient “'+line+'”?')){
-            rememberCheckedIngredients();
-            meal.ingredients.splice(index,1);
-            selectedByMeal[key]=selectedByMeal[key].filter(x=>x!==line);
-            renderIngredientRows();
-          }
+          removeDraftIngredients([index]);
         }
       },{passive:false});
       ['pointerleave','pointercancel'].forEach(type=>label.addEventListener(type,()=>{cancelHold();tracking=false}));
@@ -5999,7 +5998,7 @@ function openTopIngredientChooser(meal,options={}){
   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:5px;justify-content:space-between;flex-wrap:nowrap;margin-top:14px;width:100%;flex:0 0 auto';
   /* v697 (her design): one three-position toggle replaces Select all / Deselect all (see createTriToggle) */
   const triAll=createTriToggle({className:'smallbtn grocery-tri-toggle',width:34,height:20,scope:list,get:()=>checks.filter(x=>!x.cb.disabled).map(x=>x.cb.checked),apply:states=>{checks.filter(x=>!x.cb.disabled).forEach((x,i)=>{x.cb.checked=states[i]});rememberCheckedIngredients();renderIngredientRows()}});
-  const deleteSelected=document.createElement('button');deleteSelected.type='button';deleteSelected.className='smallbtn';deleteSelected.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg>';deleteSelected.title='Delete checked ingredients';deleteSelected.setAttribute('aria-label','Delete checked ingredients');deleteSelected.onclick=async()=>{const chosen=checks.filter(x=>x.cb.checked).map(x=>x.line);if(!chosen.length){await showAppMessage('Select ingredients to delete first.');return}if(!await appDialog('Delete '+chosen.length+' selected ingredient'+(chosen.length===1?'':'s')+' from this recipe?',null,'yesno')||!overlay.isConnected)return;const remove=new Set(chosen.map(ingredientKey));meal.ingredients=meal.ingredients.filter(line=>!remove.has(ingredientKey(line)));selectedByMeal[key]=checks.filter(x=>x.cb.checked&&!remove.has(ingredientKey(x.line))).map(x=>x.line);renderIngredientRows()};
+  const deleteSelected=document.createElement('button');deleteSelected.type='button';deleteSelected.className='smallbtn';deleteSelected.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg>';deleteSelected.title='Delete checked ingredients';deleteSelected.setAttribute('aria-label','Delete checked ingredients');deleteSelected.onclick=async()=>{const chosen=checks.filter(x=>x.cb.checked).map(x=>x.line);if(!chosen.length){await showAppMessage('Select ingredients to delete first.');return}const remove=new Set(chosen.map(ingredientKey));removeDraftIngredients(meal.ingredients.flatMap((line,i)=>remove.has(ingredientKey(line))?[i]:[]))};
   const cancel=document.createElement('button');cancel.className='smallbtn';cancel.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';cancel.title='Cancel';cancel.setAttribute('aria-label','Cancel');
   const save=document.createElement('button');save.className='smallbtn';save.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';save.title='Save';save.setAttribute('aria-label','Save');save.onclick=()=>{{const before=JSON.parse(captureState()),prior=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');before.bulkRecipeUndoSelections=Object.fromEntries([meal,...mealLinkedCopies(meal)].filter(m=>Object.hasOwn(prior,String(m.id))).map(m=>[String(m.id),prior[String(m.id)]]));snapshot(JSON.stringify(before))}preserveGroceryCheckStates(groceryBefore);meal.ingredients=(Array.isArray(meal.ingredients)?meal.ingredients:[]).map(x=>String(x).trim()).filter(Boolean);const checkedLines=checks.filter(x=>x.cb.checked).map(x=>x.line);const previousSelections=new Set(originalSelected.map(ingredientKey));checkedLines.forEach(line=>{if(!previousSelections.has(ingredientKey(line))||manualReselections.has(ingredientKey(line)))checkedIngredients.delete(ingredientKey(line))});selectedByMeal[key]=checkedLines;for(const sibling of mealLinkedCopies(meal))selectedByMeal[String(sibling.id)]=[...checkedLines];meal.url=pendingRecipeUrl;meal.ingredientImportUrl=pendingIngredientImportUrl;fillMissingRecipeContent(meal,pendingRecipeDetails);assignSharedRecipeFields(meal,sharedRecipeChanges(originalRecipeRecord,meal));renamedIngredients.forEach(({from,to})=>{const oldKey=from.toLowerCase().replace(/\s+/g,' ').trim(),newKey=to.toLowerCase().replace(/\s+/g,' ').trim();if(checkedIngredients.has(oldKey))checkedIngredients.add(newKey)});for(const copy of [meal,...mealLinkedCopies(meal)]){const real=meals.find(m=>String(m.id)===String(copy.id));if(real)real.groceriesChosenCount=meal.ingredients.length}/* v601: remembers how many ingredients the groceries were chosen for */try{localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selectedByMeal));stampGroceryWeekChoice(meal);/* O17 */localStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));localStorage.setItem('mealRotationDataV1',JSON.stringify({cats,active,meals}))}catch(e){}renamedIngredients.forEach(({from,to})=>sharedRecipeMembers(meal).forEach(peer=>renameGrocerySourceChecks(peer,from,to)));uncheckGrocerySourceLines(meal,checkedLines.filter(line=>!previousSelections.has(ingredientKey(line))||manualReselections.has(ingredientKey(line))));saveGroceryOccurrenceChecks();persist();overlay.remove();renderList();if(pendingRecipeDetails?.recipeImportReferences?.length)recipeImportNotice('Related recipe references were found. No new links have been selected.',[meal])};{const commit=save.onclick;save.onclick=()=>{const renames=[...shoppingRenames];{const hidden=hiddenShoppingLines();for(const k of Object.keys(hidden))if(k.startsWith(String(meal.id)+'|'))delete hidden[k];for(const k of hiddenStaged)hidden[k]=true;saveHiddenShoppingLines(hidden)}commit();if(!renames.length)return;try{const records=groceryTextOverrides();let missing=0;const pendingNames=pendingShoppingNames();for(const [rline,text]of renames){const sources=shoppingSources(rline),pendingKey=pendingShoppingNameKey(meal,rline);if(!sources.length){if(pendingKey)pendingNames[pendingKey]={text,multiplier:1};missing++;continue}if(pendingKey)delete pendingNames[pendingKey];const base=sources[0].multiplier||1;for(const source of sources)records[JSON.stringify([source.id])]={text,multiplier:base}}savePendingShoppingNames(pendingNames);localStorage.setItem(GROCERY_TEXT_OVERRIDES_KEY,JSON.stringify(records));renderList()}catch(e){showAppMessage('Shopping names could not be saved: '+e.message)}}}
   if(options.regularsMove){const commit=save.onclick;save.onclick=()=>{commit();resolveDone(true)}}
@@ -7486,7 +7485,7 @@ function performOutsideAction(originalTarget){
 document.addEventListener('click',e=>{
  if(replayingOutsidePaneClick||!(e.target instanceof Element))return;
  // An existing modal (e.g. a recipe import or deletion confirmation) owns its taps.
- if(e.target.closest('[role="dialog"],[role="alertdialog"],#categoryDeleteDialog,#mealSwipeMenu,#mealSaveWarning,#mealDataRecovery,.import-undo-toast,.meal-editor-keyboard-bar'))return;/* O10: Undo for an import stays inside the editor; D17: so does the keyboard check/X bar */
+ if(e.target.closest('[role="dialog"],[role="alertdialog"],#categoryDeleteDialog,#mealSwipeMenu,#mealSaveWarning,#mealDataRecovery,.import-undo-toast,.staged-undo-toast,.meal-editor-keyboard-bar'))return;/* O10: Undo for an import (v927: or a deleted to-do) stays inside the editor; D17: so does the keyboard check/X bar */
  const upper=document.getElementById('settingsPanel');
  const lower=document.getElementById('planSettingsPanel');
  const editor=document.querySelector('#editor .editor');
