@@ -48,7 +48,7 @@ def run(browser, name):
     # the same item under Additional items
     ev("saveManualGroceryItems([{id:'m1',text:'Sponges',checked:false}])"); draw(); assert rows() == 's1,s2', 'shown once'
     p.locator('[data-manual-id=m1] input').click(); assert rows() == 's1,s2' and ev("restockTicks().s3.since") == 300, 'ticked together'
-    p.locator('[data-manual-id=m1] input').click(); assert ev("restockTicks().s3") is None
+    p.locator('[data-manual-id=m1] input').click(); assert ev("restockTicks().s3.off") is True
     p.locator('[data-manual-id=m1] input').click()
     items[2]['since'] = 350; hand(items); draw(); assert rows() == 's1,s2,s3', 'an older tick there does not hide a supply that ran low again'
     ev("saveManualGroceryItems([])"); draw()
@@ -62,14 +62,36 @@ def run(browser, name):
     draw(); assert rows() == 's3', 'Start next week window: ' + rows()
     ev("document.getElementById('undo').click()"); draw(); assert rows() == 's2*,s3', rows()
     row('s2').locator('input').click()
-    items[0]['since'] = 400; hand(items); draw(); assert rows() == 's1,s2,s3', 'low again after it was put away'
+    items[0]['since'] = 400; hand(items); draw(); assert rows() == 's2,s3,s1', 'low again after it was put away'
     # live refresh when she comes back, and cleared in Task Planner
     hand(items[:1]); p.evaluate("window.dispatchEvent(new Event('focus'))"); p.wait_for_timeout(100); assert rows() == 's1'
     hand(items[1:]); p.evaluate("k=>window.dispatchEvent(new StorageEvent('storage',{key:k}))", key); p.wait_for_timeout(100); assert rows() == 's2,s3', 'both apps open: ' + rows()
     ev("openManualGroceryEditor()"); hand(items[:1]); p.evaluate("window.dispatchEvent(new Event('focus'))"); assert p.locator('.manual-grocery-field').count() == 1, 'an open window is left alone'
     p.locator('.meal-unified-actions [aria-label=Cancel]').last.click(); p.wait_for_timeout(300)
     hand([]); draw(); assert p.locator('.restock-groceries').count() == 0
-    ev("setRestockTicks([],true)"); assert ev('JSON.stringify(restockTicks())') == '{}', 'old ticks are cleaned up'
+    # S257: what Task Planner is told, and rows it has already cleared
+    out = lambda: {x['id']: x['done'] for x in json.loads(p.evaluate('k=>localStorage.getItem(k)', key + 'Ticks'))['ticks']}
+    undo = lambda: ev("document.getElementById('undo').click()")
+    a = [{'id': 'a', 'name': 'Bleach', 'since': 900}, {'id': 'b', 'name': 'Soap', 'since': 950}]; hand(a); draw(); assert rows() == 'a,b'
+    row('a').locator('input').click(); assert out()['a'] is True and 'b' not in out()
+    hand(a[1:]); draw(); assert rows() == 'a*,b', 'cleared on Restock, still ticked here, same place: ' + rows()
+    row('a').locator('input').click(); assert rows() == 'a,b' and out()['a'] is False, 'unticked: sent, and the row stays'
+    hand(a); draw(); assert rows() == 'a,b', 'back on Restock: once'
+    hand(a[1:]); draw(); assert rows() == 'b', 'then taken off there: gone here'; hand(a); draw(); assert rows() == 'a,b'
+    ev('groceryMenuState.tickAll(true)'); assert out()['a'] and out()['b']; hand([]); draw(); assert rows() == 'a*,b*'
+    undo(); draw(); assert rows() == 'a,b' and out()['a'] is False and out()['b'] is False, 'Undo is sent too'
+    hand(a); draw(); row('a').locator('input').click(); hand(a[1:]); draw()
+    ev('advanceWholeGroceryWeek(false,false)'); draw(); assert rows() == 'b' and out()['a'] is True, 'put away, still told as bought'
+    undo(); draw(); assert rows() == 'a*,b' and out()['a'] is True
+    # ticked in Task Planner: shown ticked here; the latest tap wins
+    ev("localStorage.setItem(RESTOCK_TICKS_KEY,'{}')" if not pre else "testStorage.setItem(RESTOCK_TICKS_KEY,'{}')"); now = ev('Date.now()'); q = [{'id': 'q', 'name': 'Foil', 'since': 5, 'bought': True, 'at': now - 9000}, {'id': 'r', 'name': 'Wax', 'since': 6}]; hand(q); draw(); assert rows() == 'q*,r', rows()
+    row('q').locator('input').click(); assert rows() == 'q,r' and out()['q'] is False, 'unticked here'
+    q[0]['at'] = now + 60000; hand(q); draw(); assert rows() == 'q*,r', 'ticked there again'
+    ev('advanceWholeGroceryWeek(false,false)'); draw(); assert rows() == 'q*,r', 'a tap later than Start next week still shows'
+    q[0]['at'] = now - 9000; hand(q); draw(); assert rows() == 'r', 'put away: ' + rows()
+    q[0] = {'id': 'q', 'name': 'Foil', 'since': 5, 'at': now + 90000}; hand(q); draw(); assert rows() == 'q,r', 'unticked there later: back here'
+    ev("localStorage.setItem(RESTOCK_TICKS_KEY,JSON.stringify({b:{since:950}}))" if not pre else "testStorage.setItem(RESTOCK_TICKS_KEY,JSON.stringify({b:{since:950}}))"); ev('saveRestockTicks(restockTicks())'); assert out() == {'b': True}, 'ticks from v929 are sent'
+    ev("saveRestockTicks({old:{since:1,name:'x',at:'2020-01-01T00:00:00.000Z'}})"); ev("saveRestockTicks(restockTicks())"); assert 'old' not in ev('restockTicks()'), 'old ticks are cleaned up'
     assert not errors, errors
     c.close(); print('PASS', name)
 

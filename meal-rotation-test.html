@@ -10410,26 +10410,39 @@ function manualGroceryRow(item,refresh,inSection=false){
   {const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.append(check,text,actions)}return row;
 }
 /* S254 (Task Planner D9; her go 2026-12-23): a supply marked Running low in Task Planner shows here under its own Restock heading, after
-   Additional items. Task Planner writes 'sharedHandoffV1:restock' {app:'task-planner',version:1,writtenAt,items:[{id,name,since}]};
-   Meal Rotation only reads it (one-way, her decision 2026-12-18: Reset all on Restock clears it there, and the rows leave here too).
-   Ticks are this app's own: {id:{since,done}}. A tick belongs to one time of running low (since), so a supply marked low again comes back
-   unticked. Start next week puts ticked ones away (done), like ticked Additional items. An item also under Additional items shows once,
-   there, and ticking it there ticks it here; one already ticked there before the supply ran low does not hide it. */
-const RESTOCK_HANDOFF_KEY='sharedHandoffV1:restock',RESTOCK_TICKS_KEY='mealRotationRestockTicksV1';let restockShownRaw=null;
-function readRestockHandoff(){try{const h=JSON.parse(testStorage.getItem(RESTOCK_HANDOFF_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&Array.isArray(h.items)?h.items.filter(i=>i&&typeof i.id==='string'&&i.id&&typeof i.name==='string'&&i.name.trim()).map(i=>({id:i.id,name:i.name.trim(),since:Number(i.since)||0})):[]}catch(e){return []}}
+   Additional items. Task Planner writes 'sharedHandoffV1:restock' {app:'task-planner',version:1,writtenAt,items:[{id,name,since,bought,at}]}:
+   bought = ticked there (it stays listed, ticked, until the new week there), at = the last tap there. The latest tap in either app wins.
+   S257 (her pick 2026-12-23 12:18 PM): a tick here also ticks it on Restock there, and unticking puts it back. Meal Rotation writes
+   'sharedHandoffV1:restockTicks' {app:'meal-rotation',version:1,ticks:[{id,since,done,at}]}: the last state of each, not a log.
+   Kept here: {id:{since,name,at,off:true = unticked again (back:true once Restock lists it again: from
+   then on Restock decides whether it shows),done:true = put away}}. A tick belongs to one time of running low (since), so a
+   supply marked low again comes back unticked. A ticked row stays ticked here until Start next week puts it away, though Task Planner has
+   cleared it. An item also under Additional items shows once, there, and ticking it there ticks it here; one already ticked there before
+   the supply ran low does not hide it. */
+const RESTOCK_HANDOFF_KEY='sharedHandoffV1:restock',RESTOCK_TICKS_KEY='mealRotationRestockTicksV1',RESTOCK_TICKS_OUT_KEY='sharedHandoffV1:restockTicks';let restockShownRaw=null;
+function readRestockHandoff(){try{const h=JSON.parse(testStorage.getItem(RESTOCK_HANDOFF_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&Array.isArray(h.items)?h.items.filter(i=>i&&typeof i.id==='string'&&i.id&&typeof i.name==='string'&&i.name.trim()).map(i=>({id:i.id,name:i.name.trim(),since:Number(i.since)||0,bought:i.bought===true,at:Number(i.at)||0})):[]}catch(e){return []}}
 function restockTicks(){try{const v=JSON.parse(testStorage.getItem(RESTOCK_TICKS_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
-function saveRestockTicks(ticks){testStorage.setItem(RESTOCK_TICKS_KEY,JSON.stringify(ticks))}
+/* Every way ticks change goes through here (also Undo and Redo): one that is no longer ticked is kept as off, so Task Planner hears of it. */
+function saveRestockTicks(next){
+ const old=restockTicks(),handoff=new Map(readRestockHandoff().map(i=>[i.id,i.since])),now=new Date().toISOString(),cutoff=new Date(Date.now()-60*864e5).toISOString(),ticks={...next};
+ for(const [id,t]of Object.entries(old))if(!ticks[id]&&t&&!t.off)ticks[id]={since:t.since,name:t.name,off:true,at:now};
+ for(const [id,t]of Object.entries(ticks)){if(!t||typeof t!=='object'){delete ticks[id];continue}const o=old[id];if(!t.at||o&&(o.since!==t.since||!!o.off!==!!t.off)){ticks[id]={...t,at:now};delete ticks[id].back}if(t.off&&handoff.get(id)===t.since)ticks[id]={...ticks[id],back:true};if(!handoff.has(id)&&ticks[id].at<cutoff)delete ticks[id]}
+ testStorage.setItem(RESTOCK_TICKS_KEY,JSON.stringify(ticks));shareRestockTicks();
+}
+function shareRestockTicks(){try{const ticks=Object.entries(restockTicks()).filter(([,t])=>t&&t.at).map(([id,t])=>({id,since:t.since,done:!t.off,at:t.at})),raw=testStorage.getItem(RESTOCK_TICKS_OUT_KEY),old=raw?JSON.parse(raw):null;if(JSON.stringify(old?.ticks||[])!==JSON.stringify(ticks))testStorage.setItem(RESTOCK_TICKS_OUT_KEY,JSON.stringify({app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),ticks}))}catch(e){}}
+setTimeout(()=>{try{const ticks=restockTicks();if(Object.values(ticks).some(t=>t&&!t.at))saveRestockTicks(ticks);else shareRestockTicks()}catch(e){}},1200);/* ticks made before v932 are sent too */
 const restockNameKey=text=>groceryExtraCore(text)||String(text).trim().toLowerCase();
 function restockGroceries(withTwins=false){
  const ticks=restockTicks(),own=new Map();try{for(const i of manualGroceryItems())own.set(restockNameKey(i.text),!!own.get(restockNameKey(i.text))||!i.checked)}catch(e){}/* name -> still to buy */
- return readRestockHandoff().map(i=>{const t=ticks[i.id],mine=t&&t.since===i.since;return {...i,checked:!!mine,done:!!mine&&t.done===true}}).filter(i=>{const key=restockNameKey(i.name);return !i.done&&(withTwins||!own.has(key)||!own.get(key)&&!i.checked)});
+ const listed=readRestockHandoff(),ids=new Set(listed.map(i=>i.id)),left=Object.entries(ticks).filter(([id,t])=>!ids.has(id)&&t?.name&&!(t.off&&t.back)).map(([id,t])=>({id,name:t.name,since:t.since}));/* ticked here, no longer listed there (its week is over, or Reset all) */
+ return [...listed,...left].sort((a,b)=>a.since-b.since).map(i=>{const t=ticks[i.id],mine=t&&t.since===i.since&&!(i.at>Date.parse(t.at));return {...i,checked:mine?!t.off:!!i.bought,done:!!mine&&t.done===true}}).filter(i=>{const key=restockNameKey(i.name);return !i.done&&(withTwins||!own.has(key)||!own.get(key)&&!i.checked)});
 }
 function tickRestockTwin(text,checked){const key=restockNameKey(text),twins=restockGroceries(true).filter(i=>restockNameKey(i.name)===key);if(twins.length)setRestockTicks(twins,checked)}
-function setRestockTicks(items,checked){const ticks=restockTicks(),listed=new Set(readRestockHandoff().map(i=>i.id));for(const id of Object.keys(ticks))if(!listed.has(id))delete ticks[id];for(const i of items){if(checked)ticks[i.id]={since:i.since};else delete ticks[i.id]}saveRestockTicks(ticks)}
-// Start next week: what was bought is put away.
-function putAwayRestockTicks(){const ticks=restockTicks(),bought=restockGroceries(true).filter(i=>i.checked);if(!bought.length)return;for(const i of bought)ticks[i.id]={since:i.since,done:true};saveRestockTicks(ticks)}
+function setRestockTicks(items,checked){const ticks=restockTicks(),was=new Map(restockGroceries(true).map(i=>[i.id,i.checked]));items=items.filter(i=>was.get(i.id)!==checked);if(!items.length)return;const at=new Date().toISOString();for(const i of items)if(checked)ticks[i.id]={since:i.since,name:i.name,at};else if(ticks[i.id]||i.bought)ticks[i.id]={since:i.since,name:i.name,off:true,at};saveRestockTicks(ticks)}
+// Start next week: what was bought is put away, and so is one unticked here that Restock no longer lists (it comes back once Task Planner has it).
+function putAwayRestockTicks(){const ticks=restockTicks(),listed=new Set(readRestockHandoff().map(i=>i.id)),away=restockGroceries(true).filter(i=>i.checked||!listed.has(i.id));if(!away.length)return;for(const i of away){const t=ticks[i.id],mine=t&&t.since===i.since&&!!t.off!==i.checked;ticks[i.id]={...(mine?t:{at:new Date().toISOString()}),since:i.since,name:i.name,...(i.checked?{}:{off:true}),done:true}};saveRestockTicks(ticks)}
 function appendRestockGroceries(rows,refresh){
- try{restockShownRaw=testStorage.getItem(RESTOCK_HANDOFF_KEY)}catch(e){}
+ try{restockShownRaw=testStorage.getItem(RESTOCK_HANDOFF_KEY);/* low again since a tick: that old tick's row must not come back later */const ticks=restockTicks(),listed=readRestockHandoff().filter(i=>ticks[i.id]),stale=listed.filter(i=>ticks[i.id].since!==i.since&&!ticks[i.id].done);for(const i of stale)ticks[i.id].done=true;if(stale.length||listed.some(i=>ticks[i.id].since===i.since&&ticks[i.id].off&&!ticks[i.id].back))saveRestockTicks(ticks)}catch(e){}
  const items=restockGroceries().filter(i=>!i.checked||testStorage.getItem('mealRotationHideCheckedGroceriesV1')!=='true');if(!items.length)return;
  const section=document.createElement('section');section.className='manual-groceries restock-groceries';const heading=document.createElement('h3');heading.textContent='Restock';section.append(heading);
  for(const item of items){
