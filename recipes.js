@@ -1273,6 +1273,14 @@ function openRecipeFromLink(){try{
  /* v863 (her note 2026-12-19 12:43 PM): opened by a link there was no tap first, so the X showed its focus ring; keep focus there without the ring, as after a tap */
  const focused=document.activeElement;if(focused&&focused.closest?.('#recipeViewer')){focused.blur();focused.focus({preventScroll:true,focusVisible:false})}return true}catch(_){return false}}
 window.addEventListener('pageshow',event=>{if(event.persisted)openRecipeFromLink()});
+/* v928 (S253, her ask 2026-12-23): the app icon's Groceries shortcut (press and hold the icon; "shortcuts" in the manifests) opens
+   index.html?view=groceries on the Groceries tab. Back goes to Meals, as after a tap on the tab. The parameter is removed at once.
+   Opening counts as using the app, so the hour-away return to Meals cannot take the page away again. */
+function openViewFromLink(){try{
+ const params=new URLSearchParams(window.location.search),view=params.get('view');if(view===null)return false;
+ params.delete('view');const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
+ if(view!=='groceries'||typeof mealPersistence!=='undefined'&&mealPersistence.recovery)return false;
+ markAppActive();showTop=true;allMealsActive=false;groceryTabActive=true;aiTabActive=false;render();window.scrollTo(0,0);pushAppViewHistory();return true}catch(_){return false}}
 /* v874 (S220, her go 2026-12-19 1:30 PM): web clipping. The installed app is in the phone's Share menu (share_target in
    manifest.webmanifest): index.html?share-url=&share-text=&share-title=. A shared link opens a New recipe and imports it with the
    website reader; shared text without a link goes through Paste a whole recipe. She checks it and saves (nothing is saved before).
