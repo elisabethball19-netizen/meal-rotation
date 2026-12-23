@@ -2103,7 +2103,7 @@ function moveDisplayedMealsToBottom(selectedSlots=null,allTabs=false,markCooked=
  }
  // Capture the exact state before this rotation, including cross-tab meal overrides.
  // A manual move stages its destination first; keep its true pre-change Undo/Cycle Back state.
- const undoBefore=beforeState||JSON.parse(captureState()),{lastRotationBefore:oldRotationHistory,manualGroceriesUndo,...rotationBefore}=undoBefore;
+ const undoBefore=beforeState||JSON.parse(captureState()),{lastRotationBefore:oldRotationHistory,manualGroceriesUndo,restockTicksUndo,...rotationBefore}=undoBefore;
  const rotationRecord={...rotationBefore,cycledAt:rotationNow.toISOString(),rotationOccurrences:beforeState?beforeState.mealPlans.flatMap(plan=>rotationWeekEntries(plan,beforeState).map(item=>({planId:plan.id,planName:plan.name,day:item.day,cat:item.cat,mealId:String(item.meal.id),parentId:String(item.linkedTo??''),scheduledSlot:rotationGroupScheduled(plan,item.day,item.cat),...(item.occasional?{occasional:true}:{}),...(item.scheduleOnly?{scheduleOnly:true}:{})}))):rotationOccurrences,cookingCycledContexts:affected.concat(hiddenRotated).map(x=>({planId:x.planId,day:x.day,cat:x.cat,mealId:String(x.meal.id),parentId:String(x.linkedTo??''),exact:true}))};
  const linkedIds=new Set();
  for(const item of selected){const {meal,cat}=item,plan=mealPlans.find(p=>p.id===item.planId);if(!rotationAdvancesRecipe(item,plan,prior.get(plan.id)||[]))continue;if(dependentSideAutomatic(plan,item,prior.get(plan.id)||[])){linkedIds.add(String(meal.id));continue}
@@ -2481,9 +2481,9 @@ function editMealCookedDate(meal,onChanged=null,context=null){
 // Rotate-out menu: keep the cooking-date choice between uses.
 const ROTATE_MARK_COOKED_KEY='mealRotationMarkRotatedCookedV1';
 function advanceWholeGroceryWeek(allTabs,markCooked){
- const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();const previous=history.at(-1);
+ const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();before.restockTicksUndo=restockTicks();const previous=history.at(-1);
  moveDisplayedMealsToBottom(null,allTabs,markCooked,null,before);
- if(history.at(-1)!==previous)saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));
+ if(history.at(-1)!==previous){saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));putAwayRestockTicks()}
 }
 // "Pin a meal" (2026-11-23): a pin belongs to the day's slot plus the meal in it, so it clears itself when that slot's meal changes.
 function slotPinKey(item){return weekdaySlotKey(item.day,item.cat)}
@@ -3074,7 +3074,7 @@ function openRotateOptions(allTabs=false,auto=false){
   const plans=advanceScopePlans(allTabs),conflicts=pendingCarryConflicts(plans,retained,allTabs);
   for(const plan of plans){const problem=sequenceProblem(plan);if(problem){await showAppMessage(problem+' Open the weekday assignment to replace it.');busy=false;apply.disabled=false;return}}
   for(const {plan,choice}of conflicts)if(!await confirmPreferredSideReplacement(choice.day+' next week',meals.find(m=>String(m.id)===choice.mealId)?.name||'Your selected meal',plan.name)){busy=false;apply.disabled=false;return}
-  const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();const previous=history.at(-1),cookingBefore=JSON.parse(JSON.stringify({sessions:cookingSessions.occurrences,scales:occurrenceScales.occurrences}));
+  const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();before.restockTicksUndo=restockTicks();const previous=history.at(-1),cookingBefore=JSON.parse(JSON.stringify({sessions:cookingSessions.occurrences,scales:occurrenceScales.occurrences}));
   for(const {choice,outgoing}of conflicts){choice.mealId=String(outgoing.meal.id);choice.provenance='manual';choice.empty=false}
   // A cleared day left unchecked is un-cleared first (like Resume meal), so its meal is an ordinary carried meal.
   for(const box of boxes)if(box.item.carryMealId){const plan=mealPlans.find(p=>p.id===box.item.planId)||mealPlans.find(p=>p.id===activePlanId),key=temporarySlotKey(box.item.day,box.item.cat),slot=weekSchedule(plan).slots[key];if(slot?.kind==='empty'){restoreEmptySlotCalendar(plan,slot);delete plan.weekSchedule.slots[key];if(plan.id===activePlanId)saveActiveMealPlan(false)}}
@@ -3089,7 +3089,7 @@ function openRotateOptions(allTabs=false,auto=false){
   for(const box of clearAgain){const plan=mealPlans.find(p=>p.id===box.item.planId)||mealPlans.find(p=>p.id===activePlanId);try{editableWeekSchedule(plan).slots[temporarySlotKey(box.item.day,box.item.cat)]=emptyWeekSlotRecord(plan,box.item.day,box.item.cat);if(plan.id===activePlanId)saveActiveMealPlan(false)}catch(e){}}
   if(clearAgain.length){persist();renderList({readOnly:true})}
   if(history.at(-1)!==previous){
-   saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));refreshRepeatingRegularItems();rollExtraMeals(plans);/* O4 */setTimeout(()=>applyPlannedMeals(),0);
+   saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));putAwayRestockTicks();/* S254 */refreshRepeatingRegularItems();rollExtraMeals(plans);/* O4 */setTimeout(()=>applyPlannedMeals(),0);
    const undo=JSON.parse(history.at(-1)),keys=new Set();
    for(const [old,current]of [[cookingBefore.sessions,cookingSessions.occurrences],[cookingBefore.scales,occurrenceScales.occurrences]])for(const key of new Set([...Object.keys(old),...Object.keys(current)]))if(JSON.stringify(old[key])!==JSON.stringify(current[key]))keys.add(key);
    undo.startWeekUndo=true;undo.skippedCookingState={keys:[...keys],...cookingBefore};history[history.length-1]=JSON.stringify(undo);
@@ -3215,8 +3215,8 @@ function renderGroceryViewToolbar(list){
  const bar=document.createElement('div');bar.className='top-controls';
  function add(label,svg,handler){const b=document.createElement('button');b.type='button';b.className='iconbtn top-action-icon';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=svg;b.onclick=handler;bar.append(b);return b}
  const keyset=()=>new Set(getMasterGroceryItems().keys());
- const tickAll=checked=>withGroceryCheckSchedules(()=>{const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();snapshot(JSON.stringify(before));setGroceryItemsChecked(getMasterGroceryItems(),checked);setAllManualGroceries(checked);localStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));renderList({readOnly:true})});
- const groceryEntries=[...getMasterGroceryItems()],manualItems=manualGroceryItems(),allTicked=groceryEntries.every(([k,i])=>groceryItemChecked(k,i))&&manualItems.every(g=>g.checked),noneTicked=!groceryEntries.some(([k,i])=>groceryItemChecked(k,i))&&!manualItems.some(g=>g.checked),emptyList=!groceryEntries.length&&!manualItems.length;
+ const tickAll=checked=>withGroceryCheckSchedules(()=>{const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();before.restockTicksUndo=restockTicks();snapshot(JSON.stringify(before));setGroceryItemsChecked(getMasterGroceryItems(),checked);setAllManualGroceries(checked);setRestockTicks(restockGroceries(true),checked);/* S254 */localStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));renderList({readOnly:true})});
+ const groceryEntries=[...getMasterGroceryItems()],manualItems=[...manualGroceryItems(),...restockGroceries()],allTicked=groceryEntries.every(([k,i])=>groceryItemChecked(k,i))&&manualItems.every(g=>g.checked),noneTicked=!groceryEntries.some(([k,i])=>groceryItemChecked(k,i))&&!manualItems.some(g=>g.checked),emptyList=!groceryEntries.length&&!manualItems.length;
  groceryMenuState={tickAll,selectOff:emptyList||allTicked,deselectOff:emptyList||noneTicked};
  const hide=localStorage.getItem('mealRotationHideCheckedGroceriesV1')==='true';
  add(hide?'Show checked groceries':'Hide checked groceries',hide?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',()=>{localStorage.setItem('mealRotationHideCheckedGroceriesV1',String(!hide));renderList()});

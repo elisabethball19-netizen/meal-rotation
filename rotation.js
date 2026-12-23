@@ -970,7 +970,7 @@ function captureHistoryCounterpart(target){
  const current=JSON.parse(captureState());
  if(target.scaleUndo)current.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));
  if(Object.hasOwn(target,'ingredientMasterUndo'))current.ingredientMasterUndo=localStorage.getItem('mealRotationIngredientMasterV1');/* v668 */
- if(target.manualGroceriesUndo)current.manualGroceriesUndo=manualGroceryItems();
+ if(target.manualGroceriesUndo)current.manualGroceriesUndo=manualGroceryItems();if(target.restockTicksUndo)current.restockTicksUndo=restockTicks();/* S254 */
  if(target.tripFoodAddsUndo)current.tripFoodAddsUndo=tripFoodAdds();/* S244 */if(target.eventNoticesUndo)current.eventNoticesUndo=eventNoticeAnswers();
  if(target.autoMoveUndo!==undefined)current.autoMoveUndo=autoMoveUndoState();
  if(target.startWeekUndo){current.startWeekUndo=true;current.skippedCookingState=JSON.parse(JSON.stringify({keys:target.skippedCookingState.keys,sessions:cookingSessions.occurrences,scales:occurrenceScales.occurrences}))}

@@ -81,7 +81,7 @@ function eventGrocerySections(refresh){
 }
 function manualGroceryRow(item,refresh,inSection=false){
   const row=document.createElement('label');row.className='master-grocery-item manual-grocery-item';row.dataset.manualId=item.id;
-  const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.text);check.onchange=()=>{try{saveManualGroceryItems(manualGroceryItems().map(record=>record.id===item.id?{...record,checked:check.checked}:record));refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
+  const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.text);check.onchange=()=>{try{saveManualGroceryItems(manualGroceryItems().map(record=>record.id===item.id?{...record,checked:check.checked}:record));tickRestockTwin(item.text,check.checked);/* S254 */refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
   row.addEventListener('pointerdown',()=>{held=false},true);row.addEventListener('keydown',()=>{held=false},true);
   const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';const words=document.createElement('span');words.textContent=item.text;text.append(words);let timer=null,start=null,held=false;
   text.addEventListener('pointerdown',event=>{if(event.button!==0)return;held=false;start={x:event.clientX,y:event.clientY};clearTimeout(timer);timer=setTimeout(()=>{held=true;openManualGroceryEditor(item,refresh)},550)});
@@ -101,6 +101,42 @@ function manualGroceryRow(item,refresh,inSection=false){
   }
   {const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.append(check,text,actions)}return row;
 }
+/* S254 (Task Planner D9; her go 2026-12-23): a supply marked Running low in Task Planner shows here under its own Restock heading, after
+   Additional items. Task Planner writes 'sharedHandoffV1:restock' {app:'task-planner',version:1,writtenAt,items:[{id,name,since}]};
+   Meal Rotation only reads it (one-way, her decision 2026-12-18: Reset all on Restock clears it there, and the rows leave here too).
+   Ticks are this app's own: {id:{since,done}}. A tick belongs to one time of running low (since), so a supply marked low again comes back
+   unticked. Start next week puts ticked ones away (done), like ticked Additional items. An item also under Additional items shows once,
+   there, and ticking it there ticks it here; one already ticked there before the supply ran low does not hide it. */
+const RESTOCK_HANDOFF_KEY='sharedHandoffV1:restock',RESTOCK_TICKS_KEY='mealRotationRestockTicksV1';let restockShownRaw=null;
+function readRestockHandoff(){try{const h=JSON.parse(localStorage.getItem(RESTOCK_HANDOFF_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&Array.isArray(h.items)?h.items.filter(i=>i&&typeof i.id==='string'&&i.id&&typeof i.name==='string'&&i.name.trim()).map(i=>({id:i.id,name:i.name.trim(),since:Number(i.since)||0})):[]}catch(e){return []}}
+function restockTicks(){try{const v=JSON.parse(localStorage.getItem(RESTOCK_TICKS_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
+function saveRestockTicks(ticks){localStorage.setItem(RESTOCK_TICKS_KEY,JSON.stringify(ticks))}
+const restockNameKey=text=>groceryExtraCore(text)||String(text).trim().toLowerCase();
+function restockGroceries(withTwins=false){
+ const ticks=restockTicks(),own=new Map();try{for(const i of manualGroceryItems())own.set(restockNameKey(i.text),!!own.get(restockNameKey(i.text))||!i.checked)}catch(e){}/* name -> still to buy */
+ return readRestockHandoff().map(i=>{const t=ticks[i.id],mine=t&&t.since===i.since;return {...i,checked:!!mine,done:!!mine&&t.done===true}}).filter(i=>{const key=restockNameKey(i.name);return !i.done&&(withTwins||!own.has(key)||!own.get(key)&&!i.checked)});
+}
+function tickRestockTwin(text,checked){const key=restockNameKey(text),twins=restockGroceries(true).filter(i=>restockNameKey(i.name)===key);if(twins.length)setRestockTicks(twins,checked)}
+function setRestockTicks(items,checked){const ticks=restockTicks(),listed=new Set(readRestockHandoff().map(i=>i.id));for(const id of Object.keys(ticks))if(!listed.has(id))delete ticks[id];for(const i of items){if(checked)ticks[i.id]={since:i.since};else delete ticks[i.id]}saveRestockTicks(ticks)}
+// Start next week: what was bought is put away.
+function putAwayRestockTicks(){const ticks=restockTicks(),bought=restockGroceries(true).filter(i=>i.checked);if(!bought.length)return;for(const i of bought)ticks[i.id]={since:i.since,done:true};saveRestockTicks(ticks)}
+function appendRestockGroceries(rows,refresh){
+ try{restockShownRaw=localStorage.getItem(RESTOCK_HANDOFF_KEY)}catch(e){}
+ const items=restockGroceries().filter(i=>!i.checked||localStorage.getItem('mealRotationHideCheckedGroceriesV1')!=='true');if(!items.length)return;
+ const section=document.createElement('section');section.className='manual-groceries restock-groceries';const heading=document.createElement('h3');heading.textContent='Restock';section.append(heading);
+ for(const item of items){
+  const row=document.createElement('label');row.className='master-grocery-item manual-grocery-item';row.dataset.restockId=item.id;
+  const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.name);check.onchange=()=>{try{setRestockTicks([item],check.checked);refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
+  const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';text.textContent=item.name;
+  const actions=document.createElement('span');actions.className='grocery-row-actions';const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.name,refresh):null;if(shop)actions.append(shop);
+  row.append(check,text,actions);section.append(row);
+ }
+ rows.append(section);
+}
+// Coming back from Task Planner (or having both open): an open Shopping List shows what changed there.
+function refreshRestockGroceries(){try{if(document.hidden||!groceryTabActive||!showTop||localStorage.getItem(RESTOCK_HANDOFF_KEY)===restockShownRaw||document.querySelector('[role="dialog"],.modal-overlay'))return;renderList({readOnly:true})}catch(e){}}
+window.addEventListener('storage',e=>{if(e.key===null||String(e.key).endsWith(RESTOCK_HANDOFF_KEY))refreshRestockGroceries()});
+document.addEventListener('visibilitychange',refreshRestockGroceries);window.addEventListener('focus',refreshRestockGroceries);
 // Regular items: reusable grocery templates (name, optional amount, Repeat weekly). Templates never change
 // recipes. "This week" adds an unchecked Additional item linked by regularId; Repeat weekly adds a fresh unchecked
 // entry on each successful Start next week (no calendar-only resets). Buying/removing an entry keeps the template.
@@ -120,7 +156,7 @@ function groceryExtraCore(text){const q=groceryQuantityParts(text);return grocer
 function groupGroceryExtraSources(triggers,others){
  const all=groupGroceryExtrasAll();if(!triggers.length||!Object.keys(all).length)return [];
  let manual=[];try{manual=manualGroceryItems()}catch(_){}
- const cores=[...others.map(s=>s.line),...manual.map(i=>i.text)].map(groceryExtraCore).filter(Boolean).map(c=>new Set(c.split(' ')));
+ const cores=[...others.map(s=>s.line),...manual.map(i=>i.text),...restockGroceries().map(i=>i.name)].map(groceryExtraCore).filter(Boolean).map(c=>new Set(c.split(' ')));
  const onList=(core,added=[])=>{const words=core.split(' ');return [...cores,...added].some(have=>words.every(w=>have.has(w)))};
  const out=[],seen=new Set(),weekCores=new Map();
  for(const {plan,cats:groups,scheduledDate,preview}of triggers)for(const cat of groups){
@@ -150,7 +186,7 @@ function groceryImportLines(text){let lines=String(text??'').replace(/\r/g,'').s
  if(lines.length===1&&lines[0].includes(','))lines=lines[0].split(',');/* one pasted line 'milk, eggs, bread' */
  const seen=new Set(),out=[];for(let line of lines){line=line.replace(/^(?:[-*•·▪◦‣–—]+|\d{1,2}[.)])\s*/,'').replace(/\*\*/g,'').trim();if(!line||/:$/.test(line))continue;/* 'Here is the list:' */const key=line.toLowerCase();if(seen.has(key))continue;seen.add(key);out.push(line)}
  return out}
-function groceryImportOnList(){const cores=new Set();try{for(const [key,item]of getMasterGroceryItems())if(!groceryItemChecked(key,item))cores.add(groceryExtraCore(item.line))}catch(_){}try{for(const item of manualGroceryItems())if(!item.checked)cores.add(groceryExtraCore(item.text))}catch(_){}cores.delete('');return cores}
+function groceryImportOnList(){const cores=new Set();try{for(const [key,item]of getMasterGroceryItems())if(!groceryItemChecked(key,item))cores.add(groceryExtraCore(item.line))}catch(_){}try{for(const item of manualGroceryItems())if(!item.checked)cores.add(groceryExtraCore(item.text))}catch(_){}for(const item of restockGroceries())if(!item.checked)cores.add(groceryExtraCore(item.name));cores.delete('');return cores}
 /* v867 (her design 2026-12-19 1:05 PM): the photo icon goes straight to her AI with the request; when she comes back to the app, Import a list
    opens with only the paste box. The wait is saved (mealRotationGroceryImportPendingV1) so it also survives the app being closed, for 3 hours. */
 const GROCERY_IMPORT_PENDING_KEY='mealRotationGroceryImportPendingV1';
@@ -553,7 +589,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    if(grouped)[...rows.querySelectorAll(':scope>.grocery-meal-section')].sort((x,y)=>String(x.dataset.sortDate).localeCompare(String(y.dataset.sortDate))||Number(x.dataset.sortPlan||0)-Number(y.dataset.sortPlan||0)).forEach(section=>rows.append(section));/* v574: sections follow the week, Breakfast before Lunch before Dinner */
    appendSpiceMixNotices(rows,updateRows);
    if(typeof appendEventNotices==='function')appendEventNotices(rows,updateRows);/* S245: above everything else */
-   appendManualGroceries(rows,updateRows);
+   appendManualGroceries(rows,updateRows);appendRestockGroceries(rows,updateRows);/* S254 */
   }
   const chooseMeals=document.createElement('button');chooseMeals.type='button';chooseMeals.className='iconbtn grocery-choose-meals';
   chooseMeals.title='Choose meals';chooseMeals.setAttribute('aria-label','Choose meals');chooseMeals.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>';
