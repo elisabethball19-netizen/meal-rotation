@@ -229,9 +229,9 @@ function chooseServingGroups(parent,side,onSave,avoid=[]){
 // Groups used for sides (2026-11-19): the built-in Sides group, groups a Serve with rule rotates through,
 // groups of fixed side recipes and paired side groups (only ones with recipes). None -> every group.
 function derivedSideGroups(){
- const found=new Set(cats.filter(cat=>isBuiltinSides(cat))),addRules=rules=>{for(const rule of Array.isArray(rules)?rules:[]){if(rule?.type==='rotating')for(const id of rule.groupIds||[]){const cat=sequenceGroup(id);if(cat)found.add(cat)}const id=rule?.type==='fixed'?rule.recipeId:rule?.mealId;const m=id!=null&&meals.find(x=>String(x.id)===String(id));if(m&&cats.includes(m.cat))found.add(m.cat)}};
- for(const meal of meals){try{addRules(servingRules(meal))}catch(e){}}
- for(const plan of mealPlans){for(const rules of Object.values(plan.servingSidesV1||{}))addRules(rules);for(const pairs of Object.values(plan.sideGroupPairs||{}))for(const id of Object.keys(pairs||{})){const cat=groupNameForIdentity(id);if(cat)found.add(cat)}}
+ const found=new Set(cats.filter(cat=>isBuiltinSides(cat))),addRules=(rules,own=null)=>{/* v935 (S258): a side from the main meal's own group does not turn that group into a sides group */for(const rule of Array.isArray(rules)?rules:[]){if(rule?.type==='rotating')for(const id of rule.groupIds||[]){const cat=sequenceGroup(id);if(cat)found.add(cat)}const id=rule?.type==='fixed'?rule.recipeId:rule?.mealId;const m=id!=null&&meals.find(x=>String(x.id)===String(id));if(m&&cats.includes(m.cat)&&m.cat!==own)found.add(m.cat)}};
+ for(const meal of meals){try{addRules(servingRules(meal),meal.cat)}catch(e){}}
+ for(const plan of mealPlans){for(const [key,rules]of Object.entries(plan.servingSidesV1||{})){let own=null;try{own=groupNameForIdentity(JSON.parse(key)[4])}catch(e){}addRules(rules,own)}for(const pairs of Object.values(plan.sideGroupPairs||{}))for(const id of Object.keys(pairs||{})){const cat=groupNameForIdentity(id);if(cat)found.add(cat)}}
  return cats.filter(cat=>found.has(cat)&&meals.some(m=>m.cat===cat));
 }
 // v741 (S74): the group editor's 'Use for sides' switch decides; with no choice made, the groups already used for sides count. Both Add side tabs use this list.

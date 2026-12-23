@@ -1365,8 +1365,8 @@ function skipMealOccurrence(planId,entry,key){
 }
 function applyWeekSchedule(plan,entries,days){
  if(!plan.weekSchedule)return entries;
- const state=weekSchedule(plan),hidden=new Set(entries.filter(entry=>temporarySlotHidesEntry(plan,entry)).map(entry=>entry.day+'|'+String(entry.meal.id)));
- const result=entries.filter(entry=>!temporarySlotHidesEntry(plan,entry)&&!(entry.linkedTo!=null&&hidden.has(entry.day+'|'+String(entry.linkedTo))&&!rotationGroupScheduled(plan,entry.day,entry.cat))&&!state.slots[temporarySlotKey(entry.day,null)]);
+ const state=weekSchedule(plan),hidden=new Set(entries.filter(entry=>temporarySlotHidesEntry(plan,entry)).map(entry=>entry.day+'|'+String(entry.meal.id))),hiddenOwn=new Set(entries.filter(entry=>temporarySlotHidesEntry(plan,entry)).map(entry=>entry.day+'|'+String(entry.meal.id)+'|'+entry.cat));/* v935 (S258): a skipped main meal takes its same-group side with it */
+ const result=entries.filter(entry=>!temporarySlotHidesEntry(plan,entry)&&!(entry.linkedTo!=null&&hidden.has(entry.day+'|'+String(entry.linkedTo))&&(hiddenOwn.has(entry.day+'|'+String(entry.linkedTo)+'|'+entry.cat)||!rotationGroupScheduled(plan,entry.day,entry.cat)))&&!state.slots[temporarySlotKey(entry.day,null)]);
  for(const [key,item] of Object.entries(state.slots))if(item.kind==='once'){
   const split=key.indexOf('::'),day=key.slice(0,split),cat=key.slice(split+2);
   result.push({day,cat,meal:item.meal,scheduleOnly:true,temporary:true});
@@ -1376,7 +1376,7 @@ function applyWeekSchedule(plan,entries,days){
   const cat=linkedRecipePlacement(plan,parent.day,parent,side,result),key=temporarySlotKey(parent.day,cat),choice=plan.cycleSlotChoices?.[weekdaySlotKey(parent.day,cat)];
   if(temporarySlotHidesEntry(plan,{day:parent.day,cat,meal:side,linkedTo:parent.meal.id})||(choice?.blockedParents||[]).some(id=>String(id)===String(parent.meal.id))||(choice?.excludedMealIds||[]).some(id=>String(id)===String(side.id)))continue;
   const prior=result.findIndex(entry=>entry.day===parent.day&&entry.cat===cat);if(prior>=0&&manualWeekdayMealChoice(plan,parent.day,cat,result[prior].meal.id))continue;
-  const linked={day:parent.day,cat,meal:side,linkedTo:parent.meal.id,scheduledSlot:rotationGroupScheduled(plan,parent.day,cat)};if(prior>=0)result.splice(prior,1,linked);else result.push(linked);
+  const linked={day:parent.day,cat,meal:side,linkedTo:parent.meal.id,scheduledSlot:rotationGroupScheduled(plan,parent.day,cat)};if(prior>=0&&result[prior]!==parent)result.splice(prior,1,linked);else result.push(linked);
  }
  return result.sort((a,b)=>{
   if(a.day!==b.day)return days.indexOf(a.day)-days.indexOf(b.day);
@@ -1408,8 +1408,8 @@ function clearTemporarySlot(plan,day,cat){if(plan.weekSchedule)delete plan.weekS
 function temporaryGroceryOwner(plan,entry,base=queueWeekEntries(plan)){
  const slots=weekSchedule(plan).slots,own=temporarySlotKey(entry.day,entry.cat),day=temporarySlotKey(entry.day,null);
  if(temporarySlotHidesEntry(plan,entry))return own;if(slots[day])return day;
- if(entry.linkedTo!=null&&!rotationGroupScheduled(plan,entry.day,entry.cat)){
-  const parent=base.find(item=>item.day===entry.day&&String(item.meal.id)===String(entry.linkedTo)),key=parent&&temporarySlotKey(parent.day,parent.cat);if(key&&slots[key])return key;
+ if(entry.linkedTo!=null){
+  const parent=base.find(item=>item.day===entry.day&&String(item.meal.id)===String(entry.linkedTo)),key=parent&&(parent.cat===entry.cat||!rotationGroupScheduled(plan,entry.day,entry.cat))&&temporarySlotKey(parent.day,parent.cat);if(key&&slots[key])return key;
  }
  return null;
 }
@@ -1699,6 +1699,8 @@ function getDisplayedWeekdayMealsForPlan(plan, priorUsedByGroup=null, savedSched
     const target=library.find(m=>String(m.id)===String(targetId));
     if(!target||String(target.id)===String(entry.meal.id)||visited.has(String(target.id)))continue;
     const placement=linkedRecipePlacement(plan,day,entry,target,dayEntries,library);
+    if(dayEntries.find(e=>e.cat===placement)===entry){/* v935 (S258): a side from the main meal's own group goes beside the main meal, never into its slot */
+     visited.add(String(target.id));additions.push({day,cat:target.cat,meal:target,linkedTo:entry.meal.id,servingParentId:String(entry.meal.id),...(entry.occasional&&!rotationGroupScheduled(plan,day,target.cat)?{occasional:true}:{})});continue}
     if((plan.cycleSlotChoices?.[weekdaySlotKey(day,placement)]?.excludedMealIds||[]).some(id=>String(id)===String(target.id)))continue;
     const slot=dayEntries.find(e=>e.cat===placement),choice=plan.cycleSlotChoices?.[weekdaySlotKey(day,placement)];
     const applies=slot&&choice&&(choice.mealId==null||String(choice.mealId)===String(slot.meal.id));
