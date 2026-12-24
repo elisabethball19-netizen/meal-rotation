@@ -25,6 +25,8 @@ def manifests():
         assert s['name'] == 'Groceries' and url == base + page + '?view=groceries', s
         assert url.startswith(urljoin(base, m['scope'])), 'inside the scope'
         for i in s['icons']: assert (ROOT / i['src']).is_file(), i
+        # v947: Chrome drops a shortcut's picture (blank square) when its address is also one of the app's own icons
+        assert not {i['src'] for i in s['icons']} & {i['src'] for i in m['icons']}, 'shortcut needs its own icon file'
 
 
 def run(b, name):

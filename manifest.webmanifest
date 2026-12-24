@@ -40,7 +40,7 @@
       "url": "./index.html?view=groceries",
       "icons": [
         {
-          "src": "./icons/icon-192.png",
+          "src": "./icons/shortcut-groceries-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
