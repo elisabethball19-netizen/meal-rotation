@@ -190,3 +190,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-24 8:24 AM (her time): the timer window is a bottom sheet, and a range ('2 to 3 minutes') lets her pick either time instead of starting the shorter one (S5, v950).
 - 2026-12-24 8:35 AM (her time): no Favorite heart on sides or in groups that are not weekly (WHY: favorites only change how often weekly groups bring a meal up; D11, v950).
 - 2026-12-24 11:10 AM (her time): in Start a timer the time buttons are quite a bit smaller, and a single time gets a button too (S5, v951).
+- 2026-12-24 1:14 PM (her time): setup must not squeeze many groups into a few cooking nights; one group per night to start, extras left without a night (O28, v953; replaces v558/v559 sharing and pairing in setup).
