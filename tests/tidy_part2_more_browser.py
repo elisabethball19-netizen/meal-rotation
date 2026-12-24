@@ -96,6 +96,9 @@ def run(browser, name):
         p.evaluate('o=>tidyT.add(o)', {'name': 'Zz Filler %02d' % i, 'cat': '', 'ingredients': ['x'], 'instructions': STEP}) if False else None
     p.set_viewport_size({'width': 390, 'height': 520}); p.wait_for_timeout(200)
     lst = rv.locator('.ai-group-review-list')
+    # v944: each tick box is level with the first line of the meal name, and the list never scrolls sideways
+    off = lst.evaluate("e=>[...e.querySelectorAll('.ai-group-row')].map(r=>{const g=document.createRange(),b=r.querySelector('input.check').getBoundingClientRect();g.selectNodeContents(r.querySelector('.ai-group-name'));const l=g.getClientRects()[0];return Math.abs(b.top+b.height/2-l.top-l.height/2)})")
+    assert off and max(off) < 1.5 and lst.evaluate('e=>e.scrollWidth<=e.clientWidth'), off
     lst.evaluate('e=>e.scrollTop=e.scrollHeight'); p.wait_for_timeout(150); at0 = lst.evaluate('e=>e.scrollTop')
     rv.get_by_role('button', name='Unsorted Mystery', exact=True).click(); p.wait_for_timeout(800)
     p.go_back(); p.wait_for_timeout(1200)

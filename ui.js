@@ -3421,20 +3421,14 @@ const TIDY_INGREDIENT_STOP=new Set(['cup','cups','c','tbsp','tablespoon','tables
 function tidyWord(w){return w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w}
 function tidyWords(text,stop){return String(text||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/\ba\s+la\b/g,'ala').replace(/\([^)]*\)/g,' ').replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w=>w&&!stop.has(w)).map(tidyWord).filter(w=>!stop.has(w))}
 function tidyJaccard(a,b){if(!a.size||!b.size)return 0;let shared=0;for(const x of a)if(b.has(x))shared++;return shared/(a.size+b.size-shared)}
-// v937 (D23): a saved spice mix and an ordinary recipe (its own or another) are never duplicates of each other.
-// Two mixes still can be, and so can a mix and a recipe that is itself a seasoning (named '... mix', '... rub').
-function tidyRecipeAndMix(a,b){
- if(!!a.spiceMix===!!b.spiceMix)return false;
- return !/\b(?:mix|seasoning|rub|blend|spices?)\s*$/i.test(String((a.spiceMix?b:a).name||'').trim());
-}
 function tidyFindings(){
  const seen=new Set(),reps=[];
  for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal||m.leftoversCard)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);reps.push(m)}
  const empty=[],noSteps=[],full=[];
  for(const m of reps){const ing=tidyIngredientCount(m),steps=tidyStepCount(m);if(!ing&&!steps)empty.push(m);else{if(ing&&!steps)noSteps.push(m);full.push(m)}}
- const dismissed=tidyNotDuplicates(),info=full.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP).filter(w=>!m.spiceMix||w!=='mix'))/* v937: two mixes share more than the word Mix */,ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
+ const dismissed=tidyNotDuplicates(),info=full.filter(m=>!m.spiceMix)/* v944 (her note 2026-12-23): spice mixes are never listed as duplicates */.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP)),ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
  // Two recipes match only when the names are (nearly) the same, or the real ingredients are almost the same and the names share a main word.
- const match=(a,b)=>{if(dismissed.has(tidyPairKey(a.key,b.key))||tidyRecipeAndMix(a.m,b.m))return false;
+ const match=(a,b)=>{if(dismissed.has(tidyPairKey(a.key,b.key)))return false;
   if(a.name.size&&b.name.size&&tidyJaccard(a.name,b.name)>=0.75)return true;
   const shared=[...a.name].some(w=>b.name.has(w));return shared&&a.lines>=4&&b.lines>=4&&a.ing.size>=5&&b.ing.size>=5&&tidyJaccard(a.ing,b.ing)>=0.8};
  // Sets never chain: every recipe in a set matches every other one in it.
@@ -3709,7 +3703,7 @@ function openTidyRecipes(state={}){
      box.append(what)}}
    // v943 (her yes 2026-12-23): icons for the whole set on its own line: Merge, Ask AI which one, X = not duplicates.
    const acts=document.createElement('div');acts.className='tidy-set-icons';const icon=(art,label,cls,run)=>{const b=document.createElement('button');b.type='button';b.className='iconbtn '+cls;b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art+'</svg>';b.onclick=run;acts.append(b)};
-   if(set.length===2&&!set.some(m=>m.spiceMix)/* v937: merging two mixes would unlink the recipes that use one of them */)icon('<path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/>','Merge','tidy-merge',()=>openTidyMerge(set,()=>tidyChanged(session,'Merged into one recipe')));
+   if(set.length===2)icon('<path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/>','Merge','tidy-merge',()=>openTidyMerge(set,()=>tidyChanged(session,'Merged into one recipe')));
    if(!identical&&typeof sendRecipeCompareToAi==='function'&&tidyAiOn())icon(appIconSvg.sparkle,'Ask AI which one we’d like','tidy-compare',()=>sendRecipeCompareToAi(set));
    icon('<path d="M6 6l12 12M18 6 6 18"/>','Not duplicates','tidy-not-dup',()=>{const v=tidyNotDuplicates(),keys=set.map(m=>sharedRecipeIdentity(m));for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++)v.add(tidyPairKey(keys[i],keys[j]));tidyChanged(session,'Marked as not duplicates',tidyStored(TIDY_NOT_DUP_KEY,[...v]))});
    tag.append(acts);page.body.append(box)}};

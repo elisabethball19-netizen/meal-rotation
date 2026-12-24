@@ -1,4 +1,4 @@
-"""v937 (D23) Tidy up recipes: a recipe and a spice mix are never listed as possible duplicates.
+"""v937 (D23) Tidy up recipes: spice mixes are never listed as possible duplicates (v944: nor two mixes with each other).
 Run: python3 tests/v937_tidy_mix_pairs_browser.py"""
 import sys
 from pathlib import Path
@@ -18,10 +18,10 @@ def run(browser, name):
         return add(n, spiceMix={'source': 'recipe:%s' % source, 'sourceName': n, 'lines': MIX}, **o)
     beef = add('Beef Tips and Rice Recipe', ingredients=['2 lb beef', '2 cups rice'] + MIX)
     mix('Beef Tips and Rice Mix', beef)
-    # two copies of a recipe and two copies of its mix: two sets, never one of four
+    # two copies of a recipe and two copies of its mix: only the recipes are a set
     one, two = add('Pollo Brasa'), add('Pollo Brasa')
     mix('Pollo Brasa Mix', one); mix('Pollo Brasa Mix', two)
-    # a seasoning she typed herself can still duplicate a saved mix
+    # a seasoning she typed herself is not paired with a saved mix
     add('Taco Night Seasoning'); mix('Taco Night Seasoning', beef)
     # two mixes with the same spices for different dishes are not duplicates
     big = MIX + ['1 tsp oregano', '1 tsp thyme', '1 tsp rosemary', '1 tsp turmeric']
@@ -30,19 +30,18 @@ def run(browser, name):
     mix('Pork Bites Recipe by Tasty Mix', beef); add('Pork Chops Recipe')
     dups = p.evaluate('tidyT.f()')['dups']
     assert not any('Beef Tips and Rice Mix' in s for s in dups), dups
-    assert dups.count(['Pollo Brasa', 'Pollo Brasa']) == 1 and dups.count(['Pollo Brasa Mix', 'Pollo Brasa Mix']) == 1, dups
+    assert dups.count(['Pollo Brasa', 'Pollo Brasa']) == 1 and not any('Mix' in n for s in dups for n in s), dups
     assert not any('Fajita Mix' in s for s in dups), dups
-    assert ['Taco Night Seasoning', 'Taco Night Seasoning'] in dups, dups
+    assert not any('Taco Night Seasoning' in s for s in dups), dups
     p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
     p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
+    assert d.locator('.tidy-job[data-job=dups] .tidy-job-count').inner_text() == str(len(dups))
     d.locator('.tidy-job[data-job=dups]').click(); p.wait_for_timeout(300)
     sets = p.locator('.tidy-dup-set')
-    mixes = sets.filter(has_text='Pollo Brasa Mix')
-    assert mixes.count() == 1 and mixes.get_by_role('button', name='Merge').count() == 0
-    assert mixes.get_by_role('button', name='Not duplicates').count() == 1
-    plain = sets.filter(has_text='Pollo Brasa').filter(has_not_text='Pollo Brasa Mix')
+    assert sets.count() == len(dups) and sets.filter(has_text='Mix').count() == 0
+    plain = sets.filter(has_text='Pollo Brasa')
     assert plain.count() == 1 and plain.get_by_role('button', name='Merge').count() == 1
     p.go_back(); p.wait_for_timeout(300)
     d.locator('.tidy-job[data-job=names]').click(); p.wait_for_timeout(300)
