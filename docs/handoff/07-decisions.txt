@@ -186,3 +186,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-23 3:55 PM (her time): the Undo arrow on Tidy up pages is hidden until there is something to undo; Names to clean up keeps tick boxes (not radio buttons, since many can be ticked), centered on the whole row (D23, v943).
 - 2026-12-23 7:13 PM (her time): spice mixes never appear in Possible duplicates, not even two mixes with each other (D23, v944; replaces v937's comparing of two mixes).
 - 2026-12-23 8:46 PM (her time): Spice mixes to save has its check box and x level with the first line of the name, not centered on the row (D23, v945).
+- 2026-12-24 8:12 AM (her time): she plans to share Meal Rotation, so first-time setup gets starter recipes, every import method with 'No recipes yet', and a 'k of 5' line (O28, v948).

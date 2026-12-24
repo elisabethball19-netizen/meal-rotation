@@ -1,0 +1,127 @@
+"""v948 (O28): first-run setup shows "k of 5", every import method plus "No recipes yet", and ends with starter recipes so
+the week is filled. Both app files at 360px: defaults, untick, select all/none, phone Back on each step, a recipe pasted in,
+a typed group, nothing ticked, starter content survives saving, Undo/Redo, reload, groceries, no setup steps left in Back.
+Run: python3 -m http.server 8765, then python3 tests/v948_first_run_starters_browser.py [index.html|meal-rotation-test.html]"""
+import json, os, re, sys
+from playwright.sync_api import sync_playwright
+BASE = os.environ.get('BASE', 'http://localhost:8765')
+SHOTS = os.environ.get('SHOTS')
+FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
+
+def plain(text):
+    """The app saves 1 1/2 as 1½."""
+    for glyph, digits in {'½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3'}.items(): text = re.sub(r'(\d)?' + glyph, lambda m: (m[1] + ' ' if m[1] else '') + digits, text)
+    return text
+
+def run(b, file):
+    errors = []
+    real = file == 'index.html'
+    def page():
+        p = b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page()
+        p.on('pageerror', lambda e: errors.append(str(e)))
+        p.goto(BASE + '/' + file); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(500); return p
+    def shot(p, name):
+        if SHOTS: p.screenshot(path='%s/%s-%s.png' % (SHOTS, file.split('.')[0], name))
+    def store(p, key):
+        return p.evaluate("k=>{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n.endsWith(k))return JSON.parse(localStorage.getItem(n))}return null}", key)
+    title = lambda p: p.locator('#onboardingTitle').inner_text()
+    step = lambda p: p.locator('#onboardingStep').inner_text() if p.locator('#onboardingStep').count() else ''
+    def click(p, name): p.get_by_role('button', name=name, exact=True).click(); p.wait_for_timeout(250)
+    def fits(p): assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'sideways scroll on ' + title(p)
+    def tick(p, *names):
+        for n in names: p.locator('.onboarding-themes label').filter(has=p.get_by_text(n, exact=True)).locator('input').check()
+    def core(p):
+        d = store(p, 'mealRotationDataV1'); d['meals'] = [m for m in d['meals'] if not m.get('leftoversCard')]; return d  # the app's own Leftovers card appears on the next start
+
+    # defaults: seven nights, four groups, no recipes -> a filled week
+    p = page(); assert step(p) == ''
+    click(p, 'Get started'); assert step(p) == '1 of 5'; shot(p, '1'); fits(p)
+    click(p, 'Next'); assert step(p) == '2 of 5'; shot(p, '2'); fits(p)
+    assert p.locator('.setup-import-row').all_inner_texts() == ['Website link', 'Photo', 'Paste text', 'Recipe file', 'Trello board']
+    for label, value in [('Website link', 'website'), ('Photo', 'photo'), ('Paste text', 'text'), ('Recipe file', 'file'), ('Trello board', 'trello')]:
+        click(p, label); assert p.locator('[aria-modal=true] input[name=recipeImportMethod]:checked').get_attribute('value') == value
+        p.go_back(); p.wait_for_timeout(250); assert p.locator('[aria-modal=true]').count() == 0 and step(p) == '2 of 5', 'Back closes only the pop-up'
+    click(p, 'No recipes yet'); assert step(p) == '3 of 5'; shot(p, '3')
+    tick(p, 'Tacos', 'Pasta', 'Pizza', 'Leftovers'); click(p, 'Next'); assert step(p) == '4 of 5'; shot(p, '4')
+    click(p, 'Next'); assert step(p) == '5 of 5' and title(p) == 'Start with a few recipes'; shot(p, '5'); fits(p)
+    heads = p.locator('.setup-starters .group-ideas-kind').all_inner_texts(); assert len(heads) == 5 and any(h.upper().startswith('PIZZA · FRI') for h in heads), heads
+    boxes = p.locator('.setup-starters input'); assert boxes.count() == 19 and p.locator('.setup-starters input:checked').count() == 19
+    # phone Back: one step at a time, choices kept, then forward again
+    p.locator('.setup-starters label', has_text='Pepperoni pizza').locator('input').uncheck()
+    for want in ['4 of 5', '3 of 5', '2 of 5', '1 of 5', '']:
+        p.go_back(); p.wait_for_timeout(200); assert step(p) == want, (want, step(p))
+    click(p, 'Get started'); click(p, 'Next'); click(p, 'No recipes yet'); assert p.locator('.onboarding-themes input:checked').count() == 4
+    click(p, 'Next'); click(p, 'Next'); assert not p.locator('.setup-starters label', has_text='Pepperoni pizza').locator('input').is_checked()
+    # the on-screen Back does the same
+    click(p, 'Back'); assert step(p) == '4 of 5'; click(p, 'Next')
+    # select none / all
+    click(p, 'Deselect all recipes'); assert p.locator('.setup-starters input:checked').count() == 0 and p.get_by_role('button', name='Deselect all recipes').is_disabled()
+    click(p, 'Select all recipes'); assert p.locator('.setup-starters input:checked').count() == 19
+    p.get_by_role('button', name='Finish', exact=True).dblclick(); p.wait_for_timeout(1200); shot(p, '6-week')
+    d = core(p); assert len(d['meals']) == 19 and len({m['id'] for m in d['meals']}) == 19, 'a double tap adds them once'
+    assert all(m['rotation'] is True and m['cat'] in d['cats'] for m in d['meals'])
+    assert p.locator('.setup-recipes-dialog').count() == 0 and 'Here’s your week' in p.locator('#setupBanner').inner_text()
+    # content survives saving exactly
+    want = json.loads(p.evaluate("async f=>{const t=await (await fetch(f==='index.html'?'onboarding.js':f)).text(),a=t.indexOf('const SETUP_STARTERS='),e=t.indexOf('};\\n',a);return JSON.stringify(new Function(t.slice(a,e+2)+';return SETUP_STARTERS')())}", file))
+    assert len(want) == 20 and sum(map(len, want.values())) == 64
+    rows = {r[0]: r for g in want.values() for r in g}
+    for m in d['meals']:
+        r = rows[m['name']]
+        assert [plain(x) for x in m['ingredients']] == [x for x in r[4].split('|') if x], (m['name'], m['ingredients'])
+        assert [plain(s['text']) for s in m['instructions'] if s['type'] == 'step'] == r[5].split('|'), m['instructions']
+        assert str(m['servings']) == str(r[1]) and m['prep'] == r[2] and m['cook'] == r[3], m
+    # Undo takes everything back at once, Redo returns it
+    undo = p.locator('button[aria-label^=Undo]').first; undo.click(); p.wait_for_timeout(700); assert len(core(p)['meals']) == 0, 'Undo'
+    p.locator('button[aria-label^=Redo]').first.click(); p.wait_for_timeout(700); assert len(core(p)['meals']) == 19, 'Redo'
+    p.reload(); p.wait_for_timeout(1500); assert len(core(p)['meals']) == 19 and p.locator('#onboardingWelcome').count() == 0
+    assert 'could not be found' not in p.locator('body').inner_text()
+    click(p, 'See shopping list'); p.wait_for_timeout(600); g = p.locator('body').inner_text(); shot(p, '7-groceries')
+    assert 'Pantry staples' in g and 'olive oil' not in g and ' lb ' in g, g[:600]
+
+    # after finishing, no setup step is left under Back
+    q = page(); click(q, 'Get started'); click(q, 'Next'); click(q, 'No recipes yet'); click(q, 'Next'); click(q, 'Next')
+    assert q.locator('.setup-starters .group-ideas-kind').count() == 1 and q.locator('.setup-starters input:checked').count() == 7, 'seven plain nights get seven dinners'
+    click(q, 'Finish'); q.wait_for_timeout(900); assert not q.evaluate("window.history.state?.mealRotationSetup"), 'history'
+    assert len(core(q)['meals']) == 7
+    names = [m['name'] for m in core(q)['meals']]; text = q.locator('#list').inner_text(); assert sum(n in text for n in names) == 7, text
+
+    # nothing ticked: the old 'Add your recipes' pop-up still offers the next step
+    r = page(); click(r, 'Get started'); click(r, 'Next'); click(r, 'No recipes yet'); click(r, 'Next'); click(r, 'Next'); click(r, 'Deselect all recipes'); click(r, 'Finish'); r.wait_for_timeout(900)
+    assert r.locator('.setup-recipes-dialog').count() == 1 and len(core(r)['meals']) == 0
+    click(r, 'Later'); assert 'Add recipes to fill your week.' in r.locator('#setupBanner').inner_text()
+
+    # a pasted recipe, removed and added again; typed groups, one with matching starters and one without; long names
+    s = page(); click(s, 'Get started'); click(s, 'Saturday'); click(s, 'Next')
+    def paste(name):
+        click(s, 'Paste text'); s.get_by_label('Recipe text').fill('Title: ' + name + '\nIngredients\n1 lb chicken\n1 cup rice\nInstructions\nCook the chicken.\nServe with rice.'); click(s, 'Review recipe'); s.wait_for_timeout(600)
+    long = 'Grandma Elisabeth’s slow-simmered Sunday chicken and wild rice with extra gravy'
+    paste(long); assert '1 recipe ready' in s.locator('#onboardingWelcome').inner_text() and s.locator('.setup-added-row').count() == 1; shot(s, '8-added'); fits(s)
+    click(s, 'Remove ' + long); assert s.locator('.setup-added-row').count() == 0 and s.get_by_role('button', name='No recipes yet').count() == 1
+    paste(long); paste('Honey garlic chicken'); click(s, 'Next')
+    for own in ['Chicken', 'Grandma’s favorites for the coldest winter weekends']:
+        s.get_by_label('Add your own regular night').fill(own); s.get_by_label('Add this night').click(); s.wait_for_timeout(200)
+    click(s, 'Next')
+    # Add a group… from a day card, then phone Back returns to the schedule
+    s.locator('.setup-day-card').nth(1).click(); s.wait_for_timeout(200); s.locator('[aria-modal=true] .setup-pick', has_text='Add a group').click(); s.wait_for_timeout(400); assert step(s) == '3 of 5'
+    s.go_back(); s.wait_for_timeout(250); assert step(s) == '4 of 5', step(s)
+    click(s, 'Next'); assert step(s) == '5 of 5'; shot(s, '9-own'); fits(s)
+    t = s.locator('.setup-starters').inner_text(); assert 'No starter recipes for this one' in t and 'Honey garlic chicken' not in t, t
+    click(s, 'Finish'); s.wait_for_timeout(1200); d = core(s); mine = next(m for m in d['meals'] if m['name'] == long)
+    assert mine['cat'] in d['cats'] and mine['rotation'] is True, mine
+    assert sum(m['name'] == 'Honey garlic chicken' for m in d['meals']) == 1 and any(m['cat'] == 'Chicken' for m in d['meals'])
+
+    # enough imported recipes for every night: nothing to offer, and only the imports are saved
+    u = page(); click(u, 'Get started'); click(u, 'Next'); click(u, 'Recipe file')
+    items = [{'@type': 'Recipe', 'name': 'Stew number %d' % n, 'keywords': 'Main', 'recipeIngredient': ['1 lb beef'], 'recipeInstructions': ['Cook the beef.']} for n in range(8)]
+    u.locator('[aria-modal=true] input[type=file]').first.set_input_files({'name': 'mine.json', 'mimeType': 'application/json', 'buffer': json.dumps(items).encode()})
+    click(u, 'Read recipe file'); u.wait_for_timeout(900); assert '8 recipes ready' in u.locator('#onboardingWelcome').inner_text()
+    click(u, 'Next'); u.locator('.onboarding-themes input:checked').evaluate_all("els=>els.forEach(e=>e.click())"); click(u, 'Next'); click(u, 'Next')
+    assert title(u) == 'Your week is ready' and u.locator('.setup-starters').count() == 0, title(u); shot(u, '10-ready')
+    click(u, 'Finish'); u.wait_for_timeout(1000); assert len(core(u)['meals']) == 8
+    assert not errors, errors
+    print('PASS', file)
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    for f in FILES: run(b, f)
+    b.close()

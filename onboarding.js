@@ -112,11 +112,142 @@ function setupWeekHas(date){let at='';try{at=JSON.parse(window.localStorage.getI
 // v567: the first grocery list covers only the setup week's days from the setup date on.
 function setupGroceryFrom(){try{return JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}').at||''}catch(_){return ''}}
 function onboardingImportGroup(){return setupStage()==='recipes'&&cats.includes('Dinners')?'Dinners':''}
+// v948 (O28): starter recipes offered as the last setup step, three for each kind of meal and seven for plain Dinners nights.
+// Each line: name; servings; prep minutes; cook minutes; ingredients split by |; steps split by |. Written for this app, serves 4 unless noted.
+const SETUP_STARTERS={
+ Tacos:[
+  ['Ground beef tacos',4,10,15,'1 lb ground beef|1 tbsp chili powder|1 tsp ground cumin|1/2 tsp salt|8 small tortillas|2 cups shredded lettuce|1 cup shredded cheddar cheese|1/2 cup salsa','Brown the ground beef in a skillet over medium-high heat for 8 minutes, breaking it up, until no pink is left. Drain the fat.|Stir in the chili powder, cumin, salt and 1/2 cup water. Simmer for 5 minutes, until thick.|Warm the tortillas. Fill with beef, lettuce, cheddar cheese and salsa.'],
+  ['Chicken tacos with lime slaw',4,15,15,'1 1/2 lb boneless skinless chicken thighs|1 tbsp olive oil|1 tbsp chili powder|1/2 tsp salt|3 cups shredded cabbage|1/4 cup sour cream|1 lime|8 small tortillas','Rub the chicken thighs with olive oil, chili powder and salt.|Cook the chicken in a skillet over medium-high heat for 6 minutes on each side, until it reaches 165°F. Slice it.|Mix the cabbage with the sour cream and the juice of the lime.|Warm the tortillas and fill with chicken and slaw.'],
+  ['Black bean and sweet potato tacos',4,15,25,'2 sweet potatoes, peeled and diced|2 tbsp olive oil|1 tsp ground cumin|1/2 tsp salt|1 can (15 oz) black beans, drained|8 small tortillas|1 avocado, sliced|1/2 cup crumbled feta cheese','Heat the oven to 425°F. Toss the sweet potatoes with olive oil, cumin and salt on a baking sheet.|Roast for 25 minutes, until tender and browned.|Warm the black beans in a small pan.|Warm the tortillas and fill with sweet potatoes, black beans, avocado and feta cheese.']],
+ Pasta:[
+  ['Spaghetti with meat sauce',4,10,30,'1 lb ground beef|1 onion, diced|2 cloves garlic, minced|1 jar (24 oz) marinara sauce|12 oz spaghetti|1/2 cup grated parmesan cheese','Brown the ground beef and onion in a large pan for 8 minutes, until no pink is left. Drain the fat.|Add the garlic and cook for 1 minute. Pour in the marinara sauce and simmer for 15 minutes.|Boil the spaghetti in salted water until tender, then drain.|Serve the sauce over the spaghetti with parmesan cheese.'],
+  ['Creamy chicken and broccoli pasta',4,10,25,'12 oz penne pasta|3 cups broccoli florets|1 lb boneless skinless chicken breasts, diced|1 tbsp olive oil|2 cloves garlic, minced|1 cup heavy cream|3/4 cup grated parmesan cheese|1/2 tsp salt','Boil the penne pasta in salted water. Add the broccoli for the last 3 minutes, then drain.|Cook the chicken in olive oil over medium-high heat for 8 minutes, until it reaches 165°F.|Add the garlic for 1 minute. Stir in the heavy cream, parmesan cheese and salt and simmer for 3 minutes.|Stir in the pasta and broccoli.'],
+  ['Tomato basil pasta',4,10,20,'12 oz penne pasta|2 tbsp olive oil|3 cloves garlic, minced|2 pints cherry tomatoes|1/2 tsp salt|1/2 cup fresh basil, chopped|8 oz fresh mozzarella, diced','Boil the penne pasta in salted water until tender. Save 1/2 cup of the water, then drain.|Cook the garlic in olive oil for 1 minute. Add the cherry tomatoes and salt and cook for 10 minutes, until they burst.|Toss the pasta with the tomatoes and a splash of the saved water.|Stir in the basil and mozzarella.']],
+ Soup:[
+  ['Chicken noodle soup',6,15,30,'1 tbsp olive oil|1 onion, diced|3 carrots, sliced|3 stalks celery, sliced|8 cups chicken broth|1 1/2 lb boneless skinless chicken breasts|6 oz egg noodles|1/2 tsp salt','Cook the onion, carrots and celery in olive oil in a large pot for 6 minutes.|Add the chicken broth and chicken. Simmer for 15 minutes, until the chicken reaches 165°F.|Take out the chicken and shred it with two forks.|Add the egg noodles and salt and cook for 7 minutes, until tender. Stir the chicken back in.'],
+  ['Turkey and bean chili',6,10,35,'1 lb ground turkey|1 onion, diced|2 tbsp chili powder|1 tsp ground cumin|2 cans (15 oz each) kidney beans, drained|1 can (28 oz) crushed tomatoes|1 cup chicken broth|1 cup shredded cheddar cheese','Cook the ground turkey and onion in a large pot for 8 minutes, until the turkey reaches 165°F.|Stir in the chili powder and cumin and cook for 1 minute.|Add the kidney beans, crushed tomatoes and chicken broth. Simmer for 25 minutes.|Top with cheddar cheese.'],
+  ['Potato and corn chowder',4,15,25,'4 slices bacon, chopped|1 onion, diced|4 potatoes, peeled and diced|4 cups chicken broth|3 cups frozen corn|1 cup heavy cream|1/2 tsp salt','Cook the bacon in a large pot until crisp. Take it out and leave 1 tablespoon of fat in the pot.|Cook the onion in the bacon fat for 5 minutes.|Add the potatoes and chicken broth and simmer for 12 minutes, until tender. Mash a few of the potatoes to thicken the soup.|Stir in the corn, heavy cream and salt and heat for 5 minutes. Top with the bacon.']],
+ 'Slow cooker':[
+  ['Slow cooker pulled pork',8,10,480,'3 lb boneless pork shoulder|1 tbsp brown sugar|1 tbsp paprika|1 tsp salt|1 onion, sliced|1 1/2 cups barbecue sauce|8 hamburger buns','Rub the pork shoulder with the brown sugar, paprika and salt.|Put the onion in the slow cooker, set the pork on top and pour on 1/2 cup of the barbecue sauce.|Cover and cook on low for 8 hours, until the pork falls apart.|Shred the pork, stir in the rest of the barbecue sauce and serve on the hamburger buns.'],
+  ['Slow cooker beef stew',6,20,480,'2 lb beef stew meat|1 lb baby potatoes, halved|4 carrots, sliced|1 onion, diced|3 cups beef broth|2 tbsp tomato paste|1 tsp dried thyme|1 tsp salt|2 tbsp cornstarch','Put the beef, potatoes, carrots, onion, beef broth, tomato paste, thyme and salt in the slow cooker and stir.|Cover and cook on low for 8 hours, until the beef is tender.|Mix the cornstarch with 2 tablespoons cold water. Stir it in, cover and cook on high for 15 minutes, until thick.'],
+  ['Slow cooker salsa chicken',6,5,240,'2 lb boneless skinless chicken breasts|1 jar (16 oz) salsa|1 can (15 oz) black beans, drained|1 cup frozen corn|1 tsp ground cumin|2 cups rice','Put the chicken, salsa, black beans, corn and cumin in the slow cooker.|Cover and cook on low for 4 hours, until the chicken reaches 165°F.|Cook the rice according to the package.|Shred the chicken in the slow cooker and serve over the rice.']],
+ 'Stir-fry':[
+  ['Chicken and vegetable stir-fry',4,15,15,'1 1/2 cups rice|1/4 cup soy sauce|1 tbsp honey|2 tsp cornstarch|1 1/2 lb boneless skinless chicken breasts, sliced thin|2 tbsp vegetable oil|1 red bell pepper, sliced|3 cups broccoli florets|2 cloves garlic, minced','Cook the rice according to the package.|Mix the soy sauce, honey, cornstarch and 1/4 cup water.|Cook the chicken in 1 tablespoon of the vegetable oil over high heat for 5 minutes, until it reaches 165°F. Take it out.|Add the rest of the oil, the bell pepper and broccoli and cook for 4 minutes. Add the garlic for 1 minute.|Return the chicken, pour in the sauce and stir until thick. Serve over the rice.'],
+  ['Beef and snap pea stir-fry',4,15,12,'1 1/2 cups rice|1 lb flank steak, sliced thin|1 tbsp cornstarch|1/4 cup soy sauce|2 tbsp brown sugar|2 tbsp vegetable oil|3 cups sugar snap peas|1 tbsp grated ginger','Cook the rice according to the package.|Toss the flank steak with the cornstarch. Mix the soy sauce, brown sugar and 2 tablespoons water.|Sear the steak in vegetable oil over high heat for 3 minutes. Take it out.|Cook the snap peas and ginger for 3 minutes. Return the steak, add the sauce and stir for 2 minutes. Serve over the rice.'],
+  ['Shrimp stir-fry with noodles',4,15,12,'8 oz lo mein noodles|1/4 cup soy sauce|1 tbsp sesame oil|1 tbsp honey|2 tbsp vegetable oil|1 lb peeled shrimp|2 carrots, cut in thin strips|3 cups shredded cabbage','Cook the noodles according to the package and drain.|Mix the soy sauce, sesame oil and honey.|Cook the shrimp in 1 tablespoon of the vegetable oil over high heat for 3 minutes, until pink. Take them out.|Cook the carrots and cabbage in the rest of the oil for 4 minutes. Add the noodles, shrimp and sauce and toss until hot.']],
+ Pizza:[
+  ['Pepperoni pizza',4,15,15,'1 lb pizza dough|1/2 cup pizza sauce|2 cups shredded mozzarella cheese|3 oz sliced pepperoni','Take the pizza dough out of the fridge 30 minutes ahead. Heat the oven to 475°F with a baking sheet inside.|Stretch the dough into a 12-inch round on parchment paper.|Spread on the pizza sauce and top with the mozzarella cheese and pepperoni.|Slide the parchment onto the hot baking sheet and bake for 12 to 15 minutes, until the crust is browned.'],
+  ['Barbecue chicken pizza',4,15,15,'1 lb pizza dough|1/2 cup barbecue sauce|2 cups cooked chicken, shredded|1/4 red onion, sliced thin|2 cups shredded mozzarella cheese|2 tbsp fresh cilantro, chopped','Take the pizza dough out of the fridge 30 minutes ahead. Heat the oven to 475°F with a baking sheet inside.|Stretch the dough into a 12-inch round on parchment paper.|Spread on the barbecue sauce and top with the chicken, red onion and mozzarella cheese.|Bake on the hot baking sheet for 12 to 15 minutes. Sprinkle with cilantro.'],
+  ['Veggie naan pizzas',4,10,10,'4 naan breads|1/2 cup pizza sauce|2 cups shredded mozzarella cheese|1 green bell pepper, sliced thin|4 oz mushrooms, sliced|1/4 cup sliced black olives','Heat the oven to 425°F. Set the naan on a baking sheet.|Spread with pizza sauce and top with the mozzarella cheese, bell pepper, mushrooms and black olives.|Bake for 10 minutes, until the cheese is bubbly.']],
+ 'Breakfast for dinner':[
+  ['Pancakes with bacon',4,10,25,'8 slices bacon|2 cups all-purpose flour|2 tbsp sugar|1 tbsp baking powder|1/2 tsp salt|1 3/4 cups milk|2 eggs|1/4 cup butter, melted|1/2 cup maple syrup','Bake the bacon on a lined baking sheet at 400°F for 18 minutes, until crisp.|Whisk the flour, sugar, baking powder and salt. Stir in the milk, eggs and melted butter until just mixed.|Cook 1/4 cup of batter at a time on a greased skillet over medium heat for 2 minutes on each side.|Serve with the bacon and maple syrup.'],
+  ['Ham and cheese frittata',4,10,25,'10 eggs|1/2 cup milk|1/2 tsp salt|1 tbsp butter|1 1/2 cups diced ham|3 cups baby spinach|1 cup shredded cheddar cheese','Heat the oven to 375°F. Whisk the eggs, milk and salt.|Melt the butter in an ovenproof skillet. Cook the ham for 3 minutes, then stir in the spinach until it wilts.|Pour in the eggs and sprinkle with the cheddar cheese.|Bake for 20 minutes, until the center is set and reaches 160°F.'],
+  ['Breakfast burritos',4,15,20,'1 lb breakfast sausage|2 cups frozen diced hash browns|8 eggs|1 cup shredded cheddar cheese|4 large flour tortillas|1/2 cup salsa','Cook the sausage in a skillet for 8 minutes, breaking it up, until it reaches 160°F. Take it out.|Cook the hash browns in the same skillet for 8 minutes, until browned.|Scramble the eggs in the skillet until set.|Fill the tortillas with the sausage, hash browns, eggs, cheddar cheese and salsa and roll them up.']],
+ Leftovers:[
+  ['Leftovers night',4,0,10,'','Reheat what is in the fridge until it is steaming hot, 165°F.'],
+  ['Leftover fried rice',4,10,12,'2 tbsp vegetable oil|3 eggs|2 cups frozen peas and carrots|4 cups cooked rice, chilled|2 cups leftover cooked meat, diced|3 tbsp soy sauce|2 green onions, sliced','Scramble the eggs in 1 tablespoon of the vegetable oil until set. Take them out.|Cook the peas and carrots in the rest of the oil for 3 minutes.|Add the rice and leftover meat and stir over high heat for 5 minutes, until steaming hot.|Stir in the soy sauce, eggs and green onions.'],
+  ['Leftover quesadillas',4,10,12,'8 flour tortillas|2 cups leftover cooked meat, chopped|2 cups shredded Mexican cheese blend|1/2 cup salsa|1/2 cup sour cream','Fill half of each tortilla with leftover meat and cheese, then fold it over.|Cook in a skillet over medium heat for 3 minutes on each side, until browned and the filling is steaming hot.|Serve with the salsa and sour cream.']],
+ Asian:[
+  ['Teriyaki salmon with rice',4,10,15,'1 1/2 cups rice|4 salmon fillets|1/4 cup soy sauce|2 tbsp honey|1 tbsp rice vinegar|2 cloves garlic, minced|4 cups broccoli florets','Cook the rice according to the package. Heat the oven to 400°F.|Simmer the soy sauce, honey, rice vinegar and garlic for 4 minutes, until a little thick.|Put the salmon and broccoli on a lined baking sheet and brush the sauce on the salmon.|Bake for 13 minutes, until the salmon reaches 145°F. Serve with the rice.'],
+  ['Korean-style beef bowls',4,10,12,'1 1/2 cups rice|1 lb ground beef|3 cloves garlic, minced|1/4 cup soy sauce|1/4 cup brown sugar|1 tbsp sesame oil|1 cucumber, sliced|2 green onions, sliced','Cook the rice according to the package.|Brown the ground beef and garlic for 8 minutes, until no pink is left. Drain the fat.|Stir in the soy sauce, brown sugar and sesame oil and simmer for 3 minutes.|Serve over the rice with cucumber and green onions.'],
+  ['Peanut noodles with chicken',4,15,12,'12 oz spaghetti|1/2 cup peanut butter|1/4 cup soy sauce|2 tbsp honey|1 lime|2 cups cooked chicken, shredded|1 red bell pepper, sliced thin|1 cucumber, sliced thin','Boil the spaghetti until tender. Save 1/2 cup of the water, then drain.|Whisk the peanut butter, soy sauce, honey, the juice of the lime and the saved water until smooth.|Toss the noodles with the sauce, chicken, bell pepper and cucumber.']],
+ Curry:[
+  ['Coconut chicken curry',4,10,25,'1 1/2 cups rice|1 tbsp vegetable oil|1 onion, diced|2 tbsp curry powder|1 1/2 lb boneless skinless chicken thighs, diced|1 can (14 oz) coconut milk|1/2 tsp salt|3 cups baby spinach','Cook the rice according to the package.|Cook the onion in vegetable oil for 5 minutes. Stir in the curry powder for 1 minute.|Add the chicken, coconut milk and salt. Simmer for 15 minutes, until the chicken reaches 165°F.|Stir in the spinach until it wilts. Serve over the rice.'],
+  ['Chickpea and spinach curry',4,10,20,'1 1/2 cups rice|1 tbsp vegetable oil|1 onion, diced|2 tbsp curry powder|2 cans (15 oz each) chickpeas, drained|1 can (14 oz) diced tomatoes|1 can (14 oz) coconut milk|1/2 tsp salt|5 oz baby spinach','Cook the rice according to the package.|Cook the onion in vegetable oil for 5 minutes. Stir in the curry powder for 1 minute.|Add the chickpeas, diced tomatoes, coconut milk and salt and simmer for 12 minutes.|Stir in the spinach until it wilts. Serve over the rice.'],
+  ['Thai red curry with shrimp',4,10,15,'1 1/2 cups rice|1 tbsp vegetable oil|3 tbsp red curry paste|1 can (14 oz) coconut milk|1 red bell pepper, sliced|2 cups sugar snap peas|1 lb peeled shrimp|1 lime','Cook the rice according to the package.|Cook the red curry paste in vegetable oil for 1 minute. Stir in the coconut milk and bring to a simmer.|Add the bell pepper and snap peas and cook for 4 minutes.|Add the shrimp and cook for 3 minutes, until pink. Squeeze in the lime and serve over the rice.']],
+ Casserole:[
+  ['Baked ziti',6,15,35,'1 lb ziti pasta|1 lb Italian sausage|1 jar (24 oz) marinara sauce|15 oz ricotta cheese|2 cups shredded mozzarella cheese|1/2 cup grated parmesan cheese','Heat the oven to 375°F. Boil the ziti for 2 minutes less than the package says, then drain.|Brown the sausage for 8 minutes, until it reaches 160°F. Stir in the marinara sauce.|Mix the ziti with the sauce, ricotta cheese and half of the mozzarella cheese in a 9x13-inch dish.|Top with the rest of the mozzarella and the parmesan cheese. Bake for 25 minutes, until bubbly.'],
+  ['Chicken, broccoli and rice casserole',6,15,40,'3 cups cooked rice|3 cups cooked chicken, shredded|4 cups broccoli florets, chopped small|1 can (10 oz) cream of chicken soup|1/2 cup milk|2 cups shredded cheddar cheese','Heat the oven to 350°F.|Mix the rice, chicken, broccoli, cream of chicken soup, milk and half of the cheddar cheese in a 9x13-inch dish.|Cover with foil and bake for 30 minutes.|Uncover, top with the rest of the cheese and bake for 10 minutes, until bubbly.'],
+  ['Beef enchilada casserole',6,15,35,'1 lb ground beef|1 onion, diced|1 can (15 oz) black beans, drained|2 cups red enchilada sauce|12 corn tortillas, cut in half|2 cups shredded Mexican cheese blend','Heat the oven to 375°F. Brown the ground beef and onion for 8 minutes, until no pink is left. Drain the fat and stir in the black beans.|Spread a little enchilada sauce in a 9x13-inch dish. Layer a third of the tortillas, half of the beef, a third of the sauce and a third of the cheese. Repeat.|Finish with the rest of the tortillas, sauce and cheese.|Bake for 25 minutes, until bubbly.']],
+ Burgers:[
+  ['Classic cheeseburgers',4,10,10,'1 1/2 lb ground beef|1/2 tsp salt|1/4 tsp black pepper|4 slices cheddar cheese|4 hamburger buns|4 leaves lettuce|1 tomato, sliced','Shape the ground beef into 4 patties and season with salt and black pepper.|Cook over medium-high heat for 4 to 5 minutes on each side, until they reach 160°F.|Top with the cheddar cheese for the last minute.|Serve on the hamburger buns with lettuce and tomato.'],
+  ['Turkey burgers',4,10,12,'1 1/2 lb ground turkey|1/2 cup breadcrumbs|1 egg|1 tsp garlic powder|1/2 tsp salt|1 tbsp olive oil|4 hamburger buns|1 avocado, sliced','Mix the ground turkey, breadcrumbs, egg, garlic powder and salt. Shape into 4 patties.|Cook in olive oil over medium heat for 6 minutes on each side, until they reach 165°F.|Serve on the hamburger buns with avocado.'],
+  ['Black bean burgers',4,15,10,'2 cans (15 oz each) black beans, drained|3/4 cup breadcrumbs|1 egg|1 tsp ground cumin|1/2 tsp salt|2 tbsp olive oil|4 hamburger buns|1/2 cup salsa','Mash the black beans, leaving a few whole. Mix in the breadcrumbs, egg, cumin and salt.|Shape into 4 patties.|Cook in olive oil over medium heat for 5 minutes on each side, until browned and hot in the middle.|Serve on the hamburger buns with salsa.']],
+ Sandwiches:[
+  ['Grilled cheese and tomato soup',4,5,15,'8 slices sandwich bread|1/4 cup butter, softened|8 slices cheddar cheese|2 cans (10 oz each) condensed tomato soup|2 cups milk','Warm the tomato soup and milk in a pot over medium heat, stirring.|Butter one side of each slice of bread. Make 4 sandwiches with the cheddar cheese, butter side out.|Cook in a skillet over medium-low heat for 3 to 4 minutes on each side, until golden.|Serve with the soup.'],
+  ['Sloppy joes',4,10,20,'1 lb ground beef|1 onion, diced|1 cup ketchup|2 tbsp brown sugar|1 tbsp Worcestershire sauce|1 tbsp mustard|4 hamburger buns','Brown the ground beef and onion for 8 minutes, until no pink is left. Drain the fat.|Stir in the ketchup, brown sugar, Worcestershire sauce, mustard and 1/4 cup water. Simmer for 10 minutes.|Spoon onto the hamburger buns.'],
+  ['Chicken Caesar wraps',4,15,0,'3 cups cooked chicken, sliced|4 cups chopped romaine lettuce|1/2 cup Caesar dressing|1/2 cup grated parmesan cheese|1 cup croutons, crushed|4 large flour tortillas','Toss the chicken, romaine lettuce, Caesar dressing, parmesan cheese and croutons.|Divide between the tortillas, roll them up and cut in half.']],
+ Salads:[
+  ['Chicken Cobb salad',4,20,12,'4 eggs|6 slices bacon|8 cups chopped romaine lettuce|3 cups cooked chicken, diced|1 pint cherry tomatoes, halved|1 avocado, diced|1/2 cup ranch dressing','Boil the eggs for 10 minutes, cool them in cold water, then peel and chop.|Cook the bacon until crisp and crumble it.|Divide the romaine lettuce between plates and top with the chicken, eggs, bacon, cherry tomatoes and avocado.|Drizzle with the ranch dressing.'],
+  ['Taco salad',4,15,12,'1 lb ground beef|1 tbsp chili powder|1/2 tsp salt|8 cups chopped romaine lettuce|1 can (15 oz) black beans, drained|1 cup shredded cheddar cheese|1 cup salsa|2 cups tortilla chips, crushed','Brown the ground beef for 8 minutes, until no pink is left. Drain the fat and stir in the chili powder, salt and 1/4 cup water. Simmer for 2 minutes.|Divide the romaine lettuce between plates. Top with the beef, black beans, cheddar cheese, salsa and tortilla chips.'],
+  ['Greek chickpea salad',4,20,0,'2 cans (15 oz each) chickpeas, drained|1 cucumber, diced|1 pint cherry tomatoes, halved|1/4 red onion, sliced thin|1/2 cup kalamata olives|1 cup crumbled feta cheese|1/3 cup Greek dressing|4 pita breads','Toss the chickpeas, cucumber, cherry tomatoes, red onion, olives and feta cheese with the Greek dressing.|Warm the pita breads and serve them with the salad.']],
+ Grill:[
+  ['Grilled chicken with corn',4,10,20,'1 1/2 lb boneless skinless chicken breasts|2 tbsp olive oil|1 tsp garlic powder|1 tsp paprika|1/2 tsp salt|4 ears corn, husked|2 tbsp butter','Heat the grill to medium-high.|Rub the chicken with olive oil, garlic powder, paprika and salt.|Grill the chicken for 6 to 7 minutes on each side, until it reaches 165°F.|Grill the corn for 10 minutes, turning often. Spread with the butter.'],
+  ['Grilled steak and potatoes',4,10,30,'1 1/2 lb baby potatoes, halved|2 tbsp olive oil|1 tsp salt|4 sirloin steaks|1/2 tsp black pepper|2 tbsp butter','Heat the grill to medium-high. Toss the potatoes with olive oil and half of the salt and wrap them in foil.|Grill the potatoes for 25 minutes, turning once, until tender.|Season the steaks with the rest of the salt and the black pepper. Grill for 4 to 5 minutes on each side, until they reach 145°F.|Rest the steaks for 5 minutes and top with the butter.'],
+  ['Grilled sausage and peppers',4,10,20,'1 1/2 lb Italian sausage links|3 bell peppers, sliced|1 onion, sliced|1 tbsp olive oil|1/2 tsp salt|4 hoagie rolls','Heat the grill to medium.|Toss the bell peppers and onion with olive oil and salt in a grill basket.|Grill the sausage and the vegetables for 15 to 18 minutes, turning, until the sausage reaches 160°F.|Serve on the hoagie rolls.']],
+ 'Sheet pan':[
+  ['Sheet pan sausage and vegetables',4,10,30,'1 lb smoked sausage, sliced|1 1/2 lb baby potatoes, halved|3 cups broccoli florets|1 red bell pepper, sliced|3 tbsp olive oil|1 tsp Italian seasoning|1/2 tsp salt','Heat the oven to 425°F. Toss the potatoes with half of the olive oil on a sheet pan and roast for 12 minutes.|Add the sausage, broccoli, bell pepper, Italian seasoning, salt and the rest of the olive oil and toss.|Roast for 18 minutes, until the potatoes are tender.'],
+  ['Sheet pan chicken fajitas',4,15,20,'1 1/2 lb boneless skinless chicken breasts, sliced|3 bell peppers, sliced|1 onion, sliced|2 tbsp olive oil|1 tbsp chili powder|1 tsp ground cumin|1/2 tsp salt|8 small tortillas|1 lime','Heat the oven to 425°F. Toss the chicken, bell peppers and onion with olive oil, chili powder, cumin and salt on a sheet pan.|Roast for 20 minutes, until the chicken reaches 165°F.|Squeeze the lime over everything and serve in warm tortillas.'],
+  ['Sheet pan salmon and asparagus',4,10,15,'4 salmon fillets|1 1/2 lb asparagus, trimmed|2 tbsp olive oil|2 cloves garlic, minced|1/2 tsp salt|1 lemon, sliced','Heat the oven to 400°F. Toss the asparagus with half of the olive oil on a sheet pan and push it to the sides.|Put the salmon in the middle. Top with the garlic, salt, lemon and the rest of the olive oil.|Roast for 13 minutes, until the salmon reaches 145°F.']],
+ 'Rice bowls':[
+  ['Chicken burrito bowls',4,15,20,'1 1/2 cups rice|1 1/2 lb boneless skinless chicken breasts, diced|1 tbsp olive oil|1 tbsp chili powder|1/2 tsp salt|1 can (15 oz) black beans, drained|1 cup frozen corn|1 cup salsa|1 avocado, sliced','Cook the rice according to the package.|Toss the chicken with olive oil, chili powder and salt. Cook in a skillet for 8 minutes, until it reaches 165°F.|Add the black beans and corn and heat for 3 minutes.|Serve over the rice with the salsa and avocado.'],
+  ['Pork and ginger rice bowls',4,10,15,'1 1/2 cups rice|1 lb ground pork|1 tbsp grated ginger|2 cloves garlic, minced|3 cups coleslaw mix|1/4 cup soy sauce|1 tbsp sesame oil|2 green onions, sliced','Cook the rice according to the package.|Brown the ground pork for 8 minutes, breaking it up, until it reaches 160°F. Add the ginger and garlic for 1 minute.|Stir in the coleslaw mix, soy sauce and sesame oil and cook for 3 minutes.|Serve over the rice with green onions.'],
+  ['Mediterranean chickpea bowls',4,15,20,'1 1/2 cups rice|2 cans (15 oz each) chickpeas, drained|2 tbsp olive oil|1 tsp paprika|1/2 tsp salt|1 cucumber, diced|1 pint cherry tomatoes, halved|1/2 cup hummus|1/2 cup crumbled feta cheese','Cook the rice according to the package. Heat the oven to 425°F.|Toss the chickpeas with olive oil, paprika and salt and roast for 20 minutes, until crisp.|Divide the rice between bowls. Top with the chickpeas, cucumber, cherry tomatoes, hummus and feta cheese.']],
+ Fish:[
+  ['Lemon garlic baked cod',4,10,15,'4 cod fillets|3 tbsp butter, melted|3 cloves garlic, minced|1 lemon|1/2 tsp salt|1 lb green beans, trimmed|1 tbsp olive oil','Heat the oven to 400°F. Toss the green beans with olive oil and half of the salt on a baking sheet.|Add the cod. Mix the butter, garlic and the juice of the lemon and spoon it over the cod. Sprinkle with the rest of the salt.|Bake for 13 minutes, until the cod flakes easily and reaches 145°F.'],
+  ['Fish stick tacos',4,10,18,'1 box (18 oz) frozen fish sticks|3 cups shredded cabbage|1/4 cup mayonnaise|1 lime|8 small tortillas|1/2 cup salsa','Bake the fish sticks according to the package.|Mix the cabbage with the mayonnaise and the juice of the lime.|Warm the tortillas and fill with the fish sticks, slaw and salsa.'],
+  ['Honey mustard salmon',4,5,15,'4 salmon fillets|2 tbsp honey|2 tbsp Dijon mustard|1/2 tsp salt|1 1/2 cups couscous|1 bag (12 oz) frozen peas','Heat the oven to 400°F. Mix the honey, Dijon mustard and salt.|Put the salmon on a lined baking sheet, spread with the honey mustard and bake for 13 minutes, until it reaches 145°F.|Cook the couscous and the peas according to their packages and serve with the salmon.']],
+ Meatless:[
+  ['Vegetable lasagna',8,20,50,'9 lasagna noodles|1 jar (24 oz) marinara sauce|15 oz ricotta cheese|1 egg|10 oz frozen chopped spinach, thawed and squeezed dry|3 cups shredded mozzarella cheese|1/2 cup grated parmesan cheese','Heat the oven to 375°F. Boil the lasagna noodles until just tender, then drain.|Mix the ricotta cheese, egg and spinach.|Spread a little marinara sauce in a 9x13-inch dish. Layer 3 noodles, a third of the ricotta mixture, a third of the sauce and a third of the mozzarella cheese. Repeat twice.|Top with the parmesan cheese. Bake for 40 minutes, then rest for 10 minutes.'],
+  ['Lentil sloppy joes',4,10,30,'1 cup brown lentils|1 tbsp olive oil|1 onion, diced|1 green bell pepper, diced|1 can (15 oz) tomato sauce|2 tbsp brown sugar|1 tbsp chili powder|1/2 tsp salt|4 hamburger buns','Simmer the lentils in 3 cups water for 20 minutes, until tender, then drain.|Cook the onion and bell pepper in olive oil for 6 minutes.|Stir in the lentils, tomato sauce, brown sugar, chili powder and salt. Simmer for 8 minutes, until thick.|Spoon onto the hamburger buns.'],
+  ['Crispy tofu with peanut sauce',4,15,25,'1 1/2 cups rice|1 block (14 oz) extra-firm tofu, cubed|2 tbsp cornstarch|2 tbsp vegetable oil|4 cups broccoli florets|1/3 cup peanut butter|3 tbsp soy sauce|1 tbsp honey','Cook the rice according to the package. Pat the tofu dry and toss with the cornstarch.|Cook the tofu in vegetable oil over medium-high heat for 10 minutes, turning, until crisp.|Steam the broccoli for 4 minutes.|Whisk the peanut butter, soy sauce, honey and 1/4 cup hot water. Serve everything over the rice.']],
+ Dinners:[
+  ['Roast chicken thighs and potatoes',4,10,40,'8 bone-in chicken thighs|1 1/2 lb baby potatoes, halved|2 tbsp olive oil|1 tsp paprika|1 tsp garlic powder|1 tsp salt|1 bag (12 oz) frozen green beans','Heat the oven to 425°F. Toss the chicken thighs and potatoes with olive oil, paprika, garlic powder and salt on a sheet pan.|Roast for 40 minutes, until the chicken reaches 165°F and the potatoes are tender.|Cook the green beans according to the package and serve with the chicken.'],
+  ['Meatloaf with mashed potatoes',6,20,60,'2 lb ground beef|1 cup breadcrumbs|2 eggs|1 onion, diced small|1 tsp salt|3/4 cup ketchup|2 lb potatoes, peeled and diced|1/2 cup milk|1/4 cup butter','Heat the oven to 350°F. Mix the ground beef, breadcrumbs, eggs, onion, salt and 1/4 cup of the ketchup. Press into a loaf pan.|Spread the rest of the ketchup on top and bake for 60 minutes, until it reaches 160°F.|Boil the potatoes for 15 minutes, until tender, then drain. Mash with the milk and butter.|Rest the meatloaf for 10 minutes before slicing.'],
+  ['Pork chops with apples',4,10,20,'4 boneless pork chops|1/2 tsp salt|1 tbsp olive oil|2 apples, sliced|1 onion, sliced|1 tbsp butter|1 tbsp brown sugar','Season the pork chops with salt. Cook in olive oil over medium-high heat for 4 to 5 minutes on each side, until they reach 145°F. Take them out to rest.|Melt the butter in the same pan. Cook the apples, onion and brown sugar for 8 minutes, until soft.|Serve the apples over the pork chops.'],
+  ['Parmesan chicken with green beans',4,15,25,'1 1/2 lb boneless skinless chicken breasts|1/4 cup mayonnaise|1/2 cup grated parmesan cheese|1/2 cup breadcrumbs|1 lb green beans, trimmed|1 tbsp olive oil|1/2 tsp salt','Heat the oven to 425°F. Spread the chicken with mayonnaise. Mix the parmesan cheese and breadcrumbs and press onto the chicken.|Put the chicken on a baking sheet. Toss the green beans with olive oil and salt and set them around it.|Bake for 22 to 25 minutes, until the chicken reaches 165°F.'],
+  ['Swedish-style meatballs with egg noodles',4,5,25,'1 bag (24 oz) frozen meatballs|2 tbsp butter|2 tbsp all-purpose flour|2 cups beef broth|1/2 cup sour cream|12 oz egg noodles','Melt the butter in a large pan. Whisk in the flour for 1 minute, then slowly whisk in the beef broth.|Add the meatballs, cover and simmer for 15 minutes, until hot all the way through.|Boil the egg noodles according to the package and drain.|Take the pan off the heat, stir in the sour cream and serve over the noodles.'],
+  ['Honey garlic chicken',4,10,20,'1 1/2 cups rice|1 1/2 lb boneless skinless chicken thighs|1 tbsp olive oil|4 cloves garlic, minced|1/3 cup honey|1/4 cup soy sauce|4 cups broccoli florets','Cook the rice according to the package.|Cook the chicken in olive oil over medium-high heat for 6 minutes on each side, until it reaches 165°F.|Add the garlic for 1 minute. Pour in the honey and soy sauce and simmer for 3 minutes, until sticky.|Steam the broccoli for 4 minutes and serve with the chicken and rice.'],
+  ['Skillet shepherd’s pie',4,15,30,'2 lb potatoes, peeled and diced|1/2 cup milk|3 tbsp butter|1 lb ground beef|1 onion, diced|2 tbsp all-purpose flour|1 cup beef broth|2 cups frozen peas and carrots|1/2 tsp salt','Boil the potatoes for 15 minutes, until tender, then drain. Mash with the milk and butter.|Brown the ground beef and onion in an ovenproof skillet for 8 minutes, until no pink is left. Drain the fat.|Stir in the flour, then the beef broth, peas and carrots and salt. Simmer for 5 minutes.|Spread the potatoes on top and broil for 4 minutes, until golden.']]
+};
 let obFlow=null;
-function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,withDinners:new Set()}}
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set()}}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
-function obGo(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
+// v948 (O28): "k of N" on every step after the welcome page; each step is one Back press on the phone.
+const SETUP_STEPS=['nights','import','themes','which','starters'];
+function obShowStep(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
+function obGo(step){
+ const push=()=>window.history.pushState({...window.history.state,mealRotationSetup:step,mealRotationSetupDepth:(window.history.state?.mealRotationSetupDepth||0)+1},'');
+ if(groupHistoryClosing)groupHistorySettled.then(push);else push(); // a pop-up that just closed takes back its own step first
+ obShowStep(step);
+}
+function obBack(step){if(window.history.state?.mealRotationSetupDepth&&window.history.state.mealRotationSetup===obFlow.step&&!groupHistoryClosing)window.history.back();else obShowStep(step)}
+// Finishing takes the setup steps out of the phone's Back history, so Back never lands on a finished setup.
+let obLeft=null;
+function obLeaveHistory(){const depth=window.history.state?.mealRotationSetupDepth||0;return depth?new Promise(done=>{obLeft=done;window.history.go(-depth)}):Promise.resolve()}
+window.addEventListener('popstate',event=>{
+ if(obLeft){const done=obLeft;obLeft=null;event.stopImmediatePropagation();done();return}
+ if(groupDialogStack.length||groupHistoryClosing||!obFlow||!document.getElementById('onboardingWelcome'))return;
+ event.stopImmediatePropagation();obFlow.returnDay=null;obShowStep(event.state?.mealRotationSetup||'welcome');
+},true);
+// Every import method, one tap each; the pop-up opens on the one she taps.
+const SETUP_IMPORTS=[['website','Website link','<path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>'],
+ ['photo','Photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'],
+ ['text','Paste text','<rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2a2 2 0 0 1 2 2V19.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2M8.5 12h7M8.5 16h5"/>'],
+ ['file','Recipe file','<path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11zM14 2.5v6h6M12 18v-6M9 15l3 3 3-3"/>'],
+ ['trello','Trello board','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7.5 7.5h3v9h-3zM13.5 7.5h3v5h-3z"/>']];
+function obImportRows(){const list=document.createElement('div');list.className='setup-import-list';for(const [method,label,art]of SETUP_IMPORTS){const b=document.createElement('button');b.type='button';b.className='setup-import-row';b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.onclick=()=>openRecipeImportSourcePicker(method);list.append(b)}return list}
+// The groups on the calendar that still need recipes, in week order, with the starters that fit. A typed group borrows starters whose name fits it.
+function obStarterGroups(){
+ const themes=obSetupThemes(),nights=new Map(),items=obFlow.imported||[],plan=items.length?setupImportPlan():null,have=new Map(),taken=new Set(items.map(r=>String(r.name||'').trim().toLowerCase()));
+ for(const day of orderedDays().filter(d=>obFlow.nights.has(d))){const on=themes.filter(t=>obFlow.picks.get(t)===day);if(!on.length||obFlow.withDinners?.has(day))on.push('Dinners');for(const name of on)nights.set(name,[...(nights.get(name)||[]),day])}
+ for(const name of themes)if(!nights.has(name))nights.set(name,[]);
+ if(plan)for(const r of items){const g=plan.groupFor(r);if(g.cat&&!g.notInRotation)have.set(g.cat,(have.get(g.cat)||0)+1)}
+ const groups=[...nights].map(([name,days])=>({name,days,have:have.get(name)||0,aim:Math.max(3,days.length),recipes:[]})).filter(g=>g.have<g.aim);
+ const free=r=>!taken.has(r[0].toLowerCase()),take=(g,list)=>{for(const r of list){taken.add(r[0].toLowerCase());g.recipes.push(r)}};
+ for(const g of groups)if(Object.hasOwn(SETUP_STARTERS,g.name))take(g,SETUP_STARTERS[g.name].filter(free));
+ for(const g of groups)if(!Object.hasOwn(SETUP_STARTERS,g.name)){const words=groupMatchWords(g.name);take(g,Object.values(SETUP_STARTERS).flat().filter(r=>free(r)&&groupMatchScore({name:r[0],ingredients:[]},words)>=3).slice(0,3))}
+ for(const g of groups){const ticked=g.have?Math.max(0,g.days.length-g.have):g.recipes.length;/* none of their own yet: all ticked, so the weeks differ */g.recipes=g.recipes.map((r,i)=>({recipe:r,key:g.name+'|'+r[0],on:obFlow.starters.get(g.name+'|'+r[0])??i<ticked}))}
+ return groups;
+}
+function setupCommitStarters(groups){
+ const labels=new Map(),ids=[];
+ for(const g of groups)for(const {recipe,on}of g.recipes){if(!on)continue;const [name,servings,prep,cook,ingredients,steps]=recipe;
+  const base=recipeImportMealBase({name,servings,prepTime:prep,cookTime:cook,recipeIngredient:ingredients.split('|').filter(Boolean),recipeInstructions:steps.split('|')},'',labels,true);
+  const meal={...base,id:id++,cat:g.name,linkGroup:''};meals.push(meal);ids.push(meal.id)}
+ return ids;
+}
 function obDayRow(days,isOn,toggle,isOff=()=>false,label=day=>day){const row=document.createElement('div');row.className='example-night-days onboarding-days';for(const day of days){const b=document.createElement('button');b.type='button';b.className='example-night-chip';b.textContent=day.slice(0,3);b.setAttribute('aria-label',label(day));b.setAttribute('aria-pressed',String(isOn(day)));b.disabled=isOff(day);b.onclick=()=>toggle(day);row.append(b)}return row}
 function obPick(title,value,options,onSelect){
  // v546: one-tap picker; tapping the current choice just closes it.
@@ -147,7 +278,7 @@ function setupWorkTags(r){return recipeImportTags(r).map(t=>String(t).trim()).fi
 function setupTagCandidates(){const counts=new Map();for(const r of obFlow.imported||[])for(const t of new Set(setupWorkTags(r)))if(!setupAuto(t))counts.set(t,(counts.get(t)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([tag,count])=>({tag,count}))}
 function obSetupThemes(){const order=setupTagCandidates().map(x=>x.tag);return [...order.filter(t=>obFlow.tags.has(t)),...SETUP_THEMES.filter(t=>obFlow.themes.has(t)&&!obFlow.tags.has(t)),...obFlow.own]}
 function setupSetWeekly(name,use){const v=JSON.parse(window.localStorage.getItem(GROUP_ROTATION_KEY)||'{}');v[groupIdentity(name,true)]=use;window.localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v))}
-function setupTakesImport(items){if(!obFlow||obFlow.step!=='import'||!isOnboardingZeroState())return false;obFlow.imported=[...(obFlow.imported||[]),...items];renderOnboardingWelcome();return true}
+function setupTakesImport(items){if(!obFlow||obFlow.step!=='import'||!isOnboardingZeroState())return false;obFlow.imported=[...(obFlow.imported||[]),...items];if(items.length===1)obFlow.singles.add(items[0]);renderOnboardingWelcome();return true}
 function setupImportPlan(){
  const items=obFlow.imported||[],ticked=new Map([...obFlow.tags].map(t=>[t.toLowerCase(),t])),themes=[...SETUP_THEMES.filter(t=>obFlow.themes.has(t)),...obFlow.own];
  const side=typeof builtinSidesGroup==='function'&&builtinSidesGroup()||'Sides';
@@ -160,7 +291,7 @@ function setupImportPlan(){
   if(f.kind==='tick')return {cat:f.cat,notInRotation:isTry};
   if(f.kind==='auto')return {cat:autoUse.has(f.cat)?f.cat:'',notInRotation:isTry};
   if(f.kind==='name'&&autoUse.has(f.cat))return {cat:f.cat,notInRotation:isTry};
-  return {cat:tags.length||f.kind==='name'?'Dinners':'',notInRotation:isTry}};
+  return {cat:tags.length||f.kind==='name'||obFlow.singles.has(r)?'Dinners':'',notInRotation:isTry}};/* v948: a recipe added by itself goes to Dinners even with no tags */
  const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
  return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||c===side||uses.has(c)),needDinners:uses.has('Dinners'),side};
 }
@@ -183,7 +314,9 @@ function renderOnboardingWelcome(){
  topPanel.classList.add('hidden');
  const card=document.createElement('section');card.id='onboardingWelcome';card.className='onboarding-welcome onboarding-setup';
  card.setAttribute('aria-labelledby','onboardingTitle');
- const title=document.createElement('h1');title.id='onboardingTitle';title.className='onboarding-title';title.tabIndex=-1;card.append(title);
+ const title=document.createElement('h1');title.id='onboardingTitle';title.className='onboarding-title';title.tabIndex=-1;
+ const at=SETUP_STEPS.indexOf(obFlow.step);if(at>=0){const step=document.createElement('p');step.id='onboardingStep';step.className='onboarding-step';step.textContent=(at+1)+' of '+SETUP_STEPS.length;title.setAttribute('aria-describedby','onboardingStep');card.append(step)}
+ card.append(title);
  const days=orderedDays(),cook=days.filter(d=>obFlow.nights.has(d)),themes=obSetupThemes;
  if(obFlow.step==='welcome'){
   title.textContent='Dinner, planned for you.';
@@ -196,15 +329,16 @@ function renderOnboardingWelcome(){
  }else if(obFlow.step==='nights'){
   title.textContent='Which nights do you cook?';
   {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');r.querySelectorAll('.example-night-chip').forEach((b,i)=>{if(b.getAttribute('aria-pressed')==='true')b.style.background=colorForDay(days[i])});card.append(r)}
-  obNav(card,'Next',()=>obGo('import'),{back:()=>obGo('welcome'),disabled:!cook.length});
+  obNav(card,'Next',()=>obGo('import'),{back:()=>obBack('welcome'),disabled:!cook.length});
  }else if(obFlow.step==='import'){
   title.textContent='Bring in your recipes';
   const n=(obFlow.imported||[]).length,copy=document.createElement('p');copy.className='onboarding-copy';
-  copy.textContent=n?n+(n===1?' recipe':' recipes')+' ready. Next, pick the kinds of meals you cook.':'Import a file of your recipes, like a Trello board or a recipe app export.';
-  const actions=document.createElement('div');actions.className='onboarding-actions';
-  actions.append(obButton(n?'Import another file':'Import a file',n?'onboarding-secondary':'onboarding-primary',()=>openRecipeImportSourcePicker('file')));
-  card.append(copy,actions);
-  obNav(card,n?'Next':'Skip',()=>{if(n&&!obFlow.preset){obFlow.preset=true;const k=Math.min(6,Math.max(1,cook.length-1));for(const {tag}of setupTagCandidates().filter(x=>x.count>=3&&!SETUP_ATTR.test(x.tag)).slice(0,k))obFlow.tags.add(tag)}obGo('themes')},{back:()=>obGo('nights')});/* v558: with an import, the biggest dinner tags come pre-ticked */
+  copy.textContent=n?n+(n===1?' recipe':' recipes')+' ready. Add more, or tap Next.':'Pick a way to add recipes you already have. If you don’t have any yet, we’ll give you some to start with.';
+  card.append(copy);
+  const one=(obFlow.imported||[]).filter(r=>obFlow.singles.has(r));
+  if(one.length){const added=document.createElement('div');added.className='setup-added-list';for(const r of one){const row=document.createElement('div');row.className='setup-added-row';const name=document.createElement('span');name.textContent=r.name||'Imported recipe';const x=document.createElement('button');x.type='button';x.className='iconbtn setup-added-remove';setIconButton(x,'cancel','Remove '+name.textContent);x.onclick=()=>{obFlow.imported=obFlow.imported.filter(other=>other!==r);obFlow.singles.delete(r);renderOnboardingWelcome()};row.append(name,x);added.append(row)}card.append(added)}
+  card.append(obImportRows());
+  obNav(card,n?'Next':'No recipes yet',()=>{if(n&&!obFlow.preset){obFlow.preset=true;const k=Math.min(6,Math.max(1,cook.length-1));for(const {tag}of setupTagCandidates().filter(x=>x.count>=3&&!SETUP_ATTR.test(x.tag)).slice(0,k))obFlow.tags.add(tag)}obGo('themes')},{back:()=>obBack('nights')});/* v558: with an import, the biggest dinner tags come pre-ticked */
  }else if(obFlow.step==='themes'){
   title.textContent='What kinds of meals do you cook?';
   const add=document.createElement('div');add.className='group-keep-add onboarding-own';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own regular night');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this night');
@@ -219,7 +353,7 @@ function renderOnboardingWelcome(){
   // v558: 'Choose for me' removed; with an import the biggest groups come ticked, with one line saying nothing is lost.
   if(cands.length){const note=document.createElement('p');note.className='onboarding-copy setup-picked-note';note.textContent='We picked your biggest groups. Nothing is lost: everything else goes into Dinners and keeps its tags.';card.append(note)}
   card.append(add,list2);
-  obNav(card,'Next',()=>{obChooseNights();obGo('which')},{back:()=>obGo('import')});
+  obNav(card,'Next',()=>{obChooseNights();obGo('which')},{back:()=>obBack('import')});
  }else if(obFlow.step==='which'){
   // v546 (her design): the week as small day cards in the Meals page colors; tap a card to choose its group. One group per night;
   // a theme moved onto a taken night replaces it there, and a theme left without a night is listed above the cards.
@@ -235,7 +369,23 @@ function renderOnboardingWelcome(){
    c.onclick=()=>obPickDay(day);
    week.append(c)}
   card.append(week);
-  obNav(card,'Next',finishOnboardingSetup,{back:()=>obGo('themes')});
+  obNav(card,'Next',()=>obGo('starters'),{back:()=>obBack('themes')});
+ }else if(obFlow.step==='starters'){
+  // v948 (O28): the week starts filled. Groups that already have enough of the imported recipes are left out.
+  const groups=obStarterGroups(),rows=groups.flatMap(g=>g.recipes),copy=document.createElement('p');copy.className='onboarding-copy';
+  title.textContent=groups.length?'Start with a few recipes':'Your week is ready';
+  copy.textContent=!groups.length?'Your own recipes cover every night.':rows.some(r=>r.on)?'Untick any you don’t want. You can change them later.':'Tick any you want to add.';card.append(copy);
+  if(rows.length){
+   const bar=document.createElement('div');bar.className='setup-starter-bar';const all=document.createElement('button'),none=document.createElement('button');
+   for(const [b,on,text]of [[all,true,'Select all recipes'],[none,false,'Deselect all recipes']]){b.type='button';b.className='iconbtn';b.innerHTML=grocerySelectionIcon(on);b.title=text;b.setAttribute('aria-label',text);b.onclick=()=>{for(const r of rows)obFlow.starters.set(r.key,on);renderOnboardingWelcome()}}
+   bar.append(all,none);card.append(bar);
+   const list=document.createElement('div');list.className='recipe-bulk-choice-list onboarding-themes setup-starters';
+   for(const g of groups){const head=document.createElement('p');head.className='group-ideas-kind';head.textContent=g.name+(g.days.length?' · '+g.days.map(d=>d.slice(0,3)).join(', '):'');list.append(head);
+    if(!g.recipes.length){const empty=document.createElement('p');empty.className='setup-starter-none';empty.textContent='No starter recipes for this one. Add your own after setup.';list.append(empty)}
+    for(const r of g.recipes){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=r.on;check.onchange=()=>obFlow.starters.set(r.key,check.checked);const t=document.createElement('span');t.textContent=r.recipe[0];label.append(check,t);list.append(label)}}
+   card.append(list);bindSelectAllState(all,none,()=>[...list.querySelectorAll('input')]);
+  }else if(groups.length){copy.textContent='No starter recipes fit your groups. Add your own after setup.'}
+  obNav(card,'Finish',finishOnboardingSetup,{back:()=>obBack('which')});
  }
  list.append(card);
 }
@@ -269,7 +419,12 @@ function obChooseNights(){
  const share=cook.filter(d=>obFlow.picks.get('Leftovers')!==d);
  for(const name of rest.filter(t=>!obFlow.picks.has(t))){const load=d=>[...obFlow.picks.values()].filter(x=>x===d).length,day=[...share].sort((a,b)=>load(a)-load(b))[0];if(day)obFlow.picks.set(name,day)}
 }
-function finishOnboardingSetup(){
+let obFinishing=false;
+async function finishOnboardingSetup(){
+ if(obFinishing)return;obFinishing=true;try{await saveOnboardingSetup()}finally{obFinishing=false}
+}
+async function saveOnboardingSetup(){
+ const starterGroups=obStarterGroups();let starterIds=[];
  const cook=orderedDays().filter(d=>obFlow.nights.has(d)),themes=obSetupThemes(),picks=new Map([...obFlow.picks].filter(([,d])=>cook.includes(d)));
  const plan=obFlow.imported?.length?setupImportPlan():null,autos=plan?plan.autoUse:['Breakfast','Lunch'];
  const withD=obFlow.withDinners||new Set(),taken=new Set(picks.values()),needDinners=cook.some(d=>!taken.has(d)||withD.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
@@ -279,11 +434,14 @@ function finishOnboardingSetup(){
   for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);if(ts.length&&withD.has(d))ts.push('Dinners');weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
   for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
   if(plan)importedIds=setupCommitImport(plan.groupFor);
+  starterIds=setupCommitStarters(starterGroups);
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
  }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
+ await obLeaveHistory();
  resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
- if(importedIds.length){try{const o=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='pending';window.localStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+' recipes.'+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned meals.':''))}
- else requestAnimationFrame(()=>openSetupRecipes(names.includes('Dinners')?'Dinners':names[0]));
+ if(importedIds.length||starterIds.length){try{const o=JSON.parse(window.localStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='pending';window.localStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}}
+ if(importedIds.length){enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+(importedIds.length===1?' recipe.':' recipes.')+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned meals.':''))}
+ else if(!starterIds.length)requestAnimationFrame(()=>openSetupRecipes(names.includes('Dinners')?'Dinners':names[0]));
 }
 function openSetupRecipes(fallbackGroup){
  const d=recipeBulkDialog('Add your recipes',null,true);d.overlay.classList.add('setup-recipes-dialog');
