@@ -37,10 +37,22 @@ def run(b, file):
     p = page(); assert step(p) == ''
     click(p, 'Get started'); assert step(p) == '1 of 5'; shot(p, '1'); fits(p)
     click(p, 'Next'); assert step(p) == '2 of 5'; shot(p, '2'); fits(p)
-    assert p.locator('.setup-import-row').all_inner_texts() == ['Website link', 'Photo', 'Paste text', 'Recipe file', 'Trello board']
-    for label, value in [('Website link', 'website'), ('Photo', 'photo'), ('Paste text', 'text'), ('Recipe file', 'file'), ('Trello board', 'trello')]:
-        click(p, label); assert p.locator('[aria-modal=true] input[name=recipeImportMethod]:checked').get_attribute('value') == value
+    # v952: the method is picked once; its window has no choices, and Recipe file goes straight to the file picker
+    row = lambda pg, label: pg.locator('.setup-import-row', has_text=label)
+    assert [t.split('\n')[0] for t in p.locator('.setup-import-row').all_inner_texts()] == ['Website link', 'Photo', 'Paste text', 'Recipe file', 'Trello board']
+    for label, button in [('Website link', 'Add recipe'), ('Photo', 'Add recipe'), ('Paste text', 'Add recipe'), ('Trello board', 'Read board')]:
+        row(p, label).click(); p.wait_for_timeout(300); d = p.locator('[aria-modal=true]')
+        assert d.locator('input[type=radio]').count() == 0 and d.locator('.recipe-import-heading').inner_text().strip() == label and d.get_by_role('button', name=button).count() == 1
+        shot(p, '2-' + label.split()[0].lower()); fits(p)
         p.go_back(); p.wait_for_timeout(250); assert p.locator('[aria-modal=true]').count() == 0 and step(p) == '2 of 5', 'Back closes only the pop-up'
+    def pick(pg, name, data, mime='application/json'):
+        with pg.expect_file_chooser() as fc: row(pg, 'Recipe file').click()
+        assert pg.locator('[aria-modal=true]').count() == 0
+        fc.value.set_files({'name': name, 'mimeType': mime, 'buffer': data}); pg.wait_for_timeout(900)
+    for bad in [b'{not json', b'[]']:
+        pick(p, 'bad.json', bad); assert p.locator('#onboardingStatus').inner_text().strip() and step(p) == '2 of 5' and row(p, 'Website link').is_enabled(), 'a bad file says so and changes nothing'
+        assert p.get_by_role('button', name='No recipes yet').is_enabled()
+    shot(p, '2-bad-file')
     click(p, 'No recipes yet'); assert step(p) == '3 of 5'; shot(p, '3')
     tick(p, 'Tacos', 'Pasta', 'Pizza', 'Leftovers'); click(p, 'Next'); assert step(p) == '4 of 5'; shot(p, '4')
     click(p, 'Next'); assert step(p) == '5 of 5' and title(p) == 'Start with a few recipes'; shot(p, '5'); fits(p)
@@ -88,12 +100,13 @@ def run(b, file):
     # nothing ticked: the old 'Add your recipes' pop-up still offers the next step
     r = page(); click(r, 'Get started'); click(r, 'Next'); click(r, 'No recipes yet'); click(r, 'Next'); click(r, 'Next'); click(r, 'Deselect all recipes'); click(r, 'Finish'); r.wait_for_timeout(900)
     assert r.locator('.setup-recipes-dialog').count() == 1 and len(core(r)['meals']) == 0
-    click(r, 'Later'); assert 'Add recipes to fill your week.' in r.locator('#setupBanner').inner_text()
+    r.locator('.setup-recipes-dialog').get_by_role('button', name='Import recipes').click(); r.wait_for_timeout(400); assert r.locator('[aria-modal=true] input[name=recipeImportMethod]').count() == 5, 'outside setup the window keeps its choices'
+    r.go_back(); r.wait_for_timeout(400); assert 'Add recipes to fill your week.' in r.locator('#setupBanner').inner_text()
 
     # a pasted recipe, removed and added again; typed groups, one with matching starters and one without; long names
     s = page(); click(s, 'Get started'); click(s, 'Saturday'); click(s, 'Next')
     def paste(name):
-        click(s, 'Paste text'); s.get_by_label('Recipe text').fill('Title: ' + name + '\nIngredients\n1 lb chicken\n1 cup rice\nInstructions\nCook the chicken.\nServe with rice.'); click(s, 'Review recipe'); s.wait_for_timeout(600)
+        click(s, 'Paste text'); s.get_by_label('Recipe text').fill('Title: ' + name + '\nIngredients\n1 lb chicken\n1 cup rice\nInstructions\nCook the chicken.\nServe with rice.'); click(s, 'Add recipe'); s.wait_for_timeout(600)
     long = 'Grandma Elisabeth’s slow-simmered Sunday chicken and wild rice with extra gravy'
     paste(long); assert '1 recipe ready' in s.locator('#onboardingWelcome').inner_text() and s.locator('.setup-added-row').count() == 1; shot(s, '8-added'); fits(s)
     click(s, 'Remove ' + long); assert s.locator('.setup-added-row').count() == 0 and s.get_by_role('button', name='No recipes yet').count() == 1
@@ -116,7 +129,7 @@ def run(b, file):
         n = pg.context.new_page(); n.on('pageerror', lambda e: errors.append(str(e))); pg.close()
         n.goto(BASE + '/' + file); n.locator('#onboardingStep').wait_for(); n.wait_for_timeout(500); return n
     v = reopen(v); assert step(v) == '2 of 5'
-    click(v, 'Paste text'); v.get_by_label('Recipe text').fill('Title: Kept dish\nIngredients\n1 lb beef\nInstructions\nCook it.'); click(v, 'Review recipe'); v.wait_for_timeout(600)
+    click(v, 'Paste text'); v.get_by_label('Recipe text').fill('Title: Kept dish\nIngredients\n1 lb beef\nInstructions\nCook it.'); click(v, 'Add recipe'); v.wait_for_timeout(600)
     v = reopen(v); assert step(v) == '2 of 5' and v.locator('.setup-added-row').inner_text().strip() == 'Kept dish'
     click(v, 'Next'); tick(v, 'Tacos', 'Soup'); v = reopen(v); assert step(v) == '3 of 5' and v.locator('.onboarding-themes input:checked').count() == 2
     click(v, 'Next'); days = v.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label'))"); assert 'Sunday: No dinner' in days
@@ -134,10 +147,9 @@ def run(b, file):
     click(w, 'Back'); assert store(w, 'mealRotationSetupDraftV1') is None
 
     # enough imported recipes for every night: nothing to offer, and only the imports are saved
-    u = page(); click(u, 'Get started'); click(u, 'Next'); click(u, 'Recipe file')
+    u = page(); click(u, 'Get started'); click(u, 'Next')
     items = [{'@type': 'Recipe', 'name': 'Stew number %d' % n, 'keywords': 'Main', 'recipeIngredient': ['1 lb beef'], 'recipeInstructions': ['Cook the beef.']} for n in range(8)]
-    u.locator('[aria-modal=true] input[type=file]').first.set_input_files({'name': 'mine.json', 'mimeType': 'application/json', 'buffer': json.dumps(items).encode()})
-    click(u, 'Read recipe file'); u.wait_for_timeout(900); assert '8 recipes ready' in u.locator('#onboardingWelcome').inner_text()
+    pick(u, 'mine.json', json.dumps(items).encode()); assert '8 recipes ready' in u.locator('#onboardingWelcome').inner_text()
     click(u, 'Next'); u.locator('.onboarding-themes input:checked').evaluate_all("els=>els.forEach(e=>e.click())"); click(u, 'Next'); click(u, 'Next')
     assert title(u) == 'Your week is ready' and u.locator('.setup-starters').count() == 0, title(u); shot(u, '10-ready')
     click(u, 'Finish'); u.wait_for_timeout(1000); assert len(core(u)['meals']) == 8

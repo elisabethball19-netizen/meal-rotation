@@ -135,8 +135,8 @@ with sync_playwright() as pw:
     x = page()
     x.get_by_role('button', name='Get started').click(); x.get_by_role('button', name='Next').click()
     assert x.get_by_role('heading', name='Bring in your recipes').count() == 1 and x.get_by_role('button', name='No recipes yet').count() == 1
-    x.get_by_role('button', name='Recipe file').click(); x.wait_for_timeout(500)
-    x.locator('[aria-modal=true] input[type=file]').first.set_input_files(board.name); x.locator('[aria-modal=true] button', has_text='Read recipe file').click(); x.wait_for_timeout(1500)
+    with x.expect_file_chooser() as fc: x.get_by_role('button', name='Recipe file').click()
+    fc.value.set_files(board.name); x.wait_for_timeout(1500)
     assert '58 recipes ready' in x.locator('#onboardingWelcome').inner_text()
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(200)
     t2 = x.locator('#onboardingWelcome').inner_text()

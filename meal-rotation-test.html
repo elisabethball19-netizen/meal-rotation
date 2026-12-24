@@ -3998,6 +3998,9 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .onboarding-step{margin:0 0 6px;color:#66717d;font-size:13px;font-weight:600;line-height:1.4}
 .setup-import-row{display:flex;align-items:center;gap:16px;width:100%;min-height:54px;padding:12px 10px;border:0;border-radius:0;background:none;color:#28323b;font:400 16px/1.3 system-ui,-apple-system,sans-serif;text-align:left;cursor:pointer}
 .setup-import-row+.setup-import-row{border-top:1px solid #e6e8eb}.setup-import-row:active{background:#e3efe7}.setup-import-row>svg{flex:0 0 24px}
+/* v952 (her note 2026-12-24): a setup row says what it takes, and its window has no second choice */
+.setup-import-row>.setup-import-text{display:flex;flex-direction:column;gap:2px;min-width:0}.setup-import-note{color:#6b7280;font-size:12.5px;line-height:1.3}.setup-import-row:disabled{opacity:.45;cursor:default}.setup-import-list+.onboarding-status:empty{display:none}
+.recipe-import-one .recipe-import-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .setup-added-list{margin:-6px 0 10px;padding:0 0 0 12px;border-radius:11px;background:#f6faf8}
 .setup-added-row{display:flex;align-items:flex-start;gap:8px}.setup-added-row+.setup-added-row{border-top:1px solid #e4ece8}
 .setup-added-row>span{flex:1;min-width:0;padding:11px 0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
@@ -9497,8 +9500,10 @@ async function reviewRecipeImportItems(items,filename){
 }
 function openRecipeImportFilePicker(){openRecipeImportSourcePicker('file')}
 function openRecipeImportTrelloLink(){openRecipeImportSourcePicker('trello')}
-function openRecipeImportSourcePicker(initial='website'){
- const d=recipeImportDialog('Import recipes'),methods=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Import from';methods.className='recipe-import-methods';methods.append(legend);
+const RECIPE_FILE_ACCEPT='.jsonld,.json,.csv,.html,.htm,.zip,.mcb,.xml,.paprikarecipes,.melarecipe,.melarecipes,.paprikarecipe,application/json,text/csv,application/zip,*/*';
+// v952: with only=true (first-time setup, where the method is already picked) the window is titled with that method and has no choices.
+function openRecipeImportSourcePicker(initial='website',only=false){
+ const d=recipeImportDialog(only===true?{website:'Website link',photo:'Photo',text:'Paste text',file:'Recipe file',trello:'Trello board'}[initial]:'Import recipes'),methods=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Import from';methods.className='recipe-import-methods';methods.append(legend);
  const body=document.createElement('div');body.className='recipe-import-method-body';const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action';review.textContent='Review recipe';actions.append(review);
  let method=initial,controller=null,generation=0,selectedPhoto=null;
@@ -9510,14 +9515,14 @@ function openRecipeImportSourcePicker(initial='website'){
  function hint(text){const p=document.createElement('p');p.className='muted';p.textContent=text;body.append(p)}
  function show(next){
   generation++;controller?.abort();method=next;body.replaceChildren();status.textContent='';review.disabled=false;selectedPhoto=null;
-  review.textContent=next==='file'?'Read recipe file':next==='trello'?'Read board':'Review recipe';
+  review.textContent=next==='file'?'Read recipe file':next==='trello'?'Read board':only===true?'Add recipe':'Review recipe';
   if(next==='website'){fields.url=field('Website link',document.createElement('input'));fields.url.type='url';fields.url.placeholder='https://…';fields.url.enterKeyHint='go';fields.url.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!review.disabled)review.click()}})}
   if(next==='text'){fields.text=field('Recipe text',document.createElement('textarea'));fields.text.rows=8;fields.text.placeholder='Title: Recipe name\nIngredients\n1 cup rice\nInstructions\nCook the rice.'}
   if(next==='photo'){
    hint('Choose a clear recipe photo. Recognized text is editable before review.');fields.text=field('Recognized recipe text',document.createElement('textarea'));fields.text.rows=6;
    for(const [label,camera]of [['Choose photo',false]]/* v810 (S154): one photo button; the phone offers the camera */){const input=document.createElement('input');input.type='file';input.accept='image/*';if(camera)input.capture='environment';input.hidden=true;const button=document.createElement('button');button.type='button';button.className='smallbtn';button.textContent=label;button.onclick=()=>input.click();body.append(button,input);input.onchange=()=>{selectedPhoto=input.files?.[0]||null;if(selectedPhoto)readPhoto()}}
   }
-  if(next==='file'){hint('Supported exports: RecipeSage, Paprika, Mela, MyCookBook, Trello, CSV, JSON / JSON-LD, HTML and ZIP.');fields.file=field('Recipe file',document.createElement('input'));fields.file.type='file';fields.file.accept='.jsonld,.json,.csv,.html,.htm,.zip,.mcb,.xml,.paprikarecipes,.melarecipe,.melarecipes,.paprikarecipe,application/json,text/csv,application/zip,*/*'}
+  if(next==='file'){hint('Supported exports: RecipeSage, Paprika, Mela, MyCookBook, Trello, CSV, JSON / JSON-LD, HTML and ZIP.');fields.file=field('Recipe file',document.createElement('input'));fields.file.type='file';fields.file.accept=RECIPE_FILE_ACCEPT}
   if(next==='trello'){fields.board=field('Trello board link',document.createElement('input'));fields.board.type='url';fields.board.placeholder='https://trello.com/b/…';hint('Public boards may be readable directly. For private or blocked boards, select Recipe file and use Trello’s JSON export.')}
  }
  async function readPhoto(){const current=++generation;controller?.abort();controller=new AbortController();review.disabled=true;status.textContent='Reading photo…';try{if(await ingredientPhotoIsBlank(selectedPhoto))throw Error('No readable text found. Choose a clearer photo.');const text=await recognizeIngredientPhoto(selectedPhoto,controller.signal);if(current!==generation||!d.overlay.isConnected)return;fields.text.value=text;status.textContent='Check the recognized text, then review your recipe.'}catch(e){if(current===generation&&d.overlay.isConnected)status.textContent=e.message}finally{if(current===generation)review.disabled=false}}
@@ -9539,7 +9544,8 @@ function openRecipeImportSourcePicker(initial='website'){
    if(current!==generation||!d.overlay.isConnected)return;if(!items.length)throw Error('No recipes were found. Check the selected source.');d.navigate=true;d.close();await groupHistorySettled;await editorHistorySettled;if(websiteNotice)await showAppMessage(websiteNotice);await reviewRecipeImportItems(items,filename);
   }catch(e){if(current===generation&&d.overlay.isConnected)status.textContent=e.message||'Import could not be read. No recipes changed.'}finally{if(current===generation)review.disabled=false}
  };
- d.panel.append(methods,body,status,actions);show(initial);
+ if(only===true)d.overlay.classList.toggle('recipe-import-one',initial!=='photo');else d.panel.append(methods);
+ d.panel.append(body,status,actions);show(initial);
 }
 
 // Ask AI (2026-11-19, copy-and-paste version): builds a request from Family tastes, favorites and Regulars,
@@ -16178,13 +16184,25 @@ window.addEventListener('popstate',event=>{
  if(groupDialogStack.length||groupHistoryClosing||!obFlow||!document.getElementById('onboardingWelcome'))return;
  event.stopImmediatePropagation();obFlow.returnDay=null;obShowStep(event.state?.mealRotationSetup||'welcome');
 },true);
-// Every import method, one tap each; the pop-up opens on the one she taps.
+// Every import method, one tap each. Recipe file goes straight to the phone's file picker; the others open a window for just that method.
 const SETUP_IMPORTS=[['website','Website link','<path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>'],
  ['photo','Photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'],
  ['text','Paste text','<rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2a2 2 0 0 1 2 2V19.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2M8.5 12h7M8.5 16h5"/>'],
  ['file','Recipe file','<path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11zM14 2.5v6h6M12 18v-6M9 15l3 3 3-3"/>'],
  ['trello','Trello board','<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7.5 7.5h3v9h-3zM13.5 7.5h3v5h-3z"/>']];
-function obImportRows(){const list=document.createElement('div');list.className='setup-import-list';for(const [method,label,art]of SETUP_IMPORTS){const b=document.createElement('button');b.type='button';b.className='setup-import-row';b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.onclick=()=>openRecipeImportSourcePicker(method);list.append(b)}return list}
+function obImportRows(){const list=document.createElement('div');list.className='setup-import-list';for(const [method,label,art]of SETUP_IMPORTS){const b=document.createElement('button');b.type='button';b.className='setup-import-row';b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art+'</svg>';const t=document.createElement('span');t.className='setup-import-text';t.textContent=label;if(method==='file'){const note=document.createElement('span');note.className='setup-import-note';note.textContent='RecipeSage, Paprika, Mela, MyCookBook, Trello, CSV, JSON, HTML or ZIP';t.append(note)}b.append(t);b.onclick=()=>method==='file'?obPickRecipeFile():openRecipeImportSourcePicker(method,true);list.append(b)}return list}
+function obPickRecipeFile(){
+ const input=document.createElement('input');input.type='file';input.accept=RECIPE_FILE_ACCEPT;
+ input.onchange=async()=>{
+  const file=input.files?.[0],flow=obFlow;if(!file)return;
+  const card=document.getElementById('onboardingWelcome'),status=document.getElementById('onboardingStatus'),buttons=[...card?.querySelectorAll('.setup-import-row,.onboarding-nav button')||[]];
+  if(status)status.textContent='Reading recipes…';for(const b of buttons)b.disabled=true;
+  try{const items=await recipeImportReadFile(file);if(obFlow!==flow||flow?.step!=='import')return;if(!items.length)throw Error('No recipes were found in that file.');await reviewRecipeImportItems(items,file.name)}
+  catch(error){if(status?.isConnected)status.textContent=error.message||'That file could not be read. Nothing was added.'}
+  finally{for(const b of buttons)b.disabled=false}
+ };
+ input.click();
+}
 // The groups on the calendar that still need recipes, in week order, with the starters that fit. A typed group borrows starters whose name fits it.
 function obStarterGroups(){
  const themes=obSetupThemes(),nights=new Map(),items=obFlow.imported||[],plan=items.length?setupImportPlan():null,have=new Map(),taken=new Set(items.map(r=>String(r.name||'').trim().toLowerCase()));
@@ -16293,7 +16311,7 @@ function renderOnboardingWelcome(){
   card.append(copy);
   const one=(obFlow.imported||[]).filter(r=>obFlow.singles.has(r));
   if(one.length){const added=document.createElement('div');added.className='setup-added-list';for(const r of one){const row=document.createElement('div');row.className='setup-added-row';const name=document.createElement('span');name.textContent=r.name||'Imported recipe';const x=document.createElement('button');x.type='button';x.className='iconbtn setup-added-remove';setIconButton(x,'cancel','Remove '+name.textContent);x.onclick=()=>{obFlow.imported=obFlow.imported.filter(other=>other!==r);obFlow.singles.delete(r);renderOnboardingWelcome()};row.append(name,x);added.append(row)}card.append(added)}
-  card.append(obImportRows());
+  const status=document.createElement('p');status.id='onboardingStatus';status.className='onboarding-status';status.setAttribute('role','status');card.append(obImportRows(),status);
   obNav(card,n?'Next':'No recipes yet',()=>{if(n&&!obFlow.preset){obFlow.preset=true;const k=Math.min(6,Math.max(1,cook.length-1));for(const {tag}of setupTagCandidates().filter(x=>x.count>=3&&!SETUP_ATTR.test(x.tag)).slice(0,k))obFlow.tags.add(tag)}obGo('themes')},{back:()=>obBack('nights')});/* v558: with an import, the biggest dinner tags come pre-ticked */
  }else if(obFlow.step==='themes'){
   title.textContent='What kinds of meals do you cook?';
