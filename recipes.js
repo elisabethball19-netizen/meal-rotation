@@ -1716,7 +1716,7 @@ function mealHandoffSides(plan,parent,linked){
   if(!off&&!entry.meal.deletedRecipe&&String(entry.meal.name||'').trim()){names.push(String(entry.meal.name).trim());ids.push(String(entry.meal.id))}};
  for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){if(String(side.name||'').trim()&&!simpleSideSkipped(parent.meal.id,side,planEntryDate(plan,parent))){names.push(String(side.name).trim());ids.push(null)}continue}/* v861: a simple side has no recipe */const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
  for(const entry of linked)if(!entry.batchExtra)add(entry);
- for(const entry of linked)if(entry.batchExtra&&!entry.meal.deletedRecipe){names.push('Also cook: '+String(entry.meal.name||'').trim());ids.push(String(entry.meal.id))}/* v955 (O33) */
+ for(const entry of linked)if(entry.batchExtra&&!entry.meal.deletedRecipe){names.push('Also cook: '+String(entry.meal.name||'').trim());ids.push(String(entry.meal.id))}/* v956 (O33) */
  return {names,ids};
 }
 function mealHandoffMeals(today,last){
@@ -1725,7 +1725,7 @@ function mealHandoffMeals(today,last){
   const sources=[{plan,entries:recipePlanEntries(plan.id)}],weekEnd=new Date(mealPlanWeekStart(plan));weekEnd.setDate(weekEnd.getDate()+6);
   if(cookingLocalDate(weekEnd)<last){const next=previewMealPlanAdvance(null,null,plan.id);if(next?.plan&&Array.isArray(next.entries))sources.push(next)}
   let order=0;for(const source of sources){const inline=planInlineAccompaniments(source.plan,source.entries);
-   for(const night of leftoverWeek(source.plan,source.entries).nights.values()){/* v955 (O33) */order++;const date=cookingLocalDate(cookingDateInWeek(night.day,mealPlanWeekStart(source.plan)));if(!night.name||date<today||date>last||out.some(m=>m.planId===String(plan.id)&&m.date===date))continue;out.push({date,planId:String(plan.id),plan:String(plan.name||''),mealId:String(night.meal?.id??night.mealId),name:'Leftovers: '+night.name,sides:[],sideIds:[],_tab:tab,_order:order})}
+   for(const night of leftoverWeek(source.plan,source.entries).nights.values()){/* v956 (O33) */order++;const date=cookingLocalDate(cookingDateInWeek(night.day,mealPlanWeekStart(source.plan)));if(!night.name||date<today||date>last||out.some(m=>m.planId===String(plan.id)&&m.date===date))continue;out.push({date,planId:String(plan.id),plan:String(plan.name||''),mealId:String(night.meal?.id??night.mealId),name:'Leftovers: '+night.name,sides:[],sideIds:[],_tab:tab,_order:order})}
    for(const entry of source.entries){order++;if(!entry.meal||inline.hidden.has(entry)||entry.meal.deletedRecipe)continue;
     const date=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar));if(!date||date<today||date>last)continue;
     if(out.some(m=>m.planId===String(plan.id)&&m.date===date&&m.mealId===String(entry.meal.id)))continue;
@@ -1938,7 +1938,7 @@ function scheduledMakeAheadTasks(includeUpcoming=true,upcoming=null){
  const start=cookingPlanningWeekStart(),rows=[],seen=new Set(),current=mealPlans.map(plan=>({plan:plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan,entries:null}));
  for(const source of current.concat(includeUpcoming?(upcoming||previewNextWeekPlans()):[])){
   const plan=source.plan,entries=source.entries||getDisplayedWeekdayMealsForPlan(plan),calendar=rotationCalendarForPlan(plan,entries),real=mealPlans.find(item=>item.id===plan.id)||plan;
-  for(const item of leftoverTaskRows(real,plan,entries,source.preview)){const identity=JSON.stringify([plan.id,JSON.parse(item.key)[0],item.scheduled,item.task.id]);if(!seen.has(identity)){seen.add(identity);rows.push(item)}}/* v955 (O33) */
+  for(const item of leftoverTaskRows(real,plan,entries,source.preview)){const identity=JSON.stringify([plan.id,JSON.parse(item.key)[0],item.scheduled,item.task.id]);if(!seen.has(identity)){seen.add(identity);rows.push(item)}}/* v956 (O33) */
   for(const entry of entries){const occurrence=rotationOccurrenceKey({...entry,planId:plan.id}),scheduled=parseCookingLocalDate(calendar.occurrences?.[occurrence])||cookingDateInWeek(entry.day,parseCookingLocalDate(calendar.weekStart)||start);if(!scheduled)continue;
    if(makeAheadSideOff(plan,entries,entry,cookingLocalDate(scheduled)))continue;/* v774 (her report 08:39): a side not made this week brings no reminders, as with its groceries */
    const context=source.preview?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),sameDate=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},real.rotationCalendar))===cookingLocalDate(scheduled),multiplier=source.preview?projectedOccurrenceMultiplier(plan,entry,source.retainedKeys):occurrenceMultiplier(context);
@@ -2003,7 +2003,7 @@ function bindPreparationTaskPress(row,item){
  row.addEventListener('contextmenu',event=>event.preventDefault());
 }
 function makeAheadTaskDescription(item,todayContext=false){
- if(item.task.leftover==='freeze')return item.task.description;/* v955 (O33): it names its own days */
+ if(item.task.leftover==='freeze')return item.task.description;/* v956 (O33): it names its own days */
  const planName=String(item.plan.name||'meal'),name=/^(breakfast|lunch|dinner|supper|snacks?|soups?|salads?)$/i.test(planName)?planName.toLocaleLowerCase():planName;
  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);const useTomorrow=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(tomorrow),useToday=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(new Date()),group=String(item.entry.cat||'').trim(),slot=showMealPlanTabs&&/^(soups?|salads?|breakfast|lunch|dinner|supper|snacks?)$/i.test(group)?group.toLocaleLowerCase():name;
  const bareMarinate=/^marinate$/i.test(String(item.task.description).trim()),mealWord=showMealPlanTabs?slot:'dinner';
@@ -2029,7 +2029,7 @@ function highlightPageCard(card,moving=false){
 }
 function navigateToPreparationMeal(item){
  const occurrence=rotationOccurrenceKey({...item.entry,planId:item.plan.id}),matches=(plan,entry)=>rotationOccurrenceKey({...entry,planId:plan.id})===occurrence&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))===item.scheduled;
- const locate=()=>{const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return null;if(item.task.leftover==='thaw')return {plan,offset:item.scheduled>cookingLocalDate(new Date(new Date(mealPlanWeekStart(plan)).setDate(mealPlanWeekStart(plan).getDate()+6)))?1:0};
+ const locate=()=>{const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return null;if(item.task?.leftover==='thaw')return {plan,offset:item.scheduled>cookingLocalDate(new Date(new Date(mealPlanWeekStart(plan)).setDate(mealPlanWeekStart(plan).getDate()+6)))?1:0};
   if(!item.preview&&recipePlanEntries(plan.id).some(entry=>matches(plan,entry)))return {plan,offset:0};
   const source=previewNextWeekPlans().find(source=>source.plan.id===plan.id);
   return source?.entries.some(entry=>matches(source.plan,entry))?{plan,offset:1}:null;
@@ -2068,7 +2068,7 @@ function shopEarlyReminderRow(item){
 // Any reminder, automatic or manual, also goes once its meal is marked cooked: the meal's Last cooked date is on or after
 // the day it was scheduled (2026-11-24: manual tasks work the same as automatic ones).
 function prepMealCookedOnOrAfter(item){
- if(item.task?.leftover)return false;/* v955 (O33): cooking it is what brings the freezing and defrosting */
+ if(item.task?.leftover)return false;/* v956 (O33): cooking it is what brings the freezing and defrosting */
  if(typeof item.scheduled!=='string')return false;
  const when=item.entry?.meal?.lastCooked?new Date(item.entry.meal.lastCooked):null;return !!when&&!Number.isNaN(when.getTime())&&cookingLocalDate(when)>=item.scheduled;
 }
@@ -2104,7 +2104,7 @@ function buildRecipeTweakingEditor(meal){
   for(const [title,clear]of [['Keep note',false],['Delete note',true]]){const button=document.createElement('button');button.type='button';button.className='smallbtn'+(title==='Keep note'?' recommended-choice':'');button.textContent=title;button.onclick=()=>{state.checked=false;if(clear)note.value='';expanded=false;refresh();dialog.close()};actions.append(button)}
   const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close adjustment confirmation');close.onclick=dialog.close;actions.append(close);dialog.panel.append(actions);actions.firstElementChild.focus({preventScroll:true});
  };
- row.append(label,toggle);control.append(row,note);if(meal.badLeftovers===true||mealPlans.some(leftoversInUse)){/* v955 (O33): shown once leftovers are planned */const line=document.createElement('div');line.className='meal-editor-adjusting-row';const text=document.createElement('label');text.className='meal-checkbox-option';const bad=document.createElement('input');bad.type='checkbox';bad.id='editBadLeftovers';bad.checked=meal.badLeftovers===true;text.append(bad,document.createTextNode('Bad leftovers'));line.append(text);control.append(line)}refresh();$('rotation').closest('label').before(control);
+ row.append(label,toggle);control.append(row,note);refresh();$('rotation').closest('label').before(control);
 }
 function openNeedsTweaking(meal,updated=null,editing=false){
  if(document.getElementById('needsTweakingDialog'))return;

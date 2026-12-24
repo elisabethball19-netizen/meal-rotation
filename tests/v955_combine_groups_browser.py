@@ -18,7 +18,7 @@ def run(b, file):
     def core(p):
         d = p.evaluate("()=>{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n.endsWith('mealRotationDataV1'))return JSON.parse(localStorage.getItem(n))}return null}")
         d['meals'] = [m for m in d['meals'] if not m.get('leftoversCard')]; return d
-    nights = lambda p: p.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label')).filter(x=>!x.endsWith('No dinner'))")
+    nights = lambda p: p.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label')).filter(x=>!x.endsWith('No dinner')&&!x.endsWith(': Leftovers'))")
     ideas = lambda p: p.locator('.setup-combine-chips button').all_inner_texts()
     step = lambda p: p.locator('#onboardingStep').inner_text()
     def fits(p): assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'sideways scroll'

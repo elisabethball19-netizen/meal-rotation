@@ -201,14 +201,17 @@ const SETUP_STARTERS={
   ['Skillet shepherd’s pie',4,15,30,'2 lb potatoes, peeled and diced|1/2 cup milk|3 tbsp butter|1 lb ground beef|1 onion, diced|2 tbsp all-purpose flour|1 cup beef broth|2 cups frozen peas and carrots|1/2 tsp salt','Boil the potatoes for 15 minutes, until tender, then drain. Mash with the milk and butter.|Brown the ground beef and onion in an ovenproof skillet for 8 minutes, until no pink is left. Drain the fat.|Stir in the flour, then the beef broth, peas and carrots and salt. Simmer for 5 minutes.|Spread the potatoes on top and broil for 4 minutes, until golden.']]
 };
 let obFlow=null;
-function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set(),benched:new Set(),touched:false,combined:new Map()}}
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set(),benched:new Set(),touched:false,combined:new Map(),leftovers:true}}
+/* v956 (O33): with one to three cooking nights, the other nights eat what was cooked unless 'Plan nothing' is chosen. */
+function obLeftoversAsk(){const n=orderedDays().filter(d=>obFlow.nights.has(d)).length;return n>0&&n<=3}
+function obLeftovers(){return obLeftoversAsk()&&obFlow.leftovers!==false}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 // v949: setup is kept as it goes (the phone may close the app while someone copies a recipe link) and picks up on the same step.
 const SETUP_DRAFT_KEY='mealRotationSetupDraftV1';
 function saveObDraft(){
  const f=obFlow,items=f.imported||[];
- try{window.localStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],benched:[...f.benched],touched:f.touched,combined:[...f.combined],imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}))}
+ try{window.localStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],benched:[...f.benched],touched:f.touched,combined:[...f.combined],leftovers:f.leftovers!==false,imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}))}
  catch(_){clearObDraft()} // no room: setup still works, it just is not kept
 }
 function clearObDraft(){try{window.localStorage.removeItem(SETUP_DRAFT_KEY)}catch(_){}}
@@ -216,7 +219,7 @@ function loadObDraft(){
  let d=null;try{d=JSON.parse(window.localStorage.getItem(SETUP_DRAFT_KEY)||'null')}catch(_){}
  if(!d||!SETUP_STEPS.includes(d.step))return;
  try{const items=Array.isArray(d.imported)?d.imported:[];
-  Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),benched:new Set(d.benched||[]),touched:d.touched===true||d.preset===true,combined:new Map(d.combined||[]),imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
+  Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),benched:new Set(d.benched||[]),touched:d.touched===true||d.preset===true,combined:new Map(d.combined||[]),leftovers:d.leftovers!==false,imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
  }catch(_){resetObFlow();clearObDraft()}
 }
 // v948 (O28): "k of N" on every step after the welcome page; each step is one Back press on the phone.
@@ -404,6 +407,8 @@ function renderOnboardingWelcome(){
  }else if(obFlow.step==='nights'){
   title.textContent='Which nights do you cook?';
   {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');r.querySelectorAll('.example-night-chip').forEach((b,i)=>{if(b.getAttribute('aria-pressed')==='true')b.style.background=colorForDay(days[i])});card.append(r)}
+  if(obLeftoversAsk()){const box=document.createElement('div');box.className='setup-other-nights';box.setAttribute('role','radiogroup');box.setAttribute('aria-label','On the other nights');const head=document.createElement('p');head.className='group-ideas-kind';head.textContent='On the other nights';box.append(head);
+   for(const [on,text,note]of [[true,'Eat leftovers','Each cooking night makes enough to last until the next one.'],[false,'Plan nothing','']]){const b=document.createElement('button'),chosen=obLeftovers()===on;b.type='button';b.className='recipe-bulk-choice setup-pick'+(chosen?' is-current':'');b.setAttribute('role','radio');b.setAttribute('aria-checked',String(chosen));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;if(note){const small=document.createElement('small');small.textContent=note;t.append(small)}b.append(dot,t);b.onclick=()=>{obFlow.leftovers=on;renderOnboardingWelcome()};box.append(b)}card.append(box)}
   obNav(card,'Next',()=>obGo('import'),{back:()=>obBack('welcome'),disabled:!cook.length});
  }else if(obFlow.step==='import'){
   title.textContent='Bring in your recipes';
@@ -444,7 +449,7 @@ function renderOnboardingWelcome(){
    if(ideas.length){const lead=document.createElement('strong');lead.textContent='Combine groups?';const why=document.createElement('span');why.className='setup-loose-note';why.textContent='You have more kinds of meals than nights. Two can share one group.';const chips=document.createElement('div');chips.className='setup-combine-chips';for(const parts of ideas)chips.append(obButton(parts.join(' + '),'setup-loose-name',()=>openObCombine(parts)));box.append(lead,why,chips)}
    card.append(box)}
   const week=document.createElement('div');week.className='setup-week';
-  for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day).join(' · ')||'Dinners'):'No dinner';
+  for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day).join(' · ')||'Dinners'):obLeftovers()?'Leftovers':'No dinner';
    const c=document.createElement('button');c.type='button';c.className='setup-day-card'+(cooks?'':' is-off');c.style.background=colorForDay(day);c.setAttribute('aria-label',day+': '+group);
    const dn=document.createElement('span');dn.className='setup-day-name';dn.textContent=day.slice(0,3).toUpperCase();const g=document.createElement('span');g.className='setup-day-group';g.textContent=group;c.append(dn,g);c.insertAdjacentHTML('beforeend','<svg class="setup-day-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
    c.onclick=()=>obPickDay(day);
@@ -480,7 +485,7 @@ function obPickDay(day){
   // v559: Dinners is a box like the others, so it can share a night (e.g. Soups · Dinners). With nothing else ticked the night is Dinners.
   obFlow.withDinners??=new Set();if(!here.length)obFlow.withDinners.delete(day);
   opt('Dinners',cooks&&(!here.length||obFlow.withDinners.has(day)),()=>{obFlow.nights.add(day);if(here.length){obFlow.withDinners.has(day)?obFlow.withDinners.delete(day):obFlow.withDinners.add(day)}renderOnboardingWelcome();draw()},{multi:true});
-  opt('No dinner',!cooks,()=>{for(const n of here){obFlow.picks.delete(n);obFlow.benched.add(n)}obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
+  opt(obLeftovers()?leftoverChoiceLabel():'No dinner',!cooks,()=>{for(const n of here){obFlow.picks.delete(n);obFlow.benched.add(n)}obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
   opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
  draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
 }
@@ -512,6 +517,7 @@ async function saveOnboardingSetup(){
   const before=captureState();cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
   const plan0=mealPlans.find(p=>p.id===activePlanId);
   for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);if(ts.length&&withD.has(d))ts.push('Dinners');weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
+  if(plan0&&obLeftovers())plan0.leftoverDaysV1=weekdays.filter(d=>!cook.includes(d));/* v956 (O33) */
   for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
   if(plan)importedIds=setupCommitImport(plan.groupFor);
   starterIds=setupCommitStarters(starterGroups);

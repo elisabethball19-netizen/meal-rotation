@@ -151,7 +151,7 @@ def run(b, file):
     counts = {'Veggies': 28, 'Dairy': 27, 'Slow cooker': 20, 'Potato': 19, 'Rice': 16, 'Weekend': 16, 'Soup': 15, 'Pasta': 14, 'Dinner': 11, 'Company': 10, 'Tacos': 10, 'Household': 9, 'Chicken': 8, 'Casserole': 7}
     many = [{'@type': 'Recipe', 'name': 'Dish %s %d' % (chr(65 + g), n), 'keywords': tag, 'recipeIngredient': ['1 cup thing'], 'recipeInstructions': ['Cook.']} for g, (tag, c) in enumerate(counts.items()) for n in range(c)]
     ticked = lambda pg: pg.locator('.onboarding-themes label:has(input:checked) span:first-of-type').all_inner_texts()
-    labels = lambda pg: pg.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label')).filter(x=>!x.endsWith('No dinner'))")
+    labels = lambda pg: pg.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label')).filter(x=>!x.endsWith('No dinner')&&!x.endsWith(': Leftovers'))")
     click(z, 'Next'); pick(z, 'big.json', json.dumps(many).encode()); click(z, 'Next')
     assert ticked(z) == ['Slow cooker', 'Soup', 'Pasta', 'Tacos', 'Chicken', 'Casserole'], ticked(z)
     assert 'Dinner' not in z.locator('.onboarding-themes label span:first-of-type').all_inner_texts()

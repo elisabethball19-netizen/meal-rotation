@@ -193,3 +193,5 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-24 1:04 PM (her time): pausing a meal shows a note with Undo, skipping one does not (WHY: a skipped card already offers Restore meal; S262, v954).
 - 2026-12-24 1:14 PM (her time): setup must not squeeze many groups into a few cooking nights; one group per night to start, extras left without a night (O28, v953; replaces v558/v559 sharing and pairing in setup).
 - 2026-12-24 1:24 PM (her time): setup also suggests combining groups under a new name when there are more groups than cooking nights; only a suggestion (O28, v955).
+- 2026-12-24 (her 'Build it') O33: bulk cooking is not a separate feature; nights without cooking eat leftovers from the user's own recipes. Claude's recommendations she built on: another recipe is added by itself past three dinners (WHY: four or more of the same meal gets old and passes the 3 days in the fridge), and only recipes that make BAD leftovers are marked (WHY: most keep fine).
+- 2026-12-24 (her note on the drawings) O33: the day circles in 'Eat it on' use each day's own color, like Task Planner's Schedule.

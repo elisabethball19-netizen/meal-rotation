@@ -4027,7 +4027,7 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .cooking-duration-sheet .more-option-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:calc(14px * var(--meal-text-factor, 1));color:#626262;line-height:1.35;overflow-wrap:anywhere}
 .cooking-duration-ends{display:flex;flex-wrap:wrap;gap:8px}.cooking-duration-sheet button.cooking-duration-end{position:relative;z-index:1;min-width:44px;min-height:32px;margin:0;padding:4px 12px;border:1px solid #d3d8dd;border-radius:8px;background:#fafafa;color:#242424;font:inherit;font-size:calc(15px * var(--meal-text-factor, 1));font-weight:600;line-height:1.2;white-space:nowrap}
 .cooking-duration-sheet button.cooking-duration-end::before{content:"";position:absolute;inset:-7px -4px}.cooking-duration-sheet button.cooking-duration-end:active{background:#e3efe7;border-color:#3f7a5c}
-/* v955 (O33): bulk cooking. Cards say which days a cooking night is for, extra recipes stand under a thin line, and the Scale window's day circles
+/* v956 (O33): bulk cooking. Cards say which days a cooking night is for, extra recipes stand under a thin line, and the Scale window's day circles
    match Task Planner's set-days circles: the day's own color when picked, dashed and struck when not. */
 .leftover-also-cook{border-top:1px solid rgba(0,0,0,.14);margin-top:7px;padding-top:6px}
 .leftover-also-cook .plan-card-recipe{padding-right:0}
@@ -4035,6 +4035,9 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .leftover-extra-actions{margin-top:8px}
 .leftover-main-actions{border-top:1px solid rgba(0,0,0,.14);margin:0 0 6px;padding-top:9px;font-size:calc(16px * var(--meal-text-factor,1));font-weight:650;color:#242424;overflow-wrap:anywhere}
 .plan-meal-card:not(.plan-card-expanded) .leftover-extra-actions{display:none}
+.plan-meal-card .leftover-also-cook .plan-card-recipe>.mealname{flex:1 1 auto;width:auto}
+.plan-meal-card .leftover-also-cook .leftover-extra-actions{width:calc(100% + 45px)}
+.setup-other-nights{margin-top:20px}.setup-other-nights .setup-pick{align-items:flex-start;padding:11px 0}.setup-other-nights .setup-pick small{display:block;margin-top:2px;color:#69707d;font-size:13.5px;line-height:1.35}
 .leftover-eat-on{margin:14px 0 4px}
 .leftover-eat-label{margin:0 0 6px;font-size:16px}
 .leftover-day-circles{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px}
@@ -4552,8 +4555,8 @@ function recipeWeekMultiplier(id,ref){const w=occurrenceScales.weekly?.[String(i
 function recipeBaseMultiplier(id,ref=scaleRefDate(null)){return recipeWeekMultiplier(id,ref)??recipeDefaultMultiplier(id)}
 function sideParentFor(context){if(!context?.parentId||typeof meals==='undefined')return null;const parent=meals.find(m=>String(m.id)===String(context.parentId));return parent&&String(parent.id)!==String(context.mealId)&&!parent.spiceMix?parent:null}
 function exactOccurrenceScale(context){const exact=occurrenceScales.occurrences[scaleOccurrenceKey(context)];if(exact)return exact.multiplier;const legacy=occurrenceScales.occurrences[cookingOccurrenceKey(context)];return legacy&&legacy.context.cat===context.cat&&!context.scaleDate?legacy.multiplier:null}
-function parentScaleFor(context,parent){const pid=String(parent.id),date=context.scaleDate||'';for(const e of Object.values(occurrenceScales.occurrences)){const c=e.context;if(c.planId===context.planId&&c.day===context.day&&c.mealId===pid&&!c.parentId&&(c.scaleDate||'')===date)return e.multiplier}return recipeBaseMultiplier(pid,scaleRefDate(context))*leftoverDinners({...context,mealId:pid,parentId:''})/* v955 (O33) */}
-function scaleFallbackMultiplier(context){const parent=sideParentFor(context);if(parent){const fixed=parent.sideScaleV1?.[String(context.mealId)];return validRecipeMultiplier(fixed)?fixed:parentScaleFor(context,parent)}return recipeBaseMultiplier(context.mealId,scaleRefDate(context))*leftoverDinners(context)/* v955 (O33): enough for every night that eats it */}
+function parentScaleFor(context,parent){const pid=String(parent.id),date=context.scaleDate||'';for(const e of Object.values(occurrenceScales.occurrences)){const c=e.context;if(c.planId===context.planId&&c.day===context.day&&c.mealId===pid&&!c.parentId&&(c.scaleDate||'')===date)return e.multiplier}return recipeBaseMultiplier(pid,scaleRefDate(context))*leftoverDinners({...context,mealId:pid,parentId:''})/* v956 (O33) */}
+function scaleFallbackMultiplier(context){const parent=sideParentFor(context);if(parent){const fixed=parent.sideScaleV1?.[String(context.mealId)];return validRecipeMultiplier(fixed)?fixed:parentScaleFor(context,parent)}return recipeBaseMultiplier(context.mealId,scaleRefDate(context))*leftoverDinners(context)/* v956 (O33): enough for every night that eats it */}
 function occurrenceMultiplier(context){
  if(!context)return 1;
  return exactOccurrenceScale(context)??scaleFallbackMultiplier(context);
@@ -4586,7 +4589,7 @@ function applyRecipeScale({meal,value,weekOnly=true,context=null,parent=null,fol
  if(!meal||scaleStorageInvalid||groceryCheckStorageInvalid)return false;if(!follow&&!validRecipeMultiplier(value))return false;
  const id=String(meal.id),before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales));next.defaults??={};
  const keyed=c=>({...c,scaleGroupId:c.scaleGroupId||groupIdentity(c.cat,true)||c.cat}),drop=c=>{const s=keyed(c);delete next.occurrences[scaleOccurrenceKey(s)];const legacy=cookingOccurrenceKey(s);if(!s.scaleDate&&next.occurrences[legacy]?.context.cat===s.cat)delete next.occurrences[legacy]},put=(c,v)=>{drop(c);const s=keyed(c);next.occurrences[scaleOccurrenceKey(s)]={context:s,multiplier:v}};
- let side=null;const dinners=parent?1:leftoverDinners(context),usual=dinners>1&&validRecipeMultiplier(value)&&Math.abs(value-scaleFallbackMultiplier(context))<1e-9;/* v955 (O33): the size leftovers ask for is not saved as a fixed one, so it follows the nights */
+ let side=null;const dinners=parent?1:leftoverDinners(context),usual=dinners>1&&validRecipeMultiplier(value)&&Math.abs(value-scaleFallbackMultiplier(context))<1e-9;/* v956 (O33): the size leftovers ask for is not saved as a fixed one, so it follows the nights */
  if(parent){side={...(parent.sideScaleV1||{})};if(follow){delete side[id];if(context)drop(context)}else if(weekOnly&&context)put(context,value);else{side[id]=value;if(context)drop(context)}}
  else if(weekOnly){if(context&&usual)drop(context);else if(context)put(context,value);else{next.weekly={...(next.weekly||{})};if(value===recipeDefaultMultiplier(id))delete next.weekly[id];else next.weekly[id]={multiplier:value,until:scaleWeekEnd()}}}
  else{
@@ -6594,7 +6597,7 @@ function mealHandoffSides(plan,parent,linked){
   if(!off&&!entry.meal.deletedRecipe&&String(entry.meal.name||'').trim()){names.push(String(entry.meal.name).trim());ids.push(String(entry.meal.id))}};
  for(const side of servingSides(plan,parent,[parent,...linked])){if(side.type==='simple'){if(String(side.name||'').trim()&&!simpleSideSkipped(parent.meal.id,side,planEntryDate(plan,parent))){names.push(String(side.name).trim());ids.push(null)}continue}/* v861: a simple side has no recipe */const entry=linked.find(e=>String(e.meal.id)===String(side.mealId||side.recipeId));if(entry)add(entry)}
  for(const entry of linked)if(!entry.batchExtra)add(entry);
- for(const entry of linked)if(entry.batchExtra&&!entry.meal.deletedRecipe){names.push('Also cook: '+String(entry.meal.name||'').trim());ids.push(String(entry.meal.id))}/* v955 (O33) */
+ for(const entry of linked)if(entry.batchExtra&&!entry.meal.deletedRecipe){names.push('Also cook: '+String(entry.meal.name||'').trim());ids.push(String(entry.meal.id))}/* v956 (O33) */
  return {names,ids};
 }
 function mealHandoffMeals(today,last){
@@ -6603,7 +6606,7 @@ function mealHandoffMeals(today,last){
   const sources=[{plan,entries:recipePlanEntries(plan.id)}],weekEnd=new Date(mealPlanWeekStart(plan));weekEnd.setDate(weekEnd.getDate()+6);
   if(cookingLocalDate(weekEnd)<last){const next=previewMealPlanAdvance(null,null,plan.id);if(next?.plan&&Array.isArray(next.entries))sources.push(next)}
   let order=0;for(const source of sources){const inline=planInlineAccompaniments(source.plan,source.entries);
-   for(const night of leftoverWeek(source.plan,source.entries).nights.values()){/* v955 (O33) */order++;const date=cookingLocalDate(cookingDateInWeek(night.day,mealPlanWeekStart(source.plan)));if(!night.name||date<today||date>last||out.some(m=>m.planId===String(plan.id)&&m.date===date))continue;out.push({date,planId:String(plan.id),plan:String(plan.name||''),mealId:String(night.meal?.id??night.mealId),name:'Leftovers: '+night.name,sides:[],sideIds:[],_tab:tab,_order:order})}
+   for(const night of leftoverWeek(source.plan,source.entries).nights.values()){/* v956 (O33) */order++;const date=cookingLocalDate(cookingDateInWeek(night.day,mealPlanWeekStart(source.plan)));if(!night.name||date<today||date>last||out.some(m=>m.planId===String(plan.id)&&m.date===date))continue;out.push({date,planId:String(plan.id),plan:String(plan.name||''),mealId:String(night.meal?.id??night.mealId),name:'Leftovers: '+night.name,sides:[],sideIds:[],_tab:tab,_order:order})}
    for(const entry of source.entries){order++;if(!entry.meal||inline.hidden.has(entry)||entry.meal.deletedRecipe)continue;
     const date=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar));if(!date||date<today||date>last)continue;
     if(out.some(m=>m.planId===String(plan.id)&&m.date===date&&m.mealId===String(entry.meal.id)))continue;
@@ -6816,7 +6819,7 @@ function scheduledMakeAheadTasks(includeUpcoming=true,upcoming=null){
  const start=cookingPlanningWeekStart(),rows=[],seen=new Set(),current=mealPlans.map(plan=>({plan:plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan,entries:null}));
  for(const source of current.concat(includeUpcoming?(upcoming||previewNextWeekPlans()):[])){
   const plan=source.plan,entries=source.entries||getDisplayedWeekdayMealsForPlan(plan),calendar=rotationCalendarForPlan(plan,entries),real=mealPlans.find(item=>item.id===plan.id)||plan;
-  for(const item of leftoverTaskRows(real,plan,entries,source.preview)){const identity=JSON.stringify([plan.id,JSON.parse(item.key)[0],item.scheduled,item.task.id]);if(!seen.has(identity)){seen.add(identity);rows.push(item)}}/* v955 (O33) */
+  for(const item of leftoverTaskRows(real,plan,entries,source.preview)){const identity=JSON.stringify([plan.id,JSON.parse(item.key)[0],item.scheduled,item.task.id]);if(!seen.has(identity)){seen.add(identity);rows.push(item)}}/* v956 (O33) */
   for(const entry of entries){const occurrence=rotationOccurrenceKey({...entry,planId:plan.id}),scheduled=parseCookingLocalDate(calendar.occurrences?.[occurrence])||cookingDateInWeek(entry.day,parseCookingLocalDate(calendar.weekStart)||start);if(!scheduled)continue;
    if(makeAheadSideOff(plan,entries,entry,cookingLocalDate(scheduled)))continue;/* v774 (her report 08:39): a side not made this week brings no reminders, as with its groceries */
    const context=source.preview?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),sameDate=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},real.rotationCalendar))===cookingLocalDate(scheduled),multiplier=source.preview?projectedOccurrenceMultiplier(plan,entry,source.retainedKeys):occurrenceMultiplier(context);
@@ -6881,7 +6884,7 @@ function bindPreparationTaskPress(row,item){
  row.addEventListener('contextmenu',event=>event.preventDefault());
 }
 function makeAheadTaskDescription(item,todayContext=false){
- if(item.task.leftover==='freeze')return item.task.description;/* v955 (O33): it names its own days */
+ if(item.task.leftover==='freeze')return item.task.description;/* v956 (O33): it names its own days */
  const planName=String(item.plan.name||'meal'),name=/^(breakfast|lunch|dinner|supper|snacks?|soups?|salads?)$/i.test(planName)?planName.toLocaleLowerCase():planName;
  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);const useTomorrow=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(tomorrow),useToday=todayContext&&!rotationWeekOffset&&item.scheduled===cookingLocalDate(new Date()),group=String(item.entry.cat||'').trim(),slot=showMealPlanTabs&&/^(soups?|salads?|breakfast|lunch|dinner|supper|snacks?)$/i.test(group)?group.toLocaleLowerCase():name;
  const bareMarinate=/^marinate$/i.test(String(item.task.description).trim()),mealWord=showMealPlanTabs?slot:'dinner';
@@ -6907,7 +6910,7 @@ function highlightPageCard(card,moving=false){
 }
 function navigateToPreparationMeal(item){
  const occurrence=rotationOccurrenceKey({...item.entry,planId:item.plan.id}),matches=(plan,entry)=>rotationOccurrenceKey({...entry,planId:plan.id})===occurrence&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar))===item.scheduled;
- const locate=()=>{const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return null;if(item.task.leftover==='thaw')return {plan,offset:item.scheduled>cookingLocalDate(new Date(new Date(mealPlanWeekStart(plan)).setDate(mealPlanWeekStart(plan).getDate()+6)))?1:0};
+ const locate=()=>{const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return null;if(item.task?.leftover==='thaw')return {plan,offset:item.scheduled>cookingLocalDate(new Date(new Date(mealPlanWeekStart(plan)).setDate(mealPlanWeekStart(plan).getDate()+6)))?1:0};
   if(!item.preview&&recipePlanEntries(plan.id).some(entry=>matches(plan,entry)))return {plan,offset:0};
   const source=previewNextWeekPlans().find(source=>source.plan.id===plan.id);
   return source?.entries.some(entry=>matches(source.plan,entry))?{plan,offset:1}:null;
@@ -6946,7 +6949,7 @@ function shopEarlyReminderRow(item){
 // Any reminder, automatic or manual, also goes once its meal is marked cooked: the meal's Last cooked date is on or after
 // the day it was scheduled (2026-11-24: manual tasks work the same as automatic ones).
 function prepMealCookedOnOrAfter(item){
- if(item.task?.leftover)return false;/* v955 (O33): cooking it is what brings the freezing and defrosting */
+ if(item.task?.leftover)return false;/* v956 (O33): cooking it is what brings the freezing and defrosting */
  if(typeof item.scheduled!=='string')return false;
  const when=item.entry?.meal?.lastCooked?new Date(item.entry.meal.lastCooked):null;return !!when&&!Number.isNaN(when.getTime())&&cookingLocalDate(when)>=item.scheduled;
 }
@@ -6982,7 +6985,7 @@ function buildRecipeTweakingEditor(meal){
   for(const [title,clear]of [['Keep note',false],['Delete note',true]]){const button=document.createElement('button');button.type='button';button.className='smallbtn'+(title==='Keep note'?' recommended-choice':'');button.textContent=title;button.onclick=()=>{state.checked=false;if(clear)note.value='';expanded=false;refresh();dialog.close()};actions.append(button)}
   const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close adjustment confirmation');close.onclick=dialog.close;actions.append(close);dialog.panel.append(actions);actions.firstElementChild.focus({preventScroll:true});
  };
- row.append(label,toggle);control.append(row,note);if(meal.badLeftovers===true||mealPlans.some(leftoversInUse)){/* v955 (O33): shown once leftovers are planned */const line=document.createElement('div');line.className='meal-editor-adjusting-row';const text=document.createElement('label');text.className='meal-checkbox-option';const bad=document.createElement('input');bad.type='checkbox';bad.id='editBadLeftovers';bad.checked=meal.badLeftovers===true;text.append(bad,document.createTextNode('Bad leftovers'));line.append(text);control.append(line)}refresh();$('rotation').closest('label').before(control);
+ row.append(label,toggle);control.append(row,note);refresh();$('rotation').closest('label').before(control);
 }
 function openNeedsTweaking(meal,updated=null,editing=false){
  if(document.getElementById('needsTweakingDialog'))return;
@@ -11728,7 +11731,7 @@ function advanceMealPlanWeekCore(selectedSlots=null,allTabs=false,markCooked=fal
  for(const plan of scope){const entries=getDisplayedWeekdayMealsForPlan(plan);for(const parent of entries.filter(e=>!e.linkedTo&&Array.isArray(e.meal.serveWithEntriesV1))){const key=servingParentKey(plan,parent);if(!Object.hasOwn(plan.servingSidesV1||{},key))plan.servingSidesV1={...plan.servingSidesV1,[key]:servingSides(plan,parent,entries)}}advanceServingRules(plan,entries,selectedByPlan.get(plan.id)||[])}
  moveDisplayedMealsToBottom(selectedSlots,allTabs,markCooked,retainedSlots,servingBefore,preview);
  for(const plan of mealPlans.filter(plan=>selectedByPlan.has(plan.id))){
-  const start=new Date(anchors.get(plan.id));start.setDate(start.getDate()+7);const current=cookingPlanningWeekStart();if(start<current&&!pending.get(plan.id))start.setTime(current.getTime());plan.mealPlanWeekStartV1=cookingLocalDate(start);carryLeftovers(plan,leftOver.get(plan.id),anchors.get(plan.id),start);advanceGroupSequences(plan,retainedGroups);applyPendingWeek(plan,pending.get(plan.id));if(!preview)delete plan.pendingNextWeekV1;
+  const start=new Date(anchors.get(plan.id));start.setDate(start.getDate()+7);const current=cookingPlanningWeekStart();if(start<current&&!pending.get(plan.id))start.setTime(current.getTime());plan.mealPlanWeekStartV1=cookingLocalDate(start);carryLeftovers(plan,leftOver.get(plan.id),anchors.get(plan.id),start);advanceGroupSequences(plan,retainedGroups);applyPendingWeek(plan,pending.get(plan.id));settleLeftovers(plan,plan);if(!preview)delete plan.pendingNextWeekV1;
   for(const entry of getDisplayedWeekdayMealsForPlan(plan)){const key=rotationOccurrenceKey({...entry,planId:plan.id});const target=cookingLocalDate(cookingDateInWeek(entry.day,start)),prior=plan.rotationCalendar.occurrences[key];copyOccurrenceDate(plan,entry,retainedKeys.has(key)&&prior>target?prior:target,retainedKeys.has(key));const carried=carriedParents.get(key);if(carried&&carried.entry.cat!==entry.cat){const sideKey=servingParentKey(plan,entry);plan.servingSidesV1={...plan.servingSidesV1,[sideKey]:JSON.parse(JSON.stringify(carried.sides))};if(!preview){const context={...cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo),scaleGroupId:groupIdentity(entry.cat,true)};occurrenceScales.occurrences[scaleOccurrenceKey(context)]={context,multiplier:carried.scale}}}}
   plan.rotationCalendar=rotationCalendarForPlan(plan,getDisplayedWeekdayMealsForPlan(plan));
   const scheduled=getDisplayedWeekdayMealsForPlan(plan);for(const parent of scheduled.filter(e=>!e.linkedTo&&!e.servingParentId&&Array.isArray(e.meal.serveWithEntriesV1))){const key=servingParentKey(plan,parent);if(!Object.hasOwn(plan.servingSidesV1||{},key))plan.servingSidesV1={...plan.servingSidesV1,[key]:servingSides(plan,parent,scheduled)}}
@@ -11832,7 +11835,7 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  const d=recipeBulkDialog(title||'Scale '+(meal.name||'recipe'),null,true);d.panel.classList.add('serving-add-dialog','recipe-scale-window');
  const id=String(meal.id),fixed=parent?parent.sideScaleV1?.[id]:null,exact=context?exactOccurrenceScale(context):null,parentValue=parent?(context?parentScaleFor(context,parent):recipeBaseMultiplier(parent.id)):1;
  const weekForced=weekLocked?true:parent&&!context?false:null,state={follow:!!parent&&exact==null&&!validRecipeMultiplier(fixed),week:weekForced??(parent?(exact!=null?true:validRecipeMultiplier(fixed)?false:weekDefault):weekDefault)};
- let sized=false;const eat=!parent&&!oneMeal&&!onApply?leftoverEatRow({meal,context,onChange:dinners=>{if(sized)return;input.value=String(Math.round(perDinner*dinners*1e4)/1e4);input.setCustomValidity('');sync()}}):null,perDinner=eat?current/eat.dinners():1;/* v955 (O33): the size follows the nights until it is changed by hand */
+ let sized=false;const eat=!parent&&!oneMeal&&!onApply?leftoverEatRow({meal,context,onChange:dinners=>{if(sized)return;input.value=String(Math.round(perDinner*dinners*1e4)/1e4);input.setCustomValidity('');sync()}}):null,perDinner=eat?current/eat.dinners():1;/* v956 (O33): the size follows the nights until it is changed by hand */
  const grid=document.createElement('div');grid.className='recipe-scale-grid';const input=document.createElement('input');grid.style.cssText='display:flex;gap:6px;flex-wrap:nowrap;margin:2px 0 0';
  const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(state.follow?parentValue:current);input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';custom.append(input);custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
  const sw=label=>{const row=document.createElement('label');row.className='recipe-scale-toggle recipe-scale-switch';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';row.append(cb,document.createTextNode(label));return {row,cb}};
@@ -11928,7 +11931,7 @@ function renderAllMealsOverview(list){
  const today=cookingLocalDate(new Date()),dates=[];for(let i=0;i<7;i++){const d=parseCookingLocalDate(today);d.setDate(d.getDate()+i);dates.push(cookingLocalDate(d))}
  const tasks=makeAheadDisplayPrefs.showMakeAheadReminders?daysViewTasks(today):[];
  const dishesFor=(plan,date)=>{const out=[],seen=new Set();for(const source of [...current,...upcoming]){if(source.plan.id!==plan.id)continue;for(const entry of source.entries){if(cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar))!==date)continue;const identity=JSON.stringify([entry.cat,String(entry.meal.id),String(entry.linkedTo||'')]);if(seen.has(identity))continue;seen.add(identity);out.push({source,entry})}
-  if(!out.length)for(const night of leftoverWeek(source.plan,source.entries).nights.values())if(night.name&&cookingLocalDate(cookingDateInWeek(night.day,mealPlanWeekStart(source.plan)))===date)out.push({source,entry:null,night})/* v955 (O33) */}return out};
+  if(!out.length)for(const night of leftoverWeek(source.plan,source.entries).nights.values())if(night.name&&cookingLocalDate(cookingDateInWeek(night.day,mealPlanWeekStart(source.plan)))===date)out.push({source,entry:null,night})/* v956 (O33) */}return out};
  const savedOffset=rotationWeekOffset;rotationWeekOffset=0;// task wording is relative to today, not to the Meals page's week choice
  try{
   const chip=(date)=>{const when=parseCookingLocalDate(date),day=weekdays[(when.getDay()+6)%7],c=document.createElement('div');c.className='days-chip';c.style.setProperty('--days-chip',colorForDay(day));const a=document.createElement('span');a.textContent=day.slice(0,3);const n=document.createElement('b');n.textContent=String(when.getDate());c.append(a,n);return c};
@@ -12086,7 +12089,7 @@ topPanel=document.createElement('div');topPanel.id='topSettingsPanel';topPanel.c
      const select=document.createElement('select');select.setAttribute('aria-label',(index?'Another meal group':'Meal group')+' for '+day);
      const blank=document.createElement('option');blank.value='';blank.textContent='Choose…';select.append(blank);
      for(const cat of choices){const value=groupIdentity(cat,true);if(value!==id&&rows.includes(value))continue;const option=document.createElement('option');option.value=value;option.textContent=cat;select.append(option)}
-     if(rows.length===1){/* v955 (O33): eat what the last cooking night made */const left=document.createElement('option');left.value=LEFTOVER_CHOICE;left.textContent=leftoverChoiceLabel();select.append(left)}
+     if(rows.length===1){/* v956 (O33): eat what the last cooking night made */const left=document.createElement('option');left.value=LEFTOVER_CHOICE;left.textContent=leftoverChoiceLabel();select.append(left)}
      if(id&&id!==LEFTOVER_CHOICE&&!sequenceGroup(id)){const gone=document.createElement('option');gone.value=id;gone.textContent='Deleted group';select.append(gone)}
      select.value=id||'';select.onchange=()=>{const next=[...rows];if(select.value)next[index]=select.value;else next.splice(index,1);commit(next)};row.append(select);
      if(index>0){const remove=document.createElement('button');remove.type='button';remove.className='weekday-remove iconbtn';setIconButton(remove,'delete','Remove '+(sequenceGroup(id)||'this row')+' from '+day);remove.onclick=()=>{if(!id){weekdayDraftRows.delete(day);renderTabs();return}commit(rows.filter((_,i)=>i!==index))};row.append(remove)}
@@ -12513,7 +12516,7 @@ function allocateScheduledWeek(library,categories,plans,days,reservedPlanId=null
    const key=weekdaySlotKey(day,cat),choice=plan.cycleSlotChoices?.[key];if(choice?.empty===true)continue;
    const chosen=plan.weekdayMealOverrides?.[key]??(groups[0]===cat?plan.weekdayMealOverrides?.[day]:undefined);
    const manual=manualWeekdayMealChoice(plan,day,cat)||(isBuiltinSides(cat)&&chosen!=null&&builtinSideProvenance(plan,day,cat,chosen)!=='automatic');let possible=automaticRecipeCandidates(cat,plan.weekdayRecipeFilters?.[key]||[],library,plan,derived).filter(m=>!choice?.skipReplacement||!(choice.excludedMealIds||[]).includes(String(m.id)));
-   /* v955 (O33): a night cooked for leftovers passes over recipes marked Bad leftovers while it has others; one held for this week stays */if(plan.leftoverDaysV1&&possible.some(m=>m.badLeftovers===true)&&leftoverNightFeeds(plan,day,days)){const keeps=possible.filter(m=>m.badLeftovers!==true||choice?.retain&&String(m.id)===String(chosen));if(keeps.some(m=>m.badLeftovers!==true))possible=keeps}
+   /* v956 (O33): a night cooked for leftovers passes over recipes marked Bad leftovers while it has others; one held for this week stays */if(plan.leftoverDaysV1&&possible.some(m=>m.badLeftovers===true)&&leftoverNightFeeds(plan,day,days)){const keeps=possible.filter(m=>m.badLeftovers!==true||choice?.retain&&String(m.id)===String(chosen));if(keeps.some(m=>m.badLeftovers!==true))possible=keeps}
    const dependent=isBuiltinSides(cat)||!!pairedMainGroup(plan,day,cat),preferred=(manual||dependent?library:possible).find(meal=>String(meal.id)===String(chosen)&&(manual||meal.rotation||choice?.parentId)&&(manual||dependent||choice?.retain||choice?.skipReplacement||choice?.avoidMealId||choice?.parentId||String(possible[0]?.id)===String(chosen)));
    slots.push({plan,day,cat,key,choice,possible,preferred,dependent,manual:manual&&!!preferred,meal:null});
   }
@@ -16182,14 +16185,17 @@ const SETUP_STARTERS={
   ['Skillet shepherd’s pie',4,15,30,'2 lb potatoes, peeled and diced|1/2 cup milk|3 tbsp butter|1 lb ground beef|1 onion, diced|2 tbsp all-purpose flour|1 cup beef broth|2 cups frozen peas and carrots|1/2 tsp salt','Boil the potatoes for 15 minutes, until tender, then drain. Mash with the milk and butter.|Brown the ground beef and onion in an ovenproof skillet for 8 minutes, until no pink is left. Drain the fat.|Stir in the flour, then the beef broth, peas and carrots and salt. Simmer for 5 minutes.|Spread the potatoes on top and broil for 4 minutes, until golden.']]
 };
 let obFlow=null;
-function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set(),benched:new Set(),touched:false,combined:new Map()}}
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set(),benched:new Set(),touched:false,combined:new Map(),leftovers:true}}
+/* v956 (O33): with one to three cooking nights, the other nights eat what was cooked unless 'Plan nothing' is chosen. */
+function obLeftoversAsk(){const n=orderedDays().filter(d=>obFlow.nights.has(d)).length;return n>0&&n<=3}
+function obLeftovers(){return obLeftoversAsk()&&obFlow.leftovers!==false}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 // v949: setup is kept as it goes (the phone may close the app while someone copies a recipe link) and picks up on the same step.
 const SETUP_DRAFT_KEY='mealRotationSetupDraftV1';
 function saveObDraft(){
  const f=obFlow,items=f.imported||[];
- try{testStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],benched:[...f.benched],touched:f.touched,combined:[...f.combined],imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}))}
+ try{testStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],benched:[...f.benched],touched:f.touched,combined:[...f.combined],leftovers:f.leftovers!==false,imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}))}
  catch(_){clearObDraft()} // no room: setup still works, it just is not kept
 }
 function clearObDraft(){try{testStorage.removeItem(SETUP_DRAFT_KEY)}catch(_){}}
@@ -16197,7 +16203,7 @@ function loadObDraft(){
  let d=null;try{d=JSON.parse(testStorage.getItem(SETUP_DRAFT_KEY)||'null')}catch(_){}
  if(!d||!SETUP_STEPS.includes(d.step))return;
  try{const items=Array.isArray(d.imported)?d.imported:[];
-  Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),benched:new Set(d.benched||[]),touched:d.touched===true||d.preset===true,combined:new Map(d.combined||[]),imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
+  Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),benched:new Set(d.benched||[]),touched:d.touched===true||d.preset===true,combined:new Map(d.combined||[]),leftovers:d.leftovers!==false,imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
  }catch(_){resetObFlow();clearObDraft()}
 }
 // v948 (O28): "k of N" on every step after the welcome page; each step is one Back press on the phone.
@@ -16384,6 +16390,8 @@ function renderOnboardingWelcome(){
  }else if(obFlow.step==='nights'){
   title.textContent='Which nights do you cook?';
   {const r=obDayRow(days,d=>obFlow.nights.has(d),d=>{obFlow.nights.has(d)?obFlow.nights.delete(d):obFlow.nights.add(d);renderOnboardingWelcome()},()=>false,d=>d);r.classList.add('onboarding-cook-days');r.querySelectorAll('.example-night-chip').forEach((b,i)=>{if(b.getAttribute('aria-pressed')==='true')b.style.background=colorForDay(days[i])});card.append(r)}
+  if(obLeftoversAsk()){const box=document.createElement('div');box.className='setup-other-nights';box.setAttribute('role','radiogroup');box.setAttribute('aria-label','On the other nights');const head=document.createElement('p');head.className='group-ideas-kind';head.textContent='On the other nights';box.append(head);
+   for(const [on,text,note]of [[true,'Eat leftovers','Each cooking night makes enough to last until the next one.'],[false,'Plan nothing','']]){const b=document.createElement('button'),chosen=obLeftovers()===on;b.type='button';b.className='recipe-bulk-choice setup-pick'+(chosen?' is-current':'');b.setAttribute('role','radio');b.setAttribute('aria-checked',String(chosen));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;if(note){const small=document.createElement('small');small.textContent=note;t.append(small)}b.append(dot,t);b.onclick=()=>{obFlow.leftovers=on;renderOnboardingWelcome()};box.append(b)}card.append(box)}
   obNav(card,'Next',()=>obGo('import'),{back:()=>obBack('welcome'),disabled:!cook.length});
  }else if(obFlow.step==='import'){
   title.textContent='Bring in your recipes';
@@ -16424,7 +16432,7 @@ function renderOnboardingWelcome(){
    if(ideas.length){const lead=document.createElement('strong');lead.textContent='Combine groups?';const why=document.createElement('span');why.className='setup-loose-note';why.textContent='You have more kinds of meals than nights. Two can share one group.';const chips=document.createElement('div');chips.className='setup-combine-chips';for(const parts of ideas)chips.append(obButton(parts.join(' + '),'setup-loose-name',()=>openObCombine(parts)));box.append(lead,why,chips)}
    card.append(box)}
   const week=document.createElement('div');week.className='setup-week';
-  for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day).join(' · ')||'Dinners'):'No dinner';
+  for(const day of days){const cooks=obFlow.nights.has(day),group=cooks?(onDay(day).join(' · ')||'Dinners'):obLeftovers()?'Leftovers':'No dinner';
    const c=document.createElement('button');c.type='button';c.className='setup-day-card'+(cooks?'':' is-off');c.style.background=colorForDay(day);c.setAttribute('aria-label',day+': '+group);
    const dn=document.createElement('span');dn.className='setup-day-name';dn.textContent=day.slice(0,3).toUpperCase();const g=document.createElement('span');g.className='setup-day-group';g.textContent=group;c.append(dn,g);c.insertAdjacentHTML('beforeend','<svg class="setup-day-chevron" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
    c.onclick=()=>obPickDay(day);
@@ -16460,7 +16468,7 @@ function obPickDay(day){
   // v559: Dinners is a box like the others, so it can share a night (e.g. Soups · Dinners). With nothing else ticked the night is Dinners.
   obFlow.withDinners??=new Set();if(!here.length)obFlow.withDinners.delete(day);
   opt('Dinners',cooks&&(!here.length||obFlow.withDinners.has(day)),()=>{obFlow.nights.add(day);if(here.length){obFlow.withDinners.has(day)?obFlow.withDinners.delete(day):obFlow.withDinners.add(day)}renderOnboardingWelcome();draw()},{multi:true});
-  opt('No dinner',!cooks,()=>{for(const n of here){obFlow.picks.delete(n);obFlow.benched.add(n)}obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
+  opt(obLeftovers()?leftoverChoiceLabel():'No dinner',!cooks,()=>{for(const n of here){obFlow.picks.delete(n);obFlow.benched.add(n)}obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
   opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
  draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
 }
@@ -16492,6 +16500,7 @@ async function saveOnboardingSetup(){
   const before=captureState();cats=cats.filter(c=>c==='Sides'||names.includes(c)||meals.some(m=>m.cat===c));if(!cats.includes(active))active=names[0]||'';cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
   const plan0=mealPlans.find(p=>p.id===activePlanId);
   for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);if(ts.length&&withD.has(d))ts.push('Dinners');weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
+  if(plan0&&obLeftovers())plan0.leftoverDaysV1=weekdays.filter(d=>!cook.includes(d));/* v956 (O33) */
   for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
   if(plan)importedIds=setupCommitImport(plan.groupFor);
   starterIds=setupCommitStarters(starterGroups);
@@ -17079,7 +17088,7 @@ for(const entry of emptyWeekEntries(currentPlan)){
  for(let i=displayedTop.length-1;i>=0;i--)if(displayedTop[i].day===entry.day&&!displayedTop[i].meal&&!displayedTop[i].temporaryEmpty&&(entry.cat==='@day'||displayedTop[i].cat===entry.cat||displayedTop[i].cat==null))displayedTop.splice(i,1);
  displayedTop.push({...entry,meal:null,temporaryEmpty:true});
 }
-for(const night of leftoverWeekFor(currentPlan.id)?.nights.values()||[]){/* v955 (O33) */for(let i=displayedTop.length-1;i>=0;i--)if(displayedTop[i].day===night.day&&!displayedTop[i].meal)displayedTop.splice(i,1);displayedTop.push(leftoverNightEntry(night))}
+for(const night of leftoverWeekFor(currentPlan.id)?.nights.values()||[]){/* v956 (O33) */for(let i=displayedTop.length-1;i>=0;i--)if(displayedTop[i].day===night.day&&!displayedTop[i].meal)displayedTop.splice(i,1);displayedTop.push(leftoverNightEntry(night))}
 const dayOrder=orderedDays(),displayPlan=mealPlans.find(p=>p.id===activePlanId),underlyingDisplay=displayPlan.weekSchedule?queueWeekEntries(displayPlan):null;const assignedRank=entry=>{const index=getDayCategories(entry.day).indexOf(entry.cat);return index<0?cats.length:index};
 const orderedRank=entry=>weekDisplayRank(displayPlan,entry.meal?entry:{...entry,meal:{id:''}},underlyingDisplay);
 displayedTop.sort((a,b)=>dayOrder.indexOf(a.day)-dayOrder.indexOf(b.day)||(underlyingDisplay&&weekSchedule(displayPlan).order[a.day]?.length?orderedRank(a)-orderedRank(b):assignedRank(a)-assignedRank(b)));
@@ -18679,7 +18688,7 @@ function organizeMealEditor(){
  for(const [id,title]of [['prep','Prep'],['totaltime','Total'],['marinate','Marinate']])document.querySelector('label[for="'+id+'"]').textContent=title;
  const buttons=$('serveWith').parentElement;content.serve.append($('serveWith'));const linkedBody=document.createElement('div');linkedBody.id='mealCardLinkedBody';linkedBody.className='settings-group-content';linkedBody.append($('editLinkedMeals'));root.append(linkedBody);buttons.remove();
  const url=$('url'),urlLabel=url.previousElementSibling;urlLabel.textContent='Recipe URL';urlLabel.htmlFor='url';content.recipe.append($('editorIngredientsSection'),$('editorInstructionsSection'),$('recipeIngredientLinks'),$('editorNeedsTweaking'),urlLabel,url);addRecipeEditorSourceLink(url);
- content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));if($('editorTagsSection'))content.tags.append($('editorTagsSection'));
+ content.notes.append($('recipeMakeAhead'),$('editorNotesSection'));if($('editorTagsSection'))content.tags.append($('editorTagsSection'));{const meal=meals.find(x=>x.id===editId);if(meal&&(meal.badLeftovers===true||mealPlans.some(leftoversInUse))){/* v956 (O33): shown once leftovers are planned */const line=document.createElement('label'),bad=document.createElement('input');line.className='settings-display-option editor-bad-leftovers';bad.type='checkbox';bad.id='editBadLeftovers';bad.className='preference-switch';bad.setAttribute('role','switch');bad.checked=meal.badLeftovers===true;line.append(bad,document.createTextNode('Bad leftovers'));content.tags.closest('details').after(line);decoratePreferenceSwitches(line.parentElement)}}
  for(const child of [...root.children])if(child!==actions)fields.append(child);fields.append(sections);
  {const rec=sections.querySelector('[data-editor-section=recipe]'),head=fields.querySelector('#categoryRows')?.previousElementSibling;if(rec&&head){const top=document.createElement('div');top.className='meal-editor-sections meal-editor-sections-top';top.append(rec);head.before(top)}}/* v566: Recipe sits right under the name card, above Meal Groups */
  actions.before(fields);installMealEditorLayout(root,fields);
@@ -19255,7 +19264,7 @@ $('save').onclick=async()=>{
   if(importedRecipeDetailsDraft?.recipeImportReferences?.length||$('recipeInstructions').recipeImportReferences?.length)next.recipeImportReferences=mergeRecipeImportReferences(m.recipeImportReferences||[],importedRecipeDetailsDraft?.recipeImportReferences||[],$('recipeInstructions').recipeImportReferences||[]);if(importedRecipeDetailsDraft?.originalRecipeUrl)next.originalRecipeUrl=importedRecipeDetailsDraft.originalRecipeUrl;
   if(nextMakeAhead.length||Array.isArray(m.makeAheadTasks))next.makeAheadTasks=nextMakeAhead;
   if(nextNeedsTweaking)next.needsTweaking=true;else delete next.needsTweaking;
-  if($('editBadLeftovers')){if($('editBadLeftovers').checked)next.badLeftovers=true;else delete next.badLeftovers}/* v955 (O33) */
+  if($('editBadLeftovers')){if($('editBadLeftovers').checked)next.badLeftovers=true;else delete next.badLeftovers}/* v956 (O33) */
   if(nextTweakingNote||nextNeedsTweaking||Object.hasOwn(m,'needsTweakingNote'))next.needsTweakingNote=nextTweakingNote;else delete next.needsTweakingNote;
   if($('rotation').checked&&recipeStatus(m)!=='rotation'&&!m._scheduledEditorDraft&&!await confirmRegularsMove([{...m,ingredients:nextIngredients}]))return;
   if(!persistenceEditor.isConnected||editId!==m.id)return;
@@ -19268,6 +19277,7 @@ $('save').onclick=async()=>{
   if(scheduledMealEditor?.draftId===m.id){next.recipeStatus=$('recipeStatus').dataset.status;try{saveScheduledMealEditor(next,editorMembershipDraft,$('rotation').checked)}catch(error){await showAppMessage('Meal could not be saved: '+error.message+' Your draft is still open.')}return}
   const preferredSides=Object.hasOwn(fields,'serveWith')?await preparePreferredSideChanges(m,fields.serveWith):[];
   if(!persistenceEditor.isConnected||editId!==m.id||JSON.stringify(captureEditorRecoveryDraft())!==validatedDraftFingerprint){await showAppMessage('Your draft changed. Save again to validate the latest preferences.');return}
+  if(fields.badLeftovers===true)for(const cat of new Set(sharedRecipeMembers(m).map(x=>x.cat).filter(Boolean)))holdGroupWeek(cat);/* v956 (O33): this week's meals stay */
   try{applyRecipeBulk([String(m.id)],{}, {render:false,preferredSides,editor:{sourceId:String(m.id),...(()=>{const remap=$('recipeIngredientLinks').ingredientRemap,keys=new Set(nextIngredients.map(ingredientKey)),kept=Object.fromEntries(Object.entries(remap||{}).filter(([from,parts])=>!keys.has(ingredientKey(from))&&parts.every(t=>keys.has(ingredientKey(t)))));return Object.keys(kept).length?{ingredientRemap:kept}:{}})(),...(servingDraft.target&&JSON.stringify(servingDraft.sides)!==initialServeRules?{servingTarget:servingDraft.target,servingSidesDraft:servingDraft.sides}:{}),memberships:editorMembershipDraft.map(draft=>({...draft})),newGroups:pendingEditorGroups.filter(cat=>editorDraftCategories.includes(cat)),fields,rotation:$('rotation').checked,status:$('recipeStatus').hidden||$('recipeStatus').classList.contains('is-muted')?null:$('recipeStatus').dataset.status,preserveStatus:$('recipeStatus').hidden||$('recipeStatus').classList.contains('is-muted')}})}catch(e){await showAppMessage('Recipe could not be saved: '+e.message+' Your draft is still open.');return}
   let saved=meals.find(record=>String(record.id)===String(m.id));
   const aiReturn=!!saved?.aiReturnToGroups;if(aiReturn){delete saved.aiReturnToGroups;persist()}
@@ -20222,7 +20232,7 @@ function applyServingSession(target,sides,baseline){/* runs inside a servingTran
 function applyDayGroupSequence(day,groups){
  const planId=activePlanId,plan=mealPlans.find(p=>p.id===planId),assigned=getDayCategories(day).filter(cat=>cats.includes(cat)),existing=Object.values(plan.alternatingGroupsV1||{}).find(seq=>seq.day===day);
  const legacy=getDisplayedWeekdayMealsForPlan(plan).filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)).length>1;if(legacy){openRecurringDayEditor(day);return}
- const leftovers=groups.includes(LEFTOVER_CHOICE);/* v955 (O33) */groups=leftovers?[]:[...new Set(groups)].filter(id=>sequenceGroup(id)&&groupUsesRotation(sequenceGroup(id)));
+ const leftovers=groups.includes(LEFTOVER_CHOICE);/* v956 (O33) */groups=leftovers?[]:[...new Set(groups)].filter(id=>sequenceGroup(id)&&groupUsesRotation(sequenceGroup(id)));
  const active=existing?existing.groups[existing.position||0]:assigned[0]?groupIdentity(assigned[0],true):null,position=Math.max(0,groups.indexOf(active)),onceId=plan.occasionalMeals?.[day]??null;
  servingTransaction(()=>{const target=mealPlans.find(p=>p.id===planId);target.alternatingGroupsV1??={};for(const [key,seq]of Object.entries(target.alternatingGroupsV1))if(seq.day===day)delete target.alternatingGroupsV1[key];
   const selected=groups.length?sequenceGroup(groups[Math.min(position,groups.length-1)]):null;
@@ -20238,7 +20248,7 @@ function openRecurringDayEditor(day){
  const d=recipeBulkDialog('Choose '+day+'’s meal groups',null,true),body=document.createElement('div');body.className='recurring-group-choices';const hint=document.createElement('p');hint.className='muted weekday-group-tip';hint.textContent='If you don’t want to schedule a meal on '+day+', leave everything unchecked.';d.panel.append(hint,body);dismissibleTip(d.panel,hint,'weekday-group-choices');/* v744 (S89): closable note */
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  function draw(){body.replaceChildren();const shown=masterGroupDisplayOrder().filter(cat=>groupUsesRotation(cat)).map(cat=>groupIdentity(cat,true)),order=[...shown,...groups.filter(id=>!shown.includes(id))];/* v744 (S88): a static list in the master group order; ticking a group never moves it (the turn order is still the order they were ticked) */for(const id of order){const cat=sequenceGroup(id),row=document.createElement('div');row.className='recurring-group-row';const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=groups.includes(id);check.setAttribute('aria-label',cat||'Deleted group');check.onchange=()=>{const active=groups[position];groups=check.checked?[...groups,id]:groups.filter(old=>old!==id);if(groups.length)leftovers=false;position=Math.max(0,groups.indexOf(active));draw()};label.append(check,document.createTextNode(cat||'Deleted group — choose replacement'));row.append(label);body.append(row)}
-  if(!legacy){/* v955 (O33): Leftovers stands alone, so ticking it clears the groups */const row=document.createElement('div');row.className='recurring-group-row recurring-leftovers-row';const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=leftovers;check.setAttribute('aria-label',leftoverChoiceLabel());check.onchange=()=>{leftovers=check.checked;if(leftovers){groups=[];position=0}draw()};label.append(check,document.createTextNode(leftoverChoiceLabel()));row.append(label);body.append(row);if(leftovers)requestAnimationFrame(()=>row.scrollIntoView({block:'nearest'}))}}draw();
+  if(!legacy){/* v956 (O33): Leftovers stands alone, so ticking it clears the groups */const row=document.createElement('div');row.className='recurring-group-row recurring-leftovers-row';const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=leftovers;check.setAttribute('aria-label',leftoverChoiceLabel());check.onchange=()=>{leftovers=check.checked;if(leftovers){groups=[];position=0}draw()};label.append(check,document.createTextNode(leftoverChoiceLabel()));row.append(label);body.append(row);if(leftovers)requestAnimationFrame(()=>row.scrollIntoView({block:'nearest'}))}}draw();
  let retain=null;if(legacy){const review=document.createElement('fieldset');review.className='legacy-serving-review';const legend=document.createElement('legend');legend.textContent='Review this existing multi-meal day';review.append(legend);const note=document.createElement('p');note.textContent='Choose the main dish. Confirm that the other listed dishes stay with it as sides for this serving; their saved sources, dates and progress are kept.';review.append(note);for(const entry of currentEntries){const row=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='legacy-main-dish';radio.setAttribute('aria-label','Main dish '+entry.meal.name);radio.onchange=()=>main=entry;row.append(radio,document.createTextNode(entry.meal.name+' · '+entry.cat));review.append(row)}const label=document.createElement('label');retain=document.createElement('input');retain.type='checkbox';retain.setAttribute('aria-label','Keep other listed dishes as sides for this serving');label.append(retain,document.createTextNode('Keep other listed dishes as sides for this serving'));review.append(label);d.panel.append(review)}
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save meal groups');setIconButton(cancel,'cancel','Cancel meal groups');cancel.onclick=d.close;
  save.onclick=()=>{if(busy)return;try{if(planId!==activePlanId)throw Error('The active plan changed. Reopen weekday setup.');if(groups.some(id=>!sequenceGroup(id)||!groupUsesRotation(sequenceGroup(id))))throw Error('Choose existing meal groups.');if(legacy&&(!main||!retain.checked))throw Error('Choose the main dish and confirm the listed sides, or cancel to keep the day unchanged.');if(legacy&&!groups.includes(groupIdentity(main.cat,true)))throw Error('Keep the selected main dish’s group in the sequence.');busy=true;
@@ -20342,7 +20352,7 @@ function appendSharedMealActions(body,card,plan,entry,preview=false){
  if(meal&&meal.leftoversCard){grid.append(makeServingButton('Change meal','shuffle',choose),makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))}))}/* v649: Leftovers has no recipe, groceries or size */
  else if(meal){grid.append(meal.temporaryMeal?makeServingButton('Edit meal','rename',()=>startOneTimeRename(plan,entry)):makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,{...captureMealEditorOrigin(),servingTarget:target})),makeServingButton('Change meal','shuffle',choose),makeServingButton('Groceries','grocery',()=>meal.temporaryMeal?openOneTimeGroceries(plan,entry):openTopIngredientChooser(meal)),...(meal.temporaryMeal?[makeServingButton('Save as recipe','linespen',()=>saveOneTimeAsRecipe(plan,entry))]:[]),/* v811 (S155) */...(!meal.temporaryMeal&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?[makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal))]:[]),(/* v741 (S69): this Pause means do not plan this meal this week; it never turns into Resume (a Paused recipe is resumed in Meal Groups) */makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))})),...(meal.temporaryMeal?[]:[makeServingButton('Scale','scale',()=>openPlanCardScale(plan,entry,preview)),...personalButtons()]))}/* v667: Scale is always shown; the More button is gone. v779 (her 10:31): not on one-time meals *//* v725: Pause and Scale lead the second row, Ask AI ends the first (her order) */
  else{grid.append(makeServingButton('Choose meal','shuffle',choose));if(!entry.cat||entry.cat==='@day')grid.append(makeServingButton('Choose meal groups','add',()=>openRecurringDayEditor(entry.day)));const saved=preview?mealPlans.find(p=>p.id===plan.id)?.pendingNextWeekV1?.choices?.[pendingChoiceKey(entry.day,entry.cat)]:null;if(preview&&saved?.empty)grid.append(makeServingButton('Restore meal','restore-meal',()=>applyRecipeBulk([saved.mealId],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:saved.mealId,empty:false}})));else if(!preview&&underlyingSlotMeal(plan,entry.day,entry.cat)&&weekSchedule(plan).slots[temporarySlotKey(entry.day,entry.cat)])grid.append(makeServingButton('Restore meal','restore-meal',()=>resumeWeekSlot(entry.day,entry.cat)));else if(!preview&&entry.cat&&entry.cat!=='@day'&&typeof emptyChoiceRestorable==='function'&&emptyChoiceRestorable(plan,entry.day,entry.cat))grid.append(makeServingButton('Restore meal','restore-meal',()=>restoreEmptyChoice(plan.id,entry.day,entry.cat)))/* v775 (her report 08:45) */}
- if(meal&&card.querySelector('.leftover-also-cook')){/* v955 (O33): these actions are the main meal's, not the extra recipe's above them */const name=document.createElement('div');name.className='leftover-main-actions';name.textContent=meal.name;panel.append(name)}
+ if(meal&&card.querySelector('.leftover-also-cook')){/* v956 (O33): these actions are the main meal's, not the extra recipe's above them */const name=document.createElement('div');name.className='leftover-main-actions';name.textContent=meal.name;panel.append(name)}
  panel.append(grid);
  if(meal&&!meal.deletedRecipe&&!meal.leftoversCard&&!meal.temporaryMeal&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('meals-adjust-tip','meals',['Adjust marks a recipe you want to tweak next time, with an optional note. It doesn\u2019t change your plan.'],true);if(tip)panel.append(tip)}
  // The Sides box sits under the main actions: a heading with a plus, then one collapsed row per side.
@@ -20607,7 +20617,7 @@ function openNewMixRecipesDialog(list){
    for(const plan of mealPlans)for(const [k,sides]of Object.entries(plan.servingSidesV1||{}))if(Array.isArray(sides)&&sides.some(s=>s?.type==='rotating'&&s.id===item.rule.id&&Array.isArray(s.knownIds)))plan.servingSidesV1={...plan.servingSidesV1,[k]:sides.map(patch)}}});
   d.close();renderList({readOnly:true})});
 }
-/* v955 (O33, her go 2026-12-24): bulk cooking. A day set to Leftovers in Weekly schedule (plan.leftoverDaysV1) eats what the last cooking night made.
+/* v956 (O33, her go 2026-12-24): bulk cooking. A day set to Leftovers in Weekly schedule (plan.leftoverDaysV1) eats what the last cooking night made.
    Everything here is worked out from the week's own meals; nothing extra is planned by the rotation itself. Saved with the plan:
    leftoverDaysV1 [weekday], leftoverPicksV1 {week:{day:mealId|'none'}} (nights changed by hand), leftoverExtrasV1 {week:{cook day:{ids,skipped}}}
    (the extra recipes for that cooking night), leftoverCarryV1 {week,days} (what last week's last cooking night left for this week's first nights). */
@@ -20641,9 +20651,10 @@ function leftoverWeek(plan,entries,library=meals,days=orderedDays()){
  const flagged=leftoverDays(plan),picks=leftoverPicks(plan),week=leftoverWeekKey(plan),saved=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),mains=new Map(),used=new Set(),size=days.length;
  for(const entry of entries)if(entry.meal&&!entry.batchExtra){for(const key of weekTwinKeys(entry.meal))used.add(key);if(leftoverMainEntry(entry)&&!mains.has(entry.day))mains.set(entry.day,entry)}
  const others=new Set(mealPlans.filter(other=>String(other.id)!==String(plan.id)).flatMap(other=>Object.values(other.weekdayMealOverrides||{}).map(String)));for(const meal of library)if(others.has(String(meal.id)))for(const key of weekTwinKeys(meal))used.add(key);
+ const setup=typeof setupGroceryFrom==='function'?setupGroceryFrom():'',start=mealPlanWeekStart(plan);/* a cooking night before setup was never cooked, so nothing is left from it */
  const isNight=day=>!mains.has(day)&&(flagged.includes(day)||Object.hasOwn(picks,day)),isCook=day=>!isNight(day)&&leftoverDayGroups(plan,day).length>0&&!mains.get(day)?.meal.leftoversCard;
  days.forEach((day,index)=>{
-  if(!isCook(day))return;const parent=mains.get(day)||null,nights=[];
+  if(!isCook(day))return;const parent=setup&&cookingLocalDate(cookingDateInWeek(day,start))<setup?null:mains.get(day)||null,nights=[];
   for(let gap=1;gap<size;gap++){const other=days[(index+gap)%size];if(isCook(other))break;if(isNight(other))nights.push({day:other,gap,next:index+gap>=size})}
   const want=parent?Math.ceil((nights.length+1)/LEFTOVER_DINNERS_PER_RECIPE)-1:0,extras=want>0?leftoverExtraRecipes(plan,library,days,day,want,used,leftoverRecord(saved[day])):[];
   out.cooks.set(day,{day,parent,nights,recipes:parent?[{meal:parent.meal,entry:parent,extra:false,dinners:1,nights:[]},...extras.map(meal=>({meal,entry:{day,cat:meal.cat,meal,servingParentId:String(parent.meal.id),batchExtra:true},extra:true,dinners:0,nights:[]}))]:[]});
@@ -20687,8 +20698,8 @@ function leftoverCookRecipe(context){return !context||context.parentId?null:left
 /* How many dinners one cooking has to make: 1 when nothing is left over. The recipe's own size counts as one dinner. */
 function leftoverDinners(context){return Math.max(1,leftoverCookRecipe(context)?.dinners||1)}
 /* Called where automatic picks are saved: keeps this week's extra recipes, drops past weeks and a Leftovers mark a group has replaced. */
-function settleLeftovers(plan){
- const live=leftoverLivePlan(plan.id);if(Array.isArray(plan.leftoverDaysV1)){const keep=leftoverDays(live);if(!keep.length)delete plan.leftoverDaysV1;else if(keep.length!==plan.leftoverDaysV1.length)plan.leftoverDaysV1=keep}
+function settleLeftovers(plan,live=leftoverLivePlan(plan.id)){
+ if(Array.isArray(plan.leftoverDaysV1)){const keep=leftoverDays(live);if(!keep.length)delete plan.leftoverDaysV1;else if(keep.length!==plan.leftoverDaysV1.length)plan.leftoverDaysV1=keep}
  const week=leftoverWeekKey(plan);for(const field of ['leftoverPicksV1','leftoverExtrasV1'])if(plan[field]){const keep=Object.fromEntries(Object.entries(leftoverRecord(plan[field])).filter(([key])=>key>=week));if(Object.keys(keep).length)plan[field]=keep;else delete plan[field]}
  if(plan.leftoverCarryV1&&plan.leftoverCarryV1.week!==week)delete plan.leftoverCarryV1;
  if(!leftoversInUse(live))return;const current=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),next={...current};
@@ -20768,7 +20779,7 @@ function leftoverTaskRows(real,plan,entries,preview){
  const week=leftoverWeek(plan,entries),start=mealPlanWeekStart(plan),tab=String(plan.name||'').trim().toLowerCase(),word=!showMealPlanTabs?'dinner':['breakfast','lunch','dinner','supper'].includes(tab)?tab:'',rows=[],row=(entry,day,task)=>{const scheduled=cookingLocalDate(cookingDateInWeek(day,start)),key=JSON.stringify([rotationOccurrenceKey({planId:plan.id,day,meal:entry.meal,linkedTo:entry.linkedTo}),scheduled,'',task.id]);rows.push({plan:real,entry,task,key,preview:preview===true,due:cookingLocalDate(makeAheadDueDate(parseCookingLocalDate(scheduled),task)),scheduled,complete:makeAheadTaskComplete(real,key)})};
  for(const cook of week.cooks.values()){const late=cook.recipes.flatMap(recipe=>recipe.nights).filter(night=>night.gap>LEFTOVER_FRIDGE_DAYS).sort((a,b)=>a.gap-b.gap).map(night=>night.day.slice(0,3));if(!late.length)continue;
   const list=late.length>1?late.slice(0,-1).join(', ')+' and '+late.at(-1):late[0];row(cook.parent,cook.day,{id:'leftover-freeze',description:word?'Freeze '+list+' '+word+(late.length>1?word==='lunch'?'es':'s':''):'Freeze leftovers for '+list,daysBefore:0,leftover:'freeze'})}
- if(makeAheadDisplayPrefs.automaticDefrost!==false)for(const night of week.nights.values())if(night.frozen&&night.name)row({day:night.day,cat:null,meal:night.meal||{id:night.mealId,name:night.name}},night.day,{id:'leftover-thaw',description:'Defrost '+night.name,daysBefore:1,leftover:'thaw'});
+ for(const night of week.nights.values())if(night.frozen&&night.name)row({day:night.day,cat:null,meal:night.meal||{id:night.mealId,name:night.name}},night.day,{id:'leftover-thaw',description:'Defrost '+night.name,daysBefore:1,leftover:'thaw'});
  return rows;
 }
 /* The Scale window's 'Eat it on' circles (her note 2026-12-24: each in its day's own color). Tapping one works the week out again, so the circles
