@@ -53,7 +53,7 @@ def run(browser, name):
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(300)
     p.locator('.tidy-job[data-job=mixes]').click(); p.wait_for_timeout(300)
     off = ev("""()=>[...document.querySelectorAll('.spice-mix-card')].map(c=>{const g=document.createRange();g.selectNodeContents(c.querySelector('.spice-mix-from'));const l=g.getClientRects()[0],y=l.top+l.height/2;return ['input','.spice-mix-not svg'].map(s=>{const r=c.querySelector(s).getBoundingClientRect();return Math.abs(r.top+r.height/2-y)})}).flat()""")
-    assert off and max(off) < 1.5, off
+    assert off and max(off) < 1, off
     p.go_back(); p.wait_for_timeout(300); p.locator('.tidy-job[data-job=dups]').click(); p.wait_for_timeout(300)
     h = lambda s: p.locator(s).first.evaluate('e=>{const b=e.getBBox(),r=e.getBoundingClientRect();return b.height*r.height/24}')
     assert h('.tidy-merge svg') <= h('.tidy-compare svg') + 1, (h('.tidy-merge svg'), h('.tidy-compare svg'))
