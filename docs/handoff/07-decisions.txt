@@ -192,4 +192,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-24 11:10 AM (her time): in Start a timer the time buttons are quite a bit smaller, and a single time gets a button too (S5, v951).
 - 2026-12-24 1:04 PM (her time): pausing a meal shows a note with Undo, skipping one does not (WHY: a skipped card already offers Restore meal; S262, v954).
 - 2026-12-24 1:14 PM (her time): setup must not squeeze many groups into a few cooking nights; one group per night to start, extras left without a night (O28, v953; replaces v558/v559 sharing and pairing in setup).
-- 2026-12-24 1:24 PM (her time): setup also suggests combining groups under a new name when there are more groups than cooking nights; only a suggestion (O28, v954).
+- 2026-12-24 1:24 PM (her time): setup also suggests combining groups under a new name when there are more groups than cooking nights; only a suggestion (O28, v955).

@@ -1,6 +1,6 @@
-"""v954 (O28): setup suggests combining groups that go together when there are more kinds of meals than cooking nights.
+"""v955 (O28): setup suggests combining groups that go together when there are more kinds of meals than cooking nights.
 Both app files at 360px: suggestions, edited name, empty and taken names, Back, reopening, separating, saved result, Undo, starters without an import.
-Run: python3 -m http.server 8765, then python3 tests/v954_combine_groups_browser.py [index.html|meal-rotation-test.html]"""
+Run: python3 -m http.server 8765, then python3 tests/v955_combine_groups_browser.py [index.html|meal-rotation-test.html]"""
 import json, os, sys
 from playwright.sync_api import sync_playwright
 BASE = os.environ.get('BASE', 'http://localhost:8765')
