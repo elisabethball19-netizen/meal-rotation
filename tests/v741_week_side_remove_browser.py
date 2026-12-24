@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         assert p.locator('.side-always-toggle').count() == 0, 'no Always switch'
         p.locator('.inline-side-trash').first.evaluate('e=>e.click()'); p.wait_for_timeout(700)
         assert p.locator('.plan-meal-card').filter(has_text='Salsa Roja').count() == 0 or p.locator('.inline-side-row').count() == 0, 'side removed'
-        undo = p.locator('.serving-undo-toast button')
+        undo = p.locator('.serving-undo-toast .toast-undo')
         assert undo.count() == 1, 'Undo offered'; undo.first.evaluate('e=>e.click()'); p.wait_for_timeout(700)
         assert p.locator('.plan-meal-card').filter(has_text='Salsa Roja').count() >= 1, 'Undo restores the side'
         assert not [e for e in errors if 'Failed to load resource' not in e], errors

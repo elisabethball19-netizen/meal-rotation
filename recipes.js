@@ -859,12 +859,14 @@ function recipeCookingDurations(text){
   // A spaced 'm' can mean metres. Accept it only with a clear timing/cooking cue.
   if(match[3].toLowerCase()==='m'&&/\s+m$/i.test(match[0])&&!/\b(cook|bake|simmer|rest|wait|roast|boil|steam|fry|chill|marinat\w*|for|every)\b/i.test(source.slice(Math.max(0,match.index-35),match.index)))continue;
   const factor=/^h/i.test(match[3])?3600000:/^m/i.test(match[3])?60000:1000;
-  const ms=Math.round(Math.min(value(match[1]),match[2]?value(match[2]):Infinity)*factor);
+  /* v950: '1-1/2 hours' is one and a half hours, not a range from 1 to 1/2 */
+  const one=value(match[1]),two=match[2]?value(match[2]):one,mixed=/^\d+$/.test(match[1])&&/^(?:\d+\/\d+|[½¼¾])$/.test(match[2]||'')&&two<1&&/^\d+-\S/.test(match[0]);
+  const ms=Math.round((mixed?one+two:Math.min(one,two))*factor),high=mixed?ms:Math.round(Math.max(one,two)*factor),maxMs=high<=COOKING_TIMER_MAX?high:ms;
   if(!Number.isFinite(ms)||ms<1000||ms>COOKING_TIMER_MAX)continue;
-  const part={ms,factor,label:match[0],start:match.index,end:match.index+match[0].length};
+  const part={ms,maxMs,factor,label:match[0],start:match.index,end:match.index+match[0].length};
   const previous=found[found.length-1],between=previous?source.slice(previous.end,part.start):'';
-  if(previous&&/^\s*(?:–|—|-|to)\s*$/i.test(between)){previous.ms=Math.min(previous.ms,part.ms);previous.end=part.end;previous.label=source.slice(previous.start,part.end)}
-  else if(previous&&part.factor<previous.factor&&(/^[\s,]*(?:and\s*)?$/i.test(between)||(/^\.\s*$/.test(between)&&/\b(?:hrs?|h|mins?|m|secs?|s)$/i.test(previous.label)))&&previous.ms+part.ms<=COOKING_TIMER_MAX){previous.ms+=part.ms;previous.factor=part.factor;previous.end=part.end;previous.label=source.slice(previous.start,part.end)}
+  if(previous&&/^\s*(?:–|—|-|to)\s*$/i.test(between)){const top=Math.max(previous.maxMs,part.maxMs);previous.ms=Math.min(previous.ms,part.ms);previous.maxMs=top;previous.end=part.end;previous.label=source.slice(previous.start,part.end)}
+  else if(previous&&part.factor<previous.factor&&(/^[\s,]*(?:and\s*)?$/i.test(between)||(/^\.\s*$/.test(between)&&/\b(?:hrs?|h|mins?|m|secs?|s)$/i.test(previous.label)))&&previous.ms+part.ms<=COOKING_TIMER_MAX){previous.ms+=part.ms;previous.maxMs=Math.min(COOKING_TIMER_MAX,previous.maxMs+part.maxMs);previous.factor=part.factor;previous.end=part.end;previous.label=source.slice(previous.start,part.end)}
   else found.push(part);
  }
  return found;
@@ -1003,23 +1005,46 @@ function cookingTimerDialog(title,choices,compact=false){return new Promise(reso
  for(const choice of choices){const b=document.createElement('button');b.type='button';if(compact){b.className='recipe-timer-icon';setRecipeToolbarIcon(b,choice.value===true?'save':'close',choice.label)}else{b.className='smallbtn';b.textContent=choice.label}b.onclick=()=>done(choice.value);(compact?actions:panel).append(b)}
  const close=document.createElement('button');close.type='button';setRecipeToolbarIcon(close,'close','Cancel timer selection');close.className='recipe-timer-icon';close.onclick=()=>done(null);if(!compact)panel.append(close);shade.append(panel);document.body.append(shade);(compact?actions.lastElementChild:close).focus({preventScroll:true});shade.onclick=e=>{if(e.target===shade)done(null)};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();done(null)}if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button')],first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
  })}
-/* v679: one short line per duration choice: the time plus a few whole words around it (never cut mid-word) */
-function cookingDurationChoiceLabel(text,d){
- const t=String(text||''),time=String(d.label||'').replace(/\bminutes?\b/i,'min').replace(/\bhours?\b/i,'hr').replace(/\bseconds?\b/i,'sec');
- const before=t.slice(0,d.start).split(/[.!?;:]\s+/).pop().replace(/[,\s]+$/,'').split(/\s+/).filter(Boolean).slice(-2).join(' ').replace(/^(and|or|then|until)\s+/i,'');
- let after=t.slice(d.end).split(/[.!?;]/)[0].replace(/^[,\s]+/,'').trim();
- if(after.length>34){after=after.slice(0,34);after=after.slice(0,after.lastIndexOf(' ')>0?after.lastIndexOf(' '):0)}
- after=after.replace(/[,\s]+$/,'');
- let phrase=[before,after].filter(Boolean).join(' ').trim();if(phrase)phrase=phrase.charAt(0).toLowerCase()+phrase.slice(1);
- return phrase?time+' · '+phrase:time;
+/* v950 (S5): one row per time in the step: the time, and under it the step's own words around it */
+function cookingDurationChoice(text,d,all=[d]){
+ const t=String(text||''),time=String(d.label||'').replace(/\bminutes?\b/i,'min').replace(/\bhours?\b/i,'hr').replace(/\bseconds?\b/i,'sec').replace(/\s*\band\b\s*/i,' ').replace(/\s+/g,' ').trim();
+ const at=all.indexOf(d),prev=all[at-1],next=all[at+1],stop=/[.!?;:\n]\s+|,?\s+(?:and\s+)?then\s+/gi;
+ let from=prev?prev.end:0,to=next?next.start:t.length;
+ let before=t.slice(from,d.start),after=t.slice(d.end,to),cut=0;
+ for(const m of before.matchAll(stop))cut=m.index+m[0].length;
+ if(cut)before=before.slice(cut);else if(prev){const join=before.match(/^.*?(?:,\s*(?:and\s+|or\s+)?|\s(?:and|or)\s+)/i);if(join)before=before.slice(join[0].length)}
+ const end=after.search(/[.!?;\n](?:\s|$)|,?\s+(?:and\s+)?then\s/i);
+ if(end>=0)after=after.slice(0,end);else if(next){const joins=[...after.matchAll(/,\s|\s(?:and|or)\s/gi)];if(joins.length)after=after.slice(0,joins.at(-1).index)}
+ /* 'for about 5 minutes' goes with the time; 'after 5 minutes' keeps the time, or the words stop making sense */
+ const loose=/(?:^|\s)(?:(?:for|about|approximately|around|roughly|another|an additional|additional|at least|up to)\s*)+$/i;
+ const kept=/(?:^|\s)(?:after|in|every|within|last|first|final|the|a|an|of|by|to|until|once|than)\s*$/i.test(before)||/^\s*(?:before|or until|per|on|each|a)\b/i.test(after)&&!before.replace(loose,'').trim();
+ before=kept?before+t.slice(d.start,d.end):before.replace(loose,'');
+ const words=((/^\s*,/.test(after)?before.trim().replace(/,$/,''):before.trim())+(/^\s*,/.test(after)?'':' ')+after.trim()).replace(/^[\s,]*(?:(?:and|or)\s+)?|[\s,]+$/gi,'').replace(/^\d+[.)]\s+/,'').replace(/\s+/g,' ');
+ return {time,words:words?words.charAt(0).toUpperCase()+words.slice(1):''};
 }
+function cookingDurationLabel(ms){const s=Math.round(ms/1000),parts=[[Math.floor(s/3600),'hr'],[Math.floor(s%3600/60),'min'],[s%60,'sec']];return parts.filter(p=>p[0]).map(p=>p.join(' ')).join(' ')}
+/* v950 (S5): the app's own bottom sheet (Back, the X, a drag or a tap outside cancels), like the other menus */
+function chooseCookingDuration(text,durations){return new Promise(resolve=>{
+ const view=recipeViewer,dialog=compactMealDialog('Start a timer','Choose cooking duration',{sheet:true});dialog.box.classList.add('meal-options-compact','cooking-duration-sheet');
+ dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Cancel timer selection');
+ let settled=false;const done=value=>{if(settled)return;settled=true;closed.disconnect();cookingTimerDismissDialog=null;resolve(recipeViewer===view?value:null)};
+ const closed=new MutationObserver(()=>{if(!dialog.box.isConnected)done(null)});closed.observe(dialog.shade,{childList:true});cookingTimerDismissDialog=()=>{dialog.close();done(null)};
+ durations.forEach(d=>{const {time,words}=cookingDurationChoice(text,d,durations),range=d.maxMs>d.ms,b=document.createElement(range?'div':'button');
+  setRecipeToolbarIcon(b,'timer',(range?'':'Start timer: ')+time+(words?', '+words:''));b.title='';if(range)b.setAttribute('role','group');else{b.type='button';b.onclick=()=>dialog.run(()=>done(d))}
+  b.className=(range?'':'smallbtn meal-full-action meal-option-row ')+'more-option-row'+(range?' cooking-duration-range':'');
+  const lines=document.createElement('span');lines.className='more-option-text';
+  if(range){/* her ask 2026-12-24: '2 to 3 minutes' lets her pick either end */const ends=document.createElement('span');ends.className='cooking-duration-ends';for(const ms of [d.ms,d.maxMs]){const end=document.createElement('button');end.type='button';end.className='cooking-duration-end';end.textContent=cookingDurationLabel(ms);end.setAttribute('aria-label','Start timer: '+end.textContent+(words?', '+words:''));end.onclick=()=>dialog.run(()=>done({...d,ms}));ends.append(end)}lines.append(ends)}
+  for(const [name,value]of [['label',range?'':time],['note',words]])if(value){const line=document.createElement('span');line.className='more-option-'+name;line.textContent=value;lines.append(line)}
+  b.append(lines);dialog.box.append(b)});
+ centerMoreRows(dialog.box);
+ })}
 async function startRecipeCookingTimer(meal,item,durations,stepNumber){
  if(cookingTimerStarting||!recipeViewer||recipeViewer.mealId!==String(meal.id))return;
  syncCookingTimer();const existing=cookingTimers.find(t=>String(t.recipeId)===String(meal.id)&&t.stepToken===item.token&&t.status!=='complete');if(existing){recipeViewer.hiddenTimerIds?.delete(existing.id);renderCookingTimer();return}
  cookingTimerStarting=true;prepareCookingTimerAudio();const view=recipeViewer;
  try{
   let duration=durations[0];
-  if(durations.length>1){const index=await cookingTimerDialog('Choose cooking duration',durations.map((d,i)=>({label:cookingDurationChoiceLabel(item.text,d),value:i})));if(index===null)return;duration=durations[index]}
+  if(durations.length>1||duration.maxMs>duration.ms){duration=await chooseCookingDuration(item.text,durations);if(!duration)return}
   if(recipeViewer!==view)return;
   syncCookingTimer();if(cookingTimers.length>=COOKING_TIMER_LIMIT){await showAppMessage('Up to '+COOKING_TIMER_LIMIT+' timers can run at once. Delete one to start another.');return}
   const timer={version:1,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),recipeId:String(meal.id),recipeName:meal.name||'Recipe',stepToken:item.token,stepText:item.text,stepNumber,context:view.context?{...view.context}:null,status:'running',deadline:Date.now()+duration.ms,remaining:duration.ms};cookingTimers=[...cookingTimers,timer];saveCookingTimer();syncCookingTimer();
@@ -1036,7 +1061,7 @@ function watchTimerDropdown(view){
 }
 function addRecipeCookingTimer(li,meal,item,stepNumber){
  const durations=recipeCookingDurations(item.text);if(!durations.length)return;
- li.classList.add('recipe-timed-step');const b=document.createElement('button');b.type='button';b.className='recipe-timer-icon recipe-step-timer';setRecipeToolbarIcon(b,'timer',durations.length===1?'Start timer: '+durations[0].label:'Choose timer duration');
+ li.classList.add('recipe-timed-step');const b=document.createElement('button');b.type='button';b.className='recipe-timer-icon recipe-step-timer';setRecipeToolbarIcon(b,'timer',durations.length===1&&!(durations[0].maxMs>durations[0].ms)?'Start timer: '+durations[0].label:'Choose timer duration');
  for(const event of ['pointerdown','pointerup','touchstart','touchend','dblclick'])b.addEventListener(event,e=>e.stopPropagation());
  b.onclick=e=>{e.preventDefault();e.stopPropagation();startRecipeCookingTimer(meal,item,durations,stepNumber)};li.append(b);
 }
@@ -1433,7 +1458,7 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  scale.onclick=()=>{cancelRecipeAdvance(view);openViewerScale(view,meal,multiplier)};
  wrap.append(scale);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
  const share=document.createElement('button');share.type='button';share.className='recipe-header-icon recipe-share';setRecipeToolbarIcon(share,'share','Share recipe');share.onclick=()=>shareRecipe(meal);/* v835 (S202): copies the recipe (the version being viewed) to paste anywhere */
- const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust,share]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust; v835 (S202): Share last */;header.append(title,actions);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,!favoriteApplies(meal)?null:(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust,share]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust; v835 (S202): Share last */;header.append(title,actions);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
  if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing '+recipeVersionLabel(meal,nums.other,true)+' (not your default)':recipeVersionLabel(meal,nums.def);

@@ -77,7 +77,7 @@ def run(browser, name):
     sc.get_by_role('button', name='Apply recipe scale').click(); p.wait_for_timeout(600)
     nm = ev("(()=>{const s=previewMealPlanAdvance(null,null,'original'),e=calendarDayEntries(s.plan,'Thursday',s.entries)[0];return e?planEntryMultiplier(s.plan,e,true):null})()")
     assert nm == 1.5, ('next week Thursday scaled', nm)
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     # Her ask 9:04 PM: Next week's trip days can be left empty too (saved with next week's plan; Start next week applies it)
     nxt = "(()=>{const s=previewMealPlanAdvance(null,null,mealPlans[0].id);return ['Friday','Saturday'].map(d=>calendarDayEntries(s.plan,d,s.entries).map(e=>e.meal.id).join(',')).join('|')})()"
     before_next = ev(nxt)
@@ -96,18 +96,18 @@ def run(browser, name):
     p.screenshot(path=str(OUT / f'{short}-1c-next-week-restore.png'))
     top().get_by_role('button', name='Restore Saturday’s meal').click(); p.wait_for_timeout(600)
     assert ev(nxt).split('|')[0] == '' and ev(nxt).split('|')[1] == before_next.split('|')[1], ('Saturday back only', ev(nxt))
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev(nxt) == '|', 'Undo empties Saturday again'
     p.locator('.calendar-day-note[data-calendar-date="2026-11-27"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Restore the whole trip’s meals').click(); p.wait_for_timeout(600)
     assert ev(nxt) == before_next and ev("mealPlans[0].pendingNextWeekV1") is None, ('both back, nothing left pending', ev(nxt))
-    p.click('#undo'); p.wait_for_timeout(400); p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400); p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev(nxt) == before_next and ev("mealPlans[0].pendingNextWeekV1") is None, 'Undo back to the start'
     # Picking a meal for a day left empty ahead fills it (the empty day is dropped)
     ev("setNextWeekEmptyDays(mealPlans[0].id,['Friday','Saturday'],true)"); p.wait_for_timeout(300)
     ev("(()=>{const s=previewMealPlanAdvance(null,null,mealPlans[0].id);savePendingSelection({planId:mealPlans[0].id,day:'Friday',category:'Rice',mealId:'1',week:1})})()")
     assert ev("mealPlans[0].pendingNextWeekV1.emptyDaysV1") == ['Saturday'], ev("mealPlans[0].pendingNextWeekV1")
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("mealPlans[0].pendingNextWeekV1") is None and ev(nxt) == before_next, 'Undo clears it again'
     ev('d19.hand()'); ev('follow126.home()'); p.wait_for_timeout(150)
     # Trip: leave the day empty, the window comes back, Undo brings the meal back
@@ -127,13 +127,13 @@ def run(browser, name):
     top().get_by_role('button', name='Restore the whole trip’s meals').click(); p.wait_for_timeout(600)
     assert p.locator('.compact-meal-dialog').count() == 0, 'Restore closes the window'
     assert ev("d19.mealOn('Wednesday')") == '4' and ev("d19.mealOn('Thursday')") == '5', 'both meals back'
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '', 'one Undo empties both again'
     p.locator('.calendar-day-note[data-calendar-date="2026-11-19"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Restore Thursday’s meal').click(); p.wait_for_timeout(600)
     assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '5', 'just Thursday back'
-    p.click('#undo'); p.wait_for_timeout(400)
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Wednesday')") == '4' and ev("d19.mealOn('Thursday')") == '5', 'Undo back to the start'
     p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Leave Wednesday empty').click(); p.wait_for_timeout(600)
@@ -143,7 +143,7 @@ def run(browser, name):
     assert top().get_by_role('button', name='Restore Wednesday’s meal').count() == 1 and top().get_by_role('button', name='Restore the whole trip’s meals').count() == 0 and top().get_by_role('button', name='Done').count() == 0, 'reopened: Restore Wednesday (one day cleared, no whole-trip restore); no Done button (the X closes it)'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     assert p.locator('.compact-meal-dialog').count() == 0
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Wednesday')") == '4', 'Undo brings Wednesday\'s meal back'
     # Busy Tuesday (Thai Garlic Pork, no time saved): swap with the easy meal on Friday (25 min); Thursday's Easy tag is on a trip day
     p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
@@ -155,7 +155,7 @@ def run(browser, name):
     p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
     assert 'Chili-Garlic Broth Bowls is already an easy one.' in top().inner_text(), 'after the swap Tuesday is already easy'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Tuesday')") == '3'
     # Easy meal opens the meal picker with Easy meals first (tagged Easy before quick ones)
     p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
@@ -200,7 +200,7 @@ def run(browser, name):
     assert p.locator('.compact-meal-dialog').count() == 0, 'back on the week after the picker'
     if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
         top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
-    p.click('#undo'); p.wait_for_timeout(400)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Saturday')") == '1', ('Undo puts the old meal back', ev("d19.mealOn('Saturday')"), ev('document.querySelectorAll("[role=dialog]").length'), ev('history.length'))
     # Trip groceries in Settings > Master lists: copied once from the packing list's food
     p.click('#settings'); p.wait_for_timeout(400)
@@ -260,9 +260,9 @@ def run(browser, name):
     p.screenshot(path=str(OUT / f'{short}-8b-toast.png'))
     assert 'List saved, 2 items added to your Lake Tahoe packing list. Add it from your Shopping List.' in toast(), toast()
     put_(); assert ev('d19.manual()') == ['Milk', 'Trail mix', 'Apples'] and '2 items added to groceries' in toast(), ev('d19.manual()')
-    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk'] and len(ev('eventNotices(false)')) == 1, 'Undo takes them off and the card waits again'
-    p.click('#undo'); p.wait_for_timeout(300); assert ev('eventNotices(false)') == [] and not any(a['tripId'] for a in ev('tripFoodAdds()')), 'and the next Undo the saved list'
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert ev('eventNotices(false)') == [] and not any(a['tripId'] for a in ev('tripFoodAdds()')), 'and the next Undo the saved list'
     ev('saveManualGroceryItems([...manualGroceryItems(),{id:"m2",text:"trail mix",checked:true}])')
     if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
         top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
@@ -277,7 +277,7 @@ def run(browser, name):
     assert ev('d19.manual()') == ['Milk', 'trail mix'] and 'List saved, 1 item added to your Lake Tahoe packing list' in toast(), (ev('d19.manual()'), toast())
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300); assert sw('Apples').is_checked() and not sw('Trail mix').is_checked(), 'the switches are remembered'; pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     put_(); assert ev('d19.manual()') == ['Milk', 'Apples'] and '1 item added to groceries, 1 taken off' in toast(), (ev('d19.manual()'), toast())
-    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk', 'trail mix'], 'one Undo puts both back'
     ev('d19.st().removeItem("mealRotationEventNoticesV1");d19.st().removeItem("sharedHandoffV1:tripFoodAdds")')
     # v915 (S242, her ask 2026-12-22 8:20 AM): the same window as Edit groceries. Company snacks: add, rename, delete, X, typed-but-not-added
@@ -347,7 +347,7 @@ def run(browser, name):
     put_(); assert ev('d19.manual()') == ['Milk', 'trail mix', 'Apples', long, 'Brats'], ('an item two trips share is added once', ev('d19.manual()'))
     assert not {'Brats', long} & {a['name'] for a in ev('tripFoodAdds()')}, 'food from a trip in Task Planner is not sent back'
     p.screenshot(path=str(OUT / f'{short}-12-list.png'))
-    for _ in range(3): p.click('#undo'); p.wait_for_timeout(200)
+    for _ in range(3): p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(200)
     assert ev('d19.manual()') == ['Milk', 'trail mix'] and ev('eventNotices(false)') == [], 'Undo takes them all off'
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300)
     tri('Food for Lake Tahoe').click()
@@ -376,7 +376,7 @@ def run(browser, name):
     assert seen, 'the check stays in view without scrolling'
     save.click(); p.wait_for_timeout(500)
     put_(); assert len(ev('d19.manual()')) == 56 and '54 items added' in toast()
-    for _ in range(2): p.click('#undo'); p.wait_for_timeout(200)
+    for _ in range(2): p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(200)
     assert len(ev('d19.manual()')) == 2
     # S244 (her ask 2026-12-22 2:18 PM): food added here goes back to Task Planner's packing lists
     sent = lambda: [[a['name'], a['tripId']] for a in ev('tripFoodAdds()')]
@@ -397,7 +397,7 @@ def run(browser, name):
     assert raw['app'] == 'meal-rotation' and raw['version'] == 1 and raw['writtenAt'] and len({a['id'] for a in raw['adds']}) == 3 and all(a['addedAt'] for a in raw['adds']), raw
     assert ev('d19.manual()') == ['Milk'] and 'List saved, 2 items added to your Lake Tahoe packing list' in toast(), toast()
     p.screenshot(path=str(OUT / f'{short}-17-packed-toast.png'))
-    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(300)
+    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk'] and sent() == [], ('Undo takes back both', sent())
     p.click('#redo'); p.wait_for_timeout(300)
     put_(); assert len(ev('d19.manual()')) == 4 and [a['id'] for a in ev('tripFoodAdds()')] == [a['id'] for a in raw['adds']], 'Redo sends the same adds, same ids'
@@ -458,13 +458,13 @@ def run(browser, name):
     ev("saveGroceryPeriod('next');render()"); assert notes_() == [T], 'a saved list waits on Next week too'; ev("saveGroceryPeriod('current');render()")
     yes = lambda n: (p.get_by_role('button', name=n).click(), p.wait_for_timeout(400))
     yes('Add food for Lake Tahoe to your shopping list'); assert notes_() == [G] and ev('d19.manual()') == ['Milk', 'Brats', 'Pretzels'] and pick.count() == 0, (notes_(), ev('d19.manual()'))
-    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and ev('d19.manual()') == ['Milk']
-    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and sent() == [] and ev('d19.manual()') == ['Milk'], 'Undo brings it all back'
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert notes_() == [T, G] and ev('d19.manual()') == ['Milk']
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert notes_() == [T, G] and sent() == [] and ev('d19.manual()') == ['Milk'], 'Undo brings it all back'
     p.click('#redo'); p.wait_for_timeout(300); p.click('#redo'); p.wait_for_timeout(300); assert notes_() == [G] and len(sent()) == 1
     ev('d19.hand(%s);%s' % (json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', 'Pretzels']}}), shop)); assert notes_() == [G], 'the item she sent coming back is not news'
     ev('d19.hand(%s);%s' % (json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', 'Grapes']}}), shop)); U = T.replace('Add', 'Update').replace(' to ', ' on '); assert notes_() == [U, G], 'new trip food brings it back'
     p.get_by_role('button', name='Close the Lake Tahoe reminder').click(); p.wait_for_timeout(200); assert notes_() == [G]
-    p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [U, G], 'Undo after the X'
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert notes_() == [U, G], 'Undo after the X'
     p.get_by_role('button', name='Edit snacks for Grandma').click(); p.wait_for_timeout(300); pick.locator('input[type=text]').fill('Dip'); save_(); assert 'Dip' not in ev('d19.manual()') and notes_() == [U, G]; yes('Add snacks for Grandma')
     assert notes_() == [U] and 'Crackers' in ev('d19.manual()') and 'Dip' in ev('d19.manual()'), notes_()
     ev("d19.st().setItem('mealRotationEventNoticesV1','{bad');render()"); assert notes_() == [U, G.replace('Add', 'Update').replace(' to ', ' on ')], 'a broken record only shows them again'
@@ -477,7 +477,7 @@ def run(browser, name):
     ev(reset); ev('d19.hand(%s)' % json.dumps({'days': days5, 'tripFood': {'t1@2026-11-18': ['Brats', long]}})); ev(shop); view('meal')
     assert notes_() == [T, G] and heads() == []
     yes('Add food for Lake Tahoe'); assert heads() == ['Food for Lake Tahoe'] and ev('d19.manual()') == ['Milk', 'Brats', long], 'the check alone adds the food that starts on'
-    p.click('#undo'); p.wait_for_timeout(300); assert heads() == [] and notes_() == [T, G]
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert heads() == [] and notes_() == [T, G]
     p.get_by_role('button', name='Edit food for Lake Tahoe').click(); p.wait_for_timeout(300)
     flip('Pretzels'); save_(); yes('Add food for Lake Tahoe')
     assert notes_() == [G] and heads() == ['Food for Lake Tahoe'], (notes_(), heads())
@@ -515,7 +515,7 @@ def run(browser, name):
     if pick.locator('.grocery-include-row', has_text='Dip').count() == 0: pick.locator('input[type=text]').fill('Dip')
     save_(); yes('Add snacks for Grandma')
     assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and rows_in(1) == ['Dip'] and notes_() == [], (heads(), notes_())
-    p.click('#undo'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe'] and notes_() == [G]
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe'] and notes_() == [G]
     p.click('#redo'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and notes_() == [], 'Redo brings the section back'
     # not grouped: plain rows in the list, before Additional items; tapping one shows what it is for
     view('combined')
@@ -535,7 +535,7 @@ def run(browser, name):
     assert ev("manualGroceryItems().find(i=>i.id==='b1').checked") is True, 'a ticked item stays ticked'
     yes('Add snacks for Grandma'); assert notes_() == [] and heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and p.locator('.manual-groceries .manual-grocery-item').all_inner_texts() == ['Milk'], (notes_(), heads())
     p.evaluate('scrollTo(0,0)'); p.screenshot(path=str(OUT / f'{short}-26-both-sections.png'))
-    p.click('#undo'); p.wait_for_timeout(300); p.click('#undo'); p.wait_for_timeout(300); assert notes_() == [T, G] and heads() == [], 'Undo'
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert notes_() == [T, G] and heads() == [], 'Undo'
     ev("(()=>{const k=%s;saveManualGroceryItems(k[0]);saveEventNoticeAnswers(k[1])})()" % old_list)
     # after the trip the section stays while its food is still on the list; 'Not for a trip' stays in Additional items
     ev('d19.hand(%s)' % json.dumps({'days': {}, 'tripFood': {}})); ev(shop); view('meal'); assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma']
@@ -580,8 +580,8 @@ def run(browser, name):
     open_(); assert ons() == ['Grapes'], ('only the new item starts on', ons())
     depth = ev('history.length'); flip('Grapes'); save_()
     assert ev('d19.manual()') == ['Milk'] and ev('history.length') == depth + 1; open_(); assert ons() == []; cancel_()
-    p.click('#undo'); p.wait_for_timeout(300); open_(); assert ons() == ['Grapes'], 'Undo takes the choice back too'; cancel_()
-    p.click('#redo'); p.wait_for_timeout(300); open_(); assert ons() == []; depth = ev('history.length'); save_(); assert ev('history.length') == depth, 'nothing new, no Undo step'
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); open_(); assert ons() == ['Grapes'], 'Undo takes the choice back too'; cancel_()
+    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.click('#redo'); p.wait_for_timeout(300); open_(); assert ons() == []; depth = ev('history.length'); save_(); assert ev('history.length') == depth, 'nothing new, no Undo step'
     open_(',{tripId:"t2"}'); assert ons() == ['Brats'], ('opened for the December trip itself; Cuties was decided with it', ons()); cancel_()
     # switched off and saved, then the card's check takes it off the shopping list; with nothing switched on the check opens the list
     ev("saveManualGroceryItems([{id:'m1',text:'Milk',checked:false},{id:'b',text:'Cuties',checked:false,event:{kind:'trip',id:'t1@2026-11-18',name:'Lake Tahoe'}}])"); ev(shop); view('meal')

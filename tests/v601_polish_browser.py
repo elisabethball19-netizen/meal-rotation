@@ -38,7 +38,7 @@ def run(browser, name):
     p.locator('.master-category-header').first.click(); p.wait_for_timeout(400)
     # v904: the group pencil is in the Meal Groups header; it asks which group
     first_group = p.locator('.master-category-card').first.get_attribute('data-category')
-    p.locator('.master-categories-heading .master-edit-groups').click(); p.wait_for_timeout(300)
+    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.locator('.master-categories-heading .master-edit-groups').click(); p.wait_for_timeout(300)
     p.locator('[aria-label="Edit groups"] .group-edit-pick', has_text=first_group).first.click(); p.wait_for_timeout(400)
     p.get_by_role('button', name='Delete group').click(); p.wait_for_timeout(500)
     first = p.locator('.recipe-delete-reasons label').first

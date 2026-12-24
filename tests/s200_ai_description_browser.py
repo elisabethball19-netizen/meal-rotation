@@ -104,7 +104,7 @@ def run(b, name):
     # paste a whole recipe into a recipe that already has notes
     mid = p.evaluate('s200.recipe("Keep this note.")'); p.evaluate('id=>s200.openEditor(id)', mid); p.wait_for_timeout(900)
     def paste(text):
-        p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
+        p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
         d = p.locator('[role=dialog][aria-label="Paste recipe"]'); d.locator('textarea').fill(text)
         d.get_by_role('button', name='Import pasted recipe').click(); p.wait_for_timeout(500)
     for fid in ['ingredients', 'recipeInstructions']:

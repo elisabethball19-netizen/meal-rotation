@@ -54,7 +54,7 @@ def run(b, name):
     d.get_by_role('button', name='Cancel import').click(); p.wait_for_timeout(300); assert p.evaluate('o10.vals()') == v
     paste(p, changed); p.locator('.whole-import-dialog').get_by_role('button', name='Apply import').click(); p.wait_for_timeout(500)
     v2 = p.evaluate('o10.vals()'); assert 'Pan fry' in v2['recipeInstructions'] and v2['ingredients'] == v['ingredients'] and v2['name'] == v['name'], v2
-    p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(300); assert p.evaluate('o10.vals()') == v, (p.evaluate('o10.vals()'), v)
+    p.locator('.serving-undo-toast .toast-undo', has_text='Undo').click(); p.wait_for_timeout(300); assert p.evaluate('o10.vals()') == v, (p.evaluate('o10.vals()'), v)
     # never replace with blank: no notes in the import keeps the notes
     paste(p, TEXT.replace('Notes\nGreat with rice.', '')); assert not p.locator('.whole-import-dialog').count(); assert p.evaluate('o10.vals()')['recipeNotes'] == v['recipeNotes']
     # a time that differs is listed as Times and servings
@@ -63,6 +63,7 @@ def run(b, name):
     d.get_by_role('button', name='Apply import').click(); p.wait_for_timeout(400); assert p.evaluate('o10.vals()')['prep'] == '10'
     # second version: whole import, original stays
     p.evaluate("o10.set('recipeInstructions','Totally different step.')")
+    p.locator('.serving-undo-toast .toast-dismiss').click()  # v950: the note is at the top now
     p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
     dd = p.locator('[role=dialog][aria-label="Paste recipe"]'); dd.locator('textarea').fill(TEXT.replace('1 lemon', '2 lemons')); dd.get_by_role('button', name='Import pasted recipe').click(); p.wait_for_timeout(500)
     d = p.locator('.whole-import-dialog'); d.get_by_label('Keep this recipe as it is, and save the import as a second version').check(); d.get_by_role('button', name='Apply import').click(); p.wait_for_timeout(600)

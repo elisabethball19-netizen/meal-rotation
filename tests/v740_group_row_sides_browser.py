@@ -71,7 +71,7 @@ with sync_playwright() as pw:
         r = t.row(p, 100); r.locator('.group-sides-box .side-arrow-toggle').nth(2).click(); p.wait_for_timeout(300)
         r = t.row(p, 100); r.locator('.group-sides-box .inline-side-trash').click(); p.wait_for_timeout(300)
         assert not any(s['name'] == 'Simple green salad' for s in p.evaluate('h740.m(100)')['simpleSides'])
-        p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(400)
+        p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(400)
         assert any(s['name'] == 'Simple green salad' for s in p.evaluate('h740.m(100)')['simpleSides'])
         # Add side dialog opens from the Sides + and offers Mix it up.
         p.evaluate('h740.rot(2)')  # v829 (S194): a mix never repeats a side already on the meal, so Meals needs a second in-rotation recipe

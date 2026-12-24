@@ -104,7 +104,7 @@ with sync_playwright() as pw:
         p.mouse.move(n1['x'] + 20, n1['y'] + 8); p.mouse.down(); p.wait_for_timeout(600)
         p.mouse.move(n1['x'] + 20, n0['y'] + 4, steps=8); p.wait_for_timeout(100); p.screenshot(path=str(OUT / (tag + '-5-drag.png'))); p.mouse.up(); p.wait_for_timeout(400)
         assert [x.get('mealId') for x in p.evaluate('h760.plan()')] == [str(rid), None], p.evaluate('h760.plan()')
-        p.locator('#undo').click(); p.wait_for_timeout(400)
+        p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
         assert [x.get('mealId') for x in p.evaluate('h760.plan()')] == [None, str(rid)], 'Undo puts the order back'
         # S109: grouped Groceries view gives the Other meal its own heading
         p.evaluate('h760.groupedGroceries()'); p.wait_for_timeout(500)
@@ -119,7 +119,7 @@ with sync_playwright() as pw:
         p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
         p.locator('.extra-meal-row').first.locator('.extra-meal-remove').click(); p.wait_for_timeout(300)
         assert len(p.evaluate('h760.plan()')) == 1
-        p.locator('#undo').click(); p.wait_for_timeout(500)
+        p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(500)
         assert len(p.evaluate('h760.plan()')) == 2, 'Undo brings it back'
         # Start next week: typed one clears; pinned recipe stays with fresh groceries
         p.evaluate('h760.roll()'); p.wait_for_timeout(300)

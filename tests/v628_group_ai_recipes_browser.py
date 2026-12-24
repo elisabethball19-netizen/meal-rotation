@@ -57,7 +57,7 @@ def run(browser, name):
     req = ev('c=>v8.req(c)', cat)
     assert 'two-step conversation' in req and 'Step 1' in req and 'Step 2' in req and 'Do NOT write any full recipe yet' in req and '"%s"' % cat in req, req[:400]
     # Undo takes them out again
-    p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(700)
+    p.locator('.serving-undo-toast .toast-undo', has_text='Undo').click(); p.wait_for_timeout(700)
     assert ev('n=>v8.where(n)', 'Burmese Pork Curry') is None
     assert card.locator('.find-recipes-link').count() == 0
     # setting off hides Explore entirely

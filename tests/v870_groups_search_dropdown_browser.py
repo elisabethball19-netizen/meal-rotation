@@ -64,7 +64,7 @@ def run(browser, name):
     p.locator('.groups-page-search').click(); p.wait_for_timeout(200); p.mouse.click(180, 700); p.wait_for_timeout(200)
     assert p.locator('.groups-search-panel').is_hidden()
     # Filter groups: the header's filter icon (v912; was in the ⋯ menu)
-    p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
+    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
     assert p.get_by_role('button', name='Search meals').count() == 0 and p.locator('.compact-meal-dialog').get_by_role('button', name='Filter groups').count() == 0
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     if p.locator('.compact-meal-dialog').count(): p.mouse.click(180, 20); p.wait_for_timeout(300)

@@ -107,7 +107,7 @@ def run(b, name):
     assert 'rice' in p.locator('#recipeViewer').inner_text()
     shot(p, tag, '3-updated')
     p.evaluate("document.getElementById('aiToast')?.remove()")
-    p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(700)
+    p.locator('.serving-undo-toast .toast-undo', has_text='Undo').click(); p.wait_for_timeout(700)
     assert p.evaluate('h739.m()')['ingredients'] == before['ingredients'], 'Undo restores'
     # Save as a new recipe: opens the new recipe.
     p.evaluate('h739.view()'); p.wait_for_timeout(400)

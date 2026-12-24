@@ -109,7 +109,7 @@ def run(browser, name):
     assert ev("document.querySelector('.ingredient-master-dialog').getBoundingClientRect().height") <= 421, 'once on top again, the list follows the keyboard'
     p.set_viewport_size(vp); p.wait_for_timeout(300)
     assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'} and ev('ml.depth()') == depth + 1, 'saved in the list, one Undo step'
-    p.locator('.serving-undo-toast button').filter(has_text='Undo').click(); p.wait_for_timeout(400)
+    p.locator('.serving-undo-toast .toast-undo').filter(has_text='Undo').click(); p.wait_for_timeout(400)
     assert not ev("ml.store().catNames"), ('the toast Undo takes the name back', ev("ml.store().catNames"))
     names = [x.strip() for x in dlg.locator('.ingredient-master-cat-name').all_inner_texts()]
     assert 'Produce' in names, ('the open list shows the old name again', names)

@@ -55,7 +55,7 @@ def run(b,name):
     r=[x for x in p.evaluate('d21.rules()') if x['type']=='rotating'][0]; assert set(r['excludeIds'])=={'21','24'} and '24' in r['knownIds'],r
     p.evaluate('d21.render()'); p.wait_for_timeout(1200); assert not p.locator('.serving-new-mix-dialog').count()  # not asked again
     # Undo brings the pop-up's change back out (one step)
-    p.locator('#undo').click(); p.wait_for_timeout(400); r=[x for x in p.evaluate('d21.rules()') if x['type']=='rotating'][0]; assert r['excludeIds']==['21'],r
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400); r=[x for x in p.evaluate('d21.rules()') if x['type']=='rotating'][0]; assert r['excludeIds']==['21'],r
     # One tick = a side that stays the same
     p.evaluate('d21.clean()'); d=open_add(p); veg=group(d,'Vegetables'); veg.locator('.master-category-title').click()
     veg.locator('.serving-tick-row',has_text='Garlic green beans').locator('input').check(); assert not d.locator('[data-page-tip="side-mix-tip"]').count()

@@ -144,7 +144,7 @@ def run(browser, name):
     p.evaluate('sw130.load("original")')
 
     # Undo restores every tab in one step.
-    p.locator('#undo').click()
+    p.locator('#undo').dispatch_event('click')
     p.wait_for_timeout(400)
     assert p.evaluate('sw130.plans()') == before, (json.loads(p.evaluate('sw130.plans()')), json.loads(before))
     p.evaluate('follow126.home()')

@@ -139,6 +139,6 @@ with sync_playwright() as pw:
         p.screenshot(path=str(OUT / (tag + '-9-pin-closed.png')))
         mark.click(); p.wait_for_timeout(400)
         assert not p.evaluate('h777.pinned()') and p.locator('.extra-meal-row .serving-action-grid, .extra-meal-row .inline-side-body').count() == 0, 'unpinned, row stays closed'
-        p.locator('.serving-undo-toast button').first.click(); p.wait_for_timeout(400); assert p.evaluate('h777.pinned()'), 'Undo'
+        p.locator('.serving-undo-toast .toast-undo').first.click(); p.wait_for_timeout(400); assert p.evaluate('h777.pinned()'), 'Undo'
         print(name, 'OK'); c.close()
     b.close()

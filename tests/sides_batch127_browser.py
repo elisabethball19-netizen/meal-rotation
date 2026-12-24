@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 import followup126_browser as base  # registers the shared follow126 fixture hook
 
 fixture = base.fixture
+fixture.HOOK += '''window.quietSeed=()=>{syncIngredientMaster();clearTimeout(ingredientMasterSyncTimer);document.getElementById('aiToast')?.remove()};'''
 fixture.HOOK += '''window.batch127={
  times:()=>{const set=(id,v)=>Object.assign(meals.find(m=>m.id===id),v);set(2,{prep:15,cook:30,marinate:'2 hours'});set(10,{prep:10,cook:40,makeAheadTasks:[{id:'side-prep',description:'Parboil the potatoes',daysBefore:1}]});persist();follow126.home()},
  simpleOnly:()=>{const parent=meals.find(m=>m.id===2);parent.serveWithEntriesV1=[{id:'simple',type:'simple',name:'Butter',ingredients:[],always:true}];parent.linkedMealIds=[];parent.simpleSides=[{id:'simple',name:'Butter',ingredients:[]}];saveActiveMealPlan();persist();follow126.home()},
@@ -38,6 +39,7 @@ def open_page(browser, name, width=360, height=800):
     p.context.new_cdp_session(p).send('Emulation.setTimezoneOverride', {'timezoneId': 'America/Los_Angeles'})
     p.clock.set_fixed_time(datetime(2026, 11, 16, 20, tzinfo=timezone.utc))
     p.evaluate('follow126.seed()')
+    p.evaluate('quietSeed()')  # v950: the seeded recipes' "new ingredients" note would cover the page's top buttons
     return c, p, errors, prefix
 
 

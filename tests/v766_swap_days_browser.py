@@ -71,7 +71,7 @@ with sync_playwright() as pw:
         assert p.evaluate('h766.next()') == next0, ('next week unchanged', next0, p.evaluate('h766.next()'))
         assert p.locator('.serving-undo-toast').count() == 1
         p.screenshot(path=str(OUT / (tag + '-3-swapped.png')))
-        p.locator('.serving-undo-toast button').first.click(); p.wait_for_timeout(700)
+        p.locator('.serving-undo-toast .toast-undo').first.click(); p.wait_for_timeout(700)
         assert E() == start, E()
         assert p.evaluate('h766.scale("Wednesday","9201")') == 2 and p.evaluate('h766.checked("Wednesday","9201")') == 1
         # move to an empty day

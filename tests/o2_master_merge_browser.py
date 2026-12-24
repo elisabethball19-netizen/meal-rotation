@@ -182,7 +182,7 @@ def run(browser, name):
     dlg.locator('.ingredient-master-row').filter(has=p.get_by_text('Mozzarella cheese', exact=True)).locator('.ingredient-master-undo').click(); p.wait_for_timeout(400)
     assert ev('o2.depth()') == depth + 1 and 'back together' in p.locator('.serving-undo-toast').inner_text()
     assert ev("o2.keys('1 cup cheddar and mozzarella cheese')") == ['cheddar and mozzarella cheese'] and ev('o2.store().items')['cheddar and mozzarella cheese']['on'] is True
-    p.locator('.serving-undo-toast button', has_text='Undo').click(); p.wait_for_timeout(500)
+    p.locator('.serving-undo-toast .toast-undo', has_text='Undo').click(); p.wait_for_timeout(500)
     assert ev("o2.keys('1 cup cheddar and mozzarella cheese')") == ['cheddar cheese', 'mozzarella cheese'], 'toast Undo splits again'
     assert dlg.count() == 1 and 'Cheddar cheese | Split from Cheddar and mozzarella cheese' in ev('o2.rows()'), 'the open list follows the Undo'
 

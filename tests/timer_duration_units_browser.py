@@ -24,13 +24,13 @@ def run(b,name,width,mode):
  for i in range(len(INVALID),len(instructions)):assert rows.nth(i).locator('.recipe-step-timer').count()==1,instructions[i]
  # Actual fish and tortilla instructions use the shorter range values and never complete a step.
  for i,expected in [(len(INVALID),180000),(len(INVALID)+1,20000)]:
-  row=rows.nth(i);row.locator('.recipe-step-timer').tap()
+  row=rows.nth(i);row.locator('.recipe-step-timer').tap();p.locator('.cooking-duration-end').first.tap() # v950: a range asks which end
   assert expected-500<=p.evaluate('timerTest.remaining()')<=expected
   assert row.locator('.cooking-item').get_attribute('aria-pressed')=='false'
   p.get_by_role('button',name='Delete timer',exact=True).tap()
  # Distinct durations in a mixed measurement/time instruction still require the existing picker.
  rows.last.locator('.recipe-step-timer').tap();d=p.get_by_role('dialog',name='Choose cooking duration',exact=True)
- assert d.locator('.smallbtn').count()==2;d.locator('.smallbtn').nth(1).tap();assert 299500<=p.evaluate('timerTest.remaining()')<=300000
+ assert d.locator('.more-option-row').count()==2;d.locator('.more-option-row').nth(1).tap();assert 299500<=p.evaluate('timerTest.remaining()')<=300000
  p.clock.fast_forward(5000);assert '04:55' in t.strip(p).inner_text()
  p.get_by_role('button',name='Delete timer',exact=True).tap()
  t.stable(p,before,schedule,groceries)

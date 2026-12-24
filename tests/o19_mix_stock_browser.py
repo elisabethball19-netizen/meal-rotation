@@ -73,7 +73,7 @@ def run(browser, name):
     assert info['stock']['tsp'] == 24 and info['left'] == 24, info  # 3 tsp x 8 batches
     assert 'about ½ cup left' in p.locator('#recipeViewer .spice-mix-stock-status').inner_text()
     shot('4-made')
-    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(500)
+    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(500)
     assert ev('ms.info()')['stock'] is None
     p.locator('#recipeViewer .spice-mix-made').click(); p.wait_for_timeout(500)
     p.locator('#recipeViewer .spice-mix-made-note .tip-x').click(); p.wait_for_timeout(200)

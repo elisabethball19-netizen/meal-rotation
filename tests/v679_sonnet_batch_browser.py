@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
 
-sb.fixture.HOOK += '''window.h79={store:(k,v)=>(typeof testStorage!=='undefined'?testStorage:localStorage).setItem(k,v),label:(t,d)=>cookingDurationChoiceLabel(t,d),idle:()=>returnToMealsAfterIdle(),view:()=>[showTop,groceryTabActive,allMealsActive,aiTabActive],graw:()=>{showTop=true;allMealsActive=false;groceryTabActive=true;render()},meals:()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;render()}};'''
+sb.fixture.HOOK += '''window.h79={store:(k,v)=>(typeof testStorage!=='undefined'?testStorage:localStorage).setItem(k,v),label:(t,d)=>{const r=cookingDurationChoice(t,d);return r.time+' · '+r.words},idle:()=>returnToMealsAfterIdle(),view:()=>[showTop,groceryTabActive,allMealsActive,aiTabActive],graw:()=>{showTop=true;allMealsActive=false;groceryTabActive=true;render()},meals:()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;render()}};'''
 
 
 def run(browser, name):
@@ -15,7 +15,7 @@ def run(browser, name):
     # timer label
     lab = p.evaluate("""()=>{const t='Take the lid off and grill 3–4 minutes without touching it. Flip and grill 2–4 minutes until 125–130°F.';
       return ['3–4 minutes','2–4 minutes'].map(a=>{const s=t.indexOf(a);return h79.label(t,{label:a,start:s,end:s+a.length})})}""")
-    assert lab == ['3–4 min · grill without touching it', '2–4 min · grill until 125–130°F'], lab
+    assert lab == ['3–4 min · Take the lid off and grill without touching it', '2–4 min · Flip and grill until 125–130°F'], lab
     # idle return: Groceries tab after 2h away -> Meals tab; after 10 min -> stays
     p.evaluate("h79.graw()"); p.wait_for_timeout(300)
     p.evaluate("h79.store('mrLastActiveV1',String(Date.now()-10*60*1000))")

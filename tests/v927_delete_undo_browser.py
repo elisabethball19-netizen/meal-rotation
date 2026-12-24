@@ -17,11 +17,11 @@ def run(b, name):
     def on_top(what):
         p.wait_for_timeout(250)
         assert toast.count() == 1, (what, 'one Undo note')
-        assert p.evaluate("(()=>{const u=[...document.querySelectorAll('.serving-undo-toast button')].at(-1),r=u.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===u&&r.right<=innerWidth&&r.left>=0})()"), (what, 'Undo can be tapped')
+        assert p.evaluate("(()=>{const u=[...document.querySelectorAll('.serving-undo-toast .toast-undo')].at(-1),r=u.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===u&&r.right<=innerWidth&&r.left>=0})()"), (what, 'Undo can be tapped')
         p.screenshot(path='/tmp/v927-%s-%s.png' % (tag, what))
 
     def undo():
-        toast.locator('button').last.click(); p.wait_for_timeout(300); assert toast.count() == 0
+        toast.locator('.toast-undo').click(); p.wait_for_timeout(300); assert toast.count() == 0
 
     asks = lambda: p.evaluate("[...document.querySelectorAll('[role=dialog]')].filter(d=>/^(Delete|Remove|Are you sure)/.test(d.textContent.trim())&&/\\?/.test(d.textContent)).length")
 

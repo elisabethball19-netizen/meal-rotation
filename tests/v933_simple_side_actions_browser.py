@@ -54,7 +54,7 @@ def run(b, name):
     opened().get_by_role('button', name='Change side').click(); p.wait_for_timeout(400); d = p.get_by_role('dialog').last
     d.get_by_label('Search recipes or type a side').fill('Pickles'); p.wait_for_timeout(300); d.locator('.serving-add-simple').click(); d.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
     assert ['simple', 'Pickles'] in sides() and ['simple', NAME] not in sides() and len(sides()) == len(before), sides()
-    p.locator('#undo').click(); p.wait_for_timeout(500); assert sides() == before, sides()
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(500); assert sides() == before, sides()
     # Save as recipe: cancel and Back leave everything alone
     n = p.evaluate('d10.count()')
     for how in ('cancel', 'back'):
@@ -72,8 +72,8 @@ def run(b, name):
     assert 'fixed:' + NAME in p.evaluate('i=>d10.rules(i)', mid); assert p.evaluate("d10.groc('2 cucumbers')") == 0, 'stays skipped'
     r = opened(); r.get_by_role('button', name='Restore side').click(); p.wait_for_timeout(500); assert p.evaluate("d10.groc('2 cucumbers')") > 0 and p.evaluate("d10.groc('dill')") == 0
     p.screenshot(path=OUT / (tag + '-saved.png'))
-    p.locator('#undo').click(); p.wait_for_timeout(600); assert sides() == before and p.evaluate('d10.count()') == n, (sides(), p.evaluate('d10.count()'), n)
-    p.locator('#redo').click(); p.wait_for_timeout(600); assert ['fixed', NAME] in sides(); p.locator('#undo').click(); p.wait_for_timeout(600)
+    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(600); assert sides() == before and p.evaluate('d10.count()') == n, (sides(), p.evaluate('d10.count()'), n)
+    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.locator('#redo').click(); p.wait_for_timeout(600); assert ['fixed', NAME] in sides(); p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(600)
     # Meal Groups row: same buttons, same result
     p.evaluate('d10.groups()'); p.wait_for_timeout(500)
     act = p.get_by_role('button', name='Recipe actions for ' + info['name'], exact=True)

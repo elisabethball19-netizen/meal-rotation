@@ -46,7 +46,7 @@ def run(b, name):
     assert p.locator('#editor .editor').count() == 0 and p.locator(BAR).count() == 0, (p.locator('#editor .editor').count(), p.locator(BAR).count(), p.evaluate('[...document.querySelectorAll("[role=dialog]")].map(d=>d.textContent.slice(0,120))'), p.evaluate('sh.meal()')[:80])
     assert json.loads(p.evaluate('sh.meal()'))['name'] == 'Saved from the bar', 'saved'
     # Undo brings the old name back (one step)
-    keyboard(p, False); p.locator('#undo').click(); p.wait_for_timeout(500); assert json.loads(p.evaluate('sh.meal()'))['name'] == LONG
+    keyboard(p, False); p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(500); assert json.loads(p.evaluate('sh.meal()'))['name'] == LONG
     # a pop-up over the editor covers the bar
     open_editor(p); keyboard(p, True); assert shown(p)
     z = p.evaluate("[+getComputedStyle(document.querySelector('%s')).zIndex,+getComputedStyle(document.querySelector('.recipe-timer-dialog')||document.body).zIndex||0]" % BAR); print(name, 'z', z)

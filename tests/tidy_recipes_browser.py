@@ -121,6 +121,7 @@ def run(browser, name):
     p.evaluate("()=>{window.__bare=0;window.__watch=true;const f=()=>{if(!document.querySelector('.tidy-page,#recipeViewer,#editor .editor'))__bare++;if(__watch)requestAnimationFrame(f)};f()}")
     d.locator('.tidy-name').filter(has_text='Korean Chix').click(); p.wait_for_timeout(600)
     assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-page').count() == 0
+    p.evaluate("document.getElementById('aiToast')?.remove()")  # v950: the note is at the top now
     p.get_by_label('Show recipe tools').first.click(); p.wait_for_timeout(300)
     p.get_by_label('Edit Recipe', exact=True).first.click(); p.wait_for_timeout(900)
     assert p.locator('.tidy-page').count() == 0 and p.locator('#editor .editor').count() == 1

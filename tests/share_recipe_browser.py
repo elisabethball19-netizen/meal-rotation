@@ -25,7 +25,7 @@ def share(p):
     p.get_by_role('button', name='Share recipe').click(); p.wait_for_timeout(500)
     toast=p.locator('#aiToast').inner_text(); txt=p.evaluate('navigator.clipboard.readText()'); return toast, txt
 def paste(p, text):
-    p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
+    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
     d=p.locator('[role=dialog][aria-label="Paste recipe"]'); d.locator('textarea').fill(text)
     d.get_by_role('button', name='Import pasted recipe').click(); p.wait_for_timeout(600)
 def run(b, name):

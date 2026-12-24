@@ -103,7 +103,7 @@ def run(browser, name):
     rb = mg.locator('.master-category-meal').first.bounding_box(); nb = mg.locator('.master-category-meal .shared-meal-name-line, .master-category-meal .meal-name').first.bounding_box()
     assert nb['x'] - rb['x'] < 50, ('mix name right after its checkbox, no pin column (v653)', nb['x'], rb['x'])
     # Edit group for Mixes has no weekly switches
-    p.locator('.master-categories-heading .master-edit-groups').click(); p.wait_for_timeout(300)  # v904: header pencil, then pick the group
+    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.locator('.master-categories-heading .master-edit-groups').click(); p.wait_for_timeout(300)  # v904: header pencil, then pick the group
     p.locator('[aria-label="Edit groups"] .group-edit-pick', has_text='Mixes').first.click(); p.wait_for_timeout(300)
     assert p.locator('.recipe-bulk-new-group').count() == 1 and p.get_by_text('Use for weekly meals').count() == 0 and p.get_by_text('Automatically move pinned meals').count() == 0
     p.get_by_label('Cancel group editing').click(); p.wait_for_timeout(500)

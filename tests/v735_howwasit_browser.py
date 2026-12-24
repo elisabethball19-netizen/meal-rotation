@@ -51,7 +51,7 @@ def run(b, name):
     p.evaluate('h735.open(3)'); p.wait_for_timeout(300)
     p.locator(panel + ' input[value=no]').check(); p.locator(panel + ' [aria-label="Save answer"]').click(); p.wait_for_timeout(500)
     assert p.evaluate('h735.status()') is None and 'Deleted recipes' in p.locator('.serving-undo-toast').inner_text(), 'deleted with an Undo note'
-    p.locator('.serving-undo-toast button').click(); p.wait_for_timeout(400)
+    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(400)
     assert p.evaluate('h735.status()') is not None, 'Undo brings the recipe back'
     # S63: field stays focused after the keyboard closes -> bar comes back
     p.evaluate("document.querySelectorAll('[role=dialog],.modal-overlay').forEach(e=>e.remove())")
