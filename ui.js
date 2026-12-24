@@ -1052,7 +1052,7 @@ function removeMealCategoryMutation(category,action,target){
  // Entries with only one remaining category no longer need a link group.
  const groupCounts=new Map();
  for(const m of meals)if(m.linkGroup)groupCounts.set(m.linkGroup,(groupCounts.get(m.linkGroup)||0)+1);
- for(const m of meals)if(m.linkGroup&&groupCounts.get(m.linkGroup)===1)m.linkGroup='';
+ for(const m of meals)if(m.linkGroup&&groupCounts.get(m.linkGroup)===1){const was=sharedRecipeIdentity(m);m.linkGroup='';const key=sharedRecipeIdentity(m);/* v945: its saved mix follows */for(const x of meals)if(x.spiceMix&&spiceMixUserKeys(x).includes(was))x.spiceMix={...x.spiceMix,source:x.spiceMix.source===was?key:x.spiceMix.source,...(Array.isArray(x.spiceMix.usedIn)?{usedIn:x.spiceMix.usedIn.map(k=>k===was?key:k)}:{})}}
  for(const day of weekdays){
   const original=(Array.isArray(weekdayCategories[day])?weekdayCategories[day]:[weekdayCategories[day]]).filter(Boolean);
   if(!original.includes(category))continue;
@@ -3449,11 +3449,13 @@ function mergeRecipesAsVersions(originalId,updatedId){
  const orig=meals.find(m=>String(m.id)===String(originalId)),upd=meals.find(m=>String(m.id)===String(updatedId));
  if(!orig||!upd||sharedRecipeIdentity(orig)===sharedRecipeIdentity(upd))throw Error('Choose two different recipes.');
  if(orig.aiAltVersion||upd.aiAltVersion)throw Error('A recipe that already has two versions cannot be merged.');
- const before=captureState(),alt={kind:'original',merged:true,mergedName:orig.name,flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(orig)};
+ const before=captureState(),oldKey=sharedRecipeIdentity(orig),alt={kind:'original',merged:true,mergedName:orig.name,flagsV1:true,savedAt:new Date().toISOString(),...aiRecipeContent(orig)};
  assignSharedRecipeFields(upd,{aiAltVersion:alt});
  const top=history.at(-1);
  try{if(deleteRecipesToBin({ids:selectedSharedRecipeIds([String(orig.id)]),reason:'cleanup'},{noBin:true})===false)throw Error('The extra recipe could not be removed.')}
  catch(e){restoreState(JSON.parse(before));throw e}
+ // v945: the merged recipe keeps using the first one's saved mix when it calls for the same spices.
+ if(!spiceMixesFor(upd).length){const match=spiceMixMatch(upd);if(match&&spiceMixUserKeys(match.mix).includes(oldKey))match.mix.spiceMix={...match.mix.spiceMix,usedIn:[...new Set([...(Array.isArray(match.mix.spiceMix.usedIn)?match.mix.spiceMix.usedIn:[]),sharedRecipeIdentity(upd)])]}}
  // One Undo puts both recipes back exactly as they were.
  if(history.at(-1)!==top)history[history.length-1]=before;else snapshot(before);
  persist();
@@ -7965,6 +7967,16 @@ function spiceMixSpiceName(line){let n=spiceMixShortName(line).split(/\s+or\s+/)
 function spiceMixShares(lines){const out=new Map();let sum=0;for(const l of spiceMixExpand(lines)){const i=spiceMixLineInfo(l),n=i&&spiceMixSpiceName(l);if(!n)continue;out.set(n,(out.get(n)||0)+i.tsp);sum+=i.tsp}if(sum>0)for(const [k,v]of out)out.set(k,v/sum);return out}
 function spiceMixLines(mix){return (Array.isArray(mix?.ingredients)&&mix.ingredients.length?mix.ingredients.map(x=>typeof x==='string'?x:x?.text||''):mix?.spiceMix?.lines||[]).map(String).filter(l=>l.trim())}
 function spiceMixUserKeys(mix){const s=mix?.spiceMix;return [...new Set([s?.source,...(Array.isArray(s?.usedIn)?s.usedIn:[])].filter(k=>typeof k==='string'&&k))]}
+// v945: a recipe's key changes when it joins a second group (or is back in one), which used to cut its saved mix loose and list
+// the recipe under Spice mixes to save again. Runs at start and before every save, so any way of regrouping keeps the mix.
+function spiceMixRelink(){
+ if(!meals.some(m=>m.spiceMix))return;const live=new Set(),byId=new Map();
+ for(const m of meals)if(!m.spiceMix&&!m._scheduledEditorDraft){const k=sharedRecipeIdentity(m);live.add(k);byId.set(String(m.id),k)}
+ const now=k=>typeof k!=='string'||live.has(k)?k:byId.get((/^recipe:(.+)$/.exec(k)||/^shared:linked-(.+)-\d+$/.exec(k)||[])[1])||k;
+ for(const m of meals){const s=m.spiceMix;if(!s)continue;const source=now(s.source),usedIn=Array.isArray(s.usedIn)?[...new Set(s.usedIn.map(now))]:s.usedIn;
+  if(source!==s.source||JSON.stringify(usedIn)!==JSON.stringify(s.usedIn))m.spiceMix={...s,source,...(usedIn?{usedIn}:{})}}
+}
+spiceMixRelink();
 function spiceMixUserNames(mix){const out=[];for(const k of spiceMixUserKeys(mix)){const m=meals.find(x=>!x.spiceMix&&!x._scheduledEditorDraft&&sharedRecipeIdentity(x)===k);const name=m?.name||(k===mix.spiceMix?.source?mix.spiceMix?.sourceName:'');if(name)out.push(spiceMixSourceLabel(name))}return [...new Set(out)]}
 function spiceMixUseDismissed(){return new Set(spiceMixStored(SPICE_MIX_USE_DISMISS_KEY,[]).filter(x=>typeof x==='string'))}
 // {mix, lines (the recipe's lines the mix replaces), extra (its one extra spice line or ''), tsp} or null.
