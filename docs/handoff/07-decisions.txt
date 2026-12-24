@@ -189,3 +189,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-24 8:12 AM (her time): she plans to share Meal Rotation, so first-time setup gets starter recipes, every import method with 'No recipes yet', and a 'k of 5' line (O28, v948).
 - 2026-12-24 8:24 AM (her time): the timer window is a bottom sheet, and a range ('2 to 3 minutes') lets her pick either time instead of starting the shorter one (S5, v950).
 - 2026-12-24 8:35 AM (her time): no Favorite heart on sides or in groups that are not weekly (WHY: favorites only change how often weekly groups bring a meal up; D11, v950).
+- 2026-12-24 11:10 AM (her time): in Start a timer the time buttons are quite a bit smaller, and a single time gets a button too (S5, v951).

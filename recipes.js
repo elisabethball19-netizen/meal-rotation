@@ -1005,9 +1005,9 @@ function cookingTimerDialog(title,choices,compact=false){return new Promise(reso
  for(const choice of choices){const b=document.createElement('button');b.type='button';if(compact){b.className='recipe-timer-icon';setRecipeToolbarIcon(b,choice.value===true?'save':'close',choice.label)}else{b.className='smallbtn';b.textContent=choice.label}b.onclick=()=>done(choice.value);(compact?actions:panel).append(b)}
  const close=document.createElement('button');close.type='button';setRecipeToolbarIcon(close,'close','Cancel timer selection');close.className='recipe-timer-icon';close.onclick=()=>done(null);if(!compact)panel.append(close);shade.append(panel);document.body.append(shade);(compact?actions.lastElementChild:close).focus({preventScroll:true});shade.onclick=e=>{if(e.target===shade)done(null)};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();done(null)}if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button')],first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
  })}
-/* v950 (S5): one row per time in the step: the time, and under it the step's own words around it */
-function cookingDurationChoice(text,d,all=[d]){
- const t=String(text||''),time=String(d.label||'').replace(/\bminutes?\b/i,'min').replace(/\bhours?\b/i,'hr').replace(/\bseconds?\b/i,'sec').replace(/\s*\band\b\s*/i,' ').replace(/\s+/g,' ').trim();
+/* v950 (S5): the part of the step that a time belongs to, in the step's own words */
+function cookingDurationWords(text,d,all=[d]){
+ const t=String(text||'');
  const at=all.indexOf(d),prev=all[at-1],next=all[at+1],stop=/[.!?;:\n]\s+|,?\s+(?:and\s+)?then\s+/gi;
  let from=prev?prev.end:0,to=next?next.start:t.length;
  let before=t.slice(from,d.start),after=t.slice(d.end,to),cut=0;
@@ -1015,12 +1015,10 @@ function cookingDurationChoice(text,d,all=[d]){
  if(cut)before=before.slice(cut);else if(prev){const join=before.match(/^.*?(?:,\s*(?:and\s+|or\s+)?|\s(?:and|or)\s+)/i);if(join)before=before.slice(join[0].length)}
  const end=after.search(/[.!?;\n](?:\s|$)|,?\s+(?:and\s+)?then\s/i);
  if(end>=0)after=after.slice(0,end);else if(next){const joins=[...after.matchAll(/,\s|\s(?:and|or)\s/gi)];if(joins.length)after=after.slice(0,joins.at(-1).index)}
- /* 'for about 5 minutes' goes with the time; 'after 5 minutes' keeps the time, or the words stop making sense */
- const loose=/(?:^|\s)(?:(?:for|about|approximately|around|roughly|another|an additional|additional|at least|up to)\s*)+$/i;
- const kept=/(?:^|\s)(?:after|in|every|within|last|first|final|the|a|an|of|by|to|until|once|than)\s*$/i.test(before)||/^\s*(?:before|or until|per|on|each|a)\b/i.test(after)&&!before.replace(loose,'').trim();
- before=kept?before+t.slice(d.start,d.end):before.replace(loose,'');
- const words=((/^\s*,/.test(after)?before.trim().replace(/,$/,''):before.trim())+(/^\s*,/.test(after)?'':' ')+after.trim()).replace(/^[\s,]*(?:(?:and|or)\s+)?|[\s,]+$/gi,'').replace(/^\d+[.)]\s+/,'').replace(/\s+/g,' ');
- return {time,words:words?words.charAt(0).toUpperCase()+words.slice(1):''};
+ /* v951: the step's own words, time included (taking the time out left empty parentheses and cut-off sentences) */
+ let words=(before+t.slice(d.start,d.end)+after).replace(/^[\s,]*(?:(?:and|or)\s+)?|[\s,]+$/gi,'').replace(/^\d+[.)]\s+/,'').replace(/\s+/g,' ');
+ if(words.split('(').length!==words.split(')').length)words=words.replace(/[()]/g,'').trim();/* a sentence cut inside parentheses */
+ return words?words.charAt(0).toUpperCase()+words.slice(1):'';
 }
 function cookingDurationLabel(ms){const s=Math.round(ms/1000),parts=[[Math.floor(s/3600),'hr'],[Math.floor(s%3600/60),'min'],[s%60,'sec']];return parts.filter(p=>p[0]).map(p=>p.join(' ')).join(' ')}
 /* v950 (S5): the app's own bottom sheet (Back, the X, a drag or a tap outside cancels), like the other menus */
@@ -1029,13 +1027,13 @@ function chooseCookingDuration(text,durations){return new Promise(resolve=>{
  dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Cancel timer selection');
  let settled=false;const done=value=>{if(settled)return;settled=true;closed.disconnect();cookingTimerDismissDialog=null;resolve(recipeViewer===view?value:null)};
  const closed=new MutationObserver(()=>{if(!dialog.box.isConnected)done(null)});closed.observe(dialog.shade,{childList:true});cookingTimerDismissDialog=()=>{dialog.close();done(null)};
- durations.forEach(d=>{const {time,words}=cookingDurationChoice(text,d,durations),range=d.maxMs>d.ms,b=document.createElement(range?'div':'button');
-  setRecipeToolbarIcon(b,'timer',(range?'':'Start timer: ')+time+(words?', '+words:''));b.title='';if(range)b.setAttribute('role','group');else{b.type='button';b.onclick=()=>dialog.run(()=>done(d))}
-  b.className=(range?'':'smallbtn meal-full-action meal-option-row ')+'more-option-row'+(range?' cooking-duration-range':'');
-  const lines=document.createElement('span');lines.className='more-option-text';
-  if(range){/* her ask 2026-12-24: '2 to 3 minutes' lets her pick either end */const ends=document.createElement('span');ends.className='cooking-duration-ends';for(const ms of [d.ms,d.maxMs]){const end=document.createElement('button');end.type='button';end.className='cooking-duration-end';end.textContent=cookingDurationLabel(ms);end.setAttribute('aria-label','Start timer: '+end.textContent+(words?', '+words:''));end.onclick=()=>dialog.run(()=>done({...d,ms}));ends.append(end)}lines.append(ends)}
-  for(const [name,value]of [['label',range?'':time],['note',words]])if(value){const line=document.createElement('span');line.className='more-option-'+name;line.textContent=value;lines.append(line)}
-  b.append(lines);dialog.box.append(b)});
+ /* v951 (her notes 2026-12-24 11:10 AM): every time is a small button, a single one too; a range has one for each end. Tapping the words of a single time starts it as well */
+ durations.forEach(d=>{const words=cookingDurationWords(text,d,durations),row=document.createElement('div'),lines=document.createElement('span'),ends=document.createElement('span'),note=document.createElement('span');
+  setRecipeToolbarIcon(row,'timer',words);row.title='';row.setAttribute('role','group');row.className='more-option-row';lines.className='more-option-text';ends.className='cooking-duration-ends';note.className='more-option-note';note.textContent=words;
+  const times=d.maxMs>d.ms?[d.ms,d.maxMs]:[d.ms],start=ms=>dialog.run(()=>done({...d,ms}));
+  for(const ms of times){const b=document.createElement('button');b.type='button';b.className='cooking-duration-end';b.textContent=cookingDurationLabel(ms);b.setAttribute('aria-label','Start timer: '+b.textContent+', '+words);b.onclick=()=>start(ms);ends.append(b)}
+  if(times.length===1)note.onclick=()=>start(d.ms);
+  lines.append(ends,note);row.append(lines);dialog.box.append(row)});
  centerMoreRows(dialog.box);
  })}
 async function startRecipeCookingTimer(meal,item,durations,stepNumber){

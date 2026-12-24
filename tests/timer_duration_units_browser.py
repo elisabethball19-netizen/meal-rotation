@@ -30,7 +30,7 @@ def run(b,name,width,mode):
   p.get_by_role('button',name='Delete timer',exact=True).tap()
  # Distinct durations in a mixed measurement/time instruction still require the existing picker.
  rows.last.locator('.recipe-step-timer').tap();d=p.get_by_role('dialog',name='Choose cooking duration',exact=True)
- assert d.locator('.more-option-row').count()==2;d.locator('.more-option-row').nth(1).tap();assert 299500<=p.evaluate('timerTest.remaining()')<=300000
+ assert d.locator('.more-option-row').count()==2;d.locator('.cooking-duration-end').nth(1).tap();assert 299500<=p.evaluate('timerTest.remaining()')<=300000
  p.clock.fast_forward(5000);assert '04:55' in t.strip(p).inner_text()
  p.get_by_role('button',name='Delete timer',exact=True).tap()
  t.stable(p,before,schedule,groceries)
