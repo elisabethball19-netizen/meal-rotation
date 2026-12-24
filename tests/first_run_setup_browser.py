@@ -41,10 +41,10 @@ with sync_playwright() as pw:
         if pg.locator('[aria-modal=true] .setup-pick-done').count(): pg.locator('[aria-modal=true] .setup-pick-done').click()
         pg.wait_for_timeout(250)
     p.evaluate("()=>{obFlow.picks.clear();renderOnboardingWelcome()}"); p.wait_for_timeout(200)
-    assert p.locator('.setup-loose-name').count() == 3
+    assert p.locator('.setup-loose .setup-loose-name').count() == 3
     tap(p, 'Tuesday', 'Tacos', 'Soup')
     assert card(p, 'Tuesday').get_attribute('aria-label') == 'Tuesday: Tacos · Soup', card(p, 'Tuesday').get_attribute('aria-label')
-    p.locator('.setup-loose-name', has_text='Curry').click(); p.wait_for_timeout(200); p.locator('[aria-modal=true] .setup-pick', has_text='Thursday').click(); p.wait_for_timeout(300)
+    p.locator('.setup-loose .setup-loose-name', has_text='Curry').click(); p.wait_for_timeout(200); p.locator('[aria-modal=true] .setup-pick', has_text='Thursday').click(); p.wait_for_timeout(300)
     assert card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Curry' and p.locator('.setup-loose').count() == 0
     tap(p, 'Thursday', 'Soup')
     assert card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Soup · Curry' or card(p, 'Thursday').get_attribute('aria-label') == 'Thursday: Curry · Soup'
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
     for th in ['Pizza', 'Tacos', 'Curry', 'Burgers']: x.locator('.onboarding-themes label', has_text=th).first.locator('input').check()
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
     lab = x.locator('.setup-day-card').evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))")
-    assert all(' · ' not in l for l in lab) and 'Friday: Pizza' in lab and x.locator('.setup-loose-name').count() == 1, lab
+    assert all(' · ' not in l for l in lab) and 'Friday: Pizza' in lab and x.locator('.setup-loose .setup-loose-name').count() == 1, lab
     finish(x); x.wait_for_timeout(1200)
     r = x.evaluate("()=>{const by={};for(const m of meals){const k=(m.cat||'-')+(m.rotation===false?'*':'');by[k]=(by[k]||0)+1}return {by,weekly:Object.fromEntries(cats.map(c=>[c,groupUsesRotation(c)]))}}")
     by, wk = r['by'], r['weekly']
