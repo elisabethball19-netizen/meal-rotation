@@ -83,22 +83,23 @@ function applyServingSession(target,sides,baseline){/* runs inside a servingTran
 function applyDayGroupSequence(day,groups){
  const planId=activePlanId,plan=mealPlans.find(p=>p.id===planId),assigned=getDayCategories(day).filter(cat=>cats.includes(cat)),existing=Object.values(plan.alternatingGroupsV1||{}).find(seq=>seq.day===day);
  const legacy=getDisplayedWeekdayMealsForPlan(plan).filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)).length>1;if(legacy){openRecurringDayEditor(day);return}
- groups=[...new Set(groups)].filter(id=>sequenceGroup(id)&&groupUsesRotation(sequenceGroup(id)));
+ const leftovers=groups.includes(LEFTOVER_CHOICE);/* v955 (O33) */groups=leftovers?[]:[...new Set(groups)].filter(id=>sequenceGroup(id)&&groupUsesRotation(sequenceGroup(id)));
  const active=existing?existing.groups[existing.position||0]:assigned[0]?groupIdentity(assigned[0],true):null,position=Math.max(0,groups.indexOf(active)),onceId=plan.occasionalMeals?.[day]??null;
  servingTransaction(()=>{const target=mealPlans.find(p=>p.id===planId);target.alternatingGroupsV1??={};for(const [key,seq]of Object.entries(target.alternatingGroupsV1))if(seq.day===day)delete target.alternatingGroupsV1[key];
   const selected=groups.length?sequenceGroup(groups[Math.min(position,groups.length-1)]):null;
   if(groups.length>1)target.alternatingGroupsV1[day]={day,groups:[...groups],position:Math.min(position,groups.length-1),...(existing?.credits?{credits:{...existing.credits}}:{})};
-  weekdayCategories[day]=selected?[selected]:[EMPTY_DAY_ASSIGNMENT];target.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));
+  weekdayCategories[day]=selected?[selected]:[EMPTY_DAY_ASSIGNMENT];target.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));setLeftoverDay(target,day,leftovers);
   if(selected&&onceId&&!assigned.length){const key=weekdaySlotKey(day,selected);target.cycleSlotChoices={...target.cycleSlotChoices,[key]:{mealId:String(onceId),parentId:'',substitution:true,retain:true}};weekdayMealOverrides={...weekdayMealOverrides,[key]:String(onceId)};target.weekdayMealOverrides={...weekdayMealOverrides};if(target.occasionalMeals)delete target.occasionalMeals[day]}
  });
 }
 function openRecurringDayEditor(day){
  const planId=activePlanId,plan=mealPlans.find(p=>p.id===planId),assigned=getDayCategories(day).filter(cat=>cats.includes(cat)),existing=Object.values(plan.alternatingGroupsV1||{}).find(seq=>seq.day===day),currentEntries=getDisplayedWeekdayMealsForPlan(plan).filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)),legacy=currentEntries.length>1;
  const onceId=plan.occasionalMeals?.[day]??null;
- let groups=existing?[...existing.groups]:assigned.map(cat=>groupIdentity(cat,true)),main=legacy?null:currentEntries[0],position=existing?.position||0,busy=false;const initial=JSON.stringify([groups,position]);
+ let leftovers=leftoverDays(leftoverLivePlan(planId)).includes(day),groups=existing?[...existing.groups]:assigned.map(cat=>groupIdentity(cat,true)),main=legacy?null:currentEntries[0],position=existing?.position||0,busy=false;const initial=JSON.stringify([groups,position]);
  const d=recipeBulkDialog('Choose '+day+'’s meal groups',null,true),body=document.createElement('div');body.className='recurring-group-choices';const hint=document.createElement('p');hint.className='muted weekday-group-tip';hint.textContent='If you don’t want to schedule a meal on '+day+', leave everything unchecked.';d.panel.append(hint,body);dismissibleTip(d.panel,hint,'weekday-group-choices');/* v744 (S89): closable note */
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
- function draw(){body.replaceChildren();const shown=masterGroupDisplayOrder().filter(cat=>groupUsesRotation(cat)).map(cat=>groupIdentity(cat,true)),order=[...shown,...groups.filter(id=>!shown.includes(id))];/* v744 (S88): a static list in the master group order; ticking a group never moves it (the turn order is still the order they were ticked) */for(const id of order){const cat=sequenceGroup(id),row=document.createElement('div');row.className='recurring-group-row';const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=groups.includes(id);check.setAttribute('aria-label',cat||'Deleted group');check.onchange=()=>{const active=groups[position];groups=check.checked?[...groups,id]:groups.filter(old=>old!==id);position=Math.max(0,groups.indexOf(active));draw()};label.append(check,document.createTextNode(cat||'Deleted group — choose replacement'));row.append(label);body.append(row)}}draw();
+ function draw(){body.replaceChildren();const shown=masterGroupDisplayOrder().filter(cat=>groupUsesRotation(cat)).map(cat=>groupIdentity(cat,true)),order=[...shown,...groups.filter(id=>!shown.includes(id))];/* v744 (S88): a static list in the master group order; ticking a group never moves it (the turn order is still the order they were ticked) */for(const id of order){const cat=sequenceGroup(id),row=document.createElement('div');row.className='recurring-group-row';const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=groups.includes(id);check.setAttribute('aria-label',cat||'Deleted group');check.onchange=()=>{const active=groups[position];groups=check.checked?[...groups,id]:groups.filter(old=>old!==id);if(groups.length)leftovers=false;position=Math.max(0,groups.indexOf(active));draw()};label.append(check,document.createTextNode(cat||'Deleted group — choose replacement'));row.append(label);body.append(row)}
+  if(!legacy){/* v955 (O33): Leftovers stands alone, so ticking it clears the groups */const row=document.createElement('div');row.className='recurring-group-row recurring-leftovers-row';const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=leftovers;check.setAttribute('aria-label',leftoverChoiceLabel());check.onchange=()=>{leftovers=check.checked;if(leftovers){groups=[];position=0}draw()};label.append(check,document.createTextNode(leftoverChoiceLabel()));row.append(label);body.append(row);if(leftovers)requestAnimationFrame(()=>row.scrollIntoView({block:'nearest'}))}}draw();
  let retain=null;if(legacy){const review=document.createElement('fieldset');review.className='legacy-serving-review';const legend=document.createElement('legend');legend.textContent='Review this existing multi-meal day';review.append(legend);const note=document.createElement('p');note.textContent='Choose the main dish. Confirm that the other listed dishes stay with it as sides for this serving; their saved sources, dates and progress are kept.';review.append(note);for(const entry of currentEntries){const row=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='legacy-main-dish';radio.setAttribute('aria-label','Main dish '+entry.meal.name);radio.onchange=()=>main=entry;row.append(radio,document.createTextNode(entry.meal.name+' · '+entry.cat));review.append(row)}const label=document.createElement('label');retain=document.createElement('input');retain.type='checkbox';retain.setAttribute('aria-label','Keep other listed dishes as sides for this serving');label.append(retain,document.createTextNode('Keep other listed dishes as sides for this serving'));review.append(label);d.panel.append(review)}
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save meal groups');setIconButton(cancel,'cancel','Cancel meal groups');cancel.onclick=d.close;
  save.onclick=()=>{if(busy)return;try{if(planId!==activePlanId)throw Error('The active plan changed. Reopen weekday setup.');if(groups.some(id=>!sequenceGroup(id)||!groupUsesRotation(sequenceGroup(id))))throw Error('Choose existing meal groups.');if(legacy&&(!main||!retain.checked))throw Error('Choose the main dish and confirm the listed sides, or cancel to keep the day unchanged.');if(legacy&&!groups.includes(groupIdentity(main.cat,true)))throw Error('Keep the selected main dish’s group in the sequence.');busy=true;
@@ -106,7 +107,7 @@ function openRecurringDayEditor(day){
    const selected=groups.length?sequenceGroup(groups[legacy?groups.indexOf(groupIdentity(main.cat,true)):Math.min(position,groups.length-1)]):null;
    if(groups.length>1)target.alternatingGroupsV1[day]={day,groups:[...groups],position:legacy?groups.indexOf(groupIdentity(main.cat,true)):Math.min(position,groups.length-1),...(existing?.credits?{credits:{...existing.credits}}:{})};
    if(legacy){const sides=servingSides(target,main,getDisplayedWeekdayMealsForPlan(target)).concat(currentEntries.filter(e=>e!==main).map(entry=>({id:'legacy:'+entry.cat+':'+entry.meal.id,type:'fixed',mealId:String(entry.meal.id),recipeId:String(entry.meal.id),sourceCat:entry.cat,sourceParentId:String(entry.linkedTo||''),sourceOccurrence:groceryOccurrenceIdentity(target,entry),legacy:true,always:false})));target.servingSidesV1={...target.servingSidesV1,[servingParentKey(target,main)]:sides}}
-   weekdayCategories[day]=selected?[selected]:[EMPTY_DAY_ASSIGNMENT];target.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));
+   weekdayCategories[day]=selected?[selected]:[EMPTY_DAY_ASSIGNMENT];target.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));setLeftoverDay(target,day,leftovers&&!groups.length);
    // A one-time meal chosen before the day had a group stays this week as that group's meal (one card per day).
    if(selected&&onceId&&!assigned.length){const key=weekdaySlotKey(day,selected);target.cycleSlotChoices={...target.cycleSlotChoices,[key]:{mealId:String(onceId),parentId:'',substitution:true,retain:true}};weekdayMealOverrides={...weekdayMealOverrides,[key]:String(onceId)};target.weekdayMealOverrides={...weekdayMealOverrides};if(target.occasionalMeals)delete target.occasionalMeals[day]}
   });d.close();renderList({readOnly:true});
@@ -202,6 +203,7 @@ function appendSharedMealActions(body,card,plan,entry,preview=false){
  if(meal&&meal.leftoversCard){grid.append(makeServingButton('Change meal','shuffle',choose),makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))}))}/* v649: Leftovers has no recipe, groceries or size */
  else if(meal){grid.append(meal.temporaryMeal?makeServingButton('Edit meal','rename',()=>startOneTimeRename(plan,entry)):makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,{...captureMealEditorOrigin(),servingTarget:target})),makeServingButton('Change meal','shuffle',choose),makeServingButton('Groceries','grocery',()=>meal.temporaryMeal?openOneTimeGroceries(plan,entry):openTopIngredientChooser(meal)),...(meal.temporaryMeal?[makeServingButton('Save as recipe','linespen',()=>saveOneTimeAsRecipe(plan,entry))]:[]),/* v811 (S155) */...(!meal.temporaryMeal&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?[makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal))]:[]),(/* v741 (S69): this Pause means do not plan this meal this week; it never turns into Resume (a Paused recipe is resumed in Meal Groups) */makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))})),...(meal.temporaryMeal?[]:[makeServingButton('Scale','scale',()=>openPlanCardScale(plan,entry,preview)),...personalButtons()]))}/* v667: Scale is always shown; the More button is gone. v779 (her 10:31): not on one-time meals *//* v725: Pause and Scale lead the second row, Ask AI ends the first (her order) */
  else{grid.append(makeServingButton('Choose meal','shuffle',choose));if(!entry.cat||entry.cat==='@day')grid.append(makeServingButton('Choose meal groups','add',()=>openRecurringDayEditor(entry.day)));const saved=preview?mealPlans.find(p=>p.id===plan.id)?.pendingNextWeekV1?.choices?.[pendingChoiceKey(entry.day,entry.cat)]:null;if(preview&&saved?.empty)grid.append(makeServingButton('Restore meal','restore-meal',()=>applyRecipeBulk([saved.mealId],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:saved.mealId,empty:false}})));else if(!preview&&underlyingSlotMeal(plan,entry.day,entry.cat)&&weekSchedule(plan).slots[temporarySlotKey(entry.day,entry.cat)])grid.append(makeServingButton('Restore meal','restore-meal',()=>resumeWeekSlot(entry.day,entry.cat)));else if(!preview&&entry.cat&&entry.cat!=='@day'&&typeof emptyChoiceRestorable==='function'&&emptyChoiceRestorable(plan,entry.day,entry.cat))grid.append(makeServingButton('Restore meal','restore-meal',()=>restoreEmptyChoice(plan.id,entry.day,entry.cat)))/* v775 (her report 08:45) */}
+ if(meal&&card.querySelector('.leftover-also-cook')){/* v955 (O33): these actions are the main meal's, not the extra recipe's above them */const name=document.createElement('div');name.className='leftover-main-actions';name.textContent=meal.name;panel.append(name)}
  panel.append(grid);
  if(meal&&!meal.deletedRecipe&&!meal.leftoversCard&&!meal.temporaryMeal&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('meals-adjust-tip','meals',['Adjust marks a recipe you want to tweak next time, with an optional note. It doesn\u2019t change your plan.'],true);if(tip)panel.append(tip)}
  // The Sides box sits under the main actions: a heading with a plus, then one collapsed row per side.
@@ -466,4 +468,189 @@ function openNewMixRecipesDialog(list){
    assignSharedRecipeFields(parent,{serveWithEntriesV1:servingRules(parent).map(patch)});
    for(const plan of mealPlans)for(const [k,sides]of Object.entries(plan.servingSidesV1||{}))if(Array.isArray(sides)&&sides.some(s=>s?.type==='rotating'&&s.id===item.rule.id&&Array.isArray(s.knownIds)))plan.servingSidesV1={...plan.servingSidesV1,[k]:sides.map(patch)}}});
   d.close();renderList({readOnly:true})});
+}
+/* v955 (O33, her go 2026-12-24): bulk cooking. A day set to Leftovers in Weekly schedule (plan.leftoverDaysV1) eats what the last cooking night made.
+   Everything here is worked out from the week's own meals; nothing extra is planned by the rotation itself. Saved with the plan:
+   leftoverDaysV1 [weekday], leftoverPicksV1 {week:{day:mealId|'none'}} (nights changed by hand), leftoverExtrasV1 {week:{cook day:{ids,skipped}}}
+   (the extra recipes for that cooking night), leftoverCarryV1 {week,days} (what last week's last cooking night left for this week's first nights). */
+const LEFTOVER_CHOICE='@leftovers',LEFTOVER_DINNERS_PER_RECIPE=3,LEFTOVER_FRIDGE_DAYS=3;
+function leftoverDayGroups(plan,day){const raw=plan?.weekdayCategories?.[day];return (Array.isArray(raw)?raw:[raw]).filter(cat=>typeof cat==='string'&&cats.includes(cat))}
+/* A group on the day always wins over Leftovers. */
+function leftoverDays(plan){return Array.isArray(plan?.leftoverDaysV1)?weekdays.filter(day=>plan.leftoverDaysV1.includes(day)&&!leftoverDayGroups(plan,day).length):[]}
+function setLeftoverDay(plan,day,on){const next=leftoverDays(plan).filter(other=>other!==day);if(on)next.push(day);if(next.length)plan.leftoverDaysV1=weekdays.filter(other=>next.includes(other));else delete plan.leftoverDaysV1}
+function leftoverChoiceLabel(){return cats.some(cat=>cat.trim().toLowerCase()==='leftovers')?'Leftovers (cooked earlier)':'Leftovers'}
+function leftoverWeekKey(plan){return cookingLocalDate(mealPlanWeekStart(plan))}
+function leftoverRecord(value){return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}
+function leftoverPicks(plan){return leftoverRecord(leftoverRecord(plan?.leftoverPicksV1)[leftoverWeekKey(plan)])}
+function leftoversInUse(plan){return !!plan&&(leftoverDays(plan).length>0||Object.keys(leftoverPicks(plan)).length>0)}
+function leftoverLivePlan(planId){const plan=mealPlans.find(p=>String(p.id)===String(planId));return plan&&plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan}
+/* A cooking night whose food is eaten on the next night too: recipes marked Bad leftovers are not picked for it. */
+function leftoverNightFeeds(plan,day,days=orderedDays()){return leftoverDays(plan).includes(days[(days.indexOf(day)+1)%days.length])}
+function leftoverMainEntry(entry){return !!entry.meal&&!entry.batchExtra&&!entry.linkedTo&&!entry.servingParentId&&!entry.dependentSide}
+/* The extra recipes of one cooking night: the saved ones first, then the day's own groups, then the week's other groups. */
+function leftoverExtraRecipes(plan,library,days,day,want,used,saved){
+ const out=[],skipped=new Set((saved.skipped||[]).map(String)),add=meal=>{for(const key of weekTwinKeys(meal))used.add(key);out.push(meal)},free=meal=>!!meal&&!meal.deletedRecipe&&!meal.leftoversCard&&!weekTwinKeys(meal).some(key=>used.has(key));
+ for(const id of saved.ids||[]){if(out.length>=want)break;const meal=library.find(m=>String(m.id)===String(id));if(free(meal))add(meal)}
+ if(out.length>=want)return out;
+ const own=[...leftoverDayGroups(plan,day),...Object.values(plan.alternatingGroupsV1||{}).filter(seq=>seq.day===day).flatMap(seq=>seq.groups.map(sequenceGroup))],order=[...new Set([...own,...days.flatMap(other=>leftoverDayGroups(plan,other))])].filter(cat=>cat&&cats.includes(cat)&&!isBuiltinSides(cat)&&!days.some(other=>pairedMainGroup(plan,other,cat)));
+ for(const cat of order)for(const meal of automaticRecipeCandidates(cat,[],library,plan)){if(out.length>=want)return out;if(free(meal)&&meal.badLeftovers!==true&&!skipped.has(String(meal.id))&&(own.includes(cat)||!planMealIsRecipeless(meal)))add(meal)}
+ return out;
+}
+/* cooks: day -> {day, parent, recipes:[{meal, entry, extra, dinners, nights}]}; nights: day -> {day, meal, name, from, gap, frozen, entry, skipped, nothing}.
+   A night is {day, gap (days since cooking), next (it falls in next week)}. */
+function leftoverWeek(plan,entries,library=meals,days=orderedDays()){
+ const out={cooks:new Map(),nights:new Map()};if(!leftoversInUse(plan))return out;
+ const flagged=leftoverDays(plan),picks=leftoverPicks(plan),week=leftoverWeekKey(plan),saved=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),mains=new Map(),used=new Set(),size=days.length;
+ for(const entry of entries)if(entry.meal&&!entry.batchExtra){for(const key of weekTwinKeys(entry.meal))used.add(key);if(leftoverMainEntry(entry)&&!mains.has(entry.day))mains.set(entry.day,entry)}
+ const others=new Set(mealPlans.filter(other=>String(other.id)!==String(plan.id)).flatMap(other=>Object.values(other.weekdayMealOverrides||{}).map(String)));for(const meal of library)if(others.has(String(meal.id)))for(const key of weekTwinKeys(meal))used.add(key);
+ const isNight=day=>!mains.has(day)&&(flagged.includes(day)||Object.hasOwn(picks,day)),isCook=day=>!isNight(day)&&leftoverDayGroups(plan,day).length>0&&!mains.get(day)?.meal.leftoversCard;
+ days.forEach((day,index)=>{
+  if(!isCook(day))return;const parent=mains.get(day)||null,nights=[];
+  for(let gap=1;gap<size;gap++){const other=days[(index+gap)%size];if(isCook(other))break;if(isNight(other))nights.push({day:other,gap,next:index+gap>=size})}
+  const want=parent?Math.ceil((nights.length+1)/LEFTOVER_DINNERS_PER_RECIPE)-1:0,extras=want>0?leftoverExtraRecipes(plan,library,days,day,want,used,leftoverRecord(saved[day])):[];
+  out.cooks.set(day,{day,parent,nights,recipes:parent?[{meal:parent.meal,entry:parent,extra:false,dinners:1,nights:[]},...extras.map(meal=>({meal,entry:{day,cat:meal.cat,meal,servingParentId:String(parent.meal.id),batchExtra:true},extra:true,dinners:0,nights:[]}))]:[]});
+ });
+ const eat=(cook,recipe,night)=>{recipe.nights.push(night);recipe.dinners++;if(!night.next)out.nights.set(night.day,{day:night.day,meal:recipe.meal,name:recipe.meal.name,from:cook.day,gap:night.gap,frozen:night.gap>LEFTOVER_FRIDGE_DAYS,entry:recipe.entry})};
+ const emptied=day=>weekSchedule(plan).slots[temporarySlotKey(day,null)]?.kind==='empty';
+ for(const cook of out.cooks.values())cook.nights.forEach((night,index)=>{
+  const usual=cook.recipes.length?cook.recipes[(index+1)%cook.recipes.length]:null;if(night.next){if(usual)eat(cook,usual,night);return}
+  const pick=Object.hasOwn(picks,night.day)?String(picks[night.day]):null;if(pick==='none'||pick===null&&emptied(night.day)){out.nights.set(night.day,{day:night.day,skipped:true});return}
+  if(pick!==null)for(let at=days.indexOf(night.day)-1;at>=0;at--){const source=out.cooks.get(days[at]),recipe=source?.recipes.find(item=>String(item.meal.id)===pick);if(recipe){eat(source,recipe,{...night,gap:days.indexOf(night.day)-at});return}}
+  if(usual)eat(cook,usual,night);
+ });
+ const carry=leftoverRecord(plan.leftoverCarryV1),carried=carry.week===week?leftoverRecord(carry.days):{};
+ for(const day of days)if(isNight(day)&&!out.nights.has(day)){
+  const left=carried[day],first=days.findIndex(isCook),leading=first<0||days.indexOf(day)<first;if(picks[day]==='none'||!Object.hasOwn(picks,day)&&emptied(day)){out.nights.set(day,{day,skipped:true});continue}
+  if(!leading||!left){out.nights.set(day,{day,nothing:true});continue}
+  const meal=library.find(m=>String(m.id)===String(left.mealId))||null;out.nights.set(day,{day,meal,mealId:String(left.mealId),name:meal?.name||left.name||'Leftovers',from:left.from,gap:left.gap,frozen:left.gap>LEFTOVER_FRIDGE_DAYS,entry:null});
+ }
+ for(const cook of out.cooks.values()){for(const recipe of cook.recipes)recipe.nights.sort((a,b)=>a.gap-b.gap)}
+ return out;
+}
+/* The extra recipes stand under their cooking night's meal, as sides do, so groceries, dates and the rotation follow them. */
+function addLeftoverExtras(plan,entries,library=meals,days=orderedDays()){
+ if(!leftoversInUse(plan))return entries;let result=entries;
+ for(const cook of leftoverWeek(plan,entries,library,days).cooks.values()){const extras=cook.recipes.filter(recipe=>recipe.extra&&recipe.dinners>0).map(recipe=>recipe.entry);if(!extras.length)continue;
+  const id=String(cook.parent.meal.id);let at=-1;result.forEach((entry,index)=>{if(entry.day===cook.day&&(entry===cook.parent||String(entry.linkedTo||'')===id||String(entry.servingParentId||'')===id))at=index});result=[...result.slice(0,at+1),...extras,...result.slice(at+1)]}
+ return result;
+}
+/* The worked-out week behind one planned meal: this week, or Next week's preview for a date in it. */
+function leftoverWeekFor(planId,scaleDate=''){
+ const plan=leftoverLivePlan(planId);if(!plan)return null;const end=new Date(mealPlanWeekStart(plan));end.setDate(end.getDate()+7);
+ if(scaleDate&&scaleDate>=cookingLocalDate(end)){
+  if(allocationPreviewDepth>0||!leftoverDays(plan).length)return null;const memo=allocationMemoMap(),key='leftovers-next|'+String(plan.id);if(memo.has(key))return memo.get(key);
+  const source=previewMealPlanAdvance(null,null,plan.id),week=source?leftoverWeek(source.plan,source.entries):null;allocationMemoMap().set(key,week);return week;
+ }
+ if(!leftoversInUse(plan))return null;
+ const key='leftovers|'+JSON.stringify([plan.id,allocationMemoId(meals),leftoverWeekKey(plan),plan.weekdayCategories,plan.weekdayMealOverrides,plan.weekSchedule||null,plan.occasionalMeals||null,plan.cycleSlotChoices||null,plan.leftoverDaysV1||null,plan.leftoverPicksV1||null,plan.leftoverExtrasV1||null]),memo=allocationMemoMap();
+ if(!memo.has(key)){const week=leftoverWeek(plan,getDisplayedWeekdayMealsForPlan(plan));allocationMemoMap().set(key,week);return week}return memo.get(key);
+}
+function leftoverCookRecipe(context){return !context||context.parentId?null:leftoverWeekFor(context.planId,context.scaleDate||'')?.cooks.get(context.day)?.recipes.find(recipe=>String(recipe.meal.id)===String(context.mealId))||null}
+/* How many dinners one cooking has to make: 1 when nothing is left over. The recipe's own size counts as one dinner. */
+function leftoverDinners(context){return Math.max(1,leftoverCookRecipe(context)?.dinners||1)}
+/* Called where automatic picks are saved: keeps this week's extra recipes, drops past weeks and a Leftovers mark a group has replaced. */
+function settleLeftovers(plan){
+ const live=leftoverLivePlan(plan.id);if(Array.isArray(plan.leftoverDaysV1)){const keep=leftoverDays(live);if(!keep.length)delete plan.leftoverDaysV1;else if(keep.length!==plan.leftoverDaysV1.length)plan.leftoverDaysV1=keep}
+ const week=leftoverWeekKey(plan);for(const field of ['leftoverPicksV1','leftoverExtrasV1'])if(plan[field]){const keep=Object.fromEntries(Object.entries(leftoverRecord(plan[field])).filter(([key])=>key>=week));if(Object.keys(keep).length)plan[field]=keep;else delete plan[field]}
+ if(plan.leftoverCarryV1&&plan.leftoverCarryV1.week!==week)delete plan.leftoverCarryV1;
+ if(!leftoversInUse(live))return;const current=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),next={...current};
+ for(const cook of leftoverWeek(live,getDisplayedWeekdayMealsForPlan(live)).cooks.values()){const ids=cook.recipes.filter(recipe=>recipe.extra).map(recipe=>String(recipe.meal.id));if(!ids.length)continue;const old=leftoverRecord(current[cook.day]);next[cook.day]={...old,ids:[...ids,...(old.ids||[]).map(String).filter(id=>!ids.includes(id)&&meals.some(m=>String(m.id)===id))]}}
+ if(JSON.stringify(next)!==JSON.stringify(current))plan.leftoverExtrasV1={...leftoverRecord(plan.leftoverExtrasV1),[week]:next};
+}
+/* What this week's cooking leaves for the first nights of the next one. */
+function leftoverCarryOut(plan){
+ if(!leftoverDays(plan).length)return null;const days={};
+ for(const cook of leftoverWeek(plan,getDisplayedWeekdayMealsForPlan(plan)).cooks.values())for(const recipe of cook.recipes)for(const night of recipe.nights)if(night.next)days[night.day]={mealId:String(recipe.meal.id),name:String(recipe.meal.name||''),from:cook.day,gap:night.gap};
+ return Object.keys(days).length?days:null;
+}
+function carryLeftovers(plan,days,oldStart,newStart){const due=new Date(oldStart);due.setDate(due.getDate()+7);delete plan.leftoverCarryV1;if(days&&cookingLocalDate(due)===cookingLocalDate(newStart))plan.leftoverCarryV1={week:cookingLocalDate(newStart),days}}
+/* Changes which leftovers a night eats: a recipe's id, 'none', or null for the usual ones (an ordinary night gets its own meal back). One Undo step. */
+function editLeftoverPicks(plan,week,changes){const all={...leftoverRecord(plan.leftoverPicksV1)},picks={...leftoverRecord(all[week])};for(const [day,value]of Object.entries(changes))if(value===null)delete picks[day];else picks[day]=String(value);if(Object.keys(picks).length)all[week]=picks;else delete all[week];if(Object.keys(all).length)plan.leftoverPicksV1=all;else delete plan.leftoverPicksV1}
+function applyLeftoverPicks(plan,preview,changes){
+ const week=leftoverWeekKey(plan);if(preview){servingTransaction(()=>editLeftoverPicks(mealPlans.find(p=>p.id===plan.id),week,changes));renderList({readOnly:true});return true}
+ return changeTemporaryWeek(target=>{
+  const cooked=new Set(getDisplayedWeekdayMealsForPlan(target).filter(leftoverMainEntry).map(entry=>entry.day)),taken=Object.entries(changes).filter(([day,value])=>value!==null&&cooked.has(day)).map(([day])=>day);if(taken.length)emptyWholeDays(target,taken);
+  editLeftoverPicks(target,week,changes);
+  for(const [day,value]of Object.entries(changes))if(value===null)for(const [key,slot]of Object.entries(weekSchedule(target).slots))if(key.startsWith(day+'::')&&slot.kind==='empty'){restoreEmptySlotCalendar(target,slot);delete target.weekSchedule.slots[key]}
+ });
+}
+/* Week cards. */
+function leftoverDayNames(days){return days.map(day=>day.slice(0,3)).join(', ')}
+function leftoverCookLine(cook,recipe){const days=[...(recipe.extra?[]:[cook.day]),...recipe.nights.map(night=>night.day)];return days.length>1||cook.recipes.some(item=>item.extra&&item.dinners)?'For '+leftoverDayNames(days):''}
+function leftoverDetail(text){const line=document.createElement('div');line.className='plan-detail leftover-detail';line.dataset.collapsedVisible='true';line.textContent=text;return line}
+function leftoverScaleChip(plan,entry,preview){const badge=scaleBadgeText(planEntryMultiplier(plan,entry,preview));if(!badge)return null;const chip=document.createElement('button');chip.type='button';chip.className='plan-scale-badge leftover-scale-badge';chip.textContent=badge;chip.setAttribute('aria-label','Scaled '+badge.slice(1)+' times. Change scale');chip.onclick=event=>{event.preventDefault();event.stopPropagation();openPlanCardScale(plan,entry,preview)};return chip}
+function leftoverCookOf(plan,entry,preview){return leftoverWeekFor(plan.id,preview?pendingContext(plan,entry).scaleDate:'')?.cooks.get(entry.day)||null}
+/* The cooking night's card: which days its meal is for, then each extra recipe. */
+function appendLeftoverDays(details,plan,entry,preview){
+ const cook=entry.linkedTo||entry.batchExtra?null:leftoverCookOf(plan,entry,preview),recipe=cook?.recipes[0];if(!recipe||String(recipe.meal.id)!==String(entry.meal.id))return;
+ const line=leftoverCookLine(cook,recipe);if(line)details.prepend(leftoverDetail(line));
+}
+function appendAlsoCook(body,plan,entry,extras,preview){
+ const cook=extras.length?leftoverCookOf(plan,entry,preview):null;
+ for(const extra of extras){
+  const part=document.createElement('div');part.className='leftover-also-cook';const label=document.createElement('div');label.className='top-meal-category plan-card-group';label.textContent='Also cook';
+  const title=document.createElement('div');title.className='plan-card-recipe';const name=document.createElement('button');name.type='button';name.className='mealname';name.textContent=extra.meal.name;name.dataset.rotationOccurrence=rotationOccurrenceKey({...extra,planId:plan.id});name.onclick=()=>openSavedMealRecipe(extra.meal,preview?pendingContext(plan,extra):cookingContext(plan.id,extra.day,extra.cat,extra.meal));
+  title.append(name);const chip=leftoverScaleChip(plan,extra,preview);if(chip)title.append(chip);
+  const details=planCardDetails(plan,extra,preview),recipe=cook?.recipes.find(item=>String(item.meal.id)===String(extra.meal.id)),line=recipe&&leftoverCookLine(cook,recipe);if(line)details.prepend(leftoverDetail(line));
+  part.append(label,title,details);appendCompositeNames(part,plan,extra,[],preview);
+  const actions=document.createElement('div');actions.className='shared-meal-action-grid leftover-extra-actions';actions.append(makeServingButton('Next recipe','shuffle',()=>replaceLeftoverExtra(plan,extra)),makeServingButton('Groceries','grocery',()=>openTopIngredientChooser(extra.meal)),makeServingButton('Scale','scale',()=>openPlanCardScale(plan,extra,preview)));part.append(actions);body.append(part);
+ }
+}
+function replaceLeftoverExtra(plan,extra){
+ const week=leftoverWeekKey(plan),day=extra.day,id=String(extra.meal.id),real=mealPlans.find(p=>p.id===plan.id),entries=getDisplayedWeekdayMealsForPlan(plan),shown=leftoverWeek(plan,entries).cooks.get(day)?.recipes.filter(item=>item.extra).map(item=>String(item.meal.id))||[];if(!shown.includes(id))return;
+ const saved=leftoverRecord(leftoverRecord(leftoverRecord(real.leftoverExtrasV1)[week])[day]),skipped=[...new Set([...(saved.skipped||[]).map(String),id])],others=shown.filter(other=>other!==id);
+ const trial={...plan,leftoverExtrasV1:{...leftoverRecord(plan.leftoverExtrasV1),[week]:{...leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),[day]:{ids:others,skipped}}}},next=leftoverWeek(trial,entries).cooks.get(day)?.recipes.filter(item=>item.extra).map(item=>String(item.meal.id)).find(other=>!shown.includes(other));
+ if(!next){showAppMessage('No other recipe is available for this cooking night.');return}
+ servingTransaction(()=>{const target=mealPlans.find(p=>p.id===plan.id),all=leftoverRecord(target.leftoverExtrasV1);target.leftoverExtrasV1={...all,[week]:{...leftoverRecord(all[week]),[day]:{ids:shown.map(other=>other===id?next:other),skipped}}}});renderList({readOnly:true});
+}
+/* A leftovers night's card. */
+function leftoverNightEntry(night){return {day:night.day,cat:null,meal:null,leftover:night}}
+function fillLeftoverCard(body,card,title,plan,entry,preview){
+ const night=entry.leftover,meal=night.meal||null,label=document.createElement('div');label.className='top-meal-category plan-card-group';label.textContent='Leftovers';body.insertBefore(label,title);card.classList.add('leftover-card');card.classList.toggle('empty-plan-card',!night.name);
+ if(night.name){
+  const name=document.createElement(meal?'button':'span');if(meal){name.type='button';name.onclick=()=>openSavedMealRecipe(meal,night.entry?(preview?pendingContext(plan,night.entry):cookingContext(plan.id,night.entry.day,night.entry.cat,night.entry.meal,night.entry.linkedTo)):null)}name.className='mealname';name.textContent=night.name;name.dataset.rotationOccurrence=rotationOccurrenceKey({planId:plan.id,day:night.day,meal:{id:meal?.id??night.mealId}});title.append(name);
+  const details=document.createElement('div');details.className='plan-card-details';details.append(leftoverDetail(night.frozen?'From the freezer':'Cooked '+night.from));body.append(details);
+ }else{const dash=document.createElement('span');dash.className='mealname';dash.textContent='—';const none=document.createElement('span');none.className='empty-plan-note';none.textContent=night.skipped?'No scheduled meal':'Nothing left over yet';title.append(dash,none)}
+ const toggle=planCardDisclosure(card,'Meal actions for '+(night.name||'leftovers')),panel=document.createElement('div');panel.className='expanded-meal-actions shared-meal-actions';panel.hidden=true;const grid=document.createElement('div');grid.className='shared-meal-action-grid';
+ const picked=Object.hasOwn(leftoverPicks(plan),night.day)||night.skipped,ordinary=leftoverDayGroups(plan,night.day).length>0,change=value=>applyLeftoverPicks(plan,preview,{[night.day]:value});
+ grid.append(makeServingButton(night.name?'Change meal':'Choose meal','shuffle',()=>openWeekdayMealChooser(night.day,null,null,true,{...(preview?{futurePlan:plan}:{}),cardIdentity:card.dataset.cardIdentity})));
+ if(night.name)grid.append(makeServingButton('Skip meal','skip-meal',()=>change('none')));
+ if(night.skipped||picked&&ordinary)grid.append(makeServingButton('Restore meal','restore-meal',()=>change(null)));
+ if(meal&&!meal.temporaryMeal){const bad=makeServingButton('Bad leftovers','thumb-down',()=>toggleBadLeftovers(meal));bad.setAttribute('aria-pressed',String(meal.badLeftovers===true));grid.append(bad)}
+ if(!night.name&&!ordinary)grid.append(makeServingButton('Choose meal groups','add',()=>openRecurringDayEditor(night.day)));
+ panel.append(grid);toggle.onclick=event=>{event.preventDefault();event.stopPropagation();togglePlanCard(card,panel.hidden)};card.append(panel);setPlanCardExpanded(card,expandedPlanCards.has(card.dataset.cardIdentity));
+}
+/* Bad leftovers: the recipe stays in the rotation but is not picked for a cooking night that feeds other nights. This week's meals stay. */
+function toggleBadLeftovers(meal){
+ const current=meals.find(m=>String(m.id)===String(meal.id));if(!current)return;const marked=current.badLeftovers!==true;snapshot();for(const cat of new Set(sharedRecipeMembers(current).map(m=>m.cat).filter(Boolean)))holdGroupWeek(cat);
+ assignSharedRecipeFields(current,{badLeftovers:marked?true:undefined});saveActiveMealPlan();persist();renderList({readOnly:true});showServingUndoToast(marked?current.name+' won’t be picked when a night is cooked for leftovers.':current.name+' can be picked for leftovers again.');
+}
+/* To-dos: freeze on the cooking night what is eaten more than 3 days later, and defrost it the day before. */
+function leftoverTaskRows(real,plan,entries,preview){
+ const week=leftoverWeek(plan,entries),start=mealPlanWeekStart(plan),tab=String(plan.name||'').trim().toLowerCase(),word=!showMealPlanTabs?'dinner':['breakfast','lunch','dinner','supper'].includes(tab)?tab:'',rows=[],row=(entry,day,task)=>{const scheduled=cookingLocalDate(cookingDateInWeek(day,start)),key=JSON.stringify([rotationOccurrenceKey({planId:plan.id,day,meal:entry.meal,linkedTo:entry.linkedTo}),scheduled,'',task.id]);rows.push({plan:real,entry,task,key,preview:preview===true,due:cookingLocalDate(makeAheadDueDate(parseCookingLocalDate(scheduled),task)),scheduled,complete:makeAheadTaskComplete(real,key)})};
+ for(const cook of week.cooks.values()){const late=cook.recipes.flatMap(recipe=>recipe.nights).filter(night=>night.gap>LEFTOVER_FRIDGE_DAYS).sort((a,b)=>a.gap-b.gap).map(night=>night.day.slice(0,3));if(!late.length)continue;
+  const list=late.length>1?late.slice(0,-1).join(', ')+' and '+late.at(-1):late[0];row(cook.parent,cook.day,{id:'leftover-freeze',description:word?'Freeze '+list+' '+word+(late.length>1?word==='lunch'?'es':'s':''):'Freeze leftovers for '+list,daysBefore:0,leftover:'freeze'})}
+ if(makeAheadDisplayPrefs.automaticDefrost!==false)for(const night of week.nights.values())if(night.frozen&&night.name)row({day:night.day,cat:null,meal:night.meal||{id:night.mealId,name:night.name}},night.day,{id:'leftover-thaw',description:'Defrost '+night.name,daysBefore:1,leftover:'thaw'});
+ return rows;
+}
+/* The Scale window's 'Eat it on' circles (her note 2026-12-24: each in its day's own color). Tapping one works the week out again, so the circles
+   always show what will be saved. Returns null when leftovers are not in use for this meal. */
+function leftoverEatRow({meal,context,onChange}){
+ if(!context||context.parentId||String(context.planId)!==String(activePlanId)||meal.temporaryMeal)return null;
+ const live=leftoverLivePlan(context.planId),end=new Date(mealPlanWeekStart(live));end.setDate(end.getDate()+7);const preview=!!context.scaleDate&&context.scaleDate>=cookingLocalDate(end),source=preview?previewMealPlanAdvance(null,null,live.id):{plan:live,entries:getDisplayedWeekdayMealsForPlan(live)};if(!source||!leftoversInUse(source.plan))return null;
+ const plan=source.plan,id=String(meal.id),days=orderedDays(),week=leftoverWeekKey(plan),saved=leftoverPicks(plan),base=preview?null:getDisplayedWeekdayMealsForPlan(plan,null,null,null,true),start=mealPlanWeekStart(plan),today=cookingLocalDate(new Date()),changes={};
+ const work=()=>{const picks={...saved};for(const [day,value]of Object.entries(changes))if(value===null)delete picks[day];else picks[day]=value;
+  let entries=source.entries.filter(entry=>!entry.batchExtra&&!(changes[entry.day]!=null));if(base)for(const [day,value]of Object.entries(changes))if(value===null&&!entries.some(entry=>entry.day===day))entries=entries.concat(base.filter(entry=>entry.day===day&&!entry.batchExtra));
+  return leftoverWeek({...plan,leftoverPicksV1:{...leftoverRecord(plan.leftoverPicksV1),[week]:picks}},entries)};
+ const find=result=>result.cooks.get(context.day)?.recipes.find(recipe=>String(recipe.meal.id)===id);let now=work();if(!find(now))return null;
+ const box=document.createElement('div');box.className='leftover-eat-on';const label=document.createElement('div');label.className='leftover-eat-label';label.textContent='Eat it on';const row=document.createElement('div');row.className='leftover-day-circles';box.append(label,row);
+ const flagged=leftoverDays(plan),at=days.indexOf(context.day),draw=()=>{row.replaceChildren();const recipe=find(now),eaten=new Set([...(recipe?.extra?[]:[context.day]),...(recipe?.nights||[]).map(night=>night.day)]);
+  for(const day of days){const on=eaten.has(day),index=days.indexOf(day),fixed=index<=at||cookingLocalDate(cookingDateInWeek(day,start))<today||preview&&!flagged.includes(day)&&!Object.hasOwn(saved,day),b=document.createElement('button');b.type='button';b.className='leftover-day-circle';b.textContent=day.slice(0,3);b.setAttribute('aria-label',day);b.setAttribute('aria-pressed',String(on));b.disabled=fixed;if(on)b.style.background=colorForDay(day);b.onclick=()=>toggle(day,on);row.append(b)}};
+ const toggle=(day,on)=>{
+  if(!on)changes[day]=id;else{
+   delete changes[day];const other=find(work())?.nights.some(night=>night.day===day);/* back to the night's own plan first; if that is this recipe again, the next recipe or nothing */
+   if(other||Object.hasOwn(saved,day)&&saved[day]===id){if(Object.hasOwn(saved,day))changes[day]=null;if(find(work())?.nights.some(night=>night.day===day)){const rest=(now.cooks.get(context.day)?.recipes||[]).filter(recipe=>String(recipe.meal.id)!==id);changes[day]=rest.length?String(rest[0].meal.id):'none'}}}
+  if(Object.hasOwn(changes,day)&&(changes[day]===null?!Object.hasOwn(saved,day):saved[day]===changes[day]))delete changes[day];
+  now=work();draw();onChange?.(Math.max(1,find(now)?.dinners||1));row.children[days.indexOf(day)]?.focus({preventScroll:true})};
+ draw();return {box,dinners:()=>Math.max(1,find(now)?.dinners||1),changed:()=>Object.keys(changes).length>0,commit:()=>applyLeftoverPicks(plan,preview,{...changes})};
 }

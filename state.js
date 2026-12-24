@@ -575,8 +575,8 @@ function recipeWeekMultiplier(id,ref){const w=occurrenceScales.weekly?.[String(i
 function recipeBaseMultiplier(id,ref=scaleRefDate(null)){return recipeWeekMultiplier(id,ref)??recipeDefaultMultiplier(id)}
 function sideParentFor(context){if(!context?.parentId||typeof meals==='undefined')return null;const parent=meals.find(m=>String(m.id)===String(context.parentId));return parent&&String(parent.id)!==String(context.mealId)&&!parent.spiceMix?parent:null}
 function exactOccurrenceScale(context){const exact=occurrenceScales.occurrences[scaleOccurrenceKey(context)];if(exact)return exact.multiplier;const legacy=occurrenceScales.occurrences[cookingOccurrenceKey(context)];return legacy&&legacy.context.cat===context.cat&&!context.scaleDate?legacy.multiplier:null}
-function parentScaleFor(context,parent){const pid=String(parent.id),date=context.scaleDate||'';for(const e of Object.values(occurrenceScales.occurrences)){const c=e.context;if(c.planId===context.planId&&c.day===context.day&&c.mealId===pid&&!c.parentId&&(c.scaleDate||'')===date)return e.multiplier}return recipeBaseMultiplier(pid,scaleRefDate(context))}
-function scaleFallbackMultiplier(context){const parent=sideParentFor(context);if(parent){const fixed=parent.sideScaleV1?.[String(context.mealId)];return validRecipeMultiplier(fixed)?fixed:parentScaleFor(context,parent)}return recipeBaseMultiplier(context.mealId,scaleRefDate(context))}
+function parentScaleFor(context,parent){const pid=String(parent.id),date=context.scaleDate||'';for(const e of Object.values(occurrenceScales.occurrences)){const c=e.context;if(c.planId===context.planId&&c.day===context.day&&c.mealId===pid&&!c.parentId&&(c.scaleDate||'')===date)return e.multiplier}return recipeBaseMultiplier(pid,scaleRefDate(context))*leftoverDinners({...context,mealId:pid,parentId:''})/* v955 (O33) */}
+function scaleFallbackMultiplier(context){const parent=sideParentFor(context);if(parent){const fixed=parent.sideScaleV1?.[String(context.mealId)];return validRecipeMultiplier(fixed)?fixed:parentScaleFor(context,parent)}return recipeBaseMultiplier(context.mealId,scaleRefDate(context))*leftoverDinners(context)/* v955 (O33): enough for every night that eats it */}
 function occurrenceMultiplier(context){
  if(!context)return 1;
  return exactOccurrenceScale(context)??scaleFallbackMultiplier(context);
@@ -609,14 +609,14 @@ function applyRecipeScale({meal,value,weekOnly=true,context=null,parent=null,fol
  if(!meal||scaleStorageInvalid||groceryCheckStorageInvalid)return false;if(!follow&&!validRecipeMultiplier(value))return false;
  const id=String(meal.id),before=JSON.parse(captureState());before.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const checks=captureGroceryCheckStates(),next=JSON.parse(JSON.stringify(occurrenceScales));next.defaults??={};
  const keyed=c=>({...c,scaleGroupId:c.scaleGroupId||groupIdentity(c.cat,true)||c.cat}),drop=c=>{const s=keyed(c);delete next.occurrences[scaleOccurrenceKey(s)];const legacy=cookingOccurrenceKey(s);if(!s.scaleDate&&next.occurrences[legacy]?.context.cat===s.cat)delete next.occurrences[legacy]},put=(c,v)=>{drop(c);const s=keyed(c);next.occurrences[scaleOccurrenceKey(s)]={context:s,multiplier:v}};
- let side=null;
+ let side=null;const dinners=parent?1:leftoverDinners(context),usual=dinners>1&&validRecipeMultiplier(value)&&Math.abs(value-scaleFallbackMultiplier(context))<1e-9;/* v955 (O33): the size leftovers ask for is not saved as a fixed one, so it follows the nights */
  if(parent){side={...(parent.sideScaleV1||{})};if(follow){delete side[id];if(context)drop(context)}else if(weekOnly&&context)put(context,value);else{side[id]=value;if(context)drop(context)}}
- else if(weekOnly){if(context)put(context,value);else{next.weekly={...(next.weekly||{})};if(value===recipeDefaultMultiplier(id))delete next.weekly[id];else next.weekly[id]={multiplier:value,until:scaleWeekEnd()}}}
+ else if(weekOnly){if(context&&usual)drop(context);else if(context)put(context,value);else{next.weekly={...(next.weekly||{})};if(value===recipeDefaultMultiplier(id))delete next.weekly[id];else next.weekly[id]={multiplier:value,until:scaleWeekEnd()}}}
  else{
-  const same=value===recipeDefaultMultiplier(id)&&!next.weekly?.[id],freeze=c=>{if(!same&&!sideParentFor(c)&&exactOccurrenceScale(c)==null)put(c,occurrenceMultiplier(c))};/* the same remembered size changes nothing else */
+  const own=value/dinners,same=own===recipeDefaultMultiplier(id)&&!next.weekly?.[id],freeze=c=>{if(!same&&!sideParentFor(c)&&exactOccurrenceScale(c)==null)put(c,occurrenceMultiplier(c))};/* the same remembered size changes nothing else */
   for(const plan of mealPlans)for(const entry of getDisplayedWeekdayMealsForPlan(plan))if(String(entry.meal.id)===id)freeze(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo));
   for(const plan of mealPlans)if(plan.pendingNextWeekV1){const source=previewMealPlanAdvance(null,null,plan.id);for(const entry of source.entries)if(String(entry.meal.id)===id&&Object.values(plan.pendingNextWeekV1.choices||{}).some(choice=>choice.mealId===id))freeze(pendingContext(source.plan,entry))}
-  if(value===1)delete next.defaults[id];else next.defaults[id]=value;if(next.weekly)delete next.weekly[id];if(context)put(context,value);
+  if(own===1)delete next.defaults[id];else next.defaults[id]=own;if(next.weekly)delete next.weekly[id];if(context){if(dinners>1)drop(context);else put(context,value)}
  }
  if(next.weekly){const ref=mealPlans.map(p=>scaleRefDate({planId:p.id})).sort()[0]||scaleRefDate(null);for(const [k,w]of Object.entries(next.weekly))if(String(w.until)<ref)delete next.weekly[k];if(!Object.keys(next.weekly).length)delete next.weekly}
  if(!Object.keys(next.defaults).length&&occurrenceScales.defaults===undefined)delete next.defaults;

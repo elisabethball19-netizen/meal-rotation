@@ -4056,3 +4056,18 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .cooking-duration-sheet .more-option-note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:calc(14px * var(--meal-text-factor, 1));color:#626262;line-height:1.35;overflow-wrap:anywhere}
 .cooking-duration-ends{display:flex;flex-wrap:wrap;gap:8px}.cooking-duration-sheet button.cooking-duration-end{position:relative;z-index:1;min-width:44px;min-height:32px;margin:0;padding:4px 12px;border:1px solid #d3d8dd;border-radius:8px;background:#fafafa;color:#242424;font:inherit;font-size:calc(15px * var(--meal-text-factor, 1));font-weight:600;line-height:1.2;white-space:nowrap}
 .cooking-duration-sheet button.cooking-duration-end::before{content:"";position:absolute;inset:-7px -4px}.cooking-duration-sheet button.cooking-duration-end:active{background:#e3efe7;border-color:#3f7a5c}
+/* v955 (O33): bulk cooking. Cards say which days a cooking night is for, extra recipes stand under a thin line, and the Scale window's day circles
+   match Task Planner's set-days circles: the day's own color when picked, dashed and struck when not. */
+.leftover-also-cook{border-top:1px solid rgba(0,0,0,.14);margin-top:7px;padding-top:6px}
+.leftover-also-cook .plan-card-recipe{padding-right:0}
+.plan-scale-badge.leftover-scale-badge{border:0;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.leftover-extra-actions{margin-top:8px}
+.leftover-main-actions{border-top:1px solid rgba(0,0,0,.14);margin:0 0 6px;padding-top:9px;font-size:calc(16px * var(--meal-text-factor,1));font-weight:650;color:#242424;overflow-wrap:anywhere}
+.plan-meal-card:not(.plan-card-expanded) .leftover-extra-actions{display:none}
+.leftover-eat-on{margin:14px 0 4px}
+.leftover-eat-label{margin:0 0 6px;font-size:16px}
+.leftover-day-circles{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px}
+.leftover-day-circle{flex:1 1 0;min-width:0;max-width:46px;aspect-ratio:1;display:grid;place-items:center;padding:0;border:1px dashed #c9d2de;border-radius:50%;background:#fff;color:#9aa4b1;text-decoration:line-through;font:inherit;font-size:13px;cursor:pointer;touch-action:manipulation}
+.leftover-day-circle[aria-pressed="true"]{border:1px solid transparent;color:#2b3440;text-decoration:none;font-weight:600}
+.leftover-day-circle:disabled{cursor:default;opacity:1}
+.leftover-day-circle:focus-visible{outline:2px solid #3f7a5c;outline-offset:2px}
