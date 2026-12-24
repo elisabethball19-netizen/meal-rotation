@@ -16106,18 +16106,33 @@ let obFlow=null;
 function resetObFlow(){obFlow={step:'welcome',nights:new Set(orderedDays()),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set()}}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
+// v949: setup is kept as it goes (the phone may close the app while someone copies a recipe link) and picks up on the same step.
+const SETUP_DRAFT_KEY='mealRotationSetupDraftV1';
+function saveObDraft(){
+ const f=obFlow,items=f.imported||[];
+ try{testStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],preset:!!f.preset,imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}))}
+ catch(_){clearObDraft()} // no room: setup still works, it just is not kept
+}
+function clearObDraft(){try{testStorage.removeItem(SETUP_DRAFT_KEY)}catch(_){}}
+function loadObDraft(){
+ let d=null;try{d=JSON.parse(testStorage.getItem(SETUP_DRAFT_KEY)||'null')}catch(_){}
+ if(!d||!SETUP_STEPS.includes(d.step))return;
+ try{const items=Array.isArray(d.imported)?d.imported:[];
+  Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),preset:d.preset===true,imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
+ }catch(_){resetObFlow();clearObDraft()}
+}
 // v948 (O28): "k of N" on every step after the welcome page; each step is one Back press on the phone.
 const SETUP_STEPS=['nights','import','themes','which','starters'];
 function obShowStep(step){obFlow.step=step;renderOnboardingWelcome();document.getElementById('onboardingTitle')?.focus({preventScroll:true});window.scrollTo(0,0)}
 function obGo(step){
- const push=()=>window.history.pushState({...window.history.state,mealRotationSetup:step,mealRotationSetupDepth:(window.history.state?.mealRotationSetupDepth||0)+1},'');
+ const from=obFlow.step,push=()=>{if(window.history.state?.mealRotationSetup!==from)window.history.replaceState({...window.history.state,mealRotationSetup:from},'');/* reopened mid-setup: Back still finds the step before */window.history.pushState({...window.history.state,mealRotationSetup:step,mealRotationSetupDepth:(window.history.state?.mealRotationSetupDepth||0)+1},'')};
  if(groupHistoryClosing)groupHistorySettled.then(push);else push(); // a pop-up that just closed takes back its own step first
  obShowStep(step);
 }
 function obBack(step){if(window.history.state?.mealRotationSetupDepth&&window.history.state.mealRotationSetup===obFlow.step&&!groupHistoryClosing)window.history.back();else obShowStep(step)}
 // Finishing takes the setup steps out of the phone's Back history, so Back never lands on a finished setup.
 let obLeft=null;
-function obLeaveHistory(){const depth=window.history.state?.mealRotationSetupDepth||0;return depth?new Promise(done=>{obLeft=done;window.history.go(-depth)}):Promise.resolve()}
+function obLeaveHistory(){const depth=window.history.state?.mealRotationSetupDepth||0;const clean=()=>{const {mealRotationSetup,mealRotationSetupDepth,...rest}=window.history.state||{};window.history.replaceState(rest,'')};return (depth?new Promise(done=>{obLeft=done;window.history.go(-depth)}):Promise.resolve()).then(clean)}
 window.addEventListener('popstate',event=>{
  if(obLeft){const done=obLeft;obLeft=null;event.stopImmediatePropagation();done();return}
  if(groupDialogStack.length||groupHistoryClosing||!obFlow||!document.getElementById('onboardingWelcome'))return;
@@ -16209,7 +16224,7 @@ function setupCommitImport(groupFor){
  recipeLabelCatalog=[...canonicalLabels.values()];saveRecipeLabelCatalog();return ids;
 }
 function renderOnboardingWelcome(){
- if(!obFlow)resetObFlow();
+ if(!obFlow){resetObFlow();loadObDraft()}
  const list=document.getElementById('list');
  list.classList.remove('top-summary');list.replaceChildren();
  document.querySelectorAll('.add-meal-floating').forEach(button=>button.remove());
@@ -16283,12 +16298,13 @@ function renderOnboardingWelcome(){
    const list=document.createElement('div');list.className='recipe-bulk-choice-list onboarding-themes setup-starters';
    for(const g of groups){const head=document.createElement('p');head.className='group-ideas-kind';head.textContent=g.name+(g.days.length?' · '+g.days.map(d=>d.slice(0,3)).join(', '):'');list.append(head);
     if(!g.recipes.length){const empty=document.createElement('p');empty.className='setup-starter-none';empty.textContent='No starter recipes for this one. Add your own after setup.';list.append(empty)}
-    for(const r of g.recipes){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=r.on;check.onchange=()=>obFlow.starters.set(r.key,check.checked);const t=document.createElement('span');t.textContent=r.recipe[0];label.append(check,t);list.append(label)}}
+    for(const r of g.recipes){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=r.on;check.onchange=()=>{obFlow.starters.set(r.key,check.checked);saveObDraft()};const t=document.createElement('span');t.textContent=r.recipe[0];label.append(check,t);list.append(label)}}
    card.append(list);bindSelectAllState(all,none,()=>[...list.querySelectorAll('input')]);
   }else if(groups.length){copy.textContent='No starter recipes fit your groups. Add your own after setup.'}
   obNav(card,'Finish',finishOnboardingSetup,{back:()=>obBack('which')});
  }
  list.append(card);
+ if(obFlow.step==='welcome')clearObDraft();else saveObDraft();
 }
 function obPickDay(day){
  // v558: a night can hold several groups (they take turns). Groups toggle (square boxes); Dinners, No dinner and Add a group… act and close.
@@ -16338,7 +16354,7 @@ async function saveOnboardingSetup(){
   starterIds=setupCommitStarters(starterGroups);
   saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
  }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
- await obLeaveHistory();
+ clearObDraft();await obLeaveHistory();
  resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
  if(importedIds.length||starterIds.length){try{const o=JSON.parse(testStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='pending';testStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}}
  if(importedIds.length){enrichImportedRecipes(importedIds);const loose=meals.filter(m=>importedIds.includes(m.id)&&!m.cat).length;aiToast('Imported '+importedIds.length+(importedIds.length===1?' recipe.':' recipes.')+(loose?' '+loose+(loose===1?' is':' are')+' in Unassigned meals.':''))}

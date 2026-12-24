@@ -110,6 +110,29 @@ def run(b, file):
     assert mine['cat'] in d['cats'] and mine['rotation'] is True, mine
     assert sum(m['name'] == 'Honey garlic chicken' for m in d['meals']) == 1 and any(m['cat'] == 'Chicken' for m in d['meals'])
 
+    # v949: the app closed and opened again (a new tab, so no Back history) carries on at the same step with every choice
+    v = page(); click(v, 'Get started'); click(v, 'Sunday'); click(v, 'Next')
+    def reopen(pg):
+        n = pg.context.new_page(); n.on('pageerror', lambda e: errors.append(str(e))); pg.close()
+        n.goto(BASE + '/' + file); n.locator('#onboardingStep').wait_for(); n.wait_for_timeout(500); return n
+    v = reopen(v); assert step(v) == '2 of 5'
+    click(v, 'Paste text'); v.get_by_label('Recipe text').fill('Title: Kept dish\nIngredients\n1 lb beef\nInstructions\nCook it.'); click(v, 'Review recipe'); v.wait_for_timeout(600)
+    v = reopen(v); assert step(v) == '2 of 5' and v.locator('.setup-added-row').inner_text().strip() == 'Kept dish'
+    click(v, 'Next'); tick(v, 'Tacos', 'Soup'); v = reopen(v); assert step(v) == '3 of 5' and v.locator('.onboarding-themes input:checked').count() == 2
+    click(v, 'Next'); days = v.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label'))"); assert 'Sunday: No dinner' in days
+    v = reopen(v); assert step(v) == '4 of 5' and v.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label'))") == days
+    click(v, 'Next'); v.locator('.setup-starters label', has_text='Ground beef tacos').locator('input').uncheck()
+    v.go_back(); v.wait_for_timeout(250); assert step(v) == '4 of 5', 'phone Back after reopening goes to the step before'
+    click(v, 'Next'); v = reopen(v); assert step(v) == '5 of 5' and not v.locator('.setup-starters label', has_text='Ground beef tacos').locator('input').is_checked()
+    click(v, 'Back'); assert step(v) == '4 of 5'; click(v, 'Next'); click(v, 'Finish'); v.wait_for_timeout(1000)
+    got = [m['name'] for m in core(v)['meals']]; assert got.count('Kept dish') == 1 and 'Ground beef tacos' not in got and 'Turkey and bean chili' in got, got
+    assert store(v, 'mealRotationSetupDraftV1') is None and not v.evaluate("window.history.state?.mealRotationSetup")
+    v.reload(); v.wait_for_timeout(1200); assert v.locator('#onboardingWelcome').count() == 0
+    # a damaged draft starts setup from the beginning; going back to the welcome page forgets it
+    w = page(); click(w, 'Get started'); w.evaluate("()=>{let k='';for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).endsWith('mealRotationSetupDraftV1'))k=localStorage.key(i);localStorage.setItem(k,'{\"step\":\"themes\",\"nights\":5}')}")
+    w.reload(); w.get_by_role('button', name='Get started').wait_for(); click(w, 'Get started'); assert w.locator('.example-night-chip[aria-pressed=true]').count() == 7
+    click(w, 'Back'); assert store(w, 'mealRotationSetupDraftV1') is None
+
     # enough imported recipes for every night: nothing to offer, and only the imports are saved
     u = page(); click(u, 'Get started'); click(u, 'Next'); click(u, 'Recipe file')
     items = [{'@type': 'Recipe', 'name': 'Stew number %d' % n, 'keywords': 'Main', 'recipeIngredient': ['1 lb beef'], 'recipeInstructions': ['Cook the beef.']} for n in range(8)]
