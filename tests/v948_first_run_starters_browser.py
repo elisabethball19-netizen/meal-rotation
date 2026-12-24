@@ -146,6 +146,38 @@ def run(b, file):
     w.reload(); w.get_by_role('button', name='Get started').wait_for(); click(w, 'Get started'); assert w.locator('.example-night-chip[aria-pressed=true]').count() == 7
     click(w, 'Back'); assert store(w, 'mealRotationSetupDraftV1') is None
 
+    # v953 (her phone, 430 recipes and two nights): one main-meal group per night, sides and shopping words unticked, nothing lost
+    z = page(); click(z, 'Get started')
+    counts = {'Veggies': 28, 'Dairy': 27, 'Slow cooker': 20, 'Potato': 19, 'Rice': 16, 'Weekend': 16, 'Soup': 15, 'Pasta': 14, 'Dinner': 11, 'Company': 10, 'Tacos': 10, 'Household': 9, 'Chicken': 8, 'Casserole': 7}
+    many = [{'@type': 'Recipe', 'name': 'Dish %s %d' % (chr(65 + g), n), 'keywords': tag, 'recipeIngredient': ['1 cup thing'], 'recipeInstructions': ['Cook.']} for g, (tag, c) in enumerate(counts.items()) for n in range(c)]
+    ticked = lambda pg: pg.locator('.onboarding-themes label:has(input:checked) span:first-of-type').all_inner_texts()
+    labels = lambda pg: pg.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label')).filter(x=>!x.endsWith('No dinner'))")
+    click(z, 'Next'); pick(z, 'big.json', json.dumps(many).encode()); click(z, 'Next')
+    assert ticked(z) == ['Slow cooker', 'Soup', 'Pasta', 'Tacos', 'Chicken', 'Casserole'], ticked(z)
+    assert 'Dinner' not in z.locator('.onboarding-themes label span:first-of-type').all_inner_texts()
+    click(z, 'Next'); assert len(labels(z)) == 7 and all(' · ' not in l for l in labels(z))
+    for _ in range(3): click(z, 'Back')
+    for day in ['Monday', 'Wednesday', 'Thursday', 'Friday', 'Sunday']: click(z, day)
+    click(z, 'Next'); click(z, 'Next'); assert ticked(z) == ['Slow cooker', 'Soup'], 'fewer nights, fewer ticks: ' + str(ticked(z)); shot(z, '11-two-nights')
+    click(z, 'Next'); assert labels(z) == ['Tuesday: Soup', 'Saturday: Slow cooker'] and z.locator('.setup-loose').count() == 0, labels(z)
+    click(z, 'Back'); tick(z, 'Pasta', 'Tacos', 'Veggies'); click(z, 'Next')
+    assert labels(z) == ['Tuesday: Soup', 'Saturday: Slow cooker'] and z.locator('.setup-loose-name').all_inner_texts() == ['Veggies', 'Pasta', 'Tacos'], labels(z); shot(z, '12-extras'); fits(z)
+    # her own ticks survive a change of nights, and a waiting group takes the new night
+    for _ in range(3): click(z, 'Back')
+    click(z, 'Thursday'); click(z, 'Next'); click(z, 'Next'); assert len(ticked(z)) == 5; click(z, 'Next')
+    assert 'Thursday: Pasta' in labels(z), labels(z)
+    # she can still put two on one night
+    z.locator('.setup-loose-name', has_text='Tacos').click(); z.wait_for_timeout(200); z.locator('[aria-modal=true] .setup-pick', has_text='Thursday').click(); z.wait_for_timeout(250)
+    assert any(' · ' in l and 'Tacos' in l for l in labels(z)), labels(z)
+    # a group taken off its night stays off
+    z.locator('.setup-day-card[aria-label^="Saturday:"]').click(); z.wait_for_timeout(200); z.locator('[aria-modal=true] .setup-pick', has_text='Slow cooker').click(); z.locator('.setup-pick-done').click(); z.wait_for_timeout(250)
+    z = reopen(z); click(z, 'Back'); click(z, 'Next'); assert 'Slow cooker' in z.locator('.setup-loose-name').all_inner_texts(), labels(z)
+    click(z, 'Next'); click(z, 'Finish'); z.wait_for_timeout(1500); d = core(z); by = {}
+    for m in d['meals']: by[m['cat']] = by.get(m['cat'], 0) + 1
+    mine = [m for m in d['meals'] if m['name'].startswith('Dish ')]
+    assert len(mine) == len(many) and all(m['labels'] and m['cat'] for m in mine), by
+    assert by['Slow cooker'] == 20 and by['Veggies'] == 28 and by['Sides'] == 19 and by['Dinners'] >= 27 + 16 + 16 + 11 + 10 + 9 + 8 + 7, by
+
     # enough imported recipes for every night: nothing to offer, and only the imports are saved
     u = page(); click(u, 'Get started'); click(u, 'Next')
     items = [{'@type': 'Recipe', 'name': 'Stew number %d' % n, 'keywords': 'Main', 'recipeIngredient': ['1 lb beef'], 'recipeInstructions': ['Cook the beef.']} for n in range(8)]

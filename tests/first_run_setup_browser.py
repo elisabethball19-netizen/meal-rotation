@@ -146,11 +146,11 @@ with sync_playwright() as pw:
     assert 'Nothing is lost' in t2 and x.get_by_role('button', name='Choose for me').count() == 0
     ticked = [n for n in ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main', 'Allergy Friendly'] if x.locator('.onboarding-themes label', has_text=n).first.locator('input').is_checked()]
     assert ticked == ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main'], ticked
-    # v559: more groups than nights -> the smallest pair up (themes have no recipes yet: size 0)
+    # v953: more groups than nights -> one per night, the rest wait under 'Not scheduled' (they no longer pile up)
     for th in ['Pizza', 'Tacos', 'Curry', 'Burgers']: x.locator('.onboarding-themes label', has_text=th).first.locator('input').check()
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
     lab = x.locator('.setup-day-card').evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))")
-    assert [l for l in lab if ' · ' in l] == [l for l in lab if 'Burgers' in l] and 'Curry' in [l for l in lab if 'Burgers' in l][0] and all(' · ' not in l for l in lab if 'Soups' in l), lab
+    assert all(' · ' not in l for l in lab) and 'Friday: Pizza' in lab and x.locator('.setup-loose-name').count() == 1, lab
     finish(x); x.wait_for_timeout(1200)
     r = x.evaluate("()=>{const by={};for(const m of meals){const k=(m.cat||'-')+(m.rotation===false?'*':'');by[k]=(by[k]||0)+1}return {by,weekly:Object.fromEntries(cats.map(c=>[c,groupUsesRotation(c)]))}}")
     by, wk = r['by'], r['weekly']

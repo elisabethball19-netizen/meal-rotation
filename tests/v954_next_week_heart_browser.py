@@ -1,17 +1,17 @@
-"""v953 (S263): a favorite's closed card shows the watermark heart on Next week too, not only This week; open it goes away, and sides never have one.
-Run: python3 tests/v953_next_week_heart_browser.py (360px shots in /tmp/v953)"""
+"""v954 (S263): a favorite's closed card shows the watermark heart on Next week too, not only This week; open it goes away, and sides never have one.
+Run: python3 tests/v954_next_week_heart_browser.py (360px shots in /tmp/v954)"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-OUT = Path('/tmp/v953'); OUT.mkdir(exist_ok=True)
-sb.fixture.HOOK += r"""window.h953={run:c=>{const store=typeof testStorage!=='undefined'?testStorage:localStorage;return eval(c)}};"""
+OUT = Path('/tmp/v954'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += r"""window.h954={run:c=>{const store=typeof testStorage!=='undefined'?testStorage:localStorage;return eval(c)}};"""
 
 def run(b, name):
     tag = name.split('.')[0]
     c, p, errors, _ = sb.open_page(b, name); p.set_viewport_size({'width': 360, 'height': 780}); p.wait_for_timeout(300)
-    ev = lambda code: p.evaluate('c=>h953.run(c)', code)
+    ev = lambda code: p.evaluate('c=>h954.run(c)', code)
     # the fixture plans one meal a week: a long name with a "!" next week, both favorites, then neither
     ev("""window.pick=es=>meals.find(m=>m.id===es.find(e=>e.meal&&e.linkedTo==null).meal.id);
       window.both=[pick(getDisplayedWeekdayMealsForPlan(mealPlans.find(p=>p.id===activePlanId))),pick(previewMealPlanAdvance(null,null,activePlanId).entries)];

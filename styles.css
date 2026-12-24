@@ -4034,6 +4034,7 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 /* v952 (her note 2026-12-24): a setup row says what it takes, and its window has no second choice */
 .setup-import-row>.setup-import-text{display:flex;flex-direction:column;gap:2px;min-width:0}.setup-import-note{color:#6b7280;font-size:12.5px;line-height:1.3}.setup-import-row:disabled{opacity:.45;cursor:default}.setup-import-list+.onboarding-status:empty{display:none}
 .recipe-import-one .recipe-import-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.setup-loose>.setup-loose-note{width:100%;margin-top:-4px;font-size:14px;line-height:1.4}/* v953 */
 .setup-added-list{margin:-6px 0 10px;padding:0 0 0 12px;border-radius:11px;background:#f6faf8}
 .setup-added-row{display:flex;align-items:flex-start;gap:8px}.setup-added-row+.setup-added-row{border-top:1px solid #e4ece8}
 .setup-added-row>span{flex:1;min-width:0;padding:11px 0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
