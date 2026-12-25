@@ -39,6 +39,11 @@ def run(b,name):
     p.evaluate('v990.sync(true)');p.wait_for_selector('.recipe-sync-label');assert len(p.evaluate('v990.state()')['label'])==1
     p.keyboard.press('Escape');p.evaluate('([i,s])=>v990.open(i,s,true,"full")',[ING,STEPS]);p.wait_for_timeout(400)
     s=p.evaluate('v990.state()');assert s['label']==[] and s['step']==[],s
+    # v992: the Split View button names the step at once, both at the top and scrolled to where the steps were left
+    p.locator('.recipe-view-mode').evaluate('b=>b.click()');p.wait_for_selector('.recipe-sync-label',timeout=1500)
+    s=p.evaluate('v990.state()');assert len(s['label'])==1 and len(s['step'])==1,s
+    for _ in range(2): p.locator('.recipe-view-mode').evaluate('b=>b.click()');p.wait_for_timeout(600)
+    s=p.evaluate('v990.state()');assert len(s['label'])==1 and len(s['step'])==1,s
     # numbers follow the printed ones, which restart in each part of the recipe
     p.keyboard.press('Escape');p.evaluate('([i,s])=>v990.open(i,s)',[ING,[{'type':'section','text':'Rice'},{'type':'step','text':'Cook the rice.'},{'type':'section','text':'Peas'},{'type':'step','text':'Stir in the peas.'}]])
     p.wait_for_selector('.recipe-sync-label');steps.nth(0).click();p.wait_for_function('document.querySelector(".recipe-sync-step")?.textContent==="Stir in the peas."')
