@@ -1,4 +1,4 @@
-"""Groceries: toolbar keeps Filter, the eye and +; Select all / Deselect all / Expand all / Collapse all live under More.
+"""Groceries: toolbar keeps the week, Filter and the eye; Select all / Deselect all / Expand all / Collapse all live under More.
 Run: python3 tests/grocery_more_menu_browser.py
 """
 import sys
@@ -16,10 +16,10 @@ def run(browser, name):
     icons = p.locator('.grocery-header-icons > button')
     labels = icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')
     assert not any(l and ('Select all' in l or 'Deselect all' in l or 'Expand all' in l or 'Collapse all' in l) for l in labels), labels
-    # v449: filter + eye in the icon row (Group by meal switch at its right); ⋯ and + in the title row like Meal Groups
-    assert len(labels) == 2 and p.locator('.grocery-header-icons > .grocery-view-control').count() == 1, labels
+    # S265 (v959): the week line, filter and eye in one row; Group by meal, + and ⋯ in the title row like Meal Groups
+    assert len(labels) == 3 and labels[0].startswith('Shopping for this week') and labels[1:] == ['Choose meals', 'Hide checked groceries'], labels
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')  # the tips light bulb is hidden until a tip is closed
-    assert title == ['Add grocery item', 'More grocery options'], title  # v899: + then ⋯, like Meal Groups (was v864)
+    assert title == ['Group by meal', 'Add grocery item', 'More grocery options'], title  # v899: + then ⋯, like Meal Groups (was v864)
     sb.shot(p, name, 'grocery-toolbar')
     more = p.get_by_role('button', name='More grocery options')
     more.click(); p.wait_for_timeout(300)

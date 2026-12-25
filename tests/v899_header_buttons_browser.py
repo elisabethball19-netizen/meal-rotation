@@ -20,8 +20,8 @@ def run(browser, name, width):
         assert p.evaluate('document.documentElement.scrollWidth') <= width, (tab, width)
     g, s = rows['Meal Groups'], rows['Groceries']
     assert [b['label'] for b in g] == ['Filter meals', 'Edit a group', 'More options for Meal Groups'], g  # v912: filter icon first  # v905: the + moved into Edit which group?; the pencil takes its place
-    assert [b['label'] for b in s] == ['Add grocery item', 'More grocery options'], s
-    for a, b in zip(g[1:], s):
+    assert [b['label'] for b in s] [-2:] == ['Add grocery item', 'More grocery options'], s
+    for a, b in zip(g[-2:], s[-2:]):
         assert (a['w'], a['h'], a['glyph']) == (b['w'], b['h'], b['glyph']) == (a['w'], 44, 25), (a, b)
         if a['label'] != 'Edit a group': assert a['icon'] == b['icon'], (a, b)
         assert g[0]['w'] == g[0]['h'] == 44 and g[0]['glyph'] == 25, g[0]

@@ -4079,3 +4079,9 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .leftover-day-circle:disabled{cursor:default;opacity:1}
 .leftover-day-circle:focus-visible{outline:2px solid #3f7a5c;outline-offset:2px}
 /* v957 (D6): the other store's name box under the store list */#settingsPanel .shopping-other-store{box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:inherit;margin:4px 0 6px 28px;width:calc(100% - 28px);min-height:40px;font-size:16px}#settingsPanel .shopping-other-store[hidden]{display:none!important}
+/* S265 (her pick 2026-12-24): a calmer Shopping List. The week is one line beside the filter and the eye; store icons are grey, dark enough to still look tappable */
+.grocery-header-icons>button.grocery-week-line{display:flex;align-items:center;justify-content:flex-start;gap:4px;flex:1 1 auto!important;min-width:0!important;max-width:none!important;padding:0;border:0;background:none;color:#2b4337;font:inherit;font-size:15px;font-weight:600;line-height:1.3;text-align:left;cursor:pointer}
+.grocery-header-icons>button.grocery-week-line.grocery-week-other{color:#7a4e06}
+.grocery-week-chevron{display:inline-flex;flex:none}.grocery-week-chevron svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grocery-week-dates{margin-left:auto;color:#69707d;font-size:14px}
+.grocery-shopping-link{color:#6b7280}

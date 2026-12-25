@@ -3206,8 +3206,14 @@ function placeViewToolbar(controls){
  if(tabBar){const tabMenu=document.querySelector('#list .meal-plan-menu');if(tabMenu){tabBar.after(tabMenu);tabMenu.after(controls)}else tabBar.after(controls);if(categoryRow)controls.after(categoryRow)}
  else document.querySelector('#list')?.prepend(controls);
 }
-// Groceries More menu (2026-11-24): Select all / Deselect all and Expand all / Collapse all live here; Filter, the eye and + stay on the toolbar.
+// Groceries More menu (2026-11-24): Select all / Deselect all and Expand all / Collapse all live here; the week, Filter and the eye stay on the toolbar.
 let groceryMenuState=null;
+// S265: the week line on the Shopping List opens these three choices.
+function openGroceryWeekMenu(pick){
+ const dialog=compactMealDialog('Shopping for','Weeks to shop for',{sheet:true}),list=document.createElement('div');list.className='keep-meal-choices';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Weeks to shop for');
+ for(const [value,text]of [['current','This week'],['next','Next week'],['both','Both weeks']]){const choice=document.createElement('label');choice.className='keep-meal-choice';const radio=document.createElement('input');radio.type='radio';radio.name='grocery-week';radio.value=value;radio.checked=value===groceryPeriod;radio.onclick=()=>dialog.run(()=>pick(value));const dates=document.createElement('span');dates.className='grocery-week-dates';dates.textContent=groceryWeekDates(value);choice.append(radio,document.createTextNode(text),dates);list.append(choice)}
+ dialog.box.append(list);
+}
 function openGroceryMoreMenu(expandAll,expandState){
  const dialog=compactMealDialog('Groceries','Grocery options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close grocery options');
  const row=(icon,label,action,off=false)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;if(off){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('select-all-muted')}else button.onclick=()=>dialog.run(action);dialog.box.append(button)};

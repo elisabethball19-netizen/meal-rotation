@@ -15,11 +15,11 @@ def run(browser, name):
     p.set_viewport_size({'width': 360, 'height': 740})
     p.evaluate('follow126.seed()'); p.wait_for_timeout(500)
     p.evaluate('follow126.grocery()'); p.wait_for_timeout(500)
-    p.get_by_role('switch', name='Group by meal', exact=True).check(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='Group by meal', exact=True).click(); p.wait_for_timeout(300)
     assert p.locator('.grocery-meal-section .grocery-contribution-edit').count() == 0, 'no pencil on grouped rows'
     row = p.locator('.grocery-meal-section .master-grocery-item').first
     row.locator('.grocery-ingredient-name').click(); p.wait_for_timeout(400)
-    assert p.locator('.manual-grocery-field, input[type=text]').first.is_visible(), 'edit box opens when the ingredient is tapped'
+    assert p.locator('[role=dialog] .manual-grocery-field').first.is_visible(), 'edit box opens when the ingredient is tapped'
     assert not errors, errors
     c.close(); print('PASS', name)
 
