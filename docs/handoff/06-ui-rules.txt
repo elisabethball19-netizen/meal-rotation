@@ -44,3 +44,4 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 42. A small x inside a row is 20px in #555, like the remove-side x, not the dialog's 25px X. Same rule as Task Planner's 70. [her note 2026-12-23 3:57 PM, v943]
 43. Icons side by side look the same size: match the drawn height, not the box (the merge arrow fills its box, so it is 20px beside a 25px sparkle). [her note 2026-12-23 8:46 PM, v945]
 44. Day circles or day buttons use each day's own color (colorForDay) when picked, never plain green. [her note 2026-12-24, v956]
+45. A highlight ring never cuts through a row or shows a sliver of what is behind: around a pop-up it is the pop-up's own edge, a tall pop-up ends between two rows, and a ring inside another has clear space (or they are one ring). [her notes 2026-12-24 10:14 PM and 2026-12-25 9:18-9:21 AM, v968-v969]

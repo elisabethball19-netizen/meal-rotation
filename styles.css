@@ -4099,6 +4099,9 @@ body:has(> .meal-tour){padding-bottom:70vh}
 .meal-tour-tap{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:0;border:2.5px solid #327453;border-radius:12px;background:none;animation:meal-tour-tap 1.6s ease-out infinite}.meal-tour-tap::before{content:'';position:absolute;inset:-6px}
 @keyframes meal-tour-tap{0%{box-shadow:0 0 0 0 #32745380}70%,100%{box-shadow:0 0 0 9px #32745300}}
 .meal-tour-card{transition:opacity .25s}.meal-tour-card.meal-tour-waiting{opacity:0;pointer-events:none;transition:none}
+.meal-tour-picture *{animation:none!important;transition:none!important}
+/* v969: the page behind a pictured pop-up goes soft, so no half words peek out around it */
+.meal-tour:has(>.meal-tour-picture)::before{content:'';position:absolute;inset:var(--tour-clear,0px) 0 var(--tour-bar,0px);backdrop-filter:blur(3px)}
 .meal-tour-arrive .meal-tour-dim>mask+rect,.meal-tour-arrive .meal-tour-picture{animation:meal-tour-pop .3s ease-out}.meal-tour-pop{animation:meal-tour-pop .2s ease-out}@keyframes meal-tour-pop{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.meal-tour-tap{animation:none}.meal-tour-card{transition:none}}
 .meal-tour-dim,.meal-tour-card{z-index:1}.meal-tour-picture{position:fixed;inset:0;z-index:0}.meal-tour-page{position:absolute;left:0;right:0;bottom:0;overflow:hidden;background:#fff}

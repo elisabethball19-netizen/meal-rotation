@@ -50,19 +50,19 @@ def run(browser, name):
     for start in ('Meals', 'Groceries', 'Meal Groups'):
         tap(start); wait(); open_tour()
         # Next only: the shown cards, their page, and what is lit in the bottom bar (plus the button to tap next)
-        for i, (n, where, lit) in enumerate(((0, 'top', 'Meals'), (1, 'top', 'Meals'), (2, 'top', 'Meals'), (3, 'grocery', 'Meal Groups,Groceries'), (4, 'groups', 'Meal Groups'), (4, 'groups', 'Meal Groups'))):
+        for i, (n, where, lit) in enumerate(((0, 'top', 'Meals'), (1, 'top', 'Meals'), (2, 'top', 'Meals,Groceries'), (3, 'grocery', 'Meal Groups,Groceries'), (4, 'groups', 'Meal Groups'), (4, 'groups', 'Meal Groups'))):
             assert title.inner_text() == TITLES[n] and count.inner_text() == '%d of 5' % (n + 1), (start, i, title.inner_text())
             assert page() == where; check('%s-%d' % (start.replace(' ', ''), i + 1)); assert p.evaluate(LIT) == lit, (i, p.evaluate(LIT))
             assert p.evaluate(GAP) >= 5, (i, p.evaluate(GAP))
             assert p.evaluate("document.activeElement.id") == 'mealTourTitle'
             assert (p.locator('.plan-card-expanded').count() == 1) == (i == 1) and (p.locator('.master-category-open').count() == 1) == (i == 5), i
-            assert ('Want more?' in p.locator('.meal-tour-card').inner_text()) == (i == 5)
+            assert ('Want more?' in p.locator('.meal-tour-card').inner_text()) == (i == 5) and ev('rotationWeekOffset') == (1 if i == 2 else 0)
             if i < 5: tap('Next')
         back(); assert title.inner_text() == TITLES[4] and not p.locator('.master-category-open').count(), 'Back closes the group'
         back(); assert title.inner_text() == TITLES[3] and page() == 'grocery'
-        # next week: a tap shows it, Back returns to this week
-        tap('Back'); assert title.inner_text() == TITLES[2]; assert p.evaluate(GAP) >= 5, p.evaluate(GAP); p.locator('.meal-tour-tap').click(); wait(1300); assert ev('rotationWeekOffset') == 1 and p.evaluate(LIT) == 'Meals,Groceries'; check('nextweek')
-        back(); assert ev('rotationWeekOffset') == 0 and title.inner_text() == TITLES[2]; p.locator('.meal-tour-tap').click(); wait(1300)
+        # card two asks for Next week, card three shows it; Back returns to this week with the meal open
+        tap('Back'); assert title.inner_text() == TITLES[2] and ev('rotationWeekOffset') == 1; back(); assert title.inner_text() == TITLES[1] and ev('rotationWeekOffset') == 0 and p.locator('.plan-card-expanded').count() == 1
+        assert p.evaluate(GAP) >= 5, p.evaluate(GAP); p.locator('.meal-tour-tap').click(); wait(1500); assert ev('rotationWeekOffset') == 1 and p.evaluate(LIT) == 'Meals,Groceries'; check('nextweek')
         for want in ('grocery', 'groups', 'groups'): p.locator('.meal-tour-tap').click(); wait(2500); assert page() == want
         tap('Done'); wait(400); assert not tour.count() and page() == 'top' and ev('rotationWeekOffset') == 0 and not steps() and not p.locator('.plan-card-expanded').count(), start
         assert not p.evaluate("document.body.classList.contains('meal-tour-on')")
@@ -97,7 +97,7 @@ def run(browser, name):
     p.screenshot(path=str(OUT / (app + '-lastday-week.png'))); open_tour(); assert p.evaluate(RING) and p.locator('.meal-tour-tap').count(), 'last day'; check('lastday-1'); arrow.click(); wait(1700); check('lastday-2'); tap('End tutorial'); ev('weekdayCategories=%s;mealPlans.find(p=>p.id===activePlanId).weekdayCategories=weekdayCategories;render()' % keep); wait()
     # a redraw behind the card keeps the lit part right; Tab stays in the card; Help is reachable again
     open_tour(); tap('Next'); ev('renderList({readOnly:true})'); wait(); check('redraw')
-    for _ in range(4): p.keyboard.press('Tab'); assert p.evaluate("!!document.activeElement.closest('.meal-tour-card')")
+    for _ in range(4): p.keyboard.press('Tab'); assert p.evaluate("!!document.activeElement.closest('.meal-tour')")
     tap('End tutorial'); wait()
     # Next week showing, Group by meal, every name long, large text, small phone, sideways
     ev("rotationWeekOffset=1;%s.setItem('mealRotationGroceryViewV1','meal');meals.forEach(m=>m.name='Slow Roasted Boneless Pork Shoulder with Charred Chimichurri and Pickled Onions '+m.id);render()" % st); wait()

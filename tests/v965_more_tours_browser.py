@@ -12,10 +12,10 @@ sb.fixture.HOOK += "window.h964={x:src=>eval(src)};"
 OUT = Path('/tmp/v965'); OUT.mkdir(exist_ok=True)
 TOURS = {'How your meals are picked': ['Every day has a group', 'Choose a day’s groups', 'Recipes wait in line', 'Tired of a recipe?', 'Want one sooner?'],
          'What a meal card can do': ['Fix the recipe or its groceries', 'Not tonight?', 'Cook more or less', 'Tell the app what you think', 'Add a side'],
-         'Groceries': ['See what each item is for', 'Decide once what you buy', 'Change one meal, just this week', 'Add anything else', 'Shop your way', 'Set it up once'],
+         'Groceries': ['See what each item is for', 'Decide once what you buy', 'Add anything else', 'Shop your way', 'Change one meal, just this week', 'Set it up once'],
          'Ask AI': ['Choose your AI', 'Ask for ideas or help', 'Say it once', 'Send it to your AI', 'Bring the answer back']}
 # cards shown when every lit button is tapped (v967), and when only Next is pressed (a tap that is only for fun is passed by)
-STATES = {'How your meals are picked': (7, 5), 'What a meal card can do': (10, 5), 'Groceries': (11, 8), 'Ask AI': (9, 8)}
+STATES = {'How your meals are picked': (6, 6), 'What a meal card can do': (10, 5), 'Groceries': (11, 9), 'Ask AI': (9, 8)}
 RING = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector('.meal-tour-tap'),line=document.querySelector('.meal-tour-try');if(!ring||!line)return !ring&&!line;
   const r=b(ring),k=b(document.querySelector('.meal-tour-card')),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
   return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth&&(r.bottom<=k.top||r.top>=k.bottom)&&[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].some(h=>{const q=b(h);return q.left<=x&&q.right>=x&&q.top<=y&&q.bottom>=y})}"""
@@ -25,6 +25,13 @@ LIT = """()=>{const holes=[...document.querySelectorAll('.meal-tour-dim rect[str
 GAP = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector('.meal-tour-tap');if(!ring||ring.getBoundingClientRect().top>b(document.querySelector('.meal-tour-card')).top)return 99;
   const r=b(ring),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;const f=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(b).find(q=>q.left<x&&q.right>x&&q.top<y&&q.bottom>y);
   const d=[r.left-f.left,f.right-r.right,r.top-f.top,f.bottom-r.bottom];return d.every(v=>Math.abs(v)<1)?99:Math.round(Math.min(...d)*10)/10}"""
+
+# a pictured pop-up (v969): its frame is its own edge, it ends between two rows, and the page behind it is soft
+POPUP = """()=>{const panel=document.querySelector('.meal-tour-picture>[class]>*');if(!panel||document.querySelector('.meal-tour-page'))return '';
+  const p=panel.getBoundingClientRect(),holes=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(e=>e.getBoundingClientRect()),f=holes.find(h=>Math.abs(h.left-p.left)<3.5&&Math.abs(h.right-p.right)<3.5);
+  if(!f)return 'frame '+JSON.stringify([p,holes]);if(f.top<p.top-1.5||f.bottom>p.bottom+1.5)return 'wider than the pop-up';
+  if(!getComputedStyle(document.querySelector('.meal-tour'),'::before').backdropFilter.includes('blur'))return 'not soft';if(f.height<110)return '';
+  const cut=[...panel.querySelectorAll('label,button,input')].map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.width>1&&r.height>1&&r.height<130&&((r.top<f.bottom-(document.querySelector('.meal-tour-tap')?10:3)/* a row's empty edge under the ring is fine */&&r.bottom>f.bottom+3)||(r.top<f.top-3&&r.bottom>f.top+3)));return cut.map(([e])=>e.textContent.slice(0,30)||e.tagName).join('|')}"""
 
 
 def run(browser, name):
@@ -56,9 +63,11 @@ def run(browser, name):
         lit = [h for h in g['holes'] if h['t'] < bar['t'] - 10]; assert lit, where
         for h in lit: assert h['b'] <= card['t'] and h['t'] >= 0 and h['b'] - h['t'] > 20 and h['r'] - h['l'] > 30, where
         assert p.evaluate(RING), ('ring', where)
+        assert not p.evaluate(POPUP), ('popup', p.evaluate(POPUP), where)
         g = p.evaluate(GAP); assert g >= (5 if label.startswith('normal') else 3), ('gap', g, where)
         want = ev("!showTop?'groups':groceryTabActive?'grocery':aiTabActive?'ai':'top'"); button = p.locator('#mealBottomNav [data-destination=%s]' % want)
-        assert p.evaluate(LIT) == (button.inner_text().strip() if button.count() else ''), (want, p.evaluate(LIT), where)
+        got = set(filter(None, p.evaluate(LIT).split(','))); own = {button.inner_text().replace('\n', ' ').strip()} if button.count() else set(); ask = p.locator('.meal-tour-try')
+        assert own <= got and all('Now tap ' + tab + '.' in ask.inner_text() for tab in got - own), (want, got, where)
 
     def walk(which, label, titles=None, taps=True):
         """to the last card: tapping whatever is lit, or with Next only. Ends on the last card, not yet Done"""
@@ -97,7 +106,7 @@ def run(browser, name):
     # Back on the first card ends it on the same page; quick taps do no harm; Back then walks the pages as before
     nav('top'); nav('grocery'); open_tour('Groceries'); back(); assert not tour.count() and ev('groceryTabActive') and not steps()
     open_tour('Groceries')
-    for _ in range(7): p.locator('.onboarding-next').click()
+    for _ in range(8): p.locator('.onboarding-next').click()
     assert title.inner_text() == 'Set it up once'; tap('Done'); wait(450); back(); assert not ev('groceryTabActive')
     # Settings and the pop-ups still open and close with Back afterwards
     p.locator('#settings').click(); wait(); assert p.locator('#settingsPanel').is_visible() and steps(); back(); assert not p.locator('#settingsPanel').is_visible()
@@ -106,6 +115,13 @@ def run(browser, name):
     ev("%s.setItem(AI_FEATURES_KEY,'off');%s.setItem(AI_TARGET_KEY,'copy');render()" % (st, st)); nav('top'); open_tour('Ask AI')
     walk('Ask AI', 'off'); tap('Back'); tap('Back'); assert 'Copy request' in p.locator('.meal-tour-card').inner_text() or (tap('Next') or 'Copy request' in p.locator('.meal-tour-card').inner_text()); tap('End tutorial'); wait()
     ev("%s.setItem(AI_FEATURES_KEY,'on');render()" % st); wait()
+    # Settings with icons only on the meal cards: one even square around the icon, and its name in the words
+    ev("document.body.classList.add('hide-action-labels')"); nav('grocery'); open_tour('Groceries')
+    while title.inner_text() != 'Change one meal, just this week': tap('Next')
+    assert 'It’s Groceries' in p.locator('.meal-tour-card').inner_text().replace('\n', ' ')
+    box = p.evaluate("()=>{const b=e=>e.getBoundingClientRect(),r=b(document.querySelector('.meal-tour-tap')),i=b([...document.querySelectorAll('.plan-card-expanded .shared-meal-action-grid>button')].find(x=>x.textContent.includes('Groceries')).querySelector('svg'));return [r.width,r.height,(r.left+r.right-i.left-i.right)/2,(r.top+r.bottom-i.top-i.bottom)/2]}")
+    assert abs(box[0] - box[1]) < 1 and abs(box[2]) < 1 and abs(box[3]) < 1, box; check('Groceries', 9, 'icons'); tap('End tutorial'); wait()
+    open_tour('What a meal card can do'); walk('What a meal card can do', 'icons'); tap('Done'); ev("document.body.classList.remove('hide-action-labels')")
     # long names, large text, small phone, groceries by meal
     ev("%s.setItem('mealRotationGroceryViewV1','meal');meals.forEach(m=>m.name='Slow Roasted Boneless Pork Shoulder with Charred Chimichurri and Pickled Onions '+m.id);render()" % st); wait()
     for label, size, text in (('large', (360, 700), 'extra'), ('small', (320, 568), 'normal')):
@@ -117,7 +133,7 @@ def run(browser, name):
     if p.locator('[role=dialog]').count(): back()
     open_tour('What a meal card can do'); walk('What a meal card can do', 'empty', ['Plan a meal first']); tap('Done')
     open_tour('How your meals are picked'); walk('How your meals are picked', 'empty', TOURS['How your meals are picked'][:2]); tap('Done')
-    open_tour('Groceries'); walk('Groceries', 'empty', [t for i, t in enumerate(TOURS['Groceries']) if i not in (0, 2)]); tap('Done')
+    open_tour('Groceries'); walk('Groceries', 'empty', [t for i, t in enumerate(TOURS['Groceries']) if i not in (0, 4)]); tap('Done')
     c.close(); assert not errors, errors
     print('PASS', name)
 
