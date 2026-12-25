@@ -67,6 +67,7 @@ def run(browser, name):
         g = p.evaluate(GAP); assert g >= (5 if label.startswith('normal') else 3), ('gap', g, where)
         want = ev("!showTop?'groups':groceryTabActive?'grocery':aiTabActive?'ai':'top'"); button = p.locator('#mealBottomNav [data-destination=%s]' % want)
         got = set(filter(None, p.evaluate(LIT).split(','))); own = {button.inner_text().replace('\n', ' ').strip()} if button.count() else set(); ask = p.locator('.meal-tour-try')
+        if p.locator('.meal-tour-page').count(): assert not got, ('Settings lights no tab', got, where); own = set()
         assert own <= got and all('Now tap ' + tab + '.' in ask.inner_text() for tab in got - own), (want, got, where)
 
     def walk(which, label, titles=None, taps=True):

@@ -4097,8 +4097,9 @@ body:has(> .meal-tour){padding-bottom:70vh}
 .meal-tour-card .onboarding-nav{margin-top:12px}
 /* v967: the button to try; the next words wait while what it opens slides or pops open */
 .meal-tour-tap{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:0;border:2.5px solid #327453;border-radius:12px;background:none;animation:meal-tour-tap 1.6s ease-out infinite}.meal-tour-tap::before{content:'';position:absolute;inset:-6px}
+.meal-tour-tap-dim{animation-name:meal-tour-tap-dim}@keyframes meal-tour-tap-dim{0%{box-shadow:0 0 0 0 #fff}70%,100%{box-shadow:0 0 0 13px #fff0}}
 @keyframes meal-tour-tap{0%{box-shadow:0 0 0 0 #32745380}70%,100%{box-shadow:0 0 0 9px #32745300}}
-.meal-tour-card{transition:opacity .25s}.meal-tour-card.meal-tour-waiting{opacity:0;pointer-events:none;transition:none}
+.meal-tour-card.meal-tour-waiting{opacity:0;pointer-events:none}
 .meal-tour-picture *{animation:none!important;transition:none!important}
 /* v970 (her ask): what a tutorial opens comes up gradually, above the dimming, and only then gets its ring */
 .meal-tour-rising .meal-tour-picture{z-index:2}.meal-tour-soft::before{animation:meal-tour-pop .45s ease-out}
@@ -4106,9 +4107,11 @@ body:has(> .meal-tour){padding-bottom:70vh}
 @keyframes meal-tour-rise{from{opacity:0;transform:translateY(28px) scale(.9)}}@keyframes meal-tour-sheet{from{opacity:.3;transform:translateY(70%)}}@keyframes meal-tour-glide{from{transform:translateY(var(--tour-from))}}
 /* v969: the page behind a pictured pop-up goes soft, so no half words peek out around it */
 .meal-tour:has(>.meal-tour-picture)::before{content:'';position:absolute;inset:var(--tour-clear,0px) 0 var(--tour-bar,0px);backdrop-filter:blur(3px)}
-.meal-tour-arrive .meal-tour-dim>mask+rect{animation:meal-tour-pop .3s ease-out}@keyframes meal-tour-pop{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){.meal-tour-tap{animation:none}.meal-tour-card{transition:none}}
-.meal-tour-dim,.meal-tour-card{z-index:1}.meal-tour-picture{position:fixed;inset:0;z-index:0}.meal-tour-page{position:absolute;left:0;right:0;bottom:0;overflow:hidden;background:#fff}
+.meal-tour-arrive .meal-tour-dim>mask+rect,.meal-tour-arrive .meal-tour-frame{animation:meal-tour-pop .45s ease-out}@keyframes meal-tour-pop{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.meal-tour-tap{animation:none}.meal-tour-tap-dim{box-shadow:0 0 0 3px #ffffffb3}}
+.meal-tour-dim,.meal-tour-card{z-index:1}.meal-tour-picture{position:fixed;inset:0;z-index:0}.meal-tour-page{position:absolute;left:0;right:0;bottom:-60vh;overflow:hidden;background:#fff}
 .help-tours{margin:6px 0 16px}.help-tour-row{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin:0;padding:6px 0;border:0;border-bottom:1px solid #e6e9ee;border-radius:0;background:none;color:inherit;font:inherit;font-size:calc(16px*var(--meal-text-factor,1));text-align:left;cursor:pointer}.help-tour-row span{flex:1}.help-tour-row svg{width:20px;height:20px;flex:none;fill:none;stroke:#444;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 html body.meal-tour-on #mealBottomNav{display:flex!important}
+/* v971 (her check): with Settings open in a tutorial, no page's button looks picked, and Settings' own save bar stays out of the picture */
+html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view{color:#333!important;font-weight:inherit}html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view svg{background:none;stroke-width:1.8}.meal-tour-page .settings-footer{display:none!important}
 body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!important}
