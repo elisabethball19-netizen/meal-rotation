@@ -13,6 +13,10 @@ OUT = Path('/tmp/v963'); OUT.mkdir(exist_ok=True)
 TITLES = ['Your week is planned', 'Change any meal', 'Next week plans itself', 'Your shopping list is ready', 'Your recipes live here']
 # the bottom-bar button that is lit (its words)
 LIT = """()=>{const holes=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(r=>r.getBoundingClientRect()),lit=[...document.querySelectorAll('#mealBottomNav [data-destination]')].filter(b=>{const r=b.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return holes.some(h=>h.left<x&&h.right>x&&h.top<y&&h.bottom>y)});return lit.map(b=>b.textContent.trim()).join()}"""
+# the ring and the frame around it are one and the same, or have clear space between them (v968); gives the smallest space
+GAP = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector('.meal-tour-tap');if(!ring||ring.getBoundingClientRect().top>b(document.querySelector('.meal-tour-card')).top)return 99;
+  const r=b(ring),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;const f=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(b).find(q=>q.left<x&&q.right>x&&q.top<y&&q.bottom>y);
+  const d=[r.left-f.left,f.right-r.right,r.top-f.top,f.bottom-r.bottom];return d.every(v=>Math.abs(v)<1)?99:Math.round(Math.min(...d)*10)/10}"""
 
 
 def run(browser, name):
@@ -49,6 +53,7 @@ def run(browser, name):
         for i, (n, where, lit) in enumerate(((0, 'top', 'Meals'), (1, 'top', 'Meals'), (2, 'top', 'Meals'), (3, 'grocery', 'Meal Groups,Groceries'), (4, 'groups', 'Meal Groups'), (4, 'groups', 'Meal Groups'))):
             assert title.inner_text() == TITLES[n] and count.inner_text() == '%d of 5' % (n + 1), (start, i, title.inner_text())
             assert page() == where; check('%s-%d' % (start.replace(' ', ''), i + 1)); assert p.evaluate(LIT) == lit, (i, p.evaluate(LIT))
+            assert p.evaluate(GAP) >= 5, (i, p.evaluate(GAP))
             assert p.evaluate("document.activeElement.id") == 'mealTourTitle'
             assert (p.locator('.plan-card-expanded').count() == 1) == (i == 1) and (p.locator('.master-category-open').count() == 1) == (i == 5), i
             assert ('Want more?' in p.locator('.meal-tour-card').inner_text()) == (i == 5)
@@ -56,7 +61,7 @@ def run(browser, name):
         back(); assert title.inner_text() == TITLES[4] and not p.locator('.master-category-open').count(), 'Back closes the group'
         back(); assert title.inner_text() == TITLES[3] and page() == 'grocery'
         # next week: a tap shows it, Back returns to this week
-        tap('Back'); assert title.inner_text() == TITLES[2]; p.locator('.meal-tour-tap').click(); wait(1300); assert ev('rotationWeekOffset') == 1 and p.evaluate(LIT) == 'Meals,Groceries'; check('nextweek')
+        tap('Back'); assert title.inner_text() == TITLES[2]; assert p.evaluate(GAP) >= 5, p.evaluate(GAP); p.locator('.meal-tour-tap').click(); wait(1300); assert ev('rotationWeekOffset') == 1 and p.evaluate(LIT) == 'Meals,Groceries'; check('nextweek')
         back(); assert ev('rotationWeekOffset') == 0 and title.inner_text() == TITLES[2]; p.locator('.meal-tour-tap').click(); wait(1300)
         for want in ('grocery', 'groups', 'groups'): p.locator('.meal-tour-tap').click(); wait(2500); assert page() == want
         tap('Done'); wait(400); assert not tour.count() and page() == 'top' and ev('rotationWeekOffset') == 0 and not steps() and not p.locator('.plan-card-expanded').count(), start

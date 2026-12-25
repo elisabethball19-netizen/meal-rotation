@@ -21,6 +21,10 @@ RING = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector(
   return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth&&(r.bottom<=k.top||r.top>=k.bottom)&&[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].some(h=>{const q=b(h);return q.left<=x&&q.right>=x&&q.top<=y&&q.bottom>=y})}"""
 # the bottom-bar button that is lit
 LIT = """()=>{const holes=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(r=>r.getBoundingClientRect()),lit=[...document.querySelectorAll('#mealBottomNav [data-destination]')].filter(b=>{const r=b.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return holes.some(h=>h.left<x&&h.right>x&&h.top<y&&h.bottom>y)});return lit.map(b=>b.textContent.trim()).join()}"""
+# the ring and the frame around it are one and the same, or have clear space between them (v968); gives the smallest space
+GAP = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector('.meal-tour-tap');if(!ring||ring.getBoundingClientRect().top>b(document.querySelector('.meal-tour-card')).top)return 99;
+  const r=b(ring),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;const f=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(b).find(q=>q.left<x&&q.right>x&&q.top<y&&q.bottom>y);
+  const d=[r.left-f.left,f.right-r.right,r.top-f.top,f.bottom-r.bottom];return d.every(v=>Math.abs(v)<1)?99:Math.round(Math.min(...d)*10)/10}"""
 
 
 def run(browser, name):
@@ -52,6 +56,7 @@ def run(browser, name):
         lit = [h for h in g['holes'] if h['t'] < bar['t'] - 10]; assert lit, where
         for h in lit: assert h['b'] <= card['t'] and h['t'] >= 0 and h['b'] - h['t'] > 20 and h['r'] - h['l'] > 30, where
         assert p.evaluate(RING), ('ring', where)
+        g = p.evaluate(GAP); assert g >= (5 if label.startswith('normal') else 3), ('gap', g, where)
         want = ev("!showTop?'groups':groceryTabActive?'grocery':aiTabActive?'ai':'top'"); button = p.locator('#mealBottomNav [data-destination=%s]' % want)
         assert p.evaluate(LIT) == (button.inner_text().strip() if button.count() else ''), (want, p.evaluate(LIT), where)
 

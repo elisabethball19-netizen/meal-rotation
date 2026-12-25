@@ -792,7 +792,7 @@ function placeMealTour(scroll=false){
  if(rects.length){
   const shown=together?rects:rects.filter((r,i)=>!i||r.bottom<=limit),parts=[];
   for(const r of shown){const near=step.split?parts.find(part=>Math.abs(part.at(-1).left-r.left)<12&&r.top-part.at(-1).bottom<12):parts[0];if(near)near.push(r);else parts.push([r])}/* two buttons right under each other share one frame */
-  for(const part of parts){const x=Math.max(3,Math.min(...part.map(r=>r.left))-pad),y=Math.max(roof+3,Math.min(...part.map(r=>r.top))-(step.split?0:pad)),right=Math.min(W-3,Math.max(...part.map(r=>r.right))+pad+(step.row?4:0)),bottom=Math.min(limit+pad,Math.max(...part.map(r=>r.bottom))+(step.split?0:pad));if(bottom-y>20){holes.push([x,y,right-x,bottom-y]);edge=Math.max(edge??0,bottom)}}
+  for(const part of parts){const x=Math.max(3,Math.min(...part.map(r=>r.left))-pad-(step.row?4:0)),y=Math.max(roof+3,Math.min(...part.map(r=>r.top))-(step.split?0:pad)),right=Math.min(W-3,Math.max(...part.map(r=>r.right))+pad+(step.row?4:0)),bottom=Math.min(limit+pad,Math.max(...part.map(r=>r.bottom))+(step.split?0:pad));if(bottom-y>20){holes.push([x,y,right-x,bottom-y]);edge=Math.max(edge??0,bottom)}}
  }
  /* the button of the page the card is on is always lit (v966, her ask); a pictured pop-up stops above the bar */
  if(picture)picture.style.clipPath='inset(-9999px 0 '+(H-navTop+new DOMMatrix(getComputedStyle(picture).transform).m42)+'px 0)';
@@ -805,6 +805,13 @@ function placeMealTour(scroll=false){
   else if(spot.width<=56&&spot.height<=64&&!target.matches('.plan-date')&&!step.split){const w=target.matches('.preference-switch-control')?spot.width+12:40,h=target.matches('.preference-switch-control')?spot.height+12:40;box=new DOMRect(Math.min(spot.left+spot.width/2,W-34)-w/2,spot.top+spot.height/2-h/2,w,h)}
   else if(!target.matches('.plan-date,.master-category-header,.iconbtn')&&!target.closest('.ask-ai-page')){/* around its words */const range=document.createRange();range.selectNodeContents(target);const r=range.getBoundingClientRect(),x=Math.max(5,r.left-5),h=Math.max(36,r.height+12);box=new DOMRect(x,r.top+r.height/2-h/2,Math.min(W-5,r.right+9)-x,h)}
   if(!inBar&&(box.bottom>card.getBoundingClientRect().top-2||box.top<roof)){tour.noTap=true;ring?.remove();card.querySelector('.meal-tour-try')?.remove();placeMealTour(scroll);return}
+  const x=box.left+box.width/2,y=box.top+box.height/2,room=6,frame=!inBar&&holes.find(([l,t,w,h])=>x>l&&x<l+w&&y>t&&y<t+h);
+  if(frame){/* the ring never crowds the frame it sits in: they are one, or there's clear space between them (v968, her check) */
+   let [l,t,w,h]=frame,r=l+w,b=t+h;
+   if(w-box.width<16&&h-box.height<16)box=new DOMRect(l,t,w,h);
+   else{l=Math.max(3,Math.min(l,box.left-room));r=Math.min(W-3,Math.max(r,box.right+room));t=Math.max(roof+3,Math.min(t,box.top-room));b=Math.min(card.getBoundingClientRect().top-5,Math.max(b,box.bottom+room));frame.splice(0,4,l,t,r-l,b-t);
+    const left=Math.max(box.left,l+room),right=Math.min(box.right,r-room),square=box.width<=44;box=square?new DOMRect(right<box.right?right-box.width:left,box.top,box.width,box.height):new DOMRect(left,box.top,right-left,box.height)}
+  }
   if(!ring){ring=document.createElement('button');ring.type='button';ring.className='meal-tour-tap';ring.setAttribute('aria-label','Try it');ring.onclick=tapTourStep;card.before(ring)}
   ring.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px';if(inBar)holes.push([box.left,box.top,box.width,box.height]);
  }else{ring?.remove();if(!tour.slide)card.querySelector('.meal-tour-try')?.remove()}
