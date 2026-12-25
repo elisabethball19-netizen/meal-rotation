@@ -30,7 +30,7 @@ def run(b, file):
     def start(p, cook):
         click(p, 'Get started')
         for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']:
-            if d not in cook: click(p, d)
+            if d in cook: click(p, d)
         click(p, 'Next')
     counts = {'Veggies': 28, 'Slow cooker': 20, 'Soup': 15, 'Pasta': 14, 'Tacos': 10, 'Casserole': 7}
     many = [{'@type': 'Recipe', 'name': 'Dish %s %d' % (chr(65 + g), n), 'keywords': tag, 'recipeIngredient': ['1 cup thing'], 'recipeInstructions': ['Cook.']} for g, (tag, c) in enumerate(counts.items()) for n in range(c)]
@@ -41,7 +41,7 @@ def run(b, file):
     assert nights(p) == ['Tuesday: Slow cooker', 'Saturday: Soup'] and ideas(p) == ['Soup + Slow cooker'], (nights(p), ideas(p)); shot(p, '1-idea'); fits(p)
     # nothing happens on cancel or phone Back
     click(p, 'Soup + Slow cooker'); name = p.get_by_label('New group name'); assert name.input_value() == 'Soup and slow cooker'; shot(p, '2-name')
-    p.go_back(); p.wait_for_timeout(300); assert step(p) == '4 of 5' and ideas(p) == ['Soup + Slow cooker'] and p.locator('[aria-modal=true]').count() == 0
+    p.go_back(); p.wait_for_timeout(300); assert step(p) == 'Step 4 of 5' and ideas(p) == ['Soup + Slow cooker'] and p.locator('[aria-modal=true]').count() == 0
     click(p, 'Soup + Slow cooker')
     name.fill('  '); click(p, 'Combine groups'); assert 'name' in p.locator('[aria-modal=true]').inner_text() and p.locator('[aria-modal=true]').count() == 1
     name.fill('dinners'); click(p, 'Combine groups'); assert 'already has that name' in p.locator('[aria-modal=true]').inner_text()

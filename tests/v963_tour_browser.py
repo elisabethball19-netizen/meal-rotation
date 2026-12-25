@@ -125,7 +125,7 @@ def run(browser, name):
     p_base = 'http://localhost:8765'
     for answer in ('Show me around', 'Not now'):
         c, p = fresh(); offer = p.get_by_role('dialog', name='Your week is ready'); press = lambda n: ((p.locator('.onboarding-next') if n == 'Next' else p.get_by_role('button', name=n, exact=True).last).click(), p.wait_for_timeout(500), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"))
-        press('Get started')
+        press('Get started'); press('Every night')
         for _ in range(8):
             go = p.locator('.onboarding-next'); last = go.inner_text(); go.click(); p.wait_for_timeout(500)
             if not p.locator('#onboardingTitle').count(): break

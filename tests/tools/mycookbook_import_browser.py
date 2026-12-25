@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     for page in ['index.html','meal-rotation-test.html']:
         errs=[];x=b.new_context(viewport={'width':412,'height':860}).new_page();x.on('pageerror',lambda e:errs.append(str(e)))
         x.clock.install(time=datetime.datetime(2026,12,2,15,0));x.goto(f'{BASE}/{page}');x.wait_for_timeout(1500)
-        x.get_by_role('button',name='Get started').click();x.get_by_role('button',name='Next').click()
+        x.get_by_role('button', name='Get started').click(); x.get_by_role('button', name='Every night').click();x.get_by_role('button',name='Next').click()
         x.get_by_role('button',name='Import a file').click();x.wait_for_timeout(500)
         hint=x.locator('[aria-modal=true]').last.inner_text();assert 'MyCookBook' in hint, hint
         x.locator('[aria-modal=true] input[type=file]').first.set_input_files(MCB);x.locator('[aria-modal=true] button',has_text='Read recipe file').click();x.wait_for_timeout(2500)

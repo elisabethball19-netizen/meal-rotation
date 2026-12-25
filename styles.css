@@ -4039,6 +4039,17 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .setup-combine{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#f3f8f4;color:#2b4337;font-size:15px}.setup-combine .setup-loose-note{font-size:14px;line-height:1.4}.setup-combine-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .setup-combine .setup-loose-name{padding:6px 12px;border:1px solid #b6d3c4;border-radius:18px;background:#fff;color:#306b4d;font:inherit;font-weight:600;text-align:left;text-decoration:none;overflow-wrap:anywhere}.setup-combine>.setup-added-row{margin-right:-12px}.setup-combine>.setup-added-row:first-child{margin-top:-8px}.setup-combine>.setup-added-row:last-child{margin-bottom:-8px}
 .recipe-bulk-dialog input.setup-combine-name{width:100%;box-sizing:border-box;margin:12px 0 0;min-height:44px;padding:6px 10px;border:1px solid #cfd5dd;border-radius:8px;background:#fff;color:#242424;font-size:16px}
+/* v982 (her first new tester): during setup only setup shows (no Undo, Redo, Settings or Help), and each step fills the screen with a bigger step line */
+body:has(#onboardingWelcome) .tab-actions>:is(#undo,#redo,#settings,#help){display:none!important}
+.onboarding-setup .onboarding-step{margin:0 0 8px;color:#306b4d;font-size:18px;font-weight:700}
+.onboarding-progress{display:flex;gap:6px;margin:0 0 18px}.onboarding-progress>span{flex:1;height:7px;border-radius:4px;background:#dfe7e3}.onboarding-progress>.is-done{background:#3f7a5c}
+.onboarding-page{display:flex;flex-direction:column;box-sizing:border-box;margin-bottom:0}.onboarding-page>.onboarding-title{margin-bottom:12px}.onboarding-page>.onboarding-copy{margin:0 0 16px;color:#3f4a55;font-size:17px;line-height:1.45}.onboarding-setup.onboarding-page>.onboarding-nav{margin-top:auto}.onboarding-page>:has(+.onboarding-nav){margin-bottom:16px}.onboarding-page>.recipe-bulk-choice-list{flex:none}
+.onboarding-own input{min-width:0}.onboarding-cook-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.onboarding-cook-days .example-night-chip{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-height:76px;padding:8px 2px;border:2px solid #aab4bf;border-radius:14px;background:#fff;color:#2b3440;font-size:17px;font-weight:600;line-height:1.2}
+.onboarding-cook-days .example-night-chip[aria-pressed="false"]{color:#2b3440;text-decoration:none;border-style:solid}.onboarding-cook-days .example-night-chip[aria-pressed="true"]{border-color:#2b344055}
+.onboarding-cook-days .onboarding-every-night{font-size:15px}.onboarding-cook-days .onboarding-every-night[aria-pressed="true"]{border-color:#3f7a5c;background:#e9f4ee}
+.onboarding-need{margin-top:12px;color:#7a4b00;font-size:16px;font-weight:600}.onboarding-need:empty{display:none}
+.setup-loose,.setup-combine{position:relative}.setup-box-close{position:absolute;top:0;right:0}:is(.setup-loose,.setup-combine)>.setup-box-close~strong{padding-right:36px}.setup-week+.setup-optional{margin-top:18px}
 .setup-added-list{margin:-6px 0 10px;padding:0 0 0 12px;border-radius:11px;background:#f6faf8}
 .setup-added-row{display:flex;align-items:flex-start;gap:8px}.setup-added-row+.setup-added-row{border-top:1px solid #e4ece8}
 .setup-added-row>span{flex:1;min-width:0;padding:11px 0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
@@ -4095,7 +4106,7 @@ body:has(> .meal-tour){padding-bottom:70vh}
 .meal-tour-card h2{margin:0 0 6px;font-size:calc(19px*var(--meal-text-factor,1));line-height:1.3;outline:none}
 .meal-tour-card p{margin:0 0 10px;color:#444;font-size:calc(15px*var(--meal-text-factor,1));line-height:1.45}
 .meal-tour-card .onboarding-nav{margin-top:12px}
-/* v982: the tap a screen asks for is the clearest thing on it: a band from edge to edge, so it never looks like a button itself */
+/* v983: the tap a screen asks for is the clearest thing on it: a band from edge to edge, so it never looks like a button itself */
 .meal-tour-card p.meal-tour-try{display:flex;align-items:center;gap:10px;margin:12px -18px 0;padding:11px 18px;background:#e1f0e8;color:#22563c;font-size:calc(17px*var(--meal-text-factor,1));font-weight:600;line-height:1.35}.meal-tour-try>svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.meal-tour-try b{font-weight:800}.meal-tour-card .meal-tour-try~.onboarding-nav{margin:4px 0 -8px}
 .meal-tour-card .meal-tour-skip{min-width:0;min-height:44px;padding:8px 4px;border:0;background:none;box-shadow:none;color:#626262;font:500 calc(14px*var(--meal-text-factor,1))/1.3 system-ui,-apple-system,sans-serif;cursor:pointer}
 .meal-tour-icon{display:inline-block;width:1.35em;height:1.35em;margin:0 1px;vertical-align:-.32em;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.meal-tour-name{white-space:nowrap}
