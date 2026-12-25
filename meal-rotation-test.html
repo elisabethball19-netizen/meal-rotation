@@ -5474,7 +5474,7 @@ function configureRecipeIngredientSync(v,meal,ingredientsPane,instructionsPane){
  on(instructionsPane,'pointerdown',e=>{if(e.target===instructionsPane)resume()});
  ingredientsPane.tabIndex=0;instructionsPane.tabIndex=0;
  v.syncCleanup=()=>{cancel();events.abort();v.syncToInstruction=null};
- if(v.restoreTabScroll){cancel();v.syncWasEnabled=true;v.syncRequested=false;return}
+ if(v.restoreTabScroll){cancel();v.syncWasEnabled=true;v.syncRequested=false;if(state.lastStep===null&&!v.activeTab?.sourceNavigation){/* v992: no step named yet (the Split View button, a linked recipe, a reload): name it now instead of at the first scroll */state.suspended=false;v.syncGeometryHold=false;run();schedule()}return}
  if(!v.syncWasEnabled||v.syncRequested){state.suspended=false;state.lastStep=null;v.syncGeometryHold=false;run();schedule()/* v990: named at once; a layout change just after opening used to cancel the first sync */}else if(matchesChanged)schedule();
  v.syncWasEnabled=true;v.syncRequested=false;
 }
