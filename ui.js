@@ -5790,23 +5790,29 @@ async function confirmRegularsMove(list){
 const AUTO_INGREDIENT_SELECTOR_KEY='mealRotationAutoIngredientSelectorV1';
 function autoIngredientSelectorOn(){try{return localStorage.getItem(AUTO_INGREDIENT_SELECTOR_KEY)!=='off'}catch(e){return true}}
 function populateAutoCleanGrocerySetting(parent){const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=groceryAutoCleanOn();check.onchange=()=>{try{localStorage.setItem(GROCERY_AUTO_CLEAN_KEY,check.checked?'on':'off')}catch(e){}renderList()};label.append(check,document.createTextNode('Clean up grocery list text (hide headings and prep notes)'));parent.append(label)}
-// Optional (off by default) "Find at Walmart" link on each grocery item: opens Walmart search for the item name.
-const SHOPPING_LINKS_KEY='mealRotationShoppingLinksV1';
+// Optional (off by default) store link on each grocery item: searches the store picked in Settings for the item name. v957 (D6): any store, not only Walmart.
+const SHOPPING_LINKS_KEY='mealRotationShoppingLinksV1',SHOPPING_STORE_KEY='mealRotationShoppingStoreV1',SHOPPING_OTHER_STORE_KEY='mealRotationShoppingOtherStoreV1';
+// The switch still saves 'walmart' for on, whatever the store, so older backups and versions keep working. A store without a search page of its own (no url) opens a Google search.
+const SHOPPING_STORES={walmart:['Walmart','https://www.walmart.com/search?q='],fredmeyer:['Fred Meyer','https://www.fredmeyer.com/search?query='],albertsons:['Albertsons','https://www.albertsons.com/shop/search-results.html?q='],safeway:['Safeway','https://www.safeway.com/shop/search-results.html?q='],kroger:['Kroger','https://www.kroger.com/search?query='],target:['Target','https://www.target.com/s?searchTerm='],costco:['Costco','https://www.costco.com/s?keyword='],groceryoutlet:['Grocery Outlet'],instacart:['Instacart','https://www.instacart.com/store/s?k='],other:['Another store']};
 function shoppingLinksOn(){try{return localStorage.getItem(SHOPPING_LINKS_KEY)==='walmart'}catch(e){return false}}
+function shoppingStoreKey(){try{const key=localStorage.getItem(SHOPPING_STORE_KEY);return Object.hasOwn(SHOPPING_STORES,key)?key:'walmart'}catch(e){return 'walmart'}}
+function shoppingOtherStore(){try{return (localStorage.getItem(SHOPPING_OTHER_STORE_KEY)||'').replace(/\s+/g,' ').trim()}catch(e){return ''}}
+function shoppingStoreName(){const key=shoppingStoreKey();return key==='other'?shoppingOtherStore():SHOPPING_STORES[key][0]}
+function shoppingSearchUrl(name){const url=SHOPPING_STORES[shoppingStoreKey()][1];return url?url+encodeURIComponent(name):'https://www.google.com/search?q='+encodeURIComponent((name+' '+shoppingStoreName()).trim())}
 function shoppingSearchName(text){
  let t=String(text||'');for(let before;before!==t;){before=t;t=t.replace(/\s*\([^()]*\)/g,'')}
  t=t.replace(/\b(?:boneless|skinless|bone-in|skin-on)\b[\s,-]*/gi,'').split(',')[0].replace(/\s+or\s+.*$/i,'').replace(/^[\d\s\/.\u00bc-\u00be\u2150-\u215e-]+/,'');
  t=t.replace(/^(?:(?:cups?|tbsp|tablespoons?|tsp|teaspoons?|lbs?|pounds?|oz|ounces?|kg|g|grams?|ml|l|cans?|jars?|packages?|pkgs?|bunch(?:es)?|heads?|cloves?|stalks?|pinch(?:es)?|dash(?:es)?|large|small|medium)\b\.?\s*)+(?:of\s+)?/i,'');
  return t.replace(/[*]+/g,'').replace(/\s{2,}/g,' ').trim();
 }
-// Remembered product (2026-11-23): long-press an item's magnifier to save the exact Walmart product link; the magnifier then opens it directly.
+// Remembered product (2026-11-23): long-press an item's magnifier to save the exact product link; the icon then opens it directly. v957: kept per store; a key with no store in front is Walmart's.
 const SHOPPING_PRODUCTS_KEY='mealRotationShoppingProductsV1';
 function shoppingProducts(){try{const v=JSON.parse(localStorage.getItem(SHOPPING_PRODUCTS_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
-function shoppingProductKey(name){return String(name||'').toLowerCase().replace(/\s+/g,' ').trim()}
+function shoppingProductKey(name){const store=shoppingStoreKey(),plain=String(name||'').toLowerCase().replace(/\s+/g,' ').trim();return store==='walmart'?plain:(store==='other'?'other:'+shoppingOtherStore().toLowerCase():store)+'|'+plain}
 function saveShoppingProduct(name,url){const key=shoppingProductKey(name),all=shoppingProducts();if(url)all[key]=url;else delete all[key];try{if(Object.keys(all).length)localStorage.setItem(SHOPPING_PRODUCTS_KEY,JSON.stringify(all));else localStorage.removeItem(SHOPPING_PRODUCTS_KEY)}catch(e){}}
 function openShoppingProductEditor(name,refresh){
- const d=recipeBulkDialog('Usual product: '+name),field=document.createElement('input');field.type='url';field.className='manual-grocery-field';field.setAttribute('aria-label','Walmart product link');field.placeholder='Paste the Walmart product link';field.value=shoppingProducts()[shoppingProductKey(name)]||'';
- const note=document.createElement('p');note.className='muted';note.textContent='Open the product on Walmart, share its link, and paste it here. The magnifier will open it directly.';
+ const d=recipeBulkDialog('Usual product: '+name),field=document.createElement('input');field.type='url';field.className='manual-grocery-field';const store=shoppingStoreName();field.setAttribute('aria-label',(store?store+' product':'Product')+' link');field.placeholder='Paste the product link';field.value=shoppingProducts()[shoppingProductKey(name)]||'';
+ const note=document.createElement('p');note.className='muted';note.textContent='Open the product'+(store?' at '+store:'')+', share its link, and paste it here. The store icon will open it directly.';
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),trash=document.createElement('button'),cancel=document.createElement('button');for(const b of [save,trash,cancel])b.type='button';
  setIconButton(save,'save','Save product link');setIconButton(trash,'delete','Remove product link');setIconButton(cancel,'cancel','Cancel');if(!field.value)trash.style.setProperty('display','none','important');
@@ -5816,8 +5822,8 @@ function openShoppingProductEditor(name,refresh){
 }
 function shoppingLinkNode(text,refresh=()=>renderList()){
  const name=shoppingSearchName(text);if(!shoppingLinksOn()||!name)return null;
- const saved=shoppingProducts()[shoppingProductKey(name)],a=document.createElement('a');a.className='iconbtn grocery-shopping-link'+(saved?' has-product':'');a.href=saved||'https://www.walmart.com/search?q='+encodeURIComponent(name);a.target='_blank';a.rel='noopener noreferrer';
- a.setAttribute('aria-label',saved?'Open your usual '+name+' at Walmart. Press and hold to change.':'Find '+name+' at Walmart. Press and hold to save your usual product.');a.title=saved?'Your usual product (press and hold to change)':'Find at Walmart (press and hold to save a product)';
+ const at=shoppingStoreName()?' at '+shoppingStoreName():'',saved=shoppingProducts()[shoppingProductKey(name)],a=document.createElement('a');a.className='iconbtn grocery-shopping-link'+(saved?' has-product':'');a.href=saved||shoppingSearchUrl(name);a.target='_blank';a.rel='noopener noreferrer';
+ a.setAttribute('aria-label',saved?'Open your usual '+name+at+'. Press and hold to change.':'Find '+name+at+'. Press and hold to save your usual product.');a.title=saved?'Your usual product (press and hold to change)':'Find'+at+' (press and hold to save a product)';
  let timer=null,held=false,start=null;
  const openEditor=()=>{if(held)return;held=true;clearTimeout(timer);openShoppingProductEditor(name,refresh)};
  const begin=(x,y)=>{held=false;start={x,y};clearTimeout(timer);timer=setTimeout(openEditor,500)};
@@ -5832,7 +5838,18 @@ function shoppingLinkNode(text,refresh=()=>renderList()){
  a.addEventListener('click',event=>{event.stopPropagation();if(held){event.preventDefault();held=false}});
  a.innerHTML=saved?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 11.6V20h14v-8.4"/><path d="M10 20v-4.5h4V20"/></svg>';return a;
 }
-function populateShoppingLinksSetting(parent){const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=shoppingLinksOn();check.onchange=()=>{try{if(check.checked)localStorage.setItem(SHOPPING_LINKS_KEY,'walmart');else localStorage.removeItem(SHOPPING_LINKS_KEY)}catch(e){}renderList()};label.append(check,document.createTextNode('Show "Find at Walmart" links on grocery items'));parent.append(label)}
+function populateShoppingLinksSetting(parent){
+ const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=shoppingLinksOn();
+ const set=document.createElement('fieldset');set.className='collapsed-card-options ai-target-options shopping-store-options';set.setAttribute('aria-label','Store to open from grocery items');set.hidden=!check.checked;
+ const other=document.createElement('input');other.type='text';other.className='shopping-other-store';other.placeholder='Store name';other.setAttribute('aria-label','Name of the other store');other.maxLength=60;other.value=shoppingOtherStore();other.hidden=shoppingStoreKey()!=='other';
+ check.onchange=()=>{try{if(check.checked)localStorage.setItem(SHOPPING_LINKS_KEY,'walmart');else localStorage.removeItem(SHOPPING_LINKS_KEY)}catch(e){}set.hidden=!check.checked;renderList()};
+ for(const [key,[name]] of Object.entries(SHOPPING_STORES)){
+  const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='shoppingStore';radio.value=key;radio.checked=shoppingStoreKey()===key;
+  radio.onchange=()=>{try{localStorage.setItem(SHOPPING_STORE_KEY,key)}catch(e){}other.hidden=key!=='other';renderList();if(key==='other'&&!other.value)other.focus()};row.append(radio,document.createTextNode(name));set.append(row);
+ }
+ other.oninput=()=>{try{const name=other.value.replace(/\s+/g,' ').trim();if(name)localStorage.setItem(SHOPPING_OTHER_STORE_KEY,name);else localStorage.removeItem(SHOPPING_OTHER_STORE_KEY)}catch(e){}};other.onchange=()=>renderList();
+ set.append(other);label.append(check,document.createTextNode('Show store links on grocery items'));parent.append(label,set);
+}
 // Optional switch (default on): off hides the Ask AI tab and the recipe-page sparkle; saved tastes/links stay.
 const AI_FEATURES_KEY='mealRotationAiFeaturesV1';
 // Ask AI is off for a brand-new (empty) install and on for any install that already has data; the first check saves the choice

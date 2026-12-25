@@ -4078,3 +4078,4 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .leftover-day-circle[aria-pressed="true"]{border:1px solid transparent;color:#2b3440;text-decoration:none;font-weight:600}
 .leftover-day-circle:disabled{cursor:default;opacity:1}
 .leftover-day-circle:focus-visible{outline:2px solid #3f7a5c;outline-offset:2px}
+/* v957 (D6): the other store's name box under the store list */#settingsPanel .shopping-other-store{box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:inherit;margin:4px 0 6px 28px;width:calc(100% - 28px);min-height:40px;font-size:16px}#settingsPanel .shopping-other-store[hidden]{display:none!important}
