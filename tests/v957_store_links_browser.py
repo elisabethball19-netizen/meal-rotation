@@ -1,4 +1,4 @@
-"""v957 (D6): the store list under Settings > Display > Groceries. The icon on every grocery row searches the picked store; Grocery Outlet and
+"""v957 (D6): the store list under Settings > Groceries (its own section since v958). The icon on every grocery row searches the picked store; Grocery Outlet and
 Another store go through Google; usual products are kept per store and older Walmart ones stay; off by default; choice survives a reload and a backup.
 Both app files. Run: python3 tests/v957_store_links_browser.py"""
 import json, sys
@@ -40,6 +40,11 @@ def run(browser, name):
     switch().evaluate('e=>e.click()'); assert p.locator('.shopping-store-options').is_visible()
     assert p.eval_on_selector_all('.shopping-store-options label', 'e=>e.map(x=>x.textContent)') == NAMES
     assert radio('Walmart').locator('input').is_checked() and not p.locator('.shopping-other-store').is_visible()
+    # v958: one Groceries section holds the lists, the clean-up switch and the store list; none are left in Display or Master lists
+    g = p.locator('.settings-group[data-settings-group=groceries]'); assert g.locator('.settings-master-list-row').all_inner_texts() == ['Master grocery list', 'Trip groceries', 'Company snacks']
+    assert g.locator('input[role=switch]').count() == 2 and g.locator('.shopping-store-options').count() == 1
+    assert p.locator('[data-settings-group=lists], [data-display-section=groceries]').count() == 0 and p.locator('.settings-group[data-settings-group=groceries]').count() == 1
+    g.evaluate("e=>{e.scrollIntoView({block:'start'});scrollBy(0,-120)}"); p.wait_for_timeout(150)
     p.screenshot(path=str(OUT / (app + '-settings.png')))
     done(); assert link().get_attribute('href') == 'https://www.walmart.com/ip/1' and 'has-product' in link().get_attribute('class'), 'older product kept'
     ev("saveShoppingProduct('chicken thighs & wings','')"); draw()

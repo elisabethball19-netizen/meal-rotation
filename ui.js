@@ -150,7 +150,7 @@ function displaySectionSave(key){try{if(key)localStorage.setItem(displaySectionK
 function displaySectionsApplyExpiry(){const live=displaySectionLoad();for(const open of document.querySelectorAll('.settings-subgroup[open]'))if(open.dataset.displaySection!==live)open.open=false}
 function displaySubgroups(parent){
  const remembered=displaySectionLoad(),list=[],subs={};
- for(const [key,title,hasSwitch] of [['general','General',false],['cards','Meal cards',false],['make','Recipe to-dos',true],['groceries','Groceries',false]]){
+ for(const [key,title,hasSwitch] of [['general','General',false],['cards','Meal cards',false],['make','Recipe to-dos',true]]){
   const details=document.createElement('details');details.className='settings-subgroup';details.dataset.displaySection=key;
   const summary=document.createElement('summary'),arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('class','settings-subarrow');arrow.setAttribute('viewBox','0 0 24 24');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>';
   const name=document.createElement('span');name.className='settings-subname';name.textContent=title;const status=document.createElement('span');status.className='settings-substatus';
@@ -858,7 +858,7 @@ topPanel=document.createElement('div');topPanel.id='topSettingsPanel';topPanel.c
   populateAutoMoveSetting(weekGroup.content);
 }
 ;let settings=document.createElement('button');settings.id='settings';settings.className='iconbtn';settings.title='Settings and backups';settings.setAttribute('aria-label','Settings and backups');settings.setAttribute('aria-expanded','false');settings.innerHTML='<svg viewBox="0 0 24 24">'+appIconSvg.settings+'</svg>';actions.append(settings);let panel=document.createElement('div');panel.id='settingsPanel';panel.className='settings-panel hidden';const upperSplit=splitPlanSettings();
-const displayGroup=makeSettingsGroup('display','Display'),collapsedOptions=document.createElement('fieldset'),collapsedHeading=document.createElement('legend');collapsedOptions.className='collapsed-card-options';collapsedHeading.textContent='Show on collapsed meal cards';collapsedOptions.append(collapsedHeading);populateTimeSettings(collapsedOptions);populateCookedDateSetting(collapsedOptions);const subs=displaySubgroups(displayGroup.content);collapsedOptions.setAttribute('aria-label','Show on collapsed meal cards');collapsedHeading.hidden=true;subs.cards.content.append(collapsedOptions);populateMakeAheadSetting(subs.make.content);/* v668: resume pop-up replaced by the master grocery list */populateAutoCleanGrocerySetting(subs.groceries.content);populateShoppingLinksSetting(subs.groceries.content);populateActionLabelsSetting(subs.cards.content);populateSwipeActionSetting(subs.cards.content);const aiGroup=makeSettingsGroup('ai','Ask AI');/* v639: Ask AI is its own settings section */{const status=document.createElement('span');status.className='settings-substatus settings-group-status';const summary=aiGroup.details.querySelector('summary');summary.insertBefore(status,summary.querySelector('.settings-chevron'));const refreshStatus=()=>{status.textContent=aiFeaturesOn()?'':'Off'};aiGroup.content.addEventListener('change',refreshStatus);refreshStatus()}populateAiFeaturesSetting(aiGroup.content);populateAiTargetSetting(aiGroup.content);populateExploreSetting(aiGroup.content);populateHowWasItSetting(aiGroup.content);/* v637: moved here from Weekly schedule; the note under Explore is gone */
+const displayGroup=makeSettingsGroup('display','Display'),collapsedOptions=document.createElement('fieldset'),collapsedHeading=document.createElement('legend');collapsedOptions.className='collapsed-card-options';collapsedHeading.textContent='Show on collapsed meal cards';collapsedOptions.append(collapsedHeading);populateTimeSettings(collapsedOptions);populateCookedDateSetting(collapsedOptions);const subs=displaySubgroups(displayGroup.content);collapsedOptions.setAttribute('aria-label','Show on collapsed meal cards');collapsedHeading.hidden=true;subs.cards.content.append(collapsedOptions);populateMakeAheadSetting(subs.make.content);/* v668: resume pop-up replaced by the master grocery list */populateActionLabelsSetting(subs.cards.content);populateSwipeActionSetting(subs.cards.content);const aiGroup=makeSettingsGroup('ai','Ask AI');/* v639: Ask AI is its own settings section */{const status=document.createElement('span');status.className='settings-substatus settings-group-status';const summary=aiGroup.details.querySelector('summary');summary.insertBefore(status,summary.querySelector('.settings-chevron'));const refreshStatus=()=>{status.textContent=aiFeaturesOn()?'':'Off'};aiGroup.content.addEventListener('change',refreshStatus);refreshStatus()}populateAiFeaturesSetting(aiGroup.content);populateAiTargetSetting(aiGroup.content);populateExploreSetting(aiGroup.content);populateHowWasItSetting(aiGroup.content);/* v637: moved here from Weekly schedule; the note under Explore is gone */
 
 
 
@@ -867,7 +867,7 @@ const sizeLabel=document.createElement('span');sizeLabel.className='meal-text-si
 const sizeSet=document.createElement('fieldset');sizeSet.className='text-size-options';sizeSet.setAttribute('aria-label','Text Size');
 for(const [value,label] of [['normal','Normal'],['large','Large'],['extra','Extra Large']]){const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='mealTextSize';radio.value=value;radio.checked=mealTextSize===value;radio.onchange=()=>{if(!radio.checked)return;mealTextSize=value;localStorage.setItem(mealTextSizeKey,mealTextSize);applyMealTextSize()};row.append(radio,document.createTextNode(label));sizeSet.append(row)}
 sizeWrap.append(sizeLabel,sizeSet);subs.general.content.prepend(sizeWrap);
-subs.refresh();const masterListsGroup=masterListsSettingsGroup();panel.append(masterListsGroup,displayGroup.details,aiGroup.details);/* her ask 2026-12-20: master lists in Settings */
+subs.refresh();const groceriesGroup=groceriesSettingsGroup();panel.append(groceriesGroup,displayGroup.details,aiGroup.details);/* v958: Groceries is its own section */
 recipeBulkBackupAPI={capture:captureBackupStorage,validate:validateBackupStorage,restore:restoreBackupStorage};
 let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
 const exportRecipesBtn=document.createElement('button');exportRecipesBtn.textContent='Export recipes';exportRecipesBtn.onclick=()=>exportRecipeBackup({version:2,cats,meals:meals.filter(meal=>!meal._scheduledEditorDraft)},'meal-rotation-recipes.json');
@@ -933,7 +933,7 @@ let closeSettings=document.createElement('button');closeSettings.textContent='Cl
  }
  if(settingsBaseline===null)settingsBaseline=captureSettingsDraft();
  activeSettingsPanel='upper';
- renderTopSettingsPanel();topPanel.classList.remove('hidden');panel.insertBefore(topPanel,masterListsGroup);
+ renderTopSettingsPanel();topPanel.classList.remove('hidden');panel.insertBefore(topPanel,groceriesGroup);
  panel.classList.remove('hidden');settings.classList.add('active');settings.setAttribute('aria-expanded','true');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));/* v662: the browser keeps the list steady when the panel opens above it, which pushed Settings off screen */
  };t.append(actions,panel,categoryRow);if(menuCat&&cats.includes(menuCat)){const menu=$('catmenu');categoryRow.append(menu)}if(splitPlanSettings()&&document.querySelector('#list .meal-plan-tabs'))document.querySelector('#list .meal-plan-tabs').after(categoryRow);if(keepSettingsOpen){settings.click();t.querySelectorAll('details[data-settings-group]').forEach(d=>{d.open=openSettingsGroups.has(d.dataset.settingsGroup)})}}// Capture the category before opening a dialog: a click on the dialog is outside
 // the category toolbar and will clear menuCat via the document pointer handler.
@@ -2727,7 +2727,7 @@ function clearedSlotMeal(plan,item){const slot=weekSchedule(plan).slots?.[tempor
    later shows as a small note on that day's card that opens the same window for the day. (2) Away: the day can be left empty
    and its meals come back after (the rotation waits). (3) Company dinners: Scale for N more, a Company meal (tagged Company)
    or Pick a meal. (4) Busy days: an easy meal (tagged Easy first, else 30 minutes or less), a swap with this week's first.
-   (5) Trip groceries and Company snacks master lists (Settings > Master lists); a coming trip or visit offers its list to
+   (5) Trip groceries and Company snacks master lists (Settings > Groceries); a coming trip or visit offers its list to
    tick onto this week's groceries. (6) Trip groceries starts as a one-time copy of the packing list's food.
    S241 (her ask 2026-12-21 7:28 PM): food for a trip goes on the shopping list from here. The hand-off's optional tripFood
    {tripId:[names]} is the food switched on for each trip in Task Planner; the picker lists it first, above Trip groceries. */
@@ -2966,7 +2966,7 @@ function comingTripFood(h=readTaskCalendar()){
 // v915 (S242, her ask 2026-12-22 8:20 AM): Trip groceries and Company snacks look and work like Edit groceries: one window with
 // Add an ingredient, a switch per item, tap a name to edit or delete, switch all, check and X. The check saves the list and its
 // switches; the shopping list changes only from the card's check (S248, addEventFood). What is typed here stays on the list for next
-// time. tripId / visitId: just that trip or visit. editOnly (Settings > Master lists): the same window without switches. A trip's
+// time. tripId / visitId: just that trip or visit. editOnly (Settings > Groceries): the same window without switches. A trip's
 // food (from Task Planner) is read-only here, so tapping its name only flips the switch. Food added for a trip goes on its packing
 // list when the window is saved: it is part of the trip's list, whether or not it still has to be bought.
 function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
@@ -4384,17 +4384,18 @@ function openHowWasItDialog(meal){
 function howWasItAfterAiAdjust(original){if(original?.triedFeedbackV1?.answer!=='adjust'&&original?.needsTweaking!==true)return;assignSharedRecipeFields(original,{needsTweaking:undefined,needsTweakingNote:undefined,tryingV1:{reason:'adjusted',date:cookingLocalDate(new Date())}})}
 function howWasItAiLines(){const seen=new Set(),out=[];for(const m of meals){const f=m.triedFeedbackV1,k=String(m.name||'').trim().toLowerCase();if(!f||f.answer==='no'||!k||seen.has(k))continue;seen.add(k);out.push([String(f.date||''),'- '+m.name+': '+({loved:'loved it',keep:'liked it',adjust:'good, but needs changes'}[f.answer]||'tried it')+(f.note?' ('+f.note+')':'')])}return out.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,20).map(x=>x[1])}
 function removeRecipeDislike(dislikeId){snapshot();writeRecipeBinList('mealRotationRecipeDislikesV1',recipeDislikes().filter(item=>item.id!==dislikeId))}
-/* Settings > Master lists (her ask 2026-12-20: every master list reachable from Settings, so she doesn't have to hunt
-   for them). Opens the same window as Groceries > More > Master grocery list; that window saves on its own check, so
-   Settings' own check and X don't touch it. Task Planner has the matching section. */
-function masterListsSettingsGroup(){
- const group=makeSettingsGroup('lists','Master lists');
+/* Settings > Groceries (v958, her ask 2026-12-24): the grocery lists (they were Settings > Master lists, her ask 2026-12-20) and then the
+   grocery settings (they were in Display). A list opens the same window as Groceries > More; that window saves on its own check, so
+   Settings' own check and X don't touch it. */
+function groceriesSettingsGroup(){
+ const group=makeSettingsGroup('groceries','Groceries');
  const row=document.createElement('button');row.type='button';row.className='settings-master-list-row';
  row.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg><span>Master grocery list</span>';
  row.onclick=()=>openIngredientMaster({fromSettings:true});
  group.content.append(row);
  /* D19: Trip groceries and Company snacks (her ask 2026-12-20 4:35 PM) */
  for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceries(kind,{editOnly:true});group.content.append(r)}
+ populateAutoCleanGrocerySetting(group.content);populateShoppingLinksSetting(group.content);
  return group.details;
 }
 function deletedRecipesSettingsGroup(){

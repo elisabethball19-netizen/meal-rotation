@@ -38,7 +38,7 @@ def run(browser, name):
     if grp.get_attribute('open') is None:
         grp.locator('> summary').click()
     names = p.locator('.settings-subgroup > summary .settings-subname').all_text_contents()
-    assert names == ['General', 'Meal cards', 'Recipe to-dos', 'Groceries'], names
+    assert names == ['General', 'Meal cards', 'Recipe to-dos'], names
     assert p.locator('.settings-subgroup[open]').count() == 0, 'all collapsed at first'
     # Opening one closes the others and shows its settings.
     p.locator('.settings-subgroup[data-display-section=general] > summary').click()

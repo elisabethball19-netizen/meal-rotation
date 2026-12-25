@@ -202,9 +202,9 @@ def run(browser, name):
         top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Saturday')") == '1', ('Undo puts the old meal back', ev("d19.mealOn('Saturday')"), ev('document.querySelectorAll("[role=dialog]").length'), ev('history.length'))
-    # Trip groceries in Settings > Master lists: copied once from the packing list's food
+    # Trip groceries in Settings > Groceries: copied once from the packing list's food
     p.click('#settings'); p.wait_for_timeout(400)
-    p.locator('[data-settings-group=lists] > summary').click(); p.wait_for_timeout(200)
+    p.locator('[data-settings-group=groceries] > summary').click(); p.wait_for_timeout(200)
     rows = [t.strip() for t in p.locator('.settings-master-list-row').all_inner_texts()]
     assert rows == ['Master grocery list', 'Trip groceries', 'Company snacks'], rows
     p.locator('[data-event-groceries=trip]').click(); p.wait_for_timeout(400)

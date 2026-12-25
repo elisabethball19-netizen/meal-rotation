@@ -1,4 +1,4 @@
-"""Settings > Master lists (her ask 2026-12-20: reach every master list from Settings), both app files at 360px.
+"""Settings > Groceries (her ask 2026-12-20: reach every master list from Settings), both app files at 360px.
 
 The section sits under Weekly schedule; its Master grocery list row opens the same window as Groceries > More; the
 window shows above Settings; a switch saved there is one Undo step and is not undone by Settings' X (no Save settings
@@ -30,8 +30,8 @@ def run(browser, name):
     ev('ml.seed()'); p.wait_for_timeout(300)
     p.click('#settings'); p.wait_for_timeout(400)
     heads = [h.strip() for h in p.locator('#settingsPanel details.settings-group > summary').all_inner_texts()]
-    assert heads[:3] == ['Weekly schedule', 'Master lists', 'Display'], heads
-    p.locator('[data-settings-group=lists] > summary').click(); p.wait_for_timeout(200)
+    assert heads[:3] == ['Weekly schedule', 'Groceries', 'Display'], heads
+    p.locator('[data-settings-group=groceries] > summary').click(); p.wait_for_timeout(200)
     row = p.locator('.settings-master-list-row:not([data-event-groceries])')  # D19 added Trip groceries and Company snacks below it
     assert row.inner_text().strip() == 'Master grocery list'
     look = ev('''(()=>{const r=document.querySelector('.settings-master-list-row'),s=document.querySelector('[data-settings-group=display] .settings-subgroup>summary'),a=getComputedStyle(r),b=getComputedStyle(s);
@@ -70,9 +70,10 @@ def run(browser, name):
     ev('ml.undo()'); p.wait_for_timeout(300)
     assert ev("ml.store().items.garlic.on") == was, 'Undo takes it back'
     # S230: rename a section from its open header (one Undo step), kept through a save, a reload and a backup
+    p.evaluate("document.getElementById('aiToast')?.remove()")  # the 'saved' message can still cover the top row
     p.click('#settings'); p.wait_for_timeout(300)
     if not row.is_visible():
-        p.locator('[data-settings-group=lists] > summary').click(); p.wait_for_timeout(200)
+        p.locator('[data-settings-group=groceries] > summary').click(); p.wait_for_timeout(200)
     row.click(); p.wait_for_timeout(400)
     head = dlg.locator('.ingredient-master-cat').filter(has_text='Produce')
     assert head.locator('.ingredient-master-cat-rename').count() == 0, 'no pencil while closed'
