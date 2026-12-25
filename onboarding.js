@@ -676,7 +676,7 @@ function tourSteps(name){
   {title:'Not tonight?',text:'*Change meal* lets you pick another meal or swap days. *Skip meal* leaves the day empty.',items:card('Change meal','Skip meal'),...look('Change meal','Search for a recipe, or open a group to pick one. Only this day’s meal changes.')},
   {title:'Cook more or less',text:'*Scale* doubles or halves a meal. The amounts on your shopping list change too, but the recipe itself stays the same.',items:card('Scale')},
   {title:'Tell the app what you think',text:'*Favorite* brings a meal around more often. *Adjust* marks one you want to tweak, with a note you’ll see next time you cook it.',items:card('Favorite','Unfavorite','Adjust')/* a favorite's heart is called Unfavorite */},
-  {title:'Add a side',text:'Tap *+* to choose a side from your recipes, or just type one, like salad. To serve more than one, tap *+* again for each.',items:()=>[...(tourCard()?.querySelectorAll('.serving-sides-box')||[])].slice(0,1),split:false}
+  {title:'Add a side',text:'Tap *+* to add a side. Want two sides on the same night? Add them one at a time. If you tick several at once, they take turns, a different one each time this meal comes up.',items:()=>[...(tourCard()?.querySelectorAll('.serving-sides-box')||[])].slice(0,1),split:false}
  ].map(step=>({page:'top',needs:()=>tourMeal()&&tourButtons(tourCard(),'Edit recipe').length,open:tourOpenCard,split:true,...step}));
  if(name==='groceries')return [
   {page:'grocery',items:all('.master-grocery-item'),needs:()=>getMasterGroceryItems().size,tap:()=>document.querySelector('.grocery-ingredient-name'),tryText:'Try tapping this one.',
