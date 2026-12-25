@@ -1,0 +1,100 @@
+"""v965 (O35): the four tutorials listed in Help. Both app files: each page's Help (Groceries and Ask AI have their own) puts its own tutorial first; every
+card at 360px has its lit part on screen, above the card and off the bottom bar; phone Back goes one card back; X, Done and Back end on the page the tutorial
+was opened from, as it was; nothing saved changes, not even open sections, settings or grocery choices; no spent Back steps; Ask AI off; copy-only AI; long
+names, large text, small phone; nothing planned. Run: python3 tests/v965_more_tours_browser.py [index.html|meal-rotation-test.html] (shots in /tmp/v965)"""
+import json, sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).parent))
+from playwright.sync_api import sync_playwright
+import sides_batch127_browser as sb
+sb.fixture.HOOK += "window.h964={x:src=>eval(src)};"
+OUT = Path('/tmp/v965'); OUT.mkdir(exist_ok=True)
+TOURS = {'How your meals are picked': ['Every day has a group', 'Choose a day’s groups', 'Recipes wait in line', 'Tired of a recipe?', 'Want one sooner?'],
+         'What a meal card can do': ['Fix the recipe or its groceries', 'Not tonight?', 'Cook more or less', 'Tell the app what you think', 'Add a side'],
+         'Groceries': ['See what each item is for', 'Decide once what you buy', 'Change one meal, just this week', 'Add anything else', 'Shop your way', 'Set it up once'],
+         'Ask AI': ['Choose your AI', 'Ask for ideas or help', 'Say it once', 'Send it to your AI', 'Bring the answer back']}
+HOLES = {('How your meals are picked', 2): 2, ('How your meals are picked', 4): 2, ('Ask AI', 1): 2, **{('What a meal card can do', i): n for i, n in enumerate([2, 1, 1, 2, 1])}}
+
+
+def run(browser, name):
+    app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
+    c, p, errors, _ = sb.open_page(browser, name); p.set_viewport_size({'width': 360, 'height': 740}); p.set_default_timeout(5000); p.on('pageerror', lambda e: errors.append(str(e)))
+    p.on('console', lambda m: errors.append(m.text) if 'Tutorial picture skipped' in m.text else None)
+    ev = lambda code: p.evaluate('h964.x(%s)' % json.dumps(code)); wait = lambda ms=250: p.wait_for_timeout(ms)
+    tour, title, count = p.locator('.meal-tour'), p.locator('#mealTourTitle'), p.locator('.meal-tour-top span')
+    tap = lambda n: (p.locator('.meal-tour-card').get_by_role('button', name=n, exact=True).click(), wait())
+    nav = lambda key: (p.locator('#mealBottomNav [data-destination=%s]' % key).click(), wait())
+    back = lambda: (p.evaluate('()=>window.history.back()'), wait(450))
+    # everything kept on the phone, except which page was last shown
+    kept = lambda: json.loads(ev("JSON.stringify(Object.fromEntries(Object.keys(captureBackupStorage()).filter(k=>!/LastView|CurrentView/.test(k)).sort().map(k=>[k,%s.getItem(k)])))" % st))
+    view = lambda: ev("JSON.stringify([appViewSnapshot(),rotationWeekOffset,[...expandedPlanCards],[...masterExpandedCategories],aiTastesOpen,aiPasteOpen,aiOpenCard,expandedGroupRecipe,[...masterSectionExpansion]])")
+    steps = lambda: ev("!!(window.history.state&&window.history.state.mealRotationGroupDialog)")
+
+    def help_list():
+        p.evaluate('scrollTo(0,0)'); p.locator('#help').click(); wait()
+        return p.locator('.help-tour-row').all_inner_texts()
+
+    def open_tour(which): help_list(); p.locator('.help-tour-row', has_text=which).first.click(); wait(400); assert tour.count() == 1
+
+    def check(which, i, label):
+        g = p.evaluate("""()=>{const b=e=>{const r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom}},s=document.querySelector('.meal-tour');
+          return {card:b(s.querySelector('.meal-tour-card')),nav:b(document.querySelector('#mealBottomNav')),holes:[...s.querySelectorAll('.meal-tour-dim rect[stroke]')].map(b),wide:document.documentElement.scrollWidth,w:innerWidth,dialogs:document.querySelectorAll('[aria-modal=true]').length,focus:document.activeElement.id}}""")
+        p.screenshot(path=str(OUT / ('%s-%s-%s%d.png' % (app, label, which.split()[0], i + 1)))); card, bar = g['card'], g['nav']; where = (which, i, label, g)
+        assert card['b'] <= bar['t'] and card['t'] >= 0 and card['l'] >= 0 and card['r'] <= g['w'] and g['wide'] <= g['w'] and g['dialogs'] == 1 and g['focus'] == 'mealTourTitle', where
+        lit = [h for h in g['holes'] if h['t'] < bar['t'] - 10]; assert lit, where
+        for h in lit: assert h['b'] <= card['t'] and h['t'] >= 0 and h['b'] - h['t'] > 20 and h['r'] - h['l'] > 30, where
+        if label == 'normal': assert len(g['holes']) == HOLES.get((which, i), 1), where
+
+    def walk(which, label, titles=None):
+        titles = titles or TOURS[which]
+        for i, want in enumerate(titles):
+            assert title.inner_text() == want and count.inner_text() == '%d of %d' % (i + 1, len(titles)), (which, i, title.inner_text(), count.inner_text())
+            check(which, i, label)
+            if i + 1 < len(titles): tap('Next')
+
+    # Help: own tutorial first, own title
+    ev("syncIngredientMaster();%s.setItem(AI_FEATURES_KEY,'on');render()" % st); wait()
+    for key, head, first in (('top', 'Meals help', 'How your meals are picked'), ('groups', 'Meal Groups help', 'How your meals are picked'), ('grocery', 'Groceries help', 'Groceries'), ('ai', 'Ask AI help', 'Ask AI')):
+        nav(key); got = help_list(); assert got[0] == first and sorted(got) == sorted([*TOURS, 'A quick look around']) and got[-1] == 'A quick look around', got
+        d = p.locator('[aria-modal=true]'); assert d.locator('h2').inner_text() == head; p.screenshot(path=str(OUT / (f'{app}-help-{key}.png'))); d.get_by_role('button', name='Close').click(); wait()
+    # opened from each page: all cards, then back where it started with nothing changed
+    ev("mealTour||0;openIngredientMaster()"); wait(); back(); ev('openRecurringDayEditor("Monday")'); wait(); back(); ev("setMasterRecipeSectionOpen(tourGroup(),true,false)")
+    for key, which, end in (('ai', 'How your meals are picked', 'Done'), ('top', 'What a meal card can do', 'X'), ('grocery', 'Groceries', 'Done'), ('groups', 'Groceries', 'X'), ('groups', 'Ask AI', 'Done')):
+        nav(key); before, seen = kept(), view(); open_tour(which); walk(which, 'normal')
+        back(); assert title.inner_text() == TOURS[which][-2]; back(); assert title.inner_text() == TOURS[which][-3]; tap('Next'); tap('Next')
+        tap('Done' if end == 'Done' else 'End tutorial'); wait(450); assert not tour.count() and view() == seen and not steps(), (which, view(), seen)
+        after = kept(); assert after == before, (which, [k for k in {*after, *before} if after.get(k) != before.get(k)])
+        assert not p.locator('.hidden-check,#settingsPanel:not(.hidden)').count()
+    # Back on the first card ends it on the same page; quick taps do no harm; Back then walks the pages as before
+    nav('top'); nav('grocery'); open_tour('Groceries'); back(); assert not tour.count() and ev('groceryTabActive') and not steps()
+    open_tour('Groceries')
+    for _ in range(5): p.locator('.onboarding-next').click()
+    assert title.inner_text() == 'Set it up once'; tap('Done'); wait(450); back(); assert not ev('groceryTabActive')
+    # Settings and the pop-ups still open and close with Back afterwards
+    p.locator('#settings').click(); wait(); assert p.locator('#settingsPanel').is_visible() and steps(); back(); assert not p.locator('#settingsPanel').is_visible()
+    nav('grocery'); p.get_by_role('button', name='Add grocery item').click(); wait(); assert steps(); back(); assert not p.locator('[aria-modal=true]').count()
+    # Ask AI off, and copy only
+    ev("%s.setItem(AI_FEATURES_KEY,'off');%s.setItem(AI_TARGET_KEY,'copy');render()" % (st, st)); nav('top'); open_tour('Ask AI')
+    for i in range(5): check('Ask AI', i, 'off'); assert i != 3 or 'Copy request' in p.locator('.meal-tour-card').inner_text(); tap('Next' if i < 4 else 'Done')
+    ev("%s.setItem(AI_FEATURES_KEY,'on');render()" % st); wait()
+    # long names, large text, small phone, groceries by meal
+    ev("%s.setItem('mealRotationGroceryViewV1','meal');meals.forEach(m=>m.name='Slow Roasted Boneless Pork Shoulder with Charred Chimichurri and Pickled Onions '+m.id);render()" % st); wait()
+    for label, size, text in (('large', (360, 700), 'extra'), ('small', (320, 568), 'normal')):
+        p.set_viewport_size({'width': size[0], 'height': size[1]}); p.evaluate("t=>document.body.dataset.mealTextSize=t", text); wait()
+        for which in TOURS: open_tour(which); walk(which, label, ['Items sit under their meal', *TOURS[which][1:]] if which == 'Groceries' else None); tap('Done')
+    p.set_viewport_size({'width': 360, 'height': 740}); p.evaluate("document.body.dataset.mealTextSize='normal'")
+    # nothing planned: cards that need a meal are left out; the meal card tutorial says why
+    ev("meals=[];mealPlans.forEach(p=>{p.weekdayMealOverrides={}});weekdayMealOverrides={};render()"); wait(500)
+    if p.locator('[role=dialog]').count(): back()
+    open_tour('What a meal card can do'); walk('What a meal card can do', 'empty', ['Plan a meal first']); tap('Done')
+    open_tour('How your meals are picked'); walk('How your meals are picked', 'empty', TOURS['How your meals are picked'][:2]); tap('Done')
+    open_tour('Groceries'); walk('Groceries', 'empty', [t for i, t in enumerate(TOURS['Groceries']) if i not in (0, 2)]); tap('Done')
+    c.close(); assert not errors, errors
+    print('PASS', name)
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/opt/pw-browsers/chromium')
+    for f in sys.argv[1:] or ['index.html', 'meal-rotation-test.html']: run(b, f)
+    b.close()

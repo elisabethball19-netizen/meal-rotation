@@ -98,6 +98,7 @@ function bindGroupControlLabel(button){
 }
 const groupDialogStack=[];let groupHistoryClosing=false,groupSelectionExitPending=false,groupHistorySettled=Promise.resolve(),resolveGroupHistory=null;
 function trackGroupPopup(overlay,cancel,force=false){
+ if(tourStaging)return ()=>{};/* O35: only being copied into a tutorial */
  if(groupHistoryClosing){let finish=()=>{};groupHistorySettled.then(()=>{if(overlay.isConnected)finish=trackGroupPopup(overlay,cancel,force)});return ()=>finish()}
  if(!force&&(showTop||editId!==null||recipeViewer))return ()=>{};
  const prior=window.history.state,layer={id:'group-popup-'+(crypto.randomUUID?.()||Date.now()),overlay,fromHistory:false,close(fromHistory){layer.fromHistory=fromHistory===true;cancel();if(!overlay.isConnected)finish()}};let finished=false;
@@ -130,7 +131,7 @@ window.addEventListener('load',()=>dropSpentGroupSteps());/* closed by a reload 
 /* S274: Back closes Settings (it left the app); with unsaved changes it asks, like the Close button. */
 let settingsBackLayer=null;
 function trackSettingsBack(){
- if(settingsBackLayer||editId!==null)return;
+ if(tourStaging||settingsBackLayer||editId!==null)return;
  const mark=document.createElement('span');mark.hidden=true;document.body.append(mark);
  const layer=settingsBackLayer={id:'settings-'+Date.now(),overlay:mark,close(){
   const panel=document.getElementById('settingsPanel');
@@ -4015,7 +4016,7 @@ function recipeBulkDialog(title,returnFocus=null,historyScope=false){
  const overlay=document.createElement('div');overlay.className='recipe-timer-dialog recipe-bulk-dialog';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.dataset.recipeEditDraft='';const panel=document.createElement('div'),heading=document.createElement('strong');heading.textContent=title;panel.append(heading);
  const focused=document.activeElement,inert=[...document.body.children].filter(el=>!el.classList.contains('meal-action-shield')).map(el=>[el,el.inert]);for(const [el]of inert)el.inert=true;let closed=false;
  const layered=editId!==null&&!!mealEditorReturnView&&!recipeViewer&&!recipeEditorReturn,layer={id:'editor-dialog-'+(crypto.randomUUID?.()||Date.now()),close:null,overlay};
- const groupLayer=!layered&&(historyScope||editId===null&&!recipeViewer/* S276: on the Meals page too; Back left the app there */||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);const push=()=>{if(!closed)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};/* S219: opened right after a pop-up closed (Ask AI menu > a job): add its step once that pop-up's step is gone */if(groupHistoryClosing)groupHistorySettled.then(push);else push()}
+ const groupLayer=!tourStaging&&!layered&&(historyScope||editId===null&&!recipeViewer/* S276: on the Meals page too; Back left the app there */||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);const push=()=>{if(!closed)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};/* S219: opened right after a pop-up closed (Ask AI menu > a job): add its step once that pop-up's step is gone */if(groupHistoryClosing)groupHistorySettled.then(push);else push()}
  if(layered){editorDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationEditorDialog:layer.id},'')}
  const close=(fromHistory=false,force=false)=>{if(closed||recipeBulkBusy)return;if(!force&&layer.guard&&layer.guard(fromHistory)===false){if(fromHistory===true&&groupLayer)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'');return}closed=true;if(groupLayer){const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationGroupDialog===layer.id)stepGroupHistoryBack();dropSpentGroupSteps()}if(layered){const index=editorDialogStack.indexOf(layer);if(index>=0)editorDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationEditorDialog===layer.id){stepEditorHistoryBack()}}overlay.remove();for(const [el,was]of inert)if(el.isConnected)el.inert=was;const target=focused?.isConnected?focused:typeof returnFocus==='function'?returnFocus():null;if(target?.isConnected&&!target.closest('[inert]'))target.focus({preventScroll:true})};
  overlay.onclick=e=>{if(e.target===overlay)close()};overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const inputs=[...panel.querySelectorAll('button:not([disabled]),input,textarea,select,summary')].filter(el=>el.getClientRects().length),first=inputs[0],last=inputs.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};overlay.append(panel);document.body.append(overlay);fitOneTimeMealViewport(overlay,panel);layer.close=close;return {overlay,panel,close,layer};

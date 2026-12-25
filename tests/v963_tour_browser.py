@@ -1,5 +1,5 @@
 """v963 (O34): the five-card tutorial. Both app files at 360px: offered once after first-time setup (and after the example week), never to people who
-already set up; Start Tutorial in Help from every page; each card's lit part is on screen, above the card and off the bottom bar; Back goes one card back;
+already set up; A quick look around in Help from every page; each card's lit part is on screen, above the card and off the bottom bar; Back goes one card back;
 X and Done return to Meals; nothing saved changes; no spent Back steps; no recipes, long names, large text, small phone, Group by meal, a filter with no
 groups, Next week showing. Run: python3 tests/v963_tour_browser.py [index.html|meal-rotation-test.html] (shots in /tmp/v963)"""
 import json, sys
@@ -23,7 +23,7 @@ def run(browser, name):
     saved = lambda: ev("JSON.stringify([meals,cats,mealPlans,weekdayCategories,weekdayMealOverrides])")
     page = lambda: ev("!showTop?'groups':groceryTabActive?'grocery':allMealsActive||aiTabActive?'other':'top'")
     steps = lambda: ev("!!(window.history.state&&(window.history.state.mealRotationGroupDialog))")
-    def open_tour(): p.evaluate('window.scrollTo(0,0)'); tap('Help and gestures'); tap('Start Tutorial'); wait(400); assert tour.count() == 1
+    def open_tour(): p.evaluate('window.scrollTo(0,0)'); tap('Help and gestures'); tap('A quick look around'); wait(400); assert tour.count() == 1
 
     def check(label, lit=True):
         """the lit part: visible, clear of the card; card clear of the bottom bar and inside the screen"""

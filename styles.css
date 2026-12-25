@@ -4087,11 +4087,15 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .grocery-header-icons+.page-tip.onboarding-hint{margin-bottom:12px}/* the list keeps its place when a trip card becomes its section */
 .grocery-shopping-link{color:#6b7280}
 /* v963 (O34): the tour. Its dimmed page keeps the bottom bar and the sticky header where they always are. */
+/* room to scroll the lit part clear of the card on a short page */
+body:has(> .meal-tour){padding-bottom:70vh}
 .meal-tour{position:fixed;inset:0;z-index:10030}.meal-tour-dim{position:absolute;inset:0;width:100%;height:100%}
 .meal-tour-card{position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:460px;max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:6px 18px 14px;border-radius:16px;background:#fff;color:#242424;box-shadow:0 8px 30px #0004}
 .meal-tour-top{display:flex;align-items:center;justify-content:space-between;margin-right:-9px;color:#626262;font-size:calc(13px*var(--meal-text-factor,1))}
 .meal-tour-card h2{margin:0 0 6px;font-size:calc(19px*var(--meal-text-factor,1));line-height:1.3;outline:none}
 .meal-tour-card p{margin:0 0 10px;color:#444;font-size:calc(15px*var(--meal-text-factor,1));line-height:1.45}
 .meal-tour-card .onboarding-nav{margin-top:12px}
+.meal-tour-dim,.meal-tour-card{z-index:1}.meal-tour-picture{position:fixed;inset:0;z-index:0}.meal-tour-page{position:absolute;left:0;right:0;bottom:0;overflow:hidden;background:#fff}
+.help-tours{margin:6px 0 16px}.help-tour-row{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin:0;padding:6px 0;border:0;border-bottom:1px solid #e6e9ee;border-radius:0;background:none;color:inherit;font:inherit;font-size:calc(16px*var(--meal-text-factor,1));text-align:left;cursor:pointer}.help-tour-row span{flex:1}.help-tour-row svg{width:20px;height:20px;flex:none;fill:none;stroke:#444;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 html body.meal-tour-on #mealBottomNav{display:flex!important}
 body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!important}
