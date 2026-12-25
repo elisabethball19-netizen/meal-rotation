@@ -65,7 +65,7 @@ def data(b):
     size = lambda s, m=1: p.evaluate('([s,m])=>ingredientDisplayText(s,m)', [s, m])
     for raw, shown, twice in [('1 8 oz pkg sliced mushrooms', '1 (8 oz) pkg sliced mushrooms', '2 (8 oz) pkgs sliced mushrooms'), ('8 4 oz each boneless chicken thighs', '8 (4 oz each) boneless chicken thighs', '16 (4 oz each) boneless chicken thighs'),
         ('9- oz slaw mix', '9 oz slaw mix', '18 oz slaw mix'), ('1 15-ounce can corn', '1 (15-ounce) can corn', '2 (15-ounce) cans corn'), ('1 1 oz. envelope soup mix', '1 (1 oz.) envelope soup mix', '2 (1 oz.) envelope soup mix'),
-        ('2 (3-oz) packages ramen', '2 (3-oz) packages ramen', '4 (3-oz) packages ramen'), ('1 ½ cup stock', '1 ½ cup stock', None), ('14-oz can beans', '14-oz can beans', None), ('1 lb beef', '1 lb beef', '2 lb beef'), ('3 - 4 cups milk', '3 - 4 cups milk', None), ('6 - 10 chicken thighs', '6 - 10 chicken thighs', None)]:
+        ('2 (3-oz) packages ramen', '2 (3-oz) packages ramen', '4 (3-oz) packages ramen'), ('1 ½ cup stock', '1½ cup stock', '3 cups stock'), ('14-oz can beans', '14-oz can beans', None), ('1 lb beef', '1 lb beef', '2 lb beef'), ('3 - 4 cups milk', '3 - 4 cups milk', None), ('6 - 10 chicken thighs', '6 - 10 chicken thighs', None)]:
         assert size(raw) == shown, (raw, size(raw)); assert twice is None or size(raw, 2) == twice, (raw, size(raw, 2))
         assert twice is None or '(3-oz)' in raw or p.evaluate("s=>groceryShoppingText(scaleRecipeIngredient(s,2))", raw) == twice, p.evaluate("s=>groceryShoppingText(scaleRecipeIngredient(s,2))", raw)
     on = p.evaluate("l=>l.map(s=>[s,!groceryStapleLine(s)])", ['1/2 cup julienne sun-dried tomatoes in olive oil', '1 cup sun dried tomatoes', '1 tbsp olive oil', '1 tsp dried oregano', '1 can tuna in oil'])
