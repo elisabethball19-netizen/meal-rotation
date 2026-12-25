@@ -322,7 +322,7 @@ function carryDatedGroceryChecks(before,retained){
 function sequenceGroup(id){const identities=readGroupIdentities();return cats.find(cat=>(identities[cat]||cat)===id)}
 // v448: a one-time meal (id 'once-...', e.g. Leftovers) is never in the recipe library and needs no group, so a saved
 // next-week choice for one is valid (it used to show 'needs a replacement' and block Start next week).
-function sequenceProblem(plan){for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{})){if(String(choice.mealId||'').startsWith('once-'))continue;if(choice.provenance!=='automatic'&&(choice.groupId!=='@day'&&!sequenceGroup(choice.groupId)||!meals.some(m=>String(m.id)===choice.mealId)))return 'A saved next-week meal or group needs a replacement.'}for(const seq of Object.values(plan.alternatingGroupsV1||{}))for(const id of seq.groups){const cat=sequenceGroup(id);if(!cat||!groupUsesRotation(cat)||!automaticRecipeCandidates(cat).length)return 'Alternating group '+(cat||'deleted group')+' needs a replacement with eligible recipes.'}return ''}
+function sequenceProblem(plan){for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{})){if(String(choice.mealId||'').startsWith('once-'))continue;if(choice.provenance!=='automatic'&&(choice.groupId!=='@day'&&!sequenceGroup(choice.groupId)||!meals.some(m=>String(m.id)===choice.mealId)))return 'A saved next-week meal or group needs a replacement.'}return ''}/* S277 (her pick 2026-12-24): a day's group with no recipes no longer stops Start next week; the day's turn goes to its next group that has some (sequenceGroupShares) */
 // Balanced day groups (2026-11-19): each of a day's groups gets turns in proportion to its
 // distinct Regulars (a recipe shared by two of the day's groups counts once, split between them),
 // with every group getting at least 1 in 4 of that day's meals. Smooth weighted round-robin keeps
@@ -465,7 +465,7 @@ function decorateWeekSwapRow(b,t){
 function advanceGroupSequences(plan,retained=new Set()){
  for(const seq of Object.values(plan.alternatingGroupsV1||{})){
   const old=sequenceGroup(seq.groups[seq.position%seq.groups.length]),turn=nextSequenceTurn(plan,seq);delete seq.forceNext;if(!turn)continue;seq.position=turn.index;seq.credits=turn.credits;const cat=sequenceGroup(seq.groups[seq.position]);if(!cat||!groupUsesRotation(cat)||!automaticRecipeCandidates(cat).length)continue;
-  const groups=plan.weekdayCategories[seq.day]||[];plan.weekdayCategories[seq.day]=groups.map(group=>group===old?cat:group);if(!groups.includes(old))continue;
+  const groups=plan.weekdayCategories[seq.day]||[];plan.weekdayCategories[seq.day]=groups.map(group=>group===old?cat:group);if(!old&&!groups.includes(cat))plan.weekdayCategories[seq.day]=[...groups,cat];/* S277: the group whose turn it was is deleted; the next one takes over (the day stayed empty) */if(!groups.includes(old))continue;
   for(const field of ['weekdayMealOverrides','cycleSlotChoices','cycleRetainedSlots']){const prior=plan[field]?.[weekdaySlotKey(seq.day,old)];delete plan[field]?.[weekdaySlotKey(seq.day,old)];delete plan[field]?.[weekdaySlotKey(seq.day,cat)];if(prior!==undefined&&retained.has(JSON.stringify([plan.id,seq.day,old]))){plan[field]??={};plan[field][weekdaySlotKey(seq.day,cat)]=field==='cycleSlotChoices'?{...prior,retain:true,substitution:true,carried:true}:prior}}
  }
  if(plan.id===activePlanId){weekdayCategories=JSON.parse(JSON.stringify(plan.weekdayCategories));weekdayMealOverrides={...plan.weekdayMealOverrides}}
