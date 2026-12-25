@@ -4136,3 +4136,11 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}
 .erase-dialog .erase-confirm{border-color:#e3c4c0}
 .erase-dialog .onboarding-copy+.onboarding-copy{margin-top:-14px}
+/* S286: a week marked as decided */
+.week-decided-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 6px;padding:8px 12px;border:1px solid #e2e2e2;border-radius:12px;background:#fafafa;color:#626262;font:inherit;font-size:15px;cursor:pointer}
+.week-decided-button[aria-pressed=true]{border-color:#3f7a5c;background:#e9f4ee;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
+.week-decided-button svg{width:20px;height:20px;flex:none;color:#3f7a5c}
+.week-decided-mark{display:inline-flex;flex:none;color:#3f7a5c}.week-decided-mark svg{width:14px;height:14px}
+.week-selector .week-decided-mark{margin-left:-3px}
+.rotation-week-controls:has(.week-decided-mark){gap:5px}.rotation-week-controls:has(.week-decided-mark)>.start-week-text{padding-left:3px}/* both checks and Start next week on one line at 360px */
+.grocery-week-line:has(.week-decided-mark){letter-spacing:-.2px}.grocery-week-line .week-decided-mark{margin:0 2px 0 1px;vertical-align:-2px}
