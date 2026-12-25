@@ -1,4 +1,4 @@
-"""v961 (S267-S276): what pressing every button turned up. Both app files at 360px.
+"""v961 (S267-S276, v962): what pressing every button turned up. Both app files at 360px.
 Phone Back closes a pop-up on every page, Settings and a recipe's own settings, and leaves no spent steps; Bad leftovers on a night's own meal with an 'Also cook' recipe; Next week matches Start next week;
 grocery wording; setup's suggested
 nights; a Leftovers night during a trip or a busy day. (S267, a Meal Groups section staying in place, is in sticky_sections.)
@@ -54,6 +54,21 @@ def run(b, name):
         return x("(()=>{const one=(line,i)=>({line,id:'t'+i,mealName:'M'+i,baseKey:'b'+i,checkKeys:['k'+i],recipeId:i});return [...getMasterGroceryItems(%s.map(one)).values()].map(v=>v.line)})()" % json.dumps(items))
     assert lines('1/2 cup salsa') == ['½ cup salsa'] and lines('1 cup salsa', '1 cup salsa') == ['2 cups salsa'], lines('1/2 cup salsa')
     assert lines('2 onion', '3 onion') == ['5 onions'] and lines('1 onion') == ['1 onion'] and lines('1 potato', '1 potato') == ['2 potatoes'], lines('2 onion', '3 onion')
+    # S275: a container or count word follows its amount, in recipes and on the list; '1 box' and '2 boxes' share a row
+    scaled = lambda line, by: x('scaleRecipeIngredient(%s,%s)' % (json.dumps(line), by))
+    for line, by, want in (('1 bag dinner rolls', 3, '3 bags dinner rolls'), ('1 (14 oz) can beans', 2, '2 (14 oz) cans beans'), ('2 loaves bread', .5, '1 loaf bread'), ('2 cans beans', 1, '2 cans beans'),
+                           ('1 canned tomato', 2, '2 canned tomato'), ('1/2 can milk', 2, '1 can milk'), ('1 cup rice', 2, '2 cups rice')): assert scaled(line, by) == want, (line, by, scaled(line, by))
+    assert lines('1 bag rolls', '1 bag rolls') == ['2 bags rolls'] and lines('1 box pasta', '2 boxes pasta') == ['3 boxes pasta'] and lines('1 can beans') == ['1 can beans'], lines('1 box pasta', '2 boxes pasta')
+    # S273: a new recipe closed without saving (Cancel, Delete, Back) leaves no Undo step, and Redo still works; a saved one keeps its step
+    ev('bk.seed()'); ev("bk.empty('Wednesday')"); wait(); p.locator('#undo').click(); wait(); depth, names = ev('bk.depth()'), x('meals.map(m=>m.name).join()')
+    for how in ('Cancel', 'Delete', 'Back'):
+        x("addRecipeToGroup('Rice')"); wait(500); assert x('editId') is not None and ev('bk.depth()') == depth + 1
+        if how == 'Back': back()
+        else: p.locator('#' + how.lower()).evaluate('e=>{e.click()}')
+        wait(500)
+        if pop(): p.locator('[aria-modal=true] button').first.click(); wait(500)
+        assert x('editId') is None and ev('bk.depth()') == depth and x('meals.map(m=>m.name).join()') == names and x('redoHistory.length') == 1, (how, ev('bk.depth()'), depth, x('redoHistory.length'))
+    x("addRecipeToGroup('Rice')"); wait(500); p.locator('#name').fill('New one'); p.locator('#save').evaluate('e=>{e.click()}'); wait(700); assert 'New one' in x('meals.map(m=>m.name).join()') and ev('bk.depth()') > depth and x('redoHistory.length') == 0
     # S270: with 'Eat leftovers' on the other nights, setup gives the Leftovers group no cooking night of its own
     for eat, want in ((True, False), (False, True)):
         got = x("(()=>{resetObFlow();obFlow.nights=new Set(['Monday','Thursday']);obFlow.themes=new Set(['Soup','Leftovers']);obFlow.leftovers=%s;obChooseNights();const r=Object.fromEntries(obFlow.picks);obFlow=null;return r})()" % json.dumps(eat)); assert ('Leftovers' in got) is want, (eat, got)

@@ -658,6 +658,11 @@ function friendlyScaledAmount(value,rest,single){
  if(u==='cup'&&unit==='cup'){const whole=Math.floor(v),frac=v-whole;v=whole+nearest(frac,[0,.25,1/3,.5,2/3,.75,1]);if(v<.125)v=.125}
  const name=u==='cup'?(v>1?'cups':'cup'):u;return {value:v,text:name+m[2]+tail};
 }
+/* S275: '1 bag rolls' three times reads '3 bags rolls'; halved, '2 cans' reads '1 can'. Only a container or count word right after the amount (or after its size in brackets). */
+const recipeCountWord=/^((?:\([^()]*\)\s*)?)(bag|can|jar|box|package|packet|pkg|bottle|carton|container|tub|tube|bunch|head|slice|stick|stalk|clove|piece|sprig|loaf)(e?s)?(?=\s|$|,)/i,recipeLoaves=/^((?:\([^()]*\)\s*)?)loaves(?=\s|$|,)/i;
+function recipeCountText(rest,amount){
+ return String(rest).replace(recipeLoaves,'$1loafs').replace(recipeCountWord,(all,size,word,plural)=>amount>1===!!plural?all:size+(plural?word:word+(/(?:x|ch)$/i.test(word)?'es':'s'))).replace(/^((?:\([^()]*\)\s*)?)loafs\b/i,'$1loaves');
+}
 function scaleRecipeIngredient(line,multiplier){
  if(multiplier===1||syncIngredientHeading(line))return String(line);
  /* v802 (S142): '2 tsp Maggi or ½ tsp MSG' scales both amounts */
@@ -665,7 +670,7 @@ function scaleRecipeIngredient(line,multiplier){
  if(alt&&parseRecipeQuantity(alt[1]))return scaleRecipeIngredient(alt[1],multiplier)+alt[2]+scaleRecipeIngredient(alt[3],multiplier);
  const quantity=parseRecipeQuantity(line);if(!quantity||!Number.isFinite(quantity.lo*multiplier)||!Number.isFinite(quantity.hi*multiplier))return String(line);
  if(quantity.hi===quantity.lo){const friendly=friendlyScaledAmount(quantity.lo*multiplier,quantity.rest);if(friendly)return quantity.leading+formatRecipeQuantity(friendly.value)+' '+friendly.text}
- return quantity.leading+formatRecipeQuantity(quantity.lo*multiplier)+(quantity.hi!==quantity.lo?'–'+formatRecipeQuantity(quantity.hi*multiplier):'')+' '+quantity.rest;
+ return quantity.leading+formatRecipeQuantity(quantity.lo*multiplier)+(quantity.hi!==quantity.lo?'–'+formatRecipeQuantity(quantity.hi*multiplier):'')+' '+recipeCountText(quantity.rest,quantity.hi*multiplier);
 }
 // Display only: decimal amounts read as fractions ("1.5 tsp" -> "1½ tsp"); saved recipe text is never changed.
 function ingredientDisplayText(line,multiplier=1){if(multiplier!==1)return scaleRecipeIngredient(line,multiplier);if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
@@ -694,7 +699,7 @@ function groceryQuantityParts(line){
  const quantity=parseRecipeQuantity(line);if(!quantity)return null;
  const unitMatch=quantity.rest.match(/^([a-z]+)\.?\s+(.+)$/i),unit=unitMatch?groceryQuantityUnits[unitMatch[1].toLowerCase()]||'':'';
  const name=unit?unitMatch[2]:quantity.rest;
- return {...quantity,unit,name,key:'quantity:'+JSON.stringify([unit,name.replace(/,\s*remaining\s*$/i,'').normalize('NFKC').toLowerCase().replace(/[a-z]+/g,w=>syncIngredientWords(w).join(' ')).replace(/\s+/g,' ').trim()])};
+ return {...quantity,unit,name,key:'quantity:'+JSON.stringify([unit,(unit?name:recipeCountText(name,1)/* S275: '2 boxes' and '1 box' are one row */).replace(/,\s*remaining\s*$/i,'').normalize('NFKC').toLowerCase().replace(/[a-z]+/g,w=>syncIngredientWords(w).join(' ')).replace(/\s+/g,' ').trim()])};
 }
 // Optional per-occurrence check states supplement legacy ingredient/quantity keys.
 // Membership and recipe ingredients continue to use their existing saved records.

@@ -487,7 +487,7 @@ function groceryAdjacentOrder(groceries){
  return new Map(order);
 }
 /* S269: '1 onion' five times reads '5 onions' (common whole foods only; other names stay as written). */
-function groceryCountName(q){return q.unit||q.hi<=1?q.name:q.name.replace(/\b(onion|shallot|leek|carrot|cucumber|bell pepper|jalapeño|jalapeno|avocado|lemon|lime|orange|apple|pear|banana|egg|tortilla|bun)$/i,'$1s').replace(/\b(potato|tomato)$/i,'$1es')}
+function groceryCountName(q){if(q.unit)return q.name;const name=recipeCountText(q.name,q.hi);return q.hi<=1||name!==q.name||recipeCountWord.test(name)?name:name.replace(/\b(onion|shallot|leek|carrot|cucumber|bell pepper|jalapeño|jalapeno|avocado|lemon|lime|orange|apple|pear|banana|egg|tortilla|bun)$/i,'$1s').replace(/\b(potato|tomato)$/i,'$1es')}
 function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeriod)){
  const groceries=new Map(),overrides=groceryTextOverrides();
  for(const source of sources){

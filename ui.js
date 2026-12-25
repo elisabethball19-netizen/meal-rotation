@@ -6965,13 +6965,18 @@ function installInstructionPhotoControls(meal){
  for(const [button,input] of [['instructionPhotoButton','instructionGalleryInput'],['instructionCameraButton','instructionCameraInput']]){$(button).onclick=()=>button==='instructionPhotoButton'?openPhotoSourceMenu(()=>$('instructionCameraInput').click(),()=>$('instructionGalleryInput').click()):$(input).click();$(input).onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(file)importInstructionsFromPhoto(file,meal.id)}}
 }
 
-let addingGroupRecipe=false,newRecipeDraftId=null;
+let addingGroupRecipe=false,newRecipeDraftId=null,newRecipeUndo=null;
+/* S273: a new recipe that is cancelled takes its Undo step along (Undo did nothing you could see), and Redo works as before. */
+function dropNewRecipeUndo(){
+ const step=newRecipeUndo;newRecipeUndo=null;if(!step||history.at(-1)!==step.state)return;
+ if(step.added)history.pop();if(!redoHistory.length)redoHistory=step.redo;syncUndoLook();
+}
 function addRecipeToGroup(category,imported=null,startInRotation=false,extra=null){
  // Keep the whole create/open sequence single-flight, including detached old + controls.
  if(addingGroupRecipe||(category!==''&&!cats.includes(category))||!prepareRecipeCreation())return;
  addingGroupRecipe=true;
  try{
-  if(tutorialStage==='2')setTutorialStage('editing');snapshot();
+  if(tutorialStage==='2')setTutorialStage('editing');const redo=[...redoHistory],last=history.at(-1);snapshot();newRecipeUndo={state:history.at(-1),added:history.at(-1)!==last,redo};
   const meal={name:'',rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],...imported,...extra,id:id++,cat:category};
   if(imported)meal._scheduledEditorDraft=true;
   if(!imported&&isSpiceMixGroupName(category))meal.spiceMix={version:1,source:'',sourceName:'',lines:[]};/* v609: + in the Mixes group makes a mix of your own, with the simple editor */
@@ -7015,7 +7020,7 @@ function restoreMealEditorScroll(){
   if(editId===null)window.scrollTo({top:position,behavior:'instant'});
  }));
 }
-function rollbackEditorCategories(){if(!editorCategoryBaseline)return;if(newRecipeDraftId===editorCategoryBaseline.newMealId)newRecipeDraftId=null;meals=JSON.parse(editorCategoryBaseline.meals);id=editorCategoryBaseline.id;if(editorCategoryBaseline.labelCatalog!==undefined){recipeLabelCatalog=JSON.parse(editorCategoryBaseline.labelCatalog);weekdayRecipeFilters=JSON.parse(editorCategoryBaseline.labelFilters);mealPlans=JSON.parse(editorCategoryBaseline.labelPlans);const activePlan=mealPlans.find(p=>p.id===activePlanId);if(activePlan)activePlan.weekdayRecipeFilters=JSON.parse(editorCategoryBaseline.labelFilters);saveRecipeLabelCatalog();saveWeekdayRecipeFilters();}try{localStorage.setItem('mealRotationSelectedIngredientsV1',editorCategoryBaseline.selections)}catch(e){}editorCategoryBaseline=null;editorDraftCategories=null;persist()}
+function rollbackEditorCategories(){if(!editorCategoryBaseline)return;if(newRecipeDraftId!==null&&newRecipeDraftId===editorCategoryBaseline.newMealId){newRecipeDraftId=null;dropNewRecipeUndo()}meals=JSON.parse(editorCategoryBaseline.meals);id=editorCategoryBaseline.id;if(editorCategoryBaseline.labelCatalog!==undefined){recipeLabelCatalog=JSON.parse(editorCategoryBaseline.labelCatalog);weekdayRecipeFilters=JSON.parse(editorCategoryBaseline.labelFilters);mealPlans=JSON.parse(editorCategoryBaseline.labelPlans);const activePlan=mealPlans.find(p=>p.id===activePlanId);if(activePlan)activePlan.weekdayRecipeFilters=JSON.parse(editorCategoryBaseline.labelFilters);saveRecipeLabelCatalog();saveWeekdayRecipeFilters();}try{localStorage.setItem('mealRotationSelectedIngredientsV1',editorCategoryBaseline.selections)}catch(e){}editorCategoryBaseline=null;editorDraftCategories=null;persist()}
 let stopMealEditorPositioning=()=>{};
 function mealEditorRow(){
  const editing=document.querySelector('#editor .meal-card-edit-mode');if(editing&&editing.dataset.mealId===String(editId))return editing;
@@ -7504,7 +7509,7 @@ $('save').onclick=async()=>{
 
  }finally{persistenceEditorSaving=false}
 };
-$('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEditorCategories();editId=null;if(tutorialStage==='editing')setTutorialStage('2');restoreMealEditorScroll()};$('delete').onclick=async()=>{const choice=await confirmDeleteRecipes([String(m.id)]);if(!choice)return;try{deleteRecipesToBin(choice,{render:false})}catch(e){await showAppMessage('Recipe could not be deleted: '+e.message);return}if(newRecipeDraftId===m.id)newRecipeDraftId=null;const deletedCat=m.cat;editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
+$('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEditorCategories();editId=null;if(tutorialStage==='editing')setTutorialStage('2');restoreMealEditorScroll()};$('delete').onclick=async()=>{const choice=await confirmDeleteRecipes([String(m.id)]);if(!choice)return;if(newRecipeDraftId===m.id&&!m.name.trim()&&!(m.ingredients||[]).length){$('cancel').onclick();return}/* S273: never saved, so nothing to bring back */try{deleteRecipesToBin(choice,{render:false})}catch(e){await showAppMessage('Recipe could not be deleted: '+e.message);return}if(newRecipeDraftId===m.id)newRecipeDraftId=null;const deletedCat=m.cat;editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
   // The page is shorter now: if the group's remaining rows ended up scrolled above the screen, bring them back into view.
   setTimeout(()=>{if(editId!==null)return;const card=[...document.querySelectorAll('.master-category-card')].find(el=>el.dataset.category===deletedCat);if(!card)return;const r=card.getBoundingClientRect();if(r.bottom<innerHeight*0.35)window.scrollBy({top:r.bottom-innerHeight*0.7,behavior:'instant'})},200)};installEditableMealCard(m);decorateScheduledMealEditor()}function installEditableMealCard(meal){
  const root=document.querySelector('#editor .editor'),fields=root.querySelector('.meal-editor-fields');let card=mealEditorRow();
