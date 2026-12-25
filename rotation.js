@@ -1169,11 +1169,11 @@ function openHelpModal(){
  const jobText={idea:['New recipe idea','Get ideas for new recipes.'],fridge:['What’s in my fridge','Say what you have, and get recipes that use it.'],write:['Write a recipe','Say what you’d like, and get the full recipe.'],convert:['Change a recipe','Make it less spicy, dairy-free or quicker.'],scale:['Scale a recipe','Rewrite it at a new size.'],like:['Would I like it?','Check a recipe against your family’s tastes.'],ask:['Ask a question','Ask anything about a recipe.'],out:['Out of an ingredient','Get a swap for what’s missing.'],feedback:['Give feedback','Say how a meal went.'],regroup:['Group ideas','Get simpler ways to group your recipes.']};
  const items=page==='grocery'?[
   ['At the top','',[
-   ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and one list.'),
+   ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and by store section.'),
    ...live('.grocery-add-manual','Add an item','Add something no meal needs. Turn on Repeat weekly to add it every week.'),
    ...live('[aria-label="More grocery options"]','More','Open the master grocery list, tick everything, or add groceries for a trip.'),
    ...live('.grocery-choose-meals','Choose meals','Pick which meals to shop for.'),
-   ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Hide what you’ve ticked, or show it again.')]],
+   ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Appears once you tick something. Hides what you’ve ticked, or shows it again.')]],
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it. When items are sorted by meal, tapping an item edits it.']],
   ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],

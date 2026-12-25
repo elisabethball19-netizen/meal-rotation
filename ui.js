@@ -681,6 +681,13 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(state.follow?parentValue:current);input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';custom.append(input);custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
  const sw=label=>{const row=document.createElement('label');row.className='recipe-scale-toggle recipe-scale-switch';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';row.append(cb,document.createTextNode(label));return {row,cb}};
  const followSw=parent&&!noSwitches?sw('Scale to parent recipe'):null,weekSw=noSwitches?null:sw('This week only');
+ /* S282 (a tester's idea, her go 2026-12-25): cups or grams in the recipe view, remembered per recipe; the size switches above do not apply to it */
+ const live=meals.find(m=>String(m.id)===id),units=noSwitches||!live||live.spiceMix?null:(()=>{
+  let mode=recipeUnitsMode(live);const box=document.createElement('div'),label=document.createElement('div'),row=document.createElement('div');box.className='recipe-scale-units';box.setAttribute('role','group');box.setAttribute('aria-label','Show amounts in');label.textContent='Show amounts in';row.className='recipe-scale-units-row';
+  const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.units===mode))};
+  for(const [value,text]of [['','As written'],['us','Cups, oz'],['metric','Grams, ml']]){const b=document.createElement('button');b.type='button';b.className='recipe-units-option';b.textContent=text;b.dataset.units=value;b.onclick=()=>{mode=value;show()};row.append(b)}
+  show();box.append(label,row);return {box,mode:()=>mode};
+ })();
  const p=document.createElement('p');p.className='muted recipe-scale-note';p.style.cssText='margin:6px 0 0;font-size:14px';const noteText=document.createElement('span');p.append(noteText);/* the tip X sits beside this text */
  const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
  const refresh=()=>{
@@ -693,11 +700,12 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  input.oninput=()=>{sized=true;input.setCustomValidity('');if(state.follow){state.follow=false;refresh()}else sync()};
  if(followSw)followSw.cb.onchange=()=>{state.follow=followSw.cb.checked;if(!state.follow)input.value=String(parentValue);refresh()};
  if(weekSw)weekSw.cb.onchange=()=>{state.week=weekSw.cb.checked;refresh()};
- d.panel.append(grid,custom,...(eat?[eat.box]:[]),...[followSw?.row,weekSw?.row].filter(Boolean),...(note?[p]:[]));decoratePreferenceSwitches(d.panel);if(note)dismissibleTip(d.panel,p,'scale-note');refresh();
+ d.panel.append(grid,custom,...(eat?[eat.box]:[]),...[followSw?.row,weekSw?.row,units?.box].filter(Boolean),...(note?[p]:[]));decoratePreferenceSwitches(d.panel);if(note)dismissibleTip(d.panel,p,'scale-note');refresh();
  servingDialogFooter(d,'Apply recipe scale',()=>{
   const value=input.value.trim()?Number(input.value):NaN;if(!state.follow&&!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
   const nights=!!eat?.changed(),scalesBefore=nights?JSON.parse(JSON.stringify(occurrenceScales)):null;if(nights&&!eat.commit())return;const last=history.at(-1);
   const ok=onApply?onApply(value,state):applyRecipeScale({meal,value,weekOnly:state.week,context,parent,follow:state.follow});if(nights&&history.at(-1)!==last){/* one Undo step for the nights and the size */history.pop();const merged=JSON.parse(history.pop());merged.scaleUndo=scalesBefore;history.push(JSON.stringify(merged))}if(ok===false)return;
+  if(units&&units.mode()!==recipeUnitsMode(live))setRecipeUnitsMode(meals.find(m=>String(m.id)===id)||live,units.mode(),history.at(-1)!==last);/* one Undo step with the size */
   d.close();if(onDone)onDone();else renderList({readOnly:true});
  });
  return d;/* D19: the Coming up window comes back when this closes */
