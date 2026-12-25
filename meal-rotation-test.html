@@ -4108,6 +4108,14 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}
 .erase-dialog .erase-confirm{border-color:#e3c4c0}
 .erase-dialog .onboarding-copy+.onboarding-copy{margin-top:-14px}
+/* S287: a week marked as decided */
+.week-decided-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 6px;padding:8px 12px;border:1px solid #e2e2e2;border-radius:12px;background:#fafafa;color:#626262;font:inherit;font-size:15px;cursor:pointer}
+.week-decided-button[aria-pressed=true]{border-color:#3f7a5c;background:#e9f4ee;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
+.week-decided-button svg{width:20px;height:20px;flex:none;color:#3f7a5c}
+.week-decided-mark{display:inline-flex;flex:none;color:#3f7a5c}.week-decided-mark svg{width:14px;height:14px}
+.week-selector .week-decided-mark{margin-left:-3px}
+.rotation-week-controls:has(.week-decided-mark){gap:5px}.rotation-week-controls:has(.week-decided-mark)>.start-week-text{padding-left:3px}/* both checks and Start next week on one line at 360px */
+.grocery-week-line:has(.week-decided-mark){letter-spacing:-.2px}.grocery-week-line .week-decided-mark{margin:0 2px 0 1px;vertical-align:-2px}
 /* S282: Show amounts in (Scale window) and the line above Ingredients */
 .recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-row{display:flex;gap:6px;margin:8px 0 0}
 .recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
@@ -4470,6 +4478,7 @@ function validateBackupCore(d){
   if(plan.pinnedSwapsV1!==undefined&&(!object(plan.pinnedSwapsV1)||Object.values(plan.pinnedSwapsV1).some(rec=>!object(rec)||typeof rec.mealId!=='string'||!rec.mealId||rec.meal!==undefined&&(!object(rec.meal)||typeof rec.meal.id!=='string'||!rec.meal.id.startsWith('once-')||typeof rec.meal.name!=='string'||!Array.isArray(rec.meal.ingredients)||rec.meal.temporaryMeal!==true))))throw Error('Invalid pinned swaps');/* v647 */
   if(plan.sideRuleStateV1!==undefined&&(!object(plan.sideRuleStateV1)||Object.values(plan.sideRuleStateV1).some(state=>!object(state)||!Number.isSafeInteger(state.turn)||state.turn<0||!object(state.used)||Object.values(state.used).some(ids=>!Array.isArray(ids)||ids.some(id=>typeof id!=='string')))))throw Error('Invalid side rotation state');
   if(plan.alternatingGroupsV1!==undefined&&(!object(plan.alternatingGroupsV1)||Object.values(plan.alternatingGroupsV1).some(seq=>!object(seq)||!weekdays.includes(seq.day)||!Array.isArray(seq.groups)||seq.groups.length<2||seq.groups.some(id=>typeof id!=='string'||!id)||!Number.isSafeInteger(seq.position)||seq.position<0||seq.position>=seq.groups.length||seq.credits!==undefined&&(!object(seq.credits)||Object.values(seq.credits).some(v=>!Number.isFinite(v)))||seq.forceNext!==undefined&&!seq.groups.includes(seq.forceNext))))throw Error('Invalid alternating assignments');
+  if(plan.decidedWeeksV1!==undefined&&(!object(plan.decidedWeeksV1)||Object.entries(plan.decidedWeeksV1).some(([date,rec])=>!/^\d{4}-\d{2}-\d{2}$/.test(date)||!object(rec)||!object(rec.menu))))throw Error('Invalid decided weeks');
   const pending=plan.pendingNextWeekV1;if(pending!==undefined&&(!object(pending)||pending.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(pending.week)||!object(pending.choices)||Object.values(pending.choices).some(choice=>!object(choice)||!weekdays.includes(choice.day)||typeof choice.groupId!=='string'||typeof choice.mealId!=='string'||choice.empty!==undefined&&typeof choice.empty!=='boolean'||choice.provenance!==undefined&&!['manual','automatic','unknown'].includes(choice.provenance))||pending.emptyDaysV1!==undefined&&(!Array.isArray(pending.emptyDaysV1)||pending.emptyDaysV1.some(day=>!weekdays.includes(day)))))throw Error('Invalid pending next week');
  }
  if(d.mealPlans)for(const plan of d.mealPlans.plans)if('weekSchedule'in plan)validateWeekSchedule(plan.weekSchedule);
@@ -4736,7 +4745,7 @@ function scaleRecipeIngredient(line,multiplier){
  return quantity.leading+formatRecipeQuantity(quantity.lo*multiplier)+(quantity.hi!==quantity.lo?'–'+formatRecipeQuantity(quantity.hi*multiplier):'')+' '+recipeCountText(quantity.rest,quantity.hi*multiplier);
 }
 // Display only: decimal amounts read as fractions ("1.5 tsp" -> "1½ tsp"); saved recipe text is never changed.
-function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleRecipeIngredient(line,multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
+function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleSecondAmount(line,scaleRecipeIngredient(line,multiplier),multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
 /* S282: amounts shown in the other units (recipe view only; the saved recipe and the Shopping List never change). Weight to weight and
    volume to volume are exact. Cups to grams needs the ingredient's own weight: grams in one US cup, from King Arthur Baking's ingredient
    weight chart (water and milk by their real weight). The whole name has to match, so 'sugar snap peas' is never sugar; anything
@@ -4787,20 +4796,43 @@ function unitAmount(amount,key,name,mode){
  if(ingredientIsLiquid(name)||key==='floz'||key==='quart')return metricAmount(value*14.787,'ml','L');
  return cup?metricAmount(value/16*cup,'g','kg'):null;
 }
+/* The same amount given twice: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups'. [1] what comes before it, [2] number, [3] unit */
+function ingredientSecondAmount(name){
+ const amount='(?:(?:about|approx\\.?|approximately|around|~|a|scant|heaping)\\s*)*'+ingredientAmountPattern+'\\s*(?:(?:scant|generous|heaping|packed|full)\\s+)?'+ingredientUnitPattern+'(?:\\s*(?:scant|heaping|packed))?';
+ return name.match(new RegExp('^(\\(+\\s*)'+amount+'\\s*\\)+\\s*','i'))||name.match(new RegExp('^(or\\s+|/\\s*)'+amount+'\\s+','i'))||name.match(new RegExp('\\s*(\\(+\\s*)'+amount+'\\s*\\)+','i'))||name.match(new RegExp(',\\s*(about\\s+)'+amount+'\\s*$','i'));
+}
+/* Only when the two really are the same amount: '2 lb chicken (8 oz)' names a piece, not the whole */
+function sameIngredientAmount(first,firstUnit,second,secondUnit){
+ const [kindA,sizeA]=ingredientUnitWords[firstUnit],[kindB,sizeB]=ingredientUnitWords[secondUnit],a=first*sizeA,b=second*sizeB;if(!(a>0&&b>0))return false;
+ if(kindA===kindB)return Math.abs(a-b)<=a*.15;const perCup=(kindA==='g'?a:b)/((kindA==='g'?b:a)/16);return perCup>=15&&perCup<=400;
+}
+/* S286: '1 cup (200g) sugar' doubled reads '2 cups (400 g) sugar', and '½ cup (1 stick) butter' reads '1 cup (2 sticks) butter'. A package size ('2 (8 oz) pkgs') has no
+   unit of its own in front, so it never changes. For showing a line; the Shopping List's own rows leave brackets out. */
+function scaleSecondAmount(line,scaled,multiplier){
+ if(multiplier===1||syncIngredientHeading(line))return scaled;
+ const base=ingredientSizeText(line),q=parseRecipeQuantity(base),m=q?.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return scaled;
+ const key=ingredientUnitKey(m[1]),swap=(piece,number,text)=>{const at=scaled.indexOf(piece);if(at<0)return scaled;const from=scaled.indexOf(number,at);return from<0?scaled:scaled.slice(0,from)+text+scaled.slice(from+number.length)};
+ const stick=m[2].match(new RegExp('\\((?:about\\s+)?('+ingredientAmountPattern.slice(1,-1)+'\\s*sticks?)\\)','i'));
+ if(stick){const n=recipeQuantityNumber(stick[1].replace(/\s*sticks?$/i,''));if(n&&(sameIngredientAmount(q.lo,key,n*8,'tbsp')&&ingredientUnitWords[key][0]==='tbsp'||ingredientUnitWords[key][0]==='g'&&sameIngredientAmount(q.lo,key,n*113,'g')))scaled=swap(stick[0],stick[1],formatRecipeQuantity(n*multiplier)+(n*multiplier>1?' sticks':' stick'))}
+ const said=ingredientSecondAmount(m[2]);if(!said||/^or/i.test(said[1]))return scaled;/* 'or 1 cup' is scaled with the line */
+ const value=recipeQuantityNumber(said[2]),unit=ingredientUnitKey(said[3]);if(![q.lo,q.hi].some(amount=>sameIngredientAmount(amount,key,value,unit)))return scaled;
+ const next=value*multiplier,friendly=friendlyScaledAmount(next,said[3]),from=said[0].indexOf(said[2],said[0].indexOf(said[1])+said[1].length),number=said[0].slice(from,said[0].indexOf(said[3],from)+said[3].length);
+ return swap(said[0].trim(),number,friendly?formatRecipeQuantity(friendly.value)+' '+friendly.text:(['g','ml'].includes(unit)&&next>=20?String(Math.round(next)):formatRecipeQuantity(next))+' '+said[3]);
+}
 /* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric'); null leaves it as written. Scaled first, rounded once. */
 function ingredientUnitText(line,multiplier,mode){
  if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
  const base=ingredientSizeText(line),q=parseRecipeQuantity(base)||parseRecipeQuantity(base.replace(/([+/]|\b(?:and|or|plus)\b)\s*(?=\d)/g,'$1 @'));if(!q)return null;
  const m=q.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return null;
  const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric'))return null;
- let name=m[2].replace(/@/g,'').replace(/^of\s+/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
+ const name=m[2].replace(/@/g,'').replace(/^of\s+/i,'').replace(/\(\s*[\d¼½¾⅓⅔ ./]+sticks?\)\s*/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
  const was=own?own[1].replace(/\s+/g,' ').replace(/\.$/,''):formatRecipeQuantity(q.lo*multiplier)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi*multiplier):'')+' '+m[1];
  /* The recipe may already give the other amount: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups' */
- const amount='(?:(?:about|approx\\.?|approximately|around|~|a|scant|heaping)\\s*)*'+ingredientAmountPattern+'\\s*'+ingredientUnitPattern+'(?:\\s*(?:scant|heaping|packed))?',said=q.lo===q.hi&&(name.match(new RegExp('^(\\(+\\s*)'+amount+'\\s*\\)+\\s*','i'))||name.match(new RegExp('^(or\\s+|/\\s*)'+amount+'\\s+','i'))||name.match(new RegExp('\\s*(\\(+\\s*)'+amount+'\\s*\\)+','i'))||name.match(new RegExp(',\\s*(about\\s+)'+amount+'\\s*$','i')));
+ const said=q.lo===q.hi&&ingredientSecondAmount(name);
  if(said){
-  const value=recipeQuantityNumber(said[2]),other=ingredientUnitKey(said[3]),[kindA,sizeA]=ingredientUnitWords[key],[kindB,sizeB]=ingredientUnitWords[other];
+  const value=recipeQuantityNumber(said[2]),other=ingredientUnitKey(said[3]),[kindB,sizeB]=ingredientUnitWords[other];
   if(value>0&&ingredientUnitIsMetric(other)===(mode==='metric')){
-   const a=q.lo*sizeA,b=value*sizeB,grams=kindA==='g'?a:b,cups=(kindA==='g'?b:a)/16,fits=kindA===kindB?Math.abs(a-b)<=a*.15:grams/cups>=15&&grams/cups<=400,rest=name.replace(said[0],said.index?' ':'').replace(/\s+([,;)])/g,'$1').replace(/^of\s+/i,'').replace(/\s{2,}/g,' ').trim()+(name.split('(').length===name.split(')').length&&said[0].split('(').length<said[0].split(')').length?')':'');
+   const b=value*sizeB,fits=sameIngredientAmount(q.lo,key,value,other),rest=name.replace(said[0],said.index?' ':'').replace(/\s+([,;)])/g,'$1').replace(/^of\s+/i,'').replace(/\s{2,}/g,' ').trim()+(name.split('(').length===name.split(')').length&&said[0].split('(').length<said[0].split(')').length?')':'');
    if(fits&&rest){const text=mode==='us'?kindB==='tbsp'?cupsAndSpoons(b*multiplier):ouncesAndPounds(b*multiplier):kindB==='g'?metricAmount(b*multiplier,'g','kg'):metricAmount(b*multiplier*14.787,'ml','L');if(text)return {amount:text,name:rest,was}}
   }
  }
@@ -8869,7 +8901,7 @@ function restoreGroupGroceryUndo(saved){
 }
 function restoreScheduleUndoState(saved){
  const current=JSON.parse(captureState()),meta=saved.scheduleChangeUndo;
- const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1','pinnedSwapsV1','leftoverDaysV1','leftoverPicksV1','leftoverExtrasV1','leftoverCarryV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
+ const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1','pinnedSwapsV1','leftoverDaysV1','leftoverPicksV1','leftoverExtrasV1','leftoverCarryV1','decidedWeeksV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
  current.mealPlans=current.mealPlans.map(plan=>{const old=saved.mealPlans.find(p=>p.id===plan.id);if(!old)return plan;for(const key of fields){if(Object.hasOwn(old,key))plan[key]=JSON.parse(JSON.stringify(old[key]));else delete plan[key]}return plan});
  for(const key of ['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','activePlanId','lastRotationBefore'])current[key]=saved[key];
  if(meta.restoreOrder){const records=new Map(meals.map(m=>[String(m.id),m]));current.meals=saved.meals.map(m=>records.get(String(m.id))).filter(Boolean).concat(meals.filter(m=>!saved.meals.some(old=>String(old.id)===String(m.id))))}
@@ -9057,6 +9089,7 @@ function openHelpModal(){
   ['Tap a meal',tapMeal,mealRows(false)],
   ['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
   ['Tap a group name','The small name above a meal is its group. Tap it to open that group.'],
+  ['Mark a week as decided','When you’re happy with a week’s meals, tap the button below them. A green check shows beside This week or Next week. If the app changes one of those meals later, the check goes away so you know to look again.'],
   ['Start next week','Untick any meal you didn’t cook, and it stays for next week.'],
   bottomBar,
   ['Settings','Change how the app looks and works, and save or restore a backup.'+(aiOn?'':' Turn on Show Ask AI there to get recipe ideas and help from an AI of your choice.'),null,document.querySelector('#settings svg')?.cloneNode(true)]
@@ -10966,7 +10999,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  if(!lines.length){showAppMessage('This recipe has no ingredients to add.');return}
  const d=recipeBulkDialog(options.title||'Edit groceries',null,true);d.overlay.classList.add('add-to-groceries-dialog');/* v824 (S182): the same name as the other grocery windows, no explanation line */
  const saved=options.preset||options.onConfirm?null:mixGroceryChoices(meal);
- const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:!options.lines&&typeof groceryStapleLine==='function'&&groceryStapleLine(line),note:options.notes?.get(line)||''}));
+ const rows=lines.map(line=>({line,text:scaleSecondAmount(line,scaleRecipeIngredient(line,factor),factor),staple:!options.lines&&typeof groceryStapleLine==='function'&&groceryStapleLine(line),note:options.notes?.get(line)||''}));
  if(saved){const names=saved.names&&typeof saved.names==='object'?saved.names:{};for(const r of rows){r.checked=saved.on.includes(r.line);if(typeof names[r.line]==='string'&&names[r.line].trim()){r.text=names[r.line];r.edited=true;r.savedName=true}}for(const x of Array.isArray(saved.extras)?saved.extras:[])if(x&&String(x.text||'').trim()&&!rows.some(r=>r.text.toLowerCase()===String(x.text).trim().toLowerCase()))rows.push({line:String(x.text).trim(),text:String(x.text).trim(),staple:false,checked:x.on!==false,extra:true})}
  else for(const r of rows)r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!meal?.spiceMix&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(r.line):!r.staple;/* v668: master grocery list; a mix keeps its spices off */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
@@ -11001,7 +11034,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  if(meal?.spiceMix&&!options.onConfirm){/* v801 (S134): the mix page's batch stepper here too */let n=Math.max(1,Math.round(factor));const row=document.createElement('div');row.className='spice-mix-stepper';
   const lead=document.createElement('span');lead.textContent='Make';const minus=document.createElement('button'),plus=document.createElement('button'),count=document.createElement('output'),tail=document.createElement('span');minus.type=plus.type='button';minus.className=plus.className='spice-mix-step-btn';minus.textContent='−';plus.textContent='+';minus.setAttribute('aria-label','Fewer batches');plus.setAttribute('aria-label','More batches');count.className='spice-mix-count';
   const show=()=>{count.textContent=String(n);tail.textContent=n===1?'batch':'batches';minus.disabled=n<=1;plus.disabled=n>=99};
-  const change=step=>{n=Math.min(99,Math.max(1,n+step));for(const r of rows)if(!r.edited&&!r.extra)r.text=scaleRecipeIngredient(r.line,n);show();renderRows()};
+  const change=step=>{n=Math.min(99,Math.max(1,n+step));for(const r of rows)if(!r.edited&&!r.extra)r.text=scaleSecondAmount(r.line,scaleRecipeIngredient(r.line,n),n);show();renderRows()};
   minus.onclick=()=>change(-1);plus.onclick=()=>change(1);show();row.append(lead,minus,count,plus,tail);list.before(row)}sync();
 }function refreshRepeatingRegularItems(){
  const repeating=regularGroceryItems().filter(item=>item.repeat);if(!repeating.length)return;const ids=new Set(repeating.map(item=>item.id));
@@ -11293,7 +11326,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   const expanded=expandedGrocerySources;
   function changeCheck(item,value){withGroceryCheckSchedules(()=>{snapshot();setGroceryItemChecked(item.baseKey,item,value);testStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));updateRows()})}
   function updateRows(){
-   rows.replaceChildren();{const text=document.createElement('span'),dates=groceryWeekDates(groceryPeriod);text.textContent=({current:'This week',next:'Next week',both:'Both weeks'})[groceryPeriod]||'No week selected';if(dates)text.textContent+=' \u00b7 '+dates;const chevron=document.createElement('span');chevron.className='grocery-week-chevron';chevron.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';weekSummary.replaceChildren(text,chevron);weekSummary.classList.toggle('grocery-week-other',groceryPeriod!=='current');weekSummary.setAttribute('aria-label',groceryWeekBannerText(groceryPeriod)+'. Change week')}
+   rows.replaceChildren();{const text=document.createElement('span'),dates=groceryWeekDates(groceryPeriod);text.textContent=({current:'This week',next:'Next week',both:'Both weeks'})[groceryPeriod]||'No week selected';if(dates)text.textContent+=' \u00b7 '+dates;const decided=shoppingWeekDecided(groceryPeriod);if(decided){/* S287 */const mark=document.createElement('span');mark.className='week-decided-mark';mark.setAttribute('role','img');mark.setAttribute('aria-label','decided');mark.innerHTML=weekDecidedCheck;text.replaceChildren(text.textContent.split(' \u00b7 ')[0],mark,dates)}/* the check stands in for the dot, so it stays on one line */const chevron=document.createElement('span');chevron.className='grocery-week-chevron';chevron.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';weekSummary.replaceChildren(text,chevron);weekSummary.classList.toggle('grocery-week-other',groceryPeriod!=='current');weekSummary.setAttribute('aria-label',groceryWeekBannerText(groceryPeriod)+(decided?', decided':'')+'. Change week')}
    const groceries=groceryAdjacentOrder(getMasterGroceryItems());
    if(!groceries.size){
     const msg=document.createElement('p');msg.className='muted';
@@ -11758,8 +11791,52 @@ function weekSelector(offset,onChange){
  const row=document.createElement('div');row.className='week-selector';row.setAttribute('role','radiogroup');row.setAttribute('aria-label','Displayed week');const name='displayed-week-'+(++weekSelectorId);
  for(const [value,text]of [[0,'This week'],[1,'Next week']]){const label=document.createElement('label'),input=document.createElement('input');input.type='radio';input.name=name;input.value=value;input.checked=offset===value;input.onchange=()=>{if(!input.checked)return;const focused=document.activeElement===input;onChange(value);if(focused)document.querySelector((row.classList.contains('rotation-week-controls')?'.rotation-week-controls':'.overview-week-sticky')+' input[value="'+value+'"]')?.focus({preventScroll:true})};label.append(input,document.createTextNode(text));row.append(label)}return row;
 }
+/* S287 (first tester's idea, her go 2026-12-25): a week's meals can be marked as decided. The mark belongs to the meal tab and the week's date
+   (plan.decidedWeeksV1[date]={at,menu}), so next week's comes along when that week starts. menu is what was on it: when the app itself has changed
+   a meal since, the check is gone until she looks again. Changes made from that week's own page, or a meal she picked, keep it. */
+const weekDecidedCheck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+let weekMenuShown=null;
+function decidedWeekDate(plan,week){const start=mealPlanWeekStart(plan);if(!week)return cookingLocalDate(start);const next=new Date(start),current=cookingLocalDate(cookingPlanningWeekStart());next.setDate(next.getDate()+7);const date=cookingLocalDate(next);return date<current&&!plan.pendingNextWeekV1?current:date}
+function decidedWeekEntries(plan,week){const entries=week?previewMealPlanAdvance(null,null,plan.id)?.entries||[]:recipePlanEntries(plan.id);return entries.filter(e=>e.meal&&e.linkedTo==null&&!e.servingParentId)}
+function decidedWeekMenu(entries){const menu={};for(const e of entries){const key=JSON.stringify([e.day,e.cat||'@day']);menu[key]=menu[key]?menu[key]+'|'+e.meal.id:String(e.meal.id)}return menu}
+function decidedWeekPicked(plan,week,entry){/* a meal she chose herself, wherever she chose it */
+ if(entry.occasional||slotPinned(plan,entry))return true;const pending=week?plan.pendingNextWeekV1?.choices?.[pendingChoiceKey(entry.day,entry.cat)]:null;if(week)return !!pending&&pending.provenance!=='automatic';
+ return !!manualWeekdayMealChoice(plan,entry.day,entry.cat,entry.meal.id);
+}
+function weekIsDecided(plan,week){
+ const saved=plan?.decidedWeeksV1?.[decidedWeekDate(plan,week)];if(!saved)return false;const entries=decidedWeekEntries(plan,week),now=decidedWeekMenu(entries),live=plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan;
+ return entries.length>0&&entries.every(e=>{const key=JSON.stringify([e.day,e.cat||'@day']);return now[key]===saved.menu?.[key]||decidedWeekPicked(live,week,e)});
+}
+function decidedWeekRecord(plan,week,at){const today=decidedWeekDate(plan,0),kept=Object.fromEntries(Object.entries(plan.decidedWeeksV1||{}).filter(([date])=>date>=today));kept[decidedWeekDate(plan,week)]={at,menu:decidedWeekMenu(decidedWeekEntries(plan,week))};plan.decidedWeeksV1=kept}
+function saveDecidedWeeks(){if(mealPersistence.paused||backupRestoreReloadPending)return;try{testStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}))}catch(e){}}
+function setWeekDecided(plan,week,on){
+ snapshot();if(on)decidedWeekRecord(plan,week,new Date().toISOString());else{const kept={...plan.decidedWeeksV1};delete kept[decidedWeekDate(plan,week)];if(Object.keys(kept).length)plan.decidedWeeksV1=kept;else delete plan.decidedWeeksV1}
+ saveActiveMealPlan(false);renderList({readOnly:true});
+}
+/* Called each time a week is drawn on Meals: when it was on screen just before and its meals differ now, she changed them there, so the mark follows (no Undo step of its own). */
+function followDecidedWeek(plan,week){
+ const date=decidedWeekDate(plan,week),saved=plan.decidedWeeksV1?.[date];if(!saved){weekMenuShown=null;return}
+ const menu=JSON.stringify(decidedWeekMenu(decidedWeekEntries(plan,week))),seen=weekMenuShown;
+ if(seen&&seen.plan===plan.id&&seen.date===date&&seen.menu!==menu&&seen.decided){decidedWeekRecord(plan,week,saved.at);saveDecidedWeeks()}
+ weekMenuShown={plan:plan.id,date,menu,decided:weekIsDecided(plan,week)};
+}
+/* Start next week asked about each meal, so a week that was decided stays decided with whatever was carried over. */
+function carryDecidedWeeks(ids){let changed=false;for(const id of ids){const plan=mealPlans.find(p=>p.id===id),saved=plan?.decidedWeeksV1?.[decidedWeekDate(plan,0)];if(saved){decidedWeekRecord(plan,0,saved.at);changed=true}}if(changed)saveDecidedWeeks()}
+function appendWeekDecided(list,week){
+ const plan=mealPlans.find(p=>p.id===activePlanId);if(!plan||typeof setupStage==='function'&&setupStage()||!decidedWeekEntries(plan,week).length)return;
+ const on=weekIsDecided(plan,week),name=week?'next week':'this week',button=document.createElement('button');button.type='button';button.className='week-decided-button';button.setAttribute('aria-pressed',String(on));
+ if(on)button.innerHTML=weekDecidedCheck;const text=document.createElement('span');text.textContent=on?name[0].toUpperCase()+name.slice(1)+' is decided':'Mark '+name+' as decided';button.append(text);
+ button.onclick=()=>{const y=scrollY;setWeekDecided(plan.id===activePlanId?mealPlans.find(p=>p.id===activePlanId):plan,week,!on);scrollTo({top:y,behavior:'instant'});document.querySelector('.week-decided-button')?.focus({preventScroll:true})};list.append(button);
+}
+/* The Shopping List's week: every tab that is shopped for and has meals is decided. */
+function shoppingWeekDecided(period){
+ const tabs=showMealPlanTabs&&mealPlans.length>1,plans=mealPlans.filter(p=>tabs?!masterGroceryExcludedPlanIds.has(String(p.id)):p.id===activePlanId),weeks={current:[0],next:[1],both:[0,1]}[period];
+ if(!weeks||!plans.some(p=>p.decidedWeeksV1))return false;return weeks.every(week=>{const planned=plans.filter(p=>p.decidedWeeksV1?.[decidedWeekDate(p,week)]||decidedWeekEntries(p,week).length);return planned.length>0&&planned.every(p=>weekIsDecided(p,week))});
+}
 function rotationWeekControls(){
+ const decidedPlan=mealPlans.find(p=>p.id===activePlanId);if(decidedPlan)followDecidedWeek(decidedPlan,rotationWeekOffset);
  const controls=weekSelector(rotationWeekOffset,async value=>{if(!await confirmServingLeave()){renderList({readOnly:true});return}rotationWeekOffset=value;renderList({readOnly:true})});controls.classList.add('rotation-week-controls');
+ if(decidedPlan)for(const week of [0,1])if(weekIsDecided(decidedPlan,week)){const mark=document.createElement('span');mark.className='week-decided-mark';mark.setAttribute('role','img');mark.setAttribute('aria-label','decided');mark.innerHTML=weekDecidedCheck;controls.children[week].append(mark)}
  const start=document.createElement('button');start.type='button';start.className='start-week-text';start.textContent='Start next week →';start.setAttribute('aria-label','Start next week');start.onclick=async()=>{if(await confirmServingLeave())openStartNextWeek()};if(startNextWeekDue())start.classList.add('start-week-due');
  // Issue #130: outside the due window (or once next week is started) show a quiet, non-interactive label instead.
  if(!startWeekPlanIds().length){return controls}
@@ -12047,6 +12124,7 @@ function renderRotationWeekPreview(list){
   if(!shown.length){const groups=source.plan.weekdayCategories[day]||[];for(const cat of groups.length?groups:[null])list.append(renderPlanMealCard(source.plan,{day,cat:cats.includes(cat)?cat:null,meal:null},{preview:true}))}
   for(const entry of shown)list.append(renderPlanMealCard(source.plan,entry,{preview:true,linked:inline.byParent.get(day+'|'+entry.meal.id)||[],tasks}));
  }
+ appendWeekDecided(list,1);
  appendCalendarDayNotes(list,source.plan);/* D19: Next week shows the calendar notes too (her ask 2026-12-20 8:14 PM) */
 
  renderTodayTodo(makeAheadDisplayPrefs.showMakeAheadReminders?tasks.filter(item=>item.plan.id===activePlanId):[]);
@@ -14664,14 +14742,15 @@ function openRotateOptions(allTabs=false,auto=false){
   // a cleared (uncooked) day carries the meal it hid.
   for(const plan of plans)for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{})){if(choice.provenance!=='automatic')continue;const box=boxes.find(x=>keptBox(x)&&(!allTabs||x.item.planId===plan.id)&&x.item.day===choice.day&&(x.item.cat===sequenceGroup(choice.groupId)));if(!box)continue;const id=box.item.carryMealId||(box.item.emptyWeek?null:String(box.item.meal.id));if(id){choice.mealId=id;choice.provenance='manual';choice.empty=false}}
   before.autoMoveUndo=autoMoveUndoState();const autoMoved=runAutoMoveOffMenu();const autoChanged=JSON.stringify(autoMoveUndoState())!==JSON.stringify(before.autoMoveUndo);
-  testStorage.setItem(ROTATE_MARK_COOKED_KEY,String(cooked.checked));d.close();
+  testStorage.setItem(ROTATE_MARK_COOKED_KEY,String(cooked.checked));const decidedIds=plans.filter(plan=>weekIsDecided(plan,1)).map(plan=>plan.id);/* S287 */d.close();
   for(const plan of plans)if(restorePinnedClears(plan)&&plan.id===activePlanId)saveActiveMealPlan(); // v442: pinned meals cleared this week come back
   advanceMealPlanWeek(boxes.every(selectedBox)?null:slots,allTabs,cooked.checked,retained,before);
   // Unticked cleared days start the new week cleared again (same Undo step: Undo restores the saved before-state).
   for(const box of clearAgain){const plan=mealPlans.find(p=>p.id===box.item.planId)||mealPlans.find(p=>p.id===activePlanId);try{editableWeekSchedule(plan).slots[temporarySlotKey(box.item.day,box.item.cat)]=emptyWeekSlotRecord(plan,box.item.day,box.item.cat);if(plan.id===activePlanId)saveActiveMealPlan(false)}catch(e){}}
   if(clearAgain.length){persist();renderList({readOnly:true})}
+  if(decidedIds.length){carryDecidedWeeks(decidedIds);renderList({readOnly:true})}
   if(history.at(-1)!==previous){
-   saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));putAwayRestockTicks();/* S254 */refreshRepeatingRegularItems();rollExtraMeals(plans);/* O4 */setTimeout(()=>applyPlannedMeals(),0);
+   saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));putAwayRestockTicks();/* S254 */refreshRepeatingRegularItems();rollExtraMeals(plans);/* O4 */setTimeout(()=>{applyPlannedMeals();if(decidedIds.length){carryDecidedWeeks(decidedIds);renderList({readOnly:true})}},0);
    const undo=JSON.parse(history.at(-1)),keys=new Set();
    for(const [old,current]of [[cookingBefore.sessions,cookingSessions.occurrences],[cookingBefore.scales,occurrenceScales.occurrences]])for(const key of new Set([...Object.keys(old),...Object.keys(current)]))if(JSON.stringify(old[key])!==JSON.stringify(current[key]))keys.add(key);
    undo.startWeekUndo=true;undo.skippedCookingState={keys:[...keys],...cookingBefore};history[history.length-1]=JSON.stringify(undo);
@@ -17617,7 +17696,7 @@ function bindMealSlotGestures(button,plan,bar){
  const abort=()=>finish(null,true),hidden=()=>{if(document.hidden)abort()};window.addEventListener('blur',abort);document.addEventListener('visibilitychange',hidden);const previous=mealSlotDragCleanup;mealSlotDragCleanup=()=>{previous?.();window.removeEventListener('blur',abort);document.removeEventListener('visibilitychange',hidden);reset()};
 }
 
-function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();
+function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();if(groceryTabActive||allMealsActive||!showTop&&editId===null&&!recipeViewer)weekMenuShown=null;/* S287 */
  if(isOnboardingZeroState()){renderOnboardingWelcome();return}
  if(lowerSettingsVisible){
   const old=document.getElementById('planSettingsPanel');
@@ -17708,7 +17787,7 @@ const mealSlotsByDay={};
 for(const item of displayedTop)mealSlotsByDay[item.day]=(mealSlotsByDay[item.day]||0)+1;
 let previousRenderedDay=null;
 const renderedSlotsByDay={};
-const cardTasks=null;displayedTop.forEach(entry=>{list.append(decoratePastAndTodayCard(renderPlanMealCard(currentPlan,entry,{tasks:cardTasks,linked:inlineLinkedByParent.get(entry.day+'|'+String(entry.meal?.id))||[]})))});appendExtraMealsCard(list,currentPlan);appendCalendarDayNotes(list,currentPlan);return}if(!showTop){renderMasterCategories(list);return}if(!active)return;const featuredColorById=new Map();for(const entry of getDisplayedWeekdayMealsForPlan(masterDisplayPlan())){if(!featuredColorById.has(String(entry.meal.id)))featuredColorById.set(String(entry.meal.id),colorForDay(entry.day))} [['IN ROTATION',true],['IDEAS',false]].forEach(([title,rot])=>{let h=document.createElement('div');h.className='section';h.textContent=title;list.append(h);masterRecipeOrder(active).filter(m=>m.rotation===rot).forEach(m=>{let row=document.createElement('div');row.className='meal';row.dataset.mealId=String(m.id);if(featuredColorById.has(String(m.id))){row.style.backgroundColor=featuredColorById.get(String(m.id));row.style.borderRadius='8px';row.classList.add('featured-top-meal')}bindMealSwipe(row,m);if(rot&&manualRecipeOrdering){let up=document.createElement('button');up.className='move';up.textContent='↑';up.title='Tap: move to top; long press: move up one';up.setAttribute('aria-label','Move '+(m.name||'meal')+' up');function bindMoveArrow(btn,dir){let holdTimer=null,held=false;btn.addEventListener('pointerdown',()=>{held=false;holdTimer=setTimeout(()=>{held=true;const group=meals.filter(x=>x.cat===m.cat&&x.rotation);const pos=group.findIndex(x=>x.id===m.id),target=pos+dir;if(pos<0||target<0||target>=group.length)return;snapshot();const other=group[target],a=meals.indexOf(m),b=meals.indexOf(other);if(a>=0&&b>=0){meals[a]=other;meals[b]=m;clearOverridesForCat(m.cat);persist();renderList()}},500)});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearTimeout(holdTimer)));btn.onclick=()=>{if(held){held=false;return}moveMasterCategoryMeal(m,dir,false)}}bindMoveArrow(up,-1);row.append(up);let down=document.createElement('button');down.className='move';down.textContent='↓';down.title='Tap: move to bottom; long press: move down one';down.setAttribute('aria-label','Move '+(m.name||'meal')+' down');bindMoveArrow(down,1);row.append(down)}else if(!rot){let cb=document.createElement('input');cb.type='checkbox';cb.className='check';cb.setAttribute('aria-label','Add to rotation');cb.onchange=()=>{if(cb.checked)promoteMealToRotation(m)};row.append(cb)}let body=document.createElement('div');body.className='mealbody';let name=document.createElement('button');name.className='mealname';name.textContent=m.name;name.style.userSelect='none';name.style.webkitUserSelect='none';name.style.webkitTouchCallout='none';name.style.touchAction='pan-y';name.addEventListener('selectstart',e=>e.preventDefault());name.onclick=e=>{if(m.url){e.preventDefault();window.open(m.url,'_blank','noopener')}};bindRenameLongPress(name,m);name.oncontextmenu=e=>e.preventDefault();body.append(name);bindRecipeTimerName(name,m);appendNeedsTweakingIndicator(body,m);appendMealTimes(body,m);row.append(body);list.append(row)})});let add=document.createElement('button');add.className='smallbtn add-meal-floating';add.textContent='+';add.title='Add meal';add.setAttribute('aria-label','Add meal');add.onclick=()=>{snapshot();let m={id:id++,cat:active,name:'',rotation:false,prep:'',cook:'',total:'',url:''};meals.push(m);openEditor(m.id)};document.body.append(add)}function openLinkedMealEditorInline(meal,navigationOrigin=null){openEditor(meal.id,false,navigationOrigin)}
+const cardTasks=null;displayedTop.forEach(entry=>{list.append(decoratePastAndTodayCard(renderPlanMealCard(currentPlan,entry,{tasks:cardTasks,linked:inlineLinkedByParent.get(entry.day+'|'+String(entry.meal?.id))||[]})))});appendWeekDecided(list,0);appendExtraMealsCard(list,currentPlan);appendCalendarDayNotes(list,currentPlan);return}if(!showTop){renderMasterCategories(list);return}if(!active)return;const featuredColorById=new Map();for(const entry of getDisplayedWeekdayMealsForPlan(masterDisplayPlan())){if(!featuredColorById.has(String(entry.meal.id)))featuredColorById.set(String(entry.meal.id),colorForDay(entry.day))} [['IN ROTATION',true],['IDEAS',false]].forEach(([title,rot])=>{let h=document.createElement('div');h.className='section';h.textContent=title;list.append(h);masterRecipeOrder(active).filter(m=>m.rotation===rot).forEach(m=>{let row=document.createElement('div');row.className='meal';row.dataset.mealId=String(m.id);if(featuredColorById.has(String(m.id))){row.style.backgroundColor=featuredColorById.get(String(m.id));row.style.borderRadius='8px';row.classList.add('featured-top-meal')}bindMealSwipe(row,m);if(rot&&manualRecipeOrdering){let up=document.createElement('button');up.className='move';up.textContent='↑';up.title='Tap: move to top; long press: move up one';up.setAttribute('aria-label','Move '+(m.name||'meal')+' up');function bindMoveArrow(btn,dir){let holdTimer=null,held=false;btn.addEventListener('pointerdown',()=>{held=false;holdTimer=setTimeout(()=>{held=true;const group=meals.filter(x=>x.cat===m.cat&&x.rotation);const pos=group.findIndex(x=>x.id===m.id),target=pos+dir;if(pos<0||target<0||target>=group.length)return;snapshot();const other=group[target],a=meals.indexOf(m),b=meals.indexOf(other);if(a>=0&&b>=0){meals[a]=other;meals[b]=m;clearOverridesForCat(m.cat);persist();renderList()}},500)});['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearTimeout(holdTimer)));btn.onclick=()=>{if(held){held=false;return}moveMasterCategoryMeal(m,dir,false)}}bindMoveArrow(up,-1);row.append(up);let down=document.createElement('button');down.className='move';down.textContent='↓';down.title='Tap: move to bottom; long press: move down one';down.setAttribute('aria-label','Move '+(m.name||'meal')+' down');bindMoveArrow(down,1);row.append(down)}else if(!rot){let cb=document.createElement('input');cb.type='checkbox';cb.className='check';cb.setAttribute('aria-label','Add to rotation');cb.onchange=()=>{if(cb.checked)promoteMealToRotation(m)};row.append(cb)}let body=document.createElement('div');body.className='mealbody';let name=document.createElement('button');name.className='mealname';name.textContent=m.name;name.style.userSelect='none';name.style.webkitUserSelect='none';name.style.webkitTouchCallout='none';name.style.touchAction='pan-y';name.addEventListener('selectstart',e=>e.preventDefault());name.onclick=e=>{if(m.url){e.preventDefault();window.open(m.url,'_blank','noopener')}};bindRenameLongPress(name,m);name.oncontextmenu=e=>e.preventDefault();body.append(name);bindRecipeTimerName(name,m);appendNeedsTweakingIndicator(body,m);appendMealTimes(body,m);row.append(body);list.append(row)})});let add=document.createElement('button');add.className='smallbtn add-meal-floating';add.textContent='+';add.title='Add meal';add.setAttribute('aria-label','Add meal');add.onclick=()=>{snapshot();let m={id:id++,cat:active,name:'',rotation:false,prep:'',cook:'',total:'',url:''};meals.push(m);openEditor(m.id)};document.body.append(add)}function openLinkedMealEditorInline(meal,navigationOrigin=null){openEditor(meal.id,false,navigationOrigin)}
 // Undo restores only the removed occurrence and its linked cooking contexts.
 // Progress made on retained meals after Skip must remain untouched.
 function captureSkippedCookingState(plan,entry){
@@ -18525,7 +18604,7 @@ function openTopIngredientChooser(meal,options={}){
   [triAll,deleteSelected,cancel,save].forEach(btn=>{btn.style.cssText='border:0;background:transparent;color:inherit;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:7px;cursor:pointer'});actions.append(triAll,save,cancel);actions.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:center;margin-top:14px;width:100%;flex:0 0 auto';/* v698: three equal columns, like One-time add */
   if(!options.regularsMove&&!oneTime&&!meal.temporaryMeal&&!/^once-/.test(String(meal.id))&&!recipeOnShownPlan(meal)){/* v823 (S181, her design 2026-12-17 22:02): add the switched-on items to this week's shopping list once, without saving switch changes */
    const addNow=document.createElement('button');addNow.type='button';addNow.className='grocery-add-now';setIconButton(addNow,'grocery-add','Add to shopping list now');addNow.style.cssText=save.style.cssText;
-   const factor=recipeBaseMultiplier(meal.id),/* v826 (S187): a this-week scale counts here (a one-time dessert for a crowd) */shown=line=>shoppingRenames.get(line)||pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||scaleRecipeIngredient(line,factor);
+   const factor=recipeBaseMultiplier(meal.id),/* v826 (S187): a this-week scale counts here (a one-time dessert for a crowd) */shown=line=>shoppingRenames.get(line)||pendingShoppingNames()[pendingShoppingNameKey(meal,line)]?.text||savedShoppingName(line)||scaleSecondAmount(line,scaleRecipeIngredient(line,factor),factor);
    const chosenLines=()=>[...new Set(checks.filter(x=>x.cb.checked).map(x=>x.line))];
    const sync=()=>{const none=!chosenLines().length&&!input.value.trim();addNow.disabled=none;addNow.style.opacity=none?'.4':''};list.addEventListener('change',()=>requestAnimationFrame(sync));input.addEventListener('input',sync);new MutationObserver(sync).observe(list,{childList:true});sync();
    addNow.onclick=()=>{if(input.value.trim())addIngredient();const texts=[...new Set(chosenLines().map(shown).map(t=>String(t).trim()).filter(Boolean))];if(!texts.length)return;const added=texts.map(text=>({id:newGroceryId('manual'),text,checked:false,recipeId:String(meal.id),recipeName:meal.name||''}));
