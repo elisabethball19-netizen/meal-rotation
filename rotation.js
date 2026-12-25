@@ -1014,7 +1014,7 @@ function restoreGroupGroceryUndo(saved){
 }
 function restoreScheduleUndoState(saved){
  const current=JSON.parse(captureState()),meta=saved.scheduleChangeUndo;
- const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1','pinnedSwapsV1','leftoverDaysV1','leftoverPicksV1','leftoverExtrasV1','leftoverCarryV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
+ const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1','pinnedSwapsV1','leftoverDaysV1','leftoverPicksV1','leftoverExtrasV1','leftoverCarryV1','decidedWeeksV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
  current.mealPlans=current.mealPlans.map(plan=>{const old=saved.mealPlans.find(p=>p.id===plan.id);if(!old)return plan;for(const key of fields){if(Object.hasOwn(old,key))plan[key]=JSON.parse(JSON.stringify(old[key]));else delete plan[key]}return plan});
  for(const key of ['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','activePlanId','lastRotationBefore'])current[key]=saved[key];
  if(meta.restoreOrder){const records=new Map(meals.map(m=>[String(m.id),m]));current.meals=saved.meals.map(m=>records.get(String(m.id))).filter(Boolean).concat(meals.filter(m=>!saved.meals.some(old=>String(old.id)===String(m.id))))}
@@ -1189,6 +1189,7 @@ function openHelpModal(){
   ['Tap a meal',tapMeal,mealRows(false)],
   ['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
   ['Tap a group name','The small name above a meal is its group. Tap it to open that group.'],
+  ['Mark a week as decided','When you’re happy with a week’s meals, tap the button below them. A green check shows beside This week or Next week. If the app changes one of those meals later, the check goes away so you know to look again.'],
   ['Start next week','Untick any meal you didn’t cook, and it stays for next week.'],
   bottomBar,
   ['Settings','Change how the app looks and works, and save or restore a backup.'+(aiOn?'':' Turn on Show Ask AI there to get recipe ideas and help from an AI of your choice.'),null,document.querySelector('#settings svg')?.cloneNode(true)]

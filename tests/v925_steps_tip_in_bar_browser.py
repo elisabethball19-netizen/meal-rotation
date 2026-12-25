@@ -58,7 +58,7 @@ def run(browser, name):
         if split != (mode == 'split'):
             p.locator('#recipeViewer .recipe-view-mode').click(); p.wait_for_timeout(500)
         if mode == 'split':
-            tip.locator('.tip-x').click(); p.wait_for_timeout(300)  # v988: split view has a tip of its own
+            tip.locator('.tip-x').click(); p.wait_for_timeout(300)  # v990: split view has a tip of its own
         assert icon.is_visible() and tip.is_hidden()
         icon.click(); p.wait_for_timeout(1200)
         assert tip.is_visible() and icon.is_hidden()
