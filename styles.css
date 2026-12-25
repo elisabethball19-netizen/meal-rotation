@@ -3227,6 +3227,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 /* v556: import before groups */
 .onboarding-themes .recipe-bulk-choice .setup-tag-count{flex:none;min-width:0;color:#8a939e;font-size:13px}
 .setup-pick-multi .setup-pick-dot{border-radius:4px}
+.setup-pick-multi.is-current .setup-pick-dot{border-color:#56616d;box-shadow:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5l4.2 4.2 8.8-9.4' fill='none' stroke='%23444' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}/* v985: the same check as the app's other boxes */
 .setup-pick>.setup-pick-day{flex:none;margin-left:auto;font-size:13px;color:#5c6670}
 .setup-pick-done{display:block;width:100%;margin-top:12px}
 .setup-picked-note{margin:-4px 0 10px}

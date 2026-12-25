@@ -490,14 +490,16 @@ function renderOnboardingWelcome(){
 function obPickDay(day){
  // v558: a night can hold several groups (they take turns). Groups toggle (square boxes); Dinners, No dinner and Add a group… act and close.
  const d=recipeBulkDialog(day,null,true),list=document.createElement('div');list.className='recipe-bulk-choice-list';
- const draw=()=>{list.replaceChildren();const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
-  const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;list.append(b)};
+ let first=null;/* v985 (her note 2026-12-25): what is picked when the window opens is listed first; rows then stay put while she taps */
+ const draw=()=>{const rows=[];const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
+  const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;rows.push([text,on,b])};
   for(const name of names){const at=obFlow.picks.get(name),mine=cooks&&at===day;opt(name,mine,()=>{if(mine){obFlow.picks.delete(name);obFlow.benched.add(name)}else{obFlow.nights.add(day);obFlow.benched.delete(name);obFlow.picks.set(name,day)}renderOnboardingWelcome();draw()},{multi:true,trail:!mine&&at&&obFlow.nights.has(at)?at.slice(0,3):''})}
   // v559: Dinners is a box like the others, so it can share a night (e.g. Soups · Dinners). With nothing else ticked the night is Dinners.
   obFlow.withDinners??=new Set();if(!here.length)obFlow.withDinners.delete(day);
   opt('Dinners',cooks&&(!here.length||obFlow.withDinners.has(day)),()=>{obFlow.nights.add(day);if(here.length){obFlow.withDinners.has(day)?obFlow.withDinners.delete(day):obFlow.withDinners.add(day)}renderOnboardingWelcome();draw()},{multi:true});
   opt(obLeftovers()?leftoverChoiceLabel():'No dinner',!cooks,()=>{for(const n of here){obFlow.picks.delete(n);obFlow.benched.add(n)}obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
-  opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
+  opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')});
+  first??=new Set(rows.flatMap((r,i)=>r[1]?[i]:[]));const top=list.scrollTop,part=lead=>rows.filter((r,i)=>first.has(i)===lead).map(r=>r[2]);list.replaceChildren(...part(true),...part(false));list.scrollTop=top};
  draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
 }
 function obChooseNights(){
