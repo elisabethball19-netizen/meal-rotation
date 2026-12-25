@@ -14,8 +14,8 @@ TOURS = {'How your meals are picked': ['Every day has a group', 'Choose a day’
          'What a meal card can do': ['Fix the recipe or its groceries', 'Not tonight?', 'Cook more or less', 'Tell the app what you think', 'Add a side'],
          'Groceries': ['See what each item is for', 'Decide once what you buy', 'Add anything else', 'Shop your way', 'Change one meal, just this week', 'Set it up once'],
          'Ask AI': ['Choose your AI', 'Ask for ideas or help', 'Say it once', 'Send it to your AI', 'Bring the answer back']}
-# cards shown when every lit button is tapped (v967), and when only Next is pressed (a tap that is only for fun is passed by)
-STATES = {'How your meals are picked': (6, 6), 'What a meal card can do': (10, 5), 'Groceries': (11, 9), 'Ask AI': (9, 8)}
+# cards shown, the same when every lit button is tapped and when only Next is pressed (v973: Next used to pass some by, and their Try tapping line with them)
+STATES = {'How your meals are picked': 6, 'What a meal card can do': 10, 'Groceries': 10, 'Ask AI': 9}
 RING = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector('.meal-tour-tap'),line=document.querySelector('.meal-tour-try');if(!ring||!line)return !ring&&!line;
   const r=b(ring),k=b(document.querySelector('.meal-tour-card')),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
   return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth&&(r.bottom<=k.top||r.top>=k.bottom)&&[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].some(h=>{const q=b(h);return q.left<=x&&q.right>=x&&q.top<=y&&q.bottom>=y})}"""
@@ -81,7 +81,7 @@ def run(browser, name):
             elif p.locator('.onboarding-next').inner_text() == 'Done': break
             else: tap('Next')
         assert seen == titles, (which, seen)
-        if label == 'normal': assert n == STATES[which][0 if taps else 1], (which, taps, n)
+        if label == 'normal': assert n == STATES[which], (which, taps, n)
 
     def rewind(which):
         """phone Back undoes a tap first, then goes one card back, down to the first card"""
@@ -107,7 +107,9 @@ def run(browser, name):
     # Back on the first card ends it on the same page; quick taps do no harm; Back then walks the pages as before
     nav('top'); nav('grocery'); open_tour('Groceries'); back(); assert not tour.count() and ev('groceryTabActive') and not steps()
     open_tour('Groceries')
-    for _ in range(8): p.locator('.onboarding-next').click()
+    for _ in range(30):
+        if p.locator('.onboarding-next').inner_text() != 'Done': p.locator('.onboarding-next').click(); wait(60)
+    still()
     assert title.inner_text() == 'Set it up once'; tap('Done'); wait(450); back(); assert not ev('groceryTabActive')
     # Settings and the pop-ups still open and close with Back afterwards
     p.locator('#settings').click(); wait(); assert p.locator('#settingsPanel').is_visible() and steps(); back(); assert not p.locator('#settingsPanel').is_visible()
