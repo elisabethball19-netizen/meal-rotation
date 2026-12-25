@@ -762,7 +762,12 @@ function showTourStep(at,tried=0,slide=null){
 }
 /* nothing in a tutorial snaps onto the screen (v971, her check): the dimming, the words and the ring fade in */
 function tourEaseIn(...parts){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const part of parts)part?.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'})}
-function tourTipIn(){tourEaseIn(...mealTour.overlay.querySelectorAll('.meal-tour-card,.meal-tour-tap'))}
+function tourTipIn(){const tour=mealTour;tour.tipAt=performance.now();tour.hinted=new Set();tourEaseIn(tour.overlay.querySelector('.meal-tour-card'));tourHintIn()}
+/* the tip first, to be read; two seconds later its Try tapping line and the flashing button, together (v972, her yes). The line keeps its place and the button works from the start */
+function tourHintIn(){
+ const tour=mealTour,since=performance.now()-tour.tipAt,duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:450,delay=2000;if(!(since<delay+duration))return;
+ for(const part of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-try,.meal-tour-own'))if(!tour.hinted.has(part)){tour.hinted.add(part);part.animate([{opacity:0},{opacity:1}],{duration,delay,easing:'ease-out',fill:'backwards'}).currentTime=since}
+}
 /* a step on another page (v967, her ask): first that page as it is, only its button in the bottom bar lit, then the dimming and the card */
 function showTourPage(step){
  const tour=mealTour,{at,tried}=tour,slide=tour.slide={};tour.page=step.page;tour.peek=true;
@@ -839,7 +844,7 @@ function placeMealTour(scroll=false){
   if(inBar)box=new DOMRect(spot.left+1,spot.top-1,spot.width-2,spot.height+2);
   else if(spot.width<=56&&spot.height<=64&&!target.matches('.plan-date')&&!step.split){const w=target.matches('.preference-switch-control')?spot.width+4:40,h=target.matches('.preference-switch-control')?spot.height+12:40;box=new DOMRect(Math.min(spot.left+spot.width/2,W-34)-w/2,spot.top+spot.height/2-h/2,w,h)}
   else if(!target.matches('.plan-date,.master-category-header,.iconbtn')&&!target.closest('.ask-ai-page')){/* around its words */if(step.split)box=tourButtonBox(target);else{const range=document.createRange();range.selectNodeContents(target);const r=range.getBoundingClientRect(),x=Math.max(5,r.left-5),h=Math.max(36,r.height+12);box=new DOMRect(x,r.top+r.height/2-h/2,Math.min(W-5,r.right+9)-x,h)}}
-  if(!inBar&&!holes.some(([l,t,w,h])=>box.left+box.width/2>l&&box.left+box.width/2<l+w&&box.top+box.height/2>t&&box.top+box.height/2<t+h))holes.push([box.left,box.top,box.width,box.height]);
+  if(!inBar&&!holes.some(([l,t,w,h])=>box.left+box.width/2>l&&box.left+box.width/2<l+w&&box.top+box.height/2>t&&box.top+box.height/2<t+h)){holes.push([box.left,box.top,box.width,box.height]);holes.at(-1).own=true}
   if(!inBar&&(box.bottom>card.getBoundingClientRect().top-2||box.top<roof)){tour.noTap=true;ring?.remove();card.querySelector('.meal-tour-try')?.remove();placeMealTour(scroll);return}
   const x=box.left+box.width/2,y=box.top+box.height/2,room=6,frame=!inBar&&holes.find(([l,t,w,h])=>x>l&&x<l+w&&y>t&&y<t+h);
   if(frame){/* the ring never crowds the frame it sits in: they are one, or there's clear space between them (v968, her check) */
@@ -850,14 +855,14 @@ function placeMealTour(scroll=false){
   }
   if(!ring){ring=document.createElement('button');ring.type='button';ring.className='meal-tour-tap';ring.setAttribute('aria-label','Try it');ring.onclick=()=>tapTourStep();card.before(ring)}
   /* on the dimmed page the pulse is white, on a lit part green (v971, her check) */ring.classList.toggle('meal-tour-tap-dim',!frame||frame[0]===box.left&&frame[1]===box.top&&frame[2]===box.width&&frame[3]===box.height);
-  ring.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px';if(inBar)holes.push([box.left,box.top,box.width,box.height]);
+  ring.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px';if(inBar){holes.push([box.left,box.top,box.width,box.height]);holes.at(-1).own=true}
  }else{ring?.remove();if(!tour.slide)card.querySelector('.meal-tour-try')?.remove()}
- tour.holes=holes;tour.bar=navTop-2;drawTour(holes);
+ tour.holes=holes;tour.bar=navTop-2;drawTour(holes);if(!tour.slide)tourHintIn();
 }
 function drawTour(holes){
  const tour=mealTour,svg=tour.overlay.querySelector('.meal-tour-dim');
  const shape=(r,rest)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="'+(r[4]??12)+'" '+rest+'/>';
- svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity="'+(tour.peek?0:.5)+'" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" '+(r[1]>=tour.bar?'':'class="meal-tour-frame" ')+'stroke="'+(r[5]||'#327453')+'" stroke-width="2.5"')).join('');
+ svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,(r.own?'class="meal-tour-own" ':'')+'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity="'+(tour.peek?0:.5)+'" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" '+(r.own?'class="meal-tour-own" ':r[1]>=tour.bar?'':'class="meal-tour-frame" ')+'stroke="'+(r[5]||'#327453')+'" stroke-width="2.5"')).join('');
 }
 function endMealTour(){
  const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=null;window.removeEventListener('resize',placeMealTour);tour.group=false;
