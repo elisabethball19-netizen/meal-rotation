@@ -32,7 +32,7 @@ def run(browser, name):
                           'instructions': '\n'.join(f'{i}. Cook part {i} for 5 minutes over medium heat, stirring until fragrant.' for i in range(1, 12))})
     ev('o=>mixT.add(o)', {'name': 'No Steps Rice', 'ingredients': ['1 cup rice'], 'instructions': ''})
     ev('n=>st.open(n)', NAME); p.wait_for_timeout(500)
-    icon, tip = p.locator('#recipeViewer .recipe-tips'), p.locator('#recipeViewer .recipe-steps-tip')
+    icon, tip = p.locator('#recipeViewer .recipe-tips'), p.locator('#recipeViewer .recipe-instructions-pane .recipe-steps-tip')
     assert icon.count() == 1 and icon.is_hidden() and tip.count() == 1
     p.get_by_role('button', name='Show recipe tools').click(); p.wait_for_timeout(300)
     assert [i['c'] for i in ev(GEO)['icons']] == [x for x in ORDER if x != 'recipe-tips']
@@ -57,6 +57,8 @@ def run(browser, name):
         split = 'recipe-split' in p.locator('#recipeViewer').get_attribute('class')
         if split != (mode == 'split'):
             p.locator('#recipeViewer .recipe-view-mode').click(); p.wait_for_timeout(500)
+        if mode == 'split':
+            tip.locator('.tip-x').click(); p.wait_for_timeout(300)  # v988: split view has a tip of its own
         assert icon.is_visible() and tip.is_hidden()
         icon.click(); p.wait_for_timeout(1200)
         assert tip.is_visible() and icon.is_hidden()
