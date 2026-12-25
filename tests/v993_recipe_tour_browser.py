@@ -1,14 +1,14 @@
 """O36: the recipe page's tutorial ("Cooking from a recipe") and its three closable tips. Both app files: started from the tip and from Help; every lit button,
 Skip this step, Back, phone Back and X; the open recipe, its ticked steps, a running timer, the view settings and everything kept on the phone stay as they were;
 recipes with no timer, no linked ingredients or no steps, a long recipe, large text, 320px and a turned phone; tips hide, come back and never number more than two.
-Run: python3 tests/v990_recipe_tour_browser.py [index.html|meal-rotation-test.html]"""
+Run: python3 tests/v993_recipe_tour_browser.py [index.html|meal-rotation-test.html]"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h990={x:src=>eval(src)};"
+sb.fixture.HOOK += "window.h993={x:src=>eval(src)};"
 STEPS = ['Heat the curry paste in a large pot for 2 minutes, until it smells good.', 'Add the coconut milk and chicken thighs. Simmer for 25 minutes.', 'Rest off the heat for 5 minutes.']
 FOOD = ['2 tbsp red curry paste', '4 lb boneless, skinless chicken thighs, cut into bite-sized pieces', '4 cans full-fat coconut milk', '1 cup rice', '1 lime']
 NEAR = ['Check things off as you cook'] * 2 + ['Timers are built in', 'More tools are up here', 'See both at once']
@@ -25,7 +25,7 @@ def run(browser, name):
     st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name); p.set_viewport_size({'width': 411, 'height': 796}); p.set_default_timeout(5000)
     p.on('pageerror', lambda e: errors.append(str(e))); p.on('console', lambda m: errors.append(m.text) if 'Tutorial picture skipped' in m.text else None)
-    ev = lambda code: p.evaluate('h990.x(%s)' % json.dumps(code)); wait = lambda ms=250: p.wait_for_timeout(ms)
+    ev = lambda code: p.evaluate('h993.x(%s)' % json.dumps(code)); wait = lambda ms=250: p.wait_for_timeout(ms)
     p.add_style_tag(content='#aiToast{display:none!important}')  # 'ingredients were added' comes from the recipes made here
     title, count = p.locator('#mealTourTitle'), p.locator('.meal-tour-top span'); tour = p.locator('.meal-tour')
     def still(): p.wait_for_function("!document.querySelector('.meal-tour-waiting')"); wait(80)

@@ -707,7 +707,9 @@ function tourRecipePages(pick){
   shot('plain');if(pick.token){toggleCookingItem('steps',pick.token);cancelRecipeAdvance(view);shot('done')}
   if(pick.timer){const bar=view.cover.querySelector('.recipe-viewer-bar');bar.querySelectorAll('.recipe-timer-strip,.recipe-timer-more,.recipe-timer-dropdown').forEach(el=>el.remove());cookingTimers=[];
    try{renderCookingTimerSurface(bar,()=>{},[{id:'tour',recipeId:String(pick.meal.id),recipeName:pick.meal.name,stepNumber:pick.number,status:'running',deadline:Date.now()+pick.timer.ms,remaining:pick.timer.ms}])}finally{cookingTimers=timers}shot('timer')}
-  view.cover.classList.remove('recipe-header-collapsed');shot('tools');view.activeTab.mode='split';renderRecipeViewer();shot('split');
+  view.cover.classList.remove('recipe-header-collapsed');shot('tools');if(innerHeight/(parseFloat(getComputedStyle(document.body).getPropertyValue('--meal-text-factor'))||1)<640)view.cover.classList.add('recipe-header-collapsed');/* a small phone: room for the list */view.activeTab.mode='split';renderRecipeViewer();
+  /* S288: the list follows the step after the one just checked off, when that one has ingredients */const after=view.syncToInstruction&&cookingItemTokens(viewingOtherVersion(pick.meal)?Object.assign({},pick.meal,aiRecipeContent(pick.meal.aiAltVersion)):pick.meal).steps.filter(item=>item.type==='step'&&cleanInstructionBlock(item).type==='step').slice(pick.number||0).find(item=>view.syncMatches?.get(item.token)?.length);if(after)view.syncToInstruction(after.token);
+  shot('split');
  }catch(error){console.error('Tutorial picture skipped',error)}finally{
   view=view||recipeViewer;recipeViewer=keep;Object.assign(recipeViewPrefs,prefs);cookingTimers=timers;
   if(view&&view!==keep){for(const end of ['tabDragCleanup','dividerGestureCleanup','syncCleanup','guidedCleanup','scaleCleanup','currentStepCleanup'])view[end]?.();view.resizeObserver?.disconnect();view.tabResizeObserver?.disconnect();clearRecipeLinkGestures(view);cancelRecipeAdvance(view);view.cover.remove();document.body.style.overflow=view.overflow;for(const [el,was]of view.inert)if(el.isConnected)el.inert=was}
@@ -733,7 +735,7 @@ function tourRecipeSteps(){
   else if(far)add('done',{items:()=>all('.recipe-collapsed-bar'),title:'More tools are up here',text:'They stay out of the way until you need them.',...down});
  }else add('plain',{items:()=>all('.recipe-collapsed-bar'),title:'More tools are up here',text:'They stay out of the way until you need them.',...down,tryText:'Try tapping the *more tools* at the top.'});
  add('tools',{items:()=>all('.recipe-viewer-bar>.recipe-toolbar-icon,.recipe-header-icon').filter(el=>el.getClientRects().length),title:'More tools are up here',text:'*edit recipe* changes the recipe. *scale recipe* makes more or less of it. *screen light* keeps your screen on while you cook.',tap:()=>all('.recipe-view-mode')[0],tryText:'Try tapping *split view* for split view.'});
- add('split',{items:()=>all('.recipe-ingredients-pane,.recipe-divider'),title:'See both at once',text:'The ingredients stay in view while you read the steps. Drag the line between them to give either one more room.'});
+ add('split',{items:()=>all('.recipe-ingredients-pane,.recipe-divider'),title:'See both at once',text:'The ingredients stay in view while you read the steps. '+(pages.split.querySelector('.recipe-sync-relevant')?'The green ones are for the step you’re on. ':'')+'Drag the line between them to give either one more room.'});
  return steps;
 }
 function tourSteps(name){

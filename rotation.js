@@ -969,6 +969,7 @@ function syncUndoLook(){for(const [id,steps]of [['undo',history],['redo',redoHis
 function captureScheduleUndoChecks(){return Object.fromEntries([...captureGroceryCheckStates()].map(([id,item])=>[id,item.checked]))}
 function captureHistoryCounterpart(target){
  const current=JSON.parse(captureState());
+ if(Object.hasOwn(target,'plannedMealsUndo'))current.plannedMealsUndo=localStorage.getItem(PLANNED_MEALS_KEY);/* O37: Redo brings planned meals back too */
  if(target.scaleUndo)current.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));
  if(Object.hasOwn(target,'ingredientMasterUndo'))current.ingredientMasterUndo=localStorage.getItem('mealRotationIngredientMasterV1');/* v668 */
  if(target.manualGroceriesUndo)current.manualGroceriesUndo=manualGroceryItems();if(target.restockTicksUndo)current.restockTicksUndo=restockTicks();/* S254 */
