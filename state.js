@@ -688,7 +688,7 @@ function scaleRecipeIngredient(line,multiplier){
  return quantity.leading+formatRecipeQuantity(quantity.lo*multiplier)+(quantity.hi!==quantity.lo?'–'+formatRecipeQuantity(quantity.hi*multiplier):'')+' '+recipeCountText(quantity.rest,quantity.hi*multiplier);
 }
 // Display only: decimal amounts read as fractions ("1.5 tsp" -> "1½ tsp"); saved recipe text is never changed.
-function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleRecipeIngredient(line,multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
+function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleSecondAmount(line,scaleRecipeIngredient(line,multiplier),multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
 /* S282: amounts shown in the other units (recipe view only; the saved recipe and the Shopping List never change). Weight to weight and
    volume to volume are exact. Cups to grams needs the ingredient's own weight: grams in one US cup, from King Arthur Baking's ingredient
    weight chart (water and milk by their real weight). The whole name has to match, so 'sugar snap peas' is never sugar; anything
@@ -739,20 +739,43 @@ function unitAmount(amount,key,name,mode){
  if(ingredientIsLiquid(name)||key==='floz'||key==='quart')return metricAmount(value*14.787,'ml','L');
  return cup?metricAmount(value/16*cup,'g','kg'):null;
 }
+/* The same amount given twice: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups'. [1] what comes before it, [2] number, [3] unit */
+function ingredientSecondAmount(name){
+ const amount='(?:(?:about|approx\\.?|approximately|around|~|a|scant|heaping)\\s*)*'+ingredientAmountPattern+'\\s*(?:(?:scant|generous|heaping|packed|full)\\s+)?'+ingredientUnitPattern+'(?:\\s*(?:scant|heaping|packed))?';
+ return name.match(new RegExp('^(\\(+\\s*)'+amount+'\\s*\\)+\\s*','i'))||name.match(new RegExp('^(or\\s+|/\\s*)'+amount+'\\s+','i'))||name.match(new RegExp('\\s*(\\(+\\s*)'+amount+'\\s*\\)+','i'))||name.match(new RegExp(',\\s*(about\\s+)'+amount+'\\s*$','i'));
+}
+/* Only when the two really are the same amount: '2 lb chicken (8 oz)' names a piece, not the whole */
+function sameIngredientAmount(first,firstUnit,second,secondUnit){
+ const [kindA,sizeA]=ingredientUnitWords[firstUnit],[kindB,sizeB]=ingredientUnitWords[secondUnit],a=first*sizeA,b=second*sizeB;if(!(a>0&&b>0))return false;
+ if(kindA===kindB)return Math.abs(a-b)<=a*.15;const perCup=(kindA==='g'?a:b)/((kindA==='g'?b:a)/16);return perCup>=15&&perCup<=400;
+}
+/* S286: '1 cup (200g) sugar' doubled reads '2 cups (400 g) sugar', and '½ cup (1 stick) butter' reads '1 cup (2 sticks) butter'. A package size ('2 (8 oz) pkgs') has no
+   unit of its own in front, so it never changes. For showing a line; the Shopping List's own rows leave brackets out. */
+function scaleSecondAmount(line,scaled,multiplier){
+ if(multiplier===1||syncIngredientHeading(line))return scaled;
+ const base=ingredientSizeText(line),q=parseRecipeQuantity(base),m=q?.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return scaled;
+ const key=ingredientUnitKey(m[1]),swap=(piece,number,text)=>{const at=scaled.indexOf(piece);if(at<0)return scaled;const from=scaled.indexOf(number,at);return from<0?scaled:scaled.slice(0,from)+text+scaled.slice(from+number.length)};
+ const stick=m[2].match(new RegExp('\\((?:about\\s+)?('+ingredientAmountPattern.slice(1,-1)+'\\s*sticks?)\\)','i'));
+ if(stick){const n=recipeQuantityNumber(stick[1].replace(/\s*sticks?$/i,''));if(n&&(sameIngredientAmount(q.lo,key,n*8,'tbsp')&&ingredientUnitWords[key][0]==='tbsp'||ingredientUnitWords[key][0]==='g'&&sameIngredientAmount(q.lo,key,n*113,'g')))scaled=swap(stick[0],stick[1],formatRecipeQuantity(n*multiplier)+(n*multiplier>1?' sticks':' stick'))}
+ const said=ingredientSecondAmount(m[2]);if(!said||/^or/i.test(said[1]))return scaled;/* 'or 1 cup' is scaled with the line */
+ const value=recipeQuantityNumber(said[2]),unit=ingredientUnitKey(said[3]);if(![q.lo,q.hi].some(amount=>sameIngredientAmount(amount,key,value,unit)))return scaled;
+ const next=value*multiplier,friendly=friendlyScaledAmount(next,said[3]),from=said[0].indexOf(said[2],said[0].indexOf(said[1])+said[1].length),number=said[0].slice(from,said[0].indexOf(said[3],from)+said[3].length);
+ return swap(said[0].trim(),number,friendly?formatRecipeQuantity(friendly.value)+' '+friendly.text:(['g','ml'].includes(unit)&&next>=20?String(Math.round(next)):formatRecipeQuantity(next))+' '+said[3]);
+}
 /* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric'); null leaves it as written. Scaled first, rounded once. */
 function ingredientUnitText(line,multiplier,mode){
  if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
  const base=ingredientSizeText(line),q=parseRecipeQuantity(base)||parseRecipeQuantity(base.replace(/([+/]|\b(?:and|or|plus)\b)\s*(?=\d)/g,'$1 @'));if(!q)return null;
  const m=q.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return null;
  const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric'))return null;
- let name=m[2].replace(/@/g,'').replace(/^of\s+/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
+ const name=m[2].replace(/@/g,'').replace(/^of\s+/i,'').replace(/\(\s*[\d¼½¾⅓⅔ ./]+sticks?\)\s*/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
  const was=own?own[1].replace(/\s+/g,' ').replace(/\.$/,''):formatRecipeQuantity(q.lo*multiplier)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi*multiplier):'')+' '+m[1];
  /* The recipe may already give the other amount: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups' */
- const amount='(?:(?:about|approx\\.?|approximately|around|~|a|scant|heaping)\\s*)*'+ingredientAmountPattern+'\\s*'+ingredientUnitPattern+'(?:\\s*(?:scant|heaping|packed))?',said=q.lo===q.hi&&(name.match(new RegExp('^(\\(+\\s*)'+amount+'\\s*\\)+\\s*','i'))||name.match(new RegExp('^(or\\s+|/\\s*)'+amount+'\\s+','i'))||name.match(new RegExp('\\s*(\\(+\\s*)'+amount+'\\s*\\)+','i'))||name.match(new RegExp(',\\s*(about\\s+)'+amount+'\\s*$','i')));
+ const said=q.lo===q.hi&&ingredientSecondAmount(name);
  if(said){
-  const value=recipeQuantityNumber(said[2]),other=ingredientUnitKey(said[3]),[kindA,sizeA]=ingredientUnitWords[key],[kindB,sizeB]=ingredientUnitWords[other];
+  const value=recipeQuantityNumber(said[2]),other=ingredientUnitKey(said[3]),[kindB,sizeB]=ingredientUnitWords[other];
   if(value>0&&ingredientUnitIsMetric(other)===(mode==='metric')){
-   const a=q.lo*sizeA,b=value*sizeB,grams=kindA==='g'?a:b,cups=(kindA==='g'?b:a)/16,fits=kindA===kindB?Math.abs(a-b)<=a*.15:grams/cups>=15&&grams/cups<=400,rest=name.replace(said[0],said.index?' ':'').replace(/\s+([,;)])/g,'$1').replace(/^of\s+/i,'').replace(/\s{2,}/g,' ').trim()+(name.split('(').length===name.split(')').length&&said[0].split('(').length<said[0].split(')').length?')':'');
+   const b=value*sizeB,fits=sameIngredientAmount(q.lo,key,value,other),rest=name.replace(said[0],said.index?' ':'').replace(/\s+([,;)])/g,'$1').replace(/^of\s+/i,'').replace(/\s{2,}/g,' ').trim()+(name.split('(').length===name.split(')').length&&said[0].split('(').length<said[0].split(')').length?')':'');
    if(fits&&rest){const text=mode==='us'?kindB==='tbsp'?cupsAndSpoons(b*multiplier):ouncesAndPounds(b*multiplier):kindB==='g'?metricAmount(b*multiplier,'g','kg'):metricAmount(b*multiplier*14.787,'ml','L');if(text)return {amount:text,name:rest,was}}
   }
  }

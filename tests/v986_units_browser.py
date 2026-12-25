@@ -16,9 +16,12 @@ US = [  # line, size, expected
     ('125 g or 1 cup all purpose flour', 2, '2 cups all purpose flour (250 g)'), ('500 g chicken', 1, '1 lb 2 oz chicken (500 g)'), ('10 g salt', 1, None), ('2 cups flour', 1, None), ('3 eggs', 1, None), ('FOR THE SAUCE:', 1, None)]
 METRIC = [
     ('2 cups all-purpose flour', 1, '240 g all-purpose flour (2 cups)'), ('1 cup (200g) sugar', 2, '400 g sugar (2 cups)'), ('3/4 cup milk', 1, '175 ml milk (3/4 cup)'), ('4 tbsp butter', 1, '55 g butter (4 tbsp)'),
-    ('1 ½ lb steak', 2, '1.35 kg steak (3 lb)'), ('1-2 lb chicken', 1, '455–905 g chicken (1-2 lb)'), ('4 cups chicken or vegetable broth', 1, '945 ml chicken or vegetable broth (4 cups)'), ('½ cup (1 stick) butter (softened (113g))', 1, '115 g (1 stick) butter (softened) (½ cup)'),
+    ('1 ½ lb steak', 2, '1.35 kg steak (3 lb)'), ('1-2 lb chicken', 1, '455–905 g chicken (1-2 lb)'), ('4 cups chicken or vegetable broth', 1, '945 ml chicken or vegetable broth (4 cups)'), ('½ cup (1 stick) butter (softened (113g))', 1, '115 g butter (softened) (½ cup)'),
     ('2 cups sugar snap peas', 1, None), ('2 cups shredded lettuce', 1, None), ('1 can (15 oz) black beans', 1, None), ('1 cup cooked rice', 1, None), ('1 tsp salt', 1, None), ('¼ cup baking soda', 1, None), ('1¾ cups + 2 tbsp water', 1, None), ('200 g rice', 1, None)]
-SCALE = [('1 ½ pounds flank steak', '3 pounds flank steak'), ('1 and ½ cups diced onion', '3 cups diced onion'), ('13g salt', '26 g salt'), ('1½ cups rice', '3 cups rice'), ('1 1/2 cups rice', '3 cups rice'), ('1 15-ounce can corn', None), ('200 g pasta', '400 g pasta')]
+SCALE = [('1 ½ pounds flank steak', '3 pounds flank steak'), ('1 and ½ cups diced onion', '3 cups diced onion'), ('13g salt', '26 g salt'), ('1½ cups rice', '3 cups rice'), ('1 1/2 cups rice', '3 cups rice'), ('1 15-ounce can corn', None), ('200 g pasta', '400 g pasta'),
+    # S286 (v988): the same amount given twice doubles in both places; package sizes and pieces never change
+    ('1 cup (200g) sugar', '2 cups (400 g) sugar'), ('½ cup (1 stick) butter', '1 cup (2 sticks) butter'), ('300 grams all purpose flour (2⅓ cups)', '600 grams all purpose flour (4⅔ cups)'), ('1.2 kg / 2.5lb potatoes', '2.4 kg / 5 lb potatoes'),
+    ('2 (8 oz) pkgs cream cheese', '4 (8 oz) pkgs cream cheese'), ('1 can (15 oz) black beans', '2 cans (15 oz) black beans'), ('1 8 oz pkg mushrooms', '2 (8 oz) pkgs mushrooms'), ('2 lb chicken breasts (8 oz each)', '4 lb chicken breasts (8 oz each)'), ('2 lb chicken (8 oz)', '4 lb chicken (8 oz)'), ('125 g or 1 cup flour', '250 g or 2 cups flour')]
 
 def run(b, file):
     c, p, errs, _ = sb.open_page(b, file); p.set_viewport_size({'width': 360, 'height': 700}); p.set_default_timeout(5000)

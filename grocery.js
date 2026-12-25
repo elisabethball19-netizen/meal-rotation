@@ -258,7 +258,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  if(!lines.length){showAppMessage('This recipe has no ingredients to add.');return}
  const d=recipeBulkDialog(options.title||'Edit groceries',null,true);d.overlay.classList.add('add-to-groceries-dialog');/* v824 (S182): the same name as the other grocery windows, no explanation line */
  const saved=options.preset||options.onConfirm?null:mixGroceryChoices(meal);
- const rows=lines.map(line=>({line,text:scaleRecipeIngredient(line,factor),staple:!options.lines&&typeof groceryStapleLine==='function'&&groceryStapleLine(line),note:options.notes?.get(line)||''}));
+ const rows=lines.map(line=>({line,text:scaleSecondAmount(line,scaleRecipeIngredient(line,factor),factor),staple:!options.lines&&typeof groceryStapleLine==='function'&&groceryStapleLine(line),note:options.notes?.get(line)||''}));
  if(saved){const names=saved.names&&typeof saved.names==='object'?saved.names:{};for(const r of rows){r.checked=saved.on.includes(r.line);if(typeof names[r.line]==='string'&&names[r.line].trim()){r.text=names[r.line];r.edited=true;r.savedName=true}}for(const x of Array.isArray(saved.extras)?saved.extras:[])if(x&&String(x.text||'').trim()&&!rows.some(r=>r.text.toLowerCase()===String(x.text).trim().toLowerCase()))rows.push({line:String(x.text).trim(),text:String(x.text).trim(),staple:false,checked:x.on!==false,extra:true})}
  else for(const r of rows)r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!meal?.spiceMix&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(r.line):!r.staple;/* v668: master grocery list; a mix keeps its spices off */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
@@ -293,7 +293,7 @@ function openAddRecipeToGroceries(meal,multiplier=1,options={}){
  if(meal?.spiceMix&&!options.onConfirm){/* v801 (S134): the mix page's batch stepper here too */let n=Math.max(1,Math.round(factor));const row=document.createElement('div');row.className='spice-mix-stepper';
   const lead=document.createElement('span');lead.textContent='Make';const minus=document.createElement('button'),plus=document.createElement('button'),count=document.createElement('output'),tail=document.createElement('span');minus.type=plus.type='button';minus.className=plus.className='spice-mix-step-btn';minus.textContent='−';plus.textContent='+';minus.setAttribute('aria-label','Fewer batches');plus.setAttribute('aria-label','More batches');count.className='spice-mix-count';
   const show=()=>{count.textContent=String(n);tail.textContent=n===1?'batch':'batches';minus.disabled=n<=1;plus.disabled=n>=99};
-  const change=step=>{n=Math.min(99,Math.max(1,n+step));for(const r of rows)if(!r.edited&&!r.extra)r.text=scaleRecipeIngredient(r.line,n);show();renderRows()};
+  const change=step=>{n=Math.min(99,Math.max(1,n+step));for(const r of rows)if(!r.edited&&!r.extra)r.text=scaleSecondAmount(r.line,scaleRecipeIngredient(r.line,n),n);show();renderRows()};
   minus.onclick=()=>change(-1);plus.onclick=()=>change(1);show();row.append(lead,minus,count,plus,tail);list.before(row)}sync();
 }function refreshRepeatingRegularItems(){
  const repeating=regularGroceryItems().filter(item=>item.repeat);if(!repeating.length)return;const ids=new Set(repeating.map(item=>item.id));
