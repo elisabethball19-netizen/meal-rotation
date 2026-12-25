@@ -1148,7 +1148,8 @@ function openHelpModal(){
  const title=document.createElement('h2');title.textContent=({top:'Meals help',groups:'Meal Groups help',grocery:'Groceries help',ai:'Ask AI help'})[page];title.style.cssText='margin:0';
  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close');close.style.flex='0 0 44px';close.onclick=()=>overlay.remove();header.append(title,close);
  const content=document.createElement('div');content.style.cssText='padding:10px 20px 20px;overflow-y:auto;overscroll-behavior:contain';
- const intro=document.createElement('p');intro.textContent=page==='grocery'?'The Shopping List has what your planned meals need, plus anything you add.':page==='ai'?'Ask AI writes a request for the AI app you use. You paste the answer back here.':top?'This page shows your meals for the week.':'This page has all your recipes, sorted into groups.';content.append(intro);
+ const intro=document.createElement('p');intro.textContent=page==='grocery'?'The Shopping List has what your planned meals need, plus anything you add.':page==='ai'?'Ask AI writes a request for the AI app you use. You paste the answer back here.':top?'This page shows your meals for the week.':'This page has all your recipes, sorted into groups. Each day takes its next meal from the top of its group.';content.append(intro);
+ if(page==='groups'){/* v980 (her ask): how the order works (placeRotatedOut), and sorting by hand */const order=document.createElement('p');order.textContent='When you start a new week, the meals you cooked move to the bottom, so the ones you haven’t cooked for longest come up first. To change the order yourself, hold a meal and drag it up or down.';content.append(order)}
  /* v976 (S278): each button is drawn as it looks in the app, with its name and what it does; rows taken from the page or the bottom bar show only while their button does (v978: the other pages too) */
  const art=svg=>{const t=document.createElement('template');t.innerHTML=svg.startsWith('<svg')?svg:'<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>';return t.content.firstChild},aiOn=typeof aiFeaturesOn!=='function'||aiFeaturesOn(),heart=document.createElement('span');setRecipeToolbarIcon(heart,'heart','');
  const navText={top:['Meals','What you’re having each day, this week and next.'],all:['Menu','The next seven days of meals and prep.'],groups:['Meal Groups','All your recipes, sorted into groups.'],grocery:['Groceries','Your shopping list.'],ai:['Ask AI','Recipe ideas and help from your AI.']};
@@ -1200,7 +1201,6 @@ function openHelpModal(){
   ['Add a meal',['Tap ',art(appIconSvg.add),' beside ',bold('In rotation'),' to add a meal to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
-  ['Change the order','Hold a meal, then drag it up or down to change when its turn comes.'],
   ['Shared meals','A meal can be in more than one group. If you edit it in one, it may change in the others too.'],
   ['Last cooked','The last day you cooked the meal. Tap it to change the date.'],
   bottomBar
