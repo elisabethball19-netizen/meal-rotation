@@ -275,7 +275,7 @@ function weekSelector(offset,onChange){
  const row=document.createElement('div');row.className='week-selector';row.setAttribute('role','radiogroup');row.setAttribute('aria-label','Displayed week');const name='displayed-week-'+(++weekSelectorId);
  for(const [value,text]of [[0,'This week'],[1,'Next week']]){const label=document.createElement('label'),input=document.createElement('input');input.type='radio';input.name=name;input.value=value;input.checked=offset===value;input.onchange=()=>{if(!input.checked)return;const focused=document.activeElement===input;onChange(value);if(focused)document.querySelector((row.classList.contains('rotation-week-controls')?'.rotation-week-controls':'.overview-week-sticky')+' input[value="'+value+'"]')?.focus({preventScroll:true})};label.append(input,document.createTextNode(text));row.append(label)}return row;
 }
-/* S286 (first tester's idea, her go 2026-12-25): a week's meals can be marked as decided. The mark belongs to the meal tab and the week's date
+/* S287 (first tester's idea, her go 2026-12-25): a week's meals can be marked as decided. The mark belongs to the meal tab and the week's date
    (plan.decidedWeeksV1[date]={at,menu}), so next week's comes along when that week starts. menu is what was on it: when the app itself has changed
    a meal since, the check is gone until she looks again. Changes made from that week's own page, or a meal she picked, keep it. */
 const weekDecidedCheck='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -3208,7 +3208,7 @@ function openRotateOptions(allTabs=false,auto=false){
   // a cleared (uncooked) day carries the meal it hid.
   for(const plan of plans)for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{})){if(choice.provenance!=='automatic')continue;const box=boxes.find(x=>keptBox(x)&&(!allTabs||x.item.planId===plan.id)&&x.item.day===choice.day&&(x.item.cat===sequenceGroup(choice.groupId)));if(!box)continue;const id=box.item.carryMealId||(box.item.emptyWeek?null:String(box.item.meal.id));if(id){choice.mealId=id;choice.provenance='manual';choice.empty=false}}
   before.autoMoveUndo=autoMoveUndoState();const autoMoved=runAutoMoveOffMenu();const autoChanged=JSON.stringify(autoMoveUndoState())!==JSON.stringify(before.autoMoveUndo);
-  localStorage.setItem(ROTATE_MARK_COOKED_KEY,String(cooked.checked));const decidedIds=plans.filter(plan=>weekIsDecided(plan,1)).map(plan=>plan.id);/* S286 */d.close();
+  localStorage.setItem(ROTATE_MARK_COOKED_KEY,String(cooked.checked));const decidedIds=plans.filter(plan=>weekIsDecided(plan,1)).map(plan=>plan.id);/* S287 */d.close();
   for(const plan of plans)if(restorePinnedClears(plan)&&plan.id===activePlanId)saveActiveMealPlan(); // v442: pinned meals cleared this week come back
   advanceMealPlanWeek(boxes.every(selectedBox)?null:slots,allTabs,cooked.checked,retained,before);
   // Unticked cleared days start the new week cleared again (same Undo step: Undo restores the saved before-state).
@@ -5338,7 +5338,7 @@ function bindMealSlotGestures(button,plan,bar){
  const abort=()=>finish(null,true),hidden=()=>{if(document.hidden)abort()};window.addEventListener('blur',abort);document.addEventListener('visibilitychange',hidden);const previous=mealSlotDragCleanup;mealSlotDragCleanup=()=>{previous?.();window.removeEventListener('blur',abort);document.removeEventListener('visibilitychange',hidden);reset()};
 }
 
-function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();if(groceryTabActive||allMealsActive||!showTop&&editId===null&&!recipeViewer)weekMenuShown=null;/* S286 */
+function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();if(groceryTabActive||allMealsActive||!showTop&&editId===null&&!recipeViewer)weekMenuShown=null;/* S287 */
  if(isOnboardingZeroState()){renderOnboardingWelcome();return}
  if(lowerSettingsVisible){
   const old=document.getElementById('planSettingsPanel');

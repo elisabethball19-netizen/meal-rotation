@@ -1,7 +1,7 @@
 """Mark a week's meals as decided (first tester's idea, 2026-12-25). Both app files at 360px, fixed clock (Fri Dec 25 2026, week starts Monday):
 the button, both checks, Undo / Redo, reload, changes made on the week's page, a pick made elsewhere, meals the app changes itself, Start next week with a
 meal carried over, separate tabs, the Shopping List's week, backups, nothing to mark, and the top line on one row.
-Run: python3 -m http.server 8765, then python3 tests/v988_week_decided_browser.py [index.html|meal-rotation-test.html]"""
+Run: python3 -m http.server 8765, then python3 tests/v989_week_decided_browser.py [index.html|meal-rotation-test.html]"""
 import datetime, json, os, sys
 from playwright.sync_api import sync_playwright
 BASE = os.environ.get('BASE', 'http://localhost:8765'); SHOTS = os.environ.get('SHOTS')
