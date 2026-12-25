@@ -10,7 +10,9 @@ from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
 sb.fixture.HOOK += "window.h963={x:src=>eval(src)};"
 OUT = Path('/tmp/v963'); OUT.mkdir(exist_ok=True)
-TITLES = ['Your week is planned', 'Change any meal', 'Your shopping list is ready', 'Your recipes live here', 'Next week plans itself']
+TITLES = ['Your week is planned', 'Change any meal', 'Next week plans itself', 'Your shopping list is ready', 'Your recipes live here']
+# the bottom-bar button that is lit (its words)
+LIT = """()=>{const holes=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(r=>r.getBoundingClientRect()),lit=[...document.querySelectorAll('#mealBottomNav [data-destination]')].filter(b=>{const r=b.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return holes.some(h=>h.left<x&&h.right>x&&h.top<y&&h.bottom>y)});return lit.map(b=>b.textContent.trim()).join()}"""
 
 
 def run(browser, name):
@@ -45,12 +47,12 @@ def run(browser, name):
         tap(start); wait(); open_tour()
         for i, want in enumerate(TITLES):
             assert title.inner_text() == want and count.inner_text() == '%d of 5' % (i + 1), (start, i, title.inner_text())
-            assert page() == ['top', 'top', 'grocery', 'groups', 'top'][i]
-            g = check('%s-%d' % (start.replace(' ', ''), i + 1)); assert len(g['holes']) == (2 if i in (2, 3) else 1), (i, g['holes'])
+            assert page() == ['top', 'top', 'top', 'grocery', 'groups'][i]
+            g = check('%s-%d' % (start.replace(' ', ''), i + 1)); assert len(g['holes']) == 2 and p.evaluate(LIT) == ['Meals', 'Meals', 'Meals', 'Groceries', 'Meal Groups'][i], (i, g['holes'])
             assert p.evaluate("document.activeElement.id") == 'mealTourTitle'
             assert (p.locator('.plan-card-expanded').count() == 1) == (i == 1)
             if i < 4: tap('Next')
-        back(); assert title.inner_text() == TITLES[3] and page() == 'groups'
+        back(); assert title.inner_text() == TITLES[3] and page() == 'grocery'
         back(); assert title.inner_text() == TITLES[2]
         tap('Back'); assert title.inner_text() == TITLES[1]; [tap('Next') for _ in range(3)]
         tap('Done'); wait(400); assert not tour.count() and page() == 'top' and not steps() and not p.locator('.plan-card-expanded').count(), start
@@ -58,7 +60,7 @@ def run(browser, name):
     assert saved() == before, 'the tour changes nothing'
     # Back on the first card ends it, and the app stays; X from the middle ends it on Meals; the pages behind can't be tapped
     n = p.evaluate('history.length'); open_tour(); back(); assert not tour.count() and page() == 'top' and not steps()
-    open_tour(); tap('Next'); tap('Next'); p.mouse.click(30, 100); wait(); assert page() == 'grocery' and tour.count() == 1
+    open_tour(); [tap('Next') for _ in range(3)]; p.mouse.click(30, 100); wait(); assert page() == 'grocery' and tour.count() == 1
     tap('End tutorial'); wait(400); assert not tour.count() and page() == 'top' and not steps()
     tap('Groceries'); assert page() == 'grocery'; back(); assert page() == 'top', 'Back still walks the pages'
     # a redraw behind the card keeps the lit part right; Tab stays in the card; Help is reachable again
@@ -80,7 +82,7 @@ def run(browser, name):
     ev("meals=[];mealPlans.forEach(p=>{p.weekdayMealOverrides={}});weekdayMealOverrides={};render()"); wait(600)
     if p.locator('[role=dialog]').count(): back()  # 'Add your first recipe'
     open_tour(); assert (count.inner_text(), title.inner_text()) == ('1 of 4', 'Your week goes here'), (count.inner_text(), title.inner_text(), ev('JSON.stringify(recipePlanEntries(activePlanId))'), p.locator('.plan-meal-card').first.inner_html()[:600])
-    p.screenshot(path=str(OUT / (app + '-empty-1.png'))); tap('Next'); assert title.inner_text() == 'Your shopping list writes itself'; check('empty-2', False); tap('Next'); tap('Next'); tap('Done')
+    p.screenshot(path=str(OUT / (app + '-empty-1.png'))); tap('Next'); assert title.inner_text() == TITLES[2]; tap('Next'); assert title.inner_text() == 'Your shopping list writes itself'; check('empty-2', False); tap('Next'); tap('Done')
     c.close(); assert not errors, errors
 
     # the offer: after first-time setup, once

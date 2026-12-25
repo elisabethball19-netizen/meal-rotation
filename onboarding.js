@@ -659,11 +659,11 @@ function tourSettings(key,ready){
  return tourQuiet(holder);
 }
 function tourSteps(name){
- const planned=tourHasMeals(),nav=key=>'#mealBottomNav [data-destination="'+key+'"]',card=(...labels)=>()=>tourButtons(tourCard(),...labels),row=(...labels)=>()=>tourButtons(tourGroupCard()?.querySelector('[data-meal-id]:has(.group-recipe-toggle[aria-expanded=true])')||tourGroupCard(),...labels),all=q=>()=>document.querySelectorAll(q),picture=q=>()=>mealTour.overlay.querySelectorAll('.meal-tour-picture '+q);
+ const planned=tourHasMeals(),card=(...labels)=>()=>tourButtons(tourCard(),...labels),row=(...labels)=>()=>tourButtons(tourGroupCard()?.querySelector('[data-meal-id]:has(.group-recipe-toggle[aria-expanded=true])')||tourGroupCard(),...labels),all=q=>()=>document.querySelectorAll(q),picture=q=>()=>mealTour.overlay.querySelectorAll('.meal-tour-picture '+q);
  if(name==='picked')return [
   {page:'top',items:all('#list .plan-meal-card'),title:'Every day has a group',text:'A group is a kind of meal, like Tacos or Pasta. Each day gets its meal from its own group.'},
   {page:'top',picture:()=>tourPicture(()=>openRecurringDayEditor(orderedDays()[0])),items:picture('.recurring-group-row'),title:'Choose a day’s groups',text:'Tap a day’s name to get here. Tick more than one and they take turns. Tick none for a night off.'},
-  {page:'groups',nav:nav('groups'),least:2,needs:tourGroup,items:()=>tourGroupCard()?.querySelectorAll('[data-meal-id]')||[],title:'Recipes wait in line',text:'The colored recipe is this week’s. The next one down has its turn next time, and a cooked meal goes to the back of the line.'},
+  {page:'groups',least:2,needs:tourGroup,items:()=>tourGroupCard()?.querySelectorAll('[data-meal-id]')||[],title:'Recipes wait in line',text:'The colored recipe is this week’s. The next one down has its turn next time, and a cooked meal goes to the back of the line.'},
   {page:'groups',needs:tourGroup,open:tourOpenRecipe,items:row('Pause'),title:'Tired of a recipe?',text:'Tap its arrow, then *Pause*. The recipe is saved, but it won’t be planned until you tap *Resume*.'},
   {page:'groups',needs:tourGroup,open:tourOpenRecipe,split:true,items:row('Schedule','Favorite'),title:'Want one sooner?',text:'*Schedule* puts a recipe on the day you choose. *Favorite* brings it around more often.'}];
  if(name==='cards')return [
@@ -682,16 +682,16 @@ function tourSteps(name){
   {page:'grocery',picture:()=>tourSettings('groceries',copy=>copy.querySelectorAll('[data-settings-group="groceries"] label.settings-display-option').forEach(label=>label.classList.add('tour-lit'))),items:picture('.tour-lit'),row:true,title:'Set it up once',text:'*Settings > Groceries* tidies the wording and can add a link to your store beside each item.'}];
  if(name==='ai')return [
   {page:'ai',picture:()=>tourSettings('ai',copy=>{const group=copy.querySelector('[data-settings-group="ai"] .settings-group-content');group?.classList.add('tour-lit')}),items:picture('.tour-lit'),title:'Choose your AI',text:'Turn on Ask AI in *Settings*, then pick the AI app you already use. Meal Rotation writes the request, and your AI answers it.'},
-  {page:'ai',nav:nav('ai'),items:all('.ask-ai-page .ai-job-card'),title:'Ask for ideas or help',text:'Get new recipes, use up what’s in your fridge, or change a recipe you have.'},
+  {page:'ai',items:all('.ask-ai-page .ai-job-card'),title:'Ask for ideas or help',text:'Get new recipes, use up what’s in your fridge, or change a recipe you have.'},
   {page:'ai',set:()=>{aiTastesOpen=true},items:all('.ai-tastes'),title:'Say it once',text:'Fill in what your family likes and can’t eat. It goes along with your requests, so you don’t have to repeat it.'},
   {page:'ai',set:()=>{aiOpenCard='convert'},items:all('.ai-job-card.open'),title:'Send it to your AI',text:(aiTargetKey()==='copy'?'Tap *Copy request* and paste it into your AI.':'Tap *Open in '+aiTargetName()+'*. The request is already written.')+' Then copy the whole answer.'},
   {page:'ai',set:()=>{aiPasteOpen=true},items:all('.ai-paste-card'),title:'Bring the answer back',text:'Come back here and paste it. You see the recipe first, and it’s only saved if you say so.'}];
  return [
   {page:'top',items:all('#list .plan-meal-card'),title:planned?'Your week is planned':'Your week goes here',text:planned?'Each day has a group of recipes, like Tacos or Pasta. The app picks the next one in line, so meals take turns.':'Each day has a group of recipes, like Tacos or Pasta. Once you add recipes, the app picks the next one in line, so meals take turns.'},
   {page:'top',needs:tourCard,open:tourOpenCard,items:()=>[tourCard()],title:'Change any meal',text:'Tap a meal’s name to open its recipe. Tap its arrow to change it, skip it or add a side.'},
-  {page:'grocery',nav:nav('grocery'),items:()=>{const s=document.querySelectorAll('.grocery-meal-section');return s.length?s:document.querySelectorAll('.master-grocery-item')},title:()=>document.querySelector('.master-grocery-item')?'Your shopping list is ready':'Your shopping list writes itself',text:'It has what your meals need, and it changes when they do. Tick things off as you shop.'},
-  {page:'groups',nav:nav('groups'),items:all('.master-category-card'),title:'Your recipes live here',text:'Open a group to see its recipes, and tap + to add one. The colored label is the day it’s for.'},
-  {page:'top',items:all('.rotation-week-controls label'),row:true,title:'Next week plans itself',text:'When this week is over, the app asks to start the next one. Meals you cooked go to the back of the line.',more:'Want more? Tap *?* at the top for short tutorials on meals, groceries and Ask AI.'}
+  {page:'top',items:all('.rotation-week-controls label'),row:true,title:'Next week plans itself',text:'When this week is over, the app asks to start the next one. Meals you cooked go to the back of the line.'},
+  {page:'grocery',items:()=>{const s=document.querySelectorAll('.grocery-meal-section');return s.length?s:document.querySelectorAll('.master-grocery-item')},title:()=>document.querySelector('.master-grocery-item')?'Your shopping list is ready':'Your shopping list writes itself',text:'It has what your meals need, and it changes when they do. Tick things off as you shop.'},
+  {page:'groups',items:all('.master-category-card'),title:'Your recipes live here',text:'Open a group to see its recipes, and tap + to add one. The colored label is the day it’s for.',more:'Want more? Tap *?* at the top for short tutorials on meals, groceries and Ask AI.'}
  ];
 }
 async function startMealTour(name='look'){
@@ -742,7 +742,9 @@ function placeMealTour(scroll=false){
   for(const r of shown){const near=step.split?parts.find(part=>Math.abs(part.at(-1).left-r.left)<12&&r.top-part.at(-1).bottom<12):parts[0];if(near)near.push(r);else parts.push([r])}/* two buttons right under each other share one frame */
   for(const part of parts){const x=Math.max(3,Math.min(...part.map(r=>r.left))-pad),y=Math.max(roof+3,Math.min(...part.map(r=>r.top))-(step.split?0:pad)),right=Math.min(W-3,Math.max(...part.map(r=>r.right))+pad+(step.row?4:0)),bottom=Math.min(limit+pad,Math.max(...part.map(r=>r.bottom))+(step.split?0:pad));if(bottom-y>20){holes.push([x,y,right-x,bottom-y]);edge=Math.max(edge??0,bottom)}}
  }
- const nav=step.nav&&document.querySelector(step.nav)?.getBoundingClientRect();if(nav?.width)holes.push([nav.left+1,nav.top-1,nav.width-2,nav.height+2]);
+ /* the button of the page the card is on is always lit (v966, her ask); a pictured pop-up stops above the bar */
+ if(picture)picture.style.clipPath='inset(-9999px 0 '+(H-navTop+new DOMMatrix(getComputedStyle(picture).transform).m42)+'px 0)';
+ const nav=document.querySelector('#mealBottomNav [data-destination="'+step.page+'"]')?.getBoundingClientRect();if(nav?.width)holes.push([nav.left+1,nav.top-1,nav.width-2,nav.height+2]);
  card.style.top=(edge===null?Math.max(8,(floor-card.offsetHeight)/2):Math.max(8,edge+gap))+'px';
  const shape=(r,rest)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="12" '+rest+'/>';
  svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity=".5" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" stroke="#327453" stroke-width="2.5"')).join('');

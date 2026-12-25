@@ -14,7 +14,9 @@ TOURS = {'How your meals are picked': ['Every day has a group', 'Choose a day’
          'What a meal card can do': ['Fix the recipe or its groceries', 'Not tonight?', 'Cook more or less', 'Tell the app what you think', 'Add a side'],
          'Groceries': ['See what each item is for', 'Decide once what you buy', 'Change one meal, just this week', 'Add anything else', 'Shop your way', 'Set it up once'],
          'Ask AI': ['Choose your AI', 'Ask for ideas or help', 'Say it once', 'Send it to your AI', 'Bring the answer back']}
-HOLES = {('How your meals are picked', 2): 2, ('How your meals are picked', 4): 2, ('Ask AI', 1): 2, **{('What a meal card can do', i): n for i, n in enumerate([2, 1, 1, 2, 1])}}
+HOLES = {('How your meals are picked', 4): 2, **{('What a meal card can do', i): n for i, n in enumerate([2, 1, 1, 2, 1])}}
+# the bottom-bar button that is lit
+LIT = """()=>{const holes=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(r=>r.getBoundingClientRect()),lit=[...document.querySelectorAll('#mealBottomNav [data-destination]')].filter(b=>{const r=b.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return holes.some(h=>h.left<x&&h.right>x&&h.top<y&&h.bottom>y)});return lit.map(b=>b.textContent.trim()).join()}"""
 
 
 def run(browser, name):
@@ -44,7 +46,9 @@ def run(browser, name):
         assert card['b'] <= bar['t'] and card['t'] >= 0 and card['l'] >= 0 and card['r'] <= g['w'] and g['wide'] <= g['w'] and g['dialogs'] == 1 and g['focus'] == 'mealTourTitle', where
         lit = [h for h in g['holes'] if h['t'] < bar['t'] - 10]; assert lit, where
         for h in lit: assert h['b'] <= card['t'] and h['t'] >= 0 and h['b'] - h['t'] > 20 and h['r'] - h['l'] > 30, where
-        if label == 'normal': assert len(g['holes']) == HOLES.get((which, i), 1), where
+        if label == 'normal': assert len(lit) == HOLES.get((which, i), 1), where
+        want = ev("!showTop?'groups':groceryTabActive?'grocery':aiTabActive?'ai':'top'"); button = p.locator('#mealBottomNav [data-destination=%s]' % want)
+        assert p.evaluate(LIT) == (button.inner_text().strip() if button.count() else ''), (want, p.evaluate(LIT), where)
 
     def walk(which, label, titles=None):
         titles = titles or TOURS[which]
