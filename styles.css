@@ -4086,3 +4086,12 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .grocery-week-dates{margin-left:auto;color:#69707d;font-size:14px}
 .grocery-header-icons+.page-tip.onboarding-hint{margin-bottom:12px}/* the list keeps its place when a trip card becomes its section */
 .grocery-shopping-link{color:#6b7280}
+/* v963 (O34): the tour. Its dimmed page keeps the bottom bar and the sticky header where they always are. */
+.meal-tour{position:fixed;inset:0;z-index:10030}.meal-tour-dim{position:absolute;inset:0;width:100%;height:100%}
+.meal-tour-card{position:absolute;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:460px;max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:6px 18px 14px;border-radius:16px;background:#fff;color:#242424;box-shadow:0 8px 30px #0004}
+.meal-tour-top{display:flex;align-items:center;justify-content:space-between;margin-right:-9px;color:#626262;font-size:calc(13px*var(--meal-text-factor,1))}
+.meal-tour-card h2{margin:0 0 6px;font-size:calc(19px*var(--meal-text-factor,1));line-height:1.3;outline:none}
+.meal-tour-card p{margin:0 0 10px;color:#444;font-size:calc(15px*var(--meal-text-factor,1));line-height:1.45}
+.meal-tour-card .onboarding-nav{margin-top:12px}
+html body.meal-tour-on #mealBottomNav{display:flex!important}
+body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!important}

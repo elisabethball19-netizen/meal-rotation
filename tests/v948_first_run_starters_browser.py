@@ -8,6 +8,11 @@ BASE = os.environ.get('BASE', 'http://localhost:8765')
 SHOTS = os.environ.get('SHOTS')
 FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
 
+def no_offer(page):
+    """v963: 'Your week is ready' (the tutorial offer) opens once after setup; these tests answer Not now."""
+    page.add_init_script("new MutationObserver(()=>document.querySelector('.tour-offer-dialog .onboarding-link')?.click()).observe(document,{childList:true,subtree:true})"); return page
+
+
 def plain(text):
     """The app saves 1 1/2 as 1½."""
     for glyph, digits in {'½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3'}.items(): text = re.sub(r'(\d)?' + glyph, lambda m: (m[1] + ' ' if m[1] else '') + digits, text)
@@ -17,7 +22,7 @@ def run(b, file):
     errors = []
     real = file == 'index.html'
     def page():
-        p = b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page()
+        p = no_offer(b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page())
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/' + file); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(500); return p
     def shot(p, name):
@@ -126,7 +131,7 @@ def run(b, file):
     # v949: the app closed and opened again (a new tab, so no Back history) carries on at the same step with every choice
     v = page(); click(v, 'Get started'); click(v, 'Sunday'); click(v, 'Next')
     def reopen(pg):
-        n = pg.context.new_page(); n.on('pageerror', lambda e: errors.append(str(e))); pg.close()
+        n = no_offer(pg.context.new_page()); n.on('pageerror', lambda e: errors.append(str(e))); pg.close()
         n.goto(BASE + '/' + file); n.locator('#onboardingStep').wait_for(); n.wait_for_timeout(500); return n
     v = reopen(v); assert step(v) == '2 of 5'
     click(v, 'Paste text'); v.get_by_label('Recipe text').fill('Title: Kept dish\nIngredients\n1 lb beef\nInstructions\nCook it.'); click(v, 'Add recipe'); v.wait_for_timeout(600)

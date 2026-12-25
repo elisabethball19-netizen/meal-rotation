@@ -6,6 +6,11 @@ import os
 from playwright.sync_api import sync_playwright
 BASE = os.environ.get('BASE', 'http://localhost:8765')
 
+def no_offer(page):
+    """v963: 'Your week is ready' (the tutorial offer) opens once after setup; these tests answer Not now."""
+    page.add_init_script("new MutationObserver(()=>document.querySelector('.tour-offer-dialog .onboarding-link')?.click()).observe(document,{childList:true,subtree:true})"); return page
+
+
 def finish(pg, starters=False):
     """v948: the last step offers starter recipes; most checks here want the week empty, as before."""
     pg.get_by_role('button', name='Next').click(); pg.wait_for_timeout(200)
@@ -17,7 +22,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
     errors = []
     def page():
-        c = b.new_context(viewport={'width': 412, 'height': 860}); p = c.new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+        c = b.new_context(viewport={'width': 412, 'height': 860}); p = no_offer(c.new_page()); p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/index.html'); p.wait_for_timeout(1500); return p
     p = page()
     assert p.get_by_role('heading', name='Dinner, planned for you.').count() == 1
@@ -77,7 +82,7 @@ with sync_playwright() as pw:
     r.get_by_role('button', name='Try it with example recipes').click(); r.wait_for_timeout(1200)
     assert r.evaluate('meals.length') > 0, 'sample week loads'
     # v541: the test app mirrors it (its untouched Chicken/Pasta/Soup seed counts as fresh; empty seed groups are dropped)
-    t = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); t.on('pageerror', lambda e: errors.append(str(e)))
+    t = no_offer(b.new_context(viewport={'width': 412, 'height': 860}).new_page()); t.on('pageerror', lambda e: errors.append(str(e)))
     t.goto(BASE + '/meal-rotation-test.html'); t.wait_for_timeout(1500)
     assert t.get_by_role('heading', name='Dinner, planned for you.').count() == 1
     t.get_by_role('button', name='Get started').click(); t.get_by_role('button', name='Next').click(); t.get_by_role('button', name='No recipes yet').click(); t.get_by_role('button', name='Next').click(); t.wait_for_timeout(200); finish(t); t.wait_for_timeout(800)
@@ -99,7 +104,7 @@ with sync_playwright() as pw:
     got = [v[0] for v in wc.values()]
     assert got.count('Tacos') == 1 and got.count('Soup') == 1 and 'Dinners' in got, wc
     # v544: closing the import picker opened straight from 'Add your recipes' must not leave the page unscrollable
-    w = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); w.on('pageerror', lambda e: errors.append(str(e)))
+    w = no_offer(b.new_context(viewport={'width': 412, 'height': 860}).new_page()); w.on('pageerror', lambda e: errors.append(str(e)))
     w.goto(BASE + '/meal-rotation-test.html'); w.wait_for_timeout(1500)
     w.get_by_role('button', name='Get started').click(); w.get_by_role('button', name='Next').click(); w.get_by_role('button', name='No recipes yet').click(); w.get_by_role('button', name='Next').click(); w.wait_for_timeout(200); finish(w); w.wait_for_timeout(800)
     w.locator('.setup-recipes-dialog').get_by_role('button', name='Import recipes').click(); w.wait_for_timeout(700)

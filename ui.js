@@ -54,6 +54,7 @@ async function finishSettings(mode='ask'){
 // Browser history tracks views, not recipe edits or localStorage snapshots.
 function appViewSnapshot(){return {view:!showTop?'groups':groceryTabActive?'grocery':allMealsActive?'all':aiTabActive?'ai':'top',planId:activePlanId};}
 function pushAppViewHistory(){
+ if(mealTour)return;/* O34: the tour turns pages without adding Back steps */
  const next=appViewSnapshot();
  const previous=window.history.state?.mealRotationView;
  if(previous&&(previous.view!==next.view||previous.planId!==next.planId)){
@@ -6976,7 +6977,7 @@ function addRecipeToGroup(category,imported=null,startInRotation=false,extra=nul
  if(addingGroupRecipe||(category!==''&&!cats.includes(category))||!prepareRecipeCreation())return;
  addingGroupRecipe=true;
  try{
-  if(tutorialStage==='2')setTutorialStage('editing');const redo=[...redoHistory],last=history.at(-1);snapshot();newRecipeUndo={state:history.at(-1),added:history.at(-1)!==last,redo};
+  const redo=[...redoHistory],last=history.at(-1);snapshot();newRecipeUndo={state:history.at(-1),added:history.at(-1)!==last,redo};
   const meal={name:'',rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],...imported,...extra,id:id++,cat:category};
   if(imported)meal._scheduledEditorDraft=true;
   if(!imported&&isSpiceMixGroupName(category))meal.spiceMix={version:1,source:'',sourceName:'',lines:[]};/* v609: + in the Mixes group makes a mix of your own, with the simple editor */
@@ -7499,7 +7500,7 @@ $('save').onclick=async()=>{
     mealEditorReturnScroll=0;
    }
   }
-  editorCategoryBaseline=null;editorDraftCategories=null;editId=null;if(tutorialStage==='editing')setTutorialStage('3');restoreMealEditorScroll();
+  editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
   // Tidy Part 2: when Tidy reopens after a Fill in, skip the scroll-and-highlight so there is no blip before it.
   if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>locateRecipeInGroups(saved),0);
   else if(clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
@@ -7509,7 +7510,7 @@ $('save').onclick=async()=>{
 
  }finally{persistenceEditorSaving=false}
 };
-$('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEditorCategories();editId=null;if(tutorialStage==='editing')setTutorialStage('2');restoreMealEditorScroll()};$('delete').onclick=async()=>{const choice=await confirmDeleteRecipes([String(m.id)]);if(!choice)return;if(newRecipeDraftId===m.id&&!m.name.trim()&&!(m.ingredients||[]).length){$('cancel').onclick();return}/* S273: never saved, so nothing to bring back */try{deleteRecipesToBin(choice,{render:false})}catch(e){await showAppMessage('Recipe could not be deleted: '+e.message);return}if(newRecipeDraftId===m.id)newRecipeDraftId=null;const deletedCat=m.cat;editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
+$('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEditorCategories();editId=null;restoreMealEditorScroll()};$('delete').onclick=async()=>{const choice=await confirmDeleteRecipes([String(m.id)]);if(!choice)return;if(newRecipeDraftId===m.id&&!m.name.trim()&&!(m.ingredients||[]).length){$('cancel').onclick();return}/* S273: never saved, so nothing to bring back */try{deleteRecipesToBin(choice,{render:false})}catch(e){await showAppMessage('Recipe could not be deleted: '+e.message);return}if(newRecipeDraftId===m.id)newRecipeDraftId=null;const deletedCat=m.cat;editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
   // The page is shorter now: if the group's remaining rows ended up scrolled above the screen, bring them back into view.
   setTimeout(()=>{if(editId!==null)return;const card=[...document.querySelectorAll('.master-category-card')].find(el=>el.dataset.category===deletedCat);if(!card)return;const r=card.getBoundingClientRect();if(r.bottom<innerHeight*0.35)window.scrollBy({top:r.bottom-innerHeight*0.7,behavior:'instant'})},200)};installEditableMealCard(m);decorateScheduledMealEditor()}function installEditableMealCard(meal){
  const root=document.querySelector('#editor .editor'),fields=root.querySelector('.meal-editor-fields');let card=mealEditorRow();
@@ -7596,7 +7597,7 @@ function placeEditorInline(){
 
 // v583: the Meals page title names the tab: This Week's Breakfasts / Lunches / Dinners (the old default tab name 'Meal Plan' keeps Meals).
 function mealPlanTitleNoun(){const name=String(mealPlans.find(p=>p.id===activePlanId)?.name||'').trim();if(!name||/^meal plan$/i.test(name)||/^meals?$/i.test(name))return 'Meals';if(/s$/i.test(name))return name;if(/(ch|sh|x|z)$/i.test(name))return name+'es';if(/[^aeiou]y$/i.test(name))return name.slice(0,-1)+'ies';return name+'s'}
-function render(){repairImportedRecipeSageLinks();if(typeof scheduleNewMixRecipeCheck==='function')scheduleNewMixRecipeCheck();/* v860 (D21) */if(!showTop&&!masterCategoriesView)setMasterCategoriesView(true);if(!showTop&&!masterExpansionInitialized){masterExpansionInitialized=true;masterExpandedCategories.clear();}persist();rememberCurrentView();renderTabs();repairLegacyCurrentPlanDates();renderMenu();renderList();if(editId){renderEditor();placeEditorInline()}else{$('editor').innerHTML='';const e=$('editor');if(e.parentNode!==document.body)document.body.insertBefore(e,$('list'))}requestAnimationFrame(showTutorialHint);requestRecipeImportResume()}document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,select')){e.preventDefault();e.stopPropagation()}});document.addEventListener('selectstart',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()});document.addEventListener('pointerdown',e=>{if(menuCat&&!$('catmenu').classList.contains('hidden')&&!$('catmenu').contains(e.target)&&!$('tabs').contains(e.target)){menuCat=null;renderMenu()}});
+function render(){repairImportedRecipeSageLinks();if(typeof scheduleNewMixRecipeCheck==='function')scheduleNewMixRecipeCheck();/* v860 (D21) */if(!showTop&&!masterCategoriesView)setMasterCategoriesView(true);if(!showTop&&!masterExpansionInitialized){masterExpansionInitialized=true;masterExpandedCategories.clear();}persist();rememberCurrentView();renderTabs();repairLegacyCurrentPlanDates();renderMenu();renderList();if(editId){renderEditor();placeEditorInline()}else{$('editor').innerHTML='';const e=$('editor');if(e.parentNode!==document.body)document.body.insertBefore(e,$('list'))}requestAnimationFrame(maybeOfferMealTour);requestRecipeImportResume()}document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea,select')){e.preventDefault();e.stopPropagation()}});document.addEventListener('selectstart',e=>{if(!e.target.closest('input,textarea,select'))e.preventDefault()});document.addEventListener('pointerdown',e=>{if(menuCat&&!$('catmenu').classList.contains('hidden')&&!$('catmenu').contains(e.target)&&!$('tabs').contains(e.target)){menuCat=null;renderMenu()}});
 // Outside-tap handling for inline meal editors and both settings panels.
 // A single tap should first close the open pane, then perform the tapped action.
 // When there are edits, finish the confirmation before replaying that tap.

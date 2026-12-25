@@ -91,7 +91,7 @@ function quickStartSampleWeek(){
   restoreBackupStorage(backup.storage,{id:'onboarding-sample-week',kind:'onboarding',ownerId:null,retry:quickStartSampleWeek});
   cats=backup.cats;active=backup.active;meals=backup.meals;id=meals.length+1;
   mealPlans=backup.mealPlans.plans;weekdayCategories=backup.weekdayCategories;
-  weekdayMealOverrides={};weekdayRecipeFilters={};
+  weekdayMealOverrides={};weekdayRecipeFilters={};setTourOffer('pending');
   showTop=true;allMealsActive=false;groceryTabActive=false,aiTabActive=false;editId=null;menuCat=null;
   render();
   const heading=document.querySelector('#list .view-page-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
@@ -521,7 +521,7 @@ async function saveOnboardingSetup(){
   for(const c of autos)if(c!=='Breakfast'&&c!=='Lunch'&&c!==plan.side)setupSetWeekly(c,false);
   if(plan)importedIds=setupCommitImport(plan.groupFor);
   starterIds=setupCommitStarters(starterGroups);
-  saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');
+  saveActiveMealPlan();persist();snapshot(before);setSetupStage('recipes');setTourOffer('pending');
  }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
  clearObDraft();await obLeaveHistory();
  resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
@@ -602,6 +602,82 @@ function maybePromptBackup(now=new Date()){
  const actions=document.createElement('div');actions.className='onboarding-actions';
  actions.append(obButton('Save backup','onboarding-primary',()=>{d.close();document.getElementById('saveBackupButton')?.click()}),obButton('Not now','onboarding-link',()=>d.close()));
  d.panel.append(copy,actions);return true;
+}
+// v963 (O34, her 'Build it' 2026-12-24 7:05 PM): the tour, five cards over the real pages. Next turns the page; nothing is saved or changed. The lit part is
+// cut to what fits above the card, so the card never covers it or the bottom bar. Offered once after first-time setup, and always in Help.
+const TOUR_OFFER_KEY='mealRotationTourOfferV1';
+let mealTour=null;
+function setTourOffer(value){try{window.localStorage.setItem(TOUR_OFFER_KEY,value)}catch(_){}}
+function tourHasMeals(){return recipePlanEntries(activePlanId).some(entry=>entry.meal)}
+function maybeOfferMealTour(){
+ let pending=false;try{pending=window.localStorage.getItem(TOUR_OFFER_KEY)==='pending'}catch(_){}
+ if(!pending||mealTour||!showTop||groceryTabActive||allMealsActive||aiTabActive||editId!==null||recipeViewer||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog')||!tourHasMeals())return false;
+ setTourOffer('done');
+ const d=recipeBulkDialog('Your week is ready',null,true);d.overlay.classList.add('tour-offer-dialog');
+ const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Want a quick look around? It’s five short cards.';
+ const actions=document.createElement('div');actions.className='onboarding-actions';
+ actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');startMealTour()}),obButton('Not now','onboarding-link',()=>d.close()));
+ d.panel.append(copy,actions);return true;
+}
+function tourPage(page){
+ showTop=page!=='groups';groceryTabActive=page==='grocery';allMealsActive=false;aiTabActive=false;menuCat=null;activeTabMenuId=null;rotationWeekOffset=0;expandedPlanCards.clear();
+ if(page==='groups'){setMasterCategoriesView(true);initializeMasterCategoryExpansion()}
+ render();
+}
+function tourCard(){return [...document.querySelectorAll('#list .plan-meal-card')].find(card=>card.querySelector('.meal-actions-toggle')&&!['','—'].includes(card.querySelector('.mealname')?.textContent.trim()||''))}
+function tourSteps(){
+ const planned=tourHasMeals(),nav=key=>'#mealBottomNav [data-destination="'+key+'"]';
+ return [
+  {page:'top',items:()=>document.querySelectorAll('#list .plan-meal-card'),title:planned?'Your week is planned':'Your week goes here',text:planned?'Each day has a group of recipes, like Tacos or Pasta. The app picks the next one in line, so meals take turns.':'Each day has a group of recipes, like Tacos or Pasta. Once you add recipes, the app picks the next one in line, so meals take turns.'},
+  {page:'top',needs:tourCard,open:true,items:()=>[tourCard()],title:'Change any meal',text:'Tap a meal’s name to open its recipe. Tap its arrow to change it, skip it or add a side.'},
+  {page:'grocery',nav:nav('grocery'),items:()=>{const s=document.querySelectorAll('.grocery-meal-section');return s.length?s:document.querySelectorAll('.master-grocery-item')},title:()=>document.querySelector('.master-grocery-item')?'Your shopping list is ready':'Your shopping list writes itself',text:'It has what your meals need, and it changes when they do. Tick things off as you shop.'},
+  {page:'groups',nav:nav('groups'),items:()=>document.querySelectorAll('.master-category-card'),title:'Your recipes live here',text:'Open a group to see its recipes, and tap + to add one. The colored label is the day it’s for.'},
+  {page:'top',items:()=>document.querySelectorAll('.rotation-week-controls label'),row:true,title:'Next week plans itself',text:'When this week is over, the app asks to start the next one. Meals you cooked go to the back of the line.',more:true}
+ ];
+}
+async function startMealTour(){
+ await new Promise(resolve=>setTimeout(resolve,60));await groupHistorySettled;/* the pop-up that opened the tour gives back its Back step first */
+ if(mealTour||editId!==null&&!await closeMealEditorWithPrompt())return;
+ navigateAfterSettings(()=>{if(mealTour)return;setTourOffer('done');if(recipeBulkMode)endRecipeBulk(false);tourPage('top');pushAppViewHistory();
+  const overlay=document.createElement('div');overlay.className='meal-tour';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mealTourTitle');
+  overlay.innerHTML='<svg class="meal-tour-dim" aria-hidden="true"></svg><div class="meal-tour-card"></div>';
+  const steps=tourSteps().filter(step=>!step.needs||step.needs());
+  mealTour={overlay,steps,at:0,focused:document.getElementById('help')};
+  overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();/* the phone's Back */if(mealTour?.at)showTourStep(mealTour.at-1);else endMealTour()}
+   if(e.key==='Tab'){const all=[...overlay.querySelectorAll('button')],i=all.indexOf(document.activeElement);e.preventDefault();all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus()}};
+  for(const type of ['touchmove','wheel'])overlay.addEventListener(type,e=>{if(!e.target.closest('.meal-tour-card'))e.preventDefault()},{passive:false});
+  mealTour.watch=new MutationObserver(()=>placeMealTour());
+  document.body.classList.add('meal-tour-on');document.body.append(overlay);window.addEventListener('resize',placeMealTour);showTourStep(0);
+ });
+}
+function showTourStep(at){
+ const tour=mealTour;if(!tour)return;tour.watch.disconnect();const step=tour.steps[tour.at=at],card=tour.overlay.querySelector('.meal-tour-card');
+ tourPage(step.page);if(step.open){const open=tourCard();if(open)setPlanCardExpanded(open,true)}
+ const top=document.createElement('div'),count=document.createElement('span'),close=document.createElement('button'),title=document.createElement('h2'),text=document.createElement('p'),nav=document.createElement('div');
+ top.className='meal-tour-top';count.textContent=(at+1)+' of '+tour.steps.length;close.type='button';setIconButton(close,'cancel','End tutorial');close.onclick=endMealTour;top.append(count,close);
+ title.id='mealTourTitle';title.tabIndex=-1;title.textContent=typeof step.title==='function'?step.title():step.title;text.textContent=step.text;
+ nav.className='onboarding-nav';if(at)nav.append(obButton('Back','onboarding-back',()=>showTourStep(at-1)));
+ const last=at===tour.steps.length-1;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():showTourStep(at+1)));
+ card.replaceChildren(top,title,text);if(step.more){const more=document.createElement('p'),mark=document.createElement('b');mark.textContent='?';more.append('That’s all you need. For more, tap ',mark,' at the top.');card.append(more)}card.append(nav);card.scrollTop=0;
+ window.scrollTo({top:0,behavior:'instant'});placeMealTour(true);title.focus({preventScroll:true});
+ const list=document.getElementById('list');if(list)tour.watch.observe(list,{childList:true,subtree:true});
+ requestAnimationFrame(()=>placeMealTour(true));/* after the page has settled */
+}
+function placeMealTour(scroll=false){
+ const tour=mealTour;if(!tour)return;const step=tour.steps[tour.at],card=tour.overlay.querySelector('.meal-tour-card'),svg=tour.overlay.querySelector('.meal-tour-dim'),W=innerWidth,H=innerHeight,gap=12,pad=4;
+ if(step.open){const open=tourCard();if(open&&!open.classList.contains('plan-card-expanded'))setPlanCardExpanded(open,true)}
+ const navTop=document.getElementById('mealBottomNav')?.getBoundingClientRect().top||H,floor=navTop-10,limit=floor-card.offsetHeight-gap-pad,roof=Math.max(0,document.getElementById('test-banner')?.getBoundingClientRect().bottom||0);/* the test app's banner stays on top */
+ const items=()=>[...step.items()].filter(Boolean).map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);let rects=items(),holes=[],edge=null;
+ if(scroll===true&&rects.length&&rects[0].bottom>limit){const by=Math.min(rects[0].bottom-limit,rects[0].top-roof-(step.open?8:Math.min(90,limit/3)));if(by>0){window.scrollBy({top:by,behavior:'instant'});rects=items()}}
+ if(rects.length){const shown=step.row?rects:rects.filter((r,i)=>!i||r.bottom<=limit),x=Math.max(3,Math.min(...shown.map(r=>r.left))-pad),y=Math.max(roof+3,shown[0].top-pad),right=Math.min(W-3,Math.max(...shown.map(r=>r.right))+pad+(step.row?4:0)),bottom=Math.min(limit+pad,Math.max(...shown.map(r=>r.bottom))+pad);if(bottom-y>20){holes.push([x,y,right-x,bottom-y]);edge=bottom}}
+ const nav=step.nav&&document.querySelector(step.nav)?.getBoundingClientRect();if(nav?.width)holes.push([nav.left+1,nav.top-1,nav.width-2,nav.height+2]);
+ card.style.top=(edge===null?Math.max(8,(floor-card.offsetHeight)/2):Math.max(8,edge+gap))+'px';
+ const shape=(r,rest)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="12" '+rest+'/>';
+ svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity=".5" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" stroke="#327453" stroke-width="2.5"')).join('');
+}
+function endMealTour(){
+ const tour=mealTour;if(!tour)return;tour.watch.disconnect();window.removeEventListener('resize',placeMealTour);tourPage('top');window.scrollTo({top:0,behavior:'instant'});
+ mealTour=null;tour.overlay.remove();document.body.classList.remove('meal-tour-on');document.getElementById('help')?.focus({preventScroll:true});
 }
 function dismissOnboardingHint(){
  if(onboardingHintDismissed)return;

@@ -7,10 +7,15 @@ BASE = os.environ.get('BASE', 'http://localhost:8765')
 SHOTS = os.environ.get('SHOTS')
 FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
 
+def no_offer(page):
+    """v963: 'Your week is ready' (the tutorial offer) opens once after setup; these tests answer Not now."""
+    page.add_init_script("new MutationObserver(()=>document.querySelector('.tour-offer-dialog .onboarding-link')?.click()).observe(document,{childList:true,subtree:true})"); return page
+
+
 def run(b, file):
     errors = []
     def page():
-        p = b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+        p = no_offer(b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page()); p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/' + file); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(400); return p
     def shot(p, name):
         if SHOTS: p.screenshot(path='%s/%s-c%s.png' % (SHOTS, file.split('.')[0], name))
@@ -51,7 +56,7 @@ def run(b, file):
     assert any(n.endswith(': Pasta') for n in nights(p)) and ideas(p) == ['Pasta + Casserole'], (nights(p), ideas(p))
     click(p, 'Pasta + Casserole'); click(p, 'Combine groups'); assert ideas(p) == [] and any('Pasta and casserole' in n for n in nights(p))
     # closed and opened again: both kept. Separate one: the part that was not ticked goes back to unticked
-    n = p.context.new_page(); n.on('pageerror', lambda e: errors.append(str(e))); p.close(); p = n; p.goto(BASE + '/' + file); p.locator('.setup-combine').wait_for(); p.wait_for_timeout(300)
+    n = no_offer(p.context.new_page()); n.on('pageerror', lambda e: errors.append(str(e))); p.close(); p = n; p.goto(BASE + '/' + file); p.locator('.setup-combine').wait_for(); p.wait_for_timeout(300)
     assert p.locator('.setup-combine .setup-added-row').count() == 2
     click(p, 'Separate Pasta and Casserole'); assert any(x.endswith(': Pasta') for x in nights(p)) and ideas(p) == ['Pasta + Casserole'], nights(p)
     click(p, 'Next'); click(p, 'Finish'); p.wait_for_timeout(1300); d = core(p)
