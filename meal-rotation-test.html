@@ -4067,9 +4067,13 @@ body:has(> .meal-tour){padding-bottom:70vh}
 @keyframes meal-tour-tap{0%{box-shadow:0 0 0 0 #32745380}70%,100%{box-shadow:0 0 0 9px #32745300}}
 .meal-tour-card{transition:opacity .25s}.meal-tour-card.meal-tour-waiting{opacity:0;pointer-events:none;transition:none}
 .meal-tour-picture *{animation:none!important;transition:none!important}
+/* v970 (her ask): what a tutorial opens comes up gradually, above the dimming, and only then gets its ring */
+.meal-tour-rising .meal-tour-picture{z-index:2}.meal-tour-soft::before{animation:meal-tour-pop .45s ease-out}
+.meal-tour-picture .meal-tour-rise{animation:meal-tour-rise .45s cubic-bezier(.2,.7,.3,1) both!important}.meal-tour-picture .meal-tour-sheet,.meal-tour-picture>.meal-tour-sheet{animation:meal-tour-sheet .45s cubic-bezier(.2,.7,.3,1) both!important}.meal-tour-picture .meal-tour-glide{animation:meal-tour-glide .45s cubic-bezier(.2,.7,.3,1) both!important}
+@keyframes meal-tour-rise{from{opacity:0;transform:translateY(28px) scale(.9)}}@keyframes meal-tour-sheet{from{opacity:.3;transform:translateY(70%)}}@keyframes meal-tour-glide{from{transform:translateY(var(--tour-from))}}
 /* v969: the page behind a pictured pop-up goes soft, so no half words peek out around it */
 .meal-tour:has(>.meal-tour-picture)::before{content:'';position:absolute;inset:var(--tour-clear,0px) 0 var(--tour-bar,0px);backdrop-filter:blur(3px)}
-.meal-tour-arrive .meal-tour-dim>mask+rect,.meal-tour-arrive .meal-tour-picture{animation:meal-tour-pop .3s ease-out}.meal-tour-pop{animation:meal-tour-pop .2s ease-out}@keyframes meal-tour-pop{from{opacity:0}}
+.meal-tour-arrive .meal-tour-dim>mask+rect{animation:meal-tour-pop .3s ease-out}@keyframes meal-tour-pop{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.meal-tour-tap{animation:none}.meal-tour-card{transition:none}}
 .meal-tour-dim,.meal-tour-card{z-index:1}.meal-tour-picture{position:fixed;inset:0;z-index:0}.meal-tour-page{position:absolute;left:0;right:0;bottom:0;overflow:hidden;background:#fff}
 .help-tours{margin:6px 0 16px}.help-tour-row{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin:0;padding:6px 0;border:0;border-bottom:1px solid #e6e9ee;border-radius:0;background:none;color:inherit;font:inherit;font-size:calc(16px*var(--meal-text-factor,1));text-align:left;cursor:pointer}.help-tour-row span{flex:1}.help-tour-row svg{width:20px;height:20px;flex:none;fill:none;stroke:#444;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -16741,7 +16745,7 @@ function tourSteps(name){
  if(name==='groceries')return [
   {page:'grocery',items:all('.master-grocery-item'),needs:()=>getMasterGroceryItems().size,skip:true,tap:()=>document.querySelector('.grocery-ingredient-name'),tryText:'Try tapping this one.',
    ...(testStorage.getItem('mealRotationGroceryViewV1')==='meal'?{title:'Items sit under their meal',text:'Each meal shows what it needs. Tap an item to edit it.',after:{picture:()=>tourPicture(()=>document.querySelector('.grocery-ingredient-name').click()),items:panel,text:'Change the words here. Only your shopping list changes, not the recipe.',tap:more,tryText:menuTip}}
-    :{title:'See what each item is for',text:'Tap an item to see which meal needs it. Tap its pencil to edit it.',after:{open:()=>{const name=document.querySelector('.grocery-ingredient-name');if(name?.getAttribute('aria-expanded')==='false')name.click()},items:()=>[document.querySelector('.master-grocery-item:has(.grocery-ingredient-name[aria-expanded=true])')],text:'There’s the meal that needs it. Tap the meal’s name to open its recipe, or the pencil to edit the item.',tap:more,tryText:menuTip}})},
+    :{title:'See what each item is for',text:'Tap an item to see which meal needs it. Tap its pencil to edit it.',after:{slide:()=>document.querySelector('.master-grocery-item:has(.grocery-ingredient-name)'),open:()=>{const name=document.querySelector('.grocery-ingredient-name');if(name?.getAttribute('aria-expanded')==='false')name.click()},items:()=>[document.querySelector('.master-grocery-item:has(.grocery-ingredient-name[aria-expanded=true])')],text:'There’s the meal that needs it. Tap the meal’s name to open its recipe, or the pencil to edit the item.',tap:more,tryText:menuTip}})},
   {page:'grocery',picture:()=>tourPicture(()=>more().click()),items:panel,title:'Decide once what you buy',text:'The *⋯* menu has your master grocery list.',tap:()=>[...picture('button')()].find(button=>button.textContent.includes('Master grocery list')),tryText:'Try tapping *Master grocery list*.',
    after:{picture:()=>tourPicture(()=>openIngredientMaster()),text:'Turn off what you always have at home, like oil or salt, and it stays off your shopping list.',
    skip:true,tap:()=>switches().find(input=>input.checked)?.closest('.preference-switch-control'),tryText:'Try switching this off.',after:{quick:true,act:()=>{const input=switches().find(input=>input.checked);if(input){input.checked=false;input.dataset.tourTried=''}return input?.closest('label')},text:()=>'Now '+(mealTour.overlay.querySelector('[data-tour-tried]')?.closest('label')?.textContent.replace(/New$/,'').trim()||'it')+' would stay off your shopping list.'+practice,tap:()=>document.querySelector('.grocery-title-actions button:nth-last-child(2)'),tryText:'Now tap the *+* at the top of the screen.'}}},
@@ -16787,7 +16791,7 @@ async function startMealTour(name='look'){
    if(e.key==='Tab'){const all=[...overlay.querySelectorAll('.meal-tour-card button,.meal-tour-tap')],i=all.indexOf(document.activeElement);e.preventDefault();all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus()}};
   for(const type of ['touchmove','wheel'])overlay.addEventListener(type,e=>{if(!e.target.closest('.meal-tour-card'))e.preventDefault()},{passive:false});
   mealTour.watch=new MutationObserver(()=>placeMealTour());
-  document.body.classList.add('meal-tour-on');document.body.append(overlay);window.addEventListener('resize',placeMealTour);showTourStep(0);
+  document.body.classList.add('meal-tour-on');document.body.append(overlay);window.addEventListener('resize',placeMealTour);if(mealTour.steps[0].picture&&mealTour.steps[0].page===mealTour.page){const slide={};showTourStep(0,0,slide);slideTour(slide,mealTour.steps[0],0,0,0)}else showTourStep(0);
  });
 }
 /* *words* in a card's text are bold */
@@ -16799,18 +16803,18 @@ function resetTourPages(){aiTastesOpen=aiPasteOpen=false;aiOpenCard=null;aiCardR
 function tourStepNow(){let step=mealTour.steps[mealTour.at];for(let i=0;i<mealTour.tried;i++)step={...step,skip:false,tap:null,tryText:'',more:'',act:null,quick:false,after:null,...step.after};return step}
 function tourBack(){if(mealTour.tried)showTourStep(mealTour.at,mealTour.tried-1);else if(mealTour.at)showTourStep(mealTour.at-1);else endMealTour()}
 function showTourStep(at,tried=0,slide=null){
- const tour=mealTour;if(!tour)return;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=slide;tour.at=at;tour.tried=tried;tour.noTap=false;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card');
+ const tour=mealTour;if(!tour)return;tour.watch.disconnect();clearTimeout(tour.wait);stopTourRise();tour.slide=slide;tour.at=at;tour.tried=tried;tour.noTap=false;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card');
  if(tour.page!==step.page){showTourPage(step);return}
  card.classList.toggle('meal-tour-waiting',!!slide);tour.overlay.querySelector('.meal-tour-tap')?.remove();
  resetTourPages();step.set?.();tour.overlay.querySelector('.meal-tour-picture')?.remove();tour.group=!!step.group;tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'});step.open?.();
- if(step.picture){const picture=step.picture();if(slide)picture.classList.add('meal-tour-pop');tour.overlay.prepend(picture)}
+ if(step.picture){const picture=step.picture();tour.overlay.prepend(picture)}
  tour.acted=step.act?.();/* the part just tried stays in view */
  const top=document.createElement('div'),count=document.createElement('span'),close=document.createElement('button'),title=document.createElement('h2'),nav=document.createElement('div'),say=text=>typeof text==='function'?text():text;
  top.className='meal-tour-top';count.textContent=(at+1)+' of '+tour.steps.length;close.type='button';setIconButton(close,'cancel','End tutorial');close.onclick=endMealTour;top.append(count,close);
  title.id='mealTourTitle';title.tabIndex=-1;title.textContent=say(step.title);
  nav.className='onboarding-nav';if(at||tried)nav.append(obButton('Back','onboarding-back',tourBack));
  /* Next does the tap too, so nothing is missed; where the tap is only for fun (skip) it goes straight on */
- const taps=!step.skip&&(step.after||step.tap),last=at===tour.steps.length-1&&!taps;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():taps?tapTourStep():showTourStep(at+1)));
+ const taps=!step.skip&&(step.after||step.tap),last=at===tour.steps.length-1&&!taps;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():tapTourStep(false)));
  const hint=step.tryText?tourText(step.tryText):null;hint?.classList.add('meal-tour-try');
  card.replaceChildren(top,title,tourText(say(step.text)),...(hint?[hint]:[]),...(step.more?[tourText(step.more)]:[]),nav);card.scrollTop=0;
  window.scrollTo({top:0,behavior:'instant'});placeMealTour(true);title.focus({preventScroll:true});
@@ -16822,22 +16826,31 @@ function showTourPage(step){
  const tour=mealTour,{at,tried}=tour,slide=tour.slide={};tour.page=step.page;tour.peek=true;
  tour.overlay.querySelector('.meal-tour-card').classList.add('meal-tour-waiting');for(const el of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-picture'))el.remove();
  resetTourPages();tour.group=!!step.group;tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'});placeMealTour();document.getElementById('mealTourTitle')?.focus({preventScroll:true});
- tour.wait=setTimeout(()=>{if(mealTour!==tour||tour.slide!==slide)return;tour.peek=false;tour.overlay.classList.add('meal-tour-arrive');const next={};showTourStep(at,tried,next);slideTour(next,step,0,0,0);setTimeout(()=>tour.overlay.classList.remove('meal-tour-arrive'),350)},1500);
+ tour.wait=setTimeout(()=>{if(mealTour!==tour||tour.slide!==slide)return;tour.peek=false;tour.overlay.classList.add('meal-tour-arrive');const next={};showTourStep(at,tried,next);slideTour(next,step,0,0,0);setTimeout(()=>tour.overlay.classList.remove('meal-tour-arrive'),350)},1000);
 }
 /* the lit button is tapped (v967, her idea): what it opens slides or pops open, and the words come up a second later. Nothing is saved: pop-ups are pictures. */
-function tapTourStep(){
- const tour=mealTour;if(!tour||tour.slide)return;const step=tourStepNow(),stay=!!step.after,next=stay?step.after:tour.steps[tour.at+1],at=stay?tour.at:tour.at+1,tried=stay?tour.tried+1:0;
- if(next.quick||tour.steps[at].page!==tour.page){showTourStep(at,tried);return}
- const from=scrollY,closed=next.slide?.()?.offsetHeight||0,slide={};showTourStep(at,tried,slide);slideTour(slide,next,closed,from,1000);
+function tapTourStep(tapped=true){
+ const tour=mealTour;if(!tour||tour.slide)return;const step=tourStepNow(),stay=!!step.after&&(tapped||!step.skip),next=stay?step.after:tour.steps[tour.at+1],at=stay?tour.at:tour.at+1,tried=stay?tour.tried+1:0;
+ if(tour.steps[at].page!==tour.page||!stay&&!(step.tap&&!step.skip)&&!next.picture&&!next.slide){showTourStep(at,tried);return}
+ const from=scrollY,closed=next.slide?.()?.offsetHeight||0,slide={},was=tour.overlay.querySelector('.meal-tour-picture'),top=next.quick&&was?.querySelector(':scope>*>*')?.getBoundingClientRect().top;
+ showTourStep(at,tried,slide);slideTour(slide,next,closed,from,next.quick?0:600,{soft:!was,top});
 }
-/* the page moves to where the step is, and what was tapped slides open; then the card comes up */
-function slideTour(slide,step,closed,from,pause){
- const tour=mealTour,card=tour.overlay.querySelector('.meal-tour-card'),open=step.slide?.()?.offsetHeight||0,grows=closed&&open>closed,to=scrollY,start=performance.now(),moves=(grows||to!==from)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
- const size=part=>{const box=grows&&step.slide?.();if(box){box.style.overflow=part<1?'hidden':'';box.style.height=part<1?closed+(open-closed)*part+'px':''}window.scrollTo({top:from+(to-from)*part,behavior:'instant'});placeMealTour()};
+/* what was tapped opens gradually (v970, her ask): a section slides open, a pop-up eases in, a menu comes up from below. The ring and the words wait until it is still */
+function slideTour(slide,step,closed,from,pause,{soft=true,top}={}){
+ const tour=mealTour,card=tour.overlay.querySelector('.meal-tour-card'),open=step.slide?.()?.offsetHeight||0,grows=closed&&open>closed,to=scrollY,still=matchMedia('(prefers-reduced-motion: reduce)').matches,moves=(grows||to!==from)&&!still,start=performance.now(),time=450;
  const live=()=>mealTour===tour&&tour.slide===slide,done=()=>{if(!live())return;tour.slide=null;placeMealTour(true);card.classList.remove('meal-tour-waiting')},rest=()=>{tour.wait=setTimeout(done,pause)};
- const frame=now=>{if(!live())return;const t=Math.min(1,Math.max(0,(now-start)/350));size(1-(1-t)**3);if(t<1)requestAnimationFrame(frame);else rest()};
+ const picture=!still&&(step.picture||step.quick)&&tour.overlay.querySelector('.meal-tour-picture'),panel=picture&&picture.querySelector(':scope>.meal-tour-page,:scope>:not(.meal-tour-page)>*');
+ if(panel){const by=top===undefined?null:top-panel.getBoundingClientRect().top;
+  if(by!==null&&Math.abs(by)<3){done();return}
+  tour.rising=true;tour.overlay.classList.add('meal-tour-rising');tour.overlay.classList.toggle('meal-tour-soft',soft);drawTour(tour.holes.filter(hole=>hole[1]>=tour.bar));
+  if(by!==null){/* it ends where it will end, all the way */const down=new DOMMatrix(getComputedStyle(picture).transform).m42,cut=parseFloat(picture.style.clipPath.split(' ')[2]),end=innerHeight-cut+down;picture.style.clipPath='inset(-9999px 0 '+(innerHeight-tour.bar+down)+'px)';panel.style.clipPath='inset(-9999px -9999px '+Math.max(0,panel.getBoundingClientRect().bottom-end)+'px)';panel.style.setProperty('--tour-from',by+'px')}
+  panel.classList.add(by!==null?'meal-tour-glide':panel.closest('.bottom-sheet,.meal-tour-page')?'meal-tour-sheet':'meal-tour-rise');
+  tour.wait=setTimeout(()=>{if(!live())return;stopTourRise();placeMealTour(true);rest()},time);return}
+ const size=part=>{const box=grows&&step.slide?.();if(box){box.style.overflow=part<1?'hidden':'';box.style.height=part<1?closed+(open-closed)*part+'px':''}window.scrollTo({top:from+(to-from)*part,behavior:'instant'});placeMealTour()};
+ const frame=now=>{if(!live())return;const t=Math.min(1,Math.max(0,(now-start)/time));size(1-(1-t)**3);if(t<1)requestAnimationFrame(frame);else rest()};
  if(moves){size(0);requestAnimationFrame(frame)}else rest();
 }
+function stopTourRise(){const tour=mealTour;tour.rising=false;tour.overlay.classList.remove('meal-tour-rising','meal-tour-soft');for(const el of tour.overlay.querySelectorAll('.meal-tour-glide,.meal-tour-sheet,.meal-tour-rise')){el.style.clipPath='';el.classList.remove('meal-tour-glide','meal-tour-sheet','meal-tour-rise')}}
 /* the lit box of a button: around its icon and words, or an even square around the icon when Settings hides the words */
 function tourButtonBox(el){
  const words=el.querySelector('span')?.getClientRects().length||!el.querySelector('svg'),range=document.createRange();range.selectNodeContents(el);
@@ -16857,7 +16870,7 @@ function tourCleanEnd(panel,limit){
  return end-top>70?end:limit;
 }
 function placeMealTour(scroll=false){
- const tour=mealTour;if(!tour)return;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card'),svg=tour.overlay.querySelector('.meal-tour-dim'),picture=tour.overlay.querySelector('.meal-tour-picture'),W=innerWidth,H=innerHeight,gap=12,popup=!!step.items.popup&&!tour.peek,pad=popup?0:4;/* a pop-up's frame is its own edge, so nothing behind it shows (v969, her check) */
+ const tour=mealTour;if(!tour||tour.rising)return;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card'),picture=tour.overlay.querySelector('.meal-tour-picture'),W=innerWidth,H=innerHeight,gap=12,popup=!!step.items.popup&&!tour.peek,pad=popup?0:4;/* a pop-up's frame is its own edge, so nothing behind it shows (v969, her check) */
  if(!tour.peek)step.open?.();
  const navTop=document.getElementById('mealBottomNav')?.getBoundingClientRect().top||H,floor=navTop-10,limit=floor-card.offsetHeight-gap-pad,roof=Math.max(0,document.getElementById('test-banner')?.getBoundingClientRect().bottom||0);/* the test app's banner stays on top */
  const items=()=>[...step.items()].filter(Boolean).map(el=>{return step.split?tourButtonBox(el):el.getBoundingClientRect()}/* a button is lit around its icon and words */).filter(r=>r.width&&r.height);const cutItem=()=>{const all=[...step.items()].filter(Boolean);return step.split?null:all.find((el,i)=>{const b=el.getBoundingClientRect();return b.bottom>limit+pad+1&&b.top<limit&&(!i||together)})};let rects=tour.peek?[]:items(),holes=[],edge=null,cutTop=null,cutEnd=false;
@@ -16892,9 +16905,13 @@ function placeMealTour(scroll=false){
    else{l=Math.max(3,Math.min(l,box.left-room));r=Math.min(W-3,Math.max(r,box.right+room));t=Math.max(roof+3,Math.min(t,box.top-room));b=Math.min(card.getBoundingClientRect().top-5,Math.max(b,box.bottom+room));frame.splice(0,4,l,t,r-l,b-t);
     const left=Math.max(box.left,l+room),right=Math.min(box.right,r-room),square=box.width<=44;box=square?new DOMRect(right<box.right?right-box.width:left,box.top,box.width,box.height):new DOMRect(left,box.top,right-left,Math.min(box.bottom,b-room)-box.top)}
   }
-  if(!ring){ring=document.createElement('button');ring.type='button';ring.className='meal-tour-tap';ring.setAttribute('aria-label','Try it');ring.onclick=tapTourStep;card.before(ring)}
+  if(!ring){ring=document.createElement('button');ring.type='button';ring.className='meal-tour-tap';ring.setAttribute('aria-label','Try it');ring.onclick=()=>tapTourStep();card.before(ring)}
   ring.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px';if(inBar)holes.push([box.left,box.top,box.width,box.height]);
  }else{ring?.remove();if(!tour.slide)card.querySelector('.meal-tour-try')?.remove()}
+ tour.holes=holes;tour.bar=navTop-2;drawTour(holes);
+}
+function drawTour(holes){
+ const tour=mealTour,svg=tour.overlay.querySelector('.meal-tour-dim');
  const shape=(r,rest)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="'+(r[4]??12)+'" '+rest+'/>';
  svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity="'+(tour.peek?0:.5)+'" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" stroke="'+(r[5]||'#327453')+'" stroke-width="2.5"')).join('');
 }
