@@ -35,21 +35,28 @@ def run(browser, name):
     sheet.get_by_role('button').first.click(); wait(); assert not sheet.count() and week.inner_text().startswith('Next week')
     week.click(); p.wait_for_timeout(200); p.go_back(); wait(); assert not sheet.count() and week.is_visible(), 'Back closes only the choices'
     week.click(); p.mouse.click(180, 60); wait(); assert not sheet.count() and get('mealRotationGroceryPeriodV1') == 'next'
-    # the view icon left of + : shows the view a tap gives, names the new view, saved
+    # the view icon left of + : shows the view a tap gives, no note (her ask, v960), saved
     more = p.get_by_role('button', name='More grocery options'); group = p.get_by_role('button', name='Group by meal', exact=True); one = p.get_by_role('button', name='Show as one list', exact=True)
-    note = p.locator('#aiToast')
     assert p.locator('.grocery-title-actions>button').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Group by meal', 'Add grocery item', 'More grocery options']
     before = p.get_by_role('button', name='Add grocery item').bounding_box()
-    group.click(); p.wait_for_timeout(150); assert 'Grouped by meal' in note.inner_text() and not group.count() and one.is_visible(); shot('note')
+    group.click(); p.wait_for_timeout(150); assert not p.locator('#aiToast').count() and not group.count() and one.is_visible()
     assert get('mealRotationGroceryViewV1') == 'meal' and p.locator('.grocery-meal-section').count() > 0 and p.get_by_role('button', name='Add grocery item').bounding_box() == before
-    ev("document.getElementById('aiToast')?.remove()"); shot('by-meal'); draw(); assert p.locator('.grocery-meal-section').count() > 0 and one.is_visible()
+    shot('by-meal'); draw(); assert p.locator('.grocery-meal-section').count() > 0 and one.is_visible()
     more.click(); assert 'store' not in sheet.inner_text().lower() and 'Group by' not in sheet.inner_text(); shot('menu')
     # Collapse all still follows the grouping
     p.get_by_role('button', name='Collapse all', exact=True).click(); wait()
     assert not p.locator('.grocery-meal-section .grocery-ingredient-name').first.is_visible()
     more.click(); p.get_by_role('button', name='Expand all', exact=True).click(); wait(); assert p.locator('.grocery-meal-section .grocery-ingredient-name').first.is_visible()
-    one.click(); p.wait_for_timeout(150); assert 'One list' in note.inner_text() and get('mealRotationGroceryViewV1') == 'combined' and not p.locator('.grocery-meal-section').count()
-    ev("document.getElementById('aiToast')?.remove()")
+    one.click(); p.wait_for_timeout(150); assert not p.locator('#aiToast').count() and get('mealRotationGroceryViewV1') == 'combined' and not p.locator('.grocery-meal-section').count()
+    # S266 (v960): food for trips and guests sits below the meals, above Additional items
+    ev("saveManualGroceryItems([{id:'a',text:'Milk',checked:false},{id:'b',text:'Cracker',checked:false,event:{kind:'company',id:'v1',name:'People'}},{id:'c',text:'Chips',checked:false,event:{kind:'trip',id:'t1',name:'Lake Tahoe'}}])")
+    draw(); group.click(); wait()
+    kinds = p.locator('.master-grocery-list > section').evaluate_all("x=>x.map(e=>e.dataset.eventKey||(e.matches('.manual-groceries')?'own':'meal'))")
+    assert sorted(kinds[-3:-1]) == ['event|company|v1', 'event|trip|t1'] and kinds[-1] == 'own' and set(kinds[:-3]) == {'meal'}, kinds
+    p.locator('[data-event-key="event|company|v1"]').scroll_into_view_if_needed(); shot('snacks')
+    p.get_by_role('button', name='Items: Snacks for People').click(); assert not p.get_by_text('Cracker', exact=True).is_visible()
+    p.get_by_role('button', name='Items: Snacks for People').click(); assert p.get_by_text('Cracker', exact=True).is_visible()
+    one.click(); ev('saveManualGroceryItems([])'); draw()
     # the filter window can leave no week chosen; the eye still hides and shows
     p.get_by_role('button', name='Choose meals', exact=True).click()
     p.get_by_role('checkbox', name='Next week', exact=True).uncheck(); p.get_by_role('button', name='Save meal selections').click(); wait()

@@ -481,7 +481,7 @@ def run(browser, name):
     p.get_by_role('button', name='Edit food for Lake Tahoe').click(); p.wait_for_timeout(300)
     flip('Pretzels'); save_(); yes('Add food for Lake Tahoe')
     assert notes_() == [G] and heads() == ['Food for Lake Tahoe'], (notes_(), heads())
-    assert ev("document.querySelector('.master-grocery-list').firstElementChild.classList.contains('grocery-event-section')"), 'where the card was'
+    assert ev("[...document.querySelectorAll('.master-grocery-list>.grocery-meal-section')].at(-1).classList.contains('grocery-event-section')"), 'S266: below the meals'
     rows_in = lambda i=0: [t.strip() for t in sect.nth(i).locator('.manual-grocery-item').all_inner_texts()]
     assert rows_in() == ['Brats', long, 'Pretzels'] and p.locator('.manual-groceries .manual-grocery-item').all_inner_texts() == ['Milk'], rows_in()
     assert p.locator('.manual-groceries h3').inner_text() == 'Additional items'
@@ -529,9 +529,8 @@ def run(browser, name):
     old_list = ev('JSON.stringify([manualGroceryItems(),eventNoticeAnswers()])')
     ev("d19.st().removeItem('mealRotationEventNoticesV1');saveManualGroceryItems([{id:'m1',text:'Milk',checked:false},{id:'b1',text:'Brats',checked:true},{id:'b2',text:%s,checked:false},{id:'b3',text:'Crackers',checked:false}])" % json.dumps(long)); ev(shop); view('meal')
     assert notes_() == [T, G] and heads() == []
-    before_ = [p.locator('.event-notice').first.bounding_box()[k] for k in ('x', 'y', 'width')]
     yes('Add food for Lake Tahoe'); assert notes_() == [G] and heads() == ['Food for Lake Tahoe'] and rows_in() == ['Brats', long] and pick.count() == 0, (notes_(), heads())
-    after_ = [sect.first.bounding_box()[k] for k in ('x', 'y', 'width')]; assert max(abs(x - y) for x, y in zip(before_, after_)) <= 1, ('the section is where the card was', before_, after_)
+    assert p.evaluate("()=>{const all=[...document.querySelectorAll('.master-grocery-list>.grocery-meal-section')],i=all.findIndex(e=>e.matches('.grocery-event-section'));return i>=0&&all.slice(i).every(e=>e.matches('.grocery-event-section'))}"), 'S266: the section sits below the meals'
     assert ev("manualGroceryItems().find(i=>i.id==='b1').checked") is True, 'a ticked item stays ticked'
     yes('Add snacks for Grandma'); assert notes_() == [] and heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and p.locator('.manual-groceries .manual-grocery-item').all_inner_texts() == ['Milk'], (notes_(), heads())
     p.evaluate('scrollTo(0,0)'); p.screenshot(path=str(OUT / f'{short}-26-both-sections.png'))

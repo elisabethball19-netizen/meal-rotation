@@ -2923,11 +2923,11 @@ function eventNotices(anyPeriod=false){
  return [...coming.filter(e=>open(e)||anyPeriod&&fresh(e)),...waiting.filter(w=>!coming.some(e=>e.kind===w.kind&&e.id===w.id))];
 }
 function appendEventNotices(rows,refresh){
- // Each trip's or visit's card, then (grouped by meal) its section, where the card was; soonest first, past ones last.
- const blocks=[],order=comingEvents().map(groceryEventKey),place=key=>{const i=order.indexOf(key);return i<0?order.length:i};
+ // Each trip's or visit's card on top; grouped by meal, their sections below the meals. Soonest first, past ones last.
+ const blocks=[],below=[],order=comingEvents().map(groceryEventKey),place=key=>{const i=order.indexOf(key);return i<0?order.length:i};
  /* a saved list waits for its check on every tab; a suggestion shows on This week and Both weeks */for(const e of eventNotices(groceryPeriod==='current'||groceryPeriod==='both'))blocks.push([place(groceryEventKey(e)),0,eventNoticeCard(e,refresh)]);
- if(localStorage.getItem('mealRotationGroceryViewV1')==='meal')for(const [key,section]of eventGrocerySections(refresh))blocks.push([place(key),1,section]);
- rows.prepend(...blocks.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(b=>b[2]));
+ if(localStorage.getItem('mealRotationGroceryViewV1')==='meal')for(const [key,section]of eventGrocerySections(refresh))below.push([place(key),1,section]);
+ const inOrder=list=>list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(b=>b[2]);rows.prepend(...inOrder(blocks));rows.append(...inOrder(below));/* S266 (her ask 2026-12-24): food for trips and guests sits below the meals; a card that still asks stays on top */
 }
 function eventNoticeCard(e,refresh){
   const open=()=>openGroceryEvent(e),box=document.createElement('div');box.className='spice-mix-tip spice-mix-notice event-notice';box.dataset.kind=e.kind;

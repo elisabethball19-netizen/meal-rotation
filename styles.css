@@ -4084,4 +4084,5 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .grocery-header-icons>button.grocery-week-line.grocery-week-other{color:#7a4e06}
 .grocery-week-chevron{display:inline-flex;flex:none}.grocery-week-chevron svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grocery-week-dates{margin-left:auto;color:#69707d;font-size:14px}
+.grocery-header-icons+.page-tip.onboarding-hint{margin-bottom:12px}/* the list keeps its place when a trip card becomes its section */
 .grocery-shopping-link{color:#6b7280}
