@@ -488,27 +488,28 @@ function leftoverLivePlan(planId){const plan=mealPlans.find(p=>String(p.id)===St
 function leftoverNightFeeds(plan,day,days=orderedDays()){return leftoverDays(plan).includes(days[(days.indexOf(day)+1)%days.length])}
 function leftoverMainEntry(entry){return !!entry.meal&&!entry.batchExtra&&!entry.linkedTo&&!entry.servingParentId&&!entry.dependentSide}
 /* The extra recipes of one cooking night: the saved ones first, then the day's own groups, then the week's other groups. */
-function leftoverExtraRecipes(plan,library,days,day,want,used,saved){
+/* S268: recipes another meal tab has this week (elsewhere) are only passed over while there are others; the night's own saved ones stay. */
+function leftoverExtraRecipes(plan,library,days,day,want,used,saved,elsewhere=new Set()){
  const out=[],skipped=new Set((saved.skipped||[]).map(String)),add=meal=>{for(const key of weekTwinKeys(meal))used.add(key);out.push(meal)},free=meal=>!!meal&&!meal.deletedRecipe&&!meal.leftoversCard&&!weekTwinKeys(meal).some(key=>used.has(key));
  for(const id of saved.ids||[]){if(out.length>=want)break;const meal=library.find(m=>String(m.id)===String(id));if(free(meal))add(meal)}
  if(out.length>=want)return out;
  const own=[...leftoverDayGroups(plan,day),...Object.values(plan.alternatingGroupsV1||{}).filter(seq=>seq.day===day).flatMap(seq=>seq.groups.map(sequenceGroup))],order=[...new Set([...own,...days.flatMap(other=>leftoverDayGroups(plan,other))])].filter(cat=>cat&&cats.includes(cat)&&!isBuiltinSides(cat)&&!days.some(other=>pairedMainGroup(plan,other,cat)));
- for(const cat of order)for(const meal of automaticRecipeCandidates(cat,[],library,plan)){if(out.length>=want)return out;if(free(meal)&&meal.badLeftovers!==true&&!skipped.has(String(meal.id))&&(own.includes(cat)||!planMealIsRecipeless(meal)))add(meal)}
+ for(const last of [false,true])for(const cat of order)for(const meal of automaticRecipeCandidates(cat,[],library,plan)){if(out.length>=want)return out;if((last||!weekTwinKeys(meal).some(key=>elsewhere.has(key)))&&free(meal)&&meal.badLeftovers!==true&&!skipped.has(String(meal.id))&&(own.includes(cat)||!planMealIsRecipeless(meal)))add(meal)}
  return out;
 }
 /* cooks: day -> {day, parent, recipes:[{meal, entry, extra, dinners, nights}]}; nights: day -> {day, meal, name, from, gap, frozen, entry, skipped, nothing}.
    A night is {day, gap (days since cooking), next (it falls in next week)}. */
 function leftoverWeek(plan,entries,library=meals,days=orderedDays()){
  const out={cooks:new Map(),nights:new Map()};if(!leftoversInUse(plan))return out;
- const flagged=leftoverDays(plan),picks=leftoverPicks(plan),week=leftoverWeekKey(plan),saved=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),mains=new Map(),used=new Set(),size=days.length;
+ const flagged=leftoverDays(plan),picks=leftoverPicks(plan),week=leftoverWeekKey(plan),saved=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),mains=new Map(),used=new Set(),elsewhere=new Set(),size=days.length;
  for(const entry of entries)if(entry.meal&&!entry.batchExtra){for(const key of weekTwinKeys(entry.meal))used.add(key);if(leftoverMainEntry(entry)&&!mains.has(entry.day))mains.set(entry.day,entry)}
- const others=new Set(mealPlans.filter(other=>String(other.id)!==String(plan.id)).flatMap(other=>Object.values(other.weekdayMealOverrides||{}).map(String)));for(const meal of library)if(others.has(String(meal.id)))for(const key of weekTwinKeys(meal))used.add(key);
+ const others=new Set(mealPlans.filter(other=>String(other.id)!==String(plan.id)).flatMap(other=>Object.values(other.weekdayMealOverrides||{}).map(String)));for(const meal of library)if(others.has(String(meal.id)))for(const key of weekTwinKeys(meal))elsewhere.add(key);
  const setup=typeof setupGroceryFrom==='function'?setupGroceryFrom():'',start=mealPlanWeekStart(plan);/* a cooking night before setup was never cooked, so nothing is left from it */
  const isNight=day=>!mains.has(day)&&(flagged.includes(day)||Object.hasOwn(picks,day)),isCook=day=>!isNight(day)&&leftoverDayGroups(plan,day).length>0&&!mains.get(day)?.meal.leftoversCard;
  days.forEach((day,index)=>{
   if(!isCook(day))return;const parent=setup&&cookingLocalDate(cookingDateInWeek(day,start))<setup?null:mains.get(day)||null,nights=[];
   for(let gap=1;gap<size;gap++){const other=days[(index+gap)%size];if(isCook(other))break;if(isNight(other))nights.push({day:other,gap,next:index+gap>=size})}
-  const want=parent?Math.ceil((nights.length+1)/LEFTOVER_DINNERS_PER_RECIPE)-1:0,extras=want>0?leftoverExtraRecipes(plan,library,days,day,want,used,leftoverRecord(saved[day])):[];
+  const want=parent?Math.ceil((nights.length+1)/LEFTOVER_DINNERS_PER_RECIPE)-1:0,extras=want>0?leftoverExtraRecipes(plan,library,days,day,want,used,leftoverRecord(saved[day]),elsewhere):[];
   out.cooks.set(day,{day,parent,nights,recipes:parent?[{meal:parent.meal,entry:parent,extra:false,dinners:1,nights:[]},...extras.map(meal=>({meal,entry:{day,cat:meal.cat,meal,servingParentId:String(parent.meal.id),batchExtra:true},extra:true,dinners:0,nights:[]}))]:[]});
  });
  const eat=(cook,recipe,night)=>{recipe.nights.push(night);recipe.dinners++;if(!night.next)out.nights.set(night.day,{day:night.day,meal:recipe.meal,name:recipe.meal.name,from:cook.day,gap:night.gap,frozen:night.gap>LEFTOVER_FRIDGE_DAYS,entry:recipe.entry})};

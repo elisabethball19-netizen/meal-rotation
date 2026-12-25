@@ -486,6 +486,8 @@ function groceryAdjacentOrder(groceries){
  for(const entry of groceries){const [,item]=entry,core=groceryMasterCore(item);if(!core){order.push(entry);continue}if(placed.has(core))continue;placed.add(core);order.push(...groups.get(core))}
  return new Map(order);
 }
+/* S269: '1 onion' five times reads '5 onions' (common whole foods only; other names stay as written). */
+function groceryCountName(q){return q.unit||q.hi<=1?q.name:q.name.replace(/\b(onion|shallot|leek|carrot|cucumber|bell pepper|jalapeño|jalapeno|avocado|lemon|lime|orange|apple|pear|banana|egg|tortilla|bun)$/i,'$1s').replace(/\b(potato|tomato)$/i,'$1es')}
 function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeriod)){
  const groceries=new Map(),overrides=groceryTextOverrides();
  for(const source of sources){
@@ -497,7 +499,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   if(!item.recipes.includes(source.mealName))item.recipes.push(source.mealName);
   if(!item.checkGroups.some(group=>group[0]===source.checkKeys[0]))item.checkGroups.push(source.checkKeys);
   for(const checkKey of source.checkKeys)if(!item.checkKeys.includes(checkKey))item.checkKeys.push(checkKey);
-  if(quantity){item.quantity.lo+=quantity.lo;item.quantity.hi+=quantity.hi;const q=item.quantity;const amount=formatRecipeQuantity(q.lo)+(Math.abs(q.hi-q.lo)>1e-8?'–'+formatRecipeQuantity(q.hi):'');const unit=q.unit==='cup'?(q.hi===1?'cup':'cups'):q.unit==='clove'?(q.hi===1?'clove':'cloves'):q.unit==='piece'?(q.hi===1?'piece':'pieces'):q.unit==='sprig'?(q.hi===1?'sprig':'sprigs'):q.unit;item.line=amount+' '+(unit?unit+' ':'')+q.name}
+  if(quantity){item.quantity.lo+=quantity.lo;item.quantity.hi+=quantity.hi;const q=item.quantity;const amount=formatRecipeQuantity(q.lo)+(Math.abs(q.hi-q.lo)>1e-8?'–'+formatRecipeQuantity(q.hi):'');const unit=['cup','clove','piece','sprig'].includes(q.unit)&&q.hi>1?q.unit+'s':q.unit;item.line=amount+' '+(unit?unit+' ':'')+groceryCountName(q)}
  }
  for(const item of groceries.values()){
   const ids=item.contributions.map(source=>source.id);
@@ -564,9 +566,9 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   const heading=document.createElement('h2');heading.textContent='Shopping List';/* v585: page title (the bottom-bar button stays Groceries) */
   const groceryHeader=document.createElement('div');groceryHeader.className='grocery-compact-header';groceryHeader.append(heading);const addManual=document.createElement('button');addManual.type='button';addManual.className='iconbtn grocery-add-manual';setIconButton(addManual,'add','Add grocery item');addManual.onclick=()=>openManualGroceryEditor(null,updateRows);panel.append(groceryHeader);if(typeof appendSetupGroceryNote==='function')appendSetupGroceryNote(panel);
   const weekSummary=document.createElement('button');weekSummary.type='button';weekSummary.className='grocery-week-line';weekSummary.setAttribute('aria-haspopup','dialog');/* S265: one line beside the filter and the eye; tapping it offers the weeks */let weekTip=null;if(typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('grocery-shop-ahead-tip','groceries',['Tap an item to edit it. Tap the week to shop ahead.']);weekTip=tip}const setGroceryPeriodFromBanner=next=>{try{saveGroceryPeriod(next);groceryPeriod=next;updateRows()}catch(error){showAppMessage(error.message)}};weekSummary.onclick=()=>openGroceryWeekMenu(setGroceryPeriodFromBanner);
-  const view=document.createElement('button');view.type='button';view.className='iconbtn grocery-view-swap';/* S265 (her idea): the icon shows the view a tap switches to; no note, the change is plain to see (her note, v960) */
+  const view=document.createElement('button');view.type='button';view.className='iconbtn grocery-view-swap';/* S265 (her idea): the icon shows the view a tap switches to; a short note names the new view */
   const byMeal=()=>localStorage.getItem('mealRotationGroceryViewV1')==='meal',paintView=()=>{setIconButton(view,'more',byMeal()?'Show as one list':'Group by meal');view.querySelector('svg').innerHTML=byMeal()?'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>':'<rect x="3.5" y="3.5" width="17" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="7" rx="1.8"/><path d="M7 7h6M7 17h6"/>'};paintView();
-  view.onclick=()=>{localStorage.setItem('mealRotationGroceryViewV1',byMeal()?'combined':'meal');paintView();updateRows()};
+  view.onclick=()=>{localStorage.setItem('mealRotationGroceryViewV1',byMeal()?'combined':'meal');paintView();updateRows();aiToast(byMeal()?'Grouped by meal':'One list')};
   const rows=document.createElement('div');rows.className='master-grocery-list';
   const expanded=expandedGrocerySources;
   function changeCheck(item,value){withGroceryCheckSchedules(()=>{snapshot();setGroceryItemChecked(item.baseKey,item,value);localStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));updateRows()})}

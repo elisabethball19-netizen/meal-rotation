@@ -78,6 +78,7 @@ def run(browser, name):
     ev('scrollTo(0,document.querySelector("[data-recipe-section=up-next]").getBoundingClientRect().top+scrollY-90)'); p.wait_for_timeout(300)
     order = ev('v20.paused()')
     rows = card.locator('[data-recipe-section="up-next"] .master-category-meal')
+    rows.nth(2).evaluate("e=>e.scrollIntoView({block:'center'})"); p.wait_for_timeout(200)
     src, dst = rows.nth(3).locator('.master-category-meal-name').bounding_box(), rows.nth(1).locator('.master-category-meal-name').bounding_box()
     p.mouse.move(src['x'] + 20, src['y'] + 8); p.mouse.down(); p.wait_for_timeout(700)
     for i in range(1, 20):

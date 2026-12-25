@@ -497,7 +497,7 @@ function obChooseNights(){
  // v554: came here from a day card's 'Add a group…': the first new group goes onto that day.
  const back=obFlow.returnDay;obFlow.returnDay=null;if(back&&isNew.length){obFlow.nights.add(back);obFlow.picks.set(isNew[0],back)}
  const cook=orderedDays().filter(d=>obFlow.nights.has(d));for(const [name,day]of [...obFlow.picks])if(!cook.includes(day)||!themes.includes(name))obFlow.picks.delete(name);
- const taken=day=>[...obFlow.picks.values()].includes(day),waiting=themes.filter(t=>!obFlow.picks.has(t)&&!obFlow.benched.has(t));
+ const taken=day=>[...obFlow.picks.values()].includes(day),waiting=themes.filter(t=>!obFlow.picks.has(t)&&!obFlow.benched.has(t)&&!(t==='Leftovers'&&obLeftovers()));/* S270: with 'Eat leftovers' on the other nights, a cooking night is not suggested for the Leftovers group (it was cooked for the rest of the week) */
  const give=(name,day)=>{if(waiting.includes(name)&&day&&cook.includes(day)&&!taken(day))obFlow.picks.set(name,day)};
  give('Pizza','Friday');give('Leftovers',cook[cook.length-1]);
  const free=cook.filter(d=>!taken(d)),left=waiting.filter(t=>!obFlow.picks.has(t)),beside=t=>SETUP_BESIDE.test(t)||SETUP_NOT_MEAL.test(t);

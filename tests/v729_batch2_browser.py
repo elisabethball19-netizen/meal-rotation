@@ -55,7 +55,7 @@ def run(b, name):
     assert after != before and sorted(after) == sorted(before) and after.index(before[4]) < 4, after
     p.screenshot(path='/tmp/v729-meals-%s.png' % tag)
     # a stationary hold still starts selecting
-    n = p.locator('#list .master-category-card.master-category-open .master-category-meal .master-category-meal-name'); bb = n.nth(1).bounding_box()
+    n = p.locator('#list .master-category-card.master-category-open .master-category-meal .master-category-meal-name'); n.nth(1).evaluate("e=>e.scrollIntoView({block:'center'})"); p.wait_for_timeout(200); bb = n.nth(1).bounding_box()
     touch('touchStart', bb['x'] + 8, bb['y'] + bb['height'] / 2); p.wait_for_timeout(800); touch('touchEnd'); p.wait_for_timeout(500)
     assert p.evaluate('h729.bulk()') is True, 'stationary hold selects'
     p.evaluate('h729.endBulk()'); p.wait_for_timeout(300)

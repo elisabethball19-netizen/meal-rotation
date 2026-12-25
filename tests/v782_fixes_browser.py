@@ -74,7 +74,7 @@ with sync_playwright() as pw:
         assert abs(g['bubble']['paths'][0][0] - g['bubble']['paths'][1][0]) < 0.6, ('? centered horizontally in the bubble', g['bubble'])
         # Ask AI page: all eight job cards carry an icon (top three too)
         p.evaluate('h781.aipage()'); p.wait_for_timeout(500)
-        assert p.locator('.ai-job-card-head .ai-job-icon').count() == 9, p.locator('.ai-job-card-head .ai-job-icon').count()
+        assert p.locator('.ai-job-card-head .ai-job-icon').count() == 10, p.locator('.ai-job-card-head .ai-job-icon').count()
         assert p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"), 'no sideways scroll on the Ask AI page'
         p.screenshot(path=str(OUT / (tag + '_aipage.png')), full_page=True)
         p.evaluate("""()=>{const d=document.createElement('div');d.id='iconsheet';d.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:#fff;padding:8px;display:flex;gap:14px';for(const n of ['grocery','grocery-add','cartx','linespen','rename','star']){const s=document.createElement('span');s.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="#444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+h781.icon(n)+'</svg>';d.append(s)}document.body.append(d)}""")

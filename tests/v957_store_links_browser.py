@@ -73,7 +73,7 @@ def run(browser, name):
     # switch off and on remembers the store; reload
     settings(); switch().evaluate('e=>e.click()'); assert not p.locator('.shopping-store-options').is_visible(); done(); assert p.locator('.grocery-shopping-link').count() == 0
     settings(); switch().evaluate('e=>e.click()'); assert radio('Target').locator('input').is_checked(); done()
-    p.reload(); p.wait_for_timeout(600); draw(); assert link().get_attribute('href') == 'https://target.example/2'
+    p.wait_for_timeout(150); p.reload(); p.wait_for_timeout(600); draw(); assert link().get_attribute('href') == 'https://target.example/2'
     p.screenshot(path=str(OUT / (app + '-list.png')))
     settings(); radio('Another store').click(); done(); assert link().get_attribute('href') == 'https://winco.example/1'
     hold(); p.locator('[aria-label="Remove product link"]').click(); p.wait_for_timeout(200); draw(); assert 'WinCo' in link().get_attribute('href')

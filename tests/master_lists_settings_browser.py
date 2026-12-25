@@ -64,6 +64,7 @@ def run(browser, name):
     dlg.locator('.ingredient-master-save').click(); p.wait_for_timeout(400)
     assert dlg.count() == 0 and ev("ml.store().items.garlic.on") == (not was) and ev('ml.depth()') == depth + 1, 'saved, one Undo step'
     assert ev('ml.settingsOpen()'), 'Settings is still open after the window closes'
+    p.locator('#aiToast').evaluate_all('e=>e.forEach(x=>x.remove())')  # the saved note sits over the top buttons (v950)
     p.locator('#settingsPanel .settings-footer button, #settingsPanel button[aria-label*="Cancel"], #settingsPanel button[aria-label*="Close"]').last.click(); p.wait_for_timeout(400)
     assert p.locator('[role=alertdialog], .app-dialog').filter(has_text='Save settings changes').count() == 0, 'no Save settings question'
     assert not ev('ml.settingsOpen()') and ev("ml.store().items.garlic.on") == (not was), "Settings' X leaves the master list change"

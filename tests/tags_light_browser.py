@@ -33,18 +33,18 @@ with sync_playwright() as pw:
         p.locator('#save').click(); p.wait_for_timeout(700)
         assert p.evaluate("%s.labels" % meal) == ['Entrees', 'Kid favorite'], p.evaluate("%s.labels" % meal)
         p.context.close()
-    # setup: 8 groups on 7 nights -> one night holds two (takes turns)
+    # setup: 8 groups on 7 nights -> one group per night, the extra one waits without a night (v953)
     p = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/index.html'); p.wait_for_timeout(1500)
-    p.get_by_role('button', name='Get started').click(); p.get_by_role('button', name='Next').click(); p.get_by_role('button', name='Skip').click()
+    p.get_by_role('button', name='Get started').click(); p.get_by_role('button', name='Next').click(); p.get_by_role('button', name='No recipes yet').click()
     for th in ['Tacos', 'Pasta', 'Soup', 'Pizza', 'Curry', 'Stir-fry', 'Burgers', 'Casserole']:
         p.locator('.onboarding-themes label', has_text=th).first.locator('input').check()
     p.get_by_role('button', name='Next').click(); p.wait_for_timeout(300)
     labels = p.locator('.setup-day-card').evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))")
-    assert p.locator('.setup-loose').count() == 0 and sum(' · ' in l for l in labels) == 1, labels
-    p.get_by_role('button', name='Next').click(); p.wait_for_timeout(900)
+    assert p.locator('.setup-loose').count() == 1 and sum(' · ' in l for l in labels) == 0, labels
+    p.get_by_role('button', name='Next').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Finish', exact=True).click(); p.wait_for_timeout(900)
     seqs = p.evaluate("Object.values(mealPlans.find(x=>x.id===activePlanId).alternatingGroupsV1||{}).map(s=>s.groups.length)")
-    assert seqs == [2], seqs
+    assert seqs == [], seqs
     assert not errors, errors
     print('PASS index.html v558 tags (view, edit, search) + shared setup nights')
     b.close()
@@ -75,11 +75,12 @@ with _spw() as pw:
     x.get_by_role('button', name='Get started').click()
     for d in ['Thursday', 'Friday', 'Saturday', 'Sunday']: x.get_by_role('button', name=d, exact=True).click()
     x.get_by_role('button', name='Next').click()
-    x.get_by_role('button', name='Import a file').click(); x.wait_for_timeout(500)
-    x.locator('[aria-modal=true] input[type=file]').first.set_input_files(board.name); x.locator('[aria-modal=true] button', has_text='Read recipe file').click(); x.wait_for_timeout(1500)
+    with x.expect_file_chooser() as chosen: x.locator('.setup-import-row', has_text='Recipe file').click()
+    chosen.value.set_files(board.name); x.wait_for_timeout(1500)
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(200)
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
-    x.get_by_role('button', name='Next').click(); x.wait_for_timeout(1500)
+    x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
+    x.get_by_role('button', name='Finish', exact=True).click(); x.wait_for_timeout(1500)
     ribs = x.evaluate("meals.filter(m=>m.name==='Asian Ribs').map(m=>[m.cat,m.linkGroup])")
     assert len(ribs) == 2 and ribs[0][1] and ribs[0][1] == ribs[1][1] and {c for c, _ in ribs} == {'Pork/Beef Main', 'Crock Pot'}, ribs
     assert x.evaluate("meals.filter(m=>m.name==='Salad').length") == 1

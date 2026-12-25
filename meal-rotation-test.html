@@ -4051,7 +4051,6 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .grocery-header-icons>button.grocery-week-line.grocery-week-other{color:#7a4e06}
 .grocery-week-chevron{display:inline-flex;flex:none}.grocery-week-chevron svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grocery-week-dates{margin-left:auto;color:#69707d;font-size:14px}
-.grocery-header-icons+.page-tip.onboarding-hint{margin-bottom:12px}/* the list keeps its place when a trip card becomes its section */
 .grocery-shopping-link{color:#6b7280}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
@@ -6152,6 +6151,7 @@ window.addEventListener('popstate',e=>{
  if(recipeViewer&&!recipeViewerHistoryClosing){const view=recipeViewer,over=[...document.querySelectorAll('[aria-modal=true]')].filter(el=>el!==view.cover&&!view.cover.contains(el)&&el.getClientRects().length&&!el.closest('[inert]')&&view.cover.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING).at(-1);
   if(over){window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');const cancel=['button[aria-label^=Cancel]','button[aria-label^=Close]','button[aria-label=No]'].map(q=>over.querySelector(q)).find(Boolean);if(cancel)cancel.click();else over.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));e.stopImmediatePropagation();return}}
  if(recipeViewer?.cover.querySelector('#recipeScaleMenu:not([hidden])')){window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:recipeViewer.mealId,context:recipeViewer.context}},'');recipeViewer.cancelScaleDraft?.();e.stopImmediatePropagation();return}
+ if(recipeViewer&&!recipeViewerHistoryClosing&&!recipeViewer.cookingSettings.hidden){/* S274: Back closes the recipe's settings first */const view=recipeViewer;window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');view.cookingSettings.querySelector('.recipe-settings-close').click();e.stopImmediatePropagation();return}
  if(recipeViewer?.contentEdit){const view=recipeViewer;window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');e.stopImmediatePropagation();return}
  if(recipeViewer?.linkEdit){const view=recipeViewer;window.history.pushState({...e.state,mealRotationRecipeViewer:{mealId:view.mealId,context:view.context}},'');recipeLinkMessage(view,'Save or cancel the current ingredient links before leaving the recipe.');e.stopImmediatePropagation();return}
  if(recipeEditorReturn&&!recipeViewer){
@@ -8865,7 +8865,7 @@ function openHelpModal(){
  items.forEach(([gesture,desc])=>{const h=document.createElement('strong');h.textContent=gesture;h.style.display='block';h.style.marginTop='12px';const d=document.createElement('div');d.textContent=desc;d.style.color='var(--muted,#666)';d.style.fontSize='14px';content.append(h,d)});
  const tutorialButton=document.createElement('button');tutorialButton.type='button';tutorialButton.className='smallbtn';tutorialButton.textContent='Start Tutorial';tutorialButton.style.marginTop='16px';tutorialButton.onclick=()=>{overlay.remove();startMealTutorial()};content.prepend(tutorialButton);
  box.append(header,content);overlay.append(box);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay)
- }function appDialog(message,initial,kind='confirm',options=[],description='',toggle=null){return new Promise(resolve=>{const shade=document.createElement('div');shade.style.cssText='position:fixed;inset:0;z-index:20000;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px';const panel=document.createElement('div');panel.style.cssText='background:#fff;color:#242424;border-radius:16px;padding:22px;width:100%;max-width:480px;box-shadow:0 12px 36px #0003';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');const heading=document.createElement('div');heading.textContent=message;heading.style.cssText='font-size:19px;font-weight:600;margin-bottom:18px';panel.append(heading);if(description){shade.style.zIndex='36000';shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');shade.setAttribute('aria-label',message);panel.setAttribute('role','presentation');panel.removeAttribute('aria-modal');panel.style.maxHeight='85dvh';panel.style.overflowY='auto';const detail=document.createElement('p');detail.textContent=description;detail.style.cssText='font-size:16px;line-height:1.45;margin:0 0 18px';panel.append(detail);if(kind==='tracking-remove'&&typeof dismissibleTip==='function')dismissibleTip(panel,detail,'needs-adjusting-removal-note')/* v737: the explanation can be closed */}let field=null;if(kind==='prompt'){shade.classList.add('keyboard-pinned');shade.style.alignItems='flex-start';shade.style.paddingTop='64px';/* v820 (S179) */field=document.createElement('input');field.type='text';field.value=initial||'';field.style.cssText='width:100%;border:1px solid #ccc;border-radius:9px;padding:12px;margin-bottom:'+(toggle?'12px':'20px')+';background:#fff;color:#242424';panel.append(field);if(toggle){for(const item of Array.isArray(toggle)?toggle:[toggle]){const label=document.createElement('label');label.className='settings-display-option';label.style.marginBottom='6px';const sw=document.createElement('input');sw.type='checkbox';sw.className='preference-switch';sw.setAttribute('role','switch');sw.checked=item.checked;item.input=sw;label.append(sw,document.createTextNode(item.label));panel.append(label);if(item.hint){const hint=document.createElement('p');hint.className='muted';hint.style.cssText='font-size:13px;margin:0 0 12px';hint.textContent=item.hint;panel.append(hint)}}const spacer=document.createElement('div');spacer.style.height='12px';panel.append(spacer);if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(panel)}}const actions=document.createElement('div');actions.style.cssText='display:flex;gap:12px;justify-content:center';function btn(label,result){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='smallbtn';b.style.cssText='min-width:100px;padding:11px 20px';b.onclick=()=>{const value=result&&field?field.value:result;shade.remove();resolve(value)};actions.append(b)}if(kind==='yesnocancel'){
+ }function appDialog(message,initial,kind='confirm',options=[],description='',toggle=null){return new Promise(resolve=>{const shade=document.createElement('div');shade.style.cssText='position:fixed;inset:0;z-index:20000;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px';const panel=document.createElement('div');panel.style.cssText='background:#fff;color:#242424;border-radius:16px;padding:22px;width:100%;max-width:480px;box-shadow:0 12px 36px #0003';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');const heading=document.createElement('div');heading.textContent=message;heading.style.cssText='font-size:19px;font-weight:600;margin-bottom:18px';panel.append(heading);if(description){shade.style.zIndex='36000';shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');shade.setAttribute('aria-label',message);panel.setAttribute('role','presentation');panel.removeAttribute('aria-modal');panel.style.maxHeight='85dvh';panel.style.overflowY='auto';const detail=document.createElement('p');detail.textContent=description;detail.style.cssText='font-size:16px;line-height:1.45;margin:0 0 18px';panel.append(detail);if(kind==='tracking-remove'&&typeof dismissibleTip==='function')dismissibleTip(panel,detail,'needs-adjusting-removal-note')/* v737: the explanation can be closed */}let field=null;if(kind==='prompt'){shade.classList.add('keyboard-pinned');shade.style.alignItems='flex-start';shade.style.paddingTop='64px';/* v820 (S179) */field=document.createElement('input');field.type='text';field.value=initial||'';field.setAttribute('aria-label',message);field.style.cssText='width:100%;border:1px solid #ccc;border-radius:9px;padding:12px;margin-bottom:'+(toggle?'12px':'20px')+';background:#fff;color:#242424';panel.append(field);if(toggle){for(const item of Array.isArray(toggle)?toggle:[toggle]){const label=document.createElement('label');label.className='settings-display-option';label.style.marginBottom='6px';const sw=document.createElement('input');sw.type='checkbox';sw.className='preference-switch';sw.setAttribute('role','switch');sw.checked=item.checked;item.input=sw;label.append(sw,document.createTextNode(item.label));panel.append(label);if(item.hint){const hint=document.createElement('p');hint.className='muted';hint.style.cssText='font-size:13px;margin:0 0 12px';hint.textContent=item.hint;panel.append(hint)}}const spacer=document.createElement('div');spacer.style.height='12px';panel.append(spacer);if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(panel)}}const actions=document.createElement('div');actions.style.cssText='display:flex;gap:12px;justify-content:center';function btn(label,result){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='smallbtn';b.style.cssText='min-width:100px;padding:11px 20px';b.onclick=()=>{const value=result&&field?field.value:result;shade.remove();resolve(value)};actions.append(b)}if(kind==='yesnocancel'){
   actions.className='meal-unified-actions';
   function iconChoice(type,label,result){const b=document.createElement('button');b.type='button';setIconButton(b,type,label);b.onclick=()=>{shade.remove();resolve(result)};actions.append(b)}
   iconChoice('save','Yes',true);iconChoice('delete','No',false);iconChoice('cancel','Cancel',null);if(/^Save /.test(message))actions.firstElementChild.classList.add('recommended-choice');
@@ -10280,7 +10280,7 @@ async function finishSettings(mode='ask'){
  const baseline=settingsBaseline;let keep=true;
  if(mode==='cancel')keep=false;
  else if(mode==='ask'&&settingsAreDirty())keep=await appDialog('Save settings changes?',null,'yesno')===true;
- settingsBaseline=null;
+ settingsBaseline=null;endSettingsBack();
  const openPanel=document.getElementById('settingsPanel');if(openPanel)openPanel.classList.add('hidden');
  const lowerPanel=document.getElementById('planSettingsPanel');if(lowerPanel)lowerPanel.classList.add('hidden');
  lowerSettingsVisible=false;activeSettingsPanel=null;
@@ -10295,7 +10295,7 @@ function pushAppViewHistory(){
  const next=appViewSnapshot();
  const previous=window.history.state?.mealRotationView;
  if(previous&&(previous.view!==next.view||previous.planId!==next.planId)){
-  window.history.pushState({mealRotationView:next},'');
+  if(window.history.state.mealRotationGroupDialog&&!groupDialogStack.length&&!groupHistoryClosing)window.history.replaceState({mealRotationView:next},'');/* S274: the step of a pop-up or Settings that just closed becomes the new page's */else window.history.pushState({mealRotationView:next},'');
  }
 }
 // Editor and its child dialogs consume Back before view navigation.
@@ -10339,14 +10339,51 @@ function trackGroupPopup(overlay,cancel,force=false){
  if(!force&&(showTop||editId!==null||recipeViewer))return ()=>{};
  const prior=window.history.state,layer={id:'group-popup-'+(crypto.randomUUID?.()||Date.now()),overlay,fromHistory:false,close(fromHistory){layer.fromHistory=fromHistory===true;cancel();if(!overlay.isConnected)finish()}};let finished=false;
  const observer=new MutationObserver(()=>{if(!overlay.isConnected)finish()});
- function finish(){if(finished)return;finished=true;observer.disconnect();const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(window.history.state?.mealRotationGroupDialog===layer.id){if(layer.fromHistory)window.history.replaceState(prior,'');else stepGroupHistoryBack()}}
+ function finish(){if(finished)return;finished=true;observer.disconnect();const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(window.history.state?.mealRotationGroupDialog===layer.id){if(layer.fromHistory)window.history.replaceState(prior,'');else stepGroupHistoryBack()}dropSpentGroupSteps()}
  groupDialogStack.push(layer);window.history.pushState({...prior,mealRotationGroupDialog:layer.id},'');observer.observe(document.body,{subtree:true,childList:true});return finish;
 }
+/* S266: every other pop-up (help, questions, Choose Meals, Shared meals, ...) gets its Back step here, so the phone's Back closes it instead of
+   leaving the app or changing the page behind it. Pop-ups that already have one, and those over the meal editor or the recipe view (which take
+   Back themselves), are left alone. Its step is taken back a moment later, so a page the pop-up opens is not undone. */
+new MutationObserver(records=>{
+ if(editId!==null||recipeViewer||recipeEditorReturn)return;
+ for(const {addedNodes}of records)for(const node of addedNodes){
+  const modal=node.nodeType===1&&node.isConnected&&(node.matches('[aria-modal=true]')?node:node.querySelector('[aria-modal=true]'));
+  if(!modal||node.matches('#mealDataRecovery,#cookingTimerCompletion')||groupDialogStack.some(layer=>layer.overlay.contains(node)||node.contains(layer.overlay)))continue;
+  const mark=document.createElement('span'),gone=new MutationObserver(()=>{if(!node.isConnected){gone.disconnect();setTimeout(()=>mark.remove(),0)}});mark.hidden=true;node.after(mark);gone.observe(document.body,{childList:true});
+  trackGroupPopup(mark,()=>{
+   const cancel=modal.querySelector('button[aria-label^=Cancel],button[aria-label=No],button[aria-label^=Close]')||[...modal.querySelectorAll('button')].find(button=>/^(Cancel|Close|OK|No)$/.test(button.textContent.trim()));
+   if(cancel)cancel.click();else modal.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+   if(!node.isConnected){gone.disconnect();mark.remove()}else setTimeout(()=>{if(node.isConnected&&groupDialogStack.some(layer=>layer.overlay===mark))window.history.pushState({...window.history.state,mealRotationGroupDialog:groupDialogStack.find(layer=>layer.overlay===mark).id},'')},0);
+  },true);
+ }
+}).observe(document.body,{childList:true});
+/* S266: a pop-up that opened another one as it closed (Coming up > Show trip groceries) left its step behind, so one Back did nothing.
+   Once no pop-up is open, steps of closed ones are taken back too. */
+function dropSpentGroupSteps(){setTimeout(()=>{const state=window.history.state;if(groupHistoryClosing||groupDialogStack.length||editId!==null||recipeViewer||recipeEditorReturn||editorHistoryClosing||!state?.mealRotationGroupDialog||state.mealRotationRecipeViewer||state.mealRotationEditor||state.mealRotationSelection||state.mealRotationSetup)return;stepGroupHistoryBack()},30)}
 function stepGroupHistoryBack(){groupHistoryClosing=true;groupHistorySettled=new Promise(resolve=>resolveGroupHistory=resolve);window.history.back()}
 function beginGroupSelectionHistory(){if(!window.history.state?.mealRotationSelection)window.history.pushState({...window.history.state,mealRotationView:{view:'groups',planId:activePlanId},mealRotationSelection:true},'')}
+window.addEventListener('load',()=>dropSpentGroupSteps());/* closed by a reload */
+/* S274: Back closes Settings (it left the app); with unsaved changes it asks, like the Close button. */
+let settingsBackLayer=null;
+function trackSettingsBack(){
+ if(settingsBackLayer||editId!==null)return;
+ const mark=document.createElement('span');mark.hidden=true;document.body.append(mark);
+ const layer=settingsBackLayer={id:'settings-'+Date.now(),overlay:mark,close(){
+  const panel=document.getElementById('settingsPanel');
+  if(!panel||panel.classList.contains('hidden')){endSettingsBack();window.history.back();return}/* closed by a redraw: this Back belongs to the page */
+  if(settingsAreDirty())push();
+  finishSettings('ask').then(()=>render());
+ }},push=()=>{if(settingsBackLayer===layer)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};
+ groupDialogStack.push(layer);if(groupHistoryClosing)groupHistorySettled.then(push);else push();
+}
+function endSettingsBack(){
+ const layer=settingsBackLayer;if(!layer)return;settingsBackLayer=null;layer.overlay.remove();
+ const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);dropSpentGroupSteps();
+}
 function endGroupSelectionHistory(){if(groupDialogStack.length){groupSelectionExitPending=true;return}if(window.history.state?.mealRotationSelection)stepGroupHistoryBack()}
 window.addEventListener('popstate',event=>{
- if(groupHistoryClosing){groupHistoryClosing=false;resolveGroupHistory?.();resolveGroupHistory=null;event.stopImmediatePropagation();if(groupSelectionExitPending&&event.state?.mealRotationSelection){groupSelectionExitPending=false;stepGroupHistoryBack()}return}
+ if(groupHistoryClosing){groupHistoryClosing=false;resolveGroupHistory?.();resolveGroupHistory=null;event.stopImmediatePropagation();dropSpentGroupSteps();if(groupSelectionExitPending&&event.state?.mealRotationSelection){groupSelectionExitPending=false;stepGroupHistoryBack()}return}
  const child=groupDialogStack.at(-1);if(child){event.stopImmediatePropagation();const modal=[...document.querySelectorAll('[role=dialog]')].filter(el=>el.getClientRects().length&&!el.closest('[inert]')).at(-1);if(modal&&!child.overlay.contains(modal)&&!(modal.compareDocumentPosition(child.overlay)&Node.DOCUMENT_POSITION_FOLLOWING)){window.history.pushState({...event.state,mealRotationGroupDialog:child.id},'');const cancel=modal.querySelector('button[aria-label^=Cancel],button[aria-label=No],button[aria-label^=Close]');if(cancel)cancel.click();else modal.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return}child.close(true);return}
  if(recipeBulkMode&&!showTop&&editId===null&&!recipeViewer){event.stopImmediatePropagation();const top=scrollY;endRecipeBulk(false);renderList({readOnly:true});scrollTo({top,behavior:'instant'});requestAnimationFrame(()=>scrollTo({top,behavior:'instant'}))}
 },true);
@@ -10359,7 +10396,7 @@ window.addEventListener('popstate',event=>{
  allMealsActive=destination.view==='all';
  if(!showTop)initializeMasterCategoryExpansion();
  editId=null;menuCat=null;activeTabMenuId=null;
- render();window.scrollTo(0,0);
+ render();window.scrollTo(0,0);dropSpentGroupSteps();
 });
 async function navigateAfterSettings(callback){if(!await confirmServingLeave())return;
  if(settingsBaseline!==null){await finishSettings('ask');render();}
@@ -10941,6 +10978,8 @@ function groceryAdjacentOrder(groceries){
  for(const entry of groceries){const [,item]=entry,core=groceryMasterCore(item);if(!core){order.push(entry);continue}if(placed.has(core))continue;placed.add(core);order.push(...groups.get(core))}
  return new Map(order);
 }
+/* S269: '1 onion' five times reads '5 onions' (common whole foods only; other names stay as written). */
+function groceryCountName(q){return q.unit||q.hi<=1?q.name:q.name.replace(/\b(onion|shallot|leek|carrot|cucumber|bell pepper|jalapeño|jalapeno|avocado|lemon|lime|orange|apple|pear|banana|egg|tortilla|bun)$/i,'$1s').replace(/\b(potato|tomato)$/i,'$1es')}
 function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeriod)){
  const groceries=new Map(),overrides=groceryTextOverrides();
  for(const source of sources){
@@ -10952,7 +10991,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   if(!item.recipes.includes(source.mealName))item.recipes.push(source.mealName);
   if(!item.checkGroups.some(group=>group[0]===source.checkKeys[0]))item.checkGroups.push(source.checkKeys);
   for(const checkKey of source.checkKeys)if(!item.checkKeys.includes(checkKey))item.checkKeys.push(checkKey);
-  if(quantity){item.quantity.lo+=quantity.lo;item.quantity.hi+=quantity.hi;const q=item.quantity;const amount=formatRecipeQuantity(q.lo)+(Math.abs(q.hi-q.lo)>1e-8?'–'+formatRecipeQuantity(q.hi):'');const unit=q.unit==='cup'?(q.hi===1?'cup':'cups'):q.unit==='clove'?(q.hi===1?'clove':'cloves'):q.unit==='piece'?(q.hi===1?'piece':'pieces'):q.unit==='sprig'?(q.hi===1?'sprig':'sprigs'):q.unit;item.line=amount+' '+(unit?unit+' ':'')+q.name}
+  if(quantity){item.quantity.lo+=quantity.lo;item.quantity.hi+=quantity.hi;const q=item.quantity;const amount=formatRecipeQuantity(q.lo)+(Math.abs(q.hi-q.lo)>1e-8?'–'+formatRecipeQuantity(q.hi):'');const unit=['cup','clove','piece','sprig'].includes(q.unit)&&q.hi>1?q.unit+'s':q.unit;item.line=amount+' '+(unit?unit+' ':'')+groceryCountName(q)}
  }
  for(const item of groceries.values()){
   const ids=item.contributions.map(source=>source.id);
@@ -11019,9 +11058,9 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   const heading=document.createElement('h2');heading.textContent='Shopping List';/* v585: page title (the bottom-bar button stays Groceries) */
   const groceryHeader=document.createElement('div');groceryHeader.className='grocery-compact-header';groceryHeader.append(heading);const addManual=document.createElement('button');addManual.type='button';addManual.className='iconbtn grocery-add-manual';setIconButton(addManual,'add','Add grocery item');addManual.onclick=()=>openManualGroceryEditor(null,updateRows);panel.append(groceryHeader);if(typeof appendSetupGroceryNote==='function')appendSetupGroceryNote(panel);
   const weekSummary=document.createElement('button');weekSummary.type='button';weekSummary.className='grocery-week-line';weekSummary.setAttribute('aria-haspopup','dialog');/* S265: one line beside the filter and the eye; tapping it offers the weeks */let weekTip=null;if(typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('grocery-shop-ahead-tip','groceries',['Tap an item to edit it. Tap the week to shop ahead.']);weekTip=tip}const setGroceryPeriodFromBanner=next=>{try{saveGroceryPeriod(next);groceryPeriod=next;updateRows()}catch(error){showAppMessage(error.message)}};weekSummary.onclick=()=>openGroceryWeekMenu(setGroceryPeriodFromBanner);
-  const view=document.createElement('button');view.type='button';view.className='iconbtn grocery-view-swap';/* S265 (her idea): the icon shows the view a tap switches to; no note, the change is plain to see (her note, v960) */
+  const view=document.createElement('button');view.type='button';view.className='iconbtn grocery-view-swap';/* S265 (her idea): the icon shows the view a tap switches to; a short note names the new view */
   const byMeal=()=>testStorage.getItem('mealRotationGroceryViewV1')==='meal',paintView=()=>{setIconButton(view,'more',byMeal()?'Show as one list':'Group by meal');view.querySelector('svg').innerHTML=byMeal()?'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>':'<rect x="3.5" y="3.5" width="17" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="7" rx="1.8"/><path d="M7 7h6M7 17h6"/>'};paintView();
-  view.onclick=()=>{testStorage.setItem('mealRotationGroceryViewV1',byMeal()?'combined':'meal');paintView();updateRows()};
+  view.onclick=()=>{testStorage.setItem('mealRotationGroceryViewV1',byMeal()?'combined':'meal');paintView();updateRows();aiToast(byMeal()?'Grouped by meal':'One list')};
   const rows=document.createElement('div');rows.className='master-grocery-list';
   const expanded=expandedGrocerySources;
   function changeCheck(item,value){withGroceryCheckSchedules(()=>{snapshot();setGroceryItemChecked(item.baseKey,item,value);testStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));updateRows()})}
@@ -12185,7 +12224,7 @@ let closeSettings=document.createElement('button');closeSettings.textContent='Cl
  if(settingsBaseline!==null&&activeSettingsPanel==='lower'){
   await finishSettings('ask');render();document.getElementById('settings')?.click();return;
  }
- if(settingsBaseline===null)settingsBaseline=captureSettingsDraft();
+ if(settingsBaseline===null)settingsBaseline=captureSettingsDraft();trackSettingsBack();
  activeSettingsPanel='upper';
  renderTopSettingsPanel();topPanel.classList.remove('hidden');panel.insertBefore(topPanel,groceriesGroup);
  panel.classList.remove('hidden');settings.classList.add('active');settings.setAttribute('aria-expanded','true');requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));/* v662: the browser keeps the list steady when the panel opens above it, which pushed Settings off screen */
@@ -12470,7 +12509,7 @@ function holdGroupWeek(category){
  for(const plan of mealPlans){
   const active=plan.id===activePlanId,overrides=active?weekdayMealOverrides:(plan.weekdayMealOverrides=plan.weekdayMealOverrides||{});
   for(const entry of getDisplayedWeekdayMealsForPlan(plan)){
-   if(entry.cat!==category||entry.linkedTo!=null||entry.scheduleOnly||entry.occasional||!entry.meal||entry.meal.cat!==category||String(entry.meal.id).startsWith('empty:'))continue;
+   if(entry.cat!==category||entry.linkedTo!=null||entry.batchExtra/* S268: an 'Also cook' recipe has no slot of its own; it took over the night's meal here */||entry.scheduleOnly||entry.occasional||!entry.meal||entry.meal.cat!==category||String(entry.meal.id).startsWith('empty:'))continue;
    const key=weekdaySlotKey(entry.day,entry.cat),choice=plan.cycleSlotChoices?.[key];if(choice&&String(choice.mealId)===String(entry.meal.id)&&(choice.retain||choice.substitution))continue;
    overrides[key]=String(entry.meal.id);plan.cycleSlotChoices={...(plan.cycleSlotChoices||{}),[key]:{...(choice||{}),mealId:String(entry.meal.id),parentId:'',retain:true,substitution:false,blockedParents:choice?.blockedParents||[]}};
   }
@@ -14070,30 +14109,32 @@ function openCalendarQuestions(onlyDate=null){
  if(one){soon.clear();const d=taskCalendarDay(days[0].date,h);if(d.trip)soon.add('trip');if(d.company)soon.add('company')}/* S241: a day's own window offers its groceries too */
  if(soon.size){const row=document.createElement('div');row.className='calendar-question-groceries';for(const kind of ['trip','company'])if(soon.has(kind)){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=EVENT_GROCERY_TITLE[kind];b.setAttribute('aria-label','Show '+EVENT_GROCERY_TITLE[kind].toLowerCase());b.onclick=again(()=>openEventGroceries(kind,{tripId:one&&kind==='trip'?String(taskCalendarDay(days[0].date,h).trip.id):null,visitId:one&&kind==='company'?String(taskCalendarDay(days[0].date,h).company.id):null}));row.append(b)}dialog.box.append(row)}
  // Her ask 8:14 PM: leave the whole trip empty in one tap (the days of it in this week, today on, that have meals; one Undo step).
- const tripDays=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&calendarDayEntries(plan,x.day,weekEntries).length).map(x=>x.day);
+ /* S271: a night that eats leftovers has a dinner too (it said 'Nothing is planned that day.' and could not be left empty) */const nights=leftoverWeek(plan,weekEntries).nights;
+ const tripDays=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&(calendarDayEntries(plan,x.day,weekEntries).length||nights.get(x.day)?.name)).map(x=>x.day);
  // Her ask 8:57 PM: a day left empty (with its meal underneath) can be restored, one day or the whole trip.
  // Her ask 9:04 PM: Next week's trip days can be left empty ahead too (saved with next week's plan, applied by Start next week).
  const real=mealPlans.find(p=>p.id===plan.id),aheadEmpty=week&&real?.pendingNextWeekV1?.week===plan.mealPlanWeekStartV1&&Array.isArray(real.pendingNextWeekV1.emptyDaysV1)?real.pendingNextWeekV1.emptyDaysV1:[];
  const leave=list=>week?setNextWeekEmptyDays(plan.id,[].concat(list),true):leaveWeekEmpty(list,null,true),restore=list=>week?setNextWeekEmptyDays(plan.id,[].concat(list),false):resumeWeekSlot(list,null,true);
- const cleared=x=>week?aheadEmpty.includes(x):Object.entries(weekSchedule(plan).slots||{}).some(([k,v])=>{if(!k.startsWith(x+'::')||v?.kind!=='empty')return false;const cat=k.slice(k.indexOf('::')+2);return !!underlyingSlotMeal(plan,x,cat==='null'?null:cat)});
+ const cleared=x=>week?aheadEmpty.includes(x):nights.get(x)?.skipped===true||Object.entries(weekSchedule(plan).slots||{}).some(([k,v])=>{if(!k.startsWith(x+'::')||v?.kind!=='empty')return false;const cat=k.slice(k.indexOf('::')+2);return !!underlyingSlotMeal(plan,x,cat==='null'?null:cat)});
  const tripCleared=id=>allDays.filter(x=>x.date>=today&&taskCalendarDay(x.date,h)?.trip?.id===id&&cleared(x.day)).map(x=>x.day);
  const tripsShown=new Set();
  for(const {day,date}of days){
-  const d=taskCalendarDay(date,h),entries=calendarDayEntries(plan,day,weekEntries),cats=getDayCategories(day);
+  const d=taskCalendarDay(date,h),entries=calendarDayEntries(plan,day,weekEntries),cats=getDayCategories(day),eaten=nights.get(day)?.name||'',planned=entries.length>0||!!eaten;
   if(!one){const head=line(calendarDaySentence(day,d),'calendar-question-day');head.style.background=colorForDay(day)}
   if(d.trip){
    const first=!tripsShown.has(d.trip.id);tripsShown.add(d.trip.id);
    const whole=tripDays(d.trip.id),back=tripCleared(d.trip.id),isCleared=cleared(day);
    /* her ask 9:06 PM: the Leave choices first, the Restore choices together under them */
-   if(entries.length)full('Leave '+day+' empty',()=>leave(day));
+   if(planned)full('Leave '+day+' empty',()=>leave(day));
    if(first&&whole.length>1)full('Leave the whole trip empty',()=>leave(whole));
-   if(isCleared&&!entries.length)full('Restore '+day+'’s meal',()=>restore(day));/* her ask 8:57 PM: in case the trip is cancelled */
+   if(isCleared&&!planned)full('Restore '+day+'’s meal',()=>restore(day));/* her ask 8:57 PM: in case the trip is cancelled */
    if(first&&back.length>1)full('Restore the whole trip’s meals',()=>restore(back));
-   if(!entries.length&&!isCleared)line(one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
-   if((entries.length||whole.length>1)&&!tripsShown.hinted){tripsShown.hinted=true;line('The meals come back after you’re back.','muted calendar-question-hint')}
+   if(!planned&&!isCleared)line(one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
+   if((planned||whole.length>1)&&!tripsShown.hinted){tripsShown.hinted=true;line('The meals come back after you’re back.','muted calendar-question-hint')}
    continue;
   }
   const busy=calendarDayBusy(d);
+  if(eaten&&!entries.length){if(busy&&!d.company){line('Leftovers of '+eaten+' are already an easy dinner.','muted calendar-question-hint');continue}line('Leftovers: '+eaten)}
   if(!entries.length){links([[d.company?'Company meal':busy?'Easy meal':'Pick a meal',()=>openWeekdayMealChooser(day,cats[0]||null,null,!cats.length,d.company?{suggest:calendarSuggest('company')}:busy?{suggest:calendarSuggest('easy')}:{})]]);continue}
   for(const entry of entries){
    const meal=entry.meal,actions=[],slow=busy&&!mealIsEasy(meal);
@@ -14195,11 +14236,11 @@ function eventNotices(anyPeriod=false){
  return [...coming.filter(e=>open(e)||anyPeriod&&fresh(e)),...waiting.filter(w=>!coming.some(e=>e.kind===w.kind&&e.id===w.id))];
 }
 function appendEventNotices(rows,refresh){
- // Each trip's or visit's card on top; grouped by meal, their sections below the meals. Soonest first, past ones last.
- const blocks=[],below=[],order=comingEvents().map(groceryEventKey),place=key=>{const i=order.indexOf(key);return i<0?order.length:i};
+ // Each trip's or visit's card, then (grouped by meal) its section, where the card was; soonest first, past ones last.
+ const blocks=[],order=comingEvents().map(groceryEventKey),place=key=>{const i=order.indexOf(key);return i<0?order.length:i};
  /* a saved list waits for its check on every tab; a suggestion shows on This week and Both weeks */for(const e of eventNotices(groceryPeriod==='current'||groceryPeriod==='both'))blocks.push([place(groceryEventKey(e)),0,eventNoticeCard(e,refresh)]);
- if(testStorage.getItem('mealRotationGroceryViewV1')==='meal')for(const [key,section]of eventGrocerySections(refresh))below.push([place(key),1,section]);
- const inOrder=list=>list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(b=>b[2]);rows.prepend(...inOrder(blocks));rows.append(...inOrder(below));/* S266 (her ask 2026-12-24): food for trips and guests sits below the meals; a card that still asks stays on top */
+ if(testStorage.getItem('mealRotationGroceryViewV1')==='meal')for(const [key,section]of eventGrocerySections(refresh))blocks.push([place(key),1,section]);
+ rows.prepend(...blocks.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(b=>b[2]));
 }
 function eventNoticeCard(e,refresh){
   const open=()=>openGroceryEvent(e),box=document.createElement('div');box.className='spice-mix-tip spice-mix-notice event-notice';box.dataset.kind=e.kind;
@@ -15253,9 +15294,9 @@ function recipeBulkDialog(title,returnFocus=null,historyScope=false){
  const overlay=document.createElement('div');overlay.className='recipe-timer-dialog recipe-bulk-dialog';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.dataset.recipeEditDraft='';const panel=document.createElement('div'),heading=document.createElement('strong');heading.textContent=title;panel.append(heading);
  const focused=document.activeElement,inert=[...document.body.children].filter(el=>!el.classList.contains('meal-action-shield')).map(el=>[el,el.inert]);for(const [el]of inert)el.inert=true;let closed=false;
  const layered=editId!==null&&!!mealEditorReturnView&&!recipeViewer&&!recipeEditorReturn,layer={id:'editor-dialog-'+(crypto.randomUUID?.()||Date.now()),close:null,overlay};
- const groupLayer=!layered&&(historyScope||!showTop&&editId===null&&!recipeViewer||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);const push=()=>{if(!closed)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};/* S219: opened right after a pop-up closed (Ask AI menu > a job): add its step once that pop-up's step is gone */if(groupHistoryClosing)groupHistorySettled.then(push);else push()}
+ const groupLayer=!layered&&(historyScope||editId===null&&!recipeViewer/* S266: on the Meals page too; Back left the app there */||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);const push=()=>{if(!closed)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};/* S219: opened right after a pop-up closed (Ask AI menu > a job): add its step once that pop-up's step is gone */if(groupHistoryClosing)groupHistorySettled.then(push);else push()}
  if(layered){editorDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationEditorDialog:layer.id},'')}
- const close=(fromHistory=false,force=false)=>{if(closed||recipeBulkBusy)return;if(!force&&layer.guard&&layer.guard(fromHistory)===false){if(fromHistory===true&&groupLayer)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'');return}closed=true;if(groupLayer){const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationGroupDialog===layer.id)stepGroupHistoryBack()}if(layered){const index=editorDialogStack.indexOf(layer);if(index>=0)editorDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationEditorDialog===layer.id){stepEditorHistoryBack()}}overlay.remove();for(const [el,was]of inert)if(el.isConnected)el.inert=was;const target=focused?.isConnected?focused:typeof returnFocus==='function'?returnFocus():null;if(target?.isConnected&&!target.closest('[inert]'))target.focus({preventScroll:true})};
+ const close=(fromHistory=false,force=false)=>{if(closed||recipeBulkBusy)return;if(!force&&layer.guard&&layer.guard(fromHistory)===false){if(fromHistory===true&&groupLayer)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'');return}closed=true;if(groupLayer){const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationGroupDialog===layer.id)stepGroupHistoryBack();dropSpentGroupSteps()}if(layered){const index=editorDialogStack.indexOf(layer);if(index>=0)editorDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationEditorDialog===layer.id){stepEditorHistoryBack()}}overlay.remove();for(const [el,was]of inert)if(el.isConnected)el.inert=was;const target=focused?.isConnected?focused:typeof returnFocus==='function'?returnFocus():null;if(target?.isConnected&&!target.closest('[inert]'))target.focus({preventScroll:true})};
  overlay.onclick=e=>{if(e.target===overlay)close()};overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const inputs=[...panel.querySelectorAll('button:not([disabled]),input,textarea,select,summary')].filter(el=>el.getClientRects().length),first=inputs[0],last=inputs.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};overlay.append(panel);document.body.append(overlay);fitOneTimeMealViewport(overlay,panel);layer.close=close;return {overlay,panel,close,layer};
 }
 function validateRecipeBulkChange(ids,patch,allowEmpty=false,groups=cats,membershipChange=null){
@@ -15269,7 +15310,7 @@ function validateRecipeBulkChange(ids,patch,allowEmpty=false,groups=cats,members
 }
 function retainRecipeStatusOccurrences(ids,schedules){
  for(const plan of mealPlans)for(const entry of schedules.get(plan.id)||[]){
-  if(!ids.has(String(entry.meal.id))||!rotationGroupScheduled(plan,entry.day,entry.cat)||entry.linkedTo!=null)continue;
+  if(!ids.has(String(entry.meal.id))||!rotationGroupScheduled(plan,entry.day,entry.cat)||entry.linkedTo!=null||entry.batchExtra)continue;
   const key=weekdaySlotKey(entry.day,entry.cat),id=String(entry.meal.id);
   plan.weekdayMealOverrides={...(plan.weekdayMealOverrides||{}),[key]:id};
   plan.cycleRetainedSlots={...(plan.cycleRetainedSlots||{}),[key]:id};
@@ -15284,7 +15325,7 @@ function freezeRecipeBulkSchedule(schedules){
 // Shared with individual demotion: replace only removed occurrences, never cook them.
 function detachRecipeOccurrences(ids,schedules,grocery,deferReplacements=false){
  const outgoing=[];for(const plan of mealPlans){const entries=schedules.get(plan.id)||[],selected=entries.filter(item=>ids.has(String(item.meal.id))),affected=cycleAffectedEntries(entries,selected,plan);outgoing.push(...affected.map(item=>({...item,planId:plan.id})));const slots=[];
-  for(const item of selected){const key=weekdaySlotKey(item.day,item.cat),old=plan.cycleSlotChoices[key]||{},excluded=[...new Set([...(old.excludedMealIds||[]),...ids])];if(String(plan.occasionalMeals?.[item.day])===String(item.meal.id))delete plan.occasionalMeals[item.day];
+  for(const item of selected){if(item.batchExtra)continue;/* S268 */const key=weekdaySlotKey(item.day,item.cat),old=plan.cycleSlotChoices[key]||{},excluded=[...new Set([...(old.excludedMealIds||[]),...ids])];if(String(plan.occasionalMeals?.[item.day])===String(item.meal.id))delete plan.occasionalMeals[item.day];
    if(rotationGroupScheduled(plan,item.day,item.cat)){delete plan.weekdayMealOverrides[key];delete plan.cycleRetainedSlots[key];const raw=plan.weekdayCategories[item.day],groups=Array.isArray(raw)?raw:[raw];if(groups[0]===item.cat)delete plan.weekdayMealOverrides[item.day];const possible=automaticSlotCandidates(plan,item.day,item.cat,meals,entries).some(m=>!ids.has(String(m.id)));plan.cycleSlotChoices[key]={parentId:'',blockedParents:[],excludedMealIds:excluded,...(!possible?{empty:true}:{})};if(possible)slots.push({...item,planId:plan.id})}
    else plan.cycleSlotChoices[key]={...old,excludedMealIds:excluded};
   }
@@ -16498,7 +16539,7 @@ function obChooseNights(){
  // v554: came here from a day card's 'Add a group…': the first new group goes onto that day.
  const back=obFlow.returnDay;obFlow.returnDay=null;if(back&&isNew.length){obFlow.nights.add(back);obFlow.picks.set(isNew[0],back)}
  const cook=orderedDays().filter(d=>obFlow.nights.has(d));for(const [name,day]of [...obFlow.picks])if(!cook.includes(day)||!themes.includes(name))obFlow.picks.delete(name);
- const taken=day=>[...obFlow.picks.values()].includes(day),waiting=themes.filter(t=>!obFlow.picks.has(t)&&!obFlow.benched.has(t));
+ const taken=day=>[...obFlow.picks.values()].includes(day),waiting=themes.filter(t=>!obFlow.picks.has(t)&&!obFlow.benched.has(t)&&!(t==='Leftovers'&&obLeftovers()));/* S270: with 'Eat leftovers' on the other nights, a cooking night is not suggested for the Leftovers group (it was cooked for the rest of the week) */
  const give=(name,day)=>{if(waiting.includes(name)&&day&&cook.includes(day)&&!taken(day))obFlow.picks.set(name,day)};
  give('Pizza','Friday');give('Leftovers',cook[cook.length-1]);
  const free=cook.filter(d=>!taken(d)),left=waiting.filter(t=>!obFlow.picks.has(t)),beside=t=>SETUP_BESIDE.test(t)||SETUP_NOT_MEAL.test(t);
@@ -16875,7 +16916,8 @@ function renderMasterCategories(list){
   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(open?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/></svg>';
   const name=document.createElement('span');name.className='master-group-section-name';name.textContent=label;
   const count=document.createElement('span');count.className='master-group-section-count';const n=key==='unassigned'?meals.filter(m=>m.cat===''&&!m.aiRecipe&&!clipped(m)).length:key==='ai'?meals.filter(m=>m.cat===''&&m.aiRecipe).length:key==='clipped'?meals.filter(clipped).length:members.length;count.textContent=key==='unassigned'||key==='ai'||key==='clipped'?n+' '+(n===1?'meal':'meals'):n+' '+(n===1?'group':'groups');
-  toggle.append(name,count);toggle.onclick=()=>{masterExpansionInitialized=true;if(open)for(const cat of members)masterExpandedCategories.delete(cat);/* v491 (her call 14:18): opening a section no longer closes the others; it opens in place */const wasStuck=open&&box.getBoundingClientRect().top<0;setGroupPageSectionOpen(key,!open);renderList({readOnly:true});
+  toggle.append(name,count);toggle.onclick=()=>{masterExpansionInitialized=true;if(open)for(const cat of members)masterExpandedCategories.delete(cat);/* v491 (her call 14:18): opening a section no longer closes the others; it opens in place */const wasStuck=open&&box.getBoundingClientRect().top<0,tappedTop=toggle.getBoundingClientRect().top;setGroupPageSectionOpen(key,!open);renderList({readOnly:true});
+   if(!wasStuck){/* S267: the tapped header stays where it was (the page used to jump to the top) */const stay=()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-tappedTop),behavior:'instant'})};stay();requestAnimationFrame(stay)}
    // Item 21: closing from the pinned header (scrolled inside the section) scrolls back to that header.
    if(wasStuck)requestAnimationFrame(()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-8),behavior:'instant'})});};
   const body=document.createElement('div');body.className='master-group-section-body';body.hidden=!open;box.append(toggle,body);wrap.append(box);groupSections.set(key,body);
@@ -20671,27 +20713,28 @@ function leftoverLivePlan(planId){const plan=mealPlans.find(p=>String(p.id)===St
 function leftoverNightFeeds(plan,day,days=orderedDays()){return leftoverDays(plan).includes(days[(days.indexOf(day)+1)%days.length])}
 function leftoverMainEntry(entry){return !!entry.meal&&!entry.batchExtra&&!entry.linkedTo&&!entry.servingParentId&&!entry.dependentSide}
 /* The extra recipes of one cooking night: the saved ones first, then the day's own groups, then the week's other groups. */
-function leftoverExtraRecipes(plan,library,days,day,want,used,saved){
+/* S268: recipes another meal tab has this week (elsewhere) are only passed over while there are others; the night's own saved ones stay. */
+function leftoverExtraRecipes(plan,library,days,day,want,used,saved,elsewhere=new Set()){
  const out=[],skipped=new Set((saved.skipped||[]).map(String)),add=meal=>{for(const key of weekTwinKeys(meal))used.add(key);out.push(meal)},free=meal=>!!meal&&!meal.deletedRecipe&&!meal.leftoversCard&&!weekTwinKeys(meal).some(key=>used.has(key));
  for(const id of saved.ids||[]){if(out.length>=want)break;const meal=library.find(m=>String(m.id)===String(id));if(free(meal))add(meal)}
  if(out.length>=want)return out;
  const own=[...leftoverDayGroups(plan,day),...Object.values(plan.alternatingGroupsV1||{}).filter(seq=>seq.day===day).flatMap(seq=>seq.groups.map(sequenceGroup))],order=[...new Set([...own,...days.flatMap(other=>leftoverDayGroups(plan,other))])].filter(cat=>cat&&cats.includes(cat)&&!isBuiltinSides(cat)&&!days.some(other=>pairedMainGroup(plan,other,cat)));
- for(const cat of order)for(const meal of automaticRecipeCandidates(cat,[],library,plan)){if(out.length>=want)return out;if(free(meal)&&meal.badLeftovers!==true&&!skipped.has(String(meal.id))&&(own.includes(cat)||!planMealIsRecipeless(meal)))add(meal)}
+ for(const last of [false,true])for(const cat of order)for(const meal of automaticRecipeCandidates(cat,[],library,plan)){if(out.length>=want)return out;if((last||!weekTwinKeys(meal).some(key=>elsewhere.has(key)))&&free(meal)&&meal.badLeftovers!==true&&!skipped.has(String(meal.id))&&(own.includes(cat)||!planMealIsRecipeless(meal)))add(meal)}
  return out;
 }
 /* cooks: day -> {day, parent, recipes:[{meal, entry, extra, dinners, nights}]}; nights: day -> {day, meal, name, from, gap, frozen, entry, skipped, nothing}.
    A night is {day, gap (days since cooking), next (it falls in next week)}. */
 function leftoverWeek(plan,entries,library=meals,days=orderedDays()){
  const out={cooks:new Map(),nights:new Map()};if(!leftoversInUse(plan))return out;
- const flagged=leftoverDays(plan),picks=leftoverPicks(plan),week=leftoverWeekKey(plan),saved=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),mains=new Map(),used=new Set(),size=days.length;
+ const flagged=leftoverDays(plan),picks=leftoverPicks(plan),week=leftoverWeekKey(plan),saved=leftoverRecord(leftoverRecord(plan.leftoverExtrasV1)[week]),mains=new Map(),used=new Set(),elsewhere=new Set(),size=days.length;
  for(const entry of entries)if(entry.meal&&!entry.batchExtra){for(const key of weekTwinKeys(entry.meal))used.add(key);if(leftoverMainEntry(entry)&&!mains.has(entry.day))mains.set(entry.day,entry)}
- const others=new Set(mealPlans.filter(other=>String(other.id)!==String(plan.id)).flatMap(other=>Object.values(other.weekdayMealOverrides||{}).map(String)));for(const meal of library)if(others.has(String(meal.id)))for(const key of weekTwinKeys(meal))used.add(key);
+ const others=new Set(mealPlans.filter(other=>String(other.id)!==String(plan.id)).flatMap(other=>Object.values(other.weekdayMealOverrides||{}).map(String)));for(const meal of library)if(others.has(String(meal.id)))for(const key of weekTwinKeys(meal))elsewhere.add(key);
  const setup=typeof setupGroceryFrom==='function'?setupGroceryFrom():'',start=mealPlanWeekStart(plan);/* a cooking night before setup was never cooked, so nothing is left from it */
  const isNight=day=>!mains.has(day)&&(flagged.includes(day)||Object.hasOwn(picks,day)),isCook=day=>!isNight(day)&&leftoverDayGroups(plan,day).length>0&&!mains.get(day)?.meal.leftoversCard;
  days.forEach((day,index)=>{
   if(!isCook(day))return;const parent=setup&&cookingLocalDate(cookingDateInWeek(day,start))<setup?null:mains.get(day)||null,nights=[];
   for(let gap=1;gap<size;gap++){const other=days[(index+gap)%size];if(isCook(other))break;if(isNight(other))nights.push({day:other,gap,next:index+gap>=size})}
-  const want=parent?Math.ceil((nights.length+1)/LEFTOVER_DINNERS_PER_RECIPE)-1:0,extras=want>0?leftoverExtraRecipes(plan,library,days,day,want,used,leftoverRecord(saved[day])):[];
+  const want=parent?Math.ceil((nights.length+1)/LEFTOVER_DINNERS_PER_RECIPE)-1:0,extras=want>0?leftoverExtraRecipes(plan,library,days,day,want,used,leftoverRecord(saved[day]),elsewhere):[];
   out.cooks.set(day,{day,parent,nights,recipes:parent?[{meal:parent.meal,entry:parent,extra:false,dinners:1,nights:[]},...extras.map(meal=>({meal,entry:{day,cat:meal.cat,meal,servingParentId:String(parent.meal.id),batchExtra:true},extra:true,dinners:0,nights:[]}))]:[]});
  });
  const eat=(cook,recipe,night)=>{recipe.nights.push(night);recipe.dinners++;if(!night.next)out.nights.set(night.day,{day:night.day,meal:recipe.meal,name:recipe.meal.name,from:cook.day,gap:night.gap,frozen:night.gap>LEFTOVER_FRIDGE_DAYS,entry:recipe.entry})};
