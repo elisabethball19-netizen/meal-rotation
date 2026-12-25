@@ -26,7 +26,7 @@ with sync_playwright() as pw:
         p.goto(BASE + '/index.html'); p.wait_for_timeout(1500); return p
     p = page()
     assert p.get_by_role('heading', name='Dinner, planned for you.').count() == 1
-    p.get_by_role('button', name='Get started').click()
+    p.get_by_role('button', name='Get started').click(); p.get_by_role('button', name='Every night').click()
     assert p.get_by_role('heading', name='Which nights do you cook?').count() == 1
     p.get_by_role('button', name='Saturday', exact=True).click()
     assert p.get_by_role('button', name='Saturday', exact=True).get_attribute('aria-pressed') == 'false'
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     p.get_by_role('button', name='See shopping list').click(); p.wait_for_timeout(600)
     assert p.evaluate('groceryTabActive') and p.evaluate('setupStage()') == 'done'
     q = page()
-    q.get_by_role('button', name='Get started').click(); q.get_by_role('button', name='Next').click(); q.get_by_role('button', name='No recipes yet').click(); q.get_by_role('button', name='Next').click(); q.wait_for_timeout(200); finish(q); q.wait_for_timeout(800)
+    q.get_by_role('button', name='Get started').click(); q.get_by_role('button', name='Every night').click(); q.get_by_role('button', name='Next').click(); q.get_by_role('button', name='No recipes yet').click(); q.get_by_role('button', name='Next').click(); q.wait_for_timeout(200); finish(q); q.wait_for_timeout(800)
     assert q.evaluate('cats') == ['Sides', 'Dinners', 'Breakfast', 'Lunch'] and q.evaluate("Object.values(weekdayCategories).every(v=>v[0]==='Dinners')")
     r = page()
     r.get_by_role('button', name='Try it with example recipes').click(); r.wait_for_timeout(1200)
@@ -85,13 +85,13 @@ with sync_playwright() as pw:
     t = no_offer(b.new_context(viewport={'width': 412, 'height': 860}).new_page()); t.on('pageerror', lambda e: errors.append(str(e)))
     t.goto(BASE + '/meal-rotation-test.html'); t.wait_for_timeout(1500)
     assert t.get_by_role('heading', name='Dinner, planned for you.').count() == 1
-    t.get_by_role('button', name='Get started').click(); t.get_by_role('button', name='Next').click(); t.get_by_role('button', name='No recipes yet').click(); t.get_by_role('button', name='Next').click(); t.wait_for_timeout(200); finish(t); t.wait_for_timeout(800)
+    t.get_by_role('button', name='Get started').click(); t.get_by_role('button', name='Every night').click(); t.get_by_role('button', name='Next').click(); t.get_by_role('button', name='No recipes yet').click(); t.get_by_role('button', name='Next').click(); t.wait_for_timeout(200); finish(t); t.wait_for_timeout(800)
     assert t.locator('.setup-recipes-dialog').count() == 1
     t.get_by_role('button', name='Later').click(); t.wait_for_timeout(300)
     assert 'Add recipes to fill your week.' in t.locator('#setupBanner').inner_text()
     # v543: Choose for me
     u = page()
-    u.get_by_role('button', name='Get started').click(); u.get_by_role('button', name='Saturday', exact=True).click(); u.get_by_role('button', name='Next').click(); u.get_by_role('button', name='No recipes yet').click()
+    u.get_by_role('button', name='Get started').click(); u.get_by_role('button', name='Every night').click(); u.get_by_role('button', name='Saturday', exact=True).click(); u.get_by_role('button', name='Next').click(); u.get_by_role('button', name='No recipes yet').click()
     for th in ['Pizza', 'Leftovers', 'Tacos', 'Soup']: u.locator('label', has_text=th).locator('input').check()
     u.get_by_role('button', name='Next').click(); u.wait_for_timeout(300)
     assert u.get_by_role('button', name='Choose for me').count() == 0
@@ -106,12 +106,12 @@ with sync_playwright() as pw:
     # v544: closing the import picker opened straight from 'Add your recipes' must not leave the page unscrollable
     w = no_offer(b.new_context(viewport={'width': 412, 'height': 860}).new_page()); w.on('pageerror', lambda e: errors.append(str(e)))
     w.goto(BASE + '/meal-rotation-test.html'); w.wait_for_timeout(1500)
-    w.get_by_role('button', name='Get started').click(); w.get_by_role('button', name='Next').click(); w.get_by_role('button', name='No recipes yet').click(); w.get_by_role('button', name='Next').click(); w.wait_for_timeout(200); finish(w); w.wait_for_timeout(800)
+    w.get_by_role('button', name='Get started').click(); w.get_by_role('button', name='Every night').click(); w.get_by_role('button', name='Next').click(); w.get_by_role('button', name='No recipes yet').click(); w.get_by_role('button', name='Next').click(); w.wait_for_timeout(200); finish(w); w.wait_for_timeout(800)
     w.locator('.setup-recipes-dialog').get_by_role('button', name='Import recipes').click(); w.wait_for_timeout(700)
     w.locator('[aria-modal=true] button[aria-label*=Close], [aria-modal=true] button[aria-label=Cancel]').last.click(); w.wait_for_timeout(800)
     assert w.evaluate("getComputedStyle(document.documentElement).overflowY+'/'+getComputedStyle(document.body).overflowY") == 'visible/visible'
     v = page()
-    v.get_by_role('button', name='Get started').click(); v.get_by_role('button', name='Next').click(); v.get_by_role('button', name='No recipes yet').click()
+    v.get_by_role('button', name='Get started').click(); v.get_by_role('button', name='Every night').click(); v.get_by_role('button', name='Next').click(); v.get_by_role('button', name='No recipes yet').click()
     for th in ['Tacos', 'Pasta', 'Soup', 'Pizza']: v.locator('label', has_text=th).first.locator('input').check()
     v.get_by_role('button', name='Next').click(); v.wait_for_timeout(200)
     assert v.locator('.setup-day-card').count() == 7
@@ -138,7 +138,7 @@ with sync_playwright() as pw:
             i += 1; C.append({'id': 'c%d' % i, 'name': ['Caesar Salad', 'Baked Potato', 'Buttermilk Pancakes'][k] if name == 'Quick & Easy' else '%s recipe %d' % (name.split()[0], k + 1), 'idList': 'l%d' % n, 'desc': '## Ingredients\n- 1 cup thing\n## Instructions\n1. Cook.', 'closed': False})
     board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': L, 'labels': [], 'cards': C, 'checklists': []}, board); board.close()
     x = page()
-    x.get_by_role('button', name='Get started').click(); x.get_by_role('button', name='Next').click()
+    x.get_by_role('button', name='Get started').click(); x.get_by_role('button', name='Every night').click(); x.get_by_role('button', name='Next').click()
     assert x.get_by_role('heading', name='Bring in your recipes').count() == 1 and x.get_by_role('button', name='No recipes yet').count() == 1
     with x.expect_file_chooser() as fc: x.get_by_role('button', name='Recipe file').click()
     fc.value.set_files(board.name); x.wait_for_timeout(1500)
@@ -148,7 +148,7 @@ with sync_playwright() as pw:
     assert 'FROM YOUR RECIPES' in t2.upper() and 'Desserts' not in t2 and "Meal Plan" not in t2 and 'To Try' not in t2, t2[:400]
     assert x.locator('.onboarding-themes label', has_text='Soup').count() == 1, 'theme Soup hidden next to tag Soups'
     # v558: the biggest dinner tags come pre-ticked, with one line; no Choose for me
-    assert 'Nothing is lost' in t2 and x.get_by_role('button', name='Choose for me').count() == 0
+    assert 'keep their tags' in t2 and x.get_by_role('button', name='Choose for me').count() == 0
     ticked = [n for n in ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main', 'Allergy Friendly'] if x.locator('.onboarding-themes label', has_text=n).first.locator('input').is_checked()]
     assert ticked == ['Soups', 'Pork/Beef Main', 'Pastas', 'Chicken Main'], ticked
     # v953: more groups than nights -> one per night, the rest wait under 'Not scheduled' (they no longer pile up)

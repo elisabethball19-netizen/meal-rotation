@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     x = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); x.on('pageerror', lambda e: errs.append(str(e)))
     x.clock.install(time=WED)
     x.goto(BASE + '/index.html'); x.wait_for_timeout(1500)
-    x.get_by_role('button', name='Get started').click()
+    x.get_by_role('button', name='Get started').click(); x.get_by_role('button', name='Every night').click()
     x.get_by_role('button', name='Next').click()
     x.get_by_role('button', name='Import a file').click(); x.wait_for_timeout(500)
     x.locator('[aria-modal=true] input[type=file]').first.set_input_files(board.name); x.locator('[aria-modal=true] button', has_text='Read recipe file').click(); x.wait_for_timeout(1500)

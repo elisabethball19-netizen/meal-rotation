@@ -31,7 +31,9 @@ def run(b, file):
         return p.evaluate("k=>{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n.endsWith(k))return JSON.parse(localStorage.getItem(n))}return null}", key)
     title = lambda p: p.locator('#onboardingTitle').inner_text()
     step = lambda p: p.locator('#onboardingStep').inner_text() if p.locator('#onboardingStep').count() else ''
-    def click(p, name): p.get_by_role('button', name=name, exact=True).click(); p.wait_for_timeout(250)
+    def click(p, name):
+        p.get_by_role('button', name=name, exact=True).click(); p.wait_for_timeout(250)
+        if name == 'Get started' and not p.locator('.onboarding-cook-days [aria-pressed=true]').count(): p.get_by_role('button', name='Every night').click(); p.wait_for_timeout(150)  # v982: nights start empty
     def fits(p): assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'sideways scroll on ' + title(p)
     def tick(p, *names):
         for n in names: p.locator('.onboarding-themes label').filter(has=p.get_by_text(n, exact=True)).locator('input').check()
@@ -40,8 +42,8 @@ def run(b, file):
 
     # defaults: seven nights, four groups, no recipes -> a filled week
     p = page(); assert step(p) == ''
-    click(p, 'Get started'); assert step(p) == '1 of 5'; shot(p, '1'); fits(p)
-    click(p, 'Next'); assert step(p) == '2 of 5'; shot(p, '2'); fits(p)
+    click(p, 'Get started'); assert step(p) == 'Step 1 of 5'; shot(p, '1'); fits(p)
+    click(p, 'Next'); assert step(p) == 'Step 2 of 5'; shot(p, '2'); fits(p)
     # v952: the method is picked once; its window has no choices, and Recipe file goes straight to the file picker
     row = lambda pg, label: pg.locator('.setup-import-row', has_text=label)
     assert [t.split('\n')[0] for t in p.locator('.setup-import-row').all_inner_texts()] == ['Website link', 'Photo', 'Paste text', 'Recipe file', 'Trello board']
@@ -49,28 +51,28 @@ def run(b, file):
         row(p, label).click(); p.wait_for_timeout(300); d = p.locator('[aria-modal=true]')
         assert d.locator('input[type=radio]').count() == 0 and d.locator('.recipe-import-heading').inner_text().strip() == label and d.get_by_role('button', name=button).count() == 1
         shot(p, '2-' + label.split()[0].lower()); fits(p)
-        p.go_back(); p.wait_for_timeout(250); assert p.locator('[aria-modal=true]').count() == 0 and step(p) == '2 of 5', 'Back closes only the pop-up'
+        p.go_back(); p.wait_for_timeout(250); assert p.locator('[aria-modal=true]').count() == 0 and step(p) == 'Step 2 of 5', 'Back closes only the pop-up'
     def pick(pg, name, data, mime='application/json'):
         with pg.expect_file_chooser() as fc: row(pg, 'Recipe file').click()
         assert pg.locator('[aria-modal=true]').count() == 0
         fc.value.set_files({'name': name, 'mimeType': mime, 'buffer': data}); pg.wait_for_timeout(900)
     for bad in [b'{not json', b'[]']:
-        pick(p, 'bad.json', bad); assert p.locator('#onboardingStatus').inner_text().strip() and step(p) == '2 of 5' and row(p, 'Website link').is_enabled(), 'a bad file says so and changes nothing'
+        pick(p, 'bad.json', bad); assert p.locator('#onboardingStatus').inner_text().strip() and step(p) == 'Step 2 of 5' and row(p, 'Website link').is_enabled(), 'a bad file says so and changes nothing'
         assert p.get_by_role('button', name='No recipes yet').is_enabled()
     shot(p, '2-bad-file')
-    click(p, 'No recipes yet'); assert step(p) == '3 of 5'; shot(p, '3')
-    tick(p, 'Tacos', 'Pasta', 'Pizza', 'Leftovers'); click(p, 'Next'); assert step(p) == '4 of 5'; shot(p, '4')
-    click(p, 'Next'); assert step(p) == '5 of 5' and title(p) == 'Start with a few recipes'; shot(p, '5'); fits(p)
+    click(p, 'No recipes yet'); assert step(p) == 'Step 3 of 5'; shot(p, '3')
+    tick(p, 'Tacos', 'Pasta', 'Pizza', 'Leftovers'); click(p, 'Next'); assert step(p) == 'Step 4 of 5'; shot(p, '4')
+    click(p, 'Next'); assert step(p) == 'Step 5 of 5' and title(p) == 'Start with a few recipes'; shot(p, '5'); fits(p)
     heads = p.locator('.setup-starters .group-ideas-kind').all_inner_texts(); assert len(heads) == 5 and any(h.upper().startswith('PIZZA · FRI') for h in heads), heads
     boxes = p.locator('.setup-starters input'); assert boxes.count() == 19 and p.locator('.setup-starters input:checked').count() == 19
     # phone Back: one step at a time, choices kept, then forward again
     p.locator('.setup-starters label', has_text='Pepperoni pizza').locator('input').uncheck()
-    for want in ['4 of 5', '3 of 5', '2 of 5', '1 of 5', '']:
+    for want in ['Step 4 of 5', 'Step 3 of 5', 'Step 2 of 5', 'Step 1 of 5', '']:
         p.go_back(); p.wait_for_timeout(200); assert step(p) == want, (want, step(p))
     click(p, 'Get started'); click(p, 'Next'); click(p, 'No recipes yet'); assert p.locator('.onboarding-themes input:checked').count() == 4
     click(p, 'Next'); click(p, 'Next'); assert not p.locator('.setup-starters label', has_text='Pepperoni pizza').locator('input').is_checked()
     # the on-screen Back does the same
-    click(p, 'Back'); assert step(p) == '4 of 5'; click(p, 'Next')
+    click(p, 'Back'); assert step(p) == 'Step 4 of 5'; click(p, 'Next')
     # select none / all
     click(p, 'Deselect all recipes'); assert p.locator('.setup-starters input:checked').count() == 0 and p.get_by_role('button', name='Deselect all recipes').is_disabled()
     click(p, 'Select all recipes'); assert p.locator('.setup-starters input:checked').count() == 19
@@ -120,9 +122,9 @@ def run(b, file):
         s.get_by_label('Add your own regular night').fill(own); s.get_by_label('Add this night').click(); s.wait_for_timeout(200)
     click(s, 'Next')
     # Add a group… from a day card, then phone Back returns to the schedule
-    s.locator('.setup-day-card').nth(1).click(); s.wait_for_timeout(200); s.locator('[aria-modal=true] .setup-pick', has_text='Add a group').click(); s.wait_for_timeout(400); assert step(s) == '3 of 5'
-    s.go_back(); s.wait_for_timeout(250); assert step(s) == '4 of 5', step(s)
-    click(s, 'Next'); assert step(s) == '5 of 5'; shot(s, '9-own'); fits(s)
+    s.locator('.setup-day-card').nth(1).click(); s.wait_for_timeout(200); s.locator('[aria-modal=true] .setup-pick', has_text='Add a group').click(); s.wait_for_timeout(400); assert step(s) == 'Step 3 of 5'
+    s.go_back(); s.wait_for_timeout(250); assert step(s) == 'Step 4 of 5', step(s)
+    click(s, 'Next'); assert step(s) == 'Step 5 of 5'; shot(s, '9-own'); fits(s)
     t = s.locator('.setup-starters').inner_text(); assert 'No starter recipes for this one' in t and 'Honey garlic chicken' not in t, t
     click(s, 'Finish'); s.wait_for_timeout(1200); d = core(s); mine = next(m for m in d['meals'] if m['name'] == long)
     assert mine['cat'] in d['cats'] and mine['rotation'] is True, mine
@@ -133,22 +135,22 @@ def run(b, file):
     def reopen(pg):
         n = no_offer(pg.context.new_page()); n.on('pageerror', lambda e: errors.append(str(e))); pg.close()
         n.goto(BASE + '/' + file); n.locator('#onboardingStep').wait_for(); n.wait_for_timeout(500); return n
-    v = reopen(v); assert step(v) == '2 of 5'
+    v = reopen(v); assert step(v) == 'Step 2 of 5'
     click(v, 'Paste text'); v.get_by_label('Recipe text').fill('Title: Kept dish\nIngredients\n1 lb beef\nInstructions\nCook it.'); click(v, 'Add recipe'); v.wait_for_timeout(600)
-    v = reopen(v); assert step(v) == '2 of 5' and v.locator('.setup-added-row').inner_text().strip() == 'Kept dish'
-    click(v, 'Next'); tick(v, 'Tacos', 'Soup'); v = reopen(v); assert step(v) == '3 of 5' and v.locator('.onboarding-themes input:checked').count() == 2
+    v = reopen(v); assert step(v) == 'Step 2 of 5' and v.locator('.setup-added-row').inner_text().strip() == 'Kept dish'
+    click(v, 'Next'); tick(v, 'Tacos', 'Soup'); v = reopen(v); assert step(v) == 'Step 3 of 5' and v.locator('.onboarding-themes input:checked').count() == 2
     click(v, 'Next'); days = v.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label'))"); assert 'Sunday: No dinner' in days
-    v = reopen(v); assert step(v) == '4 of 5' and v.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label'))") == days
+    v = reopen(v); assert step(v) == 'Step 4 of 5' and v.locator('.setup-day-card').evaluate_all("e=>e.map(x=>x.getAttribute('aria-label'))") == days
     click(v, 'Next'); v.locator('.setup-starters label', has_text='Ground beef tacos').locator('input').uncheck()
-    v.go_back(); v.wait_for_timeout(250); assert step(v) == '4 of 5', 'phone Back after reopening goes to the step before'
-    click(v, 'Next'); v = reopen(v); assert step(v) == '5 of 5' and not v.locator('.setup-starters label', has_text='Ground beef tacos').locator('input').is_checked()
-    click(v, 'Back'); assert step(v) == '4 of 5'; click(v, 'Next'); click(v, 'Finish'); v.wait_for_timeout(1000)
+    v.go_back(); v.wait_for_timeout(250); assert step(v) == 'Step 4 of 5', 'phone Back after reopening goes to the step before'
+    click(v, 'Next'); v = reopen(v); assert step(v) == 'Step 5 of 5' and not v.locator('.setup-starters label', has_text='Ground beef tacos').locator('input').is_checked()
+    click(v, 'Back'); assert step(v) == 'Step 4 of 5'; click(v, 'Next'); click(v, 'Finish'); v.wait_for_timeout(1000)
     got = [m['name'] for m in core(v)['meals']]; assert got.count('Kept dish') == 1 and 'Ground beef tacos' not in got and 'Turkey and bean chili' in got, got
     assert store(v, 'mealRotationSetupDraftV1') is None and not v.evaluate("window.history.state?.mealRotationSetup")
     v.reload(); v.wait_for_timeout(1200); assert v.locator('#onboardingWelcome').count() == 0
     # a damaged draft starts setup from the beginning; going back to the welcome page forgets it
     w = page(); click(w, 'Get started'); w.evaluate("()=>{let k='';for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).endsWith('mealRotationSetupDraftV1'))k=localStorage.key(i);localStorage.setItem(k,'{\"step\":\"themes\",\"nights\":5}')}")
-    w.reload(); w.get_by_role('button', name='Get started').wait_for(); click(w, 'Get started'); assert w.locator('.example-night-chip[aria-pressed=true]').count() == 7
+    w.reload(); w.get_by_role('button', name='Get started').wait_for(); click(w, 'Get started'); assert w.locator('.example-night-chip[aria-pressed=true]').count() == 8
     click(w, 'Back'); assert store(w, 'mealRotationSetupDraftV1') is None
 
     # v953 (her phone, 430 recipes and two nights): one main-meal group per night, sides and shopping words unticked, nothing lost
