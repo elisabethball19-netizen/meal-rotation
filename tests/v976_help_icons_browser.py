@@ -1,5 +1,5 @@
 """v976 (S278): Meals help lists each button with its icon. Both app files at 360px and 320px: each icon is the same drawing as the real button's; the bottom-bar rows match
-the bar (Menu and Ask AI only when it has them); Ask AI off explains how to turn it on; the other pages' help still opens; nothing sticks out sideways; Back and X close it.
+the bar (Menu and Ask AI only when it has them); Ask AI off explains how to turn it on; v978: the same for Meal Groups, Groceries and Ask AI help; nothing sticks out sideways; Back and X close it.
 Run: python3 tests/v976_help_icons_browser.py [index.html|meal-rotation-test.html] (shots in /tmp/v976)"""
 import sys
 from pathlib import Path
@@ -42,11 +42,36 @@ def run(browser, name):
             for n, h in enumerate(('Tap a meal', 'Tap a day', 'Settings')):
                 p.evaluate("t=>{const c=document.querySelector('.help-heading').parentElement,h=[...c.querySelectorAll('.help-heading')].find(e=>e.textContent===t);c.scrollTop+=h.getBoundingClientRect().top-c.getBoundingClientRect().top-10}", h); wait(100); p.screenshot(path=OUT / f'{app}-{n}.png')
         close()
-    for key, head in (('all', 'Meals help'), ('groups', 'Meal Groups help'), ('grocery', 'Groceries help'), ('ai', 'Ask AI help')):
-        if key == 'all': x("showMealPlanTabs=true;0")
-        page(key); p.locator('#help').click(); wait(200); assert head in box.inner_text()
-        if key != 'all': assert p.locator('.help-icon-row').count() == 0
-        p.screenshot(path=OUT / f'{app}-{key}.png'); close()
+    x("showMealPlanTabs=true;0"); page('all'); p.locator('#help').click(); wait(200); assert 'Meals help' in box.inner_text(); close()
+    # v978: the other pages, with Ask AI on and off
+    st = 'testStorage' if 'test' in name else 'localStorage'
+    groups_real = lambda: p.evaluate("(()=>{const shape=" + SHAPE + ";return [...document.querySelectorAll('.master-category-meal .group-inline-actions .meal-inline-action')].map(b=>[b.textContent.trim().replace('Unfavorite','Favorite'),shape(b.querySelector('svg'))])})()")
+    for ai in (True, False):
+        p.evaluate("([t,v])=>h976.x(t+\".setItem(AI_FEATURES_KEY,'\"+v+\"')\")", [st, 'on' if ai else 'off'])
+        for key, head in (('groups', 'Meal Groups help'), ('grocery', 'Groceries help')) + ((('ai', 'Ask AI help'),) if ai else ()):
+            page(key); real = {}
+            if key == 'groups':
+                if not p.locator('.group-recipe-toggle:visible').count(): p.locator('.master-category-title:visible').first.click(); wait(300)
+                if not groups_real(): p.locator('.group-recipe-toggle:visible').first.click(); wait(400)
+                real = dict(groups_real())
+            nav = [tuple(b) for b in bar()]
+            p.locator('#help').click(); wait(200); assert head in box.inner_text()
+            got = [(k.split('|')[1], v) for k, v in rows().items()]; names = [k for k, _ in got]
+            if key == 'groups':
+                assert names[:3] == ['Filter', 'Edit groups', 'More'] and got[-len(nav):] == nav, names
+                card = dict(got[3:-len(nav)]); card.pop('Sides'); assert set(card) == set(real) and ('Ask AI' in card) == ai, (set(card), set(real))
+                for k, v in card.items(): assert v == real[k], (k, v, real[k])
+            if key == 'grocery': assert names == ['Group by meal', 'Add an item', 'More', 'Choose meals', 'Hide ticked items'], names
+            if key == 'ai':
+                cards = p.locator('.ai-job-card-title').all_inner_texts(); assert names == cards and len(cards) >= 9, (names, cards)
+            assert all(v for _, v in got) and 'chevron' not in box.inner_text().lower()
+            for width in (320, 360):
+                p.set_viewport_size({'width': width, 'height': 740}); wait(100)
+                assert p.evaluate("(()=>{const c=document.querySelector('.help-heading').parentElement;return c.scrollWidth<=c.clientWidth&&[...c.querySelectorAll('.help-icon-row')].every(r=>r.querySelector('svg').getBoundingClientRect().width===22)})()"), width
+            if ai:
+                for n in range(4):
+                    p.evaluate("n=>{const c=document.querySelector('.help-heading').parentElement;c.scrollTop=250+n*430}", n); wait(100); p.screenshot(path=OUT / f'{app}-{key}-{n}.png')
+            close()
     page('top'); p.locator('#help').click(); wait(200); p.go_back(); wait(400); assert p.locator('.help-heading').count() == 0
     assert not errors, errors; c.close(); print(name, 'ok')
 
