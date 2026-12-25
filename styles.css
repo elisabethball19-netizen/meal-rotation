@@ -4141,6 +4141,29 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}
 .erase-dialog .erase-confirm{border-color:#e3c4c0}
 .erase-dialog .onboarding-copy+.onboarding-copy{margin-top:-14px}
+/* O37: Plan ahead for several days, and Planned ahead on the Meals page */
+.plan-range-hint{margin:4px 0 8px;font-size:14px;min-height:2.6em}
+.plan-ahead-day.in-range[aria-pressed=true]{background:#e3f0e9;color:#242424;font-weight:400;border-radius:0}
+.plan-ahead-day.range-first[aria-pressed=true],.plan-ahead-day.range-last[aria-pressed=true]{background:#327453;color:#fff;font-weight:600}
+.plan-ahead-day.range-first[aria-pressed=true]{border-radius:999px 0 0 999px}
+.plan-ahead-day.range-last[aria-pressed=true]{border-radius:0 999px 999px 0}
+.plan-ahead-cal-grid:has(.in-range){column-gap:0}
+.plan-span-row{display:flex;align-items:center;gap:10px;min-height:52px;padding:3px 0}
+.plan-span-name{flex:1;min-width:0;min-height:44px;border:0;background:transparent;padding:4px 0;font:inherit;font-size:calc(16px * var(--meal-text-factor, 1));line-height:1.25;color:#242424;text-align:left;overflow-wrap:anywhere}
+.plan-span-name.is-blank{color:#69717a}
+.plan-span-row .days-chip{flex:0 0 46px}
+.plan-span .plan-ahead-actions,.planned-ahead-card .plan-ahead-actions{padding-left:46px}
+.plan-suggest{display:flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;border:0;background:none;padding:8px 0;color:#22563c;font:inherit;font-size:15px;font-weight:650}
+.plan-span-hint{margin:0;font-size:13px}
+.plan-visits p{margin:8px 0 6px;font-size:14px}
+.plan-visit{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 6px;border:1px solid #d6dbe1;border-radius:12px;background:#fff;padding:10px 12px;font:inherit;color:#242424;text-align:left}
+.plan-visit span{flex:1;min-width:0}.plan-visit b{display:block;font-weight:600;font-size:16px;overflow-wrap:anywhere}.plan-visit small{font-size:13px;color:#637080}.plan-visit svg{flex:none;color:#637080}
+.plan-meal-picker .plan-ahead-section{padding-bottom:4px}
+.planned-ahead-card .plan-ahead-item{border-bottom:0;border-top:1px solid #d9e2db}
+.planned-ahead-card .plan-ahead-item:first-child{border-top:0}
+.planned-ahead-card .plan-span-name{font-size:calc(15px * var(--meal-text-factor, 1))}
+.planned-ahead-card .plan-ahead-chevron{color:inherit}
+.days-chip.has-month b{font-size:13px}
 /* S287: a week marked as decided */
 .week-decided-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 6px;padding:8px 12px;border:1px solid #e2e2e2;border-radius:12px;background:#fafafa;color:#626262;font:inherit;font-size:15px;cursor:pointer}
 .week-decided-button[aria-pressed=true]{border-color:#3f7a5c;background:#e9f4ee;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
