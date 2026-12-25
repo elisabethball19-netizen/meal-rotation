@@ -1,4 +1,4 @@
-"""v961 (S267-S276, v962): what pressing every button turned up. Both app files at 360px.
+"""v961 (S267-S276, v962, v964): what pressing every button turned up. Both app files at 360px.
 Phone Back closes a pop-up on every page, Settings and a recipe's own settings, and leaves no spent steps; Bad leftovers on a night's own meal with an 'Also cook' recipe; Next week matches Start next week;
 grocery wording; setup's suggested
 nights; a Leftovers night during a trip or a busy day. (S267, a Meal Groups section staying in place, is in sticky_sections.)
@@ -69,6 +69,18 @@ def run(b, name):
         if pop(): p.locator('[aria-modal=true] button').first.click(); wait(500)
         assert x('editId') is None and ev('bk.depth()') == depth and x('meals.map(m=>m.name).join()') == names and x('redoHistory.length') == 1, (how, ev('bk.depth()'), depth, x('redoHistory.length'))
     x("addRecipeToGroup('Rice')"); wait(500); p.locator('#name').fill('New one'); p.locator('#save').evaluate('e=>{e.click()}'); wait(700); assert 'New one' in x('meals.map(m=>m.name).join()') and ev('bk.depth()') > depth and x('redoHistory.length') == 0
+    # S277: a day that takes turns skips a group with no recipes (it stopped Start next week), also when it is the current one, paused or deleted
+    ev('bk.seed()'); x("cats.push('Lunch','Snacks'),persist()")
+    turn = lambda: x("mealPlans[0].weekdayCategories.Tuesday.join()"); start = lambda: (x("advanceMealPlanWeek(null,false,false,null,null,false)&&0"), wait(200))
+    for groups, want in ((['Lunch', 'Rice'], ['Rice', 'Rice']), (['Rice', 'Lunch'], ['Rice', 'Rice']), (['Lunch', 'Snacks'], ['Lunch', 'Lunch'])):
+        x("applyDayGroupSequence('Tuesday',%s.map(c=>groupIdentity(c,true)))" % json.dumps(groups)); assert x('sequenceProblem(mealPlans[0])') == ''
+        got = []
+        for _ in want: start(); got.append(turn())
+        assert got == want, (groups, got)
+    x("applyDayGroupSequence('Tuesday',['Lunch','Rice','Soup'].map(c=>groupIdentity(c,true)))"); seen = set()
+    for _ in range(4): start(); seen.add(turn())
+    assert seen == {'Rice', 'Soup'}, seen
+    x("applyDayGroupSequence('Tuesday',['Snacks','Rice'].map(c=>groupIdentity(c,true)))"); x("(cats=cats.filter(c=>c!=='Snacks'),mealPlans[0].weekdayCategories.Tuesday=[],weekdayCategories.Tuesday=[],persist())"); start(); assert turn() == 'Rice', turn()
     # S270: with 'Eat leftovers' on the other nights, setup gives the Leftovers group no cooking night of its own
     for eat, want in ((True, False), (False, True)):
         got = x("(()=>{resetObFlow();obFlow.nights=new Set(['Monday','Thursday']);obFlow.themes=new Set(['Soup','Leftovers']);obFlow.leftovers=%s;obChooseNights();const r=Object.fromEntries(obFlow.picks);obFlow=null;return r})()" % json.dumps(eat)); assert ('Leftovers' in got) is want, (eat, got)

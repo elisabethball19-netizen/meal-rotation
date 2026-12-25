@@ -72,6 +72,7 @@ SONNET
   S274 Back closes Settings (it left the app) and, with unsaved changes, asks first like the Close button; in an open recipe it closes that recipe's settings before the recipe.
 - S273 (found by the button test 2026-12-24; BUILT v962, nothing to check on the phone) A new recipe closed with Cancel, Back or an unsaved Delete takes its Undo step along (dropNewRecipeUndo in ui.js). Test: tests/v961_button_pass_browser.py
 - S275 (found by the button test 2026-12-24; BUILT v962, nothing to check on the phone) Container and count words follow a scaled amount: 3 bags, 2 boxes, 1 can (recipeCountText in state.js; recipe view and Shopping List; saved recipes are not changed). Test: tests/v961_button_pass_browser.py
+- S277 (her pick on a card 2026-12-24 7:44 PM Boise; BUILT v964, nothing to check on the phone) A day that takes turns between groups skips a group with no recipes, so Start next week no longer stops with 'needs a replacement'; if the group whose turn it was is deleted, the next one takes the day. Test: tests/v961_button_pass_browser.py
 
 
 OPUS
