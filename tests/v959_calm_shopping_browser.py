@@ -68,6 +68,7 @@ def run(browser, name):
     assert p.locator('.grocery-shopping-link').first.evaluate('e=>getComputedStyle(e).color') == 'rgb(107, 114, 128)'
     ev("%s.removeItem('mealRotationShoppingLinksV1')" % st); draw(); assert not p.locator('.grocery-shopping-link').count()
     # one row, nothing off the edge, even with the longest dates and the biggest text
+    pick('Both weeks'); ev('groceryMenuState.tickAll(true)'); p.wait_for_timeout(200)  # S283: so the eye shows too
     for size in p.evaluate("()=>[...new Set([...document.querySelectorAll('[data-meal-text-size]')].map(e=>e.dataset.mealTextSize))]") or [None]:
         for width in (320, 360, 412):
             p.set_viewport_size({'width': width, 'height': 800}); pick('Both weeks')

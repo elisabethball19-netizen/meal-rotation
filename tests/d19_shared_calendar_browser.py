@@ -517,7 +517,7 @@ def run(browser, name):
     assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and rows_in(1) == ['Dip'] and notes_() == [], (heads(), notes_())
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe'] and notes_() == [G]
     p.click('#redo'); p.wait_for_timeout(300); assert heads() == ['Food for Lake Tahoe', 'Snacks for Grandma'] and notes_() == [], 'Redo brings the section back'
-    # not grouped (S281): in the store sections with everything else; tapping one shows what it is for
+    # not grouped (S282): in the store sections with everything else; tapping one shows what it is for
     view('combined')
     main = lambda: [t.strip() for t in p.locator('.grocery-aisle .manual-grocery-text:has(.grocery-recipe-source) > span:first-child').all_inner_texts()]
     assert sorted(main()) == sorted(['Brats', long, '2 bags pretzels', 'Grapes', 'Dip']) and sect.count() == 0 and p.locator('.grocery-aisle .manual-grocery-item').count() == 6, main()

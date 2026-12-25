@@ -674,8 +674,12 @@ const recipeCountWord=/^((?:\([^()]*\)\s*)?)(bag|can|jar|box|package|packet|pkg|
 function recipeCountText(rest,amount){
  return String(rest).replace(recipeLoaves,'$1loafs').replace(recipeCountWord,(all,size,word,plural)=>amount>1===!!plural?all:size+(plural?word:word+(/(?:x|ch)$/i.test(word)?'es':'s'))).replace(/^((?:\([^()]*\)\s*)?)loafs\b/i,'$1loaves');
 }
+/* v984: recipe sites write a package size without brackets ('1 8 oz pkg mushrooms', '8 4 oz each chicken thighs') or leave a dash behind ('9- oz slaw mix'). Shown as '1 (8 oz) pkg mushrooms' and '9 oz slaw mix'; the saved recipe is never changed. */
+const recipeLooseSize=/^(\s*(?:\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞]))\s+(\d+(?:\.\d+)?(?:\s+|-)?(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml)\b\.?(?:\s+each\b)?)\s+(?=[a-z])/i;
+function ingredientSizeText(line){return String(line).replace(/^(\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.]+)\s*[-–]\s+(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tablespoons?|tsps?|teaspoons?)\b)/i,'$1 ').replace(recipeLooseSize,'$1 ($2) ')}
 function scaleRecipeIngredient(line,multiplier){
  if(multiplier===1||syncIngredientHeading(line))return String(line);
+ {const sized=ingredientSizeText(line);if(sized!==String(line)){const scaled=scaleRecipeIngredient(sized,multiplier);return recipeLooseSize.test(line)?scaled.replace(/^(\s*\S+(?:\s\d+\/\d+)?) \(([^()]*)\)/,'$1 $2'):scaled}}/* v984: the count is scaled, not the size; the brackets come back when it is shown */
  /* v802 (S142): '2 tsp Maggi or ½ tsp MSG' scales both amounts */
  const alt=String(line).match(/^(.+?)(\s+or\s+)((?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s*(?:[-–—]|to)\s*[\d¼½¾⅓⅔⅛⅜⅝⅞\/.]+)?\s+(?:tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|g|grams?|ml|lbs?|pounds?)\b.*)$/i);
  if(alt&&parseRecipeQuantity(alt[1]))return scaleRecipeIngredient(alt[1],multiplier)+alt[2]+scaleRecipeIngredient(alt[3],multiplier);
@@ -684,7 +688,7 @@ function scaleRecipeIngredient(line,multiplier){
  return quantity.leading+formatRecipeQuantity(quantity.lo*multiplier)+(quantity.hi!==quantity.lo?'–'+formatRecipeQuantity(quantity.hi*multiplier):'')+' '+recipeCountText(quantity.rest,quantity.hi*multiplier);
 }
 // Display only: decimal amounts read as fractions ("1.5 tsp" -> "1½ tsp"); saved recipe text is never changed.
-function ingredientDisplayText(line,multiplier=1){if(multiplier!==1)return scaleRecipeIngredient(line,multiplier);if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
+function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleRecipeIngredient(line,multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
 const groceryQuantityUnits={cup:'cup',cups:'cup',tbsp:'tbsp',tablespoon:'tbsp',tablespoons:'tbsp',tsp:'tsp',teaspoon:'tsp',teaspoons:'tsp',g:'g',gram:'g',grams:'g',kg:'kg',oz:'oz',ounce:'oz',ounces:'oz',lb:'lb',lbs:'lb',pound:'lb',pounds:'lb',ml:'ml',l:'l',liter:'l',litre:'l',clove:'clove',cloves:'clove',piece:'piece',pieces:'piece',sprig:'sprig',sprigs:'sprig'};
 // Batch 2: shopping-list wording only (recipes are never changed; user-edited grocery names win).
 // Drops parentheticals and non-shopping phrases; keeps prep words such as minced, frozen, shredded.
@@ -694,7 +698,7 @@ function groceryShoppingText(line){
  t=t.replace(/(?:\s*[,;]|\s+-)?\s*\b(?:see\s+(?:the\s+)?(?:recipe\s+)?notes?(?:\s+below)?|divided|to\s+taste|(?:for|as)\s+(?:a\s+|the\s+)?garnish(?:ing)?|(?:for|to)\s+serv(?:e|ing)|as\s+needed|plus\s+(?:more|extra)(?:\s+(?:for|to|as)\s+[a-z ]+)?)\b\.?/gi,'');
  t=t.replace(/\s*,(?:\s*,)+/g,',').replace(/^[\s,;:-]+|[\s,;:-]+$/g,'').replace(/\s{2,}/g,' ').trim();
  if(groceryAutoCleanOn()){const comma=t.indexOf(',');if(comma>0&&/^(?:(?:finely|roughly|thinly|coarsely|freshly|lightly|very)\s+)?(?:cut|chopped|diced|minced|sliced|grated|shredded|crushed|peeled|trimmed|halved|quartered|cubed|torn|julienned|mashed|melted|softened|beaten|drained|rinsed|thawed|cored|seeded|deveined|patted\s+dry|at\s+room\s+temperature|room\s+temperature)\b/i.test(t.slice(comma+1).trim()))t=t.slice(0,comma).trim()}
- return t||original.trim();
+ return ingredientSizeText(t||original.trim());
 }
 const GROCERY_AUTO_CLEAN_KEY='mealRotationAutoCleanGroceryV1';
 function groceryAutoCleanOn(){try{return localStorage.getItem(GROCERY_AUTO_CLEAN_KEY)!=='off'}catch(e){return true}}

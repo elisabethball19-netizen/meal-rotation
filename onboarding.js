@@ -490,14 +490,16 @@ function renderOnboardingWelcome(){
 function obPickDay(day){
  // v558: a night can hold several groups (they take turns). Groups toggle (square boxes); Dinners, No dinner and Add a group… act and close.
  const d=recipeBulkDialog(day,null,true),list=document.createElement('div');list.className='recipe-bulk-choice-list';
- const draw=()=>{list.replaceChildren();const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
-  const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;list.append(b)};
+ let first=null;/* v985 (her note 2026-12-25): what is picked when the window opens is listed first; rows then stay put while she taps */
+ const draw=()=>{const rows=[];const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
+  const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;rows.push([text,on,b])};
   for(const name of names){const at=obFlow.picks.get(name),mine=cooks&&at===day;opt(name,mine,()=>{if(mine){obFlow.picks.delete(name);obFlow.benched.add(name)}else{obFlow.nights.add(day);obFlow.benched.delete(name);obFlow.picks.set(name,day)}renderOnboardingWelcome();draw()},{multi:true,trail:!mine&&at&&obFlow.nights.has(at)?at.slice(0,3):''})}
   // v559: Dinners is a box like the others, so it can share a night (e.g. Soups · Dinners). With nothing else ticked the night is Dinners.
   obFlow.withDinners??=new Set();if(!here.length)obFlow.withDinners.delete(day);
   opt('Dinners',cooks&&(!here.length||obFlow.withDinners.has(day)),()=>{obFlow.nights.add(day);if(here.length){obFlow.withDinners.has(day)?obFlow.withDinners.delete(day):obFlow.withDinners.add(day)}renderOnboardingWelcome();draw()},{multi:true});
   opt(obLeftovers()?leftoverChoiceLabel():'No dinner',!cooks,()=>{for(const n of here){obFlow.picks.delete(n);obFlow.benched.add(n)}obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
-  opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
+  opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')});
+  first??=new Set(rows.flatMap((r,i)=>r[1]?[i]:[]));const top=list.scrollTop,part=lead=>rows.filter((r,i)=>first.has(i)===lead).map(r=>r[2]);list.replaceChildren(...part(true),...part(false));list.scrollTop=top};
  draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
 }
 function obChooseNights(){
@@ -696,7 +698,7 @@ function tourSteps(name){
   {page:'grocery',picture:()=>tourPicture(()=>more().click()),items:panel,title:'Decide once what you buy',text:'The *⋯* menu has your master grocery list.',tap:()=>[...picture('button')()].find(button=>button.textContent.includes('Master grocery list')),tryText:'Try tapping *Master grocery list*.',
    after:{picture:()=>tourPicture(()=>openIngredientMaster()),text:'Turn off what you always have at home, like oil or salt, and it stays off your shopping list.',tap:()=>document.querySelector('.grocery-title-actions button:nth-last-child(2)'),tryText:'Now tap the *+* at the top of the screen.'}},
   {page:'grocery',picture:()=>tourPicture(()=>openManualGroceryEditor()),items:panel,title:'Add anything else',text:'*+* is for things no meal needs, like milk. Turn on *Repeat weekly* and it’s back every week.'},
-  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. *by meal* groups the list by meal, and *ticked* hides what you’ve ticked.',...(cooking?{tap:bar('top'),tryText:'Now tap *Meals*.'}:gear)},
+  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. *by meal* switches between by meal and by store section. Once you tick something, *ticked* appears, to hide what you’ve ticked.',...(cooking?{tap:bar('top'),tryText:'Now tap *Meals*.'}:gear)},
   {page:'top',needs:()=>cooking,open:tourOpenCard,split:true,items:card('Groceries'),title:'Change one meal, just this week',text:'Each meal on Meals has its own *Groceries* button.',tap:()=>card('Groceries')()[0],tryText:tapTip('Groceries'),
    after:{split:false,picture:()=>tourPicture(()=>card('Groceries')()[0].click()),items:panel,text:'Turn items on or off for this week. Next time, the master list decides again.',...gear}},
   {page:cooking?'top':'grocery',picture:()=>tourSettings('groceries',copy=>copy.querySelectorAll('[data-settings-group="groceries"] label.settings-display-option').forEach(label=>label.classList.add('tour-lit'))),items:picture('.tour-lit'),row:true,title:'Set it up once',text:'*Settings > Groceries* tidies the wording and can link each item to your store.'}];
@@ -773,7 +775,7 @@ function showTourStep(at,tried=0,slide=null){
  nav.className='onboarding-nav';if(at||tried)nav.append(obButton('Back','onboarding-back',tourBack));
  /* Next always does what the tap does, so no part and no Try tapping line is missed (v973, her check) */
  const taps=step.after||step.tap,last=at===tour.steps.length-1&&!taps;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():tapTourStep()));
- const hint=step.tryText?tourText(step.tryText,step.split):null;hint?.classList.add('meal-tour-try');
+ const hint=step.tryText?tourText(step.tryText,step.split):null;if(hint){hint.classList.add('meal-tour-try');hint.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V5a1.75 1.75 0 0 1 3.5 0v5.5m0-.8a1.75 1.75 0 0 1 3.5 0v1.3m0-.4a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1-6 6h-1.3a6 6 0 0 1-4.7-2.3l-3.4-4.5a1.6 1.6 0 0 1 2.5-2L9 14.3"/></svg><span></span>';hint.lastChild.append(...tourText(step.tryText,step.split).childNodes)}
  card.replaceChildren(top,title,tourText(say(step.text),step.split),...(hint?[hint]:[]),...(step.more?[tourText(step.more)]:[]),nav);card.scrollTop=0;
  window.scrollTo({top:0,behavior:'instant'});placeMealTour(true);if(!slide)tourTipIn();title.focus({preventScroll:true});
  const list=document.getElementById('list');if(list)tour.watch.observe(list,{childList:true,subtree:true});
@@ -782,10 +784,12 @@ function showTourStep(at,tried=0,slide=null){
 /* nothing in a tutorial snaps onto the screen (v971, her check): the dimming, the words and the ring fade in */
 function tourEaseIn(...parts){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const part of parts)part?.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'})}
 function tourTipIn(){const tour=mealTour;tour.tipAt=performance.now();tour.hinted=new Set();tourEaseIn(tour.overlay.querySelector('.meal-tour-card'));tourHintIn()}
-/* the tip first, to be read; two seconds later its Try tapping line and the flashing button, together (v972, her yes). The line keeps its place and the button works from the start */
+/* a screen that asks for a tap has no green button: its first tester only ever saw Next (v983). Going on without the tap is a quiet button that does the same */
+function tourNextLook(){const card=mealTour.overlay.querySelector('.meal-tour-card'),next=card.querySelector('.onboarding-next'),quiet=!!card.querySelector('.meal-tour-try');if(!next||next.classList.contains('meal-tour-skip')===quiet)return;next.classList.toggle('meal-tour-skip',quiet);next.classList.toggle('onboarding-primary',!quiet);next.textContent=quiet?'Skip this step':'Next'}
+/* the tip first, to be read; a second later its Try tapping line and the flashing button, together (v972; one second since v983). The line keeps its place and the button works from the start */
 function tourHintIn(){
- const tour=mealTour,since=performance.now()-tour.tipAt,duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:450,delay=2000;if(!(since<delay+duration))return;
- for(const part of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-try,.meal-tour-own'))if(!tour.hinted.has(part)){tour.hinted.add(part);part.animate([{opacity:0},{opacity:1}],{duration,delay,easing:'ease-out',fill:'backwards'}).currentTime=since}
+ const tour=mealTour,since=performance.now()-tour.tipAt,duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:450,delay=1000;if(!(since<delay+duration))return;
+ for(const part of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-try,.meal-tour-skip,.meal-tour-own'))if(!tour.hinted.has(part)){tour.hinted.add(part);part.animate([{opacity:0},{opacity:1}],{duration,delay,easing:'ease-out',fill:'backwards'}).currentTime=since}
 }
 /* a step on another page (v967, her ask): first that page as it is, only its button in the bottom bar lit, then the dimming and the card */
 function showTourPage(step){
@@ -822,7 +826,11 @@ function tourButtonBox(el){
 }
 /* where a pictured pop-up can end above the card without cutting a row in half */
 /* rows, buttons and lines of text that a frame should not cut through */
-function tourRows(panel){return [...panel.querySelectorAll('label,button,input,textarea,select,p,h2,h3,h4,svg,span')].flatMap(el=>{if(!el.matches('p,h2,h3,h4,span'))return [el.getBoundingClientRect()];const range=document.createRange();range.selectNodeContents(el);return [...range.getClientRects()]}).filter(r=>r.width>1&&r.height>1&&r.height<130)}
+function tourRows(panel){
+ const rects=[...panel.querySelectorAll('label,button,input,textarea,select,svg')].map(el=>el.getBoundingClientRect()),words=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT),range=document.createRange();
+ while(words.nextNode())if(words.currentNode.data.trim()){range.selectNodeContents(words.currentNode);rects.push(...range.getClientRects())}/* every line of words, whatever holds it */
+ return rects.filter(r=>r.width>1&&r.height>1&&r.height<130);
+}
 function tourCleanStart(panel,limit){
  const rows=tourRows(panel);
  let start=limit;for(let i=0;i<30;i++){const cut=rows.filter(r=>r.top<start-1&&r.bottom>start+1);if(!cut.length)break;start=Math.max(...cut.map(r=>r.bottom))+1}
@@ -832,7 +840,7 @@ function tourCleanEnd(panel,limit){
  const top=panel.getBoundingClientRect().top,rows=tourRows(panel);
  /* room under a switch or an icon, too */const marks=[...panel.querySelectorAll('input,svg')].map(el=>el.getBoundingClientRect()).filter(r=>r.width>1&&r.height>1&&r.height<130);
  let end=limit;for(let i=0;i<30;i++){const cut=[...rows.filter(r=>r.top<end-1&&r.bottom>end+1),...marks.filter(r=>r.top<end-1&&r.bottom>end-5)];if(!cut.length)break;end=Math.min(...cut.map(r=>r.top))-1}
- return end-top>70?end:limit;
+ return end-top>45?end:limit;
 }
 function placeMealTour(scroll=false){
  const tour=mealTour;if(!tour||tour.rising)return;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card'),picture=tour.overlay.querySelector('.meal-tour-picture'),settings=!!picture?.querySelector('.meal-tour-page'),W=innerWidth,H=innerHeight,gap=12,popup=!!step.items.popup&&!tour.peek,pad=popup?0:4;/* a pop-up's frame is its own edge, so nothing behind it shows (v969, her check) */
@@ -873,7 +881,7 @@ function placeMealTour(scroll=false){
   /* on the dimmed page the pulse is white, on a lit part green (v971, her check) */ring.classList.toggle('meal-tour-tap-dim',!frame||frame[0]===box.left&&frame[1]===box.top&&frame[2]===box.width&&frame[3]===box.height);
   ring.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px';if(inBar){holes.push([box.left,box.top,box.width,box.height]);holes.at(-1).own=true}
  }else{ring?.remove();if(!tour.slide)card.querySelector('.meal-tour-try')?.remove()}
- tour.holes=holes;tour.bar=navTop-2;drawTour(holes);if(!tour.slide)tourHintIn();
+ tourNextLook();tour.holes=holes;tour.bar=navTop-2;drawTour(holes);if(!tour.slide)tourHintIn();
 }
 function drawTour(holes){
  const tour=mealTour,svg=tour.overlay.querySelector('.meal-tour-dim');

@@ -1412,7 +1412,7 @@ input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px
 #list .grocery-compact-header .master-grocery-plan-filters{flex:1 0 100%!important;}
 .grocery-week-options{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%;min-width:0;}.master-grocery-plan-filters .grocery-week-options label{display:flex;gap:10px;min-height:44px;max-width:100%;white-space:normal;}.grocery-week-options span{min-width:0;overflow-wrap:anywhere;}
 .grocery-choose-meals{min-width:44px;min-height:44px;}.grocery-choose-meals svg{width:25px;height:25px;}
-.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.grocery-aisle:first-child h3{margin-top:6px}.manual-grocery-edit[hidden]{display:none!important}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
+.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.grocery-aisle:first-child h3{margin-top:6px}.manual-grocery-edit[hidden],.grocery-header-icons>.top-action-icon[hidden]{display:none!important}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
 
 .grocery-checkbox-target{position:relative;display:flex;flex:0 0 18px;width:18px;height:18px;}.grocery-checkbox-target input{position:relative;z-index:1;}.grocery-checkbox-target::before{content:"";position:absolute;inset:-13px;}.manual-grocery-item,.master-grocery-item{min-height:44px;}
 
@@ -3209,6 +3209,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 /* v556: import before groups */
 .onboarding-themes .recipe-bulk-choice .setup-tag-count{flex:none;min-width:0;color:#8a939e;font-size:13px}
 .setup-pick-multi .setup-pick-dot{border-radius:4px}
+.setup-pick-multi.is-current .setup-pick-dot{border-color:#56616d;box-shadow:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5l4.2 4.2 8.8-9.4' fill='none' stroke='%23444' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}/* v985: the same check as the app's other boxes */
 .setup-pick>.setup-pick-day{flex:none;margin-left:auto;font-size:13px;color:#5c6670}
 .setup-pick-done{display:block;width:100%;margin-top:12px}
 .setup-picked-note{margin:-4px 0 10px}
@@ -4072,7 +4073,11 @@ body:has(> .meal-tour){padding-bottom:70vh}
 .meal-tour-top{display:flex;align-items:center;justify-content:space-between;margin-right:-9px;color:#626262;font-size:calc(13px*var(--meal-text-factor,1))}
 .meal-tour-card h2{margin:0 0 6px;font-size:calc(19px*var(--meal-text-factor,1));line-height:1.3;outline:none}
 .meal-tour-card p{margin:0 0 10px;color:#444;font-size:calc(15px*var(--meal-text-factor,1));line-height:1.45}
-.meal-tour-card .onboarding-nav{margin-top:12px}.meal-tour-icon{display:inline-block;width:1.35em;height:1.35em;margin:0 1px;vertical-align:-.32em;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.meal-tour-name{white-space:nowrap}
+.meal-tour-card .onboarding-nav{margin-top:12px}
+/* v983: the tap a screen asks for is the clearest thing on it: a band from edge to edge, so it never looks like a button itself */
+.meal-tour-card p.meal-tour-try{display:flex;align-items:center;gap:10px;margin:12px -18px 0;padding:11px 18px;background:#e1f0e8;color:#22563c;font-size:calc(17px*var(--meal-text-factor,1));font-weight:600;line-height:1.35}.meal-tour-try>svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.meal-tour-try b{font-weight:800}.meal-tour-card .meal-tour-try~.onboarding-nav{margin:4px 0 -8px}
+.meal-tour-card .meal-tour-skip{min-width:0;min-height:44px;padding:8px 4px;border:0;background:none;box-shadow:none;color:#626262;font:500 calc(14px*var(--meal-text-factor,1))/1.3 system-ui,-apple-system,sans-serif;cursor:pointer}
+.meal-tour-icon{display:inline-block;width:1.35em;height:1.35em;margin:0 1px;vertical-align:-.32em;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.meal-tour-name{white-space:nowrap}
 /* v967: the button to try; the next words wait while what it opens slides or pops open */
 .meal-tour-tap{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:0;border:2.5px solid #327453;border-radius:12px;background:none;animation:meal-tour-tap 1.6s ease-out infinite}.meal-tour-tap::before{content:'';position:absolute;inset:-6px}
 .meal-tour-tap-dim{animation-name:meal-tour-tap-dim}@keyframes meal-tour-tap-dim{0%{box-shadow:0 0 0 0 #fff}70%,100%{box-shadow:0 0 0 13px #fff0}}
@@ -4707,8 +4712,12 @@ const recipeCountWord=/^((?:\([^()]*\)\s*)?)(bag|can|jar|box|package|packet|pkg|
 function recipeCountText(rest,amount){
  return String(rest).replace(recipeLoaves,'$1loafs').replace(recipeCountWord,(all,size,word,plural)=>amount>1===!!plural?all:size+(plural?word:word+(/(?:x|ch)$/i.test(word)?'es':'s'))).replace(/^((?:\([^()]*\)\s*)?)loafs\b/i,'$1loaves');
 }
+/* v984: recipe sites write a package size without brackets ('1 8 oz pkg mushrooms', '8 4 oz each chicken thighs') or leave a dash behind ('9- oz slaw mix'). Shown as '1 (8 oz) pkg mushrooms' and '9 oz slaw mix'; the saved recipe is never changed. */
+const recipeLooseSize=/^(\s*(?:\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞]))\s+(\d+(?:\.\d+)?(?:\s+|-)?(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml)\b\.?(?:\s+each\b)?)\s+(?=[a-z])/i;
+function ingredientSizeText(line){return String(line).replace(/^(\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.]+)\s*[-–]\s+(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tablespoons?|tsps?|teaspoons?)\b)/i,'$1 ').replace(recipeLooseSize,'$1 ($2) ')}
 function scaleRecipeIngredient(line,multiplier){
  if(multiplier===1||syncIngredientHeading(line))return String(line);
+ {const sized=ingredientSizeText(line);if(sized!==String(line)){const scaled=scaleRecipeIngredient(sized,multiplier);return recipeLooseSize.test(line)?scaled.replace(/^(\s*\S+(?:\s\d+\/\d+)?) \(([^()]*)\)/,'$1 $2'):scaled}}/* v984: the count is scaled, not the size; the brackets come back when it is shown */
  /* v802 (S142): '2 tsp Maggi or ½ tsp MSG' scales both amounts */
  const alt=String(line).match(/^(.+?)(\s+or\s+)((?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\.?\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s*(?:[-–—]|to)\s*[\d¼½¾⅓⅔⅛⅜⅝⅞\/.]+)?\s+(?:tsp|teaspoons?|tbsp|tablespoons?|cups?|oz|ounces?|g|grams?|ml|lbs?|pounds?)\b.*)$/i);
  if(alt&&parseRecipeQuantity(alt[1]))return scaleRecipeIngredient(alt[1],multiplier)+alt[2]+scaleRecipeIngredient(alt[3],multiplier);
@@ -4717,7 +4726,7 @@ function scaleRecipeIngredient(line,multiplier){
  return quantity.leading+formatRecipeQuantity(quantity.lo*multiplier)+(quantity.hi!==quantity.lo?'–'+formatRecipeQuantity(quantity.hi*multiplier):'')+' '+recipeCountText(quantity.rest,quantity.hi*multiplier);
 }
 // Display only: decimal amounts read as fractions ("1.5 tsp" -> "1½ tsp"); saved recipe text is never changed.
-function ingredientDisplayText(line,multiplier=1){if(multiplier!==1)return scaleRecipeIngredient(line,multiplier);if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
+function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleRecipeIngredient(line,multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
 const groceryQuantityUnits={cup:'cup',cups:'cup',tbsp:'tbsp',tablespoon:'tbsp',tablespoons:'tbsp',tsp:'tsp',teaspoon:'tsp',teaspoons:'tsp',g:'g',gram:'g',grams:'g',kg:'kg',oz:'oz',ounce:'oz',ounces:'oz',lb:'lb',lbs:'lb',pound:'lb',pounds:'lb',ml:'ml',l:'l',liter:'l',litre:'l',clove:'clove',cloves:'clove',piece:'piece',pieces:'piece',sprig:'sprig',sprigs:'sprig'};
 // Batch 2: shopping-list wording only (recipes are never changed; user-edited grocery names win).
 // Drops parentheticals and non-shopping phrases; keeps prep words such as minced, frozen, shredded.
@@ -4727,7 +4736,7 @@ function groceryShoppingText(line){
  t=t.replace(/(?:\s*[,;]|\s+-)?\s*\b(?:see\s+(?:the\s+)?(?:recipe\s+)?notes?(?:\s+below)?|divided|to\s+taste|(?:for|as)\s+(?:a\s+|the\s+)?garnish(?:ing)?|(?:for|to)\s+serv(?:e|ing)|as\s+needed|plus\s+(?:more|extra)(?:\s+(?:for|to|as)\s+[a-z ]+)?)\b\.?/gi,'');
  t=t.replace(/\s*,(?:\s*,)+/g,',').replace(/^[\s,;:-]+|[\s,;:-]+$/g,'').replace(/\s{2,}/g,' ').trim();
  if(groceryAutoCleanOn()){const comma=t.indexOf(',');if(comma>0&&/^(?:(?:finely|roughly|thinly|coarsely|freshly|lightly|very)\s+)?(?:cut|chopped|diced|minced|sliced|grated|shredded|crushed|peeled|trimmed|halved|quartered|cubed|torn|julienned|mashed|melted|softened|beaten|drained|rinsed|thawed|cored|seeded|deveined|patted\s+dry|at\s+room\s+temperature|room\s+temperature)\b/i.test(t.slice(comma+1).trim()))t=t.slice(0,comma).trim()}
- return t||original.trim();
+ return ingredientSizeText(t||original.trim());
 }
 const GROCERY_AUTO_CLEAN_KEY='mealRotationAutoCleanGroceryV1';
 function groceryAutoCleanOn(){try{return testStorage.getItem(GROCERY_AUTO_CLEAN_KEY)!=='off'}catch(e){return true}}
@@ -8894,11 +8903,11 @@ function openHelpModal(){
  const jobText={idea:['New recipe idea','Get ideas for new recipes.'],fridge:['What’s in my fridge','Say what you have, and get recipes that use it.'],write:['Write a recipe','Say what you’d like, and get the full recipe.'],convert:['Change a recipe','Make it less spicy, dairy-free or quicker.'],scale:['Scale a recipe','Rewrite it at a new size.'],like:['Would I like it?','Check a recipe against your family’s tastes.'],ask:['Ask a question','Ask anything about a recipe.'],out:['Out of an ingredient','Get a swap for what’s missing.'],feedback:['Give feedback','Say how a meal went.'],regroup:['Group ideas','Get simpler ways to group your recipes.']};
  const items=page==='grocery'?[
   ['At the top','',[
-   ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and one list.'),
+   ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and by store section.'),
    ...live('.grocery-add-manual','Add an item','Add something no meal needs. Turn on Repeat weekly to add it every week.'),
    ...live('[aria-label="More grocery options"]','More','Open the master grocery list, tick everything, or add groceries for a trip.'),
    ...live('.grocery-choose-meals','Choose meals','Pick which meals to shop for.'),
-   ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Hide what you’ve ticked, or show it again.')]],
+   ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Appears once you tick something. Hides what you’ve ticked, or shows it again.')]],
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it. When items are sorted by meal, tapping an item edits it.']],
   ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],
@@ -10575,8 +10584,9 @@ const GROCERY_PERIOD_WEEK_KEY='mealRotationGroceryPeriodWeekV1';
 function groceryWeekStart(){/* S249: the plan's own week, as the meals use; it read an old saved calendar that no longer moved on */const plan=mealPlans.find(p=>p.id===activePlanId)||mealPlans[0];return cookingLocalDate(plan?mealPlanWeekStart(plan):cookingPlanningWeekStart(new Date()))}
 function saveGroceryPeriod(period){testStorage.setItem(GROCERY_PERIOD_KEY,period);try{testStorage.setItem(GROCERY_PERIOD_WEEK_KEY,groceryWeekStart())}catch(_){}}
 function applyGroceryWeekRollover(){try{const period=readGroceryPeriod(),start=groceryWeekStart(),chosen=testStorage.getItem(GROCERY_PERIOD_WEEK_KEY);if(!chosen){testStorage.setItem(GROCERY_PERIOD_WEEK_KEY,start);return}if(chosen<start&&(period==='next'||period==='both'))testStorage.setItem(GROCERY_PERIOD_KEY,'current');if(chosen!==start)testStorage.setItem(GROCERY_PERIOD_WEEK_KEY,start)}catch(_){}}
-function groceryWeekDates(period){const start=parseCookingLocalDate(groceryWeekStart()),add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},fmt=(a,b)=>{const m=d=>d.toLocaleDateString(undefined,{month:'short'});return m(a)+' '+a.getDate()+' \u2013 '+(m(a)===m(b)?'':m(b)+' ')+b.getDate()};
- return period==='current'?fmt(start,add(start,6)):period==='next'?fmt(add(start,7),add(start,13)):period==='both'?fmt(start,add(start,13)):''}
+/* v984 (her ask 2026-12-25): the dates are the days being shopped for. In the setup week the list starts on the setup day (getGroceryContributions), so 'This week' starts there too. */
+function groceryWeekDates(period){const start=parseCookingLocalDate(groceryWeekStart()),add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},setup=typeof setupGroceryFrom==='function'?setupGroceryFrom():'',from=setup>cookingLocalDate(start)&&setup<=cookingLocalDate(add(start,6))?parseCookingLocalDate(setup):start,fmt=(a,b)=>{const m=d=>d.toLocaleDateString(undefined,{month:'short'});return m(a)+' '+a.getDate()+(+a===+b?'':' \u2013 '+(m(a)===m(b)?'':m(b)+' ')+b.getDate())};
+ return period==='current'?fmt(from,add(start,6)):period==='next'?fmt(add(start,7),add(start,13)):period==='both'?fmt(from,add(start,13)):''}
 function groceryWeekBannerText(period){const name={current:'this week',next:'next week',both:'2 weeks'}[period];return name?'Shopping for '+name+' \u00b7 '+groceryWeekDates(period):'No week selected'}
 const collapsedGroceryMeals=new Set();
 function manualGroceryItems(){const items=JSON.parse(testStorage.getItem(MANUAL_GROCERIES_KEY)||'[]');validateManualGroceryItems(items);return items}
@@ -10631,7 +10641,7 @@ function askAddTypedIngredient(value){return new Promise(resolve=>{const shade=d
  for(const [icon,label,result] of [['save','Add it',true],['delete','Leave it out',false],['cancel','Keep editing',null]]){const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=()=>finish(result);actions.append(b)}
  shade.onclick=e=>{if(e.target===shade)finish(null)};panel.append(heading,actions);shade.append(panel);document.body.append(shade)})}
 const manualRecipeOpen=new Set();
-/* S281 (her ask 2026-12-25): as one list, the Shopping List goes by store section: the master grocery list's sections, order and names.
+/* S282 (her ask 2026-12-25): as one list, the Shopping List goes by store section: the master grocery list's sections, order and names.
    The recipe's own wording decides, as it does there; a reworded or typed item falls back to its text. What fits nowhere is under Other. */
 function groceryAisle(text,original=''){
  const store=readIngredientMaster(),find=line=>{const raw=line?ingredientMasterKey(line):'';if(!raw)return 'other';const key=ingredientMasterKeys(line,store)[0]||raw,label=store?.items?.[key]?.label||(key===raw?ingredientMasterLabel(line):key),cat=ingredientMasterCategory(key,label);return cat==='other'?ingredientMasterCategory((key+'s').replace(/ys$/,'ies'),label+'s'):cat};
@@ -11156,11 +11166,11 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
     msg.textContent=groceryPeriod==='none'?'Select a week to show recipe groceries.':mealPlans.every(plan=>masterGroceryExcludedPlanIds.has(String(plan.id)))?'Select a meal plan to show groceries.':'No selected recipe groceries.';
     rows.append(msg);
    }
-   const grouped=testStorage.getItem('mealRotationGroceryViewV1')==='meal',sections=new Map(),aisles=grouped?null:groceryAisleSections();
+   const grouped=testStorage.getItem('mealRotationGroceryViewV1')==='meal',sections=new Map(),aisles=grouped?null:groceryAisleSections();let ticked=[...manualGroceryItems(),...restockGroceries()].some(item=>item.checked);
    const displayed=grouped?[...getGroceryContributions(false,groceryPeriod).reduce((map,s)=>{const key=JSON.stringify([s.occurrence,s.scheduledDate]);if(!map.has(key))map.set(key,[]);map.get(key).push(s);return map},new Map()).entries()].flatMap(([occurrence,sources])=>[...getMasterGroceryItems(sources)].map(([key,line])=>[key,{...line,section:occurrence}])):[...groceries];
    const groupedPlanCount=grouped?new Set(displayed.flatMap(([,line])=>line.contributions.map(s=>String(s.planId)))).size:0;
    displayed.sort((a,b)=>Number(groceryItemChecked(b[0],b[1]))-Number(groceryItemChecked(a[0],a[1]))).forEach(([key,line])=>{
-    if(testStorage.getItem('mealRotationHideCheckedGroceriesV1')==='true'&&groceryItemChecked(key,line))return;
+    if(groceryItemChecked(key,line)){ticked=true;if(testStorage.getItem('mealRotationHideCheckedGroceriesV1')==='true')return}
     let container=grouped?rows:aisles.at(line.line,line.contributions[0]?.original);if(grouped){if(!sections.has(line.section)){const section=document.createElement('section');section.className='grocery-meal-section';const header=document.createElement('div');header.className='grocery-meal-heading';const title=document.createElement('button'),toggle=document.createElement('button'),body=document.createElement('div'),contribution=line.contributions[0];title.type=toggle.type='button';if(contribution.extraMeal)section.classList.add('grocery-extra-section');/* v762: Other meals keep their sage tint */title.className='grocery-meal-title';title.textContent=contribution.mealName;section.dataset.mealId=String(contribution.mealId);title.onclick=()=>openGroceryRecipeSource({...contribution,ingredientToken:null});/* v576: the meal name opens the recipe at the top, not at an ingredient *//* v574: the header takes its day card's colour and shows the day (and the meal tab when several are in use) */if(contribution.day&&contribution.scheduledDate){header.classList.add('grocery-meal-heading-day');header.style.background=typeof colorForDay==='function'?colorForDay(contribution.day):'';const dayLabel=document.createElement('span');dayLabel.className='grocery-day-label';const abbr=document.createElement('b');abbr.textContent=String(contribution.day).slice(0,3).toUpperCase();const num=document.createElement('span');num.textContent=String(Number(String(contribution.scheduledDate).slice(8,10)));dayLabel.append(abbr,num);header.append(dayLabel);if(groupedPlanCount>1){const plan=mealPlans.find(p=>String(p.id)===String(contribution.planId));if(plan?.name){const tab=document.createElement('span');tab.className='grocery-meal-tab';tab.textContent=plan.name;title.prepend(tab)}}section.dataset.sortDate=contribution.scheduledDate;section.dataset.sortPlan=String(mealPlans.findIndex(p=>String(p.id)===String(contribution.planId)))}else section.dataset.sortDate='9999';toggle.className='iconbtn';toggle.setAttribute('aria-label','Ingredients for '+contribution.mealName);const disclosure=()=>{const closed=collapsedGroceryMeals.has(line.section);body.hidden=closed;setIconButton(toggle,closed?'down':'up','Ingredients for '+contribution.mealName);toggle.setAttribute('aria-expanded',String(!closed))};toggle.onclick=()=>{if(collapsedGroceryMeals.has(line.section))collapsedGroceryMeals.delete(line.section);else collapsedGroceryMeals.add(line.section);disclosure()};disclosure();header.append(title,toggle);section.append(header,body);sections.set(line.section,body);rows.append(section)}container=sections.get(line.section)}
     const row=document.createElement('div');row.className='master-grocery-item';
     const check=document.createElement('input');check.type='checkbox';check.checked=groceryItemChecked(key,line);
@@ -11191,6 +11201,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    appendSpiceMixNotices(rows,updateRows);
    if(typeof appendEventNotices==='function')appendEventNotices(rows,updateRows);/* S245: above everything else */
    appendManualGroceries(rows,updateRows,aisles);appendRestockGroceries(rows,updateRows);/* S254 */
+   const eye=panel.querySelector('.grocery-header-icons>.top-action-icon');if(eye)eye.hidden=!ticked;/* S283 (her tester, 2026-12-25): the eye shows only while something is ticked, so a tap always does something and hidden items can always come back */
   }
   const chooseMeals=document.createElement('button');chooseMeals.type='button';chooseMeals.className='iconbtn grocery-choose-meals';
   chooseMeals.title='Choose meals';chooseMeals.setAttribute('aria-label','Choose meals');chooseMeals.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>';
@@ -11235,7 +11246,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    footer.append(save,cancel);box.append(footer);overlay.append(box);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);
   };
   const toolbar=list.querySelector(':scope > .top-controls');
-  const icons=document.createElement('div');icons.className='grocery-header-icons';icons.append(chooseMeals);if(toolbar){icons.append(...toolbar.children);toolbar.remove()}const titleActions=document.createElement('div');titleActions.className='grocery-title-actions';groceryHeader.append(titleActions);const expandAll=expand=>{if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){const key=JSON.stringify([source.occurrence,source.scheduledDate]);if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}for(const key of eventGrocerySections(()=>{}).keys())if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}else for(const line of getMasterGroceryItems().values()){const key=groceryTextKey(line);if(expand)expandedGrocerySources.add(key);else expandedGrocerySources.delete(key)}updateRows()};const expandState=()=>{let total=0,open=0;if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){total++;if(!collapsedGroceryMeals.has(JSON.stringify([source.occurrence,source.scheduledDate])))open++}for(const key of eventGrocerySections(()=>{}).keys()){total++;if(!collapsedGroceryMeals.has(key))open++}}else for(const line of getMasterGroceryItems().values()){total++;if(expandedGrocerySources.has(groceryTextKey(line)))open++}return{allOpen:!total||open===total,allClosed:!total||open===0}};const moreGroceries=document.createElement('button');moreGroceries.type='button';moreGroceries.className='iconbtn';setIconButton(moreGroceries,'more','More grocery options');moreGroceries.onclick=()=>openGroceryMoreMenu(expandAll,expandState);titleActions.append(view,addManual,moreGroceries);/* v899 (her ask 2026-12-21): + then ⋯, like Meal Groups *//* v864 (her note 2026-12-19 12:48 PM, a busy row): Show tips moved into the ⋯ menu, Import a list into the + pop-up */icons.prepend(weekSummary);panel.append(icons);if(weekTip)panel.append(weekTip);
+  const icons=document.createElement('div');icons.className='grocery-header-icons';if(toolbar){icons.append(...toolbar.children);toolbar.remove()}icons.append(chooseMeals);/* S283: the eye sits before the filter, so nothing moves when it appears */const titleActions=document.createElement('div');titleActions.className='grocery-title-actions';groceryHeader.append(titleActions);const expandAll=expand=>{if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){const key=JSON.stringify([source.occurrence,source.scheduledDate]);if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}for(const key of eventGrocerySections(()=>{}).keys())if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}else for(const line of getMasterGroceryItems().values()){const key=groceryTextKey(line);if(expand)expandedGrocerySources.add(key);else expandedGrocerySources.delete(key)}updateRows()};const expandState=()=>{let total=0,open=0;if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){total++;if(!collapsedGroceryMeals.has(JSON.stringify([source.occurrence,source.scheduledDate])))open++}for(const key of eventGrocerySections(()=>{}).keys()){total++;if(!collapsedGroceryMeals.has(key))open++}}else for(const line of getMasterGroceryItems().values()){total++;if(expandedGrocerySources.has(groceryTextKey(line)))open++}return{allOpen:!total||open===total,allClosed:!total||open===0}};const moreGroceries=document.createElement('button');moreGroceries.type='button';moreGroceries.className='iconbtn';setIconButton(moreGroceries,'more','More grocery options');moreGroceries.onclick=()=>openGroceryMoreMenu(expandAll,expandState);titleActions.append(view,addManual,moreGroceries);/* v899 (her ask 2026-12-21): + then ⋯, like Meal Groups *//* v864 (her note 2026-12-19 12:48 PM, a busy row): Show tips moved into the ⋯ menu, Import a list into the + pop-up */icons.prepend(weekSummary);panel.append(icons);if(weekTip)panel.append(weekTip);
   panel.append(rows);list.append(panel);updateRows();
  }
  function toggleMasterGroceryTab(){
@@ -16635,14 +16646,16 @@ function renderOnboardingWelcome(){
 function obPickDay(day){
  // v558: a night can hold several groups (they take turns). Groups toggle (square boxes); Dinners, No dinner and Add a group… act and close.
  const d=recipeBulkDialog(day,null,true),list=document.createElement('div');list.className='recipe-bulk-choice-list';
- const draw=()=>{list.replaceChildren();const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
-  const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;list.append(b)};
+ let first=null;/* v985 (her note 2026-12-25): what is picked when the window opens is listed first; rows then stay put while she taps */
+ const draw=()=>{const rows=[];const cooks=obFlow.nights.has(day),names=obSetupThemes(),here=names.filter(t=>obFlow.picks.get(t)===day);
+  const opt=(text,on,click,{multi=false,trail=''}={})=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-choice setup-pick'+(multi?' setup-pick-multi':'')+(on?' is-current':'');b.setAttribute('aria-pressed',String(on));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;b.append(dot,t);if(trail){const s=document.createElement('span');s.className='setup-pick-day';s.textContent=trail;b.append(s)}b.onclick=click;rows.push([text,on,b])};
   for(const name of names){const at=obFlow.picks.get(name),mine=cooks&&at===day;opt(name,mine,()=>{if(mine){obFlow.picks.delete(name);obFlow.benched.add(name)}else{obFlow.nights.add(day);obFlow.benched.delete(name);obFlow.picks.set(name,day)}renderOnboardingWelcome();draw()},{multi:true,trail:!mine&&at&&obFlow.nights.has(at)?at.slice(0,3):''})}
   // v559: Dinners is a box like the others, so it can share a night (e.g. Soups · Dinners). With nothing else ticked the night is Dinners.
   obFlow.withDinners??=new Set();if(!here.length)obFlow.withDinners.delete(day);
   opt('Dinners',cooks&&(!here.length||obFlow.withDinners.has(day)),()=>{obFlow.nights.add(day);if(here.length){obFlow.withDinners.has(day)?obFlow.withDinners.delete(day):obFlow.withDinners.add(day)}renderOnboardingWelcome();draw()},{multi:true});
   opt(obLeftovers()?leftoverChoiceLabel():'No dinner',!cooks,()=>{for(const n of here){obFlow.picks.delete(n);obFlow.benched.add(n)}obFlow.withDinners.delete(day);obFlow.nights.delete(day);d.close();renderOnboardingWelcome()});
-  opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')})};
+  opt('Add a group…',false,()=>{d.close();obFlow.returnDay=day;obGo('themes')});
+  first??=new Set(rows.flatMap((r,i)=>r[1]?[i]:[]));const top=list.scrollTop,part=lead=>rows.filter((r,i)=>first.has(i)===lead).map(r=>r[2]);list.replaceChildren(...part(true),...part(false));list.scrollTop=top};
  draw();d.panel.append(list,obButton('Done','onboarding-primary setup-pick-done',()=>d.close()));
 }
 function obChooseNights(){
@@ -16841,7 +16854,7 @@ function tourSteps(name){
   {page:'grocery',picture:()=>tourPicture(()=>more().click()),items:panel,title:'Decide once what you buy',text:'The *⋯* menu has your master grocery list.',tap:()=>[...picture('button')()].find(button=>button.textContent.includes('Master grocery list')),tryText:'Try tapping *Master grocery list*.',
    after:{picture:()=>tourPicture(()=>openIngredientMaster()),text:'Turn off what you always have at home, like oil or salt, and it stays off your shopping list.',tap:()=>document.querySelector('.grocery-title-actions button:nth-last-child(2)'),tryText:'Now tap the *+* at the top of the screen.'}},
   {page:'grocery',picture:()=>tourPicture(()=>openManualGroceryEditor()),items:panel,title:'Add anything else',text:'*+* is for things no meal needs, like milk. Turn on *Repeat weekly* and it’s back every week.'},
-  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. *by meal* groups the list by meal, and *ticked* hides what you’ve ticked.',...(cooking?{tap:bar('top'),tryText:'Now tap *Meals*.'}:gear)},
+  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. *by meal* switches between by meal and by store section. Once you tick something, *ticked* appears, to hide what you’ve ticked.',...(cooking?{tap:bar('top'),tryText:'Now tap *Meals*.'}:gear)},
   {page:'top',needs:()=>cooking,open:tourOpenCard,split:true,items:card('Groceries'),title:'Change one meal, just this week',text:'Each meal on Meals has its own *Groceries* button.',tap:()=>card('Groceries')()[0],tryText:tapTip('Groceries'),
    after:{split:false,picture:()=>tourPicture(()=>card('Groceries')()[0].click()),items:panel,text:'Turn items on or off for this week. Next time, the master list decides again.',...gear}},
   {page:cooking?'top':'grocery',picture:()=>tourSettings('groceries',copy=>copy.querySelectorAll('[data-settings-group="groceries"] label.settings-display-option').forEach(label=>label.classList.add('tour-lit'))),items:picture('.tour-lit'),row:true,title:'Set it up once',text:'*Settings > Groceries* tidies the wording and can link each item to your store.'}];
@@ -16918,7 +16931,7 @@ function showTourStep(at,tried=0,slide=null){
  nav.className='onboarding-nav';if(at||tried)nav.append(obButton('Back','onboarding-back',tourBack));
  /* Next always does what the tap does, so no part and no Try tapping line is missed (v973, her check) */
  const taps=step.after||step.tap,last=at===tour.steps.length-1&&!taps;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():tapTourStep()));
- const hint=step.tryText?tourText(step.tryText,step.split):null;hint?.classList.add('meal-tour-try');
+ const hint=step.tryText?tourText(step.tryText,step.split):null;if(hint){hint.classList.add('meal-tour-try');hint.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V5a1.75 1.75 0 0 1 3.5 0v5.5m0-.8a1.75 1.75 0 0 1 3.5 0v1.3m0-.4a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1-6 6h-1.3a6 6 0 0 1-4.7-2.3l-3.4-4.5a1.6 1.6 0 0 1 2.5-2L9 14.3"/></svg><span></span>';hint.lastChild.append(...tourText(step.tryText,step.split).childNodes)}
  card.replaceChildren(top,title,tourText(say(step.text),step.split),...(hint?[hint]:[]),...(step.more?[tourText(step.more)]:[]),nav);card.scrollTop=0;
  window.scrollTo({top:0,behavior:'instant'});placeMealTour(true);if(!slide)tourTipIn();title.focus({preventScroll:true});
  const list=document.getElementById('list');if(list)tour.watch.observe(list,{childList:true,subtree:true});
@@ -16927,10 +16940,12 @@ function showTourStep(at,tried=0,slide=null){
 /* nothing in a tutorial snaps onto the screen (v971, her check): the dimming, the words and the ring fade in */
 function tourEaseIn(...parts){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const part of parts)part?.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'})}
 function tourTipIn(){const tour=mealTour;tour.tipAt=performance.now();tour.hinted=new Set();tourEaseIn(tour.overlay.querySelector('.meal-tour-card'));tourHintIn()}
-/* the tip first, to be read; two seconds later its Try tapping line and the flashing button, together (v972, her yes). The line keeps its place and the button works from the start */
+/* a screen that asks for a tap has no green button: its first tester only ever saw Next (v983). Going on without the tap is a quiet button that does the same */
+function tourNextLook(){const card=mealTour.overlay.querySelector('.meal-tour-card'),next=card.querySelector('.onboarding-next'),quiet=!!card.querySelector('.meal-tour-try');if(!next||next.classList.contains('meal-tour-skip')===quiet)return;next.classList.toggle('meal-tour-skip',quiet);next.classList.toggle('onboarding-primary',!quiet);next.textContent=quiet?'Skip this step':'Next'}
+/* the tip first, to be read; a second later its Try tapping line and the flashing button, together (v972; one second since v983). The line keeps its place and the button works from the start */
 function tourHintIn(){
- const tour=mealTour,since=performance.now()-tour.tipAt,duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:450,delay=2000;if(!(since<delay+duration))return;
- for(const part of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-try,.meal-tour-own'))if(!tour.hinted.has(part)){tour.hinted.add(part);part.animate([{opacity:0},{opacity:1}],{duration,delay,easing:'ease-out',fill:'backwards'}).currentTime=since}
+ const tour=mealTour,since=performance.now()-tour.tipAt,duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:450,delay=1000;if(!(since<delay+duration))return;
+ for(const part of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-try,.meal-tour-skip,.meal-tour-own'))if(!tour.hinted.has(part)){tour.hinted.add(part);part.animate([{opacity:0},{opacity:1}],{duration,delay,easing:'ease-out',fill:'backwards'}).currentTime=since}
 }
 /* a step on another page (v967, her ask): first that page as it is, only its button in the bottom bar lit, then the dimming and the card */
 function showTourPage(step){
@@ -16967,7 +16982,11 @@ function tourButtonBox(el){
 }
 /* where a pictured pop-up can end above the card without cutting a row in half */
 /* rows, buttons and lines of text that a frame should not cut through */
-function tourRows(panel){return [...panel.querySelectorAll('label,button,input,textarea,select,p,h2,h3,h4,svg,span')].flatMap(el=>{if(!el.matches('p,h2,h3,h4,span'))return [el.getBoundingClientRect()];const range=document.createRange();range.selectNodeContents(el);return [...range.getClientRects()]}).filter(r=>r.width>1&&r.height>1&&r.height<130)}
+function tourRows(panel){
+ const rects=[...panel.querySelectorAll('label,button,input,textarea,select,svg')].map(el=>el.getBoundingClientRect()),words=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT),range=document.createRange();
+ while(words.nextNode())if(words.currentNode.data.trim()){range.selectNodeContents(words.currentNode);rects.push(...range.getClientRects())}/* every line of words, whatever holds it */
+ return rects.filter(r=>r.width>1&&r.height>1&&r.height<130);
+}
 function tourCleanStart(panel,limit){
  const rows=tourRows(panel);
  let start=limit;for(let i=0;i<30;i++){const cut=rows.filter(r=>r.top<start-1&&r.bottom>start+1);if(!cut.length)break;start=Math.max(...cut.map(r=>r.bottom))+1}
@@ -16977,7 +16996,7 @@ function tourCleanEnd(panel,limit){
  const top=panel.getBoundingClientRect().top,rows=tourRows(panel);
  /* room under a switch or an icon, too */const marks=[...panel.querySelectorAll('input,svg')].map(el=>el.getBoundingClientRect()).filter(r=>r.width>1&&r.height>1&&r.height<130);
  let end=limit;for(let i=0;i<30;i++){const cut=[...rows.filter(r=>r.top<end-1&&r.bottom>end+1),...marks.filter(r=>r.top<end-1&&r.bottom>end-5)];if(!cut.length)break;end=Math.min(...cut.map(r=>r.top))-1}
- return end-top>70?end:limit;
+ return end-top>45?end:limit;
 }
 function placeMealTour(scroll=false){
  const tour=mealTour;if(!tour||tour.rising)return;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card'),picture=tour.overlay.querySelector('.meal-tour-picture'),settings=!!picture?.querySelector('.meal-tour-page'),W=innerWidth,H=innerHeight,gap=12,popup=!!step.items.popup&&!tour.peek,pad=popup?0:4;/* a pop-up's frame is its own edge, so nothing behind it shows (v969, her check) */
@@ -17018,7 +17037,7 @@ function placeMealTour(scroll=false){
   /* on the dimmed page the pulse is white, on a lit part green (v971, her check) */ring.classList.toggle('meal-tour-tap-dim',!frame||frame[0]===box.left&&frame[1]===box.top&&frame[2]===box.width&&frame[3]===box.height);
   ring.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px';if(inBar){holes.push([box.left,box.top,box.width,box.height]);holes.at(-1).own=true}
  }else{ring?.remove();if(!tour.slide)card.querySelector('.meal-tour-try')?.remove()}
- tour.holes=holes;tour.bar=navTop-2;drawTour(holes);if(!tour.slide)tourHintIn();
+ tourNextLook();tour.holes=holes;tour.bar=navTop-2;drawTour(holes);if(!tour.slide)tourHintIn();
 }
 function drawTour(holes){
  const tour=mealTour,svg=tour.overlay.querySelector('.meal-tour-dim');
@@ -17995,11 +18014,11 @@ function grocerySelectionsForMeal(meal,selections,week=null){
 }
 // Moving a recipe Off menu -> Regulars (2026-11-19): the ingredients pop-up opens first. Saved include choices
 // are never changed; a recipe that never had any gets a suggested set. Resolves true (Save) / false (cancel).
-const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/^(?!.*\brice\s+(?:wine\s+)?vinegar\b).*\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b(?!\s*cream)/,/\bbaking\s+(?:soda|powder)\b/,/\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|vanilla)\b/,/^(?!.*\b(?:peanut|almond|apple|cashew|nut|seed|sunflower|cookie|pumpkin)\s+butter\b)(?!.*\bbutter\s+(?:beans?|lettuce|chicken|cookies?)\b).*\bbutter\b/];
+const GROCERY_STAPLE_PATTERNS=[/\bsalt\b/,/\b(?:black|white|ground)\s+pepper(?:corns?)?\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|pinch|dash)\b[^a-z]*)?pepper\b(?!\s*(?:s\b|jack))/,/\bpepper\s+to taste\b/,/\b(?:olive|vegetable|canola|avocado|neutral|peanut|coconut|cooking)\s+oil\b/,/^[^a-z]*(?:[\d\/½¼¾⅓⅔.\s-]*(?:tsp|teaspoons?|tbsp|tablespoons?|cups?)\b[^a-z]*)?oil\b/,/^(?!.*\brice\s+(?:wine\s+)?vinegar\b).*\bvinegar\b/,/\b(?:brown|white|granulated|cane|coconut|powdered|caster)?\s*sugar\b/,/\bflour\b/,/\bcorn\s*starch\b/,/\b(?:water|ice)\b(?!\s*cream)/,/\bbaking\s+(?:soda|powder)\b/,/(?<!\bsun[- ]?)\bdried\s+[a-z]+/,/\bground\s+(?!beef|pork|chicken|turkey|lamb|meat|sausage)[a-z]+/,/\b(?:cumin|paprika|chili powder|chilli powder|curry powder|turmeric|cinnamon|nutmeg|garlic powder|onion powder|cayenne|red pepper flakes|chili flakes|chilli flakes|pepper flakes|five[- ]spice|garam masala|italian seasoning|cajun seasoning|bay lea(?:f|ves)|cardamom|star anise|allspice|msg|bouillon|stock cubes?|smoked paprika|white pepper|vanilla)\b/,/^(?!.*\b(?:peanut|almond|apple|cashew|nut|seed|sunflower|cookie|pumpkin)\s+butter\b)(?!.*\bbutter\s+(?:beans?|lettuce|chicken|cookies?)\b).*\bbutter\b/];
 const GROCERY_CONDIMENTS=['fish sauce','soy sauce','oyster sauce','hoisin','sriracha','chili crisp','chili oil','chilli oil','sambal','gochujang','gochugaru','ketchup','dijon','mustard','mayonnaise','mayo','worcestershire','hot sauce','tamari','coconut aminos','mirin','shaoxing','rice wine','cooking wine','honey','maple syrup','miso','tahini','sweet chili sauce','black bean sauce','doubanjiang','chili paste','curry paste','tomato paste','liquid smoke'];
 // v567: imported recipes start with pantry staples unticked for groceries; she can tick one per recipe.
 // v568: a line naming several things ('green onions and sesame seeds') is a staple only if every part is.
-function groceryStapleLine(line){const text=String(line||'').toLowerCase().replace(/\([^)]*\)/g,' ');if(/\bfresh\b|\bbunch\b|\bhandful\b|\bsprigs?\b|\bleaves\b/.test(text)&&!/\bbay lea/.test(text))return false;const parts=text.split(/\s+(?:and|or|&|\+)\s+/).map(part=>part.trim()).filter(Boolean);return parts.length>0&&parts.every(part=>GROCERY_STAPLE_PATTERNS.some(re=>re.test(part)))}
+function groceryStapleLine(line){const text=String(line||'').toLowerCase().replace(/\([^)]*\)/g,' ').replace(/\b(?:packed )?in (?:[a-z-]+ )?oil\b/g,' ')/* v984: 'sun-dried tomatoes in olive oil' is not the oil */;if(/\bfresh\b|\bbunch\b|\bhandful\b|\bsprigs?\b|\bleaves\b/.test(text)&&!/\bbay lea/.test(text))return false;const parts=text.split(/\s+(?:and|or|&|\+)\s+/).map(part=>part.trim()).filter(Boolean);return parts.length>0&&parts.every(part=>GROCERY_STAPLE_PATTERNS.some(re=>re.test(part)))}
 // v571: imports split a line with no leading amount at an 'and' before the first comma ('Thinly sliced green onions and sesame seeds, optional'), so each item can be shopped for separately. Names like half and half never split.
 function splitImportedIngredientLine(line){const text=String(line??'').trim();if(!text||/[()]/.test(text))return text?[text]:[];const comma=text.indexOf(','),head=comma<0?text:text.slice(0,comma),rest=comma<0?'':text.slice(comma);if(/^[\d\u00bc-\u00be\u2150-\u215e]/.test(head)||/\b(?:half\s+(?:and|&)\s+half|mac(?:aroni)?\s+(?:and|&)\s+cheese|sweet\s+(?:and|&)\s+sour|salt\s+(?:and|&)\s+vinegar)\b/i.test(head))return [text];const parts=head.split(/\s+(?:and|&)\s+/i).map(part=>part.trim()).filter(Boolean);if(parts.length<2||parts.some(part=>!/[a-z]{2,}/i.test(part))||parts.every(groceryStapleLine)||/\bwith\b|\brecipe\b/i.test(text)||/\b(?:salad|soup|sauce|dressing|slaw|bread|pie|cake|casserole|mix|blend|seasoning)s?\s*$/i.test(head))return [text];parts[parts.length-1]+=rest;return parts}
 function groceryDefaultLines(meal){const lines=Array.isArray(meal?.ingredients)?meal.ingredients:[];return meal?.groceryStaplesOff===true?lines.filter(line=>!groceryStapleLine(line)):lines}

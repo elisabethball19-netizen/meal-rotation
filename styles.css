@@ -1546,7 +1546,7 @@ input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px
 #list .grocery-compact-header .master-grocery-plan-filters{flex:1 0 100%!important;}
 .grocery-week-options{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%;min-width:0;}.master-grocery-plan-filters .grocery-week-options label{display:flex;gap:10px;min-height:44px;max-width:100%;white-space:normal;}.grocery-week-options span{min-width:0;overflow-wrap:anywhere;}
 .grocery-choose-meals{min-width:44px;min-height:44px;}.grocery-choose-meals svg{width:25px;height:25px;}
-.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.grocery-aisle:first-child h3{margin-top:6px}.manual-grocery-edit[hidden]{display:none!important}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
+.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.grocery-aisle:first-child h3{margin-top:6px}.manual-grocery-edit[hidden],.grocery-header-icons>.top-action-icon[hidden]{display:none!important}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
 
 .grocery-checkbox-target{position:relative;display:flex;flex:0 0 18px;width:18px;height:18px;}.grocery-checkbox-target input{position:relative;z-index:1;}.grocery-checkbox-target::before{content:"";position:absolute;inset:-13px;}.manual-grocery-item,.master-grocery-item{min-height:44px;}
 
@@ -3227,6 +3227,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 /* v556: import before groups */
 .onboarding-themes .recipe-bulk-choice .setup-tag-count{flex:none;min-width:0;color:#8a939e;font-size:13px}
 .setup-pick-multi .setup-pick-dot{border-radius:4px}
+.setup-pick-multi.is-current .setup-pick-dot{border-color:#56616d;box-shadow:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5l4.2 4.2 8.8-9.4' fill='none' stroke='%23444' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}/* v985: the same check as the app's other boxes */
 .setup-pick>.setup-pick-day{flex:none;margin-left:auto;font-size:13px;color:#5c6670}
 .setup-pick-done{display:block;width:100%;margin-top:12px}
 .setup-picked-note{margin:-4px 0 10px}
@@ -4105,7 +4106,11 @@ body:has(> .meal-tour){padding-bottom:70vh}
 .meal-tour-top{display:flex;align-items:center;justify-content:space-between;margin-right:-9px;color:#626262;font-size:calc(13px*var(--meal-text-factor,1))}
 .meal-tour-card h2{margin:0 0 6px;font-size:calc(19px*var(--meal-text-factor,1));line-height:1.3;outline:none}
 .meal-tour-card p{margin:0 0 10px;color:#444;font-size:calc(15px*var(--meal-text-factor,1));line-height:1.45}
-.meal-tour-card .onboarding-nav{margin-top:12px}.meal-tour-icon{display:inline-block;width:1.35em;height:1.35em;margin:0 1px;vertical-align:-.32em;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.meal-tour-name{white-space:nowrap}
+.meal-tour-card .onboarding-nav{margin-top:12px}
+/* v983: the tap a screen asks for is the clearest thing on it: a band from edge to edge, so it never looks like a button itself */
+.meal-tour-card p.meal-tour-try{display:flex;align-items:center;gap:10px;margin:12px -18px 0;padding:11px 18px;background:#e1f0e8;color:#22563c;font-size:calc(17px*var(--meal-text-factor,1));font-weight:600;line-height:1.35}.meal-tour-try>svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.meal-tour-try b{font-weight:800}.meal-tour-card .meal-tour-try~.onboarding-nav{margin:4px 0 -8px}
+.meal-tour-card .meal-tour-skip{min-width:0;min-height:44px;padding:8px 4px;border:0;background:none;box-shadow:none;color:#626262;font:500 calc(14px*var(--meal-text-factor,1))/1.3 system-ui,-apple-system,sans-serif;cursor:pointer}
+.meal-tour-icon{display:inline-block;width:1.35em;height:1.35em;margin:0 1px;vertical-align:-.32em;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.meal-tour-name{white-space:nowrap}
 /* v967: the button to try; the next words wait while what it opens slides or pops open */
 .meal-tour-tap{position:absolute;z-index:1;box-sizing:border-box;margin:0;padding:0;border:2.5px solid #327453;border-radius:12px;background:none;animation:meal-tour-tap 1.6s ease-out infinite}.meal-tour-tap::before{content:'';position:absolute;inset:-6px}
 .meal-tour-tap-dim{animation-name:meal-tour-tap-dim}@keyframes meal-tour-tap-dim{0%{box-shadow:0 0 0 0 #fff}70%,100%{box-shadow:0 0 0 13px #fff0}}
