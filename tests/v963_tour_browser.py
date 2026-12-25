@@ -24,7 +24,7 @@ def run(browser, name):
     c, p, errors, _ = sb.open_page(browser, name); p.set_viewport_size({'width': 360, 'height': 740}); p.set_default_timeout(5000)
     ev = lambda code: p.evaluate('h963.x(%s)' % json.dumps(code)); wait = lambda ms=350: p.wait_for_timeout(ms)
     tour, title, count = p.locator('.meal-tour'), p.locator('#mealTourTitle'), p.locator('.meal-tour-top span')
-    tap = lambda n: (p.get_by_role('button', name=n, exact=True).last.click(), wait(), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"), wait(80))
+    tap = lambda n: ((p.locator('.onboarding-next') if n == 'Next' else p.get_by_role('button', name=n, exact=True).last).click(), wait(), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"), wait(80))
     back = lambda: (p.evaluate('()=>window.history.back()'), wait(500), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"), wait(80))
     saved = lambda: ev("JSON.stringify([meals,cats,mealPlans,weekdayCategories,weekdayMealOverrides])")
     page = lambda: ev("!showTop?'groups':groceryTabActive?'grocery':allMealsActive||aiTabActive?'other':'top'")
@@ -124,7 +124,7 @@ def run(browser, name):
         p.goto(p_base + '/' + name); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(500); return c, p
     p_base = 'http://localhost:8765'
     for answer in ('Show me around', 'Not now'):
-        c, p = fresh(); offer = p.get_by_role('dialog', name='Your week is ready'); press = lambda n: (p.get_by_role('button', name=n, exact=True).last.click(), p.wait_for_timeout(500), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"))
+        c, p = fresh(); offer = p.get_by_role('dialog', name='Your week is ready'); press = lambda n: ((p.locator('.onboarding-next') if n == 'Next' else p.get_by_role('button', name=n, exact=True).last).click(), p.wait_for_timeout(500), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"))
         press('Get started')
         for _ in range(8):
             go = p.locator('.onboarding-next'); last = go.inner_text(); go.click(); p.wait_for_timeout(500)

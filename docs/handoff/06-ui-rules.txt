@@ -48,3 +48,4 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 46. Nothing in a guided tour snaps onto the screen, the first tip included: dimming, ring and words fade in. A pulse has to contrast with what is around it: white on a dimmed page, green on white. [her notes 2026-12-25 10:45-10:54 AM, v971]
 47. When words name an icon button, draw the icon as it looks in the app (the ? in its circle), not a typed character. [her note 2026-12-25 12:13 PM, v974]
 48. In Help and tutorial words, the section names In rotation and Paused are bold. [her note 2026-12-25 2:24 PM, v979]
+49. When a screen asks for one particular tap, nothing else on it looks like the main button; going on without it is quiet words. [first tester 2026-12-25 3:44 PM, v982]
