@@ -428,6 +428,7 @@ async function fetchInternalRecipe(meal,signal){
  catch(e){if(!signal?.aborted)recipeImportFailures.set(url,Date.now());throw e}
 }
 async function enrichViewedRecipe(meal){
+ if(tourStaging)return;/* O36 */
  if(instructionBlocks(meal.instructions).some(x=>x.type==='step')||!recipeOriginalUrl(meal))return;
  const view=recipeViewer;if(!meal.recipeImportPending||!recipeFetchableUrl(recipeOriginalUrl(meal))){view.importMessage='Instructions are missing. Add them in Edit recipe, or import a complete recipe file from Settings → Recipes.';renderRecipeViewer();return}const tab=view.activeTab,controller=new AbortController();view.importController=controller;view.importMessage='Importing recipe details…';renderRecipeViewer();
  try{const details=await fetchInternalRecipe(meal,controller.signal);if(recipeViewer!==view||view.activeTab!==tab||controller.signal.aborted)return;
@@ -1220,6 +1221,7 @@ async function sendAiFromRecipe(job,recipe){
 // straight to the paste box. It opens when she comes back from the AI app, and once when she next opens that recipe;
 // X (or Back) closes it and clears the waiting request. The Ask AI tab still shows the same waiting card.
 function maybeOpenRecipeAiPopup(meal,returning){
+ if(tourStaging)return;/* O36: only being copied into a tutorial */
  const view=recipeViewer,pending=aiPending();if(!view||view.linkEdit||!pending||!['convert','like','ask'].includes(pending.job))return;
  const target=meal||meals.find(m=>String(m.id)===String(view.mealId));if(!target||String(pending.recipeId)!==String(target.id)||viewingOtherVersion(target))return;
  if(!returning&&(pending.recipePopupShown||pending.recipeDismissed))return;if(document.querySelector('.recipe-import-popup'))return;/* v744 (S87): once she has closed the pop-up it stays closed; the recipe shows a 'Waiting for Claude's answer' line instead */

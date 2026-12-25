@@ -4131,6 +4131,9 @@ body:has(> .meal-tour){padding-bottom:70vh}
 html body.meal-tour-on #mealBottomNav{display:flex!important}
 /* v971 (her check): with Settings open in a tutorial, no page's button looks picked, and Settings' own save bar stays out of the picture */
 html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view{color:#333!important;font-weight:inherit}html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view svg{background:none;stroke-width:1.8}.meal-tour-page .settings-footer{display:none!important}
+/* O36: over the recipe page, which is above everything else */.meal-tour.meal-tour-on-recipe{z-index:30010}.meal-tour-on-recipe::before{display:none}
+.recipe-top-tip{margin:0 0 12px}.recipe-top-tip>.recipe-steps-tip{margin:0}#recipeViewer:not(.recipe-header-collapsed) .recipe-top-tip,.recipe-top-tip:has(>[hidden]){display:none}
+#recipeViewer .recipe-tip-tour{display:inline;min-height:0;padding:8px 0;margin:-8px 0;border:0;background:none;box-shadow:none;color:#327453;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!important}
 /* S279: the one button that can't be undone, in the app's error red */
 .settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}

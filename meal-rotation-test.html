@@ -4098,6 +4098,9 @@ body:has(> .meal-tour){padding-bottom:70vh}
 html body.meal-tour-on #mealBottomNav{display:flex!important}
 /* v971 (her check): with Settings open in a tutorial, no page's button looks picked, and Settings' own save bar stays out of the picture */
 html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view{color:#333!important;font-weight:inherit}html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view svg{background:none;stroke-width:1.8}.meal-tour-page .settings-footer{display:none!important}
+/* O36: over the recipe page, which is above everything else */.meal-tour.meal-tour-on-recipe{z-index:30010}.meal-tour-on-recipe::before{display:none}
+.recipe-top-tip{margin:0 0 12px}.recipe-top-tip>.recipe-steps-tip{margin:0}#recipeViewer:not(.recipe-header-collapsed) .recipe-top-tip,.recipe-top-tip:has(>[hidden]){display:none}
+#recipeViewer .recipe-tip-tour{display:inline;min-height:0;padding:8px 0;margin:-8px 0;border:0;background:none;box-shadow:none;color:#327453;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!important}
 /* S279: the one button that can't be undone, in the app's error red */
 .settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}
@@ -6174,7 +6177,7 @@ function openRecipeViewer(meal,context=null,pushHistory=true,savedTabs=null,navi
  const cover=document.createElement('section');cover.id='recipeViewer';cover.setAttribute('role','dialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-label','Recipe: '+(meal.name||'Untitled meal'));
  const inner=document.createElement('div');inner.className='recipe-viewer-content';cover.append(inner);
  const bar=document.createElement('header');bar.className='recipe-viewer-bar';const close=document.createElement('button');close.type='button';close.className='recipe-toolbar-icon';setRecipeToolbarIcon(close,'close','Close recipe');close.onclick=closeRecipeViewer;bar.append(close);
- const reset=document.createElement('button');reset.type='button';reset.className='recipe-toolbar-icon recipe-reset';setRecipeToolbarIcon(reset,'reset','Reset Progress');reset.onclick=()=>{const view=recipeViewer;if(!view)return;cancelRecipeAdvance();if(view.context){const key=cookingOccurrenceKey(view.context);resetCookingContexts(c=>cookingOccurrenceKey(c)===key)}else view.previewProgress={ingredients:[],steps:[]};renderRecipeViewer()};bar.append(reset);const mode=document.createElement('button');mode.type='button';mode.className='recipe-toolbar-icon recipe-view-mode';mode.onclick=()=>{const view=recipeViewer;if(!view)return;captureRecipeTab(view);view.activeTab.mode=recipeViewingMode()==='split'?'full':'split';recipeViewPrefs.mode=view.activeTab.mode;saveRecipeViewPrefs();view.restoreTabScroll=true;view.syncRequested=true;renderRecipeViewer()};bar.append(mode);const current=document.createElement('button');current.type='button';current.className='recipe-toolbar-icon recipe-current-step';setRecipeToolbarIcon(current,'current','Return to current step');current.onclick=returnToCurrentRecipeStep;inner.append(bar);const {settings,cookingSettings,sync,autoComplete,keepScreenAwake}=buildRecipeViewerSettings(bar,inner);const openRecipes=document.createElement('button');openRecipes.type='button';openRecipes.className='recipe-toolbar-icon recipe-open-recipes';setRecipeToolbarIcon(openRecipes,'recipes','Open recipes');openRecipes.onclick=openViewerRecipes;const tipsButton=document.createElement('button');tipsButton.type='button';tipsButton.className='recipe-toolbar-icon recipe-tips';tipsButton.hidden=true;setRecipeToolbarIcon(tipsButton,'tip','Show the Steps tip');bar.append(openRecipes,tipsButton,current);
+ const reset=document.createElement('button');reset.type='button';reset.className='recipe-toolbar-icon recipe-reset';setRecipeToolbarIcon(reset,'reset','Reset Progress');reset.onclick=()=>{const view=recipeViewer;if(!view)return;cancelRecipeAdvance();if(view.context){const key=cookingOccurrenceKey(view.context);resetCookingContexts(c=>cookingOccurrenceKey(c)===key)}else view.previewProgress={ingredients:[],steps:[]};renderRecipeViewer()};bar.append(reset);const mode=document.createElement('button');mode.type='button';mode.className='recipe-toolbar-icon recipe-view-mode';mode.onclick=()=>{const view=recipeViewer;if(!view)return;captureRecipeTab(view);view.activeTab.mode=recipeViewingMode()==='split'?'full':'split';recipeViewPrefs.mode=view.activeTab.mode;saveRecipeViewPrefs();view.restoreTabScroll=true;view.syncRequested=true;renderRecipeViewer()};bar.append(mode);const current=document.createElement('button');current.type='button';current.className='recipe-toolbar-icon recipe-current-step';setRecipeToolbarIcon(current,'current','Return to current step');current.onclick=returnToCurrentRecipeStep;inner.append(bar);const {settings,cookingSettings,sync,autoComplete,keepScreenAwake}=buildRecipeViewerSettings(bar,inner);const openRecipes=document.createElement('button');openRecipes.type='button';openRecipes.className='recipe-toolbar-icon recipe-open-recipes';setRecipeToolbarIcon(openRecipes,'recipes','Open recipes');openRecipes.onclick=openViewerRecipes;const tipsButton=document.createElement('button');tipsButton.type='button';tipsButton.className='recipe-toolbar-icon recipe-tips';tipsButton.hidden=true;setRecipeToolbarIcon(tipsButton,'tip','Show tips');bar.append(openRecipes,tipsButton,current);
  const content=document.createElement('article');inner.append(content);
  cover.classList.add('recipe-header-collapsed');/* v687 (her request): the recipe top always opens closed, whatever it was left at */
  {const slim=document.createElement('div');slim.className='recipe-collapsed-bar';const slimName=document.createElement('span');slimName.className='recipe-collapsed-name';slimName.textContent=meal.name||'Untitled meal';const dot=document.createElement('span');dot.className='recipe-collapse-dot';dot.setAttribute('aria-hidden','true');const slimToggle=document.createElement('button');slimToggle.type='button';slimToggle.className='recipe-collapse-toggle';slimToggle.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';slimToggle.setAttribute('aria-label','Show recipe tools');slimToggle.setAttribute('aria-expanded','false');slimToggle.onclick=()=>toggleRecipeHeaderCollapse(false);const slimTweak=document.createElement('button');slimTweak.type='button';slimTweak.className='recipe-collapsed-tweak needs-tweaking-icon';slimTweak.hidden=meal.needsTweaking!==true;slimTweak.innerHTML=needsTweakingIconSvg();slimTweak.setAttribute('aria-label','Show Needs Adjusting note');slimTweak.onclick=()=>{const v=recipeViewer;if(!v)return;const current=meals.find(m=>String(m.id)===String(v.activeTab?.mealId||v.mealId));if(current)openNeedsTweaking(current,null,true)};slim.append(slimName,slimTweak,dot,slimToggle);bar.append(slim)}
@@ -7144,6 +7147,7 @@ function renderRecipeViewer(){
  const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeBaseMultiplier(meal.id);const {scale}=buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);if(typeof maybeOpenRecipeAiPopup==='function')maybeOpenRecipeAiPopup(realMeal,false);/* v739 (F2): waiting pop-up over the recipe */
  if(!v.context&&v.activeTab!==v.anchorTab&&!realMeal.spiceMix&&!(typeof spiceMixesFor==='function'&&spiceMixesFor(realMeal).some(m=>String(m.id)===v.anchorTab.mealId))){const notice=document.createElement('p');notice.className='recipe-occurrence-notice';notice.textContent='No definite scheduled occurrence for this link. Cooking progress and scaling stay in this viewer session.';v.content.append(notice)}
  if(v.linkEdit)v.linkIngredientTokens=new Set(recipeAssociationItems(meal).ingredients.map(i=>i.token));
+ if(!realMeal.spiceMix&&!realMeal.leftoversCard&&typeof appendRecipeTopTip==='function')appendRecipeTopTip(v.content);/* O36 */
  const panes=document.createElement('div');panes.className='recipe-panes';v.content.append(panes);
  const ingredientsPane=document.createElement('section');ingredientsPane.className='recipe-pane recipe-ingredients-pane';ingredientsPane.setAttribute('aria-label','Ingredients');
  const divider=document.createElement('div');divider.className='recipe-divider';divider.tabIndex=0;divider.setAttribute('role','separator');divider.setAttribute('aria-label','Resize ingredient and instruction sections');divider.setAttribute('aria-orientation','horizontal');divider.setAttribute('aria-valuemin','0');divider.setAttribute('aria-valuemax','100');
@@ -7164,7 +7168,7 @@ function renderRecipeViewer(){
  for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
  if(mixParts?.after){destination.append(mixParts.after);mixParts.headReady();}
- destination=instructionsPane;const mixUses=realMeal.spiceMix&&typeof spiceMixUseRows==='function'?spiceMixUseRows(realMeal):null;/* v797: a mix page lists how much to use in each recipe */if(mixUses?.length){section('Use');destination.append(spiceMixUseList(mixUses))}else if(!realMeal.spiceMix||items.steps.length)section(realMeal.spiceMix?'Use':'Steps',realMeal.spiceMix||realMeal.leftoversCard?null:sectionPencil('Edit steps','steps'));if(!mixUses?.length&&!realMeal.spiceMix&&!realMeal.leftoversCard&&items.steps.length&&typeof appendRecipeStepsTip==='function')appendRecipeStepsTip(destination);/* v839 (O27) */if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
+ destination=instructionsPane;const mixUses=realMeal.spiceMix&&typeof spiceMixUseRows==='function'?spiceMixUseRows(realMeal):null;/* v797: a mix page lists how much to use in each recipe */if(mixUses?.length){section('Use');destination.append(spiceMixUseList(mixUses))}else if(!realMeal.spiceMix||items.steps.length)section(realMeal.spiceMix?'Use':'Steps',realMeal.spiceMix||realMeal.leftoversCard?null:sectionPencil('Edit steps','steps'));if(!mixUses?.length&&!realMeal.spiceMix&&!realMeal.leftoversCard&&items.steps.length&&typeof appendRecipeStepsTip==='function')appendRecipeStepsTip(destination,items.steps.some(item=>recipeCookingDurations(item.text).length));/* v839 (O27) */if(v.linkNotice){const notice=document.createElement('p');notice.className='recipe-link-message';notice.textContent=v.linkNotice;destination.append(notice)}let ol=null,stepCount=0;
  for(const originalItem of mixUses?.length?[]:items.steps){const item=cleanInstructionBlock(originalItem);if(item.type==='section'){const h=document.createElement('h3');h.textContent=item.text;destination.append(h);ol=null;continue}
   if(!ol){ol=document.createElement('ol');ol.className='recipe-viewer-steps';destination.append(ol)}
   const li=document.createElement('li');li.append(tapItem(item,'steps'));addRecipeCookingTimer(li,meal,item,stepCount+1);
@@ -7648,6 +7652,7 @@ async function fetchInternalRecipe(meal,signal){
  catch(e){if(!signal?.aborted)recipeImportFailures.set(url,Date.now());throw e}
 }
 async function enrichViewedRecipe(meal){
+ if(tourStaging)return;/* O36 */
  if(instructionBlocks(meal.instructions).some(x=>x.type==='step')||!recipeOriginalUrl(meal))return;
  const view=recipeViewer;if(!meal.recipeImportPending||!recipeFetchableUrl(recipeOriginalUrl(meal))){view.importMessage='Instructions are missing. Add them in Edit recipe, or import a complete recipe file from Settings → Recipes.';renderRecipeViewer();return}const tab=view.activeTab,controller=new AbortController();view.importController=controller;view.importMessage='Importing recipe details…';renderRecipeViewer();
  try{const details=await fetchInternalRecipe(meal,controller.signal);if(recipeViewer!==view||view.activeTab!==tab||controller.signal.aborted)return;
@@ -9904,6 +9909,7 @@ async function sendAiFromRecipe(job,recipe){
 // straight to the paste box. It opens when she comes back from the AI app, and once when she next opens that recipe;
 // X (or Back) closes it and clears the waiting request. The Ask AI tab still shows the same waiting card.
 function maybeOpenRecipeAiPopup(meal,returning){
+ if(tourStaging)return;/* O36: only being copied into a tutorial */
  const view=recipeViewer,pending=aiPending();if(!view||view.linkEdit||!pending||!['convert','like','ask'].includes(pending.job))return;
  const target=meal||meals.find(m=>String(m.id)===String(view.mealId));if(!target||String(pending.recipeId)!==String(target.id)||viewingOtherVersion(target))return;
  if(!returning&&(pending.recipePopupShown||pending.recipeDismissed))return;if(document.querySelector('.recipe-import-popup'))return;/* v744 (S87): once she has closed the pop-up it stays closed; the recipe shows a 'Waiting for Claude's answer' line instead */
@@ -16733,16 +16739,32 @@ function pageTip(id,page,lines,inCard=false){
 function pageTipsRestoreButton(page){const b=document.createElement('button');b.type='button';b.className='iconbtn page-tips-restore';setIconButton(b,'tip','Show tips');b.dataset.tipsPage=page;b.hidden=!pageTipsAnyHidden(page);b.onclick=()=>showPageTips(page);return b}
 function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render()}
 function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;const tip=pageTip('meals-rotation-tip','meals',['Each day selects its next meal from the group assigned to it. Meals are rotated in their groups based on how long ago they were cooked.','Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
-// v839 (O27): one tip under a recipe's Steps heading.
-function appendRecipeStepsTip(dest){
- const head=dest.lastElementChild;if(!head||!head.classList.contains('recipe-section-head'))return;
- const p=document.createElement('p');p.className='recipe-steps-tip';p.textContent='Tap a step to check it off, or its timer to start it. Hold a step to change which ingredients are linked to it. The lightbulb in the recipe tools keeps your screen on.';
- // v925 (her mark-up 2026-12-22): the restore icon sits in the recipe top bar, between Reset and Settings; tapping it also scrolls to the tip when it is out of sight.
- const button=recipeViewer?.tipsButton,sync=()=>{if(button)button.hidden=!pageTipHidden('recipe-steps-tip')};
- dest.append(p);dismissibleTip(head,p,'recipe-steps-tip',[],sync);
- const restore=head.querySelector(':scope>.tip-restore');if(!restore||!button)return;
- restore.remove();sync();
- button.onclick=()=>{restore.click();const r=p.getBoundingClientRect(),top=Math.max(button.parentElement.parentElement.getBoundingClientRect().bottom,dest.getBoundingClientRect().top),bottom=Math.min(innerHeight,dest.getBoundingClientRect().bottom);if(r.top<top||r.bottom>bottom)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+// v839 (O27), O36: the recipe page's tips. One at the top while the tools are closed, and one under Steps; split view has its own there.
+// v925 (her mark-up 2026-12-22): the restore icon sits in the recipe top bar, between Reset and Settings; tapping it also scrolls to the tip when it is out of sight.
+const RECIPE_TIP_IDS=['recipe-top-tip','recipe-steps-tip','recipe-split-tip'];
+function recipeTip(host,id,parts){
+ const p=document.createElement('p');p.className='recipe-steps-tip';p.dataset.recipeTip=id;
+ for(const part of parts)p.append(typeof part==='string'&&part.startsWith('*')?recipeTipIcon(part.slice(1)):part);
+ dismissibleTip(host,p,id,[],syncRecipeTips);host.querySelector(':scope>.tip-restore')?.remove();return p;
+}
+function recipeTipIcon(kind){const b=document.createElement('button');if(kind==='down')b.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';else setRecipeToolbarIcon(b,kind,'');return tourIcon(kind==='down'?'the arrow':'the timer',b.querySelector('svg'))}
+function syncRecipeTips(){const view=recipeViewer;if(!view?.tipsButton)return;view.tipsButton.onclick=showRecipeTips;view.tipsButton.hidden=![...view.content.querySelectorAll('[data-recipe-tip]')].some(tip=>pageTipHidden(tip.dataset.recipeTip))}
+function showRecipeTips(){
+ const view=recipeViewer,map=readHiddenTips(),top=map['recipe-top-tip'];if(!view)return;for(const id of RECIPE_TIP_IDS)delete map[id];writeHiddenTips(map);
+ view.content.querySelectorAll('[data-recipe-tip]').forEach(tip=>{tip.hidden=false});syncRecipeTips();if(top)toggleRecipeHeaderCollapse(true);/* that tip is only there while the tools are closed */
+ const p=view.content.querySelector('.recipe-section-head~.recipe-steps-tip'),pane=p?.parentElement;if(!pane)return;
+ const r=p.getBoundingClientRect(),from=Math.max(view.tipsButton.parentElement.getBoundingClientRect().bottom,pane.getBoundingClientRect().top),to=Math.min(innerHeight,pane.getBoundingClientRect().bottom);if(r.top<from||r.bottom>to)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+function appendRecipeTopTip(dest){
+ if(tourStaging||recipeViewer?.linkEdit)return;
+ const host=document.createElement('div'),go=document.createElement('button');host.className='recipe-top-tip';go.type='button';go.className='recipe-tip-tour';go.textContent='Show me around';go.onclick=()=>startMealTour('recipe');
+ dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view, Scale and keeping your screen on. ',go]));syncRecipeTips();
+}
+function appendRecipeStepsTip(dest,timers=true){
+ const head=dest.lastElementChild;if(tourStaging||!head||!head.classList.contains('recipe-section-head'))return;
+ const p=recipeViewingMode()==='split'?recipeTip(head,'recipe-split-tip',['Drag the line to give either part more room. Wrong ingredients turning gray? Hold the step to choose the right ones.'])
+  :recipeTip(head,'recipe-steps-tip',['Tap a step when it’s done.',...(timers?[' Tap ','*timer',' to start its timer.']:[])]);
+ dest.append(p);syncRecipeTips();
 }
 // v839 (O27): about a week after first use, one reminder to save a backup. Shown once; never on top of another pop-up.
 const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
@@ -16776,7 +16798,7 @@ function maybeOfferMealTour(){
  actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');startMealTour()}),obButton('Not now','onboarding-link',()=>d.close()));
  d.panel.append(copy,actions);return true;
 }
-const TOURS=[['look','A quick look around'],['picked','How your meals are picked'],['cards','What a meal card can do'],['groceries','Groceries'],['ai','Ask AI']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; a page's own comes first, on Meals the quick look (v974, her check) */
+const TOURS=[['look','A quick look around'],['picked','How your meals are picked'],['cards','What a meal card can do'],['recipe','Cooking from a recipe'],['groceries','Groceries'],['ai','Ask AI']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; a page's own comes first, on Meals the quick look (v974, her check) */
 function tourPage(page,week=0){
  showTop=page!=='groups';groceryTabActive=page==='grocery';allMealsActive=page==='all';aiTabActive=page==='ai';menuCat=null;activeTabMenuId=null;rotationWeekOffset=week;expandedPlanCards.clear();
  if(page==='groups'){setMasterCategoriesView(true);const group=mealTour?.group&&tourGroup();initializeMasterCategoryExpansion(group||undefined);if(group)masterSectionExpansion.set(group,{...masterSectionExpansion.get(group),rotation:true})}
@@ -16816,7 +16838,56 @@ function tourSettings(key,ready){
  }catch(error){console.error('Tutorial picture skipped',error)}finally{finishSettings('keep');tourStaging=false}
  return tourQuiet(holder);
 }
+/* O36: the recipe page as pictures. A second recipe page is opened, drawn in each state and thrown away in one go, so the recipe that is open, its ticked steps, the timers and the view settings are never touched */
+function tourRecipe(){
+ const open=recipeViewer&&meals.find(meal=>String(meal.id)===recipeViewer.mealId),planned=recipePlanEntries(activePlanId).map(entry=>entry.meal),own=meal=>viewingOtherVersion(meal)?Object.assign({},meal,aiRecipeContent(meal.aiAltVersion)):meal;
+ /* the best step to show: it has a timer and ingredients that turn gray with it, and is early in a short recipe */
+ const look=(meal,i)=>{const shown=own(meal),linked=recipeViewPrefs.autoCompleteIngredients?recipeIngredientMatches(shown):new Map();
+  return cookingItemTokens(shown).steps.filter(item=>item.type==='step'&&cleanInstructionBlock(item).type==='step').map((item,at)=>{const timer=recipeCookingDurations(cleanInstructionBlock(item).text)[0],links=[...linked.get(item.token)||[]];return {meal,token:item.token,timer,links,number:at+1,worth:(timer?100:0)+(links.length?50:0)-at*4-(open?0:Math.min(30,(shown.ingredients||[]).length)+Math.min(9,i))}})};
+ const from=open?[open]:[...new Set([...planned,...meals])].filter(meal=>meal&&!meal.temporaryMeal&&!meal.leftoversCard&&!meal.spiceMix).slice(0,60);
+ return from.flatMap(look).sort((a,b)=>b.worth-a.worth)[0]||(open?{meal:open,links:[]}:null);
+}
+function tourRecipePages(pick){
+ const keep=recipeViewer,prefs={...recipeViewPrefs},timers=cookingTimers,pages={},focus=document.activeElement,scroll=scrollY;let view=null;
+ const shot=name=>{const page=view.cover.cloneNode(true);page.removeAttribute('role');page.removeAttribute('aria-modal');page.classList.add('meal-tour-recipe');if(name!=='timer')page.querySelectorAll('.recipe-timer-strip,.recipe-timer-more,.recipe-timer-dropdown').forEach(el=>el.remove());page.querySelectorAll('.recipe-timer-reopen,.recipe-step-return').forEach(el=>el.remove());
+  /* the phone's Back looks for a Cancel or Close button; the picture's own don't count */for(const button of page.querySelectorAll('[aria-label^=Cancel],[aria-label^=Close],[aria-label=No]'))button.removeAttribute('aria-label');pages[name]=page};
+ tourStaging=true;recipeViewer=null;
+ try{
+  Object.assign(recipeViewPrefs,{mode:'full',keepScreenAwake:false});openRecipeViewer(pick.meal,null,false);view=recipeViewer;recipeViewPrefs.keepScreenAwake=prefs.keepScreenAwake;updateRecipeWakeControl(view);if(keep){view.previewScale=keep.context?occurrenceMultiplier(keep.context):keep.previewScale;renderRecipeViewer()}
+  shot('plain');if(pick.token){toggleCookingItem('steps',pick.token);cancelRecipeAdvance(view);shot('done')}
+  if(pick.timer){const bar=view.cover.querySelector('.recipe-viewer-bar');bar.querySelectorAll('.recipe-timer-strip,.recipe-timer-more,.recipe-timer-dropdown').forEach(el=>el.remove());cookingTimers=[];
+   try{renderCookingTimerSurface(bar,()=>{},[{id:'tour',recipeId:String(pick.meal.id),recipeName:pick.meal.name,stepNumber:pick.number,status:'running',deadline:Date.now()+pick.timer.ms,remaining:pick.timer.ms}])}finally{cookingTimers=timers}shot('timer')}
+  view.cover.classList.remove('recipe-header-collapsed');shot('tools');view.activeTab.mode='split';renderRecipeViewer();shot('split');
+ }catch(error){console.error('Tutorial picture skipped',error)}finally{
+  view=view||recipeViewer;recipeViewer=keep;Object.assign(recipeViewPrefs,prefs);cookingTimers=timers;
+  if(view&&view!==keep){for(const end of ['tabDragCleanup','dividerGestureCleanup','syncCleanup','guidedCleanup','scaleCleanup','currentStepCleanup'])view[end]?.();view.resizeObserver?.disconnect();view.tabResizeObserver?.disconnect();clearRecipeLinkGestures(view);cancelRecipeAdvance(view);view.cover.remove();document.body.style.overflow=view.overflow;for(const [el,was]of view.inert)if(el.isConnected)el.inert=was}
+  tourStaging=false;focus?.focus?.({preventScroll:true});if(!keep)window.scrollTo({top:scroll,behavior:'instant'});
+ }
+ return pages;
+}
+function tourRecipeSteps(){
+ const pick=tourRecipe();if(!pick)return [];const pages=tourRecipePages(pick);if(!pages.split)return [];
+ const on=name=>()=>{const holder=document.createElement('div');holder.className='meal-tour-picture';holder.inert=true;holder.setAttribute('aria-hidden','true');holder.append(pages[name].cloneNode(true));return holder},all=q=>[...mealTour.overlay.querySelectorAll('.meal-tour-recipe '+q)],cooking=token=>all('[data-cooking-token]').filter(el=>el.dataset.cookingToken===token),step=()=>cooking(pick.token)[0],timer=()=>step()?.closest('li').querySelector('.recipe-step-timer');
+ const heading=()=>all('.recipe-instructions-pane .recipe-section-head')[0],gray=()=>all('.recipe-ingredients-pane .cooking-item.cooking-complete'),title='Check things off as you cook',steps=[];
+ const down={tap:()=>all('.recipe-collapse-toggle')[0],tryText:'Now tap the *more tools* at the top.'},add=(name,step)=>steps.push({page:'recipe',row:true,picture:on(name),...step});
+ if(pick.token){
+  /* the ingredients that turned gray may be too far above the step to show both */
+  let near=[];const holder=on('done')();holder.style.visibility='hidden';document.body.append(holder);
+  try{const box=el=>el.getBoundingClientRect(),own=[...holder.querySelectorAll('[data-cooking-token]')].find(el=>el.dataset.cookingToken===pick.token),room=innerHeight-box(holder.querySelector('.recipe-viewer-bar')).bottom-270*(parseFloat(getComputedStyle(document.body).getPropertyValue('--meal-text-factor'))||1);
+   near=[...holder.querySelectorAll('.recipe-ingredients-pane .cooking-item.cooking-complete')].filter(el=>box(own).bottom-box(el).top<room).map(el=>el.dataset.cookingToken)}finally{holder.remove()}
+  const grays=!!pick.links.length,far=grays&&!near.length,start={tap:timer,tryText:'Now tap the *timer* beside this step.'},counts='It counts down up here while you keep reading.';
+  add('plain',{items:()=>[pick.number===1&&heading(),step()?.closest('li')].filter(Boolean),title,text:'Tap a step when it’s done. It turns gray, so you never lose your place.',tap:step,tryText:'Try tapping this step.'});
+  add('done',{items:()=>far?gray():[...near.flatMap(cooking),step()?.closest('li')],row:!far,title,text:(grays?'What that step used turns gray too. ':'')+'Tapped by mistake? Tap it again.',...(far?{}:pick.timer?start:down)});
+  if(pick.timer){if(far)add('done',{items:()=>[step()?.closest('li')],title:'Timers are built in',text:'A step with a time has its own timer beside it.',tap:timer,tryText:'Try tapping the *timer*.'});
+   add('timer',{items:()=>all('.recipe-timer-strip'),title:'Timers are built in',text:(far?'':'Every step with a time has one. ')+counts,...down})}
+  else if(far)add('done',{items:()=>all('.recipe-collapsed-bar'),title:'More tools are up here',text:'They stay out of the way until you need them.',...down});
+ }else add('plain',{items:()=>all('.recipe-collapsed-bar'),title:'More tools are up here',text:'They stay out of the way until you need them.',...down,tryText:'Try tapping the *more tools* at the top.'});
+ add('tools',{items:()=>all('.recipe-viewer-bar>.recipe-toolbar-icon,.recipe-header-icon').filter(el=>el.getClientRects().length),title:'More tools are up here',text:'*edit recipe* changes the recipe. *scale recipe* makes more or less of it. *screen light* keeps your screen on while you cook.',tap:()=>all('.recipe-view-mode')[0],tryText:'Try tapping *split view* for split view.'});
+ add('split',{items:()=>all('.recipe-ingredients-pane,.recipe-divider'),title:'See both at once',text:'The ingredients stay in view while you read the steps. Drag the line between them to give either one more room.'});
+ return steps;
+}
 function tourSteps(name){
+ if(name==='recipe')return tourRecipeSteps();
  const planned=tourHasMeals(),card=(...labels)=>()=>tourButtons(tourCard(),...labels),row=(...labels)=>()=>tourButtons(tourGroupCard()?.querySelector('[data-meal-id]:has(.group-recipe-toggle[aria-expanded=true])')||tourGroupCard(),...labels),all=q=>()=>document.querySelectorAll(q),picture=q=>()=>mealTour.overlay.querySelectorAll('.meal-tour-picture '+q),panel=()=>[mealTour.overlay.querySelector('.meal-tour-picture>*>*')],bar=key=>()=>document.querySelector('#mealBottomNav [data-destination="'+key+'"]');
  panel.popup=true;const gear={tap:()=>document.getElementById('settings'),tryText:'Now tap the *⚙* at the top of the screen.'};const group=tourGroup(),cooking=!!(tourMeal()&&tourButtons(tourCard(),'Groceries').length);const tapTip=label=>'Try tapping *'+label+'*.';const more=()=>document.querySelector('[aria-label="More grocery options"]'),menuTip='Try tapping the *⋯* at the top of the screen.';
  const want='Want more? Tap *?* at the top for short tutorials on meals, groceries and Ask AI.',firstDay=()=>document.querySelector('#list .plan-meal-card')?.dataset.scheduleDay||orderedDays()[0],aiCard=key=>document.querySelector('.ai-job-card[data-ai-card="'+key+'"]');
@@ -16871,23 +16942,23 @@ function tourSteps(name){
 async function startMealTour(name='look'){
  await new Promise(resolve=>setTimeout(resolve,60));await groupHistorySettled;/* the pop-up that opened the tour gives back its Back step first */
  if(mealTour||editId!==null&&!await closeMealEditorWithPrompt())return;
- navigateAfterSettings(()=>{if(mealTour)return;if(recipeBulkMode)endRecipeBulk(false);const look=name==='look',page=appViewSnapshot().view;if(look){setTourOffer('done');tourPage('top');pushAppViewHistory()}
+ navigateAfterSettings(()=>{if(mealTour)return;const recipe=name==='recipe'?tourSteps(name):[];if(!recipe.length&&recipeViewer)return;if(!recipe.length&&recipeBulkMode)endRecipeBulk(false);const look=name==='look',page=appViewSnapshot().view;if(look){setTourOffer('done');tourPage('top');pushAppViewHistory()}
   const overlay=document.createElement('div');overlay.className='meal-tour';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mealTourTitle');
   overlay.innerHTML='<svg class="meal-tour-dim" aria-hidden="true"></svg><div class="meal-tour-card"></div>';
   /* the first tutorial ends on Meals; the others go back to the page they were opened from, just as it was */
   mealTour={overlay,name,page,at:0,home:look?'top':appViewSnapshot().view,before:{aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe,week:rotationWeekOffset,scroll:look?0:scrollY,open:[...masterExpandedCategories],sources:[...expandedGrocerySources],sections:new Map(masterSectionExpansion),cards:[...expandedPlanCards]}};
-  const home=mealTour.home;if(home!=='top')tourPage('top');mealTour.steps=tourSteps(name).filter(step=>!step.needs||step.needs());
-  if(!mealTour.steps.length)mealTour.steps=[{page:'top',items:()=>document.querySelectorAll('#list .plan-meal-card'),title:'Plan a meal first',text:'This tutorial needs a recipe on this week’s plan. Add one, then come back to it here in Help.'}];
+  const home=mealTour.home;if(recipe.length){/* over the recipe page, or over a page it leaves alone */mealTour.recipe=true;mealTour.viewer=recipeViewer;if(recipeViewer)mealTour.page='recipe';overlay.classList.add('meal-tour-on-recipe')}else if(home!=='top')tourPage('top');mealTour.steps=recipe.length?recipe:(name==='recipe'?[]:tourSteps(name)).filter(step=>!step.needs||step.needs());
+  if(!mealTour.steps.length)mealTour.steps=[{page:'top',items:()=>document.querySelectorAll('#list .plan-meal-card'),...(name==='recipe'?{title:'Add a recipe first',text:'This tutorial needs a recipe with steps. Add one, then come back to it here in Help.'}:{title:'Plan a meal first',text:'This tutorial needs a recipe on this week’s plan. Add one, then come back to it here in Help.'})}];
   overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();/* the phone's Back */if(mealTour)tourBack()}
    if(e.key==='Tab'){const all=[...overlay.querySelectorAll('.meal-tour-card button,.meal-tour-tap')],i=all.indexOf(document.activeElement);e.preventDefault();all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus()}};
   for(const type of ['touchmove','wheel'])overlay.addEventListener(type,e=>{if(!e.target.closest('.meal-tour-card'))e.preventDefault()},{passive:false});
   mealTour.watch=new MutationObserver(()=>placeMealTour());
-  document.body.classList.add('meal-tour-on');document.body.append(overlay);window.addEventListener('resize',placeMealTour);if(mealTour.steps[0].picture&&mealTour.steps[0].page===mealTour.page){const slide={};showTourStep(0,0,slide);slideTour(slide,mealTour.steps[0],0,0,0)}else showTourStep(0);
+  document.body.classList.add('meal-tour-on');document.body.append(overlay);window.addEventListener('resize',placeMealTour);if(!recipe.length&&mealTour.steps[0].picture&&mealTour.steps[0].page===mealTour.page){const slide={};showTourStep(0,0,slide);slideTour(slide,mealTour.steps[0],0,0,0)}else showTourStep(0);
   if(!mealTour.peek)tourEaseIn(overlay.querySelector('.meal-tour-dim'));
  });
 }
 /* *words* in a card's text are bold. An icon button is drawn as it looks in the app (v974, her check): *?* *⚙* *⋯* *+* *✎*, and with icon-only meal cards the icon stands before a button's name */
-const TOUR_ICONS={'?':['Help','#help'],'⚙':['Settings','#settings'],'⋯':['More','[aria-label="More grocery options"]'],'+':['Add','add'],'✎':['Edit','rename'],'by meal':['Group by meal','.grocery-view-swap'],'ticked':['Hide checked groceries','.grocery-header-icons .top-action-icon']};
+const TOUR_ICONS={'?':['Help','#help'],'⚙':['Settings','#settings'],'⋯':['More','[aria-label="More grocery options"]'],'+':['Add','add'],'✎':['Edit','rename'],'by meal':['Group by meal','.grocery-view-swap'],'timer':['Timer','.meal-tour-recipe .recipe-step-timer'],'more tools':['Show recipe tools','.meal-tour-recipe .recipe-collapse-toggle'],'edit recipe':['Edit Recipe','.meal-tour-recipe [aria-label="Edit Recipe"]'],'scale recipe':['Scale Recipe','.meal-tour-recipe [aria-label="Scale Recipe"]'],'screen light':['Keep screen awake','.meal-tour-recipe .recipe-keep-awake'],'split view':['Split View','.meal-tour-recipe .recipe-view-mode'],'ticked':['Hide checked groceries','.grocery-header-icons .top-action-icon']};
 function tourIcon(label,from){
  const svg=typeof from==='string'?document.createElementNS('http://www.w3.org/2000/svg','svg'):from.cloneNode(true);if(typeof from==='string')svg.innerHTML=appIconSvg[from];
  const look=typeof from==='string'?null:getComputedStyle(from);svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','meal-tour-icon');svg.style.fill=look?.fill||'none';svg.style.stroke=look?.stroke||'currentColor';
@@ -16910,7 +16981,7 @@ function showTourStep(at,tried=0,slide=null){
  const tour=mealTour;if(!tour)return;tour.watch.disconnect();clearTimeout(tour.wait);stopTourRise();tour.slide=slide;tour.at=at;tour.tried=tried;tour.noTap=false;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card');
  if(tour.page!==step.page){showTourPage(step);return}
  card.classList.toggle('meal-tour-waiting',!!slide);tour.overlay.querySelector('.meal-tour-tap')?.remove();
- resetTourPages();step.set?.();tour.overlay.querySelector('.meal-tour-picture')?.remove();tour.group=!!step.group;tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'});step.open?.();
+ if(!tour.recipe)resetTourPages();step.set?.();tour.overlay.querySelector('.meal-tour-picture')?.remove();tour.group=!!step.group;if(!tour.recipe){tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'})}step.open?.();
  if(step.picture){const picture=step.picture();tour.overlay.prepend(picture)}
  tour.acted=step.act?.();/* the part just tried stays in view */
  const top=document.createElement('div'),count=document.createElement('span'),close=document.createElement('button'),title=document.createElement('h2'),nav=document.createElement('div'),say=text=>typeof text==='function'?text():text;
@@ -16921,7 +16992,7 @@ function showTourStep(at,tried=0,slide=null){
  const taps=step.after||step.tap,last=at===tour.steps.length-1&&!taps;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():tapTourStep()));
  const hint=step.tryText?tourText(step.tryText,step.split):null;if(hint){hint.classList.add('meal-tour-try');hint.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5V5a1.75 1.75 0 0 1 3.5 0v5.5m0-.8a1.75 1.75 0 0 1 3.5 0v1.3m0-.4a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1-6 6h-1.3a6 6 0 0 1-4.7-2.3l-3.4-4.5a1.6 1.6 0 0 1 2.5-2L9 14.3"/></svg><span></span>';hint.lastChild.append(...tourText(step.tryText,step.split).childNodes)}
  card.replaceChildren(top,title,tourText(say(step.text),step.split),...(hint?[hint]:[]),...(step.more?[tourText(step.more)]:[]),nav);card.scrollTop=0;
- window.scrollTo({top:0,behavior:'instant'});placeMealTour(true);if(!slide)tourTipIn();title.focus({preventScroll:true});
+ if(!tour.recipe)window.scrollTo({top:0,behavior:'instant'});placeMealTour(true);if(!slide)tourTipIn();title.focus({preventScroll:true});
  const list=document.getElementById('list');if(list)tour.watch.observe(list,{childList:true,subtree:true});
  requestAnimationFrame(()=>{if(mealTour===tour&&!tour.slide)placeMealTour(true)});/* after the page has settled */
 }
@@ -16939,7 +17010,7 @@ function tourHintIn(){
 function showTourPage(step){
  const tour=mealTour,{at,tried}=tour,slide=tour.slide={};tour.page=step.page;tour.peek=true;
  tour.overlay.querySelector('.meal-tour-card').classList.add('meal-tour-waiting');for(const el of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-picture'))el.remove();
- resetTourPages();tour.group=!!step.group;tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'});placeMealTour();document.getElementById('mealTourTitle')?.focus({preventScroll:true});
+ if(tour.recipe)tour.overlay.prepend(step.picture());else{resetTourPages();tour.group=!!step.group;tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'})}placeMealTour();document.getElementById('mealTourTitle')?.focus({preventScroll:true});
  tour.wait=setTimeout(()=>{if(mealTour!==tour||tour.slide!==slide)return;tour.peek=false;tour.overlay.classList.add('meal-tour-arrive');const next={};showTourStep(at,tried,next);slideTour(next,step,0,0,0);setTimeout(()=>tour.overlay.classList.remove('meal-tour-arrive'),450)},1000);
 }
 /* the lit button is tapped (v967, her idea): what it opens slides or pops open, and the words come up a second later. Nothing is saved: pop-ups are pictures. */
@@ -16953,7 +17024,7 @@ function tapTourStep(){
 function slideTour(slide,step,closed,from,pause,soft=true){
  const tour=mealTour,card=tour.overlay.querySelector('.meal-tour-card'),open=step.slide?.()?.offsetHeight||0,grows=closed&&open>closed,to=scrollY,still=matchMedia('(prefers-reduced-motion: reduce)').matches,moves=(grows||to!==from)&&!still,start=performance.now(),time=450;
  const live=()=>mealTour===tour&&tour.slide===slide,done=()=>{if(!live())return;tour.slide=null;placeMealTour(true);card.classList.remove('meal-tour-waiting');tourTipIn()},rest=()=>{tour.wait=setTimeout(done,pause)};
- const picture=!still&&step.picture&&tour.overlay.querySelector('.meal-tour-picture'),panel=picture&&picture.querySelector(':scope>.meal-tour-page,:scope>:not(.meal-tour-page)>*');
+ const picture=!still&&!tour.recipe&&step.picture&&tour.overlay.querySelector('.meal-tour-picture'),panel=picture&&picture.querySelector(':scope>.meal-tour-page,:scope>:not(.meal-tour-page)>*');
  if(panel){
   tour.rising=true;tour.overlay.classList.add('meal-tour-rising');tour.overlay.classList.toggle('meal-tour-soft',soft);drawTour(tour.holes.filter(hole=>hole[1]>=tour.bar));
   panel.classList.add(panel.closest('.bottom-sheet,.meal-tour-page')?'meal-tour-sheet':'meal-tour-rise');
@@ -16987,23 +17058,23 @@ function tourCleanEnd(panel,limit){
  return end-top>45?end:limit;
 }
 function placeMealTour(scroll=false){
- const tour=mealTour;if(!tour||tour.rising)return;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card'),picture=tour.overlay.querySelector('.meal-tour-picture'),settings=!!picture?.querySelector('.meal-tour-page'),W=innerWidth,H=innerHeight,gap=12,popup=!!step.items.popup&&!tour.peek,pad=popup?0:4;/* a pop-up's frame is its own edge, so nothing behind it shows (v969, her check) */
+ const tour=mealTour;if(!tour||tour.rising)return;if(tour.recipe&&scroll?.type==='resize'&&!tour.peek){/* the phone was turned: the pictures are drawn again */const steps=tourSteps('recipe');if(steps.length===tour.steps.length){tour.steps=steps;showTourStep(tour.at,tour.tried);return}}const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card'),picture=tour.overlay.querySelector('.meal-tour-picture'),settings=!!picture?.querySelector('.meal-tour-page'),W=innerWidth,H=innerHeight,gap=12,popup=!!step.items.popup&&!tour.peek,pad=popup?0:4;/* a pop-up's frame is its own edge, so nothing behind it shows (v969, her check) */
  if(!tour.peek)step.open?.();
- const navTop=document.getElementById('mealBottomNav')?.getBoundingClientRect().top||H,floor=navTop-10,limit=floor-card.offsetHeight-gap-pad,roof=Math.max(0,document.getElementById('test-banner')?.getBoundingClientRect().bottom||0);/* the test app's banner stays on top */
+ const navTop=!tour.recipe&&document.getElementById('mealBottomNav')?.getBoundingClientRect().top||H,page=tour.recipe&&picture?.firstElementChild,floor=navTop-10,limit=floor-card.offsetHeight-gap-pad,roof=tour.recipe?0:Math.max(0,document.getElementById('test-banner')?.getBoundingClientRect().bottom||0),head=page?page.querySelector('.recipe-viewer-bar').getBoundingClientRect().bottom:roof;/* the test app's banner stays on top */
  const items=()=>[...step.items()].filter(Boolean).map(el=>{return step.split?tourButtonBox(el):el.getBoundingClientRect()}/* a button is lit around its icon and words */).filter(r=>r.width&&r.height);const cutItem=()=>{const all=[...step.items()].filter(Boolean);return step.split?null:all.find((el,i)=>{const b=el.getBoundingClientRect();return b.bottom>limit+pad+1&&b.top<limit&&(!i||together)})};let rects=tour.peek?[]:items(),holes=[],edge=null,cutTop=null,cutEnd=false;
  const together=step.row||step.split,first=()=>together?Math.max(...rects.map(r=>r.bottom)):rects[Math.min(rects.length,step.least||1)-1].bottom,start=()=>together?Math.min(...rects.map(r=>r.top)):rects[0].top;
  const target=tour.noTap||tour.peek?null:step.tap?.(),inBar=!!target?.closest('#mealBottomNav'),above=!!target&&!inBar&&!!picture&&!picture.contains(target),aim=!inBar&&!above&&(target||tour.acted)?.getBoundingClientRect(),must=aim?.width?aim.bottom+10:0;
- if(scroll===true&&rects.length&&Math.max(first(),must)>limit){const show=Math.min(first()-limit,start()-roof-(step.open||popup||settings||step.slide&&step.page!=='groups'?8:Math.min(90,limit/3))),by=aim?.width?Math.min(Math.max(must-limit,show),aim.top-roof-12):show;/* as much of it as fits; a button to tap always */if(by>0){if(picture){const at=new DOMMatrix(getComputedStyle(picture).transform).m42;picture.style.transform='translateY('+(at-by)+'px)'}else window.scrollBy({top:by,behavior:'instant'});rects=items()}}
+ if(scroll===true&&rects.length&&Math.max(first(),must)>limit){const show=Math.min(first()-limit,start()-head-(step.open||popup||settings||step.slide&&step.page!=='groups'?8:Math.min(90,limit/3))),by=aim?.width?Math.min(Math.max(must-limit,show),aim.top-head-12):show;/* as much of it as fits; a button to tap always */if(by>0){if(page){page.scrollTop+=by;rects=items()}else if(picture){const at=new DOMMatrix(getComputedStyle(picture).transform).m42;picture.style.transform='translateY('+(at-by)+'px)'}else window.scrollBy({top:by,behavior:'instant'});rects=items()}}
  if(picture){/* the pop-up makes room for a button to tap above it */const line=above?target.getBoundingClientRect().bottom+8:0;tour.overlay.style.setProperty('--tour-clear',line+'px');if(above&&scroll===true&&rects.length&&start()<line+6){picture.style.transform='translateY('+(new DOMMatrix(getComputedStyle(picture).transform).m42+line+6-start())+'px)';rects=items()}}
  if(scroll===true&&target&&!inBar&&!picture)for(let i=0;i<12;i++){/* never under a header that sticks to the top */const at=target.getBoundingClientRect(),under=document.elementsFromPoint(at.left+at.width/2,at.top+at.height/2).find(el=>!tour.overlay.contains(el));if(!under||target.contains(under)||under.contains(target))break;window.scrollBy({top:-20,behavior:'instant'});rects=items()}
  if(rects.length){
   const shown=together?rects:rects.filter((r,i)=>!i||r.bottom<=limit),parts=[];
   for(const r of shown){const near=step.split?parts.find(part=>Math.abs(part.at(-1).left-r.left)<12&&r.top-part.at(-1).bottom<12):parts[0];if(near)near.push(r);else parts.push([r])}/* two buttons right under each other share one frame */
-  for(const part of parts){const x=Math.max(3,Math.min(...part.map(r=>r.left))-(step.split?0:pad)-(step.row?4:0)),high=Math.min(...part.map(r=>r.top))-(step.split?0:pad),y=high<roof+3&&!step.split?tourCleanStart([...step.items()].find(Boolean),roof+3):Math.max(roof+3,high),right=Math.min(W-3,Math.max(...part.map(r=>r.right))+(step.split?0:pad)+(step.row?4:0)),bottom=Math.min(limit+pad,Math.max(...part.map(r=>r.bottom))+(step.split?0:pad)),cut=cutItem(),end=cut?tourCleanEnd(cut,bottom):bottom;if(cut)cutEnd=true;if(end-y>20){holes.push([x,y,right-x,end-y,...(popup?[parseFloat(getComputedStyle(step.items()[0]).borderTopLeftRadius)||12]:[])]);edge=Math.max(edge??0,end);if(popup&&high<y)cutTop=y}}
+  for(const part of parts){const x=Math.max(3,Math.min(...part.map(r=>r.left))-(step.split?0:pad)-(step.row?4:0)),high=Math.min(...part.map(r=>r.top))-(step.split?0:pad),y=high<roof+3&&!step.split?tourCleanStart([...step.items()].find(Boolean),roof+3):Math.max(roof+3,high),right=Math.min(W-3,Math.max(...part.map(r=>r.right))+(step.split?0:pad)+(step.row?4:0)),bottom=Math.min(limit+pad,Math.max(...part.map(r=>r.bottom))+(step.split?0:pad)),edgeOf=page&&!page.querySelector('.recipe-viewer-bar').contains([...step.items()][0])&&page.querySelector('.recipe-section-head')?.getBoundingClientRect().left-8/* a step's number too */,cut=cutItem(),end=cut?tourCleanEnd(cut,bottom):bottom;if(cut)cutEnd=true;const lx=edgeOf?Math.max(3,Math.min(x,edgeOf)):x;if(end-y>20){holes.push([lx,y,right-lx,end-y,...(popup?[parseFloat(getComputedStyle(step.items()[0]).borderTopLeftRadius)||12]:[])]);edge=Math.max(edge??0,end);if(popup&&high<y)cutTop=y}}
  }
  /* the button of the page the card is on is always lit (v966, her ask); a pictured pop-up stops above the bar. Settings is not one of the pages, so no button is lit with it (v971, her check) */
  tour.overlay.style.setProperty('--tour-bar',H-navTop+'px');
- if(picture){const down=new DOMMatrix(getComputedStyle(picture).transform).m42;picture.style.clipPath='inset('+(cutTop===null?-9999:cutTop-down)+'px 0 '+(H-((popup||cutEnd)&&!settings&&edge!==null?edge:navTop)+down)+'px)'}
+ if(picture&&!page){const down=new DOMMatrix(getComputedStyle(picture).transform).m42;picture.style.clipPath='inset('+(cutTop===null?-9999:cutTop-down)+'px 0 '+(H-((popup||cutEnd)&&!settings&&edge!==null?edge:navTop)+down)+'px)'}
  const nav=document.querySelector('#mealBottomNav [data-destination="'+step.page+'"]')?.getBoundingClientRect();if(nav?.width&&!settings)holes.push([nav.left+1,nav.top-1,nav.width-2,nav.height+2,12,step.tap&&!tour.noTap&&!tour.slide&&step.tap()?.closest('#mealBottomNav')?'none':'']);/* while another tab is the one to tap, only that one has a ring */
  card.style.top=(edge===null?Math.max(8,(floor-card.offsetHeight)/2):Math.max(8,edge+gap))+'px';
  /* the ring around the button to tap; when there's no room to show it, its line goes too */
@@ -17034,6 +17105,7 @@ function drawTour(holes){
 }
 function endMealTour(){
  const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=null;window.removeEventListener('resize',placeMealTour);tour.group=false;
+ if(tour.recipe){mealTour=null;tour.overlay.remove();document.body.classList.remove('meal-tour-on');const back=[...tour.viewer?.cover.querySelectorAll('.recipe-tip-tour,.recipe-collapse-toggle')||[]].find(el=>el.getClientRects().length)||tour.viewer?.close||document.getElementById('help');back?.focus({preventScroll:true});return}
  ({aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe}=was);expandedGrocerySources.clear();was.sources.forEach(key=>expandedGrocerySources.add(key));tourPage(tour.home);
  masterSectionExpansion.clear();for(const [key,value]of was.sections)masterSectionExpansion.set(key,value);
  if(tour.name!=='look'){rotationWeekOffset=was.week;masterExpandedCategories.clear();was.open.forEach(cat=>masterExpandedCategories.add(cat));was.cards.forEach(key=>expandedPlanCards.add(key));render()}
