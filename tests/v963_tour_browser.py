@@ -20,12 +20,12 @@ def run(browser, name):
     c, p, errors, _ = sb.open_page(browser, name); p.set_viewport_size({'width': 360, 'height': 740}); p.set_default_timeout(5000)
     ev = lambda code: p.evaluate('h963.x(%s)' % json.dumps(code)); wait = lambda ms=350: p.wait_for_timeout(ms)
     tour, title, count = p.locator('.meal-tour'), p.locator('#mealTourTitle'), p.locator('.meal-tour-top span')
-    tap = lambda n: (p.get_by_role('button', name=n, exact=True).last.click(), wait())
-    back = lambda: (p.evaluate('()=>window.history.back()'), wait(500))
+    tap = lambda n: (p.get_by_role('button', name=n, exact=True).last.click(), wait(), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"), wait(80))
+    back = lambda: (p.evaluate('()=>window.history.back()'), wait(500), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"), wait(80))
     saved = lambda: ev("JSON.stringify([meals,cats,mealPlans,weekdayCategories,weekdayMealOverrides])")
     page = lambda: ev("!showTop?'groups':groceryTabActive?'grocery':allMealsActive||aiTabActive?'other':'top'")
     steps = lambda: ev("!!(window.history.state&&(window.history.state.mealRotationGroupDialog))")
-    def open_tour(): p.evaluate('window.scrollTo(0,0)'); tap('Help and gestures'); tap('A quick look around'); wait(400); assert tour.count() == 1
+    def open_tour(): p.evaluate('window.scrollTo(0,0)'); wait(); p.locator('#help').click(); wait(); tap('A quick look around'); wait(400); p.wait_for_function("!document.querySelector('.meal-tour-waiting')"); wait(80); assert tour.count() == 1
 
     def check(label, lit=True):
         """the lit part: visible, clear of the card; card clear of the bottom bar and inside the screen"""
@@ -45,17 +45,21 @@ def run(browser, name):
     ev('syncIngredientMaster()'); wait(); before = saved()
     for start in ('Meals', 'Groceries', 'Meal Groups'):
         tap(start); wait(); open_tour()
-        for i, want in enumerate(TITLES):
-            assert title.inner_text() == want and count.inner_text() == '%d of 5' % (i + 1), (start, i, title.inner_text())
-            assert page() == ['top', 'top', 'top', 'grocery', 'groups'][i]
-            g = check('%s-%d' % (start.replace(' ', ''), i + 1)); assert len(g['holes']) == 2 and p.evaluate(LIT) == ['Meals', 'Meals', 'Meals', 'Groceries', 'Meal Groups'][i], (i, g['holes'])
+        # Next only: the shown cards, their page, and what is lit in the bottom bar (plus the button to tap next)
+        for i, (n, where, lit) in enumerate(((0, 'top', 'Meals'), (1, 'top', 'Meals'), (2, 'top', 'Meals'), (3, 'grocery', 'Meal Groups,Groceries'), (4, 'groups', 'Meal Groups'), (4, 'groups', 'Meal Groups'))):
+            assert title.inner_text() == TITLES[n] and count.inner_text() == '%d of 5' % (n + 1), (start, i, title.inner_text())
+            assert page() == where; check('%s-%d' % (start.replace(' ', ''), i + 1)); assert p.evaluate(LIT) == lit, (i, p.evaluate(LIT))
             assert p.evaluate("document.activeElement.id") == 'mealTourTitle'
-            assert (p.locator('.plan-card-expanded').count() == 1) == (i == 1)
-            if i < 4: tap('Next')
+            assert (p.locator('.plan-card-expanded').count() == 1) == (i == 1) and (p.locator('.master-category-open').count() == 1) == (i == 5), i
+            assert ('Want more?' in p.locator('.meal-tour-card').inner_text()) == (i == 5)
+            if i < 5: tap('Next')
+        back(); assert title.inner_text() == TITLES[4] and not p.locator('.master-category-open').count(), 'Back closes the group'
         back(); assert title.inner_text() == TITLES[3] and page() == 'grocery'
-        back(); assert title.inner_text() == TITLES[2]
-        tap('Back'); assert title.inner_text() == TITLES[1]; [tap('Next') for _ in range(3)]
-        tap('Done'); wait(400); assert not tour.count() and page() == 'top' and not steps() and not p.locator('.plan-card-expanded').count(), start
+        # next week: a tap shows it, Back returns to this week
+        tap('Back'); assert title.inner_text() == TITLES[2]; p.locator('.meal-tour-tap').click(); wait(1300); assert ev('rotationWeekOffset') == 1 and p.evaluate(LIT) == 'Meals,Groceries'; check('nextweek')
+        back(); assert ev('rotationWeekOffset') == 0 and title.inner_text() == TITLES[2]; p.locator('.meal-tour-tap').click(); wait(1300)
+        for want in ('grocery', 'groups', 'groups'): p.locator('.meal-tour-tap').click(); wait(2500); assert page() == want
+        tap('Done'); wait(400); assert not tour.count() and page() == 'top' and ev('rotationWeekOffset') == 0 and not steps() and not p.locator('.plan-card-expanded').count(), start
         assert not p.evaluate("document.body.classList.contains('meal-tour-on')")
     assert saved() == before, 'the tour changes nothing'
     # Back on the first card ends it, and the app stays; X from the middle ends it on Meals; the pages behind can't be tapped
@@ -63,6 +67,29 @@ def run(browser, name):
     open_tour(); [tap('Next') for _ in range(3)]; p.mouse.click(30, 100); wait(); assert page() == 'grocery' and tour.count() == 1
     tap('End tutorial'); wait(400); assert not tour.count() and page() == 'top' and not steps()
     tap('Groceries'); assert page() == 'grocery'; back(); assert page() == 'top', 'Back still walks the pages'
+    # v967: the arrow of the first day with a meal is ringed, inside the lit part; a tap slides that meal open and card two comes a second later
+    arrow = p.locator('.meal-tour-tap'); waiting = lambda: p.locator('.meal-tour-waiting').count(); opened = lambda: p.locator('.plan-card-expanded').count()
+    RING = """()=>{const b=e=>e.getBoundingClientRect(),r=b(document.querySelector('.meal-tour-tap')),t=b([...document.querySelectorAll('.plan-meal-card')].find(c=>!['','—'].includes(c.querySelector('.mealname')?.textContent.trim())).querySelector('.meal-actions-toggle')),h=b(document.querySelector('.meal-tour-dim rect[stroke]')),k=b(document.querySelector('.meal-tour-card'));
+      return Math.abs((r.top+r.bottom)/2-(t.top+t.bottom)/2)<2&&Math.abs((r.left+r.right)/2-(t.left+t.right)/2)<8&&r.left>=h.left&&r.right<=h.right&&r.top>=h.top-3&&r.bottom<=h.bottom+3&&r.bottom<=k.top}"""
+    open_tour(); assert arrow.count() == 1 and p.evaluate(RING) and 'Try tapping this down arrow.' in p.locator('.meal-tour-card').inner_text()
+    arrow.click(); wait(600); assert opened() == 1 and waiting() == 1 and not arrow.count(); wait(1100); assert not waiting() and title.inner_text() == TITLES[1]; check('tapped')
+    assert not p.evaluate("document.querySelector('.plan-card-expanded').style.height")
+    back(); assert title.inner_text() == TITLES[0] and not opened() and p.evaluate(RING), 'Back closes the meal again'
+    arrow.click(); wait(150); back(); assert title.inner_text() == TITLES[0] and not opened() and not waiting(); wait(1500); assert title.inner_text() == TITLES[0] and not waiting() and arrow.count() == 1, 'Back while it slides'
+    # another page shows as it is for a second and a half, only its button lit; taps do nothing, Back and X still work
+    DIM = "document.querySelector('.meal-tour-dim>mask+rect').getAttribute('fill-opacity')"
+    [tap('Next') for _ in range(2)]; p.locator('.onboarding-next').click(); wait(400); assert page() == 'grocery' and p.evaluate(DIM) == '0' and p.evaluate(LIT) == 'Groceries' and waiting() == 1 and not arrow.count() and p.evaluate('scrollY') == 0
+    p.screenshot(path=str(OUT / (app + '-page.png'))); ticked = p.locator('.master-grocery-item input:checked').count(); box = p.locator('.master-grocery-item input').first.bounding_box(); p.mouse.click(box['x'] + 8, box['y'] + 8); p.mouse.click(40, 710); p.mouse.click(180, 560); wait(200)
+    assert page() == 'grocery' and p.locator('.master-grocery-item input:checked').count() == ticked and waiting() == 1; wait(1500); assert p.evaluate(DIM) == '0.5' and not waiting() and title.inner_text() == TITLES[3]
+    p.locator('.onboarding-next').click(); wait(300); p.evaluate('()=>window.history.back()'); wait(300); assert page() == 'grocery' and tour.count() == 1; wait(2200); assert title.inner_text() == TITLES[3] and not waiting()
+    p.locator('.onboarding-next').click(); wait(300); p.evaluate("document.querySelector('.meal-tour-top button').click()"); wait(2000); assert not tour.count() and page() == 'top' and not steps() and saved() == before; open_tour()
+    p.keyboard.press('Tab'); p.keyboard.press('Tab'); p.keyboard.press('Tab'); arrow.focus(); p.keyboard.press('Enter'); wait(1700); assert title.inner_text() == TITLES[1]; back()
+    p.evaluate("document.querySelector('.meal-tour-card .onboarding-next').click();document.querySelector('.meal-tour-tap')?.click()"); wait(1700); assert title.inner_text() == TITLES[1] and opened() == 1
+    back(); arrow.click(); wait(100); p.evaluate("document.querySelector('.meal-tour-top button').click()"); wait(1600); assert not tour.count() and not opened() and not steps() and saved() == before
+    p.emulate_media(reduced_motion='reduce'); open_tour(); arrow.click(); wait(100); assert opened() == 1 and waiting() == 1; wait(1200); assert not waiting(); tap('End tutorial'); p.emulate_media(reduced_motion='no-preference')
+    # the only meal is on the last day: the lit part starts there
+    keep = ev("(()=>{const a=orderedDays(),c=JSON.stringify(weekdayCategories),d=recipePlanEntries(activePlanId).find(e=>e.meal);const last=a.at(-1);weekdayCategories[d.day]=[];weekdayCategories[last]=[d.cat];const p=mealPlans.find(p=>p.id===activePlanId);p.weekdayCategories=weekdayCategories;render();return c})()"); wait(500)
+    p.screenshot(path=str(OUT / (app + '-lastday-week.png'))); open_tour(); assert p.evaluate(RING) and p.locator('.meal-tour-tap').count(), 'last day'; check('lastday-1'); arrow.click(); wait(1700); check('lastday-2'); tap('End tutorial'); ev('weekdayCategories=%s;mealPlans.find(p=>p.id===activePlanId).weekdayCategories=weekdayCategories;render()' % keep); wait()
     # a redraw behind the card keeps the lit part right; Tab stays in the card; Help is reachable again
     open_tour(); tap('Next'); ev('renderList({readOnly:true})'); wait(); check('redraw')
     for _ in range(4): p.keyboard.press('Tab'); assert p.evaluate("!!document.activeElement.closest('.meal-tour-card')")
@@ -71,17 +98,18 @@ def run(browser, name):
     ev("rotationWeekOffset=1;%s.setItem('mealRotationGroceryViewV1','meal');meals.forEach(m=>m.name='Slow Roasted Boneless Pork Shoulder with Charred Chimichurri and Pickled Onions '+m.id);render()" % st); wait()
     for label, size, text in (('long', (360, 740), 'normal'), ('large', (360, 640), 'extra'), ('small', (320, 568), 'normal'), ('wide', (740, 360), 'normal')):
         p.set_viewport_size({'width': size[0], 'height': size[1]}); p.evaluate("t=>document.body.dataset.mealTextSize=t", text); wait(); open_tour(); assert ev('rotationWeekOffset') == 0
-        for i in range(5):
+        for i in range(6):
             g = p.evaluate("()=>{const c=document.querySelector('.meal-tour-card').getBoundingClientRect(),b=document.querySelector('.meal-tour-card .onboarding-next').getBoundingClientRect();return [c.top,c.bottom,b.bottom,innerHeight]}")
             if label == 'wide': p.screenshot(path=str(OUT / f'{app}-wide-{i+1}.png')); assert g[0] >= 0 and g[1] <= g[3], g
-            else: check('%s-%d' % (label, i + 1))
-            tap('Next' if i < 4 else 'Done')
+            else:
+                check('%s-%d' % (label, i + 1)); assert i or p.evaluate(RING), label
+            tap('Next' if i < 5 else 'Done')
         wait()
     p.set_viewport_size({'width': 360, 'height': 740}); p.evaluate("document.body.dataset.mealTextSize='normal'")
     # no recipes: honest wording, the Change any meal card is left out
     ev("meals=[];mealPlans.forEach(p=>{p.weekdayMealOverrides={}});weekdayMealOverrides={};render()"); wait(600)
     if p.locator('[role=dialog]').count(): back()  # 'Add your first recipe'
-    open_tour(); assert (count.inner_text(), title.inner_text()) == ('1 of 4', 'Your week goes here'), (count.inner_text(), title.inner_text(), ev('JSON.stringify(recipePlanEntries(activePlanId))'), p.locator('.plan-meal-card').first.inner_html()[:600])
+    open_tour(); assert (count.inner_text(), title.inner_text()) == ('1 of 4', 'Your week goes here') and not arrow.count() and 'arrow' not in p.locator('.meal-tour-card').inner_text(), (count.inner_text(), title.inner_text(), ev('JSON.stringify(recipePlanEntries(activePlanId))'), p.locator('.plan-meal-card').first.inner_html()[:600])
     p.screenshot(path=str(OUT / (app + '-empty-1.png'))); tap('Next'); assert title.inner_text() == TITLES[2]; tap('Next'); assert title.inner_text() == 'Your shopping list writes itself'; check('empty-2', False); tap('Next'); tap('Done')
     c.close(); assert not errors, errors
 
@@ -91,7 +119,7 @@ def run(browser, name):
         p.goto(p_base + '/' + name); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(500); return c, p
     p_base = 'http://localhost:8765'
     for answer in ('Show me around', 'Not now'):
-        c, p = fresh(); offer = p.get_by_role('dialog', name='Your week is ready'); press = lambda n: (p.get_by_role('button', name=n, exact=True).last.click(), p.wait_for_timeout(500))
+        c, p = fresh(); offer = p.get_by_role('dialog', name='Your week is ready'); press = lambda n: (p.get_by_role('button', name=n, exact=True).last.click(), p.wait_for_timeout(500), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"))
         press('Get started')
         for _ in range(8):
             go = p.locator('.onboarding-next'); last = go.inner_text(); go.click(); p.wait_for_timeout(500)
@@ -101,7 +129,7 @@ def run(browser, name):
         if answer == 'Not now': assert not offer.count() and p.locator('#setupBanner').count() == 1
         else:
             assert p.locator('#mealTourTitle').inner_text() == TITLES[0]; p.screenshot(path=str(OUT / (app + '-fresh-1.png')))
-            for i in range(4): press('Next'); p.screenshot(path=str(OUT / ('%s-fresh-%d.png' % (app, i + 2)))); assert p.locator('#mealTourTitle').inner_text() == TITLES[i + 1]
+            for i in range(5): press('Next'); p.screenshot(path=str(OUT / ('%s-fresh-%d.png' % (app, i + 2)))); assert p.locator('#mealTourTitle').inner_text() == TITLES[min(4, i + 1)]
             press('Done'); assert not p.locator('#setupBanner').count()
         p.reload(); p.wait_for_timeout(1500); assert not p.locator('[role=dialog]').count(), 'asked once'; c.close()
     if name == 'index.html':

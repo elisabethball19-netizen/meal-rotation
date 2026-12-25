@@ -620,8 +620,8 @@ function maybeOfferMealTour(){
  d.panel.append(copy,actions);return true;
 }
 const TOURS=[['picked','How your meals are picked'],['cards','What a meal card can do'],['groceries','Groceries'],['ai','Ask AI'],['look','A quick look around']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; each page's own comes first */
-function tourPage(page){
- showTop=page!=='groups';groceryTabActive=page==='grocery';allMealsActive=page==='all';aiTabActive=page==='ai';menuCat=null;activeTabMenuId=null;rotationWeekOffset=0;expandedPlanCards.clear();
+function tourPage(page,week=0){
+ showTop=page!=='groups';groceryTabActive=page==='grocery';allMealsActive=page==='all';aiTabActive=page==='ai';menuCat=null;activeTabMenuId=null;rotationWeekOffset=week;expandedPlanCards.clear();
  if(page==='groups'){setMasterCategoriesView(true);const group=mealTour?.group&&tourGroup();initializeMasterCategoryExpansion(group||undefined);if(group)masterSectionExpansion.set(group,{...masterSectionExpansion.get(group),rotation:true})}
  render();
 }
@@ -636,13 +636,14 @@ function tourMeal(){return recipePlanEntries(activePlanId).map(entry=>entry.meal
 function tourGroup(){const count=cat=>regularsQueue(cat).length;return [...new Set(recipePlanEntries(activePlanId).filter(entry=>entry.meal&&entry.cat&&cats.includes(entry.cat)&&groupUsesRotation(entry.cat)).map(entry=>entry.cat))].filter(count).sort((a,b)=>Math.min(3,count(b))-Math.min(3,count(a)))[0]||''}
 function tourGroupCard(){const group=tourGroup();return [...document.querySelectorAll('.master-category-card')].find(card=>card.dataset.category===group)}
 function tourOpenCard(){const card=tourCard();if(card&&!card.classList.contains('plan-card-expanded')){expandedPlanCards.clear();expandedPlanCards.add(card.dataset.cardIdentity);renderList({readOnly:true})/* drawn open, so its Sides are filled in */}}
+function tourOpenRow(){return tourGroupCard()?.querySelector('[data-meal-id]')}
 function tourOpenRecipe(){const card=tourGroupCard();if(card&&!card.querySelector('.group-recipe-toggle[aria-expanded=true]'))card.querySelector('.group-recipe-toggle')?.click()}
 /* A real pop-up (or Settings) opened, copied into the tour as a picture and closed again at once: it can't be tapped, and it adds no Back step. */
 let tourStaging=false;
 function tourPicture(open){
  const holder=document.createElement('div'),before=new Set(document.body.children);holder.className='meal-tour-picture';holder.inert=true;holder.setAttribute('aria-hidden','true');tourStaging=true;
- try{open();for(const node of [...document.body.children].filter(el=>!before.has(el)&&el.matches('[aria-modal=true]'))){
-  const copy=node.cloneNode(true);copy.removeAttribute('aria-modal');copy.removeAttribute('role');copy.style.background='transparent';holder.append(copy);
+ try{open();for(const node of [...document.body.children].filter(el=>!before.has(el)&&el.matches('[aria-modal=true]')||el.querySelector(':scope>[aria-modal=true]'))){
+  const copy=node.cloneNode(true);copy.removeAttribute('aria-modal');copy.removeAttribute('role');copy.querySelectorAll('[aria-modal]').forEach(el=>el.removeAttribute('aria-modal'));copy.style.background='transparent';holder.append(copy);
   const cancel=node.querySelector('button[aria-label^=Cancel]');if(cancel)cancel.click();else node.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));node.remove()}
  }catch(error){console.error('Tutorial picture skipped',error)}finally{tourStaging=false}
  return tourQuiet(holder);
@@ -659,53 +660,73 @@ function tourSettings(key,ready){
  return tourQuiet(holder);
 }
 function tourSteps(name){
- const planned=tourHasMeals(),card=(...labels)=>()=>tourButtons(tourCard(),...labels),row=(...labels)=>()=>tourButtons(tourGroupCard()?.querySelector('[data-meal-id]:has(.group-recipe-toggle[aria-expanded=true])')||tourGroupCard(),...labels),all=q=>()=>document.querySelectorAll(q),picture=q=>()=>mealTour.overlay.querySelectorAll('.meal-tour-picture '+q);
+ const planned=tourHasMeals(),card=(...labels)=>()=>tourButtons(tourCard(),...labels),row=(...labels)=>()=>tourButtons(tourGroupCard()?.querySelector('[data-meal-id]:has(.group-recipe-toggle[aria-expanded=true])')||tourGroupCard(),...labels),all=q=>()=>document.querySelectorAll(q),picture=q=>()=>mealTour.overlay.querySelectorAll('.meal-tour-picture '+q),panel=()=>[mealTour.overlay.querySelector('.meal-tour-picture>*>*')],bar=key=>()=>document.querySelector('#mealBottomNav [data-destination="'+key+'"]');
+ const want='Want more? Tap *?* at the top for short tutorials on meals, groceries and Ask AI.',practice=' This was just practice, so nothing is saved.',firstDay=()=>document.querySelector('#list .plan-meal-card')?.dataset.scheduleDay||orderedDays()[0],aiCard=key=>document.querySelector('.ai-job-card[data-ai-card="'+key+'"]');
+ const groupRows=()=>[...picture('.recurring-group-row:not(.recurring-leftovers-row)')()],switches=()=>[...picture('.ingredient-master-row input.preference-switch')()].filter(input=>input.parentElement.getClientRects().length);
+ /* the meal card's own button opens the real pop-up as a picture */
+ const look=(label,text,tryText)=>({skip:true,tap:()=>card(label)()[0],tryText:tryText||'Try tapping *'+label+'*.',after:{split:false,picture:()=>tourPicture(()=>card(label)()[0].click()),items:panel,text}});
  if(name==='picked')return [
-  {page:'top',items:all('#list .plan-meal-card'),title:'Every day has a group',text:'A group is a kind of meal, like Tacos or Pasta. Each day gets its meal from its own group.'},
-  {page:'top',picture:()=>tourPicture(()=>openRecurringDayEditor(orderedDays()[0])),items:picture('.recurring-group-row'),title:'Choose a day’s groups',text:'Tap a day’s name to get here. Tick more than one and they take turns. Tick none for a night off.'},
-  {page:'groups',least:2,needs:tourGroup,items:()=>tourGroupCard()?.querySelectorAll('[data-meal-id]')||[],title:'Recipes wait in line',text:'The colored recipe is this week’s. The next one down has its turn next time, and a cooked meal goes to the back of the line.'},
-  {page:'groups',needs:tourGroup,open:tourOpenRecipe,items:row('Pause'),title:'Tired of a recipe?',text:'Tap its arrow, then *Pause*. The recipe is saved, but it won’t be planned until you tap *Resume*.'},
-  {page:'groups',needs:tourGroup,open:tourOpenRecipe,split:true,items:row('Schedule','Favorite'),title:'Want one sooner?',text:'*Schedule* puts a recipe on the day you choose. *Favorite* brings it around more often.'}];
+  {page:'top',items:all('#list .plan-meal-card'),title:'Every day has a group',text:'A group is a kind of meal, like Tacos or Pasta. Each day gets its meal from its own group.',tap:()=>document.querySelector('#list .plan-meal-card .plan-date'),tryText:'Try tapping *'+(firstDay()||'').slice(0,3)+'*.'},
+  {page:'top',picture:()=>tourPicture(()=>openRecurringDayEditor(firstDay())),items:picture('.recurring-group-row'),title:'Choose a day’s groups',text:'Tick more than one and they take turns. Tick none for a night off.',
+   skip:true,tap:()=>groupRows().find(row=>!row.querySelector('input').checked)?.querySelector('label'),tryText:'Try ticking one more.',after:{quick:true,act:()=>{const box=groupRows().map(row=>row.querySelector('input')).find(input=>!input.checked);if(box)box.checked=true;return box?.closest('label')},text:()=>{const on=groupRows().filter(row=>row.querySelector('input').checked).map(row=>row.querySelector('label').textContent.trim());return (on.length>1?'Now '+on.slice(0,-1).join(', ')+' and '+on.at(-1)+' would take turns on '+firstDay()+'s.':'Now '+firstDay()+'s would get their meal from '+on[0]+'.')+practice}}},
+  {page:'groups',group:true,least:2,needs:tourGroup,items:()=>tourGroupCard()?.querySelectorAll('[data-meal-id]')||[],title:'Recipes wait in line',text:'The colored recipe is this week’s. The next one down has its turn next time, and a cooked meal goes to the back of the line.',tap:()=>tourGroupCard()?.querySelector('.group-recipe-toggle'),tryText:'Try tapping this arrow.'},
+  {page:'groups',group:true,needs:tourGroup,open:tourOpenRecipe,slide:tourOpenRow,items:row('Pause'),split:true,title:'Tired of a recipe?',text:'Tap *Pause*. The recipe is saved, but it won’t be planned until you tap *Resume*.'},
+  {page:'groups',group:true,needs:tourGroup,open:tourOpenRecipe,split:true,items:row('Schedule','Favorite'),title:'Want one sooner?',text:'*Schedule* puts a recipe on the day you choose. *Favorite* brings it around more often.',
+   skip:true,tap:()=>row('Schedule')()[0],tryText:'Try tapping *Schedule*.',after:{split:false,picture:()=>tourPicture(()=>row('Schedule')()[0].click()),items:panel,text:'Pick a day and it’s on that day’s plan. Only that day changes.'}}];
  if(name==='cards')return [
-  {title:'Fix the recipe or its groceries',text:'*Edit recipe* changes the recipe for good. *Groceries* changes what you buy for it this week.',items:card('Edit recipe','Groceries')},
-  {title:'Not tonight?',text:'*Change meal* lets you pick another meal or swap days. *Skip meal* leaves the day empty.',items:card('Change meal','Skip meal')},
-  {title:'Cook more or less',text:'*Scale* doubles or halves a meal. The amounts on your shopping list change too.',items:card('Scale')},
-  {title:'Tell the app what you think',text:'*Favorite* brings a meal around more often. *Adjust* marks one you want to tweak, with a note for next time.',items:card('Favorite','Adjust')},
-  {title:'Add a side',text:'Tap *+* to choose a side for this meal. Choose more than one and they take turns.',items:()=>[...(tourCard()?.querySelectorAll('.serving-sides-box')||[])].slice(0,1)}
+  {title:'Fix the recipe or its groceries',text:'*Edit recipe* changes the recipe for good. *Groceries* changes what you buy for it this week.',items:card('Edit recipe','Groceries'),...look('Groceries','Switch off what you don’t need this week, or add something. Your recipe stays the same.')},
+  {title:'Not tonight?',text:'*Change meal* lets you pick another meal or swap days. *Skip meal* leaves the day empty.',items:card('Change meal','Skip meal'),...look('Change meal','Search for a recipe, or open a group to pick one. Only this day’s meal changes.')},
+  {title:'Cook more or less',text:'*Scale* doubles or halves a meal. The amounts on your shopping list change too.',items:card('Scale'),...look('Scale','Choose how much to make. Your recipe itself keeps its own amounts.')},
+  {title:'Tell the app what you think',text:'*Favorite* brings a meal around more often. *Adjust* marks one you want to tweak, with a note for next time.',items:card('Favorite','Adjust'),...look('Adjust','Write what to change. You’ll see the note next time you cook it.')},
+  {title:'Add a side',text:'Tap *+* to choose a side for this meal. Choose more than one and they take turns.',items:()=>[...(tourCard()?.querySelectorAll('.serving-sides-box')||[])].slice(0,1),split:false,...look('Add side','Search your recipes, or just type a side, like salad.','Try tapping *+*.')}
  ].map(step=>({page:'top',needs:()=>tourMeal()&&tourButtons(tourCard(),'Edit recipe').length,open:tourOpenCard,split:true,...step}));
  if(name==='groceries')return [
-  {page:'grocery',items:all('.master-grocery-item'),...(localStorage.getItem('mealRotationGroceryViewV1')==='meal'?{title:'Items sit under their meal',text:'Each meal shows what it needs. Tap an item to edit it.'}:{title:'See what each item is for',text:'Tap an item to see which meal needs it. Tap its pencil to edit it.'}),needs:()=>getMasterGroceryItems().size},
-  {page:'grocery',picture:()=>tourPicture(()=>openIngredientMaster()),items:picture('.ingredient-master-dialog>*'),title:'Decide once what you buy',text:'This is the master grocery list, in the ⋯ menu. Turn off what you always have at home, like oil or salt, and it stays off your shopping list.'},
-  {page:'top',needs:tourMeal,picture:()=>tourPicture(()=>openTopIngredientChooser(tourMeal())),items:picture('[aria-label="Edit groceries"]>*'),title:'Change one meal, just this week',text:'*Groceries* on a meal’s card turns items on or off for this week. Next time, the master list decides again.'},
-  {page:'grocery',picture:()=>tourPicture(()=>openManualGroceryEditor()),items:picture('.recipe-bulk-dialog>*'),title:'Add anything else',text:'Tap *+* for things no meal needs, like milk. Turn on *Repeat weekly* and it’s back every week.'},
-  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. The icons sort by meal, choose which meals to shop for, and hide what you’ve ticked.'},
+  {page:'grocery',items:all('.master-grocery-item'),needs:()=>getMasterGroceryItems().size,skip:true,tap:()=>document.querySelector('.grocery-ingredient-name'),tryText:'Try tapping this one.',
+   ...(localStorage.getItem('mealRotationGroceryViewV1')==='meal'?{title:'Items sit under their meal',text:'Each meal shows what it needs. Tap an item to edit it.',after:{picture:()=>tourPicture(()=>document.querySelector('.grocery-ingredient-name').click()),items:panel,text:'Change the words here. Only your shopping list changes, not the recipe.'}}
+    :{title:'See what each item is for',text:'Tap an item to see which meal needs it. Tap its pencil to edit it.',after:{open:()=>{const name=document.querySelector('.grocery-ingredient-name');if(name?.getAttribute('aria-expanded')==='false')name.click()},items:()=>[document.querySelector('.master-grocery-item:has(.grocery-ingredient-name[aria-expanded=true])')],text:'There’s the meal that needs it. Tap the meal’s name to open its recipe, or the pencil to edit the item.'}})},
+  {page:'grocery',picture:()=>tourPicture(()=>openIngredientMaster()),items:picture('.ingredient-master-dialog>*'),title:'Decide once what you buy',text:'This is the master grocery list, in the ⋯ menu. Turn off what you always have at home, like oil or salt, and it stays off your shopping list.',
+   skip:true,tap:()=>switches().find(input=>input.checked)?.closest('.preference-switch-control'),tryText:'Try switching this off.',after:{quick:true,act:()=>{const input=switches().find(input=>input.checked);if(input){input.checked=false;input.dataset.tourTried=''}return input?.closest('label')},text:()=>'Now '+(mealTour.overlay.querySelector('[data-tour-tried]')?.closest('label')?.textContent.replace(/New$/,'').trim()||'it')+' would stay off your shopping list.'+practice}},
+  {page:'top',needs:()=>tourMeal()&&tourButtons(tourCard(),'Groceries').length,open:tourOpenCard,split:true,items:card('Groceries'),title:'Change one meal, just this week',text:'Each meal on Meals has its own *Groceries* button.',tap:()=>card('Groceries')()[0],tryText:'Try tapping *Groceries*.',
+   after:{split:false,picture:()=>tourPicture(()=>card('Groceries')()[0].click()),items:panel,text:'Turn items on or off for this week. Next time, the master list decides again.'}},
+  {page:'grocery',items:all('.grocery-title-actions'),row:true,title:'Add anything else',text:'Some things aren’t for a meal, like milk or soap.',tap:()=>document.querySelector('.grocery-title-actions button:nth-last-child(2)'),tryText:'Try tapping *+*.',
+   after:{row:false,picture:()=>tourPicture(()=>openManualGroceryEditor()),items:panel,text:'Type it here. Turn on *Repeat weekly* and it’s back every week.'}},
+  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. The icons sort by meal, choose which meals to shop for, and hide what you’ve ticked.',
+   skip:true,tap:()=>document.querySelector('.grocery-choose-meals'),tryText:'Try tapping the funnel.',after:{row:false,picture:()=>tourPicture(()=>document.querySelector('.grocery-choose-meals').click()),items:panel,text:'Untick a meal and its items leave your list. Tick *Next week* to shop for that too.'}},
   {page:'grocery',picture:()=>tourSettings('groceries',copy=>copy.querySelectorAll('[data-settings-group="groceries"] label.settings-display-option').forEach(label=>label.classList.add('tour-lit'))),items:picture('.tour-lit'),row:true,title:'Set it up once',text:'*Settings > Groceries* tidies the wording and can add a link to your store beside each item.'}];
  if(name==='ai')return [
   {page:'ai',picture:()=>tourSettings('ai',copy=>{const group=copy.querySelector('[data-settings-group="ai"] .settings-group-content');group?.classList.add('tour-lit')}),items:picture('.tour-lit'),title:'Choose your AI',text:'Turn on Ask AI in *Settings*, then pick the AI app you already use. Meal Rotation writes the request, and your AI answers it.'},
-  {page:'ai',items:all('.ask-ai-page .ai-job-card'),title:'Ask for ideas or help',text:'Get new recipes, use up what’s in your fridge, or change a recipe you have.'},
-  {page:'ai',set:()=>{aiTastesOpen=true},items:all('.ai-tastes'),title:'Say it once',text:'Fill in what your family likes and can’t eat. It goes along with your requests, so you don’t have to repeat it.'},
-  {page:'ai',set:()=>{aiOpenCard='convert'},items:all('.ai-job-card.open'),title:'Send it to your AI',text:(aiTargetKey()==='copy'?'Tap *Copy request* and paste it into your AI.':'Tap *Open in '+aiTargetName()+'*. The request is already written.')+' Then copy the whole answer.'},
-  {page:'ai',set:()=>{aiPasteOpen=true},items:all('.ai-paste-card'),title:'Bring the answer back',text:'Come back here and paste it. You see the recipe first, and it’s only saved if you say so.'}];
+  {page:'ai',items:all('.ask-ai-page .ai-job-card'),title:'Ask for ideas or help',text:'Get new recipes, use up what’s in your fridge, or change a recipe you have.',
+   skip:true,tap:()=>aiCard('fridge').querySelector('button'),tryText:'Try tapping *What’s in my fridge*.',after:{set:()=>{aiOpenCard='fridge'},slide:()=>aiCard('fridge'),items:()=>[aiCard('fridge')],text:'Type what you have, and your AI suggests what to make with it.'}},
+  {page:'ai',items:all('.ai-tastes'),title:'Say it once',text:'Your AI should know what your family likes and can’t eat.',tap:()=>document.querySelector('.ai-tastes-toggle'),tryText:'Try tapping *Family tastes*.',
+   after:{set:()=>{aiTastesOpen=true},slide:()=>document.querySelector('.ai-tastes'),items:all('.ai-tastes'),text:'Fill this in once. It goes along with your requests, so you don’t have to repeat it.'}},
+  {page:'ai',items:()=>[aiCard('convert')],title:'Send it to your AI',text:'Say you want one of your recipes to be less spicy.',tap:()=>aiCard('convert').querySelector('button'),tryText:'Try tapping *Change a recipe*.',
+   after:{set:()=>{aiOpenCard='convert'},slide:()=>aiCard('convert'),items:()=>[aiCard('convert')],text:'Pick the recipe and say what should change. '+(aiTargetKey()==='copy'?'Tap *Copy request* and paste it into your AI.':'Tap *Open in '+aiTargetName()+'*. The request is already written.')+' Then copy the whole answer.'}},
+  {page:'ai',items:all('.ai-paste-card,.ai-paste-open'),title:'Bring the answer back',text:'When you have your AI’s answer, come back here.',tap:()=>document.querySelector('.ai-paste-open'),tryText:'Try tapping *Paste an answer*.',
+   after:{set:()=>{aiPasteOpen=true},slide:()=>document.querySelector('.ai-paste-card'),items:all('.ai-paste-card'),text:'Paste it here. You see the recipe first, and it’s only saved if you say so.'}}];
+ /* the first two cards start at the first day with a meal, so its arrow is always in the lit part */
+ const arrow=()=>tourCard()?.querySelector('.meal-actions-toggle'),canTry=!!arrow()?.getClientRects().length,group=tourGroup();
  return [
-  {page:'top',items:all('#list .plan-meal-card'),title:planned?'Your week is planned':'Your week goes here',text:planned?'Each day has a group of recipes, like Tacos or Pasta. The app picks the next one in line, so meals take turns.':'Each day has a group of recipes, like Tacos or Pasta. Once you add recipes, the app picks the next one in line, so meals take turns.'},
-  {page:'top',needs:tourCard,open:tourOpenCard,items:()=>[tourCard()],title:'Change any meal',text:'Tap a meal’s name to open its recipe. Tap its arrow to change it, skip it or add a side.'},
-  {page:'top',items:all('.rotation-week-controls label'),row:true,title:'Next week plans itself',text:'When this week is over, the app asks to start the next one. Meals you cooked go to the back of the line.'},
-  {page:'grocery',items:()=>{const s=document.querySelectorAll('.grocery-meal-section');return s.length?s:document.querySelectorAll('.master-grocery-item')},title:()=>document.querySelector('.master-grocery-item')?'Your shopping list is ready':'Your shopping list writes itself',text:'It has what your meals need, and it changes when they do. Tick things off as you shop.'},
-  {page:'groups',items:all('.master-category-card'),title:'Your recipes live here',text:'Open a group to see its recipes, and tap + to add one. The colored label is the day it’s for.',more:'Want more? Tap *?* at the top for short tutorials on meals, groceries and Ask AI.'}
+  {page:'top',items:()=>{const cards=[...document.querySelectorAll('#list .plan-meal-card')];return cards.slice(Math.max(0,cards.indexOf(tourCard())))},...(canTry?{tap:arrow,tryText:'Try tapping this down arrow.'}:{}),title:planned?'Your week is planned':'Your week goes here',text:planned?'Each day has a group of recipes, like Tacos or Pasta. The app picks the next one in line, so meals take turns.':'Each day has a group of recipes, like Tacos or Pasta. Once you add recipes, the app picks the next one in line, so meals take turns.'},
+  {page:'top',needs:tourCard,open:tourOpenCard,slide:tourCard,items:()=>[tourCard()],title:'Change any meal',text:'Here you can change a meal, skip it or add a side. Tap its name to open the recipe.'},
+  {page:'top',items:all('.rotation-week-controls label'),row:true,title:'Next week plans itself',text:'When this week is over, the app asks to start the next one. Meals you cooked go to the back of the line.',
+   ...(planned?{skip:true,tap:()=>document.querySelectorAll('.rotation-week-controls label')[1],tryText:'Try tapping *Next week*.',after:{week:1,row:false,items:all('.rotation-week-controls,#list .plan-meal-card'),text:'This is next week, already planned. You can change its meals now too.',tap:bar('grocery'),tryText:'Now tap *Groceries*.'}}:{})},
+  {page:'grocery',items:()=>{const s=document.querySelectorAll('.grocery-meal-section');return s.length?s:document.querySelectorAll('.master-grocery-item')},title:()=>document.querySelector('.master-grocery-item')?'Your shopping list is ready':'Your shopping list writes itself',text:'It has what your meals need, and it changes when they do. Tick things off as you shop.',tap:bar('groups'),tryText:'Now tap *Meal Groups*.'},
+  {page:'groups',items:()=>{const cards=[...document.querySelectorAll('.master-category-card')];return cards.slice(Math.max(0,cards.indexOf(tourGroupCard())))},title:'Your recipes live here',
+   ...(group?{text:'Each group holds its own recipes. The colored label is the day it’s for.',tap:()=>tourGroupCard()?.querySelector('.master-category-header'),tryText:'Try tapping *'+group+'* to open it.',after:{group:true,slide:tourGroupCard,items:()=>[tourGroupCard()],text:'These recipes take turns, from the top down. Tap *+* to add one.',more:want}}:{text:'Open a group to see its recipes, and tap + to add one. The colored label is the day it’s for.',more:want})}
  ];
 }
 async function startMealTour(name='look'){
  await new Promise(resolve=>setTimeout(resolve,60));await groupHistorySettled;/* the pop-up that opened the tour gives back its Back step first */
  if(mealTour||editId!==null&&!await closeMealEditorWithPrompt())return;
- navigateAfterSettings(()=>{if(mealTour)return;if(recipeBulkMode)endRecipeBulk(false);const look=name==='look';if(look){setTourOffer('done');tourPage('top');pushAppViewHistory()}
+ navigateAfterSettings(()=>{if(mealTour)return;if(recipeBulkMode)endRecipeBulk(false);const look=name==='look',page=appViewSnapshot().view;if(look){setTourOffer('done');tourPage('top');pushAppViewHistory()}
   const overlay=document.createElement('div');overlay.className='meal-tour';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mealTourTitle');
   overlay.innerHTML='<svg class="meal-tour-dim" aria-hidden="true"></svg><div class="meal-tour-card"></div>';
   /* the first tutorial ends on Meals; the others go back to the page they were opened from, just as it was */
-  mealTour={overlay,name,at:0,home:look?'top':appViewSnapshot().view,group:name==='picked',before:{aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe,week:rotationWeekOffset,scroll:look?0:scrollY,open:[...masterExpandedCategories],sections:new Map(masterSectionExpansion),cards:[...expandedPlanCards]}};
+  mealTour={overlay,name,page,at:0,home:look?'top':appViewSnapshot().view,before:{aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe,week:rotationWeekOffset,scroll:look?0:scrollY,open:[...masterExpandedCategories],sources:[...expandedGrocerySources],sections:new Map(masterSectionExpansion),cards:[...expandedPlanCards]}};
   const home=mealTour.home;if(home!=='top')tourPage('top');mealTour.steps=tourSteps(name).filter(step=>!step.needs||step.needs());
   if(!mealTour.steps.length)mealTour.steps=[{page:'top',items:()=>document.querySelectorAll('#list .plan-meal-card'),title:'Plan a meal first',text:'This tutorial needs a recipe on this week’s plan. Add one, then come back to it here in Help.'}];
-  overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();/* the phone's Back */if(mealTour?.at)showTourStep(mealTour.at-1);else endMealTour()}
-   if(e.key==='Tab'){const all=[...overlay.querySelectorAll('.meal-tour-card button')],i=all.indexOf(document.activeElement);e.preventDefault();all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus()}};
+  overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();/* the phone's Back */if(mealTour)tourBack()}
+   if(e.key==='Tab'){const all=[...overlay.querySelectorAll('.meal-tour-card button,.meal-tour-tap')],i=all.indexOf(document.activeElement);e.preventDefault();all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus()}};
   for(const type of ['touchmove','wheel'])overlay.addEventListener(type,e=>{if(!e.target.closest('.meal-tour-card'))e.preventDefault()},{passive:false});
   mealTour.watch=new MutationObserver(()=>placeMealTour());
   document.body.classList.add('meal-tour-on');document.body.append(overlay);window.addEventListener('resize',placeMealTour);showTourStep(0);
@@ -715,28 +736,59 @@ async function startMealTour(name='look'){
 function tourText(text){const p=document.createElement('p');text.split('*').forEach((part,i)=>{if(!part)return;if(i%2){const b=document.createElement('b');b.textContent=part;p.append(b)}else p.append(part)});return p}
 /* pages like Ask AI put the cursor in a search box when they open; the tutorial keeps it, so no keyboard comes up */
 document.addEventListener('focusin',e=>{if(mealTour&&!tourStaging&&!mealTour.overlay.contains(e.target))document.getElementById('mealTourTitle')?.focus({preventScroll:true})});
-function resetTourPages(){aiTastesOpen=aiPasteOpen=false;aiOpenCard=null;aiCardRecipe=null;aiOpenCardTouched=true;expandedGroupRecipe=null}
-function showTourStep(at){
- const tour=mealTour;if(!tour)return;tour.watch.disconnect();const step=tour.steps[tour.at=at],card=tour.overlay.querySelector('.meal-tour-card');
- resetTourPages();step.set?.();tour.overlay.querySelector('.meal-tour-picture')?.remove();tourPage(step.page);window.scrollTo({top:0,behavior:'instant'});step.open?.();
- if(step.picture)tour.overlay.prepend(step.picture());
- const top=document.createElement('div'),count=document.createElement('span'),close=document.createElement('button'),title=document.createElement('h2'),nav=document.createElement('div');
+function resetTourPages(){aiTastesOpen=aiPasteOpen=false;aiOpenCard=null;aiCardRecipe=null;aiOpenCardTouched=true;expandedGroupRecipe=null;expandedGrocerySources.clear()}
+/* a card as it shows now: a step may change once its lit button is tapped */
+function tourStepNow(){const base=mealTour.steps[mealTour.at];return mealTour.tried?{...base,skip:false,tap:null,tryText:'',more:'',act:null,...base.after}:base}
+function tourBack(){if(mealTour.tried)showTourStep(mealTour.at);else if(mealTour.at)showTourStep(mealTour.at-1);else endMealTour()}
+function showTourStep(at,tried=false,slide=null){
+ const tour=mealTour;if(!tour)return;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=slide;tour.at=at;tour.tried=tried;tour.noTap=false;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card');
+ if(tour.page!==step.page){showTourPage(step);return}
+ card.classList.toggle('meal-tour-waiting',!!slide);tour.overlay.querySelector('.meal-tour-tap')?.remove();
+ resetTourPages();step.set?.();tour.overlay.querySelector('.meal-tour-picture')?.remove();tour.group=!!step.group;tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'});step.open?.();
+ if(step.picture){const picture=step.picture();if(slide)picture.classList.add('meal-tour-pop');tour.overlay.prepend(picture)}
+ tour.tried=tried&&(step.act?.()||true);/* the part just tried stays in view */
+ const top=document.createElement('div'),count=document.createElement('span'),close=document.createElement('button'),title=document.createElement('h2'),nav=document.createElement('div'),say=text=>typeof text==='function'?text():text;
  top.className='meal-tour-top';count.textContent=(at+1)+' of '+tour.steps.length;close.type='button';setIconButton(close,'cancel','End tutorial');close.onclick=endMealTour;top.append(count,close);
- title.id='mealTourTitle';title.tabIndex=-1;title.textContent=typeof step.title==='function'?step.title():step.title;
- nav.className='onboarding-nav';if(at)nav.append(obButton('Back','onboarding-back',()=>showTourStep(at-1)));
- const last=at===tour.steps.length-1;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():showTourStep(at+1)));
- card.replaceChildren(top,title,tourText(step.text),...(step.more?[tourText(step.more)]:[]),nav);card.scrollTop=0;
+ title.id='mealTourTitle';title.tabIndex=-1;title.textContent=say(step.title);
+ nav.className='onboarding-nav';if(at||tried)nav.append(obButton('Back','onboarding-back',tourBack));
+ /* Next does the tap too, so nothing is missed; where the tap is only for fun (skip) it goes straight on */
+ const taps=!step.skip&&(step.after&&!tried||step.tap),last=at===tour.steps.length-1&&!taps;nav.append(obButton(last?'Done':'Next','onboarding-primary onboarding-next',()=>last?endMealTour():taps?tapTourStep():showTourStep(at+1)));
+ const hint=step.tryText?tourText(step.tryText):null;hint?.classList.add('meal-tour-try');
+ card.replaceChildren(top,title,tourText(say(step.text)),...(hint?[hint]:[]),...(step.more?[tourText(step.more)]:[]),nav);card.scrollTop=0;
  window.scrollTo({top:0,behavior:'instant'});placeMealTour(true);title.focus({preventScroll:true});
  const list=document.getElementById('list');if(list)tour.watch.observe(list,{childList:true,subtree:true});
- requestAnimationFrame(()=>placeMealTour(true));/* after the page has settled */
+ requestAnimationFrame(()=>{if(mealTour===tour&&!tour.slide)placeMealTour(true)});/* after the page has settled */
+}
+/* a step on another page (v967, her ask): first that page as it is, only its button in the bottom bar lit, then the dimming and the card */
+function showTourPage(step){
+ const tour=mealTour,{at,tried}=tour,slide=tour.slide={};tour.page=step.page;tour.peek=true;
+ tour.overlay.querySelector('.meal-tour-card').classList.add('meal-tour-waiting');for(const el of tour.overlay.querySelectorAll('.meal-tour-tap,.meal-tour-picture'))el.remove();
+ resetTourPages();tour.group=!!step.group;tourPage(step.page,step.week);window.scrollTo({top:0,behavior:'instant'});placeMealTour();document.getElementById('mealTourTitle')?.focus({preventScroll:true});
+ tour.wait=setTimeout(()=>{if(mealTour!==tour||tour.slide!==slide)return;tour.peek=false;tour.overlay.classList.add('meal-tour-arrive');const next={};showTourStep(at,tried,next);slideTour(next,step,0,0,0);setTimeout(()=>tour.overlay.classList.remove('meal-tour-arrive'),350)},1500);
+}
+/* the lit button is tapped (v967, her idea): what it opens slides or pops open, and the words come up a second later. Nothing is saved: pop-ups are pictures. */
+function tapTourStep(){
+ const tour=mealTour;if(!tour||tour.slide)return;const base=tour.steps[tour.at],stay=base.after&&!tour.tried,next=stay?base.after:tour.steps[tour.at+1],at=stay?tour.at:tour.at+1;
+ if(next.quick||tour.steps[at].page!==tour.page){showTourStep(at,stay);return}
+ const from=scrollY,closed=next.slide?.()?.offsetHeight||0,slide={};showTourStep(at,stay,slide);slideTour(slide,next,closed,from,1000);
+}
+/* the page moves to where the step is, and what was tapped slides open; then the card comes up */
+function slideTour(slide,step,closed,from,pause){
+ const tour=mealTour,card=tour.overlay.querySelector('.meal-tour-card'),open=step.slide?.()?.offsetHeight||0,grows=closed&&open>closed,to=scrollY,start=performance.now(),moves=(grows||to!==from)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const size=part=>{const box=grows&&step.slide?.();if(box){box.style.overflow=part<1?'hidden':'';box.style.height=part<1?closed+(open-closed)*part+'px':''}window.scrollTo({top:from+(to-from)*part,behavior:'instant'});placeMealTour()};
+ const live=()=>mealTour===tour&&tour.slide===slide,done=()=>{if(!live())return;tour.slide=null;placeMealTour(true);card.classList.remove('meal-tour-waiting')},rest=()=>{tour.wait=setTimeout(done,pause)};
+ const frame=now=>{if(!live())return;const t=Math.min(1,Math.max(0,(now-start)/350));size(1-(1-t)**3);if(t<1)requestAnimationFrame(frame);else rest()};
+ if(moves){size(0);requestAnimationFrame(frame)}else rest();
 }
 function placeMealTour(scroll=false){
- const tour=mealTour;if(!tour)return;const step=tour.steps[tour.at],card=tour.overlay.querySelector('.meal-tour-card'),svg=tour.overlay.querySelector('.meal-tour-dim'),picture=tour.overlay.querySelector('.meal-tour-picture'),W=innerWidth,H=innerHeight,gap=12,pad=4;
- step.open?.();
+ const tour=mealTour;if(!tour)return;const step=tourStepNow(),card=tour.overlay.querySelector('.meal-tour-card'),svg=tour.overlay.querySelector('.meal-tour-dim'),picture=tour.overlay.querySelector('.meal-tour-picture'),W=innerWidth,H=innerHeight,gap=12,pad=4;
+ if(!tour.peek)step.open?.();
  const navTop=document.getElementById('mealBottomNav')?.getBoundingClientRect().top||H,floor=navTop-10,limit=floor-card.offsetHeight-gap-pad,roof=Math.max(0,document.getElementById('test-banner')?.getBoundingClientRect().bottom||0);/* the test app's banner stays on top */
- const items=()=>[...step.items()].filter(Boolean).map(el=>{if(!step.split)return el.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return r.width?new DOMRect(r.left-3,r.top-6,r.width+6,r.height+12):r}/* a button is lit around its icon and words */).filter(r=>r.width&&r.height);let rects=items(),holes=[],edge=null;
+ const items=()=>[...step.items()].filter(Boolean).map(el=>{if(!step.split)return el.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return r.width?new DOMRect(r.left-3,r.top-6,r.width+6,r.height+12):r}/* a button is lit around its icon and words */).filter(r=>r.width&&r.height);let rects=tour.peek?[]:items(),holes=[],edge=null;
  const together=step.row||step.split,first=()=>together?Math.max(...rects.map(r=>r.bottom)):rects[Math.min(rects.length,step.least||1)-1].bottom,start=()=>together?Math.min(...rects.map(r=>r.top)):rects[0].top;
- if(scroll===true&&rects.length&&first()>limit){const by=Math.min(first()-limit,start()-roof-(step.open?8:Math.min(90,limit/3)));if(by>0){if(picture){const at=new DOMMatrix(getComputedStyle(picture).transform).m42;picture.style.transform='translateY('+(at-by)+'px)'}else window.scrollBy({top:by,behavior:'instant'});rects=items()}}
+ const target=tour.noTap||tour.peek?null:step.tap?.(),inBar=!!target?.closest('#mealBottomNav'),aim=!inBar&&(target||tour.tried?.getBoundingClientRect&&tour.tried)?.getBoundingClientRect(),must=aim?.width?aim.bottom+10:0;
+ if(scroll===true&&rects.length&&Math.max(first(),must)>limit){const by=aim?.width?Math.min(Math.max(first(),must)-limit,Math.min(aim.top,Math.max(start(),aim.top-90))-roof-12):Math.min(first()-limit,start()-roof-(step.open?8:Math.min(90,limit/3)));if(by>0){if(picture){const at=new DOMMatrix(getComputedStyle(picture).transform).m42;picture.style.transform='translateY('+(at-by)+'px)'}else window.scrollBy({top:by,behavior:'instant'});rects=items()}}
+ if(scroll===true&&target&&!inBar&&!picture)for(let i=0;i<12;i++){/* never under a header that sticks to the top */const at=target.getBoundingClientRect(),under=document.elementsFromPoint(at.left+at.width/2,at.top+at.height/2).find(el=>!tour.overlay.contains(el));if(!under||target.contains(under)||under.contains(target))break;window.scrollBy({top:-20,behavior:'instant'});rects=items()}
  if(rects.length){
   const shown=together?rects:rects.filter((r,i)=>!i||r.bottom<=limit),parts=[];
   for(const r of shown){const near=step.split?parts.find(part=>Math.abs(part.at(-1).left-r.left)<12&&r.top-part.at(-1).bottom<12):parts[0];if(near)near.push(r);else parts.push([r])}/* two buttons right under each other share one frame */
@@ -746,12 +798,22 @@ function placeMealTour(scroll=false){
  if(picture)picture.style.clipPath='inset(-9999px 0 '+(H-navTop+new DOMMatrix(getComputedStyle(picture).transform).m42)+'px 0)';
  const nav=document.querySelector('#mealBottomNav [data-destination="'+step.page+'"]')?.getBoundingClientRect();if(nav?.width)holes.push([nav.left+1,nav.top-1,nav.width-2,nav.height+2]);
  card.style.top=(edge===null?Math.max(8,(floor-card.offsetHeight)/2):Math.max(8,edge+gap))+'px';
+ /* the ring around the button to tap; when there's no room to show it, its line goes too */
+ let ring=tour.overlay.querySelector('.meal-tour-tap');const spot=!tour.slide&&target?.getBoundingClientRect();
+ if(spot?.width){let box=spot;
+  if(inBar)box=new DOMRect(spot.left+1,spot.top-1,spot.width-2,spot.height+2);
+  else if(spot.width<=56&&spot.height<=64&&!target.matches('.plan-date')&&!step.split){const w=target.matches('.preference-switch-control')?spot.width+12:40,h=target.matches('.preference-switch-control')?spot.height+12:40;box=new DOMRect(Math.min(spot.left+spot.width/2,W-34)-w/2,spot.top+spot.height/2-h/2,w,h)}
+  else if(!target.matches('.plan-date,.master-category-header,.iconbtn')&&!target.closest('.ask-ai-page')){/* around its words */const range=document.createRange();range.selectNodeContents(target);const r=range.getBoundingClientRect(),x=Math.max(5,r.left-5),h=Math.max(36,r.height+12);box=new DOMRect(x,r.top+r.height/2-h/2,Math.min(W-5,r.right+9)-x,h)}
+  if(!inBar&&(box.bottom>card.getBoundingClientRect().top-2||box.top<roof)){tour.noTap=true;ring?.remove();card.querySelector('.meal-tour-try')?.remove();placeMealTour(scroll);return}
+  if(!ring){ring=document.createElement('button');ring.type='button';ring.className='meal-tour-tap';ring.setAttribute('aria-label','Try it');ring.onclick=tapTourStep;card.before(ring)}
+  ring.style.cssText='left:'+box.left+'px;top:'+box.top+'px;width:'+box.width+'px;height:'+box.height+'px';if(inBar)holes.push([box.left,box.top,box.width,box.height]);
+ }else{ring?.remove();if(!tour.slide)card.querySelector('.meal-tour-try')?.remove()}
  const shape=(r,rest)=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx="12" '+rest+'/>';
- svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity=".5" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" stroke="#327453" stroke-width="2.5"')).join('');
+ svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity="'+(tour.peek?0:.5)+'" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" stroke="#327453" stroke-width="2.5"')).join('');
 }
 function endMealTour(){
- const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();window.removeEventListener('resize',placeMealTour);tour.group=false;
- ({aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe}=was);tourPage(tour.home);
+ const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=null;window.removeEventListener('resize',placeMealTour);tour.group=false;
+ ({aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe}=was);expandedGrocerySources.clear();was.sources.forEach(key=>expandedGrocerySources.add(key));tourPage(tour.home);
  masterSectionExpansion.clear();for(const [key,value]of was.sections)masterSectionExpansion.set(key,value);
  if(tour.name!=='look'){rotationWeekOffset=was.week;masterExpandedCategories.clear();was.open.forEach(cat=>masterExpandedCategories.add(cat));was.cards.forEach(key=>expandedPlanCards.add(key));render()}
  window.scrollTo({top:was.scroll,behavior:'instant'});

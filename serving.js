@@ -188,7 +188,7 @@ function makeServingIcon(label,icon,action){const button=document.createElement(
 // Rarely used card controls (favorite heart, Needs adjusting, Scale) sit under a "More" button until used once, then stay in view.
 const CARD_CONTROLS_USED_KEY='mealRotationCardControlsUsedV1';
 function cardControlUsed(key){try{return !!JSON.parse(localStorage.getItem(CARD_CONTROLS_USED_KEY)||'{}')[key]}catch(_){return false}}
-function markCardControlUsed(key){try{const used=JSON.parse(localStorage.getItem(CARD_CONTROLS_USED_KEY)||'{}');if(used[key])return;used[key]=1;localStorage.setItem(CARD_CONTROLS_USED_KEY,JSON.stringify(used))}catch(_){}}
+function markCardControlUsed(key){if(tourStaging)return;/* only a tutorial picture */try{const used=JSON.parse(localStorage.getItem(CARD_CONTROLS_USED_KEY)||'{}');if(used[key])return;used[key]=1;localStorage.setItem(CARD_CONTROLS_USED_KEY,JSON.stringify(used))}catch(_){}}
 function appendSharedMealActions(body,card,plan,entry,preview=false){
  const meal=entry.meal,toggle=planCardDisclosure(card,'Meal actions for '+(meal?.name||'empty meal')),panel=document.createElement('div');panel.className='expanded-meal-actions shared-meal-actions';panel.hidden=true;
  const showHeart=!!meal&&!meal.deletedRecipe&&(meal.favorite===true||cardControlUsed('favorite')),showFlag=!!meal&&!meal.deletedRecipe&&(meal.needsTweaking===true||cardControlUsed('needs')),showScale=!!meal&&(cardControlUsed('scale')||planEntryMultiplier(plan,entry,preview)!==1);
