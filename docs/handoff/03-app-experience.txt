@@ -211,7 +211,7 @@ Confirmed Sides suggestion: single "Add this recipe to Sides?" or compact bulk c
 Approved #124 optional empty-app choices Try an example / Start my collection. Small working sample of groups/recipes/weekday assignments/linked side. Editable ordinary data, user may customize as permanent collection.
 Dismissible Example collection banner with Start my collection entry; X dismissal persists, never deletes. No separate collections/switcher/merge/Keep setting.
 Starting fresh from examples uses same explicit confirmation, never silently resets edits.
-Settings Backups -> Start fresh: "Erase this collection and start fresh?" Warning "This permanently removes all recipes, meal groups, scheduled meals, and grocery data in this collection."
+BUILT v981 as Settings Backups -> Erase everything and start over (S279; wording and buttons as in the app, no Export recipes in the window). Earlier plan: Settings Backups -> Start fresh: "Erase this collection and start fresh?" Warning "This permanently removes all recipes, meal groups, scheduled meals, and grocery data in this collection."
 Offer Save full backup (organization/settings included) and Export recipes (recipes only), leaving confirmation open; then Cancel or separate destructive Erase and start fresh. Export success/failure/cancel never erases automatically.
 Reset only app-owned collection/state, not browser site data/unrelated/test keys; initialize required built-ins normally, prevent Undo resurrection and reseeding. Test reset on isolated fixtures, not live user data.
 Backups validate/restore full data/preferences safely; installed Android PWA persists data; test app isolated; original app/rebuild separate.

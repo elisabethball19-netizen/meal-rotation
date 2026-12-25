@@ -4116,3 +4116,7 @@ html body.meal-tour-on #mealBottomNav{display:flex!important}
 /* v971 (her check): with Settings open in a tutorial, no page's button looks picked, and Settings' own save bar stays out of the picture */
 html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view{color:#333!important;font-weight:inherit}html body:has(.meal-tour-page) #mealBottomNav .unified-nav-fab.current-view svg{background:none;stroke-width:1.8}.meal-tour-page .settings-footer{display:none!important}
 body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!important}
+/* S279: the one button that can't be undone, in the app's error red */
+.settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}
+.erase-dialog .erase-confirm{border-color:#e3c4c0}
+.erase-dialog .onboarding-copy+.onboarding-copy{margin-top:-14px}

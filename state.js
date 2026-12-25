@@ -107,7 +107,9 @@ const recipePhotoStorage=(()=>{
  async function restore(data){const used=refs(data),warnings=[],manifest=data?.photos;if(!manifest){if(used.size)warnings.push('This backup has photo references without image files. Recipe photo display is no longer used.');return warnings}if(manifest.version!==1||!Array.isArray(manifest.items)){return ['Optional photo data was not recognized. Recipes can still be restored.']}if(manifest.items.some(item=>valid(item?.id)&&used.has(item.id)))try{await open()}catch(e){return ['Optional photo storage is unavailable. Recipe content remains usable.']}const items=[],seen=new Set();let total=0;for(const item of manifest.items.slice(0,4096)){try{if(!item||!valid(item.id)||!used.has(item.id)||seen.has(item.id))continue;if(item.type!=='image/jpeg'||typeof item.data!=='string'||item.data.length>Math.ceil(limit/3)*4||!/^[A-Za-z0-9+/]*={0,2}$/.test(item.data))throw Error('Invalid optional photo data.');const raw=atob(item.data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));if(bytes.length>limit||total+bytes.length>budget)throw Error('Optional photo bundle exceeds its size limit.');if(bytes[0]!==255||bytes[1]!==216||bytes[2]!==255||bytes.at(-2)!==255||bytes.at(-1)!==217)throw Error('Optional photo is not a JPEG.');const blob=new Blob([bytes],{type:'image/jpeg'});if(await idFor(blob)!==item.id)throw Error('Optional photo checksum did not match.');const decoded=await image(blob);try{if(Math.max(decoded.img.naturalWidth,decoded.img.naturalHeight)>1024)throw Error('Optional photo dimensions exceed their limit.')}finally{decoded.close()}items.push({id:item.id,blob});seen.add(item.id);total+=blob.size}catch(e){if(!warnings.includes(e.message))warnings.push(e.message)}}if(manifest.items.length>4096)warnings.push('Some optional photos exceeded the entry limit.');if(items.length)try{await put(items)}catch(e){warnings.push('Photo storage was not available: '+e.message)}if([...used].some(id=>!seen.has(id)))warnings.push('Some photo files are missing. Recipe content remains usable.');return warnings}
  async function clear(){const db=await open();let tx;await deadline(new Promise((resolve,reject)=>{tx=db.transaction('photos','readwrite');tx.objectStore('photos').clear();tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(Error('Test photos could not be cleared.'))}),'Test photo reset timed out.',5000,()=>{try{tx?.abort()}catch(e){}})}
  if(test)window.mealRotationClearTestPhotos=clear;
- return {valid,name,limit,idFor,sha256,read,put,refs,appendBackup,restore:async data=>{try{return await restore(data)}catch(e){return ['Optional photo restoration failed. Recipe content remains usable.']}},test};
+ /* S279: pictures and safety copies kept by earlier versions; nothing in the app shows them, so a failure here never stops the erase */
+ async function erase(){try{indexedDB.deleteDatabase(test?'meal-rotation-recipesage-safety-test':'meal-rotation-recipesage-safety')}catch(e){}try{await clear()}catch(e){}}
+ return {erase,valid,name,limit,idFor,sha256,read,put,refs,appendBackup,restore:async data=>{try{return await restore(data)}catch(e){return ['Optional photo restoration failed. Recipe content remains usable.']}},test};
 })();
 function recipePhotoNotice(warnings){if(!warnings?.length)return;try{sessionStorage.setItem(recipePhotoStorage.test?'mealRotationTestPhotoNotice':'mealRotationPhotoNotice','Recipes restored. '+warnings.join(' '))}catch(e){}}
 
@@ -232,21 +234,29 @@ function createMealPersistence(provider){
   finally{retrying=false}
  }
  function reload(){if(hasDrafts())throw Error('Unsaved editor changes are still open. Save or cancel them before reloading.');suspended=true;window.dispatchEvent(new Event('mealRotationBeforeStorageReset'));location.reload()}
+ /* S279: also ours, saved without the usual name: older view settings, and the meals handed to Today and Task Planner (they would keep showing
+    the old ones). Task Planner's own hand-offs, and what is on its way to it (trip food, bought supplies), stay. */
+ const erasable=key=>owned(key)||key==='sharedHandoffV1:mealTodos'||/^mr(LastActive|DisplaySection|MasterButtonHint)V1$/.test(key);
  function startFresh(){
   // Explicitly confirmed destruction is deletion-only, even at quota or with a bad journal.
   suspended=true;
   window.dispatchEvent(new Event('mealRotationBeforeStorageReset'));
   try{
    const remove=new Set([JOURNAL_KEY]);
-   for(let i=0;i<base.length;i++){const key=base.key(i);if(owned(key))remove.add(key)}
+   for(let i=0;i<base.length;i++){const key=base.key(i);if(erasable(key))remove.add(key)}
+   // The recipes go last: other open copies of the app reload when they see them go (S279).
+   if(remove.delete('mealRotationDataV1'))remove.add('mealRotationDataV1');
    for(const key of remove)base.removeItem(key);
    for(const key of remove)if(base.getItem(key)!==null)throw Error('Browser storage did not delete '+key);
-   for(let i=0;i<base.length;i++)if(owned(base.key(i)))throw Error('Some app records could not be deleted.');
+   for(let i=0;i<base.length;i++)if(erasable(base.key(i)))throw Error('Some app records could not be deleted.');
+   try{for(const key of Object.keys(sessionStorage))if(key.startsWith('mealRotation'))sessionStorage.removeItem(key)}catch(e){}
    original.clear();pending.clear();failures.clear();journal=null;journalRaw=null;
    journalCleanupPending=false;journalReplacementVerified=false;readError=null;recovery=false;strict=false;
    warning?.remove();warning=null;location.reload();
   }catch(error){recovery=true;readError=error;throw Error('Start Fresh could not finish deleting saved data. Automatic saving remains paused. '+error.message)}
  }
+ // S279: erased in another open copy (the installed app and a browser tab): this one still holds the old recipes and would save them back.
+ function erasedElsewhere(){suspended=true;pending.clear();failures.clear();journalCleanupPending=false;window.dispatchEvent(new Event('mealRotationBeforeStorageReset'));location.reload()}
  function replace(data){
   startupValidator(data);
   if(hasDrafts())throw Error('An unsaved editor is still open. Export its draft and explicitly cancel it before replacing saved data.');
@@ -296,10 +306,11 @@ function createMealPersistence(provider){
   }));panel.append(title,detail,status,controls);cover.append(panel);document.body.append(cover);for(const el of document.body.children)if(el!==cover)el.inert=true;restore.focus();
  }
  window.addEventListener('beforeunload',event=>{if(unresolved()){event.preventDefault();event.returnValue=''}});
- return {storage,inspect,transaction,offerRetry,resolve,cancelOwner,notify,showRecovery,finishStartup,failStartup,reload,startFresh,editorDrafts,get recovery(){return recovery},get unsaved(){return unresolved()},get paused(){return suspended||recovery}};
+ return {storage,inspect,transaction,offerRetry,resolve,cancelOwner,notify,showRecovery,finishStartup,failStartup,reload,startFresh,erasedElsewhere,editorDrafts,get recovery(){return recovery},get unsaved(){return unresolved()},get paused(){return suspended||recovery}};
 }
 
 const mealPersistence=createMealPersistence(()=>window.localStorage);
+window.addEventListener('storage',e=>{if(e.newValue===null&&e.oldValue!==null&&e.key===(typeof TEST_PREFIX==='string'?TEST_PREFIX:'')+'mealRotationDataV1')mealPersistence.erasedElsewhere()});
 const mealBulkStorageBase=mealPersistence.storage;
 let rotationCalendarTrackingReady=false,restoringRotationCalendars=false;
 function bulkRecipeStorageBridge(base){return new Proxy(base,{get(target,key){
