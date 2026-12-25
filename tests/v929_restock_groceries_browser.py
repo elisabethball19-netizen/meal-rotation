@@ -29,7 +29,7 @@ def run(browser, name):
     for view in ('combined', 'meal'):
         ev("localStorage.setItem('mealRotationGroceryViewV1','%s')" % view if not pre else "testStorage.setItem('mealRotationGroceryViewV1','%s')" % view); draw()
         assert rows() == 's1,s2,s3' and p.locator('.restock-groceries h3').inner_text() == 'Restock', view
-        assert p.evaluate("document.querySelector('.restock-groceries').previousElementSibling.querySelector('h3').textContent") == ('Additional items' if view == 'meal' else p.locator('.grocery-aisle h3').last.inner_text()), 'Restock comes last (S282: store sections in the one list)'
+        assert p.evaluate("document.querySelector('.restock-groceries').previousElementSibling.querySelector('h3').textContent") == ('Additional items' if view == 'meal' else p.locator('.grocery-aisle h3').last.inner_text()), 'Restock comes last (S284: store sections in the one list)'
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         a, b = [p.evaluate("s=>{const r=document.querySelector(s),i=r.querySelector('input').getBoundingClientRect(),t=r.querySelector('.manual-grocery-text').getBoundingClientRect(),k=r.querySelector('.grocery-shopping-link')?.getBoundingClientRect();return [i.x,i.width,t.x,k&&k.width]}", s) for s in ('[data-manual-id=m1]', '[data-restock-id=s1]')]
         assert a == b, ('same columns as Additional items', a, b)

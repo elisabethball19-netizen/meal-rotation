@@ -1,20 +1,20 @@
-"""S282 (v986): as one list, the Shopping List goes by store section (the master grocery list's sections, order and names). Typed items, trip food and guest snacks
-join their sections; Restock keeps its own heading at the end; grouped by meal is unchanged. Both app files. Run: python3 tests/v986_store_sections_browser.py"""
+"""S284 (v987): as one list, the Shopping List goes by store section (the master grocery list's sections, order and names). Typed items, trip food and guest snacks
+join their sections; Restock keeps its own heading at the end; grouped by meal is unchanged. Both app files. Run: python3 tests/v987_store_sections_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h986={x:src=>eval(src)};"
-OUT = Path('/tmp/v986'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += "window.h987={x:src=>eval(src)};"
+OUT = Path('/tmp/v987'); OUT.mkdir(exist_ok=True)
 LONG = 'Boneless skinless chicken thighs from the family pack, about 3 lbs'
 
 
 def run(browser, name):
     app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name)
-    ev = lambda code: p.evaluate('h986.x(%s)' % json.dumps(code))
+    ev = lambda code: p.evaluate('h987.x(%s)' % json.dumps(code))
     put = lambda k, v: ev("%s.setItem('%s','%s')" % (st, k, v))
     def draw(): ev("showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;renderList({readOnly:true})"); p.wait_for_timeout(100)
     heads = lambda: p.locator('.grocery-aisle > h3').all_inner_texts()
@@ -39,7 +39,7 @@ def run(browser, name):
     p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert rows('frozen') == ['Frozen peas']
     p.get_by_role('button', name='Hide checked groceries').click(); p.wait_for_timeout(300); assert 'Frozen' not in heads()
     p.get_by_role('button', name='Show checked groceries').click(); p.wait_for_timeout(300); assert 'Frozen' in heads()
-    # S283: the eye shows only while something is ticked, live, without moving the filter; what is hidden can always come back
+    # S285: the eye shows only while something is ticked, live, without moving the filter; what is hidden can always come back
     eye, funnel = p.locator('.grocery-header-icons > .top-action-icon'), p.locator('.grocery-choose-meals')
     for view in ('Group by meal', 'Show as one list'):
         assert eye.is_visible(); at = funnel.bounding_box()['x']
