@@ -51,7 +51,7 @@ def run(browser, name):
         tap(start); wait(); open_tour()
         # Next only: the shown cards, their page, and what is lit in the bottom bar (plus the button to tap next)
         for i, (n, where, lit) in enumerate(((0, 'top', 'Meals'), (1, 'top', 'Meals'), (2, 'top', 'Meals,Groceries'), (3, 'grocery', 'Meal Groups,Groceries'), (4, 'groups', 'Meal Groups'), (4, 'groups', 'Meal Groups'))):
-            assert title.inner_text() == TITLES[n] and count.inner_text() == '%d of 5' % (n + 1), (start, i, title.inner_text())
+            assert title.inner_text() == TITLES[n] and count.inner_text() == '%d of 6' % (i + 1), (start, i, title.inner_text())
             assert page() == where; check('%s-%d' % (start.replace(' ', ''), i + 1)); assert p.evaluate(LIT) == lit, (i, p.evaluate(LIT))
             assert p.evaluate(GAP) >= 5, (i, p.evaluate(GAP))
             assert p.evaluate("document.activeElement.id") == 'mealTourTitle'

@@ -15,7 +15,7 @@ TOURS = {'How your meals are picked': ['Every day has a group', 'Choose a day’
          'Groceries': ['See what each item is for', 'Decide once what you buy', 'Add anything else', 'Shop your way', 'Change one meal, just this week', 'Set it up once'],
          'Ask AI': ['Choose your AI', 'Ask for ideas or help', 'Say it once', 'Send it to your AI', 'Bring the answer back']}
 # cards shown, the same when every lit button is tapped and when only Next is pressed (v973: Next used to pass some by, and their Try tapping line with them)
-STATES = {'How your meals are picked': 6, 'What a meal card can do': 10, 'Groceries': 10, 'Ask AI': 9}
+STATES = {'How your meals are picked': 5, 'What a meal card can do': 7, 'Groceries': 9, 'Ask AI': 9}
 RING = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector('.meal-tour-tap'),line=document.querySelector('.meal-tour-try');if(!ring||!line)return !ring&&!line;
   const r=b(ring),k=b(document.querySelector('.meal-tour-card')),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
   return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth&&(r.bottom<=k.top||r.top>=k.bottom)&&[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].some(h=>{const q=b(h);return q.left<=x&&q.right>=x&&q.top<=y&&q.bottom>=y})}"""
@@ -75,10 +75,11 @@ def run(browser, name):
         titles, seen, n = titles or TOURS[which], [], 0
         while True:
             now = title.inner_text(); n += 1; seen += [now] if seen[-1:] != [now] else []
-            assert seen == titles[:len(seen)] and count.inner_text() == '%d of %d' % (len(seen), len(titles)), (which, seen, count.inner_text())
+            number, _, total = count.inner_text().split(' ')
+            assert seen == titles[:len(seen)] and int(number) == n and (label != 'normal' or int(total) == STATES[which]), (which, seen, count.inner_text(), n)
             check(which, n, label + ('' if taps else 'next')); ring = p.locator('.meal-tour-tap')
             if taps and ring.count(): ring.click(); wait(); still()
-            elif p.locator('.onboarding-next').inner_text() == 'Done': break
+            elif p.locator('.onboarding-next').inner_text() == 'Done': assert number == total, count.inner_text(); break
             else: tap('Next')
         assert seen == titles, (which, seen)
         if label == 'normal': assert n == STATES[which], (which, taps, n)
@@ -94,8 +95,8 @@ def run(browser, name):
 
     # Help: own tutorial first, own title
     ev("syncIngredientMaster();%s.setItem(AI_FEATURES_KEY,'on');render()" % st); wait()
-    for key, head, first in (('top', 'Meals help', 'How your meals are picked'), ('groups', 'Meal Groups help', 'How your meals are picked'), ('grocery', 'Groceries help', 'Groceries'), ('ai', 'Ask AI help', 'Ask AI')):
-        nav(key); got = help_list(); assert got[0] == first and sorted(got) == sorted([*TOURS, 'A quick look around']) and got[-1] == 'A quick look around', got
+    for key, head, first in (('top', 'Meals help', 'A quick look around'), ('groups', 'Meal Groups help', 'How your meals are picked'), ('grocery', 'Groceries help', 'Groceries'), ('ai', 'Ask AI help', 'Ask AI')):
+        nav(key); got = help_list(); assert got[0] == first and sorted(got) == sorted([*TOURS, 'A quick look around']) and got.index('A quick look around') == (0 if key == 'top' else 1), got
         d = p.locator('[aria-modal=true]'); assert d.locator('h2').inner_text() == head; p.screenshot(path=str(OUT / (f'{app}-help-{key}.png'))); d.get_by_role('button', name='Close').click(); wait()
     # opened from each page: all cards, then back where it started with nothing changed
     ev("mealTour||0;openIngredientMaster()"); wait(); back(); ev('openRecurringDayEditor("Monday")'); wait(); back(); ev("setMasterRecipeSectionOpen(tourGroup(),true,false)")
@@ -121,10 +122,15 @@ def run(browser, name):
     # Settings with icons only on the meal cards: one even square around the icon, and its name in the words
     ev("document.body.classList.add('hide-action-labels')"); nav('grocery'); open_tour('Groceries')
     while title.inner_text() != 'Change one meal, just this week': tap('Next')
-    assert 'It’s Groceries' in p.locator('.meal-tour-card').inner_text().replace('\n', ' ')
+    assert p.locator('.meal-tour-try .meal-tour-name svg').count() == 1 and 'Groceries' in p.locator('.meal-tour-try').inner_text()
     box = p.evaluate("()=>{const b=e=>e.getBoundingClientRect(),r=b(document.querySelector('.meal-tour-tap')),i=b([...document.querySelectorAll('.plan-card-expanded .shared-meal-action-grid>button')].find(x=>x.textContent.includes('Groceries')).querySelector('svg'));return [r.width,r.height,(r.left+r.right-i.left-i.right)/2,(r.top+r.bottom-i.top-i.bottom)/2]}")
     assert abs(box[0] - box[1]) < 1 and abs(box[2]) < 1 and abs(box[3]) < 1, box; check('Groceries', 9, 'icons'); tap('End tutorial'); wait()
     open_tour('What a meal card can do'); walk('What a meal card can do', 'icons'); tap('Done'); ev("document.body.classList.remove('hide-action-labels')")
+    # v974: a meal that is already a favorite still has its heart lit beside Adjust
+    before = ev("JSON.stringify(meals.map(m=>m.favorite))"); ev("meals.forEach(m=>m.favorite=true);render()"); wait(); open_tour('What a meal card can do')
+    while title.inner_text() != 'Tell the app what you think': tap('Next')
+    lit = p.evaluate("()=>{const h=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(r=>r.getBoundingClientRect());return [...document.querySelectorAll('.plan-card-expanded .shared-meal-action-grid>button')].filter(b=>{const r=b.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return h.some(q=>q.left<x&&q.right>x&&q.top<y&&q.bottom>y)}).map(b=>b.textContent.trim())}")
+    assert sorted(lit) == ['Adjust', 'Unfavorite'], lit; tap('End tutorial'); wait(); ev("JSON.parse(%s).forEach((f,i)=>{if(f===null)delete meals[i].favorite;else meals[i].favorite=f});render()" % json.dumps(before)); wait()
     # long names, large text, small phone, groceries by meal
     ev("%s.setItem('mealRotationGroceryViewV1','meal');meals.forEach(m=>m.name='Slow Roasted Boneless Pork Shoulder with Charred Chimichurri and Pickled Onions '+m.id);render()" % st); wait()
     for label, size, text in (('large', (360, 700), 'extra'), ('small', (320, 568), 'normal')):
