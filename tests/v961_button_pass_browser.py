@@ -1,8 +1,8 @@
-"""v960 (S266-S274): what pressing every button turned up. Both app files at 360px.
+"""v961 (S267-S276): what pressing every button turned up. Both app files at 360px.
 Phone Back closes a pop-up on every page, Settings and a recipe's own settings, and leaves no spent steps; Bad leftovers on a night's own meal with an 'Also cook' recipe; Next week matches Start next week;
 grocery wording; setup's suggested
 nights; a Leftovers night during a trip or a busy day. (S267, a Meal Groups section staying in place, is in sticky_sections.)
-Run: python3 tests/v960_button_pass_browser.py [index.html|meal-rotation-test.html] (360px shots in /tmp/v960)"""
+Run: python3 tests/v961_button_pass_browser.py [index.html|meal-rotation-test.html] (360px shots in /tmp/v961)"""
 import json
 import sys
 from pathlib import Path
@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import v956_bulk_cooking_browser as bulk
 sb = bulk.sb
-OUT = Path('/tmp/v960'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v961'); OUT.mkdir(exist_ok=True)
 sb.fixture.HOOK += r'''window.bp={x:src=>eval(src),share:days=>(typeof testStorage!=='undefined'?testStorage:localStorage).setItem('sharedHandoffV1:taskCalendar',JSON.stringify({app:'task-planner',version:1,at:Date.now(),days}))};'''
 
 
@@ -23,7 +23,7 @@ def run(b, name):
     back = lambda: (ev('()=>window.history.back()'), wait(500))
     step = lambda: ev('()=>!!(window.history.state&&window.history.state.mealRotationGroupDialog)')
     ev('bk.seed()'); wait()
-    # S266: Back closes the pop-up and stays on the page; closing it with its X leaves nothing behind
+    # S276: Back closes the pop-up and stays on the page; closing it with its X leaves nothing behind
     for page in ('Meals', 'Groceries', 'Meal Groups'):
         if page != 'Meals': tap(page)
         title = p.title(); shown = p.locator('h1,h2').first.inner_text()

@@ -4051,6 +4051,7 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .grocery-header-icons>button.grocery-week-line.grocery-week-other{color:#7a4e06}
 .grocery-week-chevron{display:inline-flex;flex:none}.grocery-week-chevron svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .grocery-week-dates{margin-left:auto;color:#69707d;font-size:14px}
+.grocery-header-icons+.page-tip.onboarding-hint{margin-bottom:12px}/* the list keeps its place when a trip card becomes its section */
 .grocery-shopping-link{color:#6b7280}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
@@ -10342,7 +10343,7 @@ function trackGroupPopup(overlay,cancel,force=false){
  function finish(){if(finished)return;finished=true;observer.disconnect();const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(window.history.state?.mealRotationGroupDialog===layer.id){if(layer.fromHistory)window.history.replaceState(prior,'');else stepGroupHistoryBack()}dropSpentGroupSteps()}
  groupDialogStack.push(layer);window.history.pushState({...prior,mealRotationGroupDialog:layer.id},'');observer.observe(document.body,{subtree:true,childList:true});return finish;
 }
-/* S266: every other pop-up (help, questions, Choose Meals, Shared meals, ...) gets its Back step here, so the phone's Back closes it instead of
+/* S276: every other pop-up (help, questions, Choose Meals, Shared meals, ...) gets its Back step here, so the phone's Back closes it instead of
    leaving the app or changing the page behind it. Pop-ups that already have one, and those over the meal editor or the recipe view (which take
    Back themselves), are left alone. Its step is taken back a moment later, so a page the pop-up opens is not undone. */
 new MutationObserver(records=>{
@@ -10358,7 +10359,7 @@ new MutationObserver(records=>{
   },true);
  }
 }).observe(document.body,{childList:true});
-/* S266: a pop-up that opened another one as it closed (Coming up > Show trip groceries) left its step behind, so one Back did nothing.
+/* S276: a pop-up that opened another one as it closed (Coming up > Show trip groceries) left its step behind, so one Back did nothing.
    Once no pop-up is open, steps of closed ones are taken back too. */
 function dropSpentGroupSteps(){setTimeout(()=>{const state=window.history.state;if(groupHistoryClosing||groupDialogStack.length||editId!==null||recipeViewer||recipeEditorReturn||editorHistoryClosing||!state?.mealRotationGroupDialog||state.mealRotationRecipeViewer||state.mealRotationEditor||state.mealRotationSelection||state.mealRotationSetup)return;stepGroupHistoryBack()},30)}
 function stepGroupHistoryBack(){groupHistoryClosing=true;groupHistorySettled=new Promise(resolve=>resolveGroupHistory=resolve);window.history.back()}
@@ -11058,9 +11059,9 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   const heading=document.createElement('h2');heading.textContent='Shopping List';/* v585: page title (the bottom-bar button stays Groceries) */
   const groceryHeader=document.createElement('div');groceryHeader.className='grocery-compact-header';groceryHeader.append(heading);const addManual=document.createElement('button');addManual.type='button';addManual.className='iconbtn grocery-add-manual';setIconButton(addManual,'add','Add grocery item');addManual.onclick=()=>openManualGroceryEditor(null,updateRows);panel.append(groceryHeader);if(typeof appendSetupGroceryNote==='function')appendSetupGroceryNote(panel);
   const weekSummary=document.createElement('button');weekSummary.type='button';weekSummary.className='grocery-week-line';weekSummary.setAttribute('aria-haspopup','dialog');/* S265: one line beside the filter and the eye; tapping it offers the weeks */let weekTip=null;if(typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('grocery-shop-ahead-tip','groceries',['Tap an item to edit it. Tap the week to shop ahead.']);weekTip=tip}const setGroceryPeriodFromBanner=next=>{try{saveGroceryPeriod(next);groceryPeriod=next;updateRows()}catch(error){showAppMessage(error.message)}};weekSummary.onclick=()=>openGroceryWeekMenu(setGroceryPeriodFromBanner);
-  const view=document.createElement('button');view.type='button';view.className='iconbtn grocery-view-swap';/* S265 (her idea): the icon shows the view a tap switches to; a short note names the new view */
+  const view=document.createElement('button');view.type='button';view.className='iconbtn grocery-view-swap';/* S265 (her idea): the icon shows the view a tap switches to; no note, the change is plain to see (her note, v960) */
   const byMeal=()=>testStorage.getItem('mealRotationGroceryViewV1')==='meal',paintView=()=>{setIconButton(view,'more',byMeal()?'Show as one list':'Group by meal');view.querySelector('svg').innerHTML=byMeal()?'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>':'<rect x="3.5" y="3.5" width="17" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="7" rx="1.8"/><path d="M7 7h6M7 17h6"/>'};paintView();
-  view.onclick=()=>{testStorage.setItem('mealRotationGroceryViewV1',byMeal()?'combined':'meal');paintView();updateRows();aiToast(byMeal()?'Grouped by meal':'One list')};
+  view.onclick=()=>{testStorage.setItem('mealRotationGroceryViewV1',byMeal()?'combined':'meal');paintView();updateRows()};
   const rows=document.createElement('div');rows.className='master-grocery-list';
   const expanded=expandedGrocerySources;
   function changeCheck(item,value){withGroceryCheckSchedules(()=>{snapshot();setGroceryItemChecked(item.baseKey,item,value);testStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));updateRows()})}
@@ -14236,11 +14237,11 @@ function eventNotices(anyPeriod=false){
  return [...coming.filter(e=>open(e)||anyPeriod&&fresh(e)),...waiting.filter(w=>!coming.some(e=>e.kind===w.kind&&e.id===w.id))];
 }
 function appendEventNotices(rows,refresh){
- // Each trip's or visit's card, then (grouped by meal) its section, where the card was; soonest first, past ones last.
- const blocks=[],order=comingEvents().map(groceryEventKey),place=key=>{const i=order.indexOf(key);return i<0?order.length:i};
+ // Each trip's or visit's card on top; grouped by meal, their sections below the meals. Soonest first, past ones last.
+ const blocks=[],below=[],order=comingEvents().map(groceryEventKey),place=key=>{const i=order.indexOf(key);return i<0?order.length:i};
  /* a saved list waits for its check on every tab; a suggestion shows on This week and Both weeks */for(const e of eventNotices(groceryPeriod==='current'||groceryPeriod==='both'))blocks.push([place(groceryEventKey(e)),0,eventNoticeCard(e,refresh)]);
- if(testStorage.getItem('mealRotationGroceryViewV1')==='meal')for(const [key,section]of eventGrocerySections(refresh))blocks.push([place(key),1,section]);
- rows.prepend(...blocks.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(b=>b[2]));
+ if(testStorage.getItem('mealRotationGroceryViewV1')==='meal')for(const [key,section]of eventGrocerySections(refresh))below.push([place(key),1,section]);
+ const inOrder=list=>list.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(b=>b[2]);rows.prepend(...inOrder(blocks));rows.append(...inOrder(below));/* S266 (her ask 2026-12-24): food for trips and guests sits below the meals; a card that still asks stays on top */
 }
 function eventNoticeCard(e,refresh){
   const open=()=>openGroceryEvent(e),box=document.createElement('div');box.className='spice-mix-tip spice-mix-notice event-notice';box.dataset.kind=e.kind;
@@ -15294,7 +15295,7 @@ function recipeBulkDialog(title,returnFocus=null,historyScope=false){
  const overlay=document.createElement('div');overlay.className='recipe-timer-dialog recipe-bulk-dialog';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.dataset.recipeEditDraft='';const panel=document.createElement('div'),heading=document.createElement('strong');heading.textContent=title;panel.append(heading);
  const focused=document.activeElement,inert=[...document.body.children].filter(el=>!el.classList.contains('meal-action-shield')).map(el=>[el,el.inert]);for(const [el]of inert)el.inert=true;let closed=false;
  const layered=editId!==null&&!!mealEditorReturnView&&!recipeViewer&&!recipeEditorReturn,layer={id:'editor-dialog-'+(crypto.randomUUID?.()||Date.now()),close:null,overlay};
- const groupLayer=!layered&&(historyScope||editId===null&&!recipeViewer/* S266: on the Meals page too; Back left the app there */||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);const push=()=>{if(!closed)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};/* S219: opened right after a pop-up closed (Ask AI menu > a job): add its step once that pop-up's step is gone */if(groupHistoryClosing)groupHistorySettled.then(push);else push()}
+ const groupLayer=!layered&&(historyScope||editId===null&&!recipeViewer/* S276: on the Meals page too; Back left the app there */||editId!==null&&!!(recipeViewer||recipeEditorReturn));if(groupLayer){groupDialogStack.push(layer);const push=()=>{if(!closed)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'')};/* S219: opened right after a pop-up closed (Ask AI menu > a job): add its step once that pop-up's step is gone */if(groupHistoryClosing)groupHistorySettled.then(push);else push()}
  if(layered){editorDialogStack.push(layer);window.history.pushState({...window.history.state,mealRotationEditorDialog:layer.id},'')}
  const close=(fromHistory=false,force=false)=>{if(closed||recipeBulkBusy)return;if(!force&&layer.guard&&layer.guard(fromHistory)===false){if(fromHistory===true&&groupLayer)window.history.pushState({...window.history.state,mealRotationGroupDialog:layer.id},'');return}closed=true;if(groupLayer){const index=groupDialogStack.indexOf(layer);if(index>=0)groupDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationGroupDialog===layer.id)stepGroupHistoryBack();dropSpentGroupSteps()}if(layered){const index=editorDialogStack.indexOf(layer);if(index>=0)editorDialogStack.splice(index,1);if(fromHistory!==true&&window.history.state?.mealRotationEditorDialog===layer.id){stepEditorHistoryBack()}}overlay.remove();for(const [el,was]of inert)if(el.isConnected)el.inert=was;const target=focused?.isConnected?focused:typeof returnFocus==='function'?returnFocus():null;if(target?.isConnected&&!target.closest('[inert]'))target.focus({preventScroll:true})};
  overlay.onclick=e=>{if(e.target===overlay)close()};overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}if(e.key==='Tab'){const inputs=[...panel.querySelectorAll('button:not([disabled]),input,textarea,select,summary')].filter(el=>el.getClientRects().length),first=inputs[0],last=inputs.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};overlay.append(panel);document.body.append(overlay);fitOneTimeMealViewport(overlay,panel);layer.close=close;return {overlay,panel,close,layer};
