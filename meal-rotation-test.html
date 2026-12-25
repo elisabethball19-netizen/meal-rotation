@@ -16668,7 +16668,7 @@ function maybeOfferMealTour(){
  actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');startMealTour()}),obButton('Not now','onboarding-link',()=>d.close()));
  d.panel.append(copy,actions);return true;
 }
-const TOURS=[['picked','How your meals are picked'],['cards','What a meal card can do'],['groceries','Groceries'],['ai','Ask AI'],['look','A quick look around']];/* v964 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; each page's own comes first */
+const TOURS=[['picked','How your meals are picked'],['cards','What a meal card can do'],['groceries','Groceries'],['ai','Ask AI'],['look','A quick look around']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; each page's own comes first */
 function tourPage(page){
  showTop=page!=='groups';groceryTabActive=page==='grocery';allMealsActive=page==='all';aiTabActive=page==='ai';menuCat=null;activeTabMenuId=null;rotationWeekOffset=0;expandedPlanCards.clear();
  if(page==='groups'){setMasterCategoriesView(true);const group=mealTour?.group&&tourGroup();initializeMasterCategoryExpansion(group||undefined);if(group)masterSectionExpansion.set(group,{...masterSectionExpansion.get(group),rotation:true})}
