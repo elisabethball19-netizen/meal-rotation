@@ -58,6 +58,7 @@ def run(browser, name):
             p.locator('#help').click(); wait(200); assert head in box.inner_text()
             got = [(k.split('|')[1], v) for k, v in rows().items()]; names = [k for k, _ in got]
             if key == 'groups':
+                loose = p.evaluate("(()=>{const w=document.createTreeWalker(document.querySelector('.help-heading').parentElement,4),out=[];let n;while(n=w.nextNode())if(/in rotation|paused/i.test(n.data)&&!n.parentElement.closest('b'))out.push(n.data);return out})()"); assert not loose and p.locator('.help-text>b', has_text='In rotation').count() == 2, loose  # v979
                 assert names[:3] == ['Filter', 'Edit groups', 'More'] and got[-len(nav):] == nav, names
                 card = dict(got[3:-len(nav)]); card.pop('Sides'); assert set(card) == set(real) and ('Ask AI' in card) == ai, (set(card), set(real))
                 for k, v in card.items(): assert v == real[k], (k, v, real[k])

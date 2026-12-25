@@ -1152,6 +1152,7 @@ function openHelpModal(){
  /* v976 (S278): each button is drawn as it looks in the app, with its name and what it does; rows taken from the page or the bottom bar show only while their button does (v978: the other pages too) */
  const art=svg=>{const t=document.createElement('template');t.innerHTML=svg.startsWith('<svg')?svg:'<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>';return t.content.firstChild},aiOn=typeof aiFeaturesOn!=='function'||aiFeaturesOn(),heart=document.createElement('span');setRecipeToolbarIcon(heart,'heart','');
  const navText={top:['Meals','What you’re having each day, this week and next.'],all:['Menu','The next seven days of meals and prep.'],groups:['Meal Groups','All your recipes, sorted into groups.'],grocery:['Groceries','Your shopping list.'],ai:['Ask AI','Recipe ideas and help from your AI.']};
+ const bold=words=>{const b=document.createElement('b');b.textContent=words;return b};/* v979: section names stand out in the words */
  const live=(selector,name,text)=>{const svg=document.querySelector(selector)?.querySelector('svg')?.cloneNode(true);if(svg)svg.setAttribute('viewBox','0 0 24 24');return svg?[[svg,name,text]]:[]};
  const mealRows=groups=>[
    [art(appIconSvg.rename),'Edit recipe','Permanently change the recipe.'],
@@ -1195,8 +1196,8 @@ function openHelpModal(){
    ...live('.master-filter-groups','Filter','Show only some of your groups or meals.'),
    ...live('.master-edit-groups','Edit groups','Add, rename or delete a group.'),
    ...live('.master-layout-toggle','More','Reorder your groups, tidy up recipes or see suggested groups.')]],
-  ['Tap a group','Tap a group’s name to see its meals. The app plans the ones under In rotation. The ones under Paused are saved, but not planned.'],
-  ['Add a meal',['Tap ',art(appIconSvg.add),' beside In rotation to add a meal to that group.']],
+  ['Tap a group',['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']],
+  ['Add a meal',['Tap ',art(appIconSvg.add),' beside ',bold('In rotation'),' to add a meal to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
   ['Change the order','Hold a meal, then drag it up or down to change when its turn comes.'],
