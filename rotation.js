@@ -1148,7 +1148,10 @@ function openHelpModal(){
  const title=document.createElement('h2');title.textContent=({top:'Meals help',groups:'Meal Groups help',grocery:'Groceries help',ai:'Ask AI help'})[page];title.style.cssText='margin:0';
  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close');close.style.flex='0 0 44px';close.onclick=()=>overlay.remove();header.append(title,close);
  const content=document.createElement('div');content.style.cssText='padding:10px 20px 20px;overflow-y:auto;overscroll-behavior:contain';
- const intro=document.createElement('p');intro.textContent=page==='grocery'?'The Shopping List has what your planned meals need, plus anything you add.':page==='ai'?'Ask AI writes a request for the AI app you use. You paste the answer back here.':top?'The Meals page displays the meals assigned to weekdays in the selected Breakfast, Lunch, or Dinner tab.':'Meal Groups contains your recipes, organized into In rotation and Paused. Expand a group to manage its meals.';content.append(intro);
+ const intro=document.createElement('p');intro.textContent=page==='grocery'?'The Shopping List has what your planned meals need, plus anything you add.':page==='ai'?'Ask AI writes a request for the AI app you use. You paste the answer back here.':top?'This page shows your meals for the week.':'Meal Groups contains your recipes, organized into In rotation and Paused. Expand a group to manage its meals.';content.append(intro);
+ /* v976 (S278): on Meals, each button is drawn as it looks in the app, with its name and what it does; the bottom bar lists the buttons it has now */
+ const art=svg=>{const t=document.createElement('template');t.innerHTML=svg.startsWith('<svg')?svg:'<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>';return t.content.firstChild},aiOn=typeof aiFeaturesOn!=='function'||aiFeaturesOn(),heart=document.createElement('span');setRecipeToolbarIcon(heart,'heart','');
+ const navText={top:['Meals','What you’re having each day, this week and next.'],all:['Menu','The next seven days of meals and prep.'],groups:['Meal Groups','All your recipes, sorted into groups.'],grocery:['Groceries','Your shopping list.'],ai:['Ask AI','Recipe ideas and help from your AI.']};
  const items=page==='grocery'?[
   ['Tap an item','See which meal needs it, and tap the pencil to edit it. In the by-meal view, tapping an item edits it.'],
   ['The week','Tap it to shop for this week, next week or both.'],
@@ -1162,16 +1165,22 @@ function openHelpModal(){
   ['Paste an answer','Copy the AI’s whole answer and paste it here. You review it before anything is saved.'],
   ['Family tastes','Write down what your family likes and can’t eat. It goes along with your requests.']
  ]:top?[
-  ['Meal-plan tabs','Choose a tab to see its own weekday assignments. Long-press a tab to rename, reorder, or delete it.'],
-  ['Tap a displayed meal','Open the recipe. Use its chevron to edit, change or skip the meal, see its groceries, scale it, add sides, or mark it Favorite or Adjust.'],
-  ['Tap a day','Tap a day’s name to change the groups it selects meals from.'],
-  ['Start next week','Select which scheduled meals to replace, then start next week. Unselected meals carry forward.'],
-  ['Weekday group headings','Tap a group name in a weekday card to open that group in Meal Groups.'],
-  ['Navigation buttons','Use the bottom bar to open Meals, Meal Groups and Groceries. Menu and Ask AI appear there when they are turned on.'],
-  ['Menu','See today, tomorrow and the next five days across your meal tabs, with the prep due each day. Tap a day to expand it and check off prep tasks.'],
-  ['Shopping List','Tap an item to edit it. Switch to Next week or Both weeks to shop ahead.'],
-  ['Settings and backups','Configure display and weekday options, export or restore backups. Review changes before saving or discarding.'],
-  ['Ask AI','Turn on Show Ask AI in Settings to get recipe ideas and help from an AI of your choice.']
+  ['Meal tabs',showMealPlanTabs?'Tap a tab, like Lunch or Dinner, to see its week. Hold a tab to rename, move or delete it.':'Turn on Use multiple meal tabs in Settings to plan breakfast or lunch too.'],
+  ['Tap a meal',['Tap its name to open the recipe. Tap the down arrow ',art(appIconSvg.down),' for these buttons:'],[
+   [art(appIconSvg.rename),'Edit recipe','Change the recipe for good.'],
+   [art(appIconSvg.grocery),'Groceries','Change what you buy for it this week.'],
+   [art(appIconSvg.shuffle),'Change meal','Pick another meal, or swap days.'],
+   [art(appIconSvg.scale),'Scale','Make more or less of it.'],
+   [art(appIconSvg['skip-meal']),'Skip meal','Leave the day empty.'],
+   ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
+   [heart.firstElementChild,'Favorite','Have it come around more often.'],
+   [art(needsTweakingIconSvg()),'Adjust','Mark it to tweak next time.'],
+   [art(appIconSvg.add),'Sides','Add a side to the meal.']]],
+  ['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
+  ['Tap a group name','The small name above a meal is its group. Tap it to open that group.'],
+  ['Start next week','Untick any meal you didn’t cook, and it stays for next week.'],
+  ['The bottom bar','',[...document.querySelectorAll('#mealBottomNav [data-destination]')].map(b=>[b.querySelector('svg').cloneNode(true),...navText[b.dataset.destination]])],
+  ['Settings','Change how the app looks and works, and save or restore a backup.'+(aiOn?'':' Turn on Show Ask AI there to get recipe ideas and help from an AI of your choice.'),null,document.querySelector('#settings svg')?.cloneNode(true)]
  ]:[
   ['Open a group','Tap its heading or chevron to expand or collapse it. Opening one section closes the others.'],
   ['Edit a group','Tap the pencil beside Meal Groups and tap a group to rename or delete it, or tap + there to add one. Choose Reorder groups from the ⋯ menu to change their order.'],
@@ -1184,7 +1193,9 @@ function openHelpModal(){
   ['Last cooked','Shows the latest recorded cooking date when enabled.'],
   ['Navigation','Use the bottom bar to open Meals, Meal Groups and Groceries. Menu and Ask AI appear there when they are turned on.']
  ];
- items.forEach(([gesture,desc])=>{const h=document.createElement('strong');h.textContent=gesture;h.style.display='block';h.style.marginTop='12px';const d=document.createElement('div');d.textContent=desc;d.style.color='var(--muted,#666)';d.style.fontSize='14px';content.append(h,d)});
+ items.forEach(([gesture,desc,rows,icon])=>{const h=document.createElement('strong');h.className='help-heading';h.textContent=gesture;if(icon)h.prepend(icon);content.append(h);
+  if(desc){const d=document.createElement('div');d.className='help-text';d.append(...[].concat(desc));content.append(d)}
+  for(const [svg,name,text]of rows||[]){const row=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b');row.className='help-icon-row';b.textContent=name;words.className='help-text';words.append(b,text);row.append(svg,words);content.append(row)}});
  const tours=document.createElement('div'),toursTitle=document.createElement('div');tours.className='help-tours';toursTitle.className='tip-section-name';toursTitle.textContent='Tutorials';tours.append(toursTitle);/* v965 (O35) */
  const own={groups:'picked',grocery:'groceries',ai:'ai'}[page];for(const [key,name]of [...TOURS].sort((a,b)=>(b[0]===own)-(a[0]===own))){const b=document.createElement('button');b.type='button';b.className='help-tour-row';b.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.right+'</svg>';b.firstChild.textContent=name;b.onclick=()=>{overlay.remove();startMealTour(key)};tours.append(b)}content.prepend(tours);
  box.append(header,content);overlay.append(box);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay)
