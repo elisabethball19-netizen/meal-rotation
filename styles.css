@@ -1546,7 +1546,7 @@ input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px
 #list .grocery-compact-header .master-grocery-plan-filters{flex:1 0 100%!important;}
 .grocery-week-options{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%;min-width:0;}.master-grocery-plan-filters .grocery-week-options label{display:flex;gap:10px;min-height:44px;max-width:100%;white-space:normal;}.grocery-week-options span{min-width:0;overflow-wrap:anywhere;}
 .grocery-choose-meals{min-width:44px;min-height:44px;}.grocery-choose-meals svg{width:25px;height:25px;}
-.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
+.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.grocery-aisle:first-child h3{margin-top:6px}.manual-grocery-edit[hidden],.grocery-header-icons>.top-action-icon[hidden]{display:none!important}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
 
 .grocery-checkbox-target{position:relative;display:flex;flex:0 0 18px;width:18px;height:18px;}.grocery-checkbox-target input{position:relative;z-index:1;}.grocery-checkbox-target::before{content:"";position:absolute;inset:-13px;}.manual-grocery-item,.master-grocery-item{min-height:44px;}
 
@@ -4139,3 +4139,8 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}
 .erase-dialog .erase-confirm{border-color:#e3c4c0}
 .erase-dialog .onboarding-copy+.onboarding-copy{margin-top:-14px}
+/* S282: Show amounts in (Scale window) and the line above Ingredients */
+.recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-row{display:flex;gap:6px;margin:8px 0 0}
+.recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
+#recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
+.ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}

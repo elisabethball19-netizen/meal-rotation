@@ -1412,7 +1412,7 @@ input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px
 #list .grocery-compact-header .master-grocery-plan-filters{flex:1 0 100%!important;}
 .grocery-week-options{display:flex;flex-wrap:wrap;gap:4px 16px;max-width:100%;min-width:0;}.master-grocery-plan-filters .grocery-week-options label{display:flex;gap:10px;min-height:44px;max-width:100%;white-space:normal;}.grocery-week-options span{min-width:0;overflow-wrap:anywhere;}
 .grocery-choose-meals{min-width:44px;min-height:44px;}.grocery-choose-meals svg{width:25px;height:25px;}
-.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
+.manual-groceries h3{font-size:16px;margin:18px 0 4px;}.grocery-aisle:first-child h3{margin-top:6px}.manual-grocery-edit[hidden],.grocery-header-icons>.top-action-icon[hidden]{display:none!important}.manual-grocery-item{min-height:44px;cursor:pointer;}.manual-grocery-text{white-space:pre-wrap;overflow-wrap:anywhere;}.manual-grocery-field{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit;}
 
 .grocery-checkbox-target{position:relative;display:flex;flex:0 0 18px;width:18px;height:18px;}.grocery-checkbox-target input{position:relative;z-index:1;}.grocery-checkbox-target::before{content:"";position:absolute;inset:-13px;}.manual-grocery-item,.master-grocery-item{min-height:44px;}
 
@@ -4106,6 +4106,11 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .settings-backup-controls .erase-everything,.erase-dialog .erase-confirm{color:#a3352b}
 .erase-dialog .erase-confirm{border-color:#e3c4c0}
 .erase-dialog .onboarding-copy+.onboarding-copy{margin-top:-14px}
+/* S282: Show amounts in (Scale window) and the line above Ingredients */
+.recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-row{display:flex;gap:6px;margin:8px 0 0}
+.recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
+#recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
+.ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4693,7 +4698,7 @@ function formatRecipeQuantity(value){
  return String(rounded);
 }
 function parseRecipeQuantity(line){
- const number='(?:\\d+\\s+\\d+[/⁄]\\d+|\\d+[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚]|\\d+[/⁄]\\d+|\\d*\\.\\d+|\\d+|[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚])';
+ const number='(?:\\d+\\s+\\d+[/⁄]\\d+|\\d+\\s*[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚]|\\d+[/⁄]\\d+|\\d*\\.\\d+|\\d+|[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚])';
  const match=String(line).match(new RegExp('^(\\s*)('+number+')(?:\\s*(?:[-–—]|to)\\s*('+number+'))?\\s+(.+)$','i'));if(!match)return null;
  const lo=recipeQuantityNumber(match[2]),hi=match[3]?recipeQuantityNumber(match[3]):lo,rest=match[4];
  if(lo===null||hi===null||hi<lo||/^(?:[x×/]|\d)/i.test(rest)||/(?:\b(?:and|or|plus)\b|\+)\s*\d/.test(rest))return null;
@@ -4717,7 +4722,7 @@ function recipeCountText(rest,amount){
 }
 /* v984: recipe sites write a package size without brackets ('1 8 oz pkg mushrooms', '8 4 oz each chicken thighs') or leave a dash behind ('9- oz slaw mix'). Shown as '1 (8 oz) pkg mushrooms' and '9 oz slaw mix'; the saved recipe is never changed. */
 const recipeLooseSize=/^(\s*(?:\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞]))\s+(\d+(?:\.\d+)?(?:\s+|-)?(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml)\b\.?(?:\s+each\b)?)\s+(?=[a-z])/i;
-function ingredientSizeText(line){return String(line).replace(/^(\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.]+)\s*[-–]\s+(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tablespoons?|tsps?|teaspoons?)\b)/i,'$1 ').replace(recipeLooseSize,'$1 ($2) ')}
+function ingredientSizeText(line){return String(line).replace(/^(\s*\d+)\s+(?:(?:and|&|\+)\s*)?(?=[¼½¾⅓⅔⅛⅜⅝⅞](?:\s|$))/i,'$1').replace(/^(\s*(?:\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞]|\d*\.\d+|\d+\s+\d+\/\d+|\d+\/\d+)(?:\s*[-–—]\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.\/]+)?)(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tsps?)\b(?!\s*\/))/i,'$1 ')/* S282: '13g salt' and '1 and ½ cups zucchini' scale like '13 g salt' and '1½ cups zucchini'; '1 ½ lb beef' doubled is 3 lb, not '2 ½ lb' */.replace(/^(\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.]+)\s*[-–]\s+(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tablespoons?|tsps?|teaspoons?)\b)/i,'$1 ').replace(recipeLooseSize,'$1 ($2) ')}
 function scaleRecipeIngredient(line,multiplier){
  if(multiplier===1||syncIngredientHeading(line))return String(line);
  {const sized=ingredientSizeText(line);if(sized!==String(line)){const scaled=scaleRecipeIngredient(sized,multiplier);return recipeLooseSize.test(line)?scaled.replace(/^(\s*\S+(?:\s\d+\/\d+)?) \(([^()]*)\)/,'$1 $2'):scaled}}/* v984: the count is scaled, not the size; the brackets come back when it is shown */
@@ -4730,6 +4735,84 @@ function scaleRecipeIngredient(line,multiplier){
 }
 // Display only: decimal amounts read as fractions ("1.5 tsp" -> "1½ tsp"); saved recipe text is never changed.
 function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleRecipeIngredient(line,multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
+/* S282: amounts shown in the other units (recipe view only; the saved recipe and the Shopping List never change). Weight to weight and
+   volume to volume are exact. Cups to grams needs the ingredient's own weight: grams in one US cup, from King Arthur Baking's ingredient
+   weight chart (water and milk by their real weight). The whole name has to match, so 'sugar snap peas' is never sugar; anything
+   not listed keeps its cups, or turns from grams into ounces. */
+const ingredientCupGrams=new Map(Object.entries({
+ 120:'flour|all purpose flour|plain flour|ap flour|bread flour|strong flour|unbleached all purpose|cake flour',113:'whole wheat flour|wholemeal flour|self rising flour|self raising flour|tapioca flour|tapioca starch|powdered sugar|icing sugar|confectioners sugar|confectioner sugar|grated cheddar|grated cheddar cheese|grated mozzarella|grated mozzarella cheese|grated monterey jack|grated monterey jack cheese|grated swiss cheese|chopped walnuts|walnuts chopped|chopped pecans|pecans chopped|crumbled feta|crumbled feta cheese',
+ 106:'pastry flour',96:'almond flour',128:'coconut flour',92:'oat flour',112:'cornstarch|corn starch|breadcrumbs|bread crumbs|dry breadcrumbs|dried breadcrumbs',152:'potato starch',84:'cocoa|cocoa powder',50:'panko|panko breadcrumbs|panko bread crumbs',
+ 198:'sugar|granulated sugar|white sugar|caster sugar|superfine sugar|cane sugar|oil|olive oil|vegetable oil|canola oil|avocado oil|neutral oil|sunflower oil|extra virgin olive oil|rice|white rice|jasmine rice|basmati rice|long grain rice|long grain white rice',
+ 213:'brown sugar|light brown sugar|dark brown sugar',154:'coconut sugar',227:'butter|cream cheese|sour cream|yogurt|yoghurt|greek yogurt|greek yoghurt|ricotta|ricotta cheese|heavy cream|whipping cream|heavy whipping cream|half and half',226:'mayonnaise|cottage cheese',
+ 184:'shortening|vegetable shortening',336:'honey',312:'maple syrup|corn syrup',340:'molasses',270:'peanut butter',89:'oats|rolled oats|old fashioned oats|quick oats|quick cooking oats',170:'chocolate chips|semisweet chocolate chips|dark chocolate chips',149:'raisins',100:'grated parmesan|grated parmesan cheese|grated parmigiano reggiano',237:'water',242:'milk|whole milk|buttermilk'
+}).flatMap(([grams,names])=>names.split('|').map(name=>[name,Number(grams)])));
+const ingredientUnitWords={g:['g',1],kg:['g',1000],oz:['g',28.35],lb:['g',453.6],tsp:['tbsp',1/3],tbsp:['tbsp',1],cup:['tbsp',16],floz:['tbsp',2],quart:['tbsp',64],ml:['tbsp',1/14.787],l:['tbsp',1000/14.787]};
+const ingredientUnitPattern='(fl\\.?\\s*oz|fluid\\s+ounces?|cups?|tbsps?|tablespoons?|tsps?|teaspoons?|quarts?|grams?|kg|kilograms?|kilos?|g|ounces?|oz|pounds?|lbs?|ml|milliliters?|millilitres?|liters?|litres?|l)\\b\\.?',ingredientAmountPattern='((?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+[¼½¾⅓⅔⅛⅜⅝⅞]|\\d*\\.\\d+|\\d+|[¼½¾⅓⅔⅛⅜⅝⅞]))';
+function ingredientUnitKey(word){const w=String(word).toLowerCase().replace(/\.$/,'');return /^fl/.test(w)?'floz':/^c/.test(w)?'cup':/^(tb|table)/.test(w)?'tbsp':/^t/.test(w)?'tsp':/^q/.test(w)?'quart':/^k/.test(w)?'kg':/^g/.test(w)?'g':/^o/.test(w)?'oz':/^(p|lb)/.test(w)?'lb':/^m/.test(w)?'ml':'l'}
+const ingredientUnitIsMetric=key=>['g','kg','ml','l'].includes(key);
+/* 'unsalted butter, melted' and 'packed brown sugar (light)' are looked up as 'butter' and 'brown sugar' */
+function ingredientWeightName(text){
+ let t=String(text).normalize('NFKC').toLowerCase().replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)?/g,' ').replace(/\*/g,' ').split(/[,;]|\s[-–]\s|\s+(?:or|plus|for|at|to|see)\s/)[0].replace(/[’']s?\b/g,'').replace(/-/g,' ').replace(/\bshredded\b/g,'grated').replace(/\s+/g,' ').trim();
+ let prev;do{prev=t;t=t.replace(/^(?:of|unsalted|salted|sweet|cold|warm|hot|cool|lukewarm|boiling|ice|iced|tap|filtered|room temperature|fresh|freshly|finely|roughly|coarsely|packed|firmly|lightly|loosely|heaping|sifted|sieved|melted|softened|soft|organic|natural|raw|uncooked|dry|unsweetened|dutch process|unbleached|full fat|low fat|2%|plain(?= (?:greek )?yog)|creamy|smooth|crunchy|light(?= (?:olive|coconut) )|sharp|mild|extra sharp|low moisture|part skim|(?:medium|high) protein|white(?= (?:all purpose|bread) ))\s+(?=\S)/,'').replace(/\s+(?:melted|softened|divided|packed|sifted|grated|cooled|chilled|cubed|diced|uncooked|rinsed|drained|optional)$/,(all)=>/grated/.test(all)?all:'')}while(t!==prev);
+ return t.replace(/^(.+?) (grated|crumbled)$/,'$2 $1');
+}
+function ingredientCupWeight(name){const key=ingredientWeightName(name);return ingredientCupGrams.get(key)||(/^all purpose$/.test(key)?120:null)}
+const ingredientIsLiquid=name=>[name,ingredientCupWeight(name)?name:String(name).replace(/^[\w-]+ or /i,'')/* chicken or vegetable broth */].some(n=>/(?:^|\s)(?:water|milk|buttermilk|broth|stock|juice|vinegar|wine|beer|cider|sherry|mirin|sake|coffee|espresso|cream|half and half|oil|syrup|honey|sauce|aminos|marinade|brine|soda|kombucha)$/.test(ingredientWeightName(n).replace(/\s*\/.*$/,''))&&!/\b(?:(?:sour|ice|shaving) cream|(?:baking|washing) soda)$/.test(ingredientWeightName(n)));
+const roundUnit=(value,step)=>Math.max(step,Math.round(value/step)*step),closeUnit=(value,steps)=>steps.find(s=>Math.abs(roundUnit(value,s)-value)<=value*.03)||steps.at(-1);
+/* Cups and spoons a kitchen has: a plain cup measure when it is within 3%, otherwise the one below plus tablespoons */
+function cupsAndSpoons(tbsp){
+ const f=formatRecipeQuantity;if(!(tbsp>=1/24))return null;
+ if(tbsp<.96)return f(roundUnit(tbsp*3,closeUnit(tbsp*3,tbsp*3<1?[.5,.25,.125]:[.5,.25])))+' tsp';
+ if(tbsp<3.9){const half=roundUnit(tbsp,.5);if(Math.abs(half-tbsp)<=tbsp*.04)return f(half)+' tbsp';const tsp=Math.round(tbsp*3),whole=Math.floor(tsp/3);return tsp%3?whole+' tbsp + '+tsp%3+' tsp':whole+' tbsp'}
+ const cups=tbsp/16,marks=[];for(let w=Math.floor(cups);w<=Math.floor(cups)+1;w++)for(const part of [0,.25,1/3,.5,2/3,.75])if(w+part)marks.push(w+part);
+ const best=marks.reduce((a,b)=>Math.abs(b-cups)<Math.abs(a-cups)?b:a),name=v=>f(v)+(v>1?' cups':' cup');if(Math.abs(best-cups)<=cups*.03)return name(best);
+ const below=Math.max(...marks.filter(m=>m<=cups)),rest=roundUnit((cups-below)*16,cups<1?.5:1);return name(below)+' + '+f(rest)+' tbsp';
+}
+function ouncesAndPounds(grams){
+ const oz=grams/28.35,f=formatRecipeQuantity;if(oz<15.75)return f(roundUnit(oz,closeUnit(oz,oz<4?[.5,.25,.125]:[1,.5,.25])))+' oz';
+ const lb=oz/16,near=roundUnit(lb,.25);if(Math.abs(near-lb)<=lb*.02)return f(near)+' lb';let whole=Math.floor(lb),rest=Math.round(oz-whole*16);if(rest===16){whole++;rest=0}return whole+' lb'+(rest?' '+rest+' oz':'');
+}
+const metricAmount=(value,small,big)=>value>=1000?Math.round(value/50)/20+' '+big:(value<20?Math.max(1,Math.round(value)):Math.round(value/5)*5)+' '+small;
+function unitAmount(amount,key,name,mode){
+ const [kind,size]=ingredientUnitWords[key],value=amount*size,cup=ingredientCupWeight(name);
+ if(mode==='us'){
+  if(kind==='tbsp')return cupsAndSpoons(value);
+  return cup?cupsAndSpoons(value/cup*16):value<28?null:ouncesAndPounds(value);/* a few grams of something not listed stays in grams */
+ }
+ if(kind==='g')return key==='oz'&&/(?:^|\s)(?:water|milk|broth|stock|juice|wine|beer|coffee|cider|soda|syrup|vodka|gin|rum|tequila|bourbon|whiskey|whisky|liqueur|brandy|vermouth|champagne|tequila blanco|cointreau|grenadine|triple sec)$/.test(ingredientWeightName(name))?metricAmount(value/28.35*29.57,'ml','L'):metricAmount(value,'g','kg');
+ if(key==='tsp'||key==='tbsp'&&!/(?:^| )butter$/.test(ingredientWeightName(name)))return null;/* spoons stay spoons, except butter */
+ if(cup&&/(?:honey|syrup)$/.test(ingredientWeightName(name)))return metricAmount(value/16*cup,'g','kg');
+ if(ingredientIsLiquid(name)||key==='floz'||key==='quart')return metricAmount(value*14.787,'ml','L');
+ return cup?metricAmount(value/16*cup,'g','kg'):null;
+}
+/* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric'); null leaves it as written. Scaled first, rounded once. */
+function ingredientUnitText(line,multiplier,mode){
+ if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
+ const base=ingredientSizeText(line),q=parseRecipeQuantity(base)||parseRecipeQuantity(base.replace(/([+/]|\b(?:and|or|plus)\b)\s*(?=\d)/g,'$1 @'));if(!q)return null;
+ const m=q.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return null;
+ const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric'))return null;
+ let name=m[2].replace(/@/g,'').replace(/^of\s+/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
+ const was=own?own[1].replace(/\s+/g,' ').replace(/\.$/,''):formatRecipeQuantity(q.lo*multiplier)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi*multiplier):'')+' '+m[1];
+ /* The recipe may already give the other amount: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups' */
+ const amount='(?:(?:about|approx\\.?|approximately|around|~|a|scant|heaping)\\s*)*'+ingredientAmountPattern+'\\s*'+ingredientUnitPattern+'(?:\\s*(?:scant|heaping|packed))?',said=q.lo===q.hi&&(name.match(new RegExp('^(\\(+\\s*)'+amount+'\\s*\\)+\\s*','i'))||name.match(new RegExp('^(or\\s+|/\\s*)'+amount+'\\s+','i'))||name.match(new RegExp('\\s*(\\(+\\s*)'+amount+'\\s*\\)+','i'))||name.match(new RegExp(',\\s*(about\\s+)'+amount+'\\s*$','i')));
+ if(said){
+  const value=recipeQuantityNumber(said[2]),other=ingredientUnitKey(said[3]),[kindA,sizeA]=ingredientUnitWords[key],[kindB,sizeB]=ingredientUnitWords[other];
+  if(value>0&&ingredientUnitIsMetric(other)===(mode==='metric')){
+   const a=q.lo*sizeA,b=value*sizeB,grams=kindA==='g'?a:b,cups=(kindA==='g'?b:a)/16,fits=kindA===kindB?Math.abs(a-b)<=a*.15:grams/cups>=15&&grams/cups<=400,rest=name.replace(said[0],said.index?' ':'').replace(/\s+([,;)])/g,'$1').replace(/^of\s+/i,'').replace(/\s{2,}/g,' ').trim()+(name.split('(').length===name.split(')').length&&said[0].split('(').length<said[0].split(')').length?')':'');
+   if(fits&&rest){const text=mode==='us'?kindB==='tbsp'?cupsAndSpoons(b*multiplier):ouncesAndPounds(b*multiplier):kindB==='g'?metricAmount(b*multiplier,'g','kg'):metricAmount(b*multiplier*14.787,'ml','L');if(text)return {amount:text,name:rest,was}}
+  }
+ }
+ if(/^(?:\(|\/|[-–+]|(?:or|and|plus)\b)/i.test(name)||new RegExp('^'+ingredientAmountPattern+'\\s*'+ingredientUnitPattern,'i').test(name)||/(?:\b(?:and|or|plus)\b|[+/&])\s*(?:about\s+)?[\d¼½¾⅓⅔⅛⅜⅝⅞]/i.test(name.replace(/\([^()]*\)/g,'')))return null;/* a second amount in the line: left as written */
+ const lo=unitAmount(q.lo*multiplier,key,name,mode),hi=q.hi===q.lo?lo:unitAmount(q.hi*multiplier,key,name,mode);if(!lo||!hi)return null;
+ const loUnit=lo.match(/^(\S+) (\D+)$/),hiUnit=hi.match(/^(\S+) (\D+)$/);
+ return {amount:lo===hi?lo:loUnit&&hiUnit&&loUnit[2].replace(/s$/,'')===hiUnit[2].replace(/s$/,'')?loUnit[1]+'–'+hi:lo+' to '+hi,name,was};
+}
+function recipeUnitsMode(meal){return ['us','metric'].includes(meal?.amountUnitsV1)?meal.amountUnitsV1:''}
+function setRecipeUnitsMode(meal,mode,sameStep=false){if(!sameStep)snapshot();if(mode)meal.amountUnitsV1=mode;else delete meal.amountUnitsV1;persist()}
+function fillIngredientText(el,line,multiplier,meal){
+ const units=ingredientUnitText(line,multiplier,recipeUnitsMode(meal));if(!units){el.textContent=ingredientDisplayText(line,multiplier);return}
+ const was=document.createElement('span');was.className='ingredient-as-written';was.textContent='('+units.was+')';el.replaceChildren(units.amount+' '+units.name+' ',was);
+}
 const groceryQuantityUnits={cup:'cup',cups:'cup',tbsp:'tbsp',tablespoon:'tbsp',tablespoons:'tbsp',tsp:'tsp',teaspoon:'tsp',teaspoons:'tsp',g:'g',gram:'g',grams:'g',kg:'kg',oz:'oz',ounce:'oz',ounces:'oz',lb:'lb',lbs:'lb',pound:'lb',pounds:'lb',ml:'ml',l:'l',liter:'l',litre:'l',clove:'clove',cloves:'clove',piece:'piece',pieces:'piece',sprig:'sprig',sprigs:'sprig'};
 // Batch 2: shopping-list wording only (recipes are never changed; user-edited grocery names win).
 // Drops parentheticals and non-shopping phrases; keeps prep words such as minced, frozen, shredded.
@@ -6430,6 +6513,14 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  return {title,scale};
 }
 
+/* S282: above Ingredients while amounts are shown in other units; the button goes back to the recipe's own */
+function recipeUnitsLine(view,meal,shown,multiplier){
+ const mode=recipeUnitsMode(meal);if(!mode||view.linkEdit)return null;
+ const any=(shown.ingredients||[]).some(line=>ingredientUnitText(line,multiplier,mode)),name=mode==='us'?'cups and ounces':'grams and ml';
+ const p=document.createElement('p');p.className='recipe-units-line';const text=document.createElement('span');text.textContent=any?'Shown in '+name+'.':'No amounts here to show in '+name+'.';
+ const back=document.createElement('button');back.type='button';back.className='recipe-version-link';back.textContent='Show as written';back.onclick=()=>{const live=meals.find(m=>String(m.id)===String(meal.id));if(live)setRecipeUnitsMode(live,'');if(recipeViewer)renderRecipeViewer()};
+ p.append(text,back);return p;
+}
 function openViewerScale(view,meal,current){
  const real=meals.find(m=>String(m.id)===String(view.mealId))||meal,context=view.context?{...view.context}:null,parent=context?sideParentFor(context):null;
  openRecipeScaleWindow({meal:real,context,parent,current,weekDefault:true,onDone:()=>{for(const tab of view.tabCache?.values?.()||[])if(!tab.context&&tab.mealId===String(real.id))delete tab.previewScale;delete view.previewScale;view.contentChanged=true;renderRecipeViewer()}});
@@ -6514,7 +6605,7 @@ function bindRecipeStepLongPress(view,button,token){
 function buildRecipeLinkIngredient(view,item,meal,multiplier,session){
  const label=document.createElement('label');label.className='cooking-item recipe-link-ingredient';label.dataset.cookingToken=item.token;
  label.classList.toggle('cooking-complete',!!session?.ingredients.includes(item.token));
- const text=document.createElement('span');text.textContent=ingredientDisplayText(item.text,multiplier);
+ const text=document.createElement('span');fillIngredientText(text,item.text,multiplier,meal);
  if(syncIngredientHeading(item.text)){label.append(text);return label}
  const allowed=view.linkIngredientTokens.has(item.token),input=document.createElement('input');input.type='checkbox';input.checked=view.linkEdit.selected.has(item.token);input.disabled=!allowed;
  input.setAttribute('aria-label',text.textContent);if(!allowed)input.title='Make repeated ingredient lines distinct in Edit Recipe before linking them.';
@@ -7157,14 +7248,14 @@ function renderRecipeViewer(){
  const canEditSections=!viewingOtherVersion(realMeal);
  const sectionPencil=(label,kind)=>{if(!canEditSections)return null;const b=document.createElement('button');b.type='button';b.className='recipe-section-pencil';setRecipeToolbarIcon(b,'edit',label);b.onclick=e=>{e.preventDefault();e.stopPropagation();openRecipeSectionEditor(realMeal,kind)};return b};/* v703 (S9): small pencils beside Notes and Tags */
  const tapItem=(item,kind)=>{
-  const el=document.createElement('button');el.className='cooking-item';el.textContent=kind==='ingredients'?ingredientDisplayText(item.text,multiplier):mixParts?.stepText?mixParts.stepText(item.text):item.text;/* v795: a step calls for the mix */
+  const el=document.createElement('button');el.className='cooking-item';if(kind==='ingredients')fillIngredientText(el,item.text,multiplier,realMeal);else el.textContent=mixParts?.stepText?mixParts.stepText(item.text):item.text;/* v795: a step calls for the mix */
   {el.type='button';el.dataset.cookingToken=item.token;const marked=!!session?.[kind].includes(item.token);el.classList.toggle('cooking-complete',marked);el.setAttribute('aria-pressed',String(marked));el.onclick=()=>{if(v.linkEdit){if(kind==='steps')beginRecipeLinkEdit(v,item.token);return}toggleCookingItem(kind,item.token)}}
   if(kind==='steps'){el.classList.toggle('recipe-link-selected',v.linkEdit?.step===item.token||v.activeTab.sourceNavigation?.stepToken===item.token);bindRecipeStepLongPress(v,el,item.token)}
   return el;
  };
  // v607/v608: spice mixes (the one-time tip above Ingredients, batch stepper on a mix, folded mix row in a source recipe; display only).
  const mixParts=!v.linkEdit&&typeof spiceMixViewerParts==='function'?spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem):null;if(mixParts?.top)destination.append(mixParts.top);
- section('Ingredients',realMeal.spiceMix?mixParts?.headSlot||null:realMeal.leftoversCard?null:sectionPencil('Edit ingredients','ingredients'));const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';if(mixParts?.before)destination.append(mixParts.before);
+ section('Ingredients',realMeal.spiceMix?mixParts?.headSlot||null:realMeal.leftoversCard?null:sectionPencil('Edit ingredients','ingredients'));const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';{const line=recipeUnitsLine(v,realMeal,meal,multiplier);if(line)destination.append(line)}if(mixParts?.before)destination.append(mixParts.before);
  for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
  if(mixParts?.after){destination.append(mixParts.after);mixParts.headReady();}
@@ -8908,11 +8999,11 @@ function openHelpModal(){
  const jobText={idea:['New recipe idea','Get ideas for new recipes.'],fridge:['What’s in my fridge','Say what you have, and get recipes that use it.'],write:['Write a recipe','Say what you’d like, and get the full recipe.'],convert:['Change a recipe','Make it less spicy, dairy-free or quicker.'],scale:['Scale a recipe','Rewrite it at a new size.'],like:['Would I like it?','Check a recipe against your family’s tastes.'],ask:['Ask a question','Ask anything about a recipe.'],out:['Out of an ingredient','Get a swap for what’s missing.'],feedback:['Give feedback','Say how a meal went.'],regroup:['Group ideas','Get simpler ways to group your recipes.']};
  const items=page==='grocery'?[
   ['At the top','',[
-   ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and one list.'),
+   ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and by store section.'),
    ...live('.grocery-add-manual','Add an item','Add something no meal needs. Turn on Repeat weekly to add it every week.'),
    ...live('[aria-label="More grocery options"]','More','Open the master grocery list, tick everything, or add groceries for a trip.'),
    ...live('.grocery-choose-meals','Choose meals','Pick which meals to shop for.'),
-   ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Hide what you’ve ticked, or show it again.')]],
+   ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Appears once you tick something. Hides what you’ve ticked, or shows it again.')]],
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it. When items are sorted by meal, tapping an item edits it.']],
   ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],
@@ -10647,9 +10738,20 @@ function askAddTypedIngredient(value){return new Promise(resolve=>{const shade=d
  for(const [icon,label,result] of [['save','Add it',true],['delete','Leave it out',false],['cancel','Keep editing',null]]){const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=()=>finish(result);actions.append(b)}
  shade.onclick=e=>{if(e.target===shade)finish(null)};panel.append(heading,actions);shade.append(panel);document.body.append(shade)})}
 const manualRecipeOpen=new Set();
-function appendManualGroceries(rows,refresh){
+/* S284 (her ask 2026-12-25): as one list, the Shopping List goes by store section: the master grocery list's sections, order and names.
+   The recipe's own wording decides, as it does there; a reworded or typed item falls back to its text. What fits nowhere is under Other. */
+function groceryAisle(text,original=''){
+ const store=readIngredientMaster(),find=line=>{const raw=line?ingredientMasterKey(line):'';if(!raw)return 'other';const key=ingredientMasterKeys(line,store)[0]||raw,label=store?.items?.[key]?.label||(key===raw?ingredientMasterLabel(line):key),cat=ingredientMasterCategory(key,label);return cat==='other'?ingredientMasterCategory((key+'s').replace(/ys$/,'ies'),label+'s'):cat};
+ const cat=find(original);return cat==='other'?find(text):cat;
+}
+function groceryAisleSections(){
+ const sections=new Map(),store=readIngredientMaster();
+ return {at(text,original){const id=groceryAisle(text,original);if(!sections.has(id)){const section=document.createElement('section'),heading=document.createElement('h3');section.className='manual-groceries grocery-aisle';section.dataset.aisle=id;heading.textContent=ingredientMasterCatTitle(store,id,INGREDIENT_MASTER_CATEGORIES.find(c=>c[0]===id)[1]);section.append(heading);sections.set(id,section)}return sections.get(id)},
+  inOrder:()=>INGREDIENT_MASTER_CATEGORIES.map(([id])=>sections.get(id)).filter(Boolean)};
+}
+function appendManualGroceries(rows,refresh,aisles=null){
  const items=shownManualGroceries(),own=items.filter(item=>!item.event),grouped=testStorage.getItem('mealRotationGroceryViewV1')==='meal';
- if(!grouped)for(const item of items)if(item.event)rows.append(manualGroceryRow(item,refresh));
+ if(!grouped&&aisles){for(const item of [...own,...items.filter(item=>item.event)])aisles.at(item.text).append(manualGroceryRow(item,refresh,!item.event&&!(item.recipeId&&item.recipeName)))/* no pencil beside recipe rows that have none: tap the name to edit */;rows.append(...aisles.inOrder());return}
  if(!own.length)return;
  const section=document.createElement('section');section.className='manual-groceries';const heading=document.createElement('h3');heading.textContent='Additional items';section.append(heading);
  for(const item of own)section.append(manualGroceryRow(item,refresh));rows.append(section);
@@ -11161,12 +11263,12 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
     msg.textContent=groceryPeriod==='none'?'Select a week to show recipe groceries.':mealPlans.every(plan=>masterGroceryExcludedPlanIds.has(String(plan.id)))?'Select a meal plan to show groceries.':'No selected recipe groceries.';
     rows.append(msg);
    }
-   const grouped=testStorage.getItem('mealRotationGroceryViewV1')==='meal',sections=new Map();
+   const grouped=testStorage.getItem('mealRotationGroceryViewV1')==='meal',sections=new Map(),aisles=grouped?null:groceryAisleSections();let ticked=[...manualGroceryItems(),...restockGroceries()].some(item=>item.checked);
    const displayed=grouped?[...getGroceryContributions(false,groceryPeriod).reduce((map,s)=>{const key=JSON.stringify([s.occurrence,s.scheduledDate]);if(!map.has(key))map.set(key,[]);map.get(key).push(s);return map},new Map()).entries()].flatMap(([occurrence,sources])=>[...getMasterGroceryItems(sources)].map(([key,line])=>[key,{...line,section:occurrence}])):[...groceries];
    const groupedPlanCount=grouped?new Set(displayed.flatMap(([,line])=>line.contributions.map(s=>String(s.planId)))).size:0;
    displayed.sort((a,b)=>Number(groceryItemChecked(b[0],b[1]))-Number(groceryItemChecked(a[0],a[1]))).forEach(([key,line])=>{
-    if(testStorage.getItem('mealRotationHideCheckedGroceriesV1')==='true'&&groceryItemChecked(key,line))return;
-    let container=rows;if(grouped){if(!sections.has(line.section)){const section=document.createElement('section');section.className='grocery-meal-section';const header=document.createElement('div');header.className='grocery-meal-heading';const title=document.createElement('button'),toggle=document.createElement('button'),body=document.createElement('div'),contribution=line.contributions[0];title.type=toggle.type='button';if(contribution.extraMeal)section.classList.add('grocery-extra-section');/* v762: Other meals keep their sage tint */title.className='grocery-meal-title';title.textContent=contribution.mealName;section.dataset.mealId=String(contribution.mealId);title.onclick=()=>openGroceryRecipeSource({...contribution,ingredientToken:null});/* v576: the meal name opens the recipe at the top, not at an ingredient *//* v574: the header takes its day card's colour and shows the day (and the meal tab when several are in use) */if(contribution.day&&contribution.scheduledDate){header.classList.add('grocery-meal-heading-day');header.style.background=typeof colorForDay==='function'?colorForDay(contribution.day):'';const dayLabel=document.createElement('span');dayLabel.className='grocery-day-label';const abbr=document.createElement('b');abbr.textContent=String(contribution.day).slice(0,3).toUpperCase();const num=document.createElement('span');num.textContent=String(Number(String(contribution.scheduledDate).slice(8,10)));dayLabel.append(abbr,num);header.append(dayLabel);if(groupedPlanCount>1){const plan=mealPlans.find(p=>String(p.id)===String(contribution.planId));if(plan?.name){const tab=document.createElement('span');tab.className='grocery-meal-tab';tab.textContent=plan.name;title.prepend(tab)}}section.dataset.sortDate=contribution.scheduledDate;section.dataset.sortPlan=String(mealPlans.findIndex(p=>String(p.id)===String(contribution.planId)))}else section.dataset.sortDate='9999';toggle.className='iconbtn';toggle.setAttribute('aria-label','Ingredients for '+contribution.mealName);const disclosure=()=>{const closed=collapsedGroceryMeals.has(line.section);body.hidden=closed;setIconButton(toggle,closed?'down':'up','Ingredients for '+contribution.mealName);toggle.setAttribute('aria-expanded',String(!closed))};toggle.onclick=()=>{if(collapsedGroceryMeals.has(line.section))collapsedGroceryMeals.delete(line.section);else collapsedGroceryMeals.add(line.section);disclosure()};disclosure();header.append(title,toggle);section.append(header,body);sections.set(line.section,body);rows.append(section)}container=sections.get(line.section)}
+    if(groceryItemChecked(key,line)){ticked=true;if(testStorage.getItem('mealRotationHideCheckedGroceriesV1')==='true')return}
+    let container=grouped?rows:aisles.at(line.line,line.contributions[0]?.original);if(grouped){if(!sections.has(line.section)){const section=document.createElement('section');section.className='grocery-meal-section';const header=document.createElement('div');header.className='grocery-meal-heading';const title=document.createElement('button'),toggle=document.createElement('button'),body=document.createElement('div'),contribution=line.contributions[0];title.type=toggle.type='button';if(contribution.extraMeal)section.classList.add('grocery-extra-section');/* v762: Other meals keep their sage tint */title.className='grocery-meal-title';title.textContent=contribution.mealName;section.dataset.mealId=String(contribution.mealId);title.onclick=()=>openGroceryRecipeSource({...contribution,ingredientToken:null});/* v576: the meal name opens the recipe at the top, not at an ingredient *//* v574: the header takes its day card's colour and shows the day (and the meal tab when several are in use) */if(contribution.day&&contribution.scheduledDate){header.classList.add('grocery-meal-heading-day');header.style.background=typeof colorForDay==='function'?colorForDay(contribution.day):'';const dayLabel=document.createElement('span');dayLabel.className='grocery-day-label';const abbr=document.createElement('b');abbr.textContent=String(contribution.day).slice(0,3).toUpperCase();const num=document.createElement('span');num.textContent=String(Number(String(contribution.scheduledDate).slice(8,10)));dayLabel.append(abbr,num);header.append(dayLabel);if(groupedPlanCount>1){const plan=mealPlans.find(p=>String(p.id)===String(contribution.planId));if(plan?.name){const tab=document.createElement('span');tab.className='grocery-meal-tab';tab.textContent=plan.name;title.prepend(tab)}}section.dataset.sortDate=contribution.scheduledDate;section.dataset.sortPlan=String(mealPlans.findIndex(p=>String(p.id)===String(contribution.planId)))}else section.dataset.sortDate='9999';toggle.className='iconbtn';toggle.setAttribute('aria-label','Ingredients for '+contribution.mealName);const disclosure=()=>{const closed=collapsedGroceryMeals.has(line.section);body.hidden=closed;setIconButton(toggle,closed?'down':'up','Ingredients for '+contribution.mealName);toggle.setAttribute('aria-expanded',String(!closed))};toggle.onclick=()=>{if(collapsedGroceryMeals.has(line.section))collapsedGroceryMeals.delete(line.section);else collapsedGroceryMeals.add(line.section);disclosure()};disclosure();header.append(title,toggle);section.append(header,body);sections.set(line.section,body);rows.append(section)}container=sections.get(line.section)}
     const row=document.createElement('div');row.className='master-grocery-item';
     const check=document.createElement('input');check.type='checkbox';check.checked=groceryItemChecked(key,line);
     check.indeterminate=!check.checked&&line.contributions.some(source=>grocerySourceChecked(source)||groceryCheckedAmount(source)?.lo>0);
@@ -11195,7 +11297,8 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    if(grouped)[...rows.querySelectorAll(':scope>.grocery-meal-section')].sort((x,y)=>String(x.dataset.sortDate).localeCompare(String(y.dataset.sortDate))||Number(x.dataset.sortPlan||0)-Number(y.dataset.sortPlan||0)).forEach(section=>rows.append(section));/* v574: sections follow the week, Breakfast before Lunch before Dinner */
    appendSpiceMixNotices(rows,updateRows);
    if(typeof appendEventNotices==='function')appendEventNotices(rows,updateRows);/* S245: above everything else */
-   appendManualGroceries(rows,updateRows);appendRestockGroceries(rows,updateRows);/* S254 */
+   appendManualGroceries(rows,updateRows,aisles);appendRestockGroceries(rows,updateRows);/* S254 */
+   const eye=panel.querySelector('.grocery-header-icons>.top-action-icon');if(eye)eye.hidden=!ticked;/* S285 (her tester, 2026-12-25): the eye shows only while something is ticked, so a tap always does something and hidden items can always come back */
   }
   const chooseMeals=document.createElement('button');chooseMeals.type='button';chooseMeals.className='iconbtn grocery-choose-meals';
   chooseMeals.title='Choose meals';chooseMeals.setAttribute('aria-label','Choose meals');chooseMeals.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>';
@@ -11240,7 +11343,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    footer.append(save,cancel);box.append(footer);overlay.append(box);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);
   };
   const toolbar=list.querySelector(':scope > .top-controls');
-  const icons=document.createElement('div');icons.className='grocery-header-icons';icons.append(chooseMeals);if(toolbar){icons.append(...toolbar.children);toolbar.remove()}const titleActions=document.createElement('div');titleActions.className='grocery-title-actions';groceryHeader.append(titleActions);const expandAll=expand=>{if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){const key=JSON.stringify([source.occurrence,source.scheduledDate]);if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}for(const key of eventGrocerySections(()=>{}).keys())if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}else for(const line of getMasterGroceryItems().values()){const key=groceryTextKey(line);if(expand)expandedGrocerySources.add(key);else expandedGrocerySources.delete(key)}updateRows()};const expandState=()=>{let total=0,open=0;if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){total++;if(!collapsedGroceryMeals.has(JSON.stringify([source.occurrence,source.scheduledDate])))open++}for(const key of eventGrocerySections(()=>{}).keys()){total++;if(!collapsedGroceryMeals.has(key))open++}}else for(const line of getMasterGroceryItems().values()){total++;if(expandedGrocerySources.has(groceryTextKey(line)))open++}return{allOpen:!total||open===total,allClosed:!total||open===0}};const moreGroceries=document.createElement('button');moreGroceries.type='button';moreGroceries.className='iconbtn';setIconButton(moreGroceries,'more','More grocery options');moreGroceries.onclick=()=>openGroceryMoreMenu(expandAll,expandState);titleActions.append(view,addManual,moreGroceries);/* v899 (her ask 2026-12-21): + then ⋯, like Meal Groups *//* v864 (her note 2026-12-19 12:48 PM, a busy row): Show tips moved into the ⋯ menu, Import a list into the + pop-up */icons.prepend(weekSummary);panel.append(icons);if(weekTip)panel.append(weekTip);
+  const icons=document.createElement('div');icons.className='grocery-header-icons';if(toolbar){icons.append(...toolbar.children);toolbar.remove()}icons.append(chooseMeals);/* S285: the eye sits before the filter, so nothing moves when it appears */const titleActions=document.createElement('div');titleActions.className='grocery-title-actions';groceryHeader.append(titleActions);const expandAll=expand=>{if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){const key=JSON.stringify([source.occurrence,source.scheduledDate]);if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}for(const key of eventGrocerySections(()=>{}).keys())if(expand)collapsedGroceryMeals.delete(key);else collapsedGroceryMeals.add(key)}else for(const line of getMasterGroceryItems().values()){const key=groceryTextKey(line);if(expand)expandedGrocerySources.add(key);else expandedGrocerySources.delete(key)}updateRows()};const expandState=()=>{let total=0,open=0;if(byMeal()){for(const source of getGroceryContributions(false,groceryPeriod)){total++;if(!collapsedGroceryMeals.has(JSON.stringify([source.occurrence,source.scheduledDate])))open++}for(const key of eventGrocerySections(()=>{}).keys()){total++;if(!collapsedGroceryMeals.has(key))open++}}else for(const line of getMasterGroceryItems().values()){total++;if(expandedGrocerySources.has(groceryTextKey(line)))open++}return{allOpen:!total||open===total,allClosed:!total||open===0}};const moreGroceries=document.createElement('button');moreGroceries.type='button';moreGroceries.className='iconbtn';setIconButton(moreGroceries,'more','More grocery options');moreGroceries.onclick=()=>openGroceryMoreMenu(expandAll,expandState);titleActions.append(view,addManual,moreGroceries);/* v899 (her ask 2026-12-21): + then ⋯, like Meal Groups *//* v864 (her note 2026-12-19 12:48 PM, a busy row): Show tips moved into the ⋯ menu, Import a list into the + pop-up */icons.prepend(weekSummary);panel.append(icons);if(weekTip)panel.append(weekTip);
   panel.append(rows);list.append(panel);updateRows();
  }
  function toggleMasterGroceryTab(){
@@ -11351,7 +11454,7 @@ function ingredientMasterCategory(key,label=''){
  if(has(/ broth | stock | bouillon | consomme | soup | gravy mix | soup mix | dressing mix | seasoning mix | stuffing mix /))return 'pantry';
  if(has(/ wine | beer | vodka | gin | tequila | rum | cognac | brandy | champagne | prosecco | liqueur | cointreau | triple sec | citronge | vermouth | sherry | grenadine | soda | club soda | dr pepper | coca cola | sprite | coffee | espresso | tea | matcha | juice | juice cocktail | simple syrup | bitters | coconut water /))return 'drinks';
  if(has(/ sauce | ketchup | mustard | mayo | mayonnaise | aminos | sriracha | worcestershire | hoisin | gochujang | doenjang | miso | paste | salsa | dressing | honey | maple syrup | syrup | jam | jelly | chutney | relish | pickles? | pickled | capers | olives | glaze | marinade | chili crisp | chili oil | chili pepper oil | tahini | peanut butter | almond butter | apple butter | sunbutter | nut butter | liquid smoke | brine | mirin | dashi | pepperoncini | sofrito | horseradish | pico de gallo | agave | molasses | chili paste | fried garlic | garlic oil | fried onions /))return 'sauces';
- if(has(/ coconut milk | coconut cream | evaporated milk | condensed milk | canned | cans? | rice | pasta | noodles | macaroni | spaghetti | penne | fettuccine | linguine | rigatoni | orzo | shells | lasagna | ramen | vermicelli | quinoa | oats | cereal | granola | beans | lentils | chickpeas | gandules | crackers | breadcrumbs | panko | tortillas | bread | buns | rolls | pita | biscuit | puff pastry | phyllo | dough | nuts | almonds | walnuts | pecans | cashews | peanuts | pine nuts | pepitas | seeds | flax(?:seed)? | chia | raisins | craisins | dried cranberries | dates | coconut flakes | shredded coconut | tuna | artichoke hearts | water | waters | jasmine | bomba | brown gravy | applesauce | cookies | oreo | flaked coconut | elderberry | nut & seed mix | tofu | sun dried tomatoes | sundried tomatoes | crushed tomato | diced tomato | tomato sauce | tomato paste | tomatoes in their juices | fire roasted | ro tel | green chiles | bisquick | pancake mix | protein powder | collagen | nutritional yeast | seaweed | nori | water chestnuts | masa harina | tater /))return 'pantry';
+ if(has(/ chips | pretzels? | popcorn | bagels? | coconut milk | coconut cream | evaporated milk | condensed milk | canned | cans? | rice | pasta | noodles | macaroni | spaghetti | penne | fettuccine | linguine | rigatoni | orzo | shells | lasagna | ramen | vermicelli | quinoa | oats | cereal | granola | beans | lentils | chickpeas | gandules | crackers | breadcrumbs | panko | tortillas | bread | buns | rolls | pita | biscuit | puff pastry | phyllo | dough | nuts | almonds | walnuts | pecans | cashews | peanuts | pine nuts | pepitas | seeds | flax(?:seed)? | chia | raisins | craisins | dried cranberries | dates | coconut flakes | shredded coconut | tuna | artichoke hearts | water | waters | jasmine | bomba | brown gravy | applesauce | cookies | oreo | flaked coconut | elderberry | nut & seed mix | tofu | sun dried tomatoes | sundried tomatoes | crushed tomato | diced tomato | tomato sauce | tomato paste | tomatoes in their juices | fire roasted | ro tel | green chiles | bisquick | pancake mix | protein powder | collagen | nutritional yeast | seaweed | nori | water chestnuts | masa harina | tater /))return 'pantry';
  if(has(/ chicken | beef | pork | turkey | lamb | bacon | ham | sausage | kielbasa | pancetta | steak | ribs? | brisket | roast | chuck | sirloin | tenderloin | ribeye | prime rib | flank | shrimp | fish | salmon | tilapia | cod | snapper | crab | clams | scallops | liver | livers | drumsticks | wings | thighs | breasts? | patties | meatballs | bones | feet | necks | carnitas | pernil | burdock /))return 'meat';
  if(has(/ milk | cheese | cheddar | mozzarella | parmesan | feta | cotija | ricotta | brie | gouda | provolone | gruyere | queso | chevre | colby | monterey jack | cream | sour cream | half and half | buttermilk | yogurt | yoghurt | butter | buttery | eggs? | egg whites | egg yolks? | creme fraiche /)&&!has(/ egg noodles /))return 'dairy';
  if(has(/ onions? | garlic | shallots? | scallions? | ginger | galangal | lemongrass | lemons? | limes? | oranges? | grapefruit | apples? | bananas? | berries | strawberries | blueberries | raspberries | cranberries | avocados? | tomato(?:es)? | tomatillos | potato(?:es)? | yams? | carrots? | celery | cucumbers? | zucchinis? | squash | peppers? | jalapenos? | serranos? | poblanos? | chiles? | chilis? | chilies | lettuce | cabbage | spinach | kale | arugula | broccoli | cauliflower | mushrooms? | asparagus | green beans | bok choy | sprouts | radish | daikon | beets? | kiwi | mangos? | pineapple | pears? | peach(?:es)? | cherries | pomegranate | watermelon | melon | grapes | cilantro | parsley | basil | mint | dill | thyme | rosemary | sage | chives | oregano | tarragon | coriander | shiso | perilla | leaves | leaf | herbs | corn | peas | artichokes | edamame | eggplant | fennel | leeks? | okra | plantains? | jicama | coleslaw | salad | greens | produce | fruit /))return 'produce';
@@ -11979,6 +12082,13 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  const custom=document.createElement('label');custom.className='recipe-scale-custom';custom.append(document.createTextNode('Other'));input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(state.follow?parentValue:current);input.setAttribute('aria-label','Other multiplier');input.style.cssText='width:7em;flex:none';custom.append(input);custom.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 0 0';
  const sw=label=>{const row=document.createElement('label');row.className='recipe-scale-toggle recipe-scale-switch';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch';row.append(cb,document.createTextNode(label));return {row,cb}};
  const followSw=parent&&!noSwitches?sw('Scale to parent recipe'):null,weekSw=noSwitches?null:sw('This week only');
+ /* S282 (a tester's idea, her go 2026-12-25): cups or grams in the recipe view, remembered per recipe; the size switches above do not apply to it */
+ const live=meals.find(m=>String(m.id)===id),units=noSwitches||!live||live.spiceMix?null:(()=>{
+  let mode=recipeUnitsMode(live);const box=document.createElement('div'),label=document.createElement('div'),row=document.createElement('div');box.className='recipe-scale-units';box.setAttribute('role','group');box.setAttribute('aria-label','Show amounts in');label.textContent='Show amounts in';row.className='recipe-scale-units-row';
+  const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.units===mode))};
+  for(const [value,text]of [['','As written'],['us','Cups, oz'],['metric','Grams, ml']]){const b=document.createElement('button');b.type='button';b.className='recipe-units-option';b.textContent=text;b.dataset.units=value;b.onclick=()=>{mode=value;show()};row.append(b)}
+  show();box.append(label,row);return {box,mode:()=>mode};
+ })();
  const p=document.createElement('p');p.className='muted recipe-scale-note';p.style.cssText='margin:6px 0 0;font-size:14px';const noteText=document.createElement('span');p.append(noteText);/* the tip X sits beside this text */
  const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
  const refresh=()=>{
@@ -11991,11 +12101,12 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  input.oninput=()=>{sized=true;input.setCustomValidity('');if(state.follow){state.follow=false;refresh()}else sync()};
  if(followSw)followSw.cb.onchange=()=>{state.follow=followSw.cb.checked;if(!state.follow)input.value=String(parentValue);refresh()};
  if(weekSw)weekSw.cb.onchange=()=>{state.week=weekSw.cb.checked;refresh()};
- d.panel.append(grid,custom,...(eat?[eat.box]:[]),...[followSw?.row,weekSw?.row].filter(Boolean),...(note?[p]:[]));decoratePreferenceSwitches(d.panel);if(note)dismissibleTip(d.panel,p,'scale-note');refresh();
+ d.panel.append(grid,custom,...(eat?[eat.box]:[]),...[followSw?.row,weekSw?.row,units?.box].filter(Boolean),...(note?[p]:[]));decoratePreferenceSwitches(d.panel);if(note)dismissibleTip(d.panel,p,'scale-note');refresh();
  servingDialogFooter(d,'Apply recipe scale',()=>{
   const value=input.value.trim()?Number(input.value):NaN;if(!state.follow&&!validRecipeMultiplier(value)){input.setCustomValidity('Enter a number greater than zero.');input.reportValidity();return}
   const nights=!!eat?.changed(),scalesBefore=nights?JSON.parse(JSON.stringify(occurrenceScales)):null;if(nights&&!eat.commit())return;const last=history.at(-1);
   const ok=onApply?onApply(value,state):applyRecipeScale({meal,value,weekOnly:state.week,context,parent,follow:state.follow});if(nights&&history.at(-1)!==last){/* one Undo step for the nights and the size */history.pop();const merged=JSON.parse(history.pop());merged.scaleUndo=scalesBefore;history.push(JSON.stringify(merged))}if(ok===false)return;
+  if(units&&units.mode()!==recipeUnitsMode(live))setRecipeUnitsMode(meals.find(m=>String(m.id)===id)||live,units.mode(),history.at(-1)!==last);/* one Undo step with the size */
   d.close();if(onDone)onDone();else renderList({readOnly:true});
  });
  return d;/* D19: the Coming up window comes back when this closes */
@@ -16913,7 +17024,7 @@ function tourSteps(name){
   {page:'grocery',picture:()=>tourPicture(()=>more().click()),items:panel,title:'Decide once what you buy',text:'The *⋯* menu has your master grocery list.',tap:()=>[...picture('button')()].find(button=>button.textContent.includes('Master grocery list')),tryText:'Try tapping *Master grocery list*.',
    after:{picture:()=>tourPicture(()=>openIngredientMaster()),text:'Turn off what you always have at home, like oil or salt, and it stays off your shopping list.',tap:()=>document.querySelector('.grocery-title-actions button:nth-last-child(2)'),tryText:'Now tap the *+* at the top of the screen.'}},
   {page:'grocery',picture:()=>tourPicture(()=>openManualGroceryEditor()),items:panel,title:'Add anything else',text:'*+* is for things no meal needs, like milk. Turn on *Repeat weekly* and it’s back every week.'},
-  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. *by meal* groups the list by meal, and *ticked* hides what you’ve ticked.',...(cooking?{tap:bar('top'),tryText:'Now tap *Meals*.'}:gear)},
+  {page:'grocery',items:all('.grocery-title-actions,.grocery-header-icons'),row:true,title:'Shop your way',text:'Tap the week to shop ahead. *by meal* switches between by meal and by store section. Once you tick something, *ticked* appears, to hide what you’ve ticked.',...(cooking?{tap:bar('top'),tryText:'Now tap *Meals*.'}:gear)},
   {page:'top',needs:()=>cooking,open:tourOpenCard,split:true,items:card('Groceries'),title:'Change one meal, just this week',text:'Each meal on Meals has its own *Groceries* button.',tap:()=>card('Groceries')()[0],tryText:tapTip('Groceries'),
    after:{split:false,picture:()=>tourPicture(()=>card('Groceries')()[0].click()),items:panel,text:'Turn items on or off for this week. Next time, the master list decides again.',...gear}},
   {page:cooking?'top':'grocery',picture:()=>tourSettings('groceries',copy=>copy.querySelectorAll('[data-settings-group="groceries"] label.settings-display-option').forEach(label=>label.classList.add('tour-lit'))),items:picture('.tour-lit'),row:true,title:'Set it up once',text:'*Settings > Groceries* tidies the wording and can link each item to your store.'}];

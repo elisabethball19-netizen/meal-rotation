@@ -652,7 +652,7 @@ function formatRecipeQuantity(value){
  return String(rounded);
 }
 function parseRecipeQuantity(line){
- const number='(?:\\d+\\s+\\d+[/⁄]\\d+|\\d+[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚]|\\d+[/⁄]\\d+|\\d*\\.\\d+|\\d+|[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚])';
+ const number='(?:\\d+\\s+\\d+[/⁄]\\d+|\\d+\\s*[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚]|\\d+[/⁄]\\d+|\\d*\\.\\d+|\\d+|[¼½¾⅓⅔⅛⅜⅝⅞⅐⅑⅒⅕⅖⅗⅘⅙⅚])';
  const match=String(line).match(new RegExp('^(\\s*)('+number+')(?:\\s*(?:[-–—]|to)\\s*('+number+'))?\\s+(.+)$','i'));if(!match)return null;
  const lo=recipeQuantityNumber(match[2]),hi=match[3]?recipeQuantityNumber(match[3]):lo,rest=match[4];
  if(lo===null||hi===null||hi<lo||/^(?:[x×/]|\d)/i.test(rest)||/(?:\b(?:and|or|plus)\b|\+)\s*\d/.test(rest))return null;
@@ -676,7 +676,7 @@ function recipeCountText(rest,amount){
 }
 /* v984: recipe sites write a package size without brackets ('1 8 oz pkg mushrooms', '8 4 oz each chicken thighs') or leave a dash behind ('9- oz slaw mix'). Shown as '1 (8 oz) pkg mushrooms' and '9 oz slaw mix'; the saved recipe is never changed. */
 const recipeLooseSize=/^(\s*(?:\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞]))\s+(\d+(?:\.\d+)?(?:\s+|-)?(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml)\b\.?(?:\s+each\b)?)\s+(?=[a-z])/i;
-function ingredientSizeText(line){return String(line).replace(/^(\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.]+)\s*[-–]\s+(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tablespoons?|tsps?|teaspoons?)\b)/i,'$1 ').replace(recipeLooseSize,'$1 ($2) ')}
+function ingredientSizeText(line){return String(line).replace(/^(\s*\d+)\s+(?:(?:and|&|\+)\s*)?(?=[¼½¾⅓⅔⅛⅜⅝⅞](?:\s|$))/i,'$1').replace(/^(\s*(?:\d+[¼½¾⅓⅔⅛⅜⅝⅞]?|[¼½¾⅓⅔⅛⅜⅝⅞]|\d*\.\d+|\d+\s+\d+\/\d+|\d+\/\d+)(?:\s*[-–—]\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.\/]+)?)(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tsps?)\b(?!\s*\/))/i,'$1 ')/* S282: '13g salt' and '1 and ½ cups zucchini' scale like '13 g salt' and '1½ cups zucchini'; '1 ½ lb beef' doubled is 3 lb, not '2 ½ lb' */.replace(/^(\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.]+)\s*[-–]\s+(?=(?:oz|ounces?|lbs?|pounds?|g|grams?|kg|ml|cups?|tbsps?|tablespoons?|tsps?|teaspoons?)\b)/i,'$1 ').replace(recipeLooseSize,'$1 ($2) ')}
 function scaleRecipeIngredient(line,multiplier){
  if(multiplier===1||syncIngredientHeading(line))return String(line);
  {const sized=ingredientSizeText(line);if(sized!==String(line)){const scaled=scaleRecipeIngredient(sized,multiplier);return recipeLooseSize.test(line)?scaled.replace(/^(\s*\S+(?:\s\d+\/\d+)?) \(([^()]*)\)/,'$1 $2'):scaled}}/* v984: the count is scaled, not the size; the brackets come back when it is shown */
@@ -689,6 +689,84 @@ function scaleRecipeIngredient(line,multiplier){
 }
 // Display only: decimal amounts read as fractions ("1.5 tsp" -> "1½ tsp"); saved recipe text is never changed.
 function ingredientDisplayText(line,multiplier=1){line=ingredientSizeText(multiplier!==1?scaleRecipeIngredient(line,multiplier):line);if(multiplier!==1)return line;if(!/^\s*\d*\.\d/.test(String(line))||syncIngredientHeading(line))return String(line);const q=parseRecipeQuantity(line);if(!q)return String(line);return q.leading+formatRecipeQuantity(q.lo)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi):'')+' '+q.rest}
+/* S282: amounts shown in the other units (recipe view only; the saved recipe and the Shopping List never change). Weight to weight and
+   volume to volume are exact. Cups to grams needs the ingredient's own weight: grams in one US cup, from King Arthur Baking's ingredient
+   weight chart (water and milk by their real weight). The whole name has to match, so 'sugar snap peas' is never sugar; anything
+   not listed keeps its cups, or turns from grams into ounces. */
+const ingredientCupGrams=new Map(Object.entries({
+ 120:'flour|all purpose flour|plain flour|ap flour|bread flour|strong flour|unbleached all purpose|cake flour',113:'whole wheat flour|wholemeal flour|self rising flour|self raising flour|tapioca flour|tapioca starch|powdered sugar|icing sugar|confectioners sugar|confectioner sugar|grated cheddar|grated cheddar cheese|grated mozzarella|grated mozzarella cheese|grated monterey jack|grated monterey jack cheese|grated swiss cheese|chopped walnuts|walnuts chopped|chopped pecans|pecans chopped|crumbled feta|crumbled feta cheese',
+ 106:'pastry flour',96:'almond flour',128:'coconut flour',92:'oat flour',112:'cornstarch|corn starch|breadcrumbs|bread crumbs|dry breadcrumbs|dried breadcrumbs',152:'potato starch',84:'cocoa|cocoa powder',50:'panko|panko breadcrumbs|panko bread crumbs',
+ 198:'sugar|granulated sugar|white sugar|caster sugar|superfine sugar|cane sugar|oil|olive oil|vegetable oil|canola oil|avocado oil|neutral oil|sunflower oil|extra virgin olive oil|rice|white rice|jasmine rice|basmati rice|long grain rice|long grain white rice',
+ 213:'brown sugar|light brown sugar|dark brown sugar',154:'coconut sugar',227:'butter|cream cheese|sour cream|yogurt|yoghurt|greek yogurt|greek yoghurt|ricotta|ricotta cheese|heavy cream|whipping cream|heavy whipping cream|half and half',226:'mayonnaise|cottage cheese',
+ 184:'shortening|vegetable shortening',336:'honey',312:'maple syrup|corn syrup',340:'molasses',270:'peanut butter',89:'oats|rolled oats|old fashioned oats|quick oats|quick cooking oats',170:'chocolate chips|semisweet chocolate chips|dark chocolate chips',149:'raisins',100:'grated parmesan|grated parmesan cheese|grated parmigiano reggiano',237:'water',242:'milk|whole milk|buttermilk'
+}).flatMap(([grams,names])=>names.split('|').map(name=>[name,Number(grams)])));
+const ingredientUnitWords={g:['g',1],kg:['g',1000],oz:['g',28.35],lb:['g',453.6],tsp:['tbsp',1/3],tbsp:['tbsp',1],cup:['tbsp',16],floz:['tbsp',2],quart:['tbsp',64],ml:['tbsp',1/14.787],l:['tbsp',1000/14.787]};
+const ingredientUnitPattern='(fl\\.?\\s*oz|fluid\\s+ounces?|cups?|tbsps?|tablespoons?|tsps?|teaspoons?|quarts?|grams?|kg|kilograms?|kilos?|g|ounces?|oz|pounds?|lbs?|ml|milliliters?|millilitres?|liters?|litres?|l)\\b\\.?',ingredientAmountPattern='((?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+[¼½¾⅓⅔⅛⅜⅝⅞]|\\d*\\.\\d+|\\d+|[¼½¾⅓⅔⅛⅜⅝⅞]))';
+function ingredientUnitKey(word){const w=String(word).toLowerCase().replace(/\.$/,'');return /^fl/.test(w)?'floz':/^c/.test(w)?'cup':/^(tb|table)/.test(w)?'tbsp':/^t/.test(w)?'tsp':/^q/.test(w)?'quart':/^k/.test(w)?'kg':/^g/.test(w)?'g':/^o/.test(w)?'oz':/^(p|lb)/.test(w)?'lb':/^m/.test(w)?'ml':'l'}
+const ingredientUnitIsMetric=key=>['g','kg','ml','l'].includes(key);
+/* 'unsalted butter, melted' and 'packed brown sugar (light)' are looked up as 'butter' and 'brown sugar' */
+function ingredientWeightName(text){
+ let t=String(text).normalize('NFKC').toLowerCase().replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)?/g,' ').replace(/\*/g,' ').split(/[,;]|\s[-–]\s|\s+(?:or|plus|for|at|to|see)\s/)[0].replace(/[’']s?\b/g,'').replace(/-/g,' ').replace(/\bshredded\b/g,'grated').replace(/\s+/g,' ').trim();
+ let prev;do{prev=t;t=t.replace(/^(?:of|unsalted|salted|sweet|cold|warm|hot|cool|lukewarm|boiling|ice|iced|tap|filtered|room temperature|fresh|freshly|finely|roughly|coarsely|packed|firmly|lightly|loosely|heaping|sifted|sieved|melted|softened|soft|organic|natural|raw|uncooked|dry|unsweetened|dutch process|unbleached|full fat|low fat|2%|plain(?= (?:greek )?yog)|creamy|smooth|crunchy|light(?= (?:olive|coconut) )|sharp|mild|extra sharp|low moisture|part skim|(?:medium|high) protein|white(?= (?:all purpose|bread) ))\s+(?=\S)/,'').replace(/\s+(?:melted|softened|divided|packed|sifted|grated|cooled|chilled|cubed|diced|uncooked|rinsed|drained|optional)$/,(all)=>/grated/.test(all)?all:'')}while(t!==prev);
+ return t.replace(/^(.+?) (grated|crumbled)$/,'$2 $1');
+}
+function ingredientCupWeight(name){const key=ingredientWeightName(name);return ingredientCupGrams.get(key)||(/^all purpose$/.test(key)?120:null)}
+const ingredientIsLiquid=name=>[name,ingredientCupWeight(name)?name:String(name).replace(/^[\w-]+ or /i,'')/* chicken or vegetable broth */].some(n=>/(?:^|\s)(?:water|milk|buttermilk|broth|stock|juice|vinegar|wine|beer|cider|sherry|mirin|sake|coffee|espresso|cream|half and half|oil|syrup|honey|sauce|aminos|marinade|brine|soda|kombucha)$/.test(ingredientWeightName(n).replace(/\s*\/.*$/,''))&&!/\b(?:(?:sour|ice|shaving) cream|(?:baking|washing) soda)$/.test(ingredientWeightName(n)));
+const roundUnit=(value,step)=>Math.max(step,Math.round(value/step)*step),closeUnit=(value,steps)=>steps.find(s=>Math.abs(roundUnit(value,s)-value)<=value*.03)||steps.at(-1);
+/* Cups and spoons a kitchen has: a plain cup measure when it is within 3%, otherwise the one below plus tablespoons */
+function cupsAndSpoons(tbsp){
+ const f=formatRecipeQuantity;if(!(tbsp>=1/24))return null;
+ if(tbsp<.96)return f(roundUnit(tbsp*3,closeUnit(tbsp*3,tbsp*3<1?[.5,.25,.125]:[.5,.25])))+' tsp';
+ if(tbsp<3.9){const half=roundUnit(tbsp,.5);if(Math.abs(half-tbsp)<=tbsp*.04)return f(half)+' tbsp';const tsp=Math.round(tbsp*3),whole=Math.floor(tsp/3);return tsp%3?whole+' tbsp + '+tsp%3+' tsp':whole+' tbsp'}
+ const cups=tbsp/16,marks=[];for(let w=Math.floor(cups);w<=Math.floor(cups)+1;w++)for(const part of [0,.25,1/3,.5,2/3,.75])if(w+part)marks.push(w+part);
+ const best=marks.reduce((a,b)=>Math.abs(b-cups)<Math.abs(a-cups)?b:a),name=v=>f(v)+(v>1?' cups':' cup');if(Math.abs(best-cups)<=cups*.03)return name(best);
+ const below=Math.max(...marks.filter(m=>m<=cups)),rest=roundUnit((cups-below)*16,cups<1?.5:1);return name(below)+' + '+f(rest)+' tbsp';
+}
+function ouncesAndPounds(grams){
+ const oz=grams/28.35,f=formatRecipeQuantity;if(oz<15.75)return f(roundUnit(oz,closeUnit(oz,oz<4?[.5,.25,.125]:[1,.5,.25])))+' oz';
+ const lb=oz/16,near=roundUnit(lb,.25);if(Math.abs(near-lb)<=lb*.02)return f(near)+' lb';let whole=Math.floor(lb),rest=Math.round(oz-whole*16);if(rest===16){whole++;rest=0}return whole+' lb'+(rest?' '+rest+' oz':'');
+}
+const metricAmount=(value,small,big)=>value>=1000?Math.round(value/50)/20+' '+big:(value<20?Math.max(1,Math.round(value)):Math.round(value/5)*5)+' '+small;
+function unitAmount(amount,key,name,mode){
+ const [kind,size]=ingredientUnitWords[key],value=amount*size,cup=ingredientCupWeight(name);
+ if(mode==='us'){
+  if(kind==='tbsp')return cupsAndSpoons(value);
+  return cup?cupsAndSpoons(value/cup*16):value<28?null:ouncesAndPounds(value);/* a few grams of something not listed stays in grams */
+ }
+ if(kind==='g')return key==='oz'&&/(?:^|\s)(?:water|milk|broth|stock|juice|wine|beer|coffee|cider|soda|syrup|vodka|gin|rum|tequila|bourbon|whiskey|whisky|liqueur|brandy|vermouth|champagne|tequila blanco|cointreau|grenadine|triple sec)$/.test(ingredientWeightName(name))?metricAmount(value/28.35*29.57,'ml','L'):metricAmount(value,'g','kg');
+ if(key==='tsp'||key==='tbsp'&&!/(?:^| )butter$/.test(ingredientWeightName(name)))return null;/* spoons stay spoons, except butter */
+ if(cup&&/(?:honey|syrup)$/.test(ingredientWeightName(name)))return metricAmount(value/16*cup,'g','kg');
+ if(ingredientIsLiquid(name)||key==='floz'||key==='quart')return metricAmount(value*14.787,'ml','L');
+ return cup?metricAmount(value/16*cup,'g','kg'):null;
+}
+/* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric'); null leaves it as written. Scaled first, rounded once. */
+function ingredientUnitText(line,multiplier,mode){
+ if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
+ const base=ingredientSizeText(line),q=parseRecipeQuantity(base)||parseRecipeQuantity(base.replace(/([+/]|\b(?:and|or|plus)\b)\s*(?=\d)/g,'$1 @'));if(!q)return null;
+ const m=q.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return null;
+ const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric'))return null;
+ let name=m[2].replace(/@/g,'').replace(/^of\s+/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
+ const was=own?own[1].replace(/\s+/g,' ').replace(/\.$/,''):formatRecipeQuantity(q.lo*multiplier)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi*multiplier):'')+' '+m[1];
+ /* The recipe may already give the other amount: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups' */
+ const amount='(?:(?:about|approx\\.?|approximately|around|~|a|scant|heaping)\\s*)*'+ingredientAmountPattern+'\\s*'+ingredientUnitPattern+'(?:\\s*(?:scant|heaping|packed))?',said=q.lo===q.hi&&(name.match(new RegExp('^(\\(+\\s*)'+amount+'\\s*\\)+\\s*','i'))||name.match(new RegExp('^(or\\s+|/\\s*)'+amount+'\\s+','i'))||name.match(new RegExp('\\s*(\\(+\\s*)'+amount+'\\s*\\)+','i'))||name.match(new RegExp(',\\s*(about\\s+)'+amount+'\\s*$','i')));
+ if(said){
+  const value=recipeQuantityNumber(said[2]),other=ingredientUnitKey(said[3]),[kindA,sizeA]=ingredientUnitWords[key],[kindB,sizeB]=ingredientUnitWords[other];
+  if(value>0&&ingredientUnitIsMetric(other)===(mode==='metric')){
+   const a=q.lo*sizeA,b=value*sizeB,grams=kindA==='g'?a:b,cups=(kindA==='g'?b:a)/16,fits=kindA===kindB?Math.abs(a-b)<=a*.15:grams/cups>=15&&grams/cups<=400,rest=name.replace(said[0],said.index?' ':'').replace(/\s+([,;)])/g,'$1').replace(/^of\s+/i,'').replace(/\s{2,}/g,' ').trim()+(name.split('(').length===name.split(')').length&&said[0].split('(').length<said[0].split(')').length?')':'');
+   if(fits&&rest){const text=mode==='us'?kindB==='tbsp'?cupsAndSpoons(b*multiplier):ouncesAndPounds(b*multiplier):kindB==='g'?metricAmount(b*multiplier,'g','kg'):metricAmount(b*multiplier*14.787,'ml','L');if(text)return {amount:text,name:rest,was}}
+  }
+ }
+ if(/^(?:\(|\/|[-–+]|(?:or|and|plus)\b)/i.test(name)||new RegExp('^'+ingredientAmountPattern+'\\s*'+ingredientUnitPattern,'i').test(name)||/(?:\b(?:and|or|plus)\b|[+/&])\s*(?:about\s+)?[\d¼½¾⅓⅔⅛⅜⅝⅞]/i.test(name.replace(/\([^()]*\)/g,'')))return null;/* a second amount in the line: left as written */
+ const lo=unitAmount(q.lo*multiplier,key,name,mode),hi=q.hi===q.lo?lo:unitAmount(q.hi*multiplier,key,name,mode);if(!lo||!hi)return null;
+ const loUnit=lo.match(/^(\S+) (\D+)$/),hiUnit=hi.match(/^(\S+) (\D+)$/);
+ return {amount:lo===hi?lo:loUnit&&hiUnit&&loUnit[2].replace(/s$/,'')===hiUnit[2].replace(/s$/,'')?loUnit[1]+'–'+hi:lo+' to '+hi,name,was};
+}
+function recipeUnitsMode(meal){return ['us','metric'].includes(meal?.amountUnitsV1)?meal.amountUnitsV1:''}
+function setRecipeUnitsMode(meal,mode,sameStep=false){if(!sameStep)snapshot();if(mode)meal.amountUnitsV1=mode;else delete meal.amountUnitsV1;persist()}
+function fillIngredientText(el,line,multiplier,meal){
+ const units=ingredientUnitText(line,multiplier,recipeUnitsMode(meal));if(!units){el.textContent=ingredientDisplayText(line,multiplier);return}
+ const was=document.createElement('span');was.className='ingredient-as-written';was.textContent='('+units.was+')';el.replaceChildren(units.amount+' '+units.name+' ',was);
+}
 const groceryQuantityUnits={cup:'cup',cups:'cup',tbsp:'tbsp',tablespoon:'tbsp',tablespoons:'tbsp',tsp:'tsp',teaspoon:'tsp',teaspoons:'tsp',g:'g',gram:'g',grams:'g',kg:'kg',oz:'oz',ounce:'oz',ounces:'oz',lb:'lb',lbs:'lb',pound:'lb',pounds:'lb',ml:'ml',l:'l',liter:'l',litre:'l',clove:'clove',cloves:'clove',piece:'piece',pieces:'piece',sprig:'sprig',sprigs:'sprig'};
 // Batch 2: shopping-list wording only (recipes are never changed; user-edited grocery names win).
 // Drops parentheticals and non-shopping phrases; keeps prep words such as minced, frozen, shredded.

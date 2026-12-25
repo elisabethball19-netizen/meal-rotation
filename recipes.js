@@ -1468,6 +1468,14 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  return {title,scale};
 }
 
+/* S282: above Ingredients while amounts are shown in other units; the button goes back to the recipe's own */
+function recipeUnitsLine(view,meal,shown,multiplier){
+ const mode=recipeUnitsMode(meal);if(!mode||view.linkEdit)return null;
+ const any=(shown.ingredients||[]).some(line=>ingredientUnitText(line,multiplier,mode)),name=mode==='us'?'cups and ounces':'grams and ml';
+ const p=document.createElement('p');p.className='recipe-units-line';const text=document.createElement('span');text.textContent=any?'Shown in '+name+'.':'No amounts here to show in '+name+'.';
+ const back=document.createElement('button');back.type='button';back.className='recipe-version-link';back.textContent='Show as written';back.onclick=()=>{const live=meals.find(m=>String(m.id)===String(meal.id));if(live)setRecipeUnitsMode(live,'');if(recipeViewer)renderRecipeViewer()};
+ p.append(text,back);return p;
+}
 function openViewerScale(view,meal,current){
  const real=meals.find(m=>String(m.id)===String(view.mealId))||meal,context=view.context?{...view.context}:null,parent=context?sideParentFor(context):null;
  openRecipeScaleWindow({meal:real,context,parent,current,weekDefault:true,onDone:()=>{for(const tab of view.tabCache?.values?.()||[])if(!tab.context&&tab.mealId===String(real.id))delete tab.previewScale;delete view.previewScale;view.contentChanged=true;renderRecipeViewer()}});
@@ -1552,7 +1560,7 @@ function bindRecipeStepLongPress(view,button,token){
 function buildRecipeLinkIngredient(view,item,meal,multiplier,session){
  const label=document.createElement('label');label.className='cooking-item recipe-link-ingredient';label.dataset.cookingToken=item.token;
  label.classList.toggle('cooking-complete',!!session?.ingredients.includes(item.token));
- const text=document.createElement('span');text.textContent=ingredientDisplayText(item.text,multiplier);
+ const text=document.createElement('span');fillIngredientText(text,item.text,multiplier,meal);
  if(syncIngredientHeading(item.text)){label.append(text);return label}
  const allowed=view.linkIngredientTokens.has(item.token),input=document.createElement('input');input.type='checkbox';input.checked=view.linkEdit.selected.has(item.token);input.disabled=!allowed;
  input.setAttribute('aria-label',text.textContent);if(!allowed)input.title='Make repeated ingredient lines distinct in Edit Recipe before linking them.';
@@ -2195,14 +2203,14 @@ function renderRecipeViewer(){
  const canEditSections=!viewingOtherVersion(realMeal);
  const sectionPencil=(label,kind)=>{if(!canEditSections)return null;const b=document.createElement('button');b.type='button';b.className='recipe-section-pencil';setRecipeToolbarIcon(b,'edit',label);b.onclick=e=>{e.preventDefault();e.stopPropagation();openRecipeSectionEditor(realMeal,kind)};return b};/* v703 (S9): small pencils beside Notes and Tags */
  const tapItem=(item,kind)=>{
-  const el=document.createElement('button');el.className='cooking-item';el.textContent=kind==='ingredients'?ingredientDisplayText(item.text,multiplier):mixParts?.stepText?mixParts.stepText(item.text):item.text;/* v795: a step calls for the mix */
+  const el=document.createElement('button');el.className='cooking-item';if(kind==='ingredients')fillIngredientText(el,item.text,multiplier,realMeal);else el.textContent=mixParts?.stepText?mixParts.stepText(item.text):item.text;/* v795: a step calls for the mix */
   {el.type='button';el.dataset.cookingToken=item.token;const marked=!!session?.[kind].includes(item.token);el.classList.toggle('cooking-complete',marked);el.setAttribute('aria-pressed',String(marked));el.onclick=()=>{if(v.linkEdit){if(kind==='steps')beginRecipeLinkEdit(v,item.token);return}toggleCookingItem(kind,item.token)}}
   if(kind==='steps'){el.classList.toggle('recipe-link-selected',v.linkEdit?.step===item.token||v.activeTab.sourceNavigation?.stepToken===item.token);bindRecipeStepLongPress(v,el,item.token)}
   return el;
  };
  // v607/v608: spice mixes (the one-time tip above Ingredients, batch stepper on a mix, folded mix row in a source recipe; display only).
  const mixParts=!v.linkEdit&&typeof spiceMixViewerParts==='function'?spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem):null;if(mixParts?.top)destination.append(mixParts.top);
- section('Ingredients',realMeal.spiceMix?mixParts?.headSlot||null:realMeal.leftoversCard?null:sectionPencil('Edit ingredients','ingredients'));const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';if(mixParts?.before)destination.append(mixParts.before);
+ section('Ingredients',realMeal.spiceMix?mixParts?.headSlot||null:realMeal.leftoversCard?null:sectionPencil('Edit ingredients','ingredients'));const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';{const line=recipeUnitsLine(v,realMeal,meal,multiplier);if(line)destination.append(line)}if(mixParts?.before)destination.append(mixParts.before);
  for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
  if(mixParts?.after){destination.append(mixParts.after);mixParts.headReady();}
