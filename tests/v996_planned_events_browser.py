@@ -86,12 +86,12 @@ def run(b, base, name):
     # Plan ahead lists the events; a tap opens one; shorter days leave the rest out, other events stay
     openit(); assert p.locator('.plan-name-head b').all_inner_texts() == [long, 'Birthday']; shot('dialog-list'); p.locator('.plan-name-head').nth(1).click(); assert [r[0] for r in rows()] == ['2027-01-20', '2027-01-21', '2027-01-22'] and nf().input_value() == 'Birthday'
     field('Jan 20 to 21'); assert nf().input_value() == 'Birthday'; save(); assert cards()[2][1] == 'Wed, Jan 20 – Thu, Jan 21' and len(cards()[0][3]) == 7
-    # the last dinner takes the event with it, and Undo brings both back
-    third = p.locator('.planned-ahead-card').nth(2); third.locator('.plan-span-row .plan-ahead-chevron').first.click(); third.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); assert [x[0] for x in cards()] == [long, 'Planned ahead']
-    undo(); assert [x[0] for x in cards()] == [long, 'Planned ahead', 'Birthday']
-    # a name with no dinners yet is kept; days with neither are not
+    # the last dinner leaves the event and its days (S299, v1019), and Undo brings the dinner back
+    third = p.locator('.planned-ahead-card').nth(2); third.locator('.plan-span-row .plan-ahead-chevron').first.click(); third.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); assert cards()[2] == ['Birthday', 'Wed, Jan 20 – Thu, Jan 21', 'true', [empty] * 2]
+    undo(); assert cards()[2][3] == ['Baked ziti', empty]
+    # a name with no dinners yet is kept, its days too when the name goes; days that never had either are not
     openit(); field('Feb 1 to 3'); nf().fill('Snow days'); save(); assert cards()[-1] == ['Snow days', 'Mon, Feb 1 – Wed, Feb 3', 'true', [empty] * 3]
-    p.locator('.planned-ahead-edit').last.click(); nf().fill(''); save(); assert 'Snow days' not in [c[0] for c in cards()] and not [d for d in names() if d > '2027-02']
+    p.locator('.planned-ahead-edit').last.click(); nf().fill(''); save(); assert len([d for d in names() if d > '2027-01-31']) == 3; openit(); p.locator('.plan-name-head').last.click(); p.locator('.plan-event-delete').click(); p.wait_for_timeout(300); assert 'Snow days' not in [c[0] for c in cards()] and not [d for d in names() if d > '2027-02']
     openit(); field('Mar 1 to 3'); save(); assert not [d for d in names() if d > '2027-02']
     # a named day in this week and next week shows its name after the group; the usual meal stays
     ev("()=>window.eventNames=()=>[...document.querySelectorAll('.plan-meal-card')].filter(c=>c.querySelector('.plan-event-label')).map(c=>[c.dataset.date.slice(5),c.querySelector('.plan-event-label').parentElement.textContent])")
