@@ -1524,7 +1524,7 @@ function addGroupRecipesFromAnswer(answer,group,showError){
  setAiPending(null);aiPasteOpen=false;const names=ids.map(x=>meals.find(m=>String(m.id)===x)?.name).filter(Boolean);
  openMasterCategories(group);setMasterRecipeSectionOpen(group,false,true);render();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{const rows=ids.map(x=>document.querySelector('.master-category-meal[data-meal-id="'+x+'"]')).filter(Boolean);rows.forEach(r=>r.classList.add('search-locate-flash'));if(rows[0])rows[0].scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>rows.forEach(r=>r.classList.remove('search-locate-flash')),1700)}));
- showServingUndoToast(names.length===1?'Added '+names[0]+' to '+group+' (Paused).':'Added '+names.length+' recipes to '+group+' (Paused).',()=>{/* adding is two history steps (save, then move): undo both */if(ids.some(x=>meals.some(m=>String(m.id)===x)))document.getElementById('undo')?.click()});
+ showServingUndoToast(names.length===1?'Added '+names[0]+' to '+group+(appPlansMeals()?' (Paused).':'.'):'Added '+names.length+' recipes to '+group+(appPlansMeals()?' (Paused).':'.'),()=>{/* adding is two history steps (save, then move): undo both */if(ids.some(x=>meals.some(m=>String(m.id)===x)))document.getElementById('undo')?.click()});
 }
 function saveAiSuggestionMeal(item){
  snapshot();const record=aiImportRecord(item),meal={...record,id:id++,cat:'',aiRecipe:true,aiAdded:true,rotation:false};meals.push(meal);persist();return meal;

@@ -493,6 +493,7 @@ body{padding-bottom:calc(310px + env(safe-area-inset-bottom, 0px));}
 /* Compact Display rows retain their existing 44px label touch targets. */
 .settings-group[data-settings-group="display"]>.settings-group-content{gap:0}
 .settings-group[data-settings-group="display"] .meal-text-size-setting{padding-bottom:4px}
+.group-auto-move-option[hidden]{display:none!important}
 .settings-group-content>.settings-display-option-with-help{align-items:flex-start}
 .settings-display-option-with-help input[type=checkbox]{margin-top:2px}
 .settings-display-option-copy{flex:1;min-width:0}
@@ -4196,3 +4197,8 @@ body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inlin
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 2px 6px #0002!important;color:#333!important;display:grid;place-items:center}
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:22px 0 0}
 #editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
+/* O38: picking your own meals */
+.plan-meals-setting{width:100%;margin:0 0 10px}#settingsPanel .plan-meals-setting p.plan-meals-note{margin:2px 0 8px 54px!important;font-size:13px}
+.plan-card-recipe>button.mealname.choose-a-meal{color:#5c6670;font-weight:400}
+.weekday-meal-choice.is-pinned-choice{position:relative;padding-right:40px!important}.weekday-choice-pin{position:absolute;right:10px;top:14px}
+.tip-link{border:0;background:none;padding:0;font:inherit;font-weight:650;color:#2e6b50;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
