@@ -42,11 +42,11 @@ def run(browser, name):
     # drag an item in with the mouse: remembered, and with nothing on the list this week it hides
     p.locator('.grocery-kept-section').scroll_into_view_if_needed(); a = p.locator('[data-manual-id=c]').bounding_box(); z = p.locator('.grocery-kept-section .grocery-fold-toggle').bounding_box()
     p.mouse.move(a['x'] + 90, a['y'] + 20); p.mouse.down(); p.wait_for_timeout(620); p.mouse.move(a['x'] + 90, a['y'] + 5, steps=3); p.mouse.move(z['x'] + 90, z['y'] + z['height'] + 6, steps=6); p.wait_for_timeout(120); p.mouse.up(); wait()
-    shot('dropped'); assert text('Bulk bins') == ['Paper towels'] and 'now goes under Bulk bins.' in toast(), (heads(), text('Bulk bins'))
+    shot('dropped'); assert shop()['names'] == {'paper towel': 'Paper towels'} and text('Bulk bins') == ['Paper towels'] and 'now goes under Bulk bins.' in toast(), (heads(), text('Bulk bins'))
     ev('saveManualGroceryItems(%s)' % json.dumps(BASE[:2])); draw(); assert text('Bulk bins') == []  # S304: kept while empty
     ev('saveManualGroceryItems(%s)' % json.dumps(BASE + [item('q', '3 rolls paper towels')])); draw(); assert 'Paper towels' in text('Bulk bins')
     # pick items while adding; a long name; the master grocery list has it too
-    store(); btn(sheet, 'Add a section').click(); wait(); pop.get_by_label('Section name').fill(LONG); tick('Granola bar'); tick('Milk'); pop.get_by_label('Search all ingredients').fill('rice'); p.wait_for_timeout(100); tick('Rice'); shot('pick'); pop.get_by_label('Search all ingredients').fill('zzz'); assert 'No ingredients match' in pop.inner_text()
+    store(); btn(sheet, 'Add a section').click(); wait(); pop.get_by_label('Section name').fill(LONG); tick('Granola bar'); tick('Milk'); pop.get_by_label('Search or add an ingredient').fill('rice'); p.wait_for_timeout(100); tick('Rice'); shot('pick'); pop.get_by_label('Search or add an ingredient').fill('zzz'); assert 'Add \u201cZzz\u201d' in pop.inner_text()
     btn(pop, 'Save section').click(); wait(); shot('sheet-long'); assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'); p.locator('.store-order-dialog button').first.click(); wait()
     assert sorted(text('Snacks')) == ['1 cup rice', 'Granola bars', 'Milk'], text('Snacks'); shot('list')
     ev('openIngredientMaster()'); wait(); cats = p.locator('.ingredient-master-cat-name').all_inner_texts(); assert LONG in cats and 'Bulk bins' in cats, cats
@@ -92,6 +92,19 @@ def run(browser, name):
     ev('openIngredientMaster()'); wait(); p.locator('.ingredient-master-cat .ingredient-master-cat-toggle').first.click(); p.wait_for_timeout(500); first = p.locator('.ingredient-master-cat-name').first.inner_text(); btn(p.locator('.ingredient-master-dialog'), 'Edit ' + first).click(); wait(); assert 'Edit section' in pop.inner_text(); btn(pop, 'Delete section').click(); wait(); assert first not in p.locator('.ingredient-master-cat-name').all_inner_texts() and 'Other' in p.locator('.ingredient-master-cat-name').all_inner_texts(); shot('master-gone'); undo(); assert first in p.locator('.ingredient-master-cat-name').all_inner_texts()
     btn(p.locator('.ingredient-master-dialog'), 'Cancel').click(); wait()
     ev("saveIngredientMaster({...readIngredientMaster(),shop:{gone:['other','zzz',3,'dairy'],shown:['dairy','nope','frozen']}})"); assert shop()['gone'] == ['dairy'] and shop()['shown'] == ['frozen']; ev("saveIngredientMaster({...readIngredientMaster(),shop:{gone:'x',shown:{}}})"); assert len(shop()['sections']) == 11 and shop()['shown'] == [], shop(); draw()
+    # S312: an ingredient the app does not know can be added to a section; remembered for typed items and recipe wordings, on no list by itself
+    ev("saveIngredientMaster({...readIngredientMaster(),shop:{},catNames:{}})"); ev('saveManualGroceryItems(%s)' % json.dumps(BASE)); draw(); master = ev('Object.keys(readIngredientMaster().items)'); find = pop.get_by_label('Search or add an ingredient'); new = pop.locator('.grocery-section-new'); names = lambda: pop.locator('.grocery-section-item-name').all_inner_texts()
+    store(); btn(sheet, 'Add a section').click(); wait(); pop.get_by_label('Section name').fill('Bulk'); find.fill('Sliced almonds'); shot('new-word'); assert new.inner_text() == 'Add \u201cSliced almonds\u201d' and not names(); new.click(); assert names()[0] == 'Sliced almonds' and pop.locator('.grocery-section-item input').first.is_checked() and find.input_value() == '' and find.evaluate('e=>e===document.activeElement'); shot('new-added')
+    find.fill('2 cups sliced almond'); assert names() == ['Sliced almonds'] and not new.count(); find.fill('alm'); assert names() == ['Sliced almonds'] and new.inner_text() == 'Add \u201cAlm\u201d'; find.fill('MILK'); assert 'Milk' in names() and not new.count(); find.fill('milk pow'); assert new.count()
+    find.fill('1 lb  chia seeds'); p.keyboard.press('Enter'); assert set(names()[:2]) == {'Chia seeds', 'Sliced almonds'}, names(); find.fill(LONG + ' ' + LONG); shot('new-long'); assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'); find.fill('chia'); pop.locator('.grocery-section-item input').first.click(); find.fill('')
+    btn(pop, 'Save section').click(); wait(); assert list(shop()['moved']) == ['sliced almond'] and shop()['names'] == {'sliced almond': 'Sliced almonds'}, shop()
+    assert ev('Object.keys(readIngredientMaster().items)') == master and ev('manualGroceryItems().length') == 5 and text('Bulk') == []
+    btn(sheet, 'Edit Bulk').click(); wait(); assert names()[0] == 'Sliced almonds', names(); btn(pop, 'Cancel').click(); wait(); undo(); assert shop()['own'] == [] and shop()['names'] == {}
+    btn(sheet, 'Add a section').click(); wait(); pop.get_by_label('Section name').fill('Bulk'); find.fill('Sliced almonds'); new.click(); btn(pop, 'Save section').click(); wait(); p.locator('.store-order-dialog button').first.click(); wait()
+    for line in ('sliced almonds', '1/2 cup Sliced Almonds', 'Sliced almond'):
+        ev('saveManualGroceryItems(%s)' % json.dumps(BASE + [item('z', line)])); draw(); assert text('Bulk') == [line], (line, heads())
+    assert ev("groceryAisle('\u00bd cup sliced almonds, toasted','')") == shop()['own'][0]['id'] and ev("groceryMasterSection(readIngredientMaster(),'sliced almond','sliced almonds')") == shop()['own'][0]['id']; shot('new-list')
+    ev("saveIngredientMaster({version:1,rules:10,items:readIngredientMaster().items})"); assert shop()['names'] == {'sliced almond': 'Sliced almonds'}
     p.get_by_role('button', name='Group by meal', exact=True).click(); wait(); assert not p.locator('.grocery-kept-section').count()
     assert not errors, errors
     c.close(); print('PASS', name)
