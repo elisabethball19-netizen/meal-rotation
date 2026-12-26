@@ -744,7 +744,6 @@ function unitAmount(amount,key,name,mode){
   return cup?cupsAndSpoons(value/cup*16):value<28?null:ouncesAndPounds(value);/* a few grams of something not listed stays in grams */
  }
  if(kind==='g')return key==='oz'&&/(?:^|\s)(?:water|milk|broth|stock|juice|wine|beer|coffee|cider|soda|syrup|vodka|gin|rum|tequila|bourbon|whiskey|whisky|liqueur|brandy|vermouth|champagne|tequila blanco|cointreau|grenadine|triple sec)$/.test(ingredientWeightName(name))?metricAmount(value/28.35*29.57,'ml','L'):metricAmount(value,'g','kg');
- if(key==='tsp'||key==='tbsp'&&!/(?:^| )butter$/.test(ingredientWeightName(name)))return null;/* spoons stay spoons, except butter */
  if(cup&&/(?:honey|syrup)$/.test(ingredientWeightName(name)))return metricAmount(value/16*cup,'g','kg');
  if(ingredientIsLiquid(name)||key==='floz'||key==='quart')return metricAmount(value*14.787,'ml','L');
  return cup?metricAmount(value/16*cup,'g','kg'):null;
@@ -772,12 +771,13 @@ function scaleSecondAmount(line,scaled,multiplier){
  const next=value*multiplier,friendly=friendlyScaledAmount(next,said[3]),from=said[0].indexOf(said[2],said[0].indexOf(said[1])+said[1].length),number=said[0].slice(from,said[0].indexOf(said[3],from)+said[3].length);
  return swap(said[0].trim(),number,friendly?formatRecipeQuantity(friendly.value)+' '+friendly.text:(['g','ml'].includes(unit)&&next>=20?String(Math.round(next)):formatRecipeQuantity(next))+' '+said[3]);
 }
-/* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric'); null leaves it as written. Scaled first, rounded once. */
+/* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric', or 'cups': only what the recipe gives in cups and spoons); null leaves it as written. Scaled first, rounded once. */
 function ingredientUnitText(line,multiplier,mode){
- if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
+ const cupsOnly=mode==='cups';if(cupsOnly)mode='metric';if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
  const base=ingredientSizeText(line),q=parseRecipeQuantity(base)||parseRecipeQuantity(base.replace(/([+/]|\b(?:and|or|plus)\b)\s*(?=\d)/g,'$1 @'));if(!q)return null;
  const m=q.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return null;
- const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric'))return null;
+ const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric')||cupsOnly&&!['cup','tbsp','tsp'].includes(key))return null;
+ if(mode==='metric'&&ingredientUnitWords[key][0]==='tbsp'&&q.lo*multiplier*ingredientUnitWords[key][1]<.334)return null;/* a teaspoon or less stays a spoon: kitchen scales miss a few grams (S295) */
  const name=m[2].replace(/@/g,'').replace(/^of\s+/i,'').replace(/\(\s*[\d¼½¾⅓⅔ ./]+sticks?\)\s*/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
  const was=own?own[1].replace(/\s+/g,' ').replace(/\.$/,''):formatRecipeQuantity(q.lo*multiplier)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi*multiplier):'')+' '+m[1];
  /* The recipe may already give the other amount: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups' */
@@ -794,7 +794,7 @@ function ingredientUnitText(line,multiplier,mode){
  const loUnit=lo.match(/^(\S+) (\D+)$/),hiUnit=hi.match(/^(\S+) (\D+)$/);
  return {amount:lo===hi?lo:loUnit&&hiUnit&&loUnit[2].replace(/s$/,'')===hiUnit[2].replace(/s$/,'')?loUnit[1]+'–'+hi:lo+' to '+hi,name,was};
 }
-function recipeUnitsMode(meal){return ['us','metric'].includes(meal?.amountUnitsV1)?meal.amountUnitsV1:''}
+function recipeUnitsMode(meal){return ['us','metric','cups'].includes(meal?.amountUnitsV1)?meal.amountUnitsV1:''}
 function setRecipeUnitsMode(meal,mode,sameStep=false){if(!sameStep)snapshot();if(mode)meal.amountUnitsV1=mode;else delete meal.amountUnitsV1;persist()}
 function fillIngredientText(el,line,multiplier,meal){
  const units=ingredientUnitText(line,multiplier,recipeUnitsMode(meal));if(!units){el.textContent=ingredientDisplayText(line,multiplier);return}

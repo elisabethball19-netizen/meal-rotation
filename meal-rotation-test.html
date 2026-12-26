@@ -4161,10 +4161,9 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .week-decided-mark{display:inline-flex;flex:none;color:#3f7a5c}.week-decided-mark svg{width:14px;height:14px}
 .week-selector .week-decided-mark{margin-left:-3px}
 .rotation-week-controls:has(.week-decided-mark){gap:5px}.rotation-week-controls:has(.week-decided-mark)>.start-week-text{padding-left:3px}/* both checks and Start next week on one line at 360px */
-/* S282: Show amounts in (Scale window) and the line above Ingredients */
-.recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-row{display:flex;gap:6px;margin:8px 0 0}
-.recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
-#recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
+/* S282, S295: Measurements (Scale window) and the line above Ingredients */
+.recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-title{margin:0 0 4px}.recipe-scale-units-choices>label:last-child{border-bottom:0!important}.recipe-scale-units-choices small{display:block;margin-top:2px;font-size:14px;color:#626262}
+#recipeViewer .recipe-units-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px;margin:0;padding-left:0;padding-right:0}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
 /* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
@@ -4872,7 +4871,6 @@ function unitAmount(amount,key,name,mode){
   return cup?cupsAndSpoons(value/cup*16):value<28?null:ouncesAndPounds(value);/* a few grams of something not listed stays in grams */
  }
  if(kind==='g')return key==='oz'&&/(?:^|\s)(?:water|milk|broth|stock|juice|wine|beer|coffee|cider|soda|syrup|vodka|gin|rum|tequila|bourbon|whiskey|whisky|liqueur|brandy|vermouth|champagne|tequila blanco|cointreau|grenadine|triple sec)$/.test(ingredientWeightName(name))?metricAmount(value/28.35*29.57,'ml','L'):metricAmount(value,'g','kg');
- if(key==='tsp'||key==='tbsp'&&!/(?:^| )butter$/.test(ingredientWeightName(name)))return null;/* spoons stay spoons, except butter */
  if(cup&&/(?:honey|syrup)$/.test(ingredientWeightName(name)))return metricAmount(value/16*cup,'g','kg');
  if(ingredientIsLiquid(name)||key==='floz'||key==='quart')return metricAmount(value*14.787,'ml','L');
  return cup?metricAmount(value/16*cup,'g','kg'):null;
@@ -4900,12 +4898,13 @@ function scaleSecondAmount(line,scaled,multiplier){
  const next=value*multiplier,friendly=friendlyScaledAmount(next,said[3]),from=said[0].indexOf(said[2],said[0].indexOf(said[1])+said[1].length),number=said[0].slice(from,said[0].indexOf(said[3],from)+said[3].length);
  return swap(said[0].trim(),number,friendly?formatRecipeQuantity(friendly.value)+' '+friendly.text:(['g','ml'].includes(unit)&&next>=20?String(Math.round(next)):formatRecipeQuantity(next))+' '+said[3]);
 }
-/* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric'); null leaves it as written. Scaled first, rounded once. */
+/* {amount,name,was} when the line can be shown in cups/ounces ('us') or grams/ml ('metric', or 'cups': only what the recipe gives in cups and spoons); null leaves it as written. Scaled first, rounded once. */
 function ingredientUnitText(line,multiplier,mode){
- if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
+ const cupsOnly=mode==='cups';if(cupsOnly)mode='metric';if(!['us','metric'].includes(mode)||syncIngredientHeading(line))return null;
  const base=ingredientSizeText(line),q=parseRecipeQuantity(base)||parseRecipeQuantity(base.replace(/([+/]|\b(?:and|or|plus)\b)\s*(?=\d)/g,'$1 @'));if(!q)return null;
  const m=q.rest.match(new RegExp('^'+ingredientUnitPattern+'\\s*(.+)$','i'));if(!m)return null;
- const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric'))return null;
+ const key=ingredientUnitKey(m[1]);if(ingredientUnitIsMetric(key)===(mode==='metric')||cupsOnly&&!['cup','tbsp','tsp'].includes(key))return null;
+ if(mode==='metric'&&ingredientUnitWords[key][0]==='tbsp'&&q.lo*multiplier*ingredientUnitWords[key][1]<.334)return null;/* a teaspoon or less stays a spoon: kitchen scales miss a few grams (S295) */
  const name=m[2].replace(/@/g,'').replace(/^of\s+/i,'').replace(/\(\s*[\d¼½¾⅓⅔ ./]+sticks?\)\s*/i,'');const own=ingredientDisplayText(base,multiplier).match(new RegExp('^\\s*([\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s–—-]+?(?:to\\s*[\\d¼½¾⅓⅔⅛⅜⅝⅞/.\\s]+)?'+ingredientUnitPattern+')','i'));
  const was=own?own[1].replace(/\s+/g,' ').replace(/\.$/,''):formatRecipeQuantity(q.lo*multiplier)+(q.hi!==q.lo?'–'+formatRecipeQuantity(q.hi*multiplier):'')+' '+m[1];
  /* The recipe may already give the other amount: '1 cup (200 g) sugar', '125 g or 1 cup flour', 'sugar (½ cup)', 'flour, about 2 cups' */
@@ -4922,7 +4921,7 @@ function ingredientUnitText(line,multiplier,mode){
  const loUnit=lo.match(/^(\S+) (\D+)$/),hiUnit=hi.match(/^(\S+) (\D+)$/);
  return {amount:lo===hi?lo:loUnit&&hiUnit&&loUnit[2].replace(/s$/,'')===hiUnit[2].replace(/s$/,'')?loUnit[1]+'–'+hi:lo+' to '+hi,name,was};
 }
-function recipeUnitsMode(meal){return ['us','metric'].includes(meal?.amountUnitsV1)?meal.amountUnitsV1:''}
+function recipeUnitsMode(meal){return ['us','metric','cups'].includes(meal?.amountUnitsV1)?meal.amountUnitsV1:''}
 function setRecipeUnitsMode(meal,mode,sameStep=false){if(!sameStep)snapshot();if(mode)meal.amountUnitsV1=mode;else delete meal.amountUnitsV1;persist()}
 function fillIngredientText(el,line,multiplier,meal){
  const units=ingredientUnitText(line,multiplier,recipeUnitsMode(meal));if(!units){el.textContent=ingredientDisplayText(line,multiplier);return}
@@ -6669,9 +6668,9 @@ function buildRecipeTitleHeader(view,meal,multiplier){
 /* S282: above Ingredients while amounts are shown in other units; the button goes back to the recipe's own */
 function recipeUnitsLine(view,meal,shown,multiplier){
  const mode=recipeUnitsMode(meal);if(!mode||view.linkEdit)return null;
- const any=(shown.ingredients||[]).some(line=>ingredientUnitText(line,multiplier,mode)),name=mode==='us'?'cups and ounces':'grams and ml';
- const p=document.createElement('p');p.className='recipe-units-line';const text=document.createElement('span');text.textContent=any?'Shown in '+name+'.':'No amounts here to show in '+name+'.';
- const back=document.createElement('button');back.type='button';back.className='recipe-version-link';back.textContent='Show as written';back.onclick=()=>{const live=meals.find(m=>String(m.id)===String(meal.id));if(live)setRecipeUnitsMode(live,'');if(recipeViewer)renderRecipeViewer()};
+ const any=(shown.ingredients||[]).some(line=>ingredientUnitText(line,multiplier,mode)),cups=mode==='cups',name=mode==='us'?'cups and ounces':'grams and ml';
+ const p=document.createElement('p');p.className='recipe-units-line';const text=document.createElement('span');text.textContent=any?(cups?'Cups and spoons in ':'Shown in ')+name+'.':cups?'No cups or spoons here to change.':'No amounts here to show in '+name+'.';
+ const back=document.createElement('button');back.type='button';back.className='recipe-version-link';back.textContent='Change back';back.onclick=()=>{const live=meals.find(m=>String(m.id)===String(meal.id));if(live)setRecipeUnitsMode(live,'');if(recipeViewer)renderRecipeViewer()};
  p.append(text,back);return p;
 }
 function openViewerScale(view,meal,current){
@@ -12514,10 +12513,10 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  const followSw=parent&&!noSwitches?sw('Scale to parent recipe'):null,weekSw=noSwitches?null:sw('This week only');
  /* S282 (a tester's idea, her go 2026-12-25): cups or grams in the recipe view, remembered per recipe; the size switches above do not apply to it */
  const live=meals.find(m=>String(m.id)===id),units=noSwitches||!live||live.spiceMix?null:(()=>{
-  let mode=recipeUnitsMode(live);const box=document.createElement('div'),label=document.createElement('div'),row=document.createElement('div');box.className='recipe-scale-units';box.setAttribute('role','group');box.setAttribute('aria-label','Show amounts in');label.textContent='Show amounts in';row.className='recipe-scale-units-row';
-  const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.units===mode))};
-  for(const [value,text]of [['','As written'],['us','Cups, oz'],['metric','Grams, ml']]){const b=document.createElement('button');b.type='button';b.className='recipe-units-option';b.textContent=text;b.dataset.units=value;b.onclick=()=>{mode=value;show()};row.append(b)}
-  show();box.append(label,row);return {box,mode:()=>mode};
+  let mode=recipeUnitsMode(live);const box=document.createElement('div'),label=document.createElement('div'),row=document.createElement('div');box.className='recipe-scale-units';box.setAttribute('role','radiogroup');box.setAttribute('aria-label','Measurements');label.className='recipe-scale-units-title';label.textContent='Measurements';row.className='recipe-scale-units-choices';
+  /* S295 (her words 2026-12-26): one choice per line; meat in pounds or a 16 oz box of pasta can stay */
+  for(const [value,text,note]of [['','Same as the recipe'],['cups','Change only cups and spoons to grams','Pounds and ounces stay the same.'],['metric','Change everything to grams'],['us','Change everything to cups and ounces']]){const l=document.createElement('label'),r=document.createElement('input'),t=document.createElement('span');l.className='recipe-bulk-choice';r.type='radio';r.name='recipe-scale-units';r.value=value;r.checked=mode===value;r.onchange=()=>{if(r.checked)mode=value};t.textContent=text;if(note){const n=document.createElement('small');n.textContent=note;t.append(n)}l.append(r,t);row.append(l)}
+  box.append(label,row);return {box,mode:()=>mode};
  })();
  const p=document.createElement('p');p.className='muted recipe-scale-note';p.style.cssText='margin:6px 0 0;font-size:14px';const noteText=document.createElement('span');p.append(noteText);/* the tip X sits beside this text */
  const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};

@@ -1509,9 +1509,9 @@ function buildRecipeTitleHeader(view,meal,multiplier){
 /* S282: above Ingredients while amounts are shown in other units; the button goes back to the recipe's own */
 function recipeUnitsLine(view,meal,shown,multiplier){
  const mode=recipeUnitsMode(meal);if(!mode||view.linkEdit)return null;
- const any=(shown.ingredients||[]).some(line=>ingredientUnitText(line,multiplier,mode)),name=mode==='us'?'cups and ounces':'grams and ml';
- const p=document.createElement('p');p.className='recipe-units-line';const text=document.createElement('span');text.textContent=any?'Shown in '+name+'.':'No amounts here to show in '+name+'.';
- const back=document.createElement('button');back.type='button';back.className='recipe-version-link';back.textContent='Show as written';back.onclick=()=>{const live=meals.find(m=>String(m.id)===String(meal.id));if(live)setRecipeUnitsMode(live,'');if(recipeViewer)renderRecipeViewer()};
+ const any=(shown.ingredients||[]).some(line=>ingredientUnitText(line,multiplier,mode)),cups=mode==='cups',name=mode==='us'?'cups and ounces':'grams and ml';
+ const p=document.createElement('p');p.className='recipe-units-line';const text=document.createElement('span');text.textContent=any?(cups?'Cups and spoons in ':'Shown in ')+name+'.':cups?'No cups or spoons here to change.':'No amounts here to show in '+name+'.';
+ const back=document.createElement('button');back.type='button';back.className='recipe-version-link';back.textContent='Change back';back.onclick=()=>{const live=meals.find(m=>String(m.id)===String(meal.id));if(live)setRecipeUnitsMode(live,'');if(recipeViewer)renderRecipeViewer()};
  p.append(text,back);return p;
 }
 function openViewerScale(view,meal,current){

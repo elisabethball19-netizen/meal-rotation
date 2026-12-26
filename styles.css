@@ -4189,10 +4189,9 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .week-decided-mark{display:inline-flex;flex:none;color:#3f7a5c}.week-decided-mark svg{width:14px;height:14px}
 .week-selector .week-decided-mark{margin-left:-3px}
 .rotation-week-controls:has(.week-decided-mark){gap:5px}.rotation-week-controls:has(.week-decided-mark)>.start-week-text{padding-left:3px}/* both checks and Start next week on one line at 360px */
-/* S282: Show amounts in (Scale window) and the line above Ingredients */
-.recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-row{display:flex;gap:6px;margin:8px 0 0}
-.recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
-#recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
+/* S282, S295: Measurements (Scale window) and the line above Ingredients */
+.recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-title{margin:0 0 4px}.recipe-scale-units-choices>label:last-child{border-bottom:0!important}.recipe-scale-units-choices small{display:block;margin-top:2px;font-size:14px;color:#626262}
+#recipeViewer .recipe-units-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px;margin:0;padding-left:0;padding-right:0}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
 /* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}

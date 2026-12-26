@@ -697,10 +697,10 @@ function openRecipeScaleWindow({meal,context=null,current=1,weekDefault=true,wee
  const followSw=parent&&!noSwitches?sw('Scale to parent recipe'):null,weekSw=noSwitches?null:sw('This week only');
  /* S282 (a tester's idea, her go 2026-12-25): cups or grams in the recipe view, remembered per recipe; the size switches above do not apply to it */
  const live=meals.find(m=>String(m.id)===id),units=noSwitches||!live||live.spiceMix?null:(()=>{
-  let mode=recipeUnitsMode(live);const box=document.createElement('div'),label=document.createElement('div'),row=document.createElement('div');box.className='recipe-scale-units';box.setAttribute('role','group');box.setAttribute('aria-label','Show amounts in');label.textContent='Show amounts in';row.className='recipe-scale-units-row';
-  const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.units===mode))};
-  for(const [value,text]of [['','As written'],['us','Cups, oz'],['metric','Grams, ml']]){const b=document.createElement('button');b.type='button';b.className='recipe-units-option';b.textContent=text;b.dataset.units=value;b.onclick=()=>{mode=value;show()};row.append(b)}
-  show();box.append(label,row);return {box,mode:()=>mode};
+  let mode=recipeUnitsMode(live);const box=document.createElement('div'),label=document.createElement('div'),row=document.createElement('div');box.className='recipe-scale-units';box.setAttribute('role','radiogroup');box.setAttribute('aria-label','Measurements');label.className='recipe-scale-units-title';label.textContent='Measurements';row.className='recipe-scale-units-choices';
+  /* S295 (her words 2026-12-26): one choice per line; meat in pounds or a 16 oz box of pasta can stay */
+  for(const [value,text,note]of [['','Same as the recipe'],['cups','Change only cups and spoons to grams','Pounds and ounces stay the same.'],['metric','Change everything to grams'],['us','Change everything to cups and ounces']]){const l=document.createElement('label'),r=document.createElement('input'),t=document.createElement('span');l.className='recipe-bulk-choice';r.type='radio';r.name='recipe-scale-units';r.value=value;r.checked=mode===value;r.onchange=()=>{if(r.checked)mode=value};t.textContent=text;if(note){const n=document.createElement('small');n.textContent=note;t.append(n)}l.append(r,t);row.append(l)}
+  box.append(label,row);return {box,mode:()=>mode};
  })();
  const p=document.createElement('p');p.className='muted recipe-scale-note';p.style.cssText='margin:6px 0 0;font-size:14px';const noteText=document.createElement('span');p.append(noteText);/* the tip X sits beside this text */
  const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
