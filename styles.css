@@ -3677,7 +3677,7 @@ button.side-mix-note{display:block;background:none;border:0;padding:0;min-height
 
 /* v722 (S39): icons only; two rows of four */
 body.hide-action-labels .shared-meal-action-grid,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid{grid-template-columns:repeat(4,56px)!important;justify-content:start!important;gap:0!important;}
-body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1001: nine icons with Open recipe stay in two rows */
+body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1002: nine icons with Open recipe stay in two rows */
 body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid>button,body.hide-action-labels .inline-side-body .side-action-grid>button{justify-content:center!important;min-height:36px!important;padding:0!important;}
 body.hide-action-labels .shared-meal-action-grid>button>span,body.hide-action-labels .group-action-label,body.hide-action-labels .inline-side-body .side-action-grid>button>span{display:none!important;}
 body.hide-action-labels .inline-side-body .side-action-grid{grid-template-columns:repeat(3,56px)!important;justify-content:start!important;gap:0!important;margin-top:9px!important;}/* v770: same space under the name as with labels */
@@ -4191,12 +4191,33 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
 #recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
-/* v1001 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
+/* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
 .name-line-opens{cursor:pointer}
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 2px 6px #0002!important;color:#333!important;display:grid;place-items:center}
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:22px 0 0}
 #editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
+/* v1001 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
+.master-category-card.master-group-drag-ghost>.master-category-header{background:#eef3ef!important}
+.group-drop-bar{position:fixed;z-index:9000;left:max(14px,calc((100vw - 760px)/2 + 14px));right:max(14px,calc((100vw - 760px)/2 + 14px));height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 14px;border:2px dashed #9dbba9;border-radius:10px;background:#f5faf7;color:#2f3b48;box-shadow:0 2px 10px #0002;pointer-events:none}
+.group-drop-bar.group-drop-over{background:#e1f0e7;border-color:#3f7a5c}
+.master-group-section>.master-group-section-toggle.group-drop-here{background:#f5faf7;border-radius:10px;outline:2px dashed #9dbba9;outline-offset:-2px}
+.master-group-section>.master-group-section-toggle.group-drop-over{background:#e1f0e7;outline-color:#3f7a5c}
+.master-group-drag-ghost{transition:transform .12s ease-out}.master-group-drag-ghost.group-drop-aside-up{transform:translateY(-44px)}.master-group-drag-ghost.group-drop-aside-down{transform:translateY(44px)}
+.group-drop-slot{box-sizing:border-box;border:2px dashed #3f7a5c;border-radius:12px;background:#e9f4ee;margin-bottom:8px}
+.master-category-card.group-drop-leaving{opacity:.2}
+.master-category-header>.group-card-edit{order:0}
+.master-category-editable .master-category-title>.master-category-count.master-category-count-days{margin-right:4px!important}
+.group-place-head{margin:4px 0 8px}
+.group-place-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.group-place-buttons button{min-height:46px;padding:4px 6px;border:1px solid #e2e2e2;border-radius:8px;background:#fafafa;color:#626262;font:inherit;font-size:14px;line-height:1.2}
+.group-place-buttons button[aria-pressed=true]{background:#e9f4ee;border-color:#3f7a5c;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
+.group-place-nights{display:flex;align-items:center;gap:5px;min-height:44px;margin:6px 0 -4px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;text-align:left}
+.group-place-nights[hidden]{display:none}
+.group-place-nights strong{font-size:inherit;font-weight:600}
+.group-place-nights svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.group-place-note{margin:10px 0 0;font-size:14px}
+.group-night-has{margin-left:auto;padding-left:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7280;font-size:13px;font-weight:400}
 /* O38: picking your own meals */
 .plan-meals-setting{width:100%;margin:0 0 10px}#settingsPanel .plan-meals-setting p.plan-meals-note{margin:2px 0 8px 54px!important;font-size:13px}
 .plan-card-recipe>button.mealname.choose-a-meal{color:#5c6670;font-weight:400}
