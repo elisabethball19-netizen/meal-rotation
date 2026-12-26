@@ -25,7 +25,7 @@ Other: Breakfast | morning food | Pancakes
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     req = p.evaluate('gi.req()')
-    assert 'Keep these groups exactly as they are' in req and 'around them: Rice.' in req and 'NEW groups in every plan; fill them with my recipes that fit: Asian.' in req and '- Rice (Tue) - 5 recipes' in req and 'Rice: Chili Bowls' in req and 'No group: Loose One' in req and 'Weekly: Group name |' in req, req[:600]
+    assert 'Keep these groups exactly as they are' in req and 'around them: Rice.' in req and 'NEW groups in every plan; fill them with my recipes that fit: Asian.' in req and '- Rice (Tue) - 5 recipes' in req and 'Rice: Chili Bowls' in req and 'Unassigned: Loose One' in req and 'Weekly: Group name |' in req, req[:600]
     # AI recipes link lists only AI recipes
     p.evaluate('o=>tidyT.add(o)', {'name': 'Robot Stew', 'cat': '', 'aiRecipe': True, 'ingredients': ['x'], 'instructions': t2m.STEP})
     p.evaluate('o=>tidyT.add(o)', {'name': 'Plain Orphan', 'cat': '', 'ingredients': ['x'], 'instructions': t2m.STEP})
