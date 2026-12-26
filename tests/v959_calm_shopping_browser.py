@@ -42,7 +42,7 @@ def run(browser, name):
     group.click(); p.wait_for_timeout(150); assert not p.locator('#aiToast').count() and not group.count() and one.is_visible()
     assert get('mealRotationGroceryViewV1') == 'meal' and p.locator('.grocery-meal-section').count() > 0 and p.get_by_role('button', name='Add grocery item').bounding_box() == before
     shot('by-meal'); draw(); assert p.locator('.grocery-meal-section').count() > 0 and one.is_visible()
-    more.click(); assert 'store' not in sheet.inner_text().lower() and 'Group by' not in sheet.inner_text(); shot('menu')
+    more.click(); assert 'store icon' not in sheet.inner_text().lower() and 'Group by' not in sheet.inner_text(); shot('menu')
     # Collapse all still follows the grouping
     p.get_by_role('button', name='Collapse all', exact=True).click(); wait()
     assert not p.locator('.grocery-meal-section .grocery-ingredient-name').first.is_visible()

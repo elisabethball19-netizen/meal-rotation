@@ -3331,7 +3331,7 @@ function openGroceryWeekMenu(pick){
  for(const [value,text]of [['current','This week'],['next','Next week'],['both','Both weeks']]){const choice=document.createElement('label');choice.className='keep-meal-choice';const radio=document.createElement('input');radio.type='radio';radio.name='grocery-week';radio.value=value;radio.checked=value===groceryPeriod;radio.onclick=()=>dialog.run(()=>pick(value));const dates=document.createElement('span');dates.className='grocery-week-dates';dates.textContent=groceryWeekDates(value);choice.append(radio,document.createTextNode(text),dates);list.append(choice)}
  dialog.box.append(list);
 }
-function openGroceryMoreMenu(expandAll,expandState){
+function openGroceryMoreMenu(expandAll,expandState,refresh=()=>renderList({readOnly:true})){
  const dialog=compactMealDialog('Groceries','Grocery options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close grocery options');
  const row=(icon,label,action,off=false)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;if(off){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('select-all-muted')}else button.onclick=()=>dialog.run(action);dialog.box.append(button)};
  const state=groceryMenuState||{tickAll:()=>{},selectOff:true,deselectOff:true};
@@ -3341,6 +3341,7 @@ function openGroceryMoreMenu(expandAll,expandState){
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
+ row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store order',()=>openStoreOrder(refresh));/* O40 */
  /* S241 (her ask 2026-12-21 7:28 PM): trip food (and company's snacks) onto the shopping list from the page itself */
  row('<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>','Add '+EVENT_GROCERY_TITLE.trip.toLowerCase(),()=>openEventGroceries('trip'));
  row('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>','Add '+EVENT_GROCERY_TITLE.company.toLowerCase(),()=>openEventGroceries('company'));
