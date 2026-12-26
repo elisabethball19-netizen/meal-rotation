@@ -4166,7 +4166,8 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 /* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
 .name-line-opens{cursor:pointer}
-#mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 2px 6px #0002!important;color:#333!important;display:grid;place-items:center}
+#mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1.5px solid #74a28b!important;border-radius:11px;background:#e1f0e8!important;box-shadow:0 3px 9px #0004!important;color:#22563c!important;display:grid;place-items:center}#mealBottomNav .add-recipe-fab svg{stroke-width:2.3}/* v1007 (her ask 2026-12-25 10:05 PM): the current tab's greens, so it stands out */
+body:has(.add-recipe-fab.on-meals) #list::after{content:"";display:block;height:50px}/* v1007: the end of Meals scrolls clear of the + (Other meals has its own +) */
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:22px 0 0}
 #editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
 /* v1001 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
@@ -9207,6 +9208,7 @@ function openHelpModal(){
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
   ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
   ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],
+  ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add a new recipe to one of your groups.']],
   bottomBar,
   ['Settings','Change how the app looks and works, and save or restore a backup.'+(aiOn?'':' Turn on Show Ask AI there to get recipe ideas and help from an AI of your choice.'),null,document.querySelector('#settings svg')?.cloneNode(true)]
  ]:[
@@ -9961,6 +9963,7 @@ function testImportSample(items){
 async function reviewRecipeImportItems(items,filename,fromAdd=false){
  items=testImportSample(items);
  if(typeof setupTakesImport==='function'&&setupTakesImport(items))return; // v556: first-run setup sorts the import itself
+ await groupStepsSettled();
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
  const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,groceryStaplesOff:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
@@ -10823,6 +10826,9 @@ new MutationObserver(records=>{
 /* S276: a pop-up that opened another one as it closed (Coming up > Show trip groceries) left its step behind, so one Back did nothing.
    Once no pop-up is open, steps of closed ones are taken back too. */
 function dropSpentGroupSteps(){setTimeout(()=>{const state=window.history.state;if(groupHistoryClosing||groupDialogStack.length||editId!==null||recipeViewer||recipeEditorReturn||editorHistoryClosing||!state?.mealRotationGroupDialog||state.mealRotationRecipeViewer||state.mealRotationEditor||state.mealRotationSelection||state.mealRotationSetup)return;stepGroupHistoryBack()},30)}
+/* v1007 (her report 2026-12-25 10:08 PM): the 'Importing...' message gives its Back step back a moment after it closes; an editor opened before that was
+   closed by it and the imported recipe was lost. Resolves once closed pop-ups have no step left. */
+async function groupStepsSettled(){const started=Date.now();for(let calm=0;calm<2&&Date.now()-started<2500;){await new Promise(resolve=>setTimeout(resolve,40));const spent=groupHistoryClosing||groupDialogStack.some(layer=>!layer.overlay.isConnected)||!groupDialogStack.length&&!!window.history.state?.mealRotationGroupDialog;calm=spent?0:calm+1}}
 function stepGroupHistoryBack(){groupHistoryClosing=true;groupHistorySettled=new Promise(resolve=>resolveGroupHistory=resolve);window.history.back()}
 function beginGroupSelectionHistory(){if(!window.history.state?.mealRotationSelection)window.history.pushState({...window.history.state,mealRotationView:{view:'groups',planId:activePlanId},mealRotationSelection:true},'')}
 window.addEventListener('load',()=>dropSpentGroupSteps());/* closed by a reload */
@@ -11589,7 +11595,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    ['ai','Ask AI',appIconSvg.sparkle,()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=true;editId=null;render()}]
   ];
   document.getElementById('mealBottomNav')?.remove();const nav=document.createElement('nav');nav.id='mealBottomNav';nav.setAttribute('aria-label','Main navigation');document.body.append(nav);
-  if(current==='groups'&&!recipeBulkMode&&!groupReorderState&&(meals.length||cats.some(c=>c!=='Sides'))){/* v1002 (O39): the same + as Task Planner's Quick add; it stays put, and lives in the bar so it steps aside whenever the bar does */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab';setIconButton(add,'add','Add a recipe');add.onclick=openAddRecipeMenu;nav.append(add)}
+  if((current==='groups'||current==='top')&&!recipeBulkMode&&!groupReorderState&&(meals.length||cats.some(c=>c!=='Sides'))){/* v1002 (O39): the same + as Task Planner's Quick add, on Recipes and (v1007, her ask 2026-12-25 10:03 PM) Meals; it stays put, and lives in the bar so it steps aside whenever the bar does */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab'+(current==='top'?' on-meals':'');setIconButton(add,'add','Add a recipe');add.onclick=openAddRecipeMenu;nav.append(add)}
   const order=['top','all','groups','grocery','ai'];const visibleDestinations=destinations.filter(d=>(d[0]!=='all'||showMealPlanTabs&&mealPlans.length>1)&&(d[0]!=='ai'||typeof aiFeaturesOn!=='function'||aiFeaturesOn())).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   visibleDestinations.forEach(([key,title,art,action])=>{
    const b=document.createElement('button');b.type='button';b.className='smallbtn unified-nav-fab';
@@ -17663,7 +17669,7 @@ function tourSteps(name){
   {page:'top',picture:()=>tourPicture(()=>openRecurringDayEditor(firstDay())),items:panel,title:'Choose a day’s groups',text:'Tick more than one and they take turns. Tick none for a night off.',...(group?{tap:bar('groups'),tryText:'Now tap *Recipes*.'}:{})},
   {page:'groups',group:true,least:2,needs:tourGroup,items:()=>tourGroupCard()?.querySelectorAll('[data-meal-id]')||[],title:'Recipes wait in line',text:'The colored recipe is this week’s. The next one down has its turn next time, and a cooked meal goes to the back of the line.',tap:()=>tourGroupCard()?.querySelector('.group-recipe-toggle'),tryText:'Try tapping this arrow.'},
   {page:'groups',group:true,needs:tourGroup,open:tourOpenRecipe,slide:tourOpenRow,items:row('Schedule','Pause'),split:true,title:'Tired of a recipe?',text:'Tap *Pause*. The recipe is saved, but it won’t be planned until you tap *Resume*.',tap:()=>row('Schedule')()[0],tryText:tapTip('Schedule').replace('Try','Now try')},
-  {page:'groups',group:true,needs:tourGroup,open:tourOpenRecipe,picture:()=>tourPicture(()=>row('Schedule')()[0].click()),items:panel,title:'Want one sooner?',text:'Pick a day and the recipe is on that day’s plan. *Favorite*, beside *Schedule*, brings it around more often.'}];
+  {page:'groups',group:true,needs:tourGroup,open:tourOpenRecipe,picture:()=>tourPicture(()=>row('Schedule')()[0].click()),items:panel,title:'Want one sooner?',text:'Pick a day and the recipe is on that day’s plan. *Favorite*, in the same menu as *Schedule*, brings it around more often.'}];
  if(name==='cards')return [
   {title:'Fix the recipe or its groceries',text:'*Edit recipe* changes the recipe for good. *Groceries* changes what you buy for it this week.',items:card('Edit recipe','Groceries'),...look('Groceries','Switch off what you don’t need this week, or add something. Your recipe stays the same.')},
   {title:'Not tonight?',text:'*Change meal* lets you pick another meal or swap days. *Skip meal* leaves the day empty.',items:card('Change meal','Skip meal'),...look('Change meal','Search for a recipe, or open a group to pick one. Only this day’s meal changes.')},
@@ -20760,6 +20766,7 @@ function editorHasPendingChanges(){
  if(editId===null||!document.querySelector('#editor .editor'))return false;
  if(scheduledMealEditor&&scheduledMealEditor.oneTime!==!!scheduledMealEditor.current)return true;
  const meal=meals.find(m=>m.id===editId);if(!meal)return false;
+ if(newRecipeDraftId===meal.id&&meal.importSourceId)return true;/* v1007: an imported recipe that was never saved asks before Back drops it */
  const byId=id=>document.getElementById(id);
  const prep=parseDurationInput(byId('prep')?.value||'');
  const total=parseDurationInput(byId('totaltime')?.value||'');
