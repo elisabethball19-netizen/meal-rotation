@@ -20430,7 +20430,7 @@ function parsePlanDateRange(text,today){
  if(/^\d{1,2}$/.test(m[2])){const t=parseCookingLocalDate(from);t.setDate(Number(m[2]));to=cookingLocalDate(t)}else to=parsePlanDateText(m[2],today);
  return to&&to>=from?{from,to}:null;
 }
-const plannedMealName=item=>item.mealId==null?item.name:meals.find(m=>String(m.id)===String(item.mealId))?.name||'Recipe';
+function plannedMealName(item){return item.mealId==null?item.name:meals.find(m=>String(m.id)===String(item.mealId))?.name||'Recipe'}
 const newPlannedId=()=>crypto.randomUUID?.()||'plan-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 // Puts a meal (a recipe, or {custom,name}) on a date in a list of planned meals; the date's Shop early choice stays.
 function putPlannedMeal(draft,date,value){
@@ -20563,7 +20563,7 @@ function plannedMealActions(item,run){
  icon('grocery','Groceries for '+name,run.groceries);icon('delete','Delete plan for '+planDateLabel(item.date),run.remove);return acts;
 }
 // Meals page, under the week: dinners planned for after the week that is showing. The name opens the recipe, the arrow its options.
-let plannedAheadOpen=null;
+var plannedAheadOpen=null;/* var: the first page draw runs before this line, and a let stopped the app from opening (v994) */
 function appendPlannedAhead(list,week=0){
  const planId=activePlanId,plan=mealPlans.find(p=>p.id===planId);if(!plan)return;
  const today=cookingLocalDate(new Date()),last=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),6+7*week);
