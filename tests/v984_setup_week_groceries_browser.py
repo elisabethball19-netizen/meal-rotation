@@ -4,6 +4,7 @@ Both app files, everything through the screen (Fri Dec 25 2026, week starts Mond
 Run: python3 -m http.server 8765, then python3 tests/v984_setup_week_groceries_browser.py [index.html|meal-rotation-test.html]"""
 import json, os, sys, tempfile, datetime
 from playwright.sync_api import sync_playwright
+import setup_walk as sw
 BASE = os.environ.get('BASE', 'http://localhost:8765'); SHOTS = os.environ.get('SHOTS')
 FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
 ING = {
@@ -20,11 +21,10 @@ def run(b, file):
     errs = []; p = b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page(); p.on('pageerror', lambda e: errs.append(str(e)))
     p.clock.install(time=datetime.datetime(2026, 12, 25, 15, 49)); p.goto(BASE + '/' + file); p.set_default_timeout(5000); p.wait_for_timeout(1200)
     click = lambda n: (p.get_by_role('button', name=n, exact=True).click(), p.wait_for_timeout(400))
-    click('Get started')
-    for d in ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']: click(d)
-    click('Next')
+    sw.to_recipes(p)
     with p.expect_file_chooser() as fc: p.locator('.setup-import-row', has_text='Recipe file').click()
     fc.value.set_files(board.name); p.wait_for_timeout(2500)
+    click('Next'); sw.pick_nights(p, ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])
     for _ in range(6):
         for n in ('Finish', 'Next'):
             x = p.get_by_role('button', name=n, exact=True)

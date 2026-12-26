@@ -1165,6 +1165,7 @@ function appendMealTimes(body,meal,omitEmpty=false){
   const el=document.createElement('div');el.className='times';setTimeSegments(el,summary);body.append(el);
 }let topPanel=null;let renderTopSettingsPanel=null;let topIngredientExpanded=new Set();let topIngredientManualHiddenOverride=new Set();
 function openHelpModal(){
+ const plans=appPlansMeals();/* O38: the words fit how the weeks are planned */
  const page=!showTop?'groups':groceryTabActive?'grocery':aiTabActive?'ai':'top',top=showTop;
  const overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.style.cssText='position:fixed;inset:0;background:#0008;z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px';
  const box=document.createElement('div');box.style.cssText='background:var(--panel,#fff);color:var(--text,#222);border-radius:14px;width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 8px 30px #0004;overflow:hidden';
@@ -1172,8 +1173,8 @@ function openHelpModal(){
  const title=document.createElement('h2');title.textContent=({top:'Meals help',groups:'Recipes help',grocery:'Groceries help',ai:'Ask AI help'})[page];title.style.cssText='margin:0';
  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Close');close.style.flex='0 0 44px';close.onclick=()=>overlay.remove();header.append(title,close);
  const content=document.createElement('div');content.style.cssText='padding:10px 20px 20px;overflow-y:auto;overscroll-behavior:contain';
- const intro=document.createElement('p');intro.textContent=page==='grocery'?'The Shopping List has what your planned meals need, plus anything you add.':page==='ai'?'Ask AI writes a request for the AI app you use. You paste the answer back here.':top?'This page shows your meals for the week.':'This page has all your recipes, sorted into groups. Each day takes its next meal from the top of its group.';content.append(intro);
- if(page==='groups'){/* v980 (her ask): how the order works (placeRotatedOut), and sorting by hand */const order=document.createElement('p');order.textContent='When you start a new week, the meals you cooked move to the bottom, so the ones you haven’t cooked for longest come up first. To change the order yourself, hold a meal and drag it up or down.';content.append(order)}
+ const intro=document.createElement('p');intro.textContent=page==='grocery'?'The Shopping List has what your planned meals need, plus anything you add.':page==='ai'?'Ask AI writes a request for the AI app you use. You paste the answer back here.':top?'This page shows your meals for the week.':'This page has all your recipes, sorted into groups.'+(plans?' Each day takes its next meal from the top of its group.':' Pin the ones you cook most, and they come first when you choose a meal.');content.append(intro);
+ if(page==='groups'&&plans){/* v980 (her ask): how the order works (placeRotatedOut), and sorting by hand */const order=document.createElement('p');order.textContent='When you start a new week, the meals you cooked move to the bottom, so the ones you haven’t cooked for longest come up first. To change the order yourself, hold a meal and drag it up or down.';content.append(order)}
  /* v976 (S278): each button is drawn as it looks in the app, with its name and what it does; rows taken from the page or the bottom bar show only while their button does (v978: the other pages too) */
  const art=svg=>{const t=document.createElement('template');t.innerHTML=svg.startsWith('<svg')?svg:'<svg viewBox="0 0 24 24" aria-hidden="true">'+svg+'</svg>';return t.content.firstChild},aiOn=typeof aiFeaturesOn!=='function'||aiFeaturesOn(),heart=document.createElement('span');setRecipeToolbarIcon(heart,'heart','');
  const navText={top:['Meals','What you’re having each day, this week and next.'],all:['Menu','The next seven days of meals and prep.'],groups:['Recipes','All your recipes, sorted into groups.'],grocery:['Groceries','Your shopping list.'],ai:['Ask AI','Recipe ideas and help from your AI.']};
@@ -1185,9 +1186,9 @@ function openHelpModal(){
    [art(appIconSvg.grocery),'Groceries',groups?'Choose what to buy for the meal.':'Choose what to buy for the meal this week.'],
    groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, or swap days.'],
    [art(appIconSvg.scale),'Scale','Make more or less.'],
-   groups?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg['skip-meal']),'Skip meal','Leave the day empty.'],
+   groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Skip meal','Leave the day empty.'],
    ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
-   [heart.firstElementChild,'Favorite','Have it come around more often.'],
+   [heart.firstElementChild,'Favorite',plans?'Have it come around more often.':'Mark the ones you love. Filter can show just those.'],
    [art(needsTweakingIconSvg()),'Adjust','Mark it to tweak next time.'],
    [art(appIconSvg.add),'Sides','Add a side to the meal.']];
  const tapMeal=['Tap a meal’s name to open its recipe. Tap the down arrow ',art(appIconSvg.down),' to see these options:'],bottomBar=['The bottom bar','',[...document.querySelectorAll('#mealBottomNav [data-destination]')].map(b=>[b.querySelector('svg').cloneNode(true),...navText[b.dataset.destination]])];
@@ -1214,10 +1215,12 @@ function openHelpModal(){
  ]:top?[
   ['Meal tabs',showMealPlanTabs?'Tap a tab, like Lunch or Dinner, to see its week. Hold a tab to rename, move or delete it.':'Turn on Use multiple meal tabs in Settings to plan breakfast or lunch too.'],
   ['Tap a meal',tapMeal,mealRows(false)],
-  ['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
+  ...(plans?[['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
   ['Tap a group name','The small name above a meal is its group. Tap it to open that group.'],
-  ['Mark a week as decided','When you’re happy with a week’s meals, tap the button below them. A green check shows beside This week or Next week. If the app changes one of those meals later, the check goes away so you know to look again.'],
-  ['Start next week','Untick any meal you didn’t cook, and it stays for next week.'],
+  ['Mark a week as decided','When you’re happy with a week’s meals, tap the button below them. A green check shows beside This week or Next week. If the app changes one of those meals later, the check goes away so you know to look again.']]:[['Tap an empty day','Choose a meal for it, or type one, like Dinner out.'],
+  ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
+  ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
+  ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],
   bottomBar,
   ['Settings','Change how the app looks and works, and save or restore a backup.'+(aiOn?'':' Turn on Show Ask AI there to get recipe ideas and help from an AI of your choice.'),null,document.querySelector('#settings svg')?.cloneNode(true)]
  ]:[
@@ -1225,7 +1228,7 @@ function openHelpModal(){
    ...live('.master-filter-groups','Filter','Show only some of your groups or meals.'),
    ...live('.master-edit-groups','Edit groups','Add, rename, move or delete a group.'),
    ...live('.master-layout-toggle','More','Reorder your groups, tidy up recipes or see suggested groups.')]],
-  ['Tap a group',['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']],
+  ['Tap a group',plans?['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']:'Tap a group’s name to see its meals. Pinned meals come first.'],
   ['Move a group','Hold a group’s name, then drag it to the other heading. Or tap the group, then its pencil.'],
   ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' inside an open group adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
@@ -1238,7 +1241,7 @@ function openHelpModal(){
   if(desc){const d=document.createElement('div');d.className='help-text';d.append(...[].concat(desc));content.append(d)}
   for(const [svg,name,text]of rows||[]){const row=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b');row.className='help-icon-row';b.textContent=name;words.className='help-text';words.append(b,text);row.append(svg,words);content.append(row)}});
  const tours=document.createElement('div'),toursTitle=document.createElement('div');tours.className='help-tours';toursTitle.className='tip-section-name';toursTitle.textContent='Tutorials';tours.append(toursTitle);/* v965 (O35) */
- const own={groups:'picked',grocery:'groceries',ai:'ai'}[page];for(const [key,name]of [...TOURS].sort((a,b)=>(b[0]===own)-(a[0]===own))){const b=document.createElement('button');b.type='button';b.className='help-tour-row';b.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.right+'</svg>';b.firstChild.textContent=name;b.onclick=()=>{overlay.remove();startMealTour(key)};tours.append(b)}content.prepend(tours);
+ const own={groups:'picked',grocery:'groceries',ai:'ai'}[page];for(const [key,name]of [...TOURS].sort((a,b)=>(b[0]===own)-(a[0]===own))){const b=document.createElement('button');b.type='button';b.className='help-tour-row';b.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.right+'</svg>';b.firstChild.textContent=key==='picked'&&!plans?'Choosing your meals':name;b.onclick=()=>{overlay.remove();startMealTour(key)};tours.append(b)}content.prepend(tours);
  box.append(header,content);overlay.append(box);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay)
  }function appDialog(message,initial,kind='confirm',options=[],description='',toggle=null){return new Promise(resolve=>{const shade=document.createElement('div');shade.style.cssText='position:fixed;inset:0;z-index:20000;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px';const panel=document.createElement('div');panel.style.cssText='background:#fff;color:#242424;border-radius:16px;padding:22px;width:100%;max-width:480px;box-shadow:0 12px 36px #0003';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');const heading=document.createElement('div');heading.textContent=message;heading.style.cssText='font-size:19px;font-weight:600;margin-bottom:18px';panel.append(heading);if(description){shade.style.zIndex='36000';shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');shade.setAttribute('aria-label',message);panel.setAttribute('role','presentation');panel.removeAttribute('aria-modal');panel.style.maxHeight='85dvh';panel.style.overflowY='auto';const detail=document.createElement('p');detail.textContent=description;detail.style.cssText='font-size:16px;line-height:1.45;margin:0 0 18px';panel.append(detail);if(kind==='tracking-remove'&&typeof dismissibleTip==='function')dismissibleTip(panel,detail,'needs-adjusting-removal-note')/* v737: the explanation can be closed */}let field=null;if(kind==='prompt'){shade.classList.add('keyboard-pinned');shade.style.alignItems='flex-start';shade.style.paddingTop='64px';/* v820 (S179) */field=document.createElement('input');field.type='text';field.value=initial||'';field.setAttribute('aria-label',message);field.style.cssText='width:100%;border:1px solid #ccc;border-radius:9px;padding:12px;margin-bottom:'+(toggle?'12px':'20px')+';background:#fff;color:#242424';panel.append(field);if(toggle){for(const item of Array.isArray(toggle)?toggle:[toggle]){const label=document.createElement('label');label.className='settings-display-option';label.style.marginBottom='6px';const sw=document.createElement('input');sw.type='checkbox';sw.className='preference-switch';sw.setAttribute('role','switch');sw.checked=item.checked;item.input=sw;label.append(sw,document.createTextNode(item.label));panel.append(label);if(item.hint){const hint=document.createElement('p');hint.className='muted';hint.style.cssText='font-size:13px;margin:0 0 12px';hint.textContent=item.hint;panel.append(hint)}}const spacer=document.createElement('div');spacer.style.height='12px';panel.append(spacer);if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(panel)}}const actions=document.createElement('div');actions.style.cssText='display:flex;gap:12px;justify-content:center';function btn(label,result){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='smallbtn';b.style.cssText='min-width:100px;padding:11px 20px';b.onclick=()=>{const value=result&&field?field.value:result;shade.remove();resolve(value)};actions.append(b)}if(kind==='yesnocancel'){
   actions.className='meal-unified-actions';
@@ -1513,9 +1516,9 @@ function ownMealsEnd(plan){
  const pending=plan.pendingNextWeekV1;if(pending)pending.choices=Object.fromEntries(Object.values(pending.choices||{}).map(choice=>{const seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===choice.day),turn=seq&&nextSequenceTurn(plan,seq),cat=turn?sequenceGroup(seq.groups[turn.index]):[].concat(plan.weekdayCategories[choice.day]).find(group=>cats.includes(group))||null;return [pendingChoiceKey(choice.day,cat),{...choice,groupId:cat?groupIdentity(cat,true):'@day'}]}));
  return kept;
 }
-function setAppPlansMeals(on){
+function setAppPlansMeals(on,days=null){
  if(on===appPlansMeals())return;
- servingTransaction(()=>{saveActiveMealPlan();const since=Math.min(...mealPlans.map(plan=>plan.ownMealsV1?.since??Infinity));
+ servingTransaction(()=>{saveActiveMealPlan();const first=mealPlans.find(plan=>plan.id===activePlanId);if(on&&days&&first?.ownMealsV1)first.ownMealsV1={...first.ownMealsV1,schedule:{...first.ownMealsV1.schedule,days}};/* the nights just picked: day -> group ids */const since=Math.min(...mealPlans.map(plan=>plan.ownMealsV1?.since??Infinity));
   for(const plan of mealPlans){const kept=on?ownMealsEnd(plan):ownMealsStart(plan);
    if(plan.id===activePlanId){weekdayCategories=JSON.parse(JSON.stringify(plan.weekdayCategories));weekdayMealOverrides={...plan.weekdayMealOverrides}}
    clearAllocationMemo();const now=getDisplayedWeekdayMealsForPlan(plan);for(const [day,{main,sides}]of kept)if(!main.meal.temporaryMeal)moveOwnMealRecords(plan,main,now.find(e=>e.day===day&&e.linkedTo==null&&!e.servingParentId&&String(e.meal.id)===String(main.meal.id)),sides)}

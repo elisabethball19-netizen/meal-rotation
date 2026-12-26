@@ -2841,7 +2841,7 @@ function nextUpChip(){const chip=document.createElement('span');chip.className='
 function populatePlanMealsSetting(parent){
  const wrap=document.createElement('div');wrap.className='plan-meals-setting';const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=appPlansMeals();label.append(check,document.createTextNode('Plan my meals for me'));
  const note=document.createElement('p');note.className='muted plan-meals-note';note.textContent=check.checked?'On: we fill in each week from the groups below.':'Off: each week starts empty and you choose the meals.'+(ownMealsHasSchedule()?' Your groups are kept for when you turn it back on.':'');
- check.onchange=()=>{const top=scrollY;try{setAppPlansMeals(check.checked)}catch(e){showAppMessage(e.message)}renderTabs();renderList();scrollTo({top,behavior:'instant'});document.querySelector('.plan-meals-setting input')?.focus({preventScroll:true})};
+ check.onchange=()=>{if(check.checked&&!ownMealsHasSchedule()){check.checked=false;openPlanNightsAsk(()=>document.querySelector('.plan-meals-setting input')?.focus({preventScroll:true}));return}const top=scrollY;try{setAppPlansMeals(check.checked)}catch(e){showAppMessage(e.message)}renderTabs();renderList();scrollTo({top,behavior:'instant'});document.querySelector('.plan-meals-setting input')?.focus({preventScroll:true})};
  wrap.append(label,note);parent.append(wrap);decoratePreferenceSwitches(wrap);
 }
 function populateAutoMoveSetting(parent){
@@ -4694,7 +4694,7 @@ function chooseBulkGroups(value,onSelect,returnFocus){
 function openRecipeBulkEditor(moveOnly=false){
  const ids=bulkRecipeSelected().map(m=>String(m.id));if(!ids.length||recipeBulkSourceGroup===null)return;const d=recipeBulkDialog(moveOnly?'Move recipes':'Edit recipes'),body=document.createElement('div');body.className='recipe-bulk-fields';appendBulkRecipeNames(body,ids);
  let groupChange=null,rotation='';const group=document.createElement('button'),status=document.createElement('button');for(const button of [group,status]){button.type='button';button.className='recipe-bulk-value recipe-bulk-picker';button.setAttribute('aria-haspopup','dialog')}
- group.setAttribute('aria-label','Meal groups');status.setAttribute('aria-label','Rotation status');body.append(group,status);
+ group.setAttribute('aria-label','Meal groups');status.setAttribute('aria-label','Rotation status');status.hidden=!appPlansMeals();body.append(group,status);
  const actions=document.createElement('div');actions.className='meal-unified-actions';const apply=document.createElement('button'),cancel=document.createElement('button');apply.type=cancel.type='button';setIconButton(apply,'save','Apply to selected recipes');setIconButton(cancel,'cancel','Cancel bulk edit');cancel.onclick=d.close;actions.append(apply,cancel);d.panel.append(body,actions);
  function changed(){const summary=[];if(groupChange?.add)summary.push('Add to '+groupChange.groups.join(', '));if(groupChange?.remove)summary.push('Remove from '+groupChange.sourceGroup);group.textContent=summary.join(' · ')||'Meal groups';status.textContent=rotation===''?'Rotation status':recipeStatusLabel(rotation);apply.disabled=!bulkGroupChangePending(ids,groupChange)&&!ids.some(key=>rotation!==''&&recipeStatus(meals.find(meal=>String(meal.id)===key))!==rotation)}
  group.onclick=()=>chooseBulkGroups(groupChange,value=>{groupChange=value;changed()},()=>group);

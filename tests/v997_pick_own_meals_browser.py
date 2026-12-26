@@ -132,6 +132,8 @@ def run(b, base, name):
     ev("()=>{showTop=true;render()}"); p.wait_for_timeout(300); shot('13-on-again'); assert p.locator('.week-decided-button').count() == 1 and p.locator('.plan-card-group').count() >= 5
     undo(); assert not ev('appPlansMeals()') and week() == {'Mon': 'Lemon pea pasta', 'Thu': 'Dinner at Grandma’s', 'Sat': 'Paused pie'}, week(); redo(); assert week() == w
     ev('()=>validateBackupStorage(captureBackupStorage())'); p.reload(); p.wait_for_timeout(1000); assert week() == w, (w, week())
+    # X in Settings takes the switch back too
+    settings(); sw().click(); p.wait_for_timeout(400); (p.get_by_role('button', name='Not now').click(), p.wait_for_timeout(300)) if p.get_by_role('button', name='Not now').count() else None; assert not ev('appPlansMeals()'); p.get_by_label('Cancel settings').first.click(); p.wait_for_timeout(500); assert ev('appPlansMeals()') and week() == w and ev('JSON.stringify(mealPlans[0].weekdayCategories)') == sched, week()
     assert not errors, errors
     print('PASS', name)
 
@@ -139,5 +141,7 @@ def run(b, base, name):
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))); threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
-    for f in sys.argv[1:] or ['index.html', 'meal-rotation-test.html']: run(b, f'http://127.0.0.1:{server.server_port}/', f)
+    files = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
+    if files == ['meal-rotation-test.html']: files.insert(0, 'index.html')  # the test page starts from the sample week made there
+    for f in files: run(b, f'http://127.0.0.1:{server.server_port}/', f)
     b.close()

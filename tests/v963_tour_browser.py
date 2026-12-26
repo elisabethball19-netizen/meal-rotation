@@ -7,6 +7,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
+import setup_walk as sw
 import sides_batch127_browser as sb
 sb.fixture.HOOK += "window.h963={x:src=>eval(src)};"
 OUT = Path('/tmp/v963'); OUT.mkdir(exist_ok=True)
@@ -125,7 +126,7 @@ def run(browser, name):
     p_base = 'http://localhost:8765'
     for answer in ('Show me around', 'Not now'):
         c, p = fresh(); offer = p.get_by_role('dialog', name='Your week is ready'); press = lambda n: ((p.locator('.onboarding-next') if n == 'Next' else p.get_by_role('button', name=n, exact=True).last).click(), p.wait_for_timeout(500), p.wait_for_function("!document.querySelector('.meal-tour-waiting')"))
-        press('Get started'); press('Every night')
+        sw.to_recipes(p); sw.tap(p, 'No recipes yet'); sw.pick_nights(p)
         for _ in range(8):
             go = p.locator('.onboarding-next'); last = go.inner_text(); go.click(); p.wait_for_timeout(500)
             if not p.locator('#onboardingTitle').count(): break

@@ -2,6 +2,7 @@
 Run: python3 -m http.server 8765, then python3 tests/v985_night_groups_browser.py [index.html|meal-rotation-test.html]"""
 import os, sys
 from playwright.sync_api import sync_playwright
+import setup_walk as sw
 BASE = os.environ.get('BASE', 'http://localhost:8765'); SHOTS = os.environ.get('SHOTS')
 FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
 KINDS = ['Tacos', 'Pasta', 'Soup', 'Slow cooker', 'Stir-fry', 'Pizza', 'Asian', 'Casserole', 'Breakfast for dinner', 'Leftovers']
@@ -17,7 +18,7 @@ def run(b, file):
     def row(n): p.locator('[aria-modal=true] .setup-pick').filter(has=p.get_by_text(n, exact=True)).click(); p.wait_for_timeout(120)
     label = lambda d: p.locator('.setup-day-card[aria-label^="%s:"]' % d).get_attribute('aria-label')
     p.goto(BASE + '/' + file); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(400)
-    click('Get started'); click('Tuesday'); click('Saturday'); click('Next'); click('No recipes yet')
+    sw.to_kinds(p, ['Tuesday', 'Saturday'])
     p.get_by_placeholder('Add your own…').fill('Grandma’s slow Sunday suppers and other very long favorites'); p.keyboard.press('Enter'); p.wait_for_timeout(250)
     for t in KINDS: p.locator('.onboarding-themes label').filter(has=p.get_by_text(t, exact=True)).locator('input').check()
     click('Next'); was = {d: label(d).split(': ')[1] for d in ('Tuesday', 'Saturday')}

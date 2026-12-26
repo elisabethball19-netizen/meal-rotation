@@ -4091,7 +4091,7 @@ body:has(#onboardingWelcome) .tab-actions>:is(#undo,#redo,#settings,#help,#copyL
 .plan-meal-card:not(.plan-card-expanded) .leftover-extra-actions{display:none}
 .plan-meal-card .leftover-also-cook .plan-card-recipe>.mealname{flex:1 1 auto;width:auto}
 .plan-meal-card .leftover-also-cook .leftover-extra-actions{width:calc(100% + 45px)}
-.setup-other-nights{margin-top:20px}.setup-other-nights .setup-pick{align-items:flex-start;padding:11px 0}.setup-other-nights .setup-pick small{display:block;margin-top:2px;color:#69707d;font-size:13.5px;line-height:1.35}
+.setup-other-nights{margin-top:20px}.setup-other-nights.setup-ask{margin-top:4px}.onboarding-copy.setup-quiet{margin:14px 0 0;font-size:15px;color:#66717d}.setup-nights-head{margin-top:22px}.onboarding-themes>.group-ideas-kind:not(:first-child){margin-top:18px}.plan-nights-note{margin:14px 0 0;font-size:15px;line-height:1.4}.setup-first-week .plan-span-row{border-bottom:1px solid #e6e9ee}.setup-first-week .group-ideas-kind:not(:first-child){margin-top:18px}.setup-meal-picker [aria-current=true]{font-weight:600}.setup-other-nights .setup-pick{align-items:flex-start;padding:11px 0}.setup-other-nights .setup-pick small{display:block;margin-top:2px;color:#69707d;font-size:13.5px;line-height:1.35}
 .leftover-eat-on{margin:14px 0 4px}
 .leftover-eat-label{margin:0 0 6px;font-size:16px}
 .leftover-day-circles{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px}

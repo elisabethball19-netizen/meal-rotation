@@ -3,6 +3,7 @@ Both app files at 360px: suggestions, edited name, empty and taken names, Back, 
 Run: python3 -m http.server 8765, then python3 tests/v955_combine_groups_browser.py [index.html|meal-rotation-test.html]"""
 import json, os, sys
 from playwright.sync_api import sync_playwright
+import setup_walk as sw
 BASE = os.environ.get('BASE', 'http://localhost:8765')
 SHOTS = os.environ.get('SHOTS')
 FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
@@ -27,17 +28,12 @@ def run(b, file):
     ideas = lambda p: p.locator('.setup-combine-chips button').all_inner_texts()
     step = lambda p: p.locator('#onboardingStep').inner_text()
     def fits(p): assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), 'sideways scroll'
-    def start(p, cook):
-        click(p, 'Get started')
-        for d in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']:
-            if d in cook: click(p, d)
-        click(p, 'Next')
     counts = {'Veggies': 28, 'Slow cooker': 20, 'Soup': 15, 'Pasta': 14, 'Tacos': 10, 'Casserole': 7}
     many = [{'@type': 'Recipe', 'name': 'Dish %s %d' % (chr(65 + g), n), 'keywords': tag, 'recipeIngredient': ['1 cup thing'], 'recipeInstructions': ['Cook.']} for g, (tag, c) in enumerate(counts.items()) for n in range(c)]
-    p = page(); start(p, ['Tuesday', 'Saturday'])
+    p = page(); sw.to_recipes(p)
     with p.expect_file_chooser() as fc: p.locator('.setup-import-row', has_text='Recipe file').click()
     fc.value.set_files({'name': 'big.json', 'mimeType': 'application/json', 'buffer': json.dumps(many).encode()}); p.wait_for_timeout(900)
-    click(p, 'Next'); click(p, 'Next')
+    click(p, 'Next'); sw.pick_nights(p, ['Tuesday', 'Saturday']); click(p, 'Next'); click(p, 'Next')
     assert nights(p) == ['Tuesday: Slow cooker', 'Saturday: Soup'] and ideas(p) == ['Soup + Slow cooker'], (nights(p), ideas(p)); shot(p, '1-idea'); fits(p)
     # nothing happens on cancel or phone Back
     click(p, 'Soup + Slow cooker'); name = p.get_by_label('New group name'); assert name.input_value() == 'Soup and slow cooker'; shot(p, '2-name')
@@ -65,13 +61,13 @@ def run(b, file):
     assert long in p.locator('#list').inner_text() or long.upper() in p.locator('#list').inner_text().upper()
     p.locator('button[aria-label^=Undo]').first.click(); p.wait_for_timeout(700); assert not core(p)['meals'] and long not in core(p)['cats']
     # no import: starters from both kinds; as many nights as groups -> no suggestion
-    q = page(); start(q, ['Friday']); click(q, 'No recipes yet')
+    q = page(); sw.to_kinds(q, ['Friday'])
     for t in ['Tacos', 'Rice bowls']: q.locator('.onboarding-themes label').filter(has=q.get_by_text(t, exact=True)).locator('input').check()
     click(q, 'Next'); assert ideas(q) == ['Tacos + Rice bowls']; click(q, 'Tacos + Rice bowls'); click(q, 'Combine groups')
     assert nights(q) == ['Friday: Tacos and rice bowls'] and q.locator('.setup-loose').count() == 0, nights(q)
     click(q, 'Next'); assert q.locator('.setup-starters .group-ideas-kind').count() == 1 and q.locator('.setup-starters input:checked').count() == 6
     click(q, 'Finish'); q.wait_for_timeout(1000); assert {m['cat'] for m in core(q)['meals']} == {'Tacos and rice bowls'} and len(core(q)['meals']) == 6
-    r = page(); start(r, ['Friday', 'Saturday', 'Sunday']); click(r, 'No recipes yet')
+    r = page(); sw.to_kinds(r, ['Friday', 'Saturday', 'Sunday'])
     for t in ['Tacos', 'Rice bowls']: r.locator('.onboarding-themes label').filter(has=r.get_by_text(t, exact=True)).locator('input').check()
     click(r, 'Next'); assert r.locator('.setup-combine').count() == 0
     assert not errors, errors

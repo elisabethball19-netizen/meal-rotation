@@ -2,6 +2,7 @@
 setup shares nights when there are more groups than nights. Run: python3 -m http.server 8765, then python3 tests/tags_light_browser.py"""
 import os
 from playwright.sync_api import sync_playwright
+import setup_walk as sw
 BASE = os.environ.get('BASE', 'http://localhost:8765')
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
@@ -36,7 +37,7 @@ with sync_playwright() as pw:
     # setup: 8 groups on 7 nights -> one group per night, the extra one waits without a night (v953)
     p = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/index.html'); p.wait_for_timeout(1500)
-    p.get_by_role('button', name='Get started').click(); p.get_by_role('button', name='Every night').click(); p.get_by_role('button', name='Next').click(); p.get_by_role('button', name='No recipes yet').click()
+    sw.to_kinds(p)
     for th in ['Tacos', 'Pasta', 'Soup', 'Pizza', 'Curry', 'Stir-fry', 'Burgers', 'Casserole']:
         p.locator('.onboarding-themes label', has_text=th).first.locator('input').check()
     p.get_by_role('button', name='Next').click(); p.wait_for_timeout(300)
@@ -72,12 +73,11 @@ with _spw() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox']); errs = []
     x = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); x.on('pageerror', lambda e: errs.append(str(e)))
     x.goto(BASE + '/index.html'); x.wait_for_timeout(1500)
-    x.get_by_role('button', name='Get started').click(); x.get_by_role('button', name='Every night').click()
-    for d in ['Thursday', 'Friday', 'Saturday', 'Sunday']: x.get_by_role('button', name=d, exact=True).click()
-    x.get_by_role('button', name='Next').click()
+    sw.to_recipes(x)
     with x.expect_file_chooser() as chosen: x.locator('.setup-import-row', has_text='Recipe file').click()
     chosen.value.set_files(board.name); x.wait_for_timeout(1500)
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(200)
+    sw.pick_nights(x, ['Monday', 'Tuesday', 'Wednesday']); x.get_by_role('button', name='Next').click(); x.wait_for_timeout(200)
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
     x.get_by_role('button', name='Next').click(); x.wait_for_timeout(300)
     x.get_by_role('button', name='Finish', exact=True).click(); x.wait_for_timeout(1500)
