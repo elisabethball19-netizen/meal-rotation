@@ -1229,6 +1229,7 @@ function openHelpModal(){
    ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Appears once you tick something. Hides what you’ve ticked, or shows it again.')]],
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it, or just hold the item. When items are sorted by meal, tapping an item edits it. The trash can ',art(appIconSvg.delete),' there takes it off this week’s list only.']],
+  ['Merged items',['When items are in store sections, similar ones share a row, like lime juice and lime wedges. Tap the row to see each one, or to unmerge them. To merge others, tap ',art(appIconSvg.more),' and Merge items. The app remembers both.']],
   ['Tap a section name','Tap a name like Produce to close that section, and again to open it.'],
   ['Your store’s sections',['When items are in store sections, hold an item or a section name and drag it. The app remembers the order. Tap ',art(appIconSvg.more),' and Store sections to add, rename or delete one.']],
   ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],
