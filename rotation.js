@@ -1203,7 +1203,7 @@ function openHelpModal(){
    ...live('.master-edit-groups','Edit groups','Add, rename or delete a group.'),
    ...live('.master-layout-toggle','More','Reorder your groups, tidy up recipes or see suggested groups.')]],
   ['Tap a group',['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']],
-  ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' beside ',bold('In rotation'),' adds one to that group.']],
+  ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' inside an open group adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
   ['Shared meals','A meal can be in more than one group. If you edit it in one, it may change in the others too.'],
