@@ -106,19 +106,19 @@ def run(b, base, name):
     sec = p.locator('.planned-ahead-card'); assert sec.count() == 1 and sec.locator('.plan-span-row').count() == 6
     order = ev("()=>{const l=[...document.querySelectorAll('.plan-meal-card,.planned-ahead-card,.extra-meals-card:not(.planned-ahead-card)')];return [l.at(-2).classList.contains('planned-ahead-card'),l.at(-1).classList.contains('extra-meals-card')]}")
     assert order == [True, True], order
-    sec.locator('.plan-ahead-chevron').nth(2).click(); p.wait_for_timeout(200)
+    sec.locator('.plan-span-row .plan-ahead-chevron').nth(2).click(); p.wait_for_timeout(200)
     ev("()=>{const r=document.querySelector('.planned-ahead-card').getBoundingClientRect();scrollBy(0,r.top-150)}"); shot('meals-page')
     assert ev('document.documentElement.scrollWidth') <= 360
     sec.locator('.plan-span-name').first.click(); p.wait_for_timeout(500); assert ev('!!recipeViewer') and names[0] in p.locator('.recipe-viewer, #recipeViewer, body').first.inner_text()
     p.go_back(); p.wait_for_timeout(500); assert not ev('!!recipeViewer')
     # delete there: at once, with Undo
-    if not sec.locator('.plan-ahead-actions').count(): sec.locator('.plan-ahead-chevron').nth(2).click()
+    if not sec.locator('.plan-ahead-actions').count(): sec.locator('.plan-span-row .plan-ahead-chevron').nth(2).click()
     p.get_by_label('Delete plan for Wed, Jan 6, 2027').click(); p.wait_for_timeout(300); assert len(plans()) == 5
     p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(300); assert len(plans()) == 6
     # Next week lists only what is after next week
     ev('()=>{rotationWeekOffset=1;renderList()}'); assert p.locator('.planned-ahead-card .plan-span-row').count() == 6
     ev('()=>{rotationWeekOffset=0;renderList()}')
-    ev('()=>{savePlannedMeals(activePlanId,[]);renderList()}'); assert p.locator('.planned-ahead-card').count() == 0
+    ev('()=>{savePlannedMeals(activePlanId,[],{});renderList()}'); assert p.locator('.planned-ahead-card').count() == 0
 
     # --- this week and next week: a span from today, one Undo puts every day back
     week = lambda w: ev("w=>{const s=w?previewMealPlanAdvance():{plan:mealPlans[0],entries:recipePlanEntries(activePlanId)};return Object.fromEntries(s.entries.filter(e=>!e.linkedTo).map(e=>[e.day,e.meal.name]))}", w)
@@ -133,7 +133,7 @@ def run(b, base, name):
     assert ev('history.length') == depth + 1
     p.locator('#undo').click(); p.wait_for_timeout(300); assert (week(0), week(1), plans()) == (t0, n0, []), (t0, week(0), n0, week(1))
     p.locator('#redo').click(); p.wait_for_timeout(300); assert (week(0), week(1)) == (t1, n1), (t1, week(0), n1, week(1))
-    ev('()=>savePlannedMeals(activePlanId,[])'); assert (week(0), week(1)) == (t0, n0), ('back to usual', t0, week(0), n0, week(1), want)
+    ev('()=>savePlannedMeals(activePlanId,[],{})'); assert (week(0), week(1)) == (t0, n0), ('back to usual', t0, week(0), n0, week(1), want)
 
     # --- a dinner typed by name on Next week
     openit(); field('Dec 30'); p.get_by_label('Search recipes to plan').fill('Ham dinner'); p.locator('.plan-ahead-custom').click(); p.get_by_label('Groceries for this one-time meal').fill('1 ham'); save()

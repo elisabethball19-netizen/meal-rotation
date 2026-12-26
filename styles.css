@@ -4167,6 +4167,13 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .planned-ahead-card .plan-span-name{font-size:calc(15px * var(--meal-text-factor, 1))}
 .planned-ahead-card .plan-ahead-chevron{color:inherit}
 .days-chip.has-month b{font-size:13px}
+/* O41: a name for the days planned ahead */
+.plan-name-head{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:transparent;padding:8px 6px 4px 0;font:inherit;color:#242424;text-align:left}
+.plan-name-head span{flex:1;min-width:0}.plan-name-head b{display:block;font-weight:600;font-size:calc(15px * var(--meal-text-factor, 1));line-height:1.25;overflow-wrap:anywhere}.plan-name-head small{font-size:13px;color:#5a6672}.plan-name-head svg{flex:none;color:#5a6672}
+.plan-name-other{margin:12px 0 4px;font-size:13px}
+.planned-ahead-head{display:flex;align-items:center;min-height:44px}
+.planned-ahead-title{flex:1;min-width:0;min-height:44px;border:0;background:transparent;padding:4px;font:inherit;color:inherit;text-align:left}.planned-ahead-title strong{display:block;overflow-wrap:anywhere}.planned-ahead-title small{display:block;font-size:13px;color:#5a6672}
+.planned-ahead-edit{color:#5a6672}
 /* S287: a week marked as decided */
 .week-decided-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 6px;padding:8px 12px;border:1px solid #e2e2e2;border-radius:12px;background:#fafafa;color:#626262;font:inherit;font-size:15px;cursor:pointer}
 .week-decided-button[aria-pressed=true]{border-color:#3f7a5c;background:#e9f4ee;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
