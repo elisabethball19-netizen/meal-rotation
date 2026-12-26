@@ -4185,7 +4185,6 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .week-decided-mark{display:inline-flex;flex:none;color:#3f7a5c}.week-decided-mark svg{width:14px;height:14px}
 .week-selector .week-decided-mark{margin-left:-3px}
 .rotation-week-controls:has(.week-decided-mark){gap:5px}.rotation-week-controls:has(.week-decided-mark)>.start-week-text{padding-left:3px}/* both checks and Start next week on one line at 360px */
-.grocery-week-line:has(.week-decided-mark){letter-spacing:-.2px}.grocery-week-line .week-decided-mark{margin:0 2px 0 1px;vertical-align:-2px}
 /* S282: Show amounts in (Scale window) and the line above Ingredients */
 .recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-row{display:flex;gap:6px;margin:8px 0 0}
 .recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
@@ -4194,7 +4193,8 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 /* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
 .name-line-opens{cursor:pointer}
-#mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 2px 6px #0002!important;color:#333!important;display:grid;place-items:center}
+#mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1.5px solid #74a28b!important;border-radius:11px;background:#e1f0e8!important;box-shadow:0 3px 9px #0004!important;color:#22563c!important;display:grid;place-items:center}#mealBottomNav .add-recipe-fab svg{stroke-width:2.3}/* v1007 (her ask 2026-12-25 10:05 PM): the current tab's greens, so it stands out */
+body:has(.add-recipe-fab.on-meals) #list::after{content:"";display:block;height:50px}/* v1007: the end of Meals scrolls clear of the + (Other meals has its own +) */
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:22px 0 0}
 #editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
 /* v1001 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */

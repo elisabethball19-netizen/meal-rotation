@@ -125,6 +125,9 @@ new MutationObserver(records=>{
 /* S276: a pop-up that opened another one as it closed (Coming up > Show trip groceries) left its step behind, so one Back did nothing.
    Once no pop-up is open, steps of closed ones are taken back too. */
 function dropSpentGroupSteps(){setTimeout(()=>{const state=window.history.state;if(groupHistoryClosing||groupDialogStack.length||editId!==null||recipeViewer||recipeEditorReturn||editorHistoryClosing||!state?.mealRotationGroupDialog||state.mealRotationRecipeViewer||state.mealRotationEditor||state.mealRotationSelection||state.mealRotationSetup)return;stepGroupHistoryBack()},30)}
+/* v1007 (her report 2026-12-25 10:08 PM): the 'Importing...' message gives its Back step back a moment after it closes; an editor opened before that was
+   closed by it and the imported recipe was lost. Resolves once closed pop-ups have no step left. */
+async function groupStepsSettled(){const started=Date.now();for(let calm=0;calm<2&&Date.now()-started<2500;){await new Promise(resolve=>setTimeout(resolve,40));const spent=groupHistoryClosing||groupDialogStack.some(layer=>!layer.overlay.isConnected)||!groupDialogStack.length&&!!window.history.state?.mealRotationGroupDialog;calm=spent?0:calm+1}}
 function stepGroupHistoryBack(){groupHistoryClosing=true;groupHistorySettled=new Promise(resolve=>resolveGroupHistory=resolve);window.history.back()}
 function beginGroupSelectionHistory(){if(!window.history.state?.mealRotationSelection)window.history.pushState({...window.history.state,mealRotationView:{view:'groups',planId:activePlanId},mealRotationSelection:true},'')}
 window.addEventListener('load',()=>dropSpentGroupSteps());/* closed by a reload */
@@ -312,11 +315,6 @@ function appendWeekDecided(list,week){
  const on=weekIsDecided(plan,week),name=week?'next week':'this week',button=document.createElement('button');button.type='button';button.className='week-decided-button';button.setAttribute('aria-pressed',String(on));
  if(on)button.innerHTML=weekDecidedCheck;const text=document.createElement('span');text.textContent=on?name[0].toUpperCase()+name.slice(1)+' is decided':'Mark '+name+' as decided';button.append(text);
  button.onclick=()=>{const y=scrollY;setWeekDecided(plan.id===activePlanId?mealPlans.find(p=>p.id===activePlanId):plan,week,!on);scrollTo({top:y,behavior:'instant'});document.querySelector('.week-decided-button')?.focus({preventScroll:true})};list.append(button);
-}
-/* The Shopping List's week: every tab that is shopped for and has meals is decided. */
-function shoppingWeekDecided(period){
- const tabs=showMealPlanTabs&&mealPlans.length>1,plans=mealPlans.filter(p=>tabs?!masterGroceryExcludedPlanIds.has(String(p.id)):p.id===activePlanId),weeks={current:[0],next:[1],both:[0,1]}[period];
- if(!weeks||!plans.some(p=>p.decidedWeeksV1))return false;return weeks.every(week=>{const planned=plans.filter(p=>p.decidedWeeksV1?.[decidedWeekDate(p,week)]||decidedWeekEntries(p,week).length);return planned.length>0&&planned.every(p=>weekIsDecided(p,week))});
 }
 function rotationWeekControls(){
  const decidedPlan=mealPlans.find(p=>p.id===activePlanId);if(decidedPlan)followDecidedWeek(decidedPlan,rotationWeekOffset);
@@ -7817,6 +7815,7 @@ function editorHasPendingChanges(){
  if(editId===null||!document.querySelector('#editor .editor'))return false;
  if(scheduledMealEditor&&scheduledMealEditor.oneTime!==!!scheduledMealEditor.current)return true;
  const meal=meals.find(m=>m.id===editId);if(!meal)return false;
+ if(newRecipeDraftId===meal.id&&meal.importSourceId)return true;/* v1007: an imported recipe that was never saved asks before Back drops it */
  const byId=id=>document.getElementById(id);
  const prep=parseDurationInput(byId('prep')?.value||'');
  const total=parseDurationInput(byId('totaltime')?.value||'');

@@ -1,5 +1,5 @@
-"""O46 (v1007): recipes tagged Company come first in the list for a planned day, for everyone, and in Suggest the rest (not in an ordinary week picked by hand).
-Then sure main dishes, then the rest; sides only by searching. Both app files at 360px. Run: python3 tests/v1007_company_first_browser.py (shots in /tmp/v1007)"""
+"""O46 (v1009): recipes tagged Company come first in the list for a planned day, for everyone, and in Suggest the rest (not in an ordinary week picked by hand).
+Then sure main dishes, then the rest; sides only by searching. Both app files at 360px. Run: python3 tests/v1009_company_first_browser.py (shots in /tmp/v1009)"""
 import json
 import threading
 from datetime import datetime, timezone
@@ -8,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path('/tmp/v1007'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1009'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
 
 
