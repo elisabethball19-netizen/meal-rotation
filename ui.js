@@ -3327,6 +3327,7 @@ function openGroceryMoreMenu(expandAll,expandState){
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
  row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store sections',()=>openStoreOrder(()=>renderList({readOnly:true})));/* O40 */
+ if(removedGroceriesShown().length)row('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','Put back removed items',()=>putBackRemovedGroceries(()=>renderList({readOnly:true})));/* S307 */
  /* S241 (her ask 2026-12-21 7:28 PM): trip food (and company's snacks) onto the shopping list from the page itself */
  row('<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>','Add '+EVENT_GROCERY_TITLE.trip.toLowerCase(),()=>openEventGroceries('trip'));
  row('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>','Add '+EVENT_GROCERY_TITLE.company.toLowerCase(),()=>openEventGroceries('company'));

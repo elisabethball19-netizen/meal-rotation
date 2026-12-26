@@ -73,16 +73,16 @@ def run(browser, name):
     p.wait_for_timeout(500)
     after = p.evaluate('batch11.manual()')
     assert ['Eggs', False, True] in after and not any(x[0] == 'Eggs' and x[1] for x in after), after
-    # Deleting a repeating item stops it repeating.
+    # v1028: the trash takes a repeating item off this week's list only; switching Repeat weekly off is what stops it.
     p.evaluate('batch11.groceries()')
     p.evaluate('batch11.edit("Eggs")')
     d = p.get_by_role('dialog', name='Edit grocery item', exact=True)
-    d.get_by_role('button', name='Delete grocery item', exact=True).click()
+    d.get_by_role('button', name="Remove from this week's list", exact=True).click()
     p.wait_for_timeout(150)
-    assert p.evaluate('batch11.templates()') == [] and not any(x[0] == 'Eggs' for x in p.evaluate('batch11.manual()'))
+    assert p.evaluate('batch11.templates()') == [['Eggs', True]] and not any(x[0] == 'Eggs' for x in p.evaluate('batch11.manual()'))
     assert not errors, errors
     c.close()
-    print('PASS', name, 'batch 11 revised: Repeat weekly switch in add/edit dialog, no Regular items button, repeats on Start next week, off/delete stops it', flush=True)
+    print('PASS', name, 'batch 11 revised: Repeat weekly switch in add/edit dialog, no Regular items button, repeats on Start next week, off stops it, trash is this week only', flush=True)
 
 
 if __name__ == '__main__':
