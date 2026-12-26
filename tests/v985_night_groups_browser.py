@@ -8,7 +8,7 @@ FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
 KINDS = ['Tacos', 'Pasta', 'Soup', 'Slow cooker', 'Stir-fry', 'Pizza', 'Asian', 'Casserole', 'Breakfast for dinner', 'Leftovers']
 
 def run(b, file):
-    errors = []; p = b.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=2).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+    errors = []; p = sw.keep_all(b.new_context(viewport={'width': 360, 'height': 640}, device_scale_factor=2)).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
     def click(name): p.get_by_role('button', name=name, exact=True).click(); p.wait_for_timeout(250)
     def shot(n):
         if SHOTS: p.screenshot(path='%s/%s-n%s.png' % (SHOTS, file.split('.')[0], n))
