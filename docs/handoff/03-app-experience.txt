@@ -270,3 +270,6 @@ Side windows save on the first try even when the card re-draws while the window 
 
 RECIPES PAGE, OPENING AND ADDING (v997 and v1002, O39, awaiting phone look)
 The page and bottom tab once called Meal Groups are called Recipes (book icon); older lines here still say Meal Groups page. A tap anywhere on a meal's name line opens its recipe; the arrow menu starts with Open recipe. The floating + (bottom right, on Meals and Recipes; pale green) stays still while scrolling and goes away with the bottom bar (selecting, reordering, windows, editor). It opens 'Add a recipe'. Save with no group ticked asks once: X returns to the draft, the check with nothing ticked keeps it under Unassigned meals. The + inside a group adds straight to that group. Edit recipe: import row on top for new and partly filled recipes, at the bottom as 'Import again' when it has ingredients and steps.
+
+SUGGEST MEAL (v1029, S308, awaiting phone look)
+Only while 'Plan my meals for me' is off: an opened empty day shows Suggest meal beside Choose meal. It shows one idea with its group and when it was last cooked; the check uses it, Another idea shows a different one, X or phone Back leaves the day empty. Suggest from is remembered; a place with nothing left to suggest is muted.
