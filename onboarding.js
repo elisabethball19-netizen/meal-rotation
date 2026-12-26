@@ -204,7 +204,7 @@ const SETUP_STARTERS={
 const SETUP_MOODS=['Easy','Fun','New meals','Favorites','Comfort food','Family recipes'];
 const SETUP_MOOD_STARTERS={Easy:['Classic cheeseburgers','Chicken Caesar wraps','Honey mustard salmon','Peanut noodles with chicken'],Fun:['Veggie naan pizzas','Breakfast burritos','Chicken burrito bowls','Fish stick tacos'],'New meals':['Korean-style beef bowls','Thai red curry with shrimp','Crispy tofu with peanut sauce','Mediterranean chickpea bowls'],'Comfort food':['Meatloaf with mashed potatoes','Skillet shepherd’s pie','Grilled cheese and tomato soup','Chicken, broccoli and rice casserole']};
 let obFlow=null;
-function resetObFlow(){obFlow={step:'welcome',nights:new Set(),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set(),benched:new Set(),touched:false,combined:new Map(),leftovers:true,closed:new Set(),plan:null,group:null,week:new Map()}}
+function resetObFlow(){obFlow={step:'welcome',nights:new Set(),themes:new Set(),own:[],picks:new Map(),autoSeen:new Set(),tags:new Set(),imported:null,singles:new Set(),starters:new Map(),withDinners:new Set(),benched:new Set(),touched:false,combined:new Map(),leftovers:true,closed:new Set(),plan:'yes',group:null,week:new Map()}}
 /* v956 (O33): with one to three cooking nights, the other nights eat what was cooked unless 'Plan nothing' is chosen. */
 function obLeftoversAsk(){const n=obCook().length;return n>0&&n<=3}
 /* v1003 (O38, her go 2026-12-25 8:27 PM): setup first asks whether the app plans the meals. plan 'no' = pick my own (a first week picked by hand, weeks start
@@ -246,7 +246,7 @@ function loadObDraft(){
  let d=null;try{d=JSON.parse(window.localStorage.getItem(SETUP_DRAFT_KEY)||'null')}catch(_){}
  if(d?.step==='nights')d.step='ask';if(!d||!SETUP_STEPS.includes(d.step))return;const old=!('plan'in d)&&d.step!=='ask';/* a setup left half done before v1003 was always planned by the app and sorted into groups */
  try{const items=Array.isArray(d.imported)?d.imported:[];
-  Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),benched:new Set(d.benched||[]),touched:d.touched===true||d.preset===true,combined:new Map(d.combined||[]),leftovers:d.leftovers!==false,closed:new Set(d.closed||[]),plan:old?'yes':d.plan||null,group:old?'sort':d.group||null,week:new Map(d.week||[]),imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
+  Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),benched:new Set(d.benched||[]),touched:d.touched===true||d.preset===true,combined:new Map(d.combined||[]),leftovers:d.leftovers!==false,closed:new Set(d.closed||[]),plan:old?'yes':d.plan||'yes',group:old?'sort':d.group||null,week:new Map(d.week||[]),imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
  if(obFlow.step==='starters'&&obSkipsStarters())obFlow.step=obOwn()?'week':obSplit()?'groups':'which';/* left on a step it no longer needs */
  }catch(_){resetObFlow();clearObDraft()}
 }
@@ -310,7 +310,7 @@ function setupCommitStarters(groups){
   const meal={...base,id:id++,cat:g.name,linkGroup:''};meals.push(meal);ids.push(meal.id)}
  return ids;
 }
-// One tap picks one: a round button, the choice and a quiet line under it. Nothing is picked until the person taps (rule 49).
+// One tap picks one: a round button, the choice and a quiet line under it. Nothing is picked until the person taps (rule 49), except Yes on setup's first question.
 function obChoices(label,options,value,choose,headed=false){
  const box=document.createElement('div');box.className='setup-other-nights'+(headed?'':' setup-ask');box.setAttribute('role','radiogroup');box.setAttribute('aria-label',label);if(headed){const head=document.createElement('p');head.className='group-ideas-kind';head.textContent=label;box.append(head)}
  for(const [id,text,note]of options){const b=document.createElement('button'),chosen=value===id;b.type='button';b.className='recipe-bulk-choice setup-pick'+(chosen?' is-current':'');b.setAttribute('role','radio');b.setAttribute('aria-checked',String(chosen));const dot=document.createElement('span');dot.className='setup-pick-dot';const t=document.createElement('span');t.textContent=text;if(note){const small=document.createElement('small');small.textContent=note;t.append(small)}b.append(dot,t);b.onclick=()=>choose(id);box.append(b)}
@@ -484,8 +484,8 @@ function renderOnboardingWelcome(){
  }else if(obFlow.step==='ask'){
   title.textContent='Do you want us to plan your meals?';
   card.append(obChoices(title.textContent,[['yes','Yes, plan my week','You choose the nights you cook and the kinds of meals you like. We fill in each week, and you can change anything.'],['no','No, I’ll pick my own','Each week starts empty and you choose the meals. We still make your shopping list.']],obFlow.plan,value=>{obFlow.plan=value;renderOnboardingWelcome()}));
-  const later=document.createElement('p');later.className='onboarding-copy setup-quiet';later.textContent='You can switch any time in Settings.';card.append(later,obNeed());
-  obNav(card,'Next',()=>{if(obFlow.plan)obGo('import');else document.getElementById('onboardingStatus').textContent='Select yes or no first.'},{back:()=>obBack('welcome')});
+  const later=document.createElement('p');later.className='onboarding-copy setup-quiet';later.textContent='“Yes” is recommended for the easiest meal planning. You can change this later in Settings.';card.append(later);/* v1027 (her ask 2026-12-26 2:00 PM): Yes is chosen from the start */
+  obNav(card,'Next',()=>obGo('import'),{back:()=>obBack('welcome')});
  }else if(obFlow.step==='groups'){
   // Her change 2026-12-25 8:26 PM: the cooking nights are picked right here instead of a count of groups.
   title.textContent='How should we group your meals?';
