@@ -46,7 +46,15 @@ def run(b, base, name):
     wait(400); ev("()=>{meals.find(m=>m.cat==='Quick Pasta').name=%s;const t=document.querySelectorAll('#list .plan-meal-card');persist();renderList()}" % json.dumps(LONG)); wait(300)
 
     # Meals: the blank part of the name line, and Open recipe first in the menu
-    assert fab.count() == 0
+    # v1006 (her ask 2026-12-25 10:03 PM): the same + on Meals, this week and next; at the end of the page nothing tappable is under it
+    under = '''()=>{const f=document.querySelector('.add-recipe-fab').getBoundingClientRect();return [...document.querySelectorAll('#list button,#list a,#list input,#list [role=button]')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>f.left&&r.left<f.right&&r.bottom>f.top&&r.top<f.bottom}).map(e=>e.getAttribute('aria-label')||e.textContent)}'''
+    for week in ('Next week', 'This week'):
+        p.get_by_text(week, exact=True).first.tap(); wait(500); p.evaluate('scrollTo(0,1e6)'); wait(400); assert fab.count() == 1 and p.evaluate(under) == [], (week, p.evaluate(under)); shot('meals-end-' + week[:4])
+    p.evaluate('scrollTo(0,0)'); wait(200); shot('meals'); had = count(); fab.tap(); wait(400); assert p.get_by_text('Add a recipe', exact=True).count() == 1; row('Type it in').tap(); wait(900)
+    p.locator('#cancel').tap(); wait(700); assert count() == had and ev('showTop') is True and fab.is_visible(), 'X returns to Meals'
+    fab.tap(); wait(400); row('Type it in').tap(); wait(900); p.locator('#name').fill('Added from Meals'); p.locator('#save').tap(); wait(500); p.locator('.recipe-bulk-dialog label', has_text='Sheet Pan').first.tap(); p.get_by_label('Apply selected groups').tap(); wait(1000)
+    assert last() == ['Added from Meals', 'Sheet Pan', True] and ev('showTop') is False and p.get_by_text('Added from Meals').first.is_visible(), last()
+    ev("document.getElementById('undo').click()"); wait(500); assert count() == had; tab('Meals'); p.evaluate('scrollTo(0,0)'); wait(300)
     x = ev("()=>{const c=[...document.querySelectorAll('#list .plan-meal-card')].find(c=>c.querySelector('.plan-card-recipe')&&c.querySelector('.meal-actions-toggle'));c.id='card998';const t=c.querySelector('.plan-card-recipe').getBoundingClientRect();return [t.right-28,t.top+t.height/2]}")
     p.touchscreen.tap(*x); wait(500); assert opened(); p.go_back(); wait(500); assert not opened()
     p.locator('#list .plan-meal-card .meal-actions-toggle').first.tap(); wait(400); first = p.locator('.plan-card-expanded .shared-meal-action-grid button')
