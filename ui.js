@@ -2992,6 +2992,10 @@ function appendCalendarDayNotes(list,plan){
   note.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';
   const text=document.createElement('span');text.textContent=calendarDayNoteText(d);note.append(text);note.setAttribute('aria-label',calendarDayNoteText(d)+'. Meal choices for '+card.dataset.scheduleDay);
   note.onclick=event=>{event.preventDefault();event.stopPropagation();openCalendarQuestions(date)};
+  /* Her note 2026-12-26 10:19 PM ('a lot of unnecessary room'): an empty day on a trip is one line, the suitcase and
+     'Away · <trip>' in place of the group name and the dash, the arrow still there for choosing a meal. */
+  const rec=card.querySelector('.plan-card-recipe');
+  if(d.trip&&card.classList.contains('empty-plan-card')&&rec){card.classList.add('trip-empty-card');rec.insertBefore(note,rec.querySelector('.meal-actions-toggle'));continue}
   (card.querySelector('.plan-card-content')||card).append(note);
  }
 }

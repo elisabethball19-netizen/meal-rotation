@@ -3955,6 +3955,8 @@ html{-webkit-tap-highlight-color:transparent}
 #editor.meal-editor-page:has(.meal-editor-keyboard-open),#editor .editor.meal-editor-keyboard-open{scroll-padding-bottom:48px}/* D17: a focused field is brought into view above the bar */
 /* D19 shared calendar: the day note on a week card (same size and colour as Last cooked), the Coming up window, Trip groceries and Company snacks */
 .calendar-day-note{display:flex;align-items:center;gap:5px;margin:5px 0 0;padding:2px 0;border:0;background:transparent;font:inherit;font-size:calc(12px * var(--text-factor,1));line-height:1.35;color:#4f5862;text-align:left;cursor:pointer;max-width:100%;touch-action:manipulation}
+.plan-meal-card.trip-empty-card .plan-card-group,.plan-meal-card.trip-empty-card .plan-card-recipe>.mealname,.plan-meal-card.trip-empty-card .empty-plan-note{display:none!important}
+.plan-meal-card.trip-empty-card .plan-card-recipe>.calendar-day-note{flex:1 1 auto;min-width:0;margin:0;font-size:calc(16px * var(--text-factor,1))}
 .calendar-day-note svg{flex:none}.calendar-day-note span{min-width:0;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
@@ -14818,6 +14820,10 @@ function appendCalendarDayNotes(list,plan){
   note.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';
   const text=document.createElement('span');text.textContent=calendarDayNoteText(d);note.append(text);note.setAttribute('aria-label',calendarDayNoteText(d)+'. Meal choices for '+card.dataset.scheduleDay);
   note.onclick=event=>{event.preventDefault();event.stopPropagation();openCalendarQuestions(date)};
+  /* Her note 2026-12-26 10:19 PM ('a lot of unnecessary room'): an empty day on a trip is one line, the suitcase and
+     'Away · <trip>' in place of the group name and the dash, the arrow still there for choosing a meal. */
+  const rec=card.querySelector('.plan-card-recipe');
+  if(d.trip&&card.classList.contains('empty-plan-card')&&rec){card.classList.add('trip-empty-card');rec.insertBefore(note,rec.querySelector('.meal-actions-toggle'));continue}
   (card.querySelector('.plan-card-content')||card).append(note);
  }
 }

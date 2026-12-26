@@ -244,3 +244,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-25 9:50 PM (her time) The test app cuts big imports by itself (WHY: it is only for trying the steps, and it shares its room with the regular app). 30 is Claude's number.
 - 2026-12-25 10:15 PM (her time) O46: in the list for choosing a planned day's meal, recipes tagged Company come first, then sure main dishes, then the rest; sides only by searching.
 - 2026-12-25 10:18 PM (her time) S287: the 'decided' check shows on Meals only; she didn't like it beside the week on the Shopping List.
+- 2026-12-26 10:19 PM (her time) S294: an empty trip day on Meals shrinks to one line (suitcase, 'Away · Idaho', arrow); trip days with a meal keep their card. WHY: the group name and dash took room for nothing.
