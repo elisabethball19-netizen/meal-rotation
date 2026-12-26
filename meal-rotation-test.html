@@ -4154,6 +4154,27 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
 #recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
+/* v1000 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
+.master-category-card.master-group-drag-ghost>.master-category-header{background:#eef3ef!important}
+.group-drop-bar{position:fixed;z-index:9000;left:max(14px,calc((100vw - 760px)/2 + 14px));right:max(14px,calc((100vw - 760px)/2 + 14px));height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 14px;border:2px dashed #9dbba9;border-radius:10px;background:#f5faf7;color:#2f3b48;box-shadow:0 2px 10px #0002;pointer-events:none}
+.group-drop-bar.group-drop-over{background:#e1f0e7;border-color:#3f7a5c}
+.master-group-section>.master-group-section-toggle.group-drop-here{background:#f5faf7;border-radius:10px;outline:2px dashed #9dbba9;outline-offset:-2px}
+.master-group-section>.master-group-section-toggle.group-drop-over{background:#e1f0e7;outline-color:#3f7a5c}
+.master-group-drag-ghost{transition:transform .12s ease-out}.master-group-drag-ghost.group-drop-aside-up{transform:translateY(-44px)}.master-group-drag-ghost.group-drop-aside-down{transform:translateY(44px)}
+.group-drop-slot{box-sizing:border-box;border:2px dashed #3f7a5c;border-radius:12px;background:#e9f4ee;margin-bottom:8px}
+.master-category-card.group-drop-leaving{opacity:.2}
+.master-category-header>.group-card-edit{order:0}
+.master-category-editable .master-category-title>.master-category-count.master-category-count-days{margin-right:4px!important}
+.group-place-head{margin:4px 0 8px}
+.group-place-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.group-place-buttons button{min-height:46px;padding:4px 6px;border:1px solid #e2e2e2;border-radius:8px;background:#fafafa;color:#626262;font:inherit;font-size:14px;line-height:1.2}
+.group-place-buttons button[aria-pressed=true]{background:#e9f4ee;border-color:#3f7a5c;box-shadow:0 1px 3px #0002;color:#242424;font-weight:600}
+.group-place-nights{display:flex;align-items:center;gap:5px;min-height:44px;margin:6px 0 -4px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-size:16px;text-align:left}
+.group-place-nights[hidden]{display:none}
+.group-place-nights strong{font-size:inherit;font-weight:600}
+.group-place-nights svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.group-place-note{margin:10px 0 0;font-size:14px}
+.group-night-has{margin-left:auto;padding-left:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7280;font-size:13px;font-weight:400}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -8586,6 +8607,23 @@ function installMasterGroupDragging(wrap,reset){
  const events=new AbortController(),signal=events.signal;let gesture=null,suppressClick=false;
  const on=(target,event,handler,options={})=>target.addEventListener(event,handler,{...options,signal});
  const weekdayLocked=(parent,card)=>parent?.parentElement?.dataset?.groupSection==='weekly'&&!(typeof groupReorderState!=='undefined'&&groupReorderState)&&weekdayAssignedGroups(cats).includes(card.dataset.category);/* v730 (S54): only weekly groups that HAVE a weekday are locked to weekday order */
+ /* v1000 (O45, her ask 2026-12-25 7:05 PM): a held group can also be dropped on the other heading. That heading waits at the edge of the screen while the real one is out of sight. */
+ const dropHeading={weekly:'Weekly meal groups',other:'Other meal groups'};
+ const dropKeyFor=(parent,category)=>{const from=parent?.parentElement?.dataset?.groupSection;return typeof groupReorderState!=='undefined'&&groupReorderState||!dropHeading[from]||from==='other'&&isSpiceMixGroupName(category)?null:from==='weekly'?'other':'weekly'};
+ const makeDrop=(key,height)=>{const bar=document.createElement('div');bar.className='group-drop-bar';bar.setAttribute('aria-hidden','true');const name=document.createElement('span'),hint=document.createElement('span');name.className='master-group-section-name';name.textContent=dropHeading[key];hint.className='master-group-section-count';hint.textContent='Drop here';bar.append(name,hint);bar.style.visibility='hidden';document.body.append(bar);
+  const slot=document.createElement('div');slot.className='group-drop-slot';slot.style.height=height+'px';return {key,bar,slot,over:false,before:undefined}};
+ const updateDrop=drag=>{
+  const drop=drag.drop;if(!drop)return;const box=wrap.querySelector('.master-group-section[data-group-section="'+drop.key+'"]'),head=box?.querySelector('.master-group-section-toggle'),body=box?.querySelector('.master-group-section-body');
+  const top=Math.max(0,wrap.querySelector('.master-categories-heading')?.getBoundingClientRect().bottom||0),bottom=Math.min(innerHeight,...[...document.querySelectorAll('.unified-nav-fab')].map(b=>b.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2).map(r=>r.top-8));
+  const at=head?.getBoundingClientRect(),shown=!!at&&at.top>=top-2&&at.bottom<=bottom;
+  drop.bar.style.visibility=shown?'hidden':'visible';if(drop.key==='other')drop.bar.style.top=bottom-drop.bar.offsetHeight-6+'px';else drop.bar.style.top=Math.max(70,top+6)+'px';
+  const inside=r=>r&&r.height&&drag.y>=r.top&&drag.y<=r.bottom,onBar=!shown&&inside(drop.bar.getBoundingClientRect()),inList=body&&!body.hidden&&drag.y>top&&drag.y<bottom&&inside(body.getBoundingClientRect());
+  drop.over=!!(drag.moved&&(onBar||shown&&inside(at)||inList));drop.onHeading=drop.over&&!!(onBar||shown&&inside(at));drag.ghost.classList.toggle('group-drop-aside-up',drop.onHeading&&drag.y>innerHeight/3);drag.ghost.classList.toggle('group-drop-aside-down',drop.onHeading&&drag.y<=innerHeight/3);/* the held group moves aside so the heading can be read */drop.bar.classList.toggle('group-drop-over',onBar&&drop.over);head?.classList.toggle('group-drop-here',shown);head?.classList.toggle('group-drop-over',shown&&drop.over);drag.card.classList.toggle('group-drop-leaving',drop.over);
+  /* the open Other list also takes the exact spot; Weekly keeps its own night order, and two columns only take the section */
+  if(drop.over&&inList&&!onBar&&drop.key==='other'&&wrap.dataset.groupsLayout!=='two'){const cards=[...body.querySelectorAll(':scope>.master-category-card')],gap=drop.slot.isConnected?drop.slot.offsetHeight+8:0;let passed=false;const next=cards.find(card=>{passed=passed||!!(gap&&drop.slot.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING);const r=card.querySelector('.master-category-header').getBoundingClientRect();return drag.y<r.top+r.height/2-(passed?gap:0)});drop.before=next?.dataset.category??null;if(drop.slot.parentElement!==body||drop.slot.nextElementSibling!==(next||null))body.insertBefore(drop.slot,next||null)}
+  else{drop.before=undefined;drop.slot.remove()}
+ };
+ const clearDrop=drag=>{const drop=drag.drop;if(!drop)return;drop.bar.remove();drop.slot.remove();drag.card.classList.remove('group-drop-leaving');wrap.querySelectorAll('.group-drop-here').forEach(x=>x.classList.remove('group-drop-here','group-drop-over'))};
  const cardsIn=parent=>[...parent.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category)&&!weekdayLocked(parent,card));/* v729 (S52): groups sit inside the Weekly/Other section bodies, so a drag only moves cards inside its own body */
  const eligible=target=>{
   if(recipeBulkMode)return null;const card=target.closest('.master-category-card');if(!card||!cats.includes(card.dataset.category)||target.closest('.master-category-meal,.editor,[contenteditable="true"]'))return null;
@@ -8599,15 +8637,19 @@ function installMasterGroupDragging(wrap,reset){
  const end=(cancel=false)=>{
   const drag=gesture;if(!drag)return;gesture=null;clearTimeout(drag.timer);cancelAnimationFrame(drag.frame);
   if(drag.phase==='drag'){
+   const moving=!cancel&&drag.drop?.over?drag.drop:null;if(moving)drag.order=[...drag.before];/* leaving the section: its own order stays */
    const changed=JSON.stringify(drag.order)!==JSON.stringify(drag.before);
    const full=masterOrderedGroups(masterDisplayOrder()),members=new Set(drag.before);let slot=0;const merged=full.map(group=>members.has(group)?drag.order[slot++]:group);/* the section's groups swap places in the full order; every other group keeps its place */
    const accepted=!cancel&&(!changed||writeMasterGroupOrder(merged));
    const final=accepted?drag.order:drag.before,top=drag.card.getBoundingClientRect().top;
    for(const category of final){const card=drag.nodes.find(card=>card.dataset.category===category);if(card){card.style.removeProperty('order');card.style.removeProperty('--group-closed-height');drag.parent.append(card)}}
    drag.parent.classList.remove('master-group-drag-active');drag.card.classList.remove('master-group-dragging');drag.ghost?.remove();
+   for(const card of drag.parent.querySelectorAll(':scope>.master-category-card'))card.style.removeProperty('--group-closed-height');clearDrop(drag);
    if(reset)reset.hidden=!!groupReorderState||!weekdayGroupOrderNeedsReset();
    if(accepted&&changed){window.scrollBy({top:drag.card.getBoundingClientRect().top-top,behavior:'instant'})}else window.scrollTo({top:drag.originalScroll,behavior:'instant'});
    drag.focus?.isConnected&&drag.focus.focus({preventScroll:true});
+   if(moving)requestAnimationFrame(()=>moveMealGroup(drag.category,moving.key==='weekly',moving.before));
+   else if(drag.blocked&&drag.moved&&!cancel&&typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.');
   }
   if(drag.phase!=='pending')suppressClick=true;
   if(drag.source==='pointer'&&wrap.hasPointerCapture(drag.id))wrap.releasePointerCapture(drag.id);
@@ -8616,10 +8658,11 @@ function installMasterGroupDragging(wrap,reset){
  const frame=now=>{
   const drag=gesture;if(drag?.phase!=='drag')return;
   const elapsed=Math.min(40,drag.last?now-drag.last:16.7)/16.7;drag.last=now;
-  const edge=65,velocity=!drag.moved?0:drag.y<edge?-Math.min(14,(edge-drag.y)/3):drag.y>innerHeight-edge?Math.min(14,(drag.y-innerHeight+edge)/3):0;
+  const edge=65,velocity=!drag.moved||drag.drop?.onHeading?0:drag.y<edge?-Math.min(14,(edge-drag.y)/3):drag.y>innerHeight-edge?Math.min(14,(drag.y-innerHeight+edge)/3):0;
   if(velocity){window.scrollBy(0,velocity*elapsed);drag.direction=Math.sign(velocity);drag.correction=0}
   drag.ghost.style.top=Math.max(4,Math.min(innerHeight-drag.height-4,drag.y-drag.offset))+'px';
-  const index=drag.order.indexOf(drag.category),next=drag.order[index+(drag.direction>0?1:-1)];
+  updateDrop(drag);
+  const index=drag.order.indexOf(drag.category),next=index<0||drag.drop?.over?null:drag.order[index+(drag.direction>0?1:-1)];
   if(drag.direction&&next){const node=drag.nodes.find(card=>card.dataset.category===next),box=node.getBoundingClientRect(),y=drag.y-drag.correction;
    if(drag.direction>0?y>box.top+box.height/2:y<box.top+box.height/2){drag.order.splice(index,1);drag.order.splice(index+(drag.direction>0?1:-1),0,drag.category);arrange(drag)}
   }
@@ -8628,18 +8671,19 @@ function installMasterGroupDragging(wrap,reset){
  const activate=drag=>{
   if(gesture!==drag||drag.phase!=='pending'||!wrap.isConnected)return;
   clearTimeout(drag.timer);if(Math.abs(scrollY-drag.originalScroll)>3){drag.phase='scroll';return}
-  if(drag.blocked){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.');return}
+  const dropKey=dropKeyFor(drag.card.parentElement,drag.category);
+  if(drag.blocked&&!dropKey){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.');return}
   drag.parent=drag.card.parentElement;drag.phase='drag';suppressClick=true;drag.nodes=cardsIn(drag.parent);drag.before=drag.nodes.map(card=>card.dataset.category);drag.order=[...drag.before];drag.focus=document.activeElement;
   const box=drag.card.getBoundingClientRect(),header=drag.card.querySelector('.master-category-header'),head=header.getBoundingClientRect();
   drag.height=head.height+2;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));
-  for(const card of drag.nodes)card.style.setProperty('--group-closed-height',card.querySelector('.master-category-header').offsetHeight+2+'px');
+  for(const card of drag.parent.querySelectorAll(':scope>.master-category-card'))card.style.setProperty('--group-closed-height',card.querySelector('.master-category-header').offsetHeight+2+'px');
   // Clip bodies without detaching the held target or changing expansion state.
   drag.parent.classList.add('master-group-drag-active');drag.card.classList.add('master-group-dragging');
   window.scrollBy({top:drag.card.getBoundingClientRect().top-(drag.startY-drag.offset),behavior:'instant'});
   drag.correction=drag.startY-(drag.card.getBoundingClientRect().top+drag.height/2);
   drag.ghost=document.createElement('div');drag.ghost.className='master-category-card master-group-drag-ghost';drag.ghost.setAttribute('aria-hidden','true');drag.ghost.inert=true;drag.ghost.append(header.cloneNode(true));
   for(const node of drag.ghost.querySelectorAll('[id]'))node.removeAttribute('id');
-  drag.ghost.style.cssText='position:fixed;left:'+box.left+'px;top:'+(drag.startY-drag.offset)+'px;width:'+box.width+'px;height:'+drag.height+'px;pointer-events:none;z-index:10010';document.body.append(drag.ghost);
+  drag.ghost.style.cssText='position:fixed;left:'+box.left+'px;top:'+(drag.startY-drag.offset)+'px;width:'+box.width+'px;height:'+drag.height+'px;pointer-events:none;z-index:10010';document.body.append(drag.ghost);if(dropKey)drag.drop=makeDrop(dropKey,drag.height);navigator.vibrate?.(15);
   if(drag.source==='pointer')wrap.setPointerCapture(drag.id);drag.frame=requestAnimationFrame(frame);
  };
  const begin=(target,x,y,source,id)=>{
@@ -9133,9 +9177,10 @@ function openHelpModal(){
  ]:[
   ['At the top','',[
    ...live('.master-filter-groups','Filter','Show only some of your groups or meals.'),
-   ...live('.master-edit-groups','Edit groups','Add, rename or delete a group.'),
+   ...live('.master-edit-groups','Edit groups','Add, rename, move or delete a group.'),
    ...live('.master-layout-toggle','More','Reorder your groups, tidy up recipes or see suggested groups.')]],
   ['Tap a group',['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']],
+  ['Move a group','Hold a group’s name, then drag it to the other heading. Or tap the group, then its pencil.'],
   ['Add a meal',['Tap ',art(appIconSvg.add),' beside ',bold('In rotation'),' to add a meal to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
@@ -12014,19 +12059,27 @@ function swapWeekMeals(planId,a,b){servingTransaction(()=>{
  const dates={a:swapSlotDate(plan,ea,a.day,a.cat),b:swapSlotDate(plan,eb,b.day,b.cat)};
  // What travels: the main meal and any recipe linked to it that day. Recorded before anything changes.
  const moves=[[ea,b,dates.b],[eb,a,dates.a]].filter(([e])=>e).map(([e,to,date])=>({from:e,to,date,items:base.filter(x=>x.day===e.day&&(x===e||x.linkedTo!=null&&String(x.linkedTo)===String(e.meal.id))).map(x=>({entry:x,rot:rotationOccurrenceKey({...x,planId}),side:simpleSideOccurrenceKey(plan,x),date:swapSlotDate(plan,x,x.day,x.cat)}))}));
- const ids=new Set(moves.map(m=>String(m.from.meal.id))),onceRecord=e=>e.meal.temporaryMeal?JSON.parse(JSON.stringify(weekSchedule(plan).slots[temporarySlotKey(e.day,e.cat)]||{kind:'once',meal:e.meal})):null;
- const onceA=onceRecord(ea),onceB=eb&&onceRecord(eb),pinA=pinnedSwapFor(plan,a.day,a.cat,eb?eb.meal:{id:''},false,{}),pinB=eb?pinnedSwapFor(plan,b.day,b.cat,ea.meal,false,{}):null;
- const groceries=new Map(),gkey=(m,s)=>{const token=JSON.parse(s.id);return JSON.stringify([m.to.day,String(s.mealId),String(s.parentId||''),String(s.simpleSideId||''),token[1],token[2]])};
- for(const {source}of captureGroceryCheckStates(true).values())for(const m of moves)if(String(source.planId)===String(planId)&&source.day===m.from.day&&m.items.some(i=>String(i.entry.meal.id)===String(source.mealId)&&String(i.entry.linkedTo??'')===String(source.parentId||'')))groceries.set(gkey(m,source),{checked:grocerySourceChecked(source),amount:groceryCheckedAmount(source)});
- const place=(slot,entry,once)=>{if(slot.cat==='@day'){/* O18: this week only; restorePinnedClears gives the day its own meal back when the week rolls forward */const prev=plan.occasionalMeals?.[slot.day];if(!Object.hasOwn(plan.occasionalSwapsV1||{},slot.day))plan.occasionalSwapsV1={...(plan.occasionalSwapsV1||{}),[slot.day]:prev==null?null:String(prev)};clearMealDestinationEmpty(plan,slot.day,null,true);clearTemporarySlot(plan,slot.day,null);const next={...(plan.occasionalMeals||{})};if(entry&&!once)next[slot.day]=String(entry.meal.id);else delete next[slot.day];plan.occasionalMeals=next;if(entry&&once)editableWeekSchedule(plan).slots[temporarySlotKey(slot.day,null)]={...once,meal:{...once.meal,cat:'@day'}};/* v864: a one-time meal sits in the day's own one-time slot for this week */return}
+ const ids=new Set(moves.map(m=>String(m.from.meal.id))),onceA=weekOnceRecord(plan,ea),onceB=eb&&weekOnceRecord(plan,eb),pinA=pinnedSwapFor(plan,a.day,a.cat,eb?eb.meal:{id:''},false,{}),pinB=eb?pinnedSwapFor(plan,b.day,b.cat,ea.meal,false,{}):null;
+ const finish=weekMealCarry(plan,moves);
+ placeWeekMeal(plan,ids,b,ea,onceA);placeWeekMeal(plan,ids,a,eb,onceB);recordPinnedSwap(plan,a.day,a.cat,eb?eb.meal:{id:''},pinA);if(eb)recordPinnedSwap(plan,b.day,b.cat,ea.meal,pinB);
+ if(plan.id===activePlanId)plan.weekdayMealOverrides={...weekdayMealOverrides};
+ finish();
+})}
+/* v1000 (O45): shared by swapping days and by taking a group off its night, which both keep this week's meal and everything saved with it */
+function weekOnceRecord(plan,e){return e.meal.temporaryMeal?JSON.parse(JSON.stringify(weekSchedule(plan).slots[temporarySlotKey(e.day,e.cat)]||{kind:'once',meal:e.meal})):null}
+function placeWeekMeal(plan,ids,slot,entry,once){if(slot.cat==='@day'){/* O18: this week only; restorePinnedClears gives the day its own meal back when the week rolls forward */const prev=plan.occasionalMeals?.[slot.day];if(!Object.hasOwn(plan.occasionalSwapsV1||{},slot.day))plan.occasionalSwapsV1={...(plan.occasionalSwapsV1||{}),[slot.day]:prev==null?null:String(prev)};clearMealDestinationEmpty(plan,slot.day,null,true);clearTemporarySlot(plan,slot.day,null);const next={...(plan.occasionalMeals||{})};if(entry&&!once)next[slot.day]=String(entry.meal.id);else delete next[slot.day];plan.occasionalMeals=next;if(entry&&once)editableWeekSchedule(plan).slots[temporarySlotKey(slot.day,null)]={...once,meal:{...once.meal,cat:'@day'}};/* v864: a one-time meal sits in the day's own one-time slot for this week */return}
   const key=weekdaySlotKey(slot.day,slot.cat),old=plan.cycleSlotChoices?.[key],deferred=(old?.deferredMealIds||[]).filter(id=>!ids.has(String(id)));
   clearMealDestinationEmpty(plan,slot.day,slot.cat);clearTemporarySlot(plan,slot.day,slot.cat);
   if(!entry||once){clearWeekdayOverride(slot.day,slot.cat);if(plan.cycleRetainedSlots)delete plan.cycleRetainedSlots[key];plan.cycleSlotChoices={...plan.cycleSlotChoices,[key]:{mealId:'',parentId:'',empty:true,blockedParents:[],swapVacatedV1:true}};if(once)editableWeekSchedule(plan).slots[temporarySlotKey(slot.day,slot.cat)]=once;return}
   const id=String(entry.meal.id);setWeekdayOverride(slot.day,slot.cat,id);plan.cycleRetainedSlots={...plan.cycleRetainedSlots,[key]:id};
   plan.cycleSlotChoices={...plan.cycleSlotChoices,[key]:{mealId:id,parentId:'',retain:true,substitution:true,...(deferred.length?{deferredMealIds:deferred}:{}),blockedParents:[],swappedV1:true,...(isBuiltinSides(slot.cat)?{sideSelection:'manual'}:{})}};
- };
- place(b,ea,onceA);place(a,eb,onceB);recordPinnedSwap(plan,a.day,a.cat,eb?eb.meal:{id:''},pinA);if(eb)recordPinnedSwap(plan,b.day,b.cat,ea.meal,pinB);
- if(plan.id===activePlanId)plan.weekdayMealOverrides={...weekdayMealOverrides};
+}
+// Records what is saved with each moving meal; the returned function gives it back once the meals are in their new places.
+function weekMealCarry(plan,moves){
+ const planId=plan.id;
+ const groceries=new Map(),gkey=(m,s)=>{const token=JSON.parse(s.id);return JSON.stringify([m.to.day,String(s.mealId),String(s.parentId||''),String(s.simpleSideId||''),token[1],token[2]])};
+ for(const {source}of captureGroceryCheckStates(true).values())for(const m of moves)if(String(source.planId)===String(planId)&&source.day===m.from.day&&m.items.some(i=>String(i.entry.meal.id)===String(source.mealId)&&String(i.entry.linkedTo??'')===String(source.parentId||'')))groceries.set(gkey(m,source),{checked:grocerySourceChecked(source),amount:groceryCheckedAmount(source)});
+ return ()=>{
  // Re-key each moved occurrence's saved data to its new day and date.
  const after=getDisplayedWeekdayMealsForPlan({...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}),cal=plan.rotationCalendar,writes=[];
  for(const m of moves)for(const item of m.items){const now=after.find(e=>e.day===m.to.day&&String(e.meal.id)===String(item.entry.meal.id)&&String(e.linkedTo??'')===String(item.entry.linkedTo??''));if(!now)continue;
@@ -12048,7 +12101,8 @@ function swapWeekMeals(planId,a,b){servingTransaction(()=>{
  writeCookingSessions(cookingSessions);writeOccurrenceScales(occurrenceScales);
  for(const source of getGroceryContributions(true))for(const m of moves){if(String(source.planId)!==String(planId)||source.day!==m.to.day)continue;const saved=groceries.get(gkey(m,source));if(!saved)continue;groceryOccurrenceChecks.checks[source.id]=saved.checked;if(saved.amount&&source.quantity)(groceryOccurrenceChecks.quantities??={})[source.id]={...saved.amount};else if(groceryOccurrenceChecks.quantities)delete groceryOccurrenceChecks.quantities[source.id]}
  saveGroceryOccurrenceChecks();
-})}
+ };
+}
 /* O5 (v777): one swap step and one row look, used by the Swap sheet and the Change meal 'Swap day' tab */
 function applyWeekSwap(planId,day,cat,meal,week,t,done){if(activePlanId!==planId||rotationWeekOffset!==week||!meal&&!t.entry)return;const own={day,cat,entry:meal?{meal}:null},[a,to]=meal?[own,t]:[t,own];if(week)swapNextWeekMeals(planId,a,to);else swapWeekMeals(planId,a,to);expandedPlanCards.clear();done?.();renderList({readOnly:true});showServingUndoToast(meal&&t.entry?'Meals swapped':(meal||t.entry.meal).name+' moved to '+to.day)}
 function openWeekSwapPicker(planId,day,cat,meal,week,done){
@@ -14998,7 +15052,8 @@ function openMasterCategoryEditMenu(category,draft=null,opts={}){
  if(!cats.includes(category))return;
  let finished=false;
  const d=recipeBulkDialog('Edit group'),field=document.createElement('input');field.type='text';field.value=draft?.name??category;field.setAttribute('aria-label','Group name');field.className='recipe-bulk-new-group';
- const label=document.createElement('label');label.className='settings-display-option';const use=document.createElement('input');use.type='checkbox';use.className='preference-switch';use.setAttribute('role','switch');use.checked=draft?.use??groupUsesRotation(category);label.append(use,document.createTextNode('Use for weekly meals'));
+ const label=document.createElement('label');label.className='settings-display-option';const use=document.createElement('input');use.type='checkbox';use.className='preference-switch';use.setAttribute('role','switch');use.checked=draft?.use??groupIsWeekly(category);label.append(use);
+ /* v1000 (O45, her go 2026-12-25): the switch became two buttons that say the page's own headings, with the group's nights under them */const where=groupPlaceChoice(category,use);
  const autoLabel=document.createElement('label');autoLabel.className='settings-display-option group-auto-move-option';const auto=document.createElement('input');auto.type='checkbox';auto.className='preference-switch';auto.setAttribute('role','switch');auto.checked=draft?.auto??autoMoveGroupOn(category);autoLabel.append(auto,document.createTextNode('Automatically move pinned meals into rotation'));const autoHint=document.createElement('p');autoHint.className='muted group-auto-move-hint';const paintAuto=()=>{autoLabel.classList.toggle('settings-option-disabled',!use.checked);auto.disabled=!use.checked;/* v744 (S80): off for a group not used for weekly meals: muted and disabled, its saved value kept */autoHint.hidden=!use.checked||!auto.checked||autoMoveSettings().on;autoHint.textContent='Also turn this on in Settings › Weekly schedule.'};use.addEventListener('change',paintAuto);auto.addEventListener('change',paintAuto);paintAuto();
  const sidesLabel=document.createElement('label');sidesLabel.className='settings-display-option group-sides-option';const sidesSwitch=document.createElement('input');sidesSwitch.type='checkbox';sidesSwitch.className='preference-switch';sidesSwitch.setAttribute('role','switch');sidesSwitch.checked=draft?.sides??usesForSides(category);sidesLabel.append(sidesSwitch,document.createTextNode('Use for sides'));
  /* O25: grocery extras (charcoal for Grill) join the shopping list once a week while a meal from this group is on the menu */
@@ -15010,9 +15065,9 @@ function openMasterCategoryEditMenu(category,draft=null,opts={}){
  extraPlus.onclick=addExtra;extraField.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addExtra()}};extraAdd.append(extraField,extraPlus);extrasBox.append(extrasHead,extrasList,extraAdd);
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');paintExtras();
  const actions=document.createElement('div');actions.className='meal-unified-actions';
- for(const [kind,title,action]of [['save','Save group changes',()=>{try{addExtra();saveMealGroupSettings(category,field.value.trim(),use.checked,use.checked?auto.checked:autoMoveGroupOn(category),sidesSwitch.checked,extras);finished=true;d.close();if(opts.parent)requestAnimationFrame(()=>opts.parent.refresh())}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{finished=true;d.close();if(opts.parent)groupHistorySettled.then(()=>{opts.parent.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))});else groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
+ for(const [kind,title,action]of [['save','Save group changes',()=>{try{addExtra();const moved=saveGroupEdit(category,field.value.trim(),{weekly:use.checked,nights:where.nights(),auto:use.checked?auto.checked:autoMoveGroupOn(category),sides:sidesSwitch.checked,extras});finished=true;d.close();if(moved)showServingUndoToast(moved);if(opts.parent)requestAnimationFrame(()=>opts.parent.refresh())}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{finished=true;d.close();if(opts.parent)groupHistorySettled.then(()=>{opts.parent.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))});else groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
 const mixesGroup=isSpiceMixGroupName(category);/* v609: the Mixes group never goes on the plan, so no weekly switches */
- const body=document.createElement('div');body.className='group-edit-body';body.append(field,...(mixesGroup?[]:[label,autoLabel,autoHint,sidesLabel,extrasBox]),error);/* v832 item 2 (her test 2026-12-18): the fields scroll and the check, trash and X stay in view above the keyboard */
+ const body=document.createElement('div');body.className='group-edit-body';body.append(field,...(mixesGroup?[]:[where.box,autoLabel,autoHint,sidesLabel,extrasBox]),error);/* v832 item 2 (her test 2026-12-18): the fields scroll and the check, trash and X stay in view above the keyboard */
  d.panel.append(body,actions);decoratePreferenceSwitches(d.panel);
  if(opts.parent){/* v907/v908: backing out (X, Back, a tap outside) shows Edit groups again at once; Save and Delete close it */const gone=new MutationObserver(()=>{if(d.overlay.isConnected)return;gone.disconnect();if(!finished)opts.parent.overlay.style.visibility=''});gone.observe(document.body,{childList:true})}
 }
@@ -15479,6 +15534,78 @@ function saveMealGroupSettings(category,name,use,auto=autoMoveGroupOn(category),
   const proposed=recipeBulkBackupAPI.capture();recipeBulkBackupAPI.validate(proposed);bulkRecipeStorageDraft=null;recipeBulkBackupAPI.restore(proposed,{id:'group-settings:'+JSON.stringify([category,name,use]),kind:'group-settings',ownerId:null});snapshot(JSON.stringify(before));renderList({readOnly:true});
  }catch(error){masterExpandedCategories.clear();for(const group of expandedBefore)masterExpandedCategories.add(group);bulkRecipeStorageDraft=new Map(Object.entries(storage));try{restoreState(before);scrollTo({top,behavior:'instant'})}finally{bulkRecipeStorageDraft=null}throw error}finally{bulkRecipeStorageDraft=null}
 }
+/* v1000 (O45, her go 2026-12-25): moving a group between Weekly and Other meal groups, by dragging it (installMasterGroupDragging) or in Edit group.
+   To Other: its nights are cleared, this week's meals stay for the week, one Undo. To Weekly: a drag then asks for its nights; none is fine. */
+function appPlansNights(){return typeof appPlansMeals==='function'?appPlansMeals():true}/* false when the person picks every meal themselves: nights don't come up */
+function groupIsWeekly(category){return groupUsesRotation(category)||mealPlans.some(plan=>orderedDays().some(day=>planDayCategories(plan,day).includes(category)))}
+function groupNights(category){return new Set(orderedDays().filter(day=>masterDisplayCategoriesAll(day).includes(category)))}
+// Everything saved after 'last' (the newest history entry before the change) becomes one Undo step.
+function mergeUndoSteps(last){
+ const at=last===undefined?0:history.lastIndexOf(last)+1,steps=history.slice(at).map(step=>JSON.parse(step));if(steps.length<2)return;
+ const merged=Object.assign({},...[...steps].reverse()),cooking=steps.map(step=>step.skippedCookingState).filter(Boolean);if(cooking.length)merged.skippedCookingState={...cooking[0],keys:[...new Set(cooking.flatMap(c=>c.keys))]};
+ history.splice(at,history.length-at,JSON.stringify(merged));syncUndoLook();
+}
+function asOneUndoStep(run){
+ const last=history.at(-1);
+ try{const result=run();mergeUndoSteps(last);return result}catch(error){/* nothing half done */mergeUndoSteps(last);if(history.length&&history.at(-1)!==last){restoreState(JSON.parse(history.pop()));syncUndoLook()}throw error}
+}
+/* loadMealPlan turns to the Meals page; these changes stay on the page they were made on */
+function onHomePlan(run){const home=activePlanId,view=[showTop,groceryTabActive,aiTabActive,allMealsActive,editId,menuCat];try{return run()}finally{if(activePlanId!==home)loadMealPlan(home,false);[showTop,groceryTabActive,aiTabActive,allMealsActive,editId,menuCat]=view}}
+function withEachPlan(run){onHomePlan(()=>{for(const id of mealPlans.map(p=>p.id)){if(id!==activePlanId)loadMealPlan(id,false);run(id)}})}
+// Clears the group's nights on every meal tab. Returns the days left with no group.
+function takeGroupOffNights(category){
+ const gid=groupIdentity(category,true),emptied=new Set(),live=id=>mealPlans.find(p=>p.id===id);
+ withEachPlan(planId=>{for(const day of orderedDays()){
+  if(!planDayCategories(live(planId),day).includes(category))continue;
+  const seq=Object.values(live(planId).alternatingGroupsV1||{}).find(s=>s.day===day),ids=seq?[...seq.groups]:getDayCategories(day).map(c=>groupIdentity(c,true)),was=ids.indexOf(gid),rest=ids.filter(id=>id!==gid),own=getDayCategories(day).includes(category);
+  /* it was this group's turn: the meal stays this week, and next week goes to the group that was next in line */
+  const wrap=!own?null:change=>{const plan=live(planId);stabilizeAutomaticWeekSlots();const base=recipePlanEntries(planId),entry=swapMainEntry(base,day,category);if(!entry||entry.scheduleOnly||!entry.meal||entry.meal.deletedRecipe){change();return}
+   const to={day,cat:rest.length?sequenceGroup(rest[(was-1+rest.length)%rest.length]):'@day'},date=swapSlotDate(plan,entry,day,category),once=weekOnceRecord(plan,entry);
+   const moves=[{from:entry,to,date,items:base.filter(x=>x.day===day&&(x===entry||x.linkedTo!=null&&String(x.linkedTo)===String(entry.meal.id))).map(x=>({entry:x,rot:rotationOccurrenceKey({...x,planId}),side:simpleSideOccurrenceKey(plan,x),date:swapSlotDate(plan,x,x.day,x.cat)}))}],finish=weekMealCarry(plan,moves);
+   if(once)clearTemporarySlot(plan,day,category);change();placeWeekMeal(plan,new Set([String(entry.meal.id)]),to,entry,once);if(plan.id===activePlanId)plan.weekdayMealOverrides={...weekdayMealOverrides};finish()};
+  applyDayGroupSequence(day,rest,own&&rest.length?{wrap,position:(was-1+rest.length)%rest.length}:{wrap});
+  if(planDayCategories(live(planId),day).includes(category))throw Error('Choose the groups for '+day+' first, then move '+category+'.');
+  if(!rest.length)emptied.add(day);
+ }});
+ return orderedDays().filter(day=>emptied.has(day));
+}
+// The weekday window's save: checking adds the day on this tab; unchecking takes the group off that day on every tab that has it.
+function saveGroupNights(category,picked){
+ const gid=groupIdentity(category,true),homeId=activePlanId,before=groupNights(category);
+ onHomePlan(()=>{for(const day of orderedDays()){if(picked.has(day)===before.has(day))continue;const targets=picked.has(day)?[mealPlans.find(p=>p.id===homeId)]:mealPlans.filter(p=>planDayCategories(p,day).includes(category));for(const target of targets){if(target.id!==activePlanId)loadMealPlan(target.id,false);const plan=mealPlans.find(p=>p.id===activePlanId),seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===day),ids=seq?[...seq.groups]:getDayCategories(day).map(c=>groupIdentity(c,true));applyDayGroupSequence(day,picked.has(day)?[...ids,gid]:ids.filter(id=>id!==gid))}}});
+}
+function listDays(days){return days.length<2?days.join(''):days.slice(0,-1).join(', ')+' and '+days.at(-1)}
+function groupMovedMessage(name,weekly,emptied=[]){return weekly?name+' moved to Weekly meal groups':emptied.length&&appPlansNights()?name+' moved. '+listDays(emptied)+(emptied.length>1?' have':' has')+' no group from next week on.':name+' moved to Other meal groups'}
+// Edit group's check mark: name, place, nights and switches in one Undo step. Returns what to say when the group moved.
+function saveGroupEdit(category,name,{weekly,nights,auto,sides,extras}){
+ if(!name)throw Error('Enter a group name.');if(name!==category&&cats.some(cat=>cat!==category&&cat.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error('A group with that name already exists.');
+ const was=groupIsWeekly(category);
+ return asOneUndoStep(()=>{const emptied=weekly?[]:takeGroupOffNights(category);saveMealGroupSettings(category,name,weekly,auto,sides,extras);if(weekly&&nights)saveGroupNights(name,nights);renderTabs();renderList({readOnly:true});return was===weekly?'':groupMovedMessage(name,weekly,emptied)});
+}
+// A drop on the other heading. before: the group it was dropped above (null = last), undefined = no exact spot.
+function moveMealGroup(category,weekly,before){
+ const last=history.at(-1);let emptied=[];
+ try{asOneUndoStep(()=>{const order=masterOrderedGroups(masterDisplayOrder()).filter(c=>c!==category),onPage=[...document.querySelectorAll('#list .master-group-section[data-group-section="'+(weekly?'weekly':'other')+'"] .master-category-card')].map(c=>c.dataset.category).filter(c=>c!==category);
+  if(!weekly)emptied=takeGroupOffNights(category);saveMealGroupSettings(category,category,weekly);
+  if(before!==undefined){const at=before===null?onPage.length:onPage.indexOf(before);onPage.splice(at,0,category);writeMasterGroupOrder([...order.filter(c=>!onPage.includes(c)),...onPage])}
+ })}catch(error){renderTabs();renderList({readOnly:true});showAppMessage(error.message);return}
+ masterExpandedCategories.delete(category);setGroupPageSectionOpen(weekly?'weekly':'other',true);renderTabs();renderList({readOnly:true});
+ const card=()=>[...document.querySelectorAll('#list .master-category-card')].find(c=>c.dataset.category===category);
+ const done=()=>{const el=card();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5));showServingUndoToast(groupMovedMessage(category,weekly,emptied))};
+ if(weekly&&appPlansNights()){const saved=history.at(-1);openGroupWeekdayPicker(category,{hint:'Pick the nights for this group. Groups on the same night take turns. You can also pick nights later.',tip:'group-move-nights',onClosed:()=>{if(history.at(-1)!==saved)mergeUndoSteps(last);done()}})}else done();
+}
+// Edit group's 'Show under' buttons and the nights under them.
+function groupPlaceChoice(category,use){
+ const box=document.createElement('div');box.className='group-place';const head=document.createElement('p');head.className='group-ideas-kind group-place-head';head.textContent='Show under';const row=document.createElement('div');row.className='group-place-buttons';row.setAttribute('role','group');row.setAttribute('aria-label','Show under');
+ const had=groupNights(category),start=groupIsWeekly(category);let picked=new Set(had);
+ const nights=document.createElement('button');nights.type='button';nights.className='group-place-nights';nights.innerHTML='<span>Nights:</span> <strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';nights.onclick=()=>openGroupWeekdayPicker(category,{picked,onPick:next=>{picked=next;paint()}});
+ const note=document.createElement('p');note.className='muted group-place-note';
+ const buttons=[['Weekly meal groups',true],['Other meal groups',false]].map(([text,weekly])=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>{if(use.checked===weekly)return;use.checked=weekly;use.dispatchEvent(new Event('change'));paint()};row.append(b);return [b,weekly]});
+ const paint=()=>{for(const [b,weekly]of buttons)b.setAttribute('aria-pressed',String(use.checked===weekly));
+  const days=orderedDays().filter(day=>picked.has(day));nights.hidden=!use.checked||!appPlansNights();nights.querySelector('strong').textContent=days.length===7?'Every day':days.length?days.map(d=>d.slice(0,3)).join(', '):'None';nights.setAttribute('aria-label','Nights: '+(days.join(', ')||'None'));
+  const empty=start&&!use.checked&&appPlansNights()?orderedDays().filter(day=>mealPlans.some(plan=>{const on=planDayCategories(plan,day);return on.length===1&&on[0]===category})):[];note.hidden=!empty.length;note.textContent=empty.length?listDays(empty)+' will have no group from next week on. This week’s meals stay.':''};
+ paint();box.append(head,row,nights,note);return {box,nights:()=>appPlansNights()&&(picked.size!==had.size||[...picked].some(day=>!had.has(day)))?picked:null};
+}
 // Independent display choice for Meal Groups; never changes the active meal-plan tab.
 function masterDisplayPlan(){return mealPlans.find(p=>p.id===activePlanId)}
 function masterDisplayCategories(day){const plan=masterDisplayPlan();const raw=plan?.id===activePlanId?weekdayCategories[day]:plan?.weekdayCategories?.[day];const alternating=Object.values(plan?.alternatingGroupsV1||{}).filter(seq=>seq.day===day).flatMap(seq=>(seq.groups||[]).map(id=>sequenceGroup(id)));return [...new Set([...(Array.isArray(raw)?raw:[raw]),...alternating].filter(c=>typeof c==='string'&&cats.includes(c)))];}
@@ -15513,15 +15640,17 @@ function fillGroupDaysLine(line,days){
 }
 function groupDayAbbreviations(category){return orderedDays().filter(d=>masterDisplayCategoriesAll(d).includes(category)).map(d=>String(d).slice(0,3))}
 // Tapping a group's weekday pills opens this picker (same look as the day's "Choose meal groups" popup). Each changed day goes through applyDayGroupSequence, so Undo/Redo and rotation rules match Settings.
-function openGroupWeekdayPicker(category){
- const gid=groupIdentity(category,true),days=orderedDays(),before=new Set(days.filter(d=>masterDisplayCategoriesAll(d).includes(category))),picked=new Set(before);/* v603: the chips show every meal tab's days, so the picker starts from the same days (a day on another tab no longer looks unchecked) */
+function openGroupWeekdayPicker(category,opts={}){
+ /* opts.onPick: hand the days back to the window underneath (Edit group saves them with its own check mark); opts.onClosed: runs once the window is gone */
+ const days=orderedDays(),picked=new Set(opts.picked||groupNights(category));/* v603: the chips show every meal tab's days, so the picker starts from the same days (a day on another tab no longer looks unchecked) */
  const d=recipeBulkDialog('Choose '+category+'’s weekdays',null,true),body=document.createElement('div');body.className='recurring-group-choices';
- const hint=document.createElement('p');hint.className='muted';hint.textContent='Pick the days this group is scheduled. Leave everything unchecked to take it off the weekly schedule.';d.panel.append(hint,body);dismissibleTip(d.panel,hint,'group-schedule-days');
- for(const day of days){const row=document.createElement('div');row.className='recurring-group-row';const label=document.createElement('label'),check=document.createElement('input'),text=document.createElement('span');check.type='checkbox';check.checked=picked.has(day);check.setAttribute('aria-label',day);text.textContent=day;check.onchange=()=>{if(check.checked)picked.add(day);else picked.delete(day)};label.append(check,text);row.append(label);body.append(row)}
+ const hint=document.createElement('p');hint.className='muted';hint.textContent=opts.hint||'Pick the days this group is scheduled. Leave everything unchecked to take it off the weekly schedule.';d.panel.append(hint,body);dismissibleTip(d.panel,hint,opts.tip||'group-schedule-days');
+ for(const day of days){const row=document.createElement('div');row.className='recurring-group-row';const label=document.createElement('label'),check=document.createElement('input'),text=document.createElement('span');check.type='checkbox';check.checked=picked.has(day);check.setAttribute('aria-label',day);text.textContent=day;check.onchange=()=>{if(check.checked)picked.add(day);else picked.delete(day)};label.append(check,text);/* v1000 (O45): what each day has now */const others=masterDisplayCategoriesAll(day).filter(c=>c!==category);if(others.length){const has=document.createElement('span');has.className='group-night-has';has.textContent=others.join(', ');label.append(has)}row.append(label);body.append(row)}
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
- const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save weekdays');setIconButton(cancel,'cancel','Cancel weekdays');cancel.onclick=d.close;
- save.onclick=()=>{const homeId=activePlanId;try{for(const day of days){if(picked.has(day)===before.has(day))continue;/* v603: checking adds to this tab; unchecking removes the group from every meal tab that has it that day */const targets=picked.has(day)?[mealPlans.find(p=>p.id===homeId)]:mealPlans.filter(p=>planDayCategories(p,day).includes(category));for(const target of targets){if(target.id!==activePlanId)loadMealPlan(target.id,false);const plan=mealPlans.find(p=>p.id===activePlanId),seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===day),ids=seq?[...seq.groups]:getDayCategories(day).map(c=>groupIdentity(c,true));applyDayGroupSequence(day,picked.has(day)?[...ids,gid]:ids.filter(id=>id!==gid))}}if(activePlanId!==homeId)loadMealPlan(homeId,false);d.close();renderTabs();renderList({readOnly:true})}catch(e){if(activePlanId!==homeId)loadMealPlan(homeId,false);error.textContent=e.message}};
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save weekdays');setIconButton(cancel,'cancel','Cancel weekdays');cancel.onclick=()=>d.close();
+ save.onclick=()=>{if(opts.onPick){opts.onPick(picked);d.close();return}try{asOneUndoStep(()=>saveGroupNights(category,picked));d.close();renderTabs();renderList({readOnly:true})}catch(e){error.textContent=e.message}};
  actions.append(save,cancel);d.panel.append(error,actions);
+ if(opts.onClosed){const gone=new MutationObserver(()=>{if(d.overlay.isConnected)return;gone.disconnect();requestAnimationFrame(opts.onClosed)});gone.observe(document.body,{childList:true})}
 }
 function masterDisplayColor(category){return colorForGroup(category)||'#ffffff'}
 
@@ -16488,7 +16617,7 @@ function openRotationSetup(recipe=null,groupChoice=null){
    if(group&&!group.value){error.textContent='Choose which group to rotate.';error.hidden=false;group.focus();return}
    const meal=(group?members.find(meal=>meal.cat===group.value):members[0])||recipe,category=groupChoice?.category||meal.cat;
    try{
-    if(category&&cats.includes(category)&&!groupUsesRotation(category))throw Error('Turn on Use for weekly meals before assigning this group.');
+    if(category&&cats.includes(category)&&!groupUsesRotation(category))throw Error('Move this group to Weekly meal groups before assigning it.');
     const previous=groupChoice?.previous;
     const previousPlan=previous&&mealPlans.find(plan=>plan.id===previous.planId);
     if(previous&&String(previousPlan?.occasionalMeals?.[previous.day])!==String(meal.id))throw Error('The original plan has changed. Close setup and try again.');
@@ -17613,7 +17742,7 @@ function renderMasterCategories(list){
  const title=document.createElement('h2');title.textContent=groupReorderState?'Reorder groups':'Meal Groups';heading.append(title);
  const controls=document.createElement('div');controls.className='master-expansion-controls';
 
- const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Meal Groups');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn master-search-meals';setIconButton(searchBtn,'search','Search meals');searchBtn.onclick=()=>openMealSearch();/* v616: search is one tap from Meal Groups *//* v904 (her ask 2026-12-21): the group pencil moved from each group card to this header, between + and ⋯; it asks which group */const editGroups=document.createElement('button');editGroups.type='button';editGroups.className='iconbtn master-edit-groups';setIconButton(editGroups,'rename','Edit a group');editGroups.onclick=()=>chooseGroupToEdit(displayedGroups.filter(Boolean),weeklyGroups);/* v912 (her ask 2026-12-21 6:12 PM): a filter icon first in the header; it opens or closes the Filter groups bar (moved out of ⋯) */const filterBtn=document.createElement('button');filterBtn.type='button';filterBtn.className='iconbtn master-filter-groups';/* v920 (her ask 2026-12-22 2:31 PM): while filtering, the funnel is struck through and one tap turns the filter off; the Showing line reopens the choices */setIconButton(filterBtn,groupsFacetsOn()?'filter-off':'filter',groupsFacetsOn()?'Turn off filter':'Filter meals');filterBtn.setAttribute('aria-pressed',String(groupsFacetsOn()));filterBtn.onclick=()=>{if(groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}else openGroupsFacetFilter()};/* v913: opens the preset and tag choices */controls.append(filterBtn,editGroups,layoutBtn);/* v905 (her mark-up 2026-12-21 9:13 AM): the header + is gone; Add a group is the + in Edit which group? *//* v873 (her 1:44 PM): the tips (i) moved into Meal Groups ⋯ as Show tips *//* v867: the search bar below replaces the search icon (Search meals stays in ⋯) */if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('groups-sections-tip','groups',[['Your menu is scheduled from ',{section:'Weekly meal groups'},'. ',{section:'Other meal groups'},' hold everything else, like sides or drinks.']]);if(tip)wrap.append(tip)}if(!groupReorderState){/* v870 (her 1:25 PM): the tip sits above the search bar */wrap.append(groupsFilterOpen?groupsPageFilterBox():groupsPageSearchBox());if(groupsFacetsOn())wrap.append(groupsFacetLine())/* v872 (her 1:36 PM): the filter bar replaces the search bar while open */}if(groupReorderState&&groupReorderState.original!==null&&!groupReorderState.resetDefault){/* v602: back to the size-sorted default; applies on Done */const reset=document.createElement('button');reset.type='button';reset.className='group-reorder-reset';reset.textContent='Reset to default order';reset.onclick=()=>{groupReorderState.resetDefault=true;masterGroupOrder=null;renderList({readOnly:true})};wrap.append(reset)}if(!groupReorderState)appendRotationSetupPrompt(wrap);if(!groupReorderState&&cats.length<3){const box=document.createElement('div');box.className='example-groups-nudge';const lead=document.createElement('p');lead.className='muted';lead.textContent='Not sure how to group your recipes?';const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();box.append(lead,ex);wrap.append(box)}
+ const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Meal Groups');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn master-search-meals';setIconButton(searchBtn,'search','Search meals');searchBtn.onclick=()=>openMealSearch();/* v616: search is one tap from Meal Groups *//* v904 (her ask 2026-12-21): the group pencil moved from each group card to this header, between + and ⋯; it asks which group */const editGroups=document.createElement('button');editGroups.type='button';editGroups.className='iconbtn master-edit-groups';setIconButton(editGroups,'rename','Edit a group');editGroups.onclick=()=>chooseGroupToEdit(displayedGroups.filter(Boolean),weeklyGroups);/* v912 (her ask 2026-12-21 6:12 PM): a filter icon first in the header; it opens or closes the Filter groups bar (moved out of ⋯) */const filterBtn=document.createElement('button');filterBtn.type='button';filterBtn.className='iconbtn master-filter-groups';/* v920 (her ask 2026-12-22 2:31 PM): while filtering, the funnel is struck through and one tap turns the filter off; the Showing line reopens the choices */setIconButton(filterBtn,groupsFacetsOn()?'filter-off':'filter',groupsFacetsOn()?'Turn off filter':'Filter meals');filterBtn.setAttribute('aria-pressed',String(groupsFacetsOn()));filterBtn.onclick=()=>{if(groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}else openGroupsFacetFilter()};/* v913: opens the preset and tag choices */controls.append(filterBtn,editGroups,layoutBtn);/* v905 (her mark-up 2026-12-21 9:13 AM): the header + is gone; Add a group is the + in Edit which group? *//* v873 (her 1:44 PM): the tips (i) moved into Meal Groups ⋯ as Show tips *//* v867: the search bar below replaces the search icon (Search meals stays in ⋯) */if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('groups-sections-tip','groups',[['Your menu is scheduled from ',{section:'Weekly meal groups'},'. ',{section:'Other meal groups'},' hold everything else, like sides or drinks. Hold a group to drag it from one to the other.']]);if(tip)wrap.append(tip)}if(!groupReorderState){/* v870 (her 1:25 PM): the tip sits above the search bar */wrap.append(groupsFilterOpen?groupsPageFilterBox():groupsPageSearchBox());if(groupsFacetsOn())wrap.append(groupsFacetLine())/* v872 (her 1:36 PM): the filter bar replaces the search bar while open */}if(groupReorderState&&groupReorderState.original!==null&&!groupReorderState.resetDefault){/* v602: back to the size-sorted default; applies on Done */const reset=document.createElement('button');reset.type='button';reset.className='group-reorder-reset';reset.textContent='Reset to default order';reset.onclick=()=>{groupReorderState.resetDefault=true;masterGroupOrder=null;renderList({readOnly:true})};wrap.append(reset)}if(!groupReorderState)appendRotationSetupPrompt(wrap);if(!groupReorderState&&cats.length<3){const box=document.createElement('div');box.className='example-groups-nudge';const lead=document.createElement('p');lead.className='muted';lead.textContent='Not sure how to group your recipes?';const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();box.append(lead,ex);wrap.append(box)}
 
  // With visible tabs, group headers summarize the actual recipes scheduled
  // across all tabs. With tabs hidden, retain the existing single-plan display.
@@ -17694,7 +17823,8 @@ function renderMasterCategories(list){
   /* v597: one icon order everywhere: plus, pencil, three dots. Groups with In rotation / Paused bars get their + on those bars instead. */
   if(!groupReorderState&&!(category&&groupUsesRotation(category)))header.append(addMeal);
   const organize=document.createElement('button');organize.type='button';organize.className='iconbtn group-organize';setIconButton(organize,'more','More options for meals');bindGroupControlLabel(organize);organize.onclick=()=>openGroupMealsMenu(category,null);const organizeNode=expanded&&!(category&&groupUsesRotation(category))?(recipeBulkMode&&recipeOrganizeKind!=='select'&&category===recipeBulkSourceGroup?organizeModeBar():recipeBulkMode?null:(!category||categoryMeals.some(m=>m.spiceMix))?organize:null):null;/* v652: select-all replaces the meals menu (Mixes keep theirs) */
-  /* v904: no pencil on the group card; Edit a group is the pencil in the Meal Groups header */
+  /* v904: no pencil on every group card. v1000 (O45, her go 2026-12-25): one on the group that is open, where a new person looks first; the header pencil stays */
+  if(expanded&&category&&!groupReorderState&&!recipeBulkMode){card.classList.add('master-category-editable');const edit=document.createElement('button');edit.type='button';edit.className='iconbtn group-card-edit';setIconButton(edit,'rename','Edit group');bindGroupControlLabel(edit);edit.onclick=()=>openMasterCategoryEditMenu(category);header.append(edit)}
   if(organizeNode)header.append(organizeNode);
   if(groupReorderState&&category)header.prepend(organizeDragHandle('Reorder group '+category,dir=>{const ids=currentMasterGroupOrder(),at=ids.indexOf(category),next=at+dir;if(next<0||next>=ids.length)return;[ids[at],ids[next]]=[ids[next],ids[at]];if(writeMasterGroupOrder(ids)){const cards=[...wrap.querySelectorAll(':scope>.master-category-card')];for(const id of ids){const card=cards.find(card=>card.dataset.category===id);if(card)wrap.append(card)}}}));
   }
@@ -18072,7 +18202,7 @@ function applyManualWeekdayMeal(day,category,meal,replacing=null,occasional=fals
  if(rotateSource&&beforeState.scheduleChangeUndo){const occurrences=new Set(moving.map(item=>groceryOccurrenceIdentity(plan,item)));beforeState.scheduleChangeUndo.sourceIds=[...groceryBefore].filter(([,item])=>occurrences.has(item.source.occurrence)).map(([id])=>id)}
  if(!rotateSource&&!options.quiet)snapshot(JSON.stringify(beforeState));preserveOtherMealPlanChoices(day,category);
  if(options.startGroup){
-  if(!groupUsesRotation(category))throw Error('Turn on Use for weekly meals before assigning this group.');
+  if(!groupUsesRotation(category))throw Error('Move this group to Weekly meal groups before assigning it.');
   weekdayCategories[day]=[category];
   if(String(plan.occasionalMeals?.[day])===String(meal.id))delete plan.occasionalMeals[day];
  }
@@ -21252,17 +21382,18 @@ function applyServingSession(target,sides,baseline){/* runs inside a servingTran
   actual.servingSidesV1={...actual.servingSidesV1,[target.key]:JSON.parse(JSON.stringify(sides))};actual.simpleSideOccurrences={...actual.simpleSideOccurrences,[target.key]:sides.filter(s=>s.type==='simple').map(({id,name,ingredients})=>({id,name,ingredients}))};
 }
 // Inline Weekday Setup (2026-11-23): the same save as the day popup, from the dropdown rows. 2+ groups take turns.
-function applyDayGroupSequence(day,groups){
+function applyDayGroupSequence(day,groups,opts={}){
  const planId=activePlanId,plan=mealPlans.find(p=>p.id===planId),assigned=getDayCategories(day).filter(cat=>cats.includes(cat)),existing=Object.values(plan.alternatingGroupsV1||{}).find(seq=>seq.day===day);
  const legacy=getDisplayedWeekdayMealsForPlan(plan).filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)).length>1;if(legacy){openRecurringDayEditor(day);return}
  const leftovers=groups.includes(LEFTOVER_CHOICE);/* v956 (O33) */groups=leftovers?[]:[...new Set(groups)].filter(id=>sequenceGroup(id)&&groupUsesRotation(sequenceGroup(id)));
- const active=existing?existing.groups[existing.position||0]:assigned[0]?groupIdentity(assigned[0],true):null,position=Math.max(0,groups.indexOf(active)),onceId=plan.occasionalMeals?.[day]??null;
- servingTransaction(()=>{const target=mealPlans.find(p=>p.id===planId);target.alternatingGroupsV1??={};for(const [key,seq]of Object.entries(target.alternatingGroupsV1))if(seq.day===day)delete target.alternatingGroupsV1[key];
+ const active=existing?existing.groups[existing.position||0]:assigned[0]?groupIdentity(assigned[0],true):null,position=opts.position??Math.max(0,groups.indexOf(active)),onceId=plan.occasionalMeals?.[day]??null;
+ const change=()=>{const target=mealPlans.find(p=>p.id===planId);target.alternatingGroupsV1??={};for(const [key,seq]of Object.entries(target.alternatingGroupsV1))if(seq.day===day)delete target.alternatingGroupsV1[key];
   const selected=groups.length?sequenceGroup(groups[Math.min(position,groups.length-1)]):null;
   if(groups.length>1)target.alternatingGroupsV1[day]={day,groups:[...groups],position:Math.min(position,groups.length-1),...(existing?.credits?{credits:{...existing.credits}}:{})};
   weekdayCategories[day]=selected?[selected]:[EMPTY_DAY_ASSIGNMENT];target.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));setLeftoverDay(target,day,leftovers);
   if(selected&&onceId&&!assigned.length){const key=weekdaySlotKey(day,selected);target.cycleSlotChoices={...target.cycleSlotChoices,[key]:{mealId:String(onceId),parentId:'',substitution:true,retain:true}};weekdayMealOverrides={...weekdayMealOverrides,[key]:String(onceId)};target.weekdayMealOverrides={...weekdayMealOverrides};if(target.occasionalMeals)delete target.occasionalMeals[day]}
- });
+ };
+ servingTransaction(opts.wrap?()=>opts.wrap(change):change);
 }
 function openRecurringDayEditor(day){
  const planId=activePlanId,plan=mealPlans.find(p=>p.id===planId),assigned=getDayCategories(day).filter(cat=>cats.includes(cat)),existing=Object.values(plan.alternatingGroupsV1||{}).find(seq=>seq.day===day),currentEntries=getDisplayedWeekdayMealsForPlan(plan).filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)),legacy=currentEntries.length>1;

@@ -109,7 +109,7 @@ def run(b, name):
     p.wait_for_timeout(300); assert pick.is_visible() and pick.locator('.group-edit-pick', has_text='Breakfast (0)').count() == 1, 'v909: adding returns to Edit groups with the new group'
     # switching a group to Other moves it under Other meal groups
     pick.locator('.group-edit-pick', has_text='Breakfast').click(); p.wait_for_timeout(300)
-    sw = ed.locator('label', has_text='Use for weekly meals'); sw.click(); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
+    ed.get_by_role('button', name='Other meal groups').click(); ed.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(500)
     assert pick.locator('.bulk-group-section').nth(1).locator('.group-edit-pick', has_text='Breakfast').count() == 1, 'v909: sections redrawn'
     p.evaluate('window.history.back()'); p.wait_for_timeout(500); assert pick.count() == 0 and head.is_visible()
     assert p.locator('.master-category-card[data-category="Breakfast"]').count() == 1
