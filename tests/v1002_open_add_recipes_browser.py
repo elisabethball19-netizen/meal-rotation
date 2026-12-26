@@ -46,7 +46,7 @@ def run(b, base, name):
     wait(400); ev("()=>{meals.find(m=>m.cat==='Quick Pasta').name=%s;const t=document.querySelectorAll('#list .plan-meal-card');persist();renderList()}" % json.dumps(LONG)); wait(300)
 
     # Meals: the blank part of the name line, and Open recipe first in the menu
-    # v1006 (her ask 2026-12-25 10:03 PM): the same + on Meals, this week and next; at the end of the page nothing tappable is under it
+    # v1007 (her ask 2026-12-25 10:03 PM): the same + on Meals, this week and next; at the end of the page nothing tappable is under it
     under = '''()=>{const f=document.querySelector('.add-recipe-fab').getBoundingClientRect();return [...document.querySelectorAll('#list button,#list a,#list input,#list [role=button]')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>f.left&&r.left<f.right&&r.bottom>f.top&&r.top<f.bottom}).map(e=>e.getAttribute('aria-label')||e.textContent)}'''
     for week in ('Next week', 'This week'):
         p.get_by_text(week, exact=True).first.tap(); wait(500); p.evaluate('scrollTo(0,1e6)'); wait(400); assert fab.count() == 1 and p.evaluate(under) == [], (week, p.evaluate(under)); shot('meals-end-' + week[:4])
