@@ -98,7 +98,7 @@ def run(browser, name):
 
     # Help: own tutorial first, own title
     ev("syncIngredientMaster();%s.setItem(AI_FEATURES_KEY,'on');render()" % st); wait()
-    for key, head, first in (('top', 'Meals help', 'A quick look around'), ('groups', 'Meal Groups help', 'How your meals are picked'), ('grocery', 'Groceries help', 'Groceries'), ('ai', 'Ask AI help', 'Ask AI')):
+    for key, head, first in (('top', 'Meals help', 'A quick look around'), ('groups', 'Recipes help', 'How your meals are picked'), ('grocery', 'Groceries help', 'Groceries'), ('ai', 'Ask AI help', 'Ask AI')):
         nav(key); got = help_list(); assert got[0] == first and sorted(got) == sorted([*TOURS, 'A quick look around', 'Cooking from a recipe']) and got.index('A quick look around') == (0 if key == 'top' else 1), got
         d = p.locator('[aria-modal=true]'); assert d.locator('h2').inner_text() == head; p.screenshot(path=str(OUT / (f'{app}-help-{key}.png'))); d.get_by_role('button', name='Close').click(); wait()
     # opened from each page: all cards, then back where it started with nothing changed

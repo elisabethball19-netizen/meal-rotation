@@ -20,7 +20,7 @@ def run(browser, name):
     ev = lambda code: p.evaluate('c=>v938.run(c)', code)
     ev("cats.push('Zdrinks','Zcafé bar',%r);for(let i=0;i<14;i++)meals.push({id:900+i,name:i?'Lemonade number '+i:'Berry zdrink smoothie',cat:'Zdrinks',rotation:true,recipeStatus:'rotation',ingredients:[]});persist();for(const g of ['Zdrinks','Zcafé bar',%r])saveMealGroupSettings(g,g,false,false)" % (LONG, LONG))
     ev("showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()"); p.wait_for_timeout(500)
-    bar = p.locator('.groups-page-search'); groups = p.locator('.groups-search-group'); assert bar.get_attribute('placeholder') == 'Search meals or groups'
+    bar = p.locator('.groups-page-search'); groups = p.locator('.groups-search-group'); assert bar.get_attribute('placeholder') == 'Search recipes or groups'
     names = lambda: groups.locator('.groups-search-name').all_inner_texts()
 
     def search(text):
@@ -87,7 +87,7 @@ def run(browser, name):
     def show(text, meal, filtered=False):
         if filtered: ev("groupsFacets={presets:['favorite'],tags:[]};renderList()")
         p.evaluate('window.scrollTo(0,0)'); p.wait_for_timeout(200); search(text)
-        row = p.locator('.groups-search-row').first; arrow = row.get_by_role('button', name='Show %s in Meal Groups' % meal)
+        row = p.locator('.groups-search-row').first; arrow = row.get_by_role('button', name='Show %s in its group' % meal)
         a, r = arrow.bounding_box(), row.bounding_box(); assert a['width'] >= 40 and a['height'] >= 40 and a['x'] + a['width'] <= r['x'] + r['width'], (a, r)
         arrow.click(); p.wait_for_selector('.preparation-meal-target:is(.master-category-meal,.unassigned-row)', timeout=4000)
         t = p.locator('.preparation-meal-target'); assert t.count() == 1 and meal in t.inner_text(), t.all_inner_texts()

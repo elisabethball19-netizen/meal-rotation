@@ -48,7 +48,7 @@ def run(browser, name):
     groups_real = lambda: p.evaluate("(()=>{const shape=" + SHAPE + ";return [...document.querySelectorAll('.master-category-meal .group-inline-actions .meal-inline-action')].map(b=>[b.textContent.trim().replace('Unfavorite','Favorite'),shape(b.querySelector('svg'))])})()")
     for ai in (True, False):
         p.evaluate("([t,v])=>h976.x(t+\".setItem(AI_FEATURES_KEY,'\"+v+\"')\")", [st, 'on' if ai else 'off'])
-        for key, head in (('groups', 'Meal Groups help'), ('grocery', 'Groceries help')) + ((('ai', 'Ask AI help'),) if ai else ()):
+        for key, head in (('groups', 'Recipes help'), ('grocery', 'Groceries help')) + ((('ai', 'Ask AI help'),) if ai else ()):
             page(key); real = {}
             if key == 'groups':
                 if not p.locator('.group-recipe-toggle:visible').count(): p.locator('.master-category-title:visible').first.click(); wait(300)

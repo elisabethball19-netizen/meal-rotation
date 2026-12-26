@@ -15,7 +15,7 @@ def run(browser, name):
     p.evaluate("localStorage.removeItem('mealRotationGroupsLayoutV1')")
     p.evaluate('gp.open()'); p.wait_for_timeout(400)
     more = p.locator('.master-layout-toggle')
-    assert more.get_attribute('aria-label') == 'More options for Meal Groups'
+    assert more.get_attribute('aria-label') == 'More options for Recipes'
     assert p.locator('.master-order-reset').count() == 0
     assert p.locator('#search').count() == 0  # Search moved into the menu
     items = lambda: p.locator('.compact-meal-dialog button.meal-option-row').all_inner_texts()

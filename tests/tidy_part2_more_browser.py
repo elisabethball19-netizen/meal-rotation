@@ -14,7 +14,7 @@ STEP = [{'type': 'step', 'text': 'Cook.'}]
 
 def open_tidy(p):
     p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_label('More options for Recipes').first.click(); p.wait_for_timeout(200)
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     return p.locator('.tidy-recipes-dialog')
 
