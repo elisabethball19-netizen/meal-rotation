@@ -249,3 +249,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-25 10:46 PM (her time): the floating + is white again, with a heavier shadow, in all three apps; this replaces the pale green of 10:05 PM (WHY: the green looked ugly).
 - 2026-12-26 10:43 PM (her time) S294: past empty trip days show 'Away · <trip>' too; empty trip days are as short as past days.
 - 2026-12-26 8:21 AM (her time) S295: Scale's units are four radio choices under Measurements, one of them only for cups and spoons (WHY: she disliked the old labels, wants pounds of meat and a 16 oz box of pasta left alone; a teaspoon or less stays because kitchen scales miss a few grams).
+- 2026-12-26 8:31 AM (her time) S297: a recipe can be scheduled from its own page. Claude's choices: the calendar goes last in the icon row; it plans one day at a time with Plan ahead's calendar, and names the meal a day already has before replacing it.

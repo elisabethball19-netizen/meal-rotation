@@ -4120,6 +4120,9 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .erase-dialog .erase-confirm{border-color:#e3c4c0}
 .erase-dialog .onboarding-copy+.onboarding-copy{margin-top:-14px}
 /* O37: Plan ahead for several days, and Planned ahead on the Meals page */
+#recipeViewer .recipe-title-actions:has(>:nth-child(8)){gap:0}#recipeViewer .recipe-title-actions:has(>:nth-child(8))>*,#recipeViewer .recipe-title-actions:has(>:nth-child(8)) .recipe-header-icon{width:41px;min-width:0}/* S297: all eight (Show timer too) fit on one line at 360px */
+.recipe-schedule-extra fieldset{min-width:0;margin:6px 0 0;padding:0;border:0}.recipe-schedule-extra legend{font-size:13px;color:#626970;font-weight:600;margin-bottom:3px;padding:0}.recipe-schedule-extra .recipe-bulk-choice{min-height:44px;padding:6px 2px;gap:9px;line-height:1.3}.recipe-schedule-extra input{flex:0 0 18px;width:18px;height:18px;margin:0}
+.recipe-schedule-note{margin:8px 0 4px;font-size:15px;line-height:1.35;min-height:2.7em}
 .plan-range-hint{margin:4px 0 8px;font-size:14px;min-height:2.6em}
 .plan-ahead-day.in-range[aria-pressed=true]{background:#e3f0e9;color:#242424;font-weight:400;border-radius:0}
 .plan-ahead-day.range-first[aria-pressed=true],.plan-ahead-day.range-last[aria-pressed=true]{background:#327453;color:#fff;font-weight:600}
@@ -5970,7 +5973,7 @@ function recipeOriginalUrl(meal){
 function recipeDisplaySourceUrl(meal){return meal.recipeSourceHidden===true?'':recipeOriginalUrl(meal)}
 function setRecipeToolbarIcon(button,kind,label){
  const paths={share:'<path d="M12 3v12M8 7l4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>',grocery:'<path d="M3 3h2l3 12h11l3-9H6M9 20h1M18 20h1"/>',link:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/>',current:'<path d="M12 3v18M7 8l5-5 5 5M5 21h14"/>',recipes:'<rect x="3" y="5" width="13" height="16" rx="2"/><path d="M8 2h11a2 2 0 0 1 2 2v12M7 10h5M7 14h5"/>',heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',prep:'<path d="M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/>',delete:appIconSvg.delete,sparkle:appIconSvg.sparkle,tip:appIconSvg.tip,sound:'<path d="M11 5 6 9H3v6h3l5 4zM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="1"/>',expand:'<path d="M6 9l6 6 6-6"/>',collapse:'<path d="M6 15l6-6 6 6"/>',timer:'<circle cx="12" cy="14" r="8"/><path d="M12 10v4l3 2M9 2h6M12 2v4M18 6l2-2"/>',pause:'<path d="M9 5v14M15 5v14"/>',hide:'<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.3M6.6 6.7A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',play:'<path d="M8 4l12 8-12 8z"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',save:appIconSvg.save,edit:appIconSvg.rename,scale:'<rect x="3" y="13" width="8" height="8" rx="1"/><path d="M3 9V3h18v18h-6M13 11l7-7M14 4h6v6"/>',settings:appIconSvg.settings,close:appIconSvg.cancel,adjust:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.3"/>',reset:'<path d="M3 12a9 9 0 1 0 9-9c-2.5 0-4.8 1-6.4 2.6L3 8"/><path d="M3 3v5h5"/>',split:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16"/>',full:'<rect x="4" y="3" width="16" height="18" rx="2"/>'};
- button.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+paths[kind]+'</svg>';
+ button.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(paths[kind]??appIconSvg[kind])+'</svg>';
  button.setAttribute('aria-label',label);button.title=label;
 }
 function buildRecipeViewerSettings(bar,inner){
@@ -6654,7 +6657,8 @@ function buildRecipeTitleHeader(view,meal,multiplier){
  scale.onclick=()=>{cancelRecipeAdvance(view);openViewerScale(view,meal,multiplier)};
  wrap.append(scale);const askAi=document.createElement('button');askAi.type='button';askAi.className='recipe-header-icon recipe-ask-ai';setRecipeToolbarIcon(askAi,'sparkle','Ask AI about this recipe');askAi.onclick=()=>openAiRecipeMenu(meal);
  const share=document.createElement('button');share.type='button';share.className='recipe-header-icon recipe-share';setRecipeToolbarIcon(share,'share','Share recipe');share.onclick=()=>shareRecipe(meal);/* v835 (S202): copies the recipe (the version being viewed) to paste anywhere */
- const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,!favoriteApplies(meal)?null:(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust,share]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust; v835 (S202): Share last */;header.append(title,actions);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
+ const schedule=document.createElement('button');schedule.type='button';schedule.className='recipe-header-icon recipe-schedule';setRecipeToolbarIcon(schedule,'calendar','Schedule recipe');schedule.onclick=()=>{cancelRecipeAdvance(view);openRecipeSchedule(meal,view.context?.planId)};/* v1017 (S297) */
+ const viewOther=viewingOtherVersion(meal);actions.append(...(meal.spiceMix?[viewOther?null:edit]:[viewOther?null:edit,wrap,!favoriteApplies(meal)?null:(()=>{const f=recipeFavoriteButton(meal);f.className='recipe-header-icon recipe-favorite-toggle';return f})(),!viewOther&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?askAi:null,viewOther?null:adjust,share,viewOther||meal.temporaryMeal||meal.leftoversCard?null:schedule]).filter(Boolean))/* v728 (S44): Pencil, Resize, Favorite, Ask AI, Adjust; v835 (S202): Share; v1017 (S297): Schedule last */;header.append(title,actions);const servesLine=recipeServingsLine(meal,multiplier);if(servesLine)header.append(servesLine);view.content.append(header);
  // A recipe updated by Ask AI keeps its other version (2026-11-19): one quiet line to switch or discard it.
  if(meal.aiAltVersion){const nums=recipeVersionNumbers(meal),other=viewingOtherVersion(meal),version=document.createElement('div');version.className='recipe-version-note'+(other?' is-other':'');
   const text=document.createElement('span');text.className='recipe-version-text';text.textContent=other?'Viewing '+recipeVersionLabel(meal,nums.other,true)+' (not your default)':recipeVersionLabel(meal,nums.def);
@@ -15079,7 +15083,7 @@ function openRotateOptions(allTabs=false,auto=false){
   if(clearAgain.length){persist();renderList({readOnly:true})}
   if(decidedIds.length){carryDecidedWeeks(decidedIds);renderList({readOnly:true})}
   if(history.at(-1)!==previous){
-   saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));putAwayRestockTicks();/* S254 */refreshRepeatingRegularItems();rollExtraMeals(plans);/* O4 */setTimeout(()=>{applyPlannedMeals();if(decidedIds.length){carryDecidedWeeks(decidedIds);renderList({readOnly:true})}},0);
+   saveManualGroceryItems(before.manualGroceriesUndo.filter(item=>!item.checked));putAwayRestockTicks();/* S254 */refreshRepeatingRegularItems();rollExtraMeals(plans);/* O4 */setTimeout(()=>{applyPlannedMeals();/* S297: the other tabs that moved on get theirs too, inside this same Undo step */for(const plan of plans)if(plan.id!==activePlanId&&mealPlans.some(p=>p.id===plan.id)){const kept=[...history];withSchedulingPlan(plan.id,()=>applyPlannedMeals(plan.id));history.splice(0,history.length,...kept)}if(decidedIds.length){carryDecidedWeeks(decidedIds);renderList({readOnly:true})}},0);
    const undo=JSON.parse(history.at(-1)),keys=new Set();
    for(const [old,current]of [[cookingBefore.sessions,cookingSessions.occurrences],[cookingBefore.scales,occurrenceScales.occurrences]])for(const key of new Set([...Object.keys(old),...Object.keys(current)]))if(JSON.stringify(old[key])!==JSON.stringify(current[key]))keys.add(key);
    undo.startWeekUndo=true;undo.skippedCookingState={keys:[...keys],...cookingBefore};history[history.length-1]=JSON.stringify(undo);
@@ -20958,7 +20962,7 @@ function revertPlannedMeal(planId,item){
 // O37: after Start next week is undone, a typed dinner still says it went in; it goes in again when its week starts.
 function releaseTypedPlans(allTabs=false){
  for(const plan of advanceScopePlans(allTabs)){
-  const list=plannedMealsFor(plan.id),next=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),7),stale=list.filter(item=>item.mealId==null&&item.applied&&item.date>=next);
+  const list=plannedMealsFor(plan.id),next=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),7),stale=list.filter(item=>item.applied&&item.date>=(item.mealId==null?next:shiftPlanDate(next,7)/* S297: a recipe can't be in yet that far ahead, unless a new week was undone */));
   if(stale.length){for(const item of stale)item.applied=null;writePlannedMeals(plan.id,list)}
  }
 }
@@ -21062,7 +21066,7 @@ function openPlanMealPicker(planId,date,draft,onPick){
  const actions=document.createElement('div');actions.className='meal-unified-actions';const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();actions.append(cancel);
  d.panel.append(search,box,actions);draw();return d;
 }
-function openPlanDatePopup({title,value,valueTo='',min,max,taken=new Set(),range=false,onPick}){
+function openPlanDatePopup({title,value,valueTo='',min,max,taken=new Set(),range=false,onPick,onTap=null,extra=null,okLabel='Use this date'}){
  const today=cookingLocalDate(new Date()),d=recipeBulkDialog(title);d.panel.classList.add('plan-date-popup');let picked=value||'',last=range?valueTo||picked:'',choosing=false;/* O37: range = tap the first day, then the last; one tap alone is one day */
  const hint=document.createElement('p');hint.className='muted plan-range-hint';hint.setAttribute('role','status');const tapDay=date=>{hint.textContent='For several days, tap the first day, then the last.';if(!range){picked=date;return}if(!choosing||date<picked){picked=last=date;choosing=true;hint.textContent='Now tap the last day, or the check for just this one.';return}if(date>shiftPlanDate(picked,PLAN_SPAN_MAX-1)){hint.textContent='Choose up to '+PLAN_SPAN_MAX+' days.';return}last=date;choosing=date===picked};hint.textContent='For several days, tap the first day, then the last.';
  const start=parseCookingLocalDate(value||min||today);let month=new Date(start.getFullYear(),start.getMonth(),1);const cal=document.createElement('div');cal.className='plan-ahead-calendar';
@@ -21073,10 +21077,37 @@ function openPlanDatePopup({title,value,valueTo='',min,max,taken=new Set(),range
   const grid=document.createElement('div');grid.className='plan-ahead-cal-grid';for(const n of ['M','T','W','T','F','S','S']){const c=document.createElement('span');c.className='plan-ahead-cal-dow';c.textContent=n;grid.append(c)}
   for(let i=0;i<(month.getDay()+6)%7;i++)grid.append(document.createElement('span'));
   const days=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
-  for(let n=1;n<=days;n++){const date=cookingLocalDate(new Date(month.getFullYear(),month.getMonth(),n)),b=document.createElement('button');b.type='button';b.className='plan-ahead-day';b.textContent=String(n);b.dataset.date=date;b.disabled=date<(min||today)||(!!max&&date>max);if(date===today)b.classList.add('is-today');if(taken.has(date))b.classList.add('is-planned');const between=range&&!!picked&&last>picked&&date>=picked&&date<=last;b.setAttribute('aria-pressed',String(picked===date||between));if(between){b.classList.add('in-range');if(date===picked)b.classList.add('range-first');if(date===last)b.classList.add('range-last')}b.onclick=()=>{tapDay(date);draw()};grid.append(b)}
+  for(let n=1;n<=days;n++){const date=cookingLocalDate(new Date(month.getFullYear(),month.getMonth(),n)),b=document.createElement('button');b.type='button';b.className='plan-ahead-day';b.textContent=String(n);b.dataset.date=date;b.disabled=date<(min||today)||(!!max&&date>max);if(date===today)b.classList.add('is-today');if(taken.has(date))b.classList.add('is-planned');const between=range&&!!picked&&last>picked&&date>=picked&&date<=last;b.setAttribute('aria-pressed',String(picked===date||between));if(between){b.classList.add('in-range');if(date===picked)b.classList.add('range-first');if(date===last)b.classList.add('range-last')}b.onclick=()=>{tapDay(date);draw();onTap?.(date)};grid.append(b)}
   cal.append(grid)};
- const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),cancel=document.createElement('button');ok.type=cancel.type='button';setIconButton(ok,'save','Use this date');setIconButton(cancel,'cancel','Cancel');cancel.onclick=d.close;ok.onclick=()=>{if(!picked)return;d.close();onPick(picked,range?last:picked)};
- actions.append(ok,cancel);if(range)d.panel.append(hint);d.panel.append(cal,actions);draw();
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),cancel=document.createElement('button');ok.type=cancel.type='button';setIconButton(ok,'save',okLabel);setIconButton(cancel,'cancel','Cancel');cancel.onclick=d.close;ok.onclick=()=>{if(!picked)return;d.close();onPick(picked,range?last:picked)};
+ actions.append(ok,cancel);if(range)d.panel.append(hint);d.panel.append(cal);if(extra)d.panel.append(extra);d.panel.append(actions);draw();return {...d,ok};
+}
+/* S297 (her ask 2026-12-26): Schedule on the recipe page. Plan ahead's own calendar and planned meals; before the check it says what that day has now,
+   so nothing is replaced unseen. */
+function openRecipeSchedule(meal,planId=activePlanId){
+ if(editId!==null){showAppMessage('Save or cancel the open recipe first.');return}
+ if(!mealPlans.some(p=>p.id===planId))planId=activePlanId;saveActiveMealPlan(false);
+ const today=cookingLocalDate(new Date()),mine=sharedRecipeIdentity(meal),same=id=>{const m=meals.find(x=>String(x.id)===String(id));return !!m&&sharedRecipeIdentity(m)===mine};
+ const box=document.createElement('div');box.className='recipe-schedule-extra';const note=document.createElement('p');note.className='muted recipe-schedule-note';note.setAttribute('role','status');let date='',on=new Set();
+ // Days from today on that already have this recipe: this week, next week and planned ahead.
+ const days=()=>{const plan=mealPlans.find(p=>p.id===planId),out=new Set(plannedMealsFor(planId).filter(p=>p.date>=today&&p.applied!==p.date&&p.mealId!=null&&same(p.mealId)).map(p=>p.date));let next=null;try{next=previewMealPlanAdvance(null,null,planId)}catch(e){}
+  for(const [source,entries]of [[plan,getDisplayedWeekdayMealsForPlan(plan)],[next?.plan,next?.entries||[]]])for(const e of entries)if(e.meal&&!e.linkedTo&&!e.servingParentId&&same(e.meal.id)){const when=cookingLocalDate(scheduledOccurrenceDate({...e,planId},source.rotationCalendar));if(when>=today)out.add(when)}return out};
+ const now=()=>{const slot=plannedDateSlot(planId,date,true),soon=date<=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(mealPlans.find(p=>p.id===planId))),13),item=plannedMealsFor(planId).find(p=>p.date===date);
+  return {full:soon&&!slot,name:item&&item.applied!==date?plannedMealName(item):slot?.mealId!=null?slot.mealName:leftoverDays(mealPlans.find(p=>p.id===planId)).includes(planWeekday(date))?'leftovers':''}};
+ const show=()=>{d.ok.disabled=true;if(!date){note.textContent='Tap a day.';return}
+  const label=planDateLabel(date,false),others=[...on].filter(x=>x!==date).sort(),away=taskCalendarDay(date)?.trip,{full,name}=now(),lines=[];
+  if(on.has(date))lines.push('Already planned for '+label+'.');else if(full)lines.push(label+' can’t take a meal. Choose another day.');else{d.ok.disabled=false;lines.push(name?label+' has '+name+'. Tap the check to replace it.':label+' has no meal yet.')}
+  if(away)lines.push('You’re away then ('+String(away.name||'Trip')+').');if(others.length&&!on.has(date))lines.push('Also planned for '+others.map(x=>planDateLabel(x,false)).join(' and ')+'.');note.textContent=lines.join(' ')};
+ if(showMealPlanTabs&&mealPlans.length>1){const tabs=document.createElement('fieldset');tabs.className='schedule-plan-options';const legend=document.createElement('legend');legend.textContent='Meal tab';tabs.append(legend);for(const plan of mealPlans){const label=document.createElement('label'),radio=document.createElement('input');label.className='recipe-bulk-choice';radio.type='radio';radio.name='recipe-schedule-tab';radio.checked=plan.id===planId;radio.onchange=()=>{planId=plan.id;on=days();show()};label.append(radio,document.createTextNode(plan.name));tabs.append(label)}box.append(tabs)}
+ box.append(note);on=days();
+ const d=openPlanDatePopup({title:'Schedule '+(meal.name||'Untitled meal'),min:today,okLabel:'Schedule recipe',extra:box,onTap:v=>{date=v;show()},onPick:async picked=>{
+  const draft=plannedMealsFor(planId).map(p=>({...p})),paused=recipeStatus(meal)!=='rotation';putPlannedMeal(draft,picked,{id:meal.id});savePlannedMeals(planId,draft);
+  const near=picked<=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(mealPlans.find(p=>p.id===planId))),13);if(near&&plannedMealsFor(planId).find(p=>p.date===picked)?.applied!==picked){document.getElementById('undo')?.click();showAppMessage('Could not schedule this recipe for '+planDateLabel(picked,false)+'. Nothing was changed.');return}
+  showServingUndoToast('Scheduled for '+planDateLabel(picked,false));
+  // Same as Schedule on the Recipes page (v514): a paused recipe may never have had its groceries chosen.
+  if(paused&&!(typeof ingredientMasterActive==='function'&&ingredientMasterActive())){await groupHistorySettled;const current=meals.find(m=>String(m.id)===String(meal.id));if(current){openTopIngredientChooser(current);const chooser=recipeViewer&&document.querySelector('[role=dialog][aria-label="Edit groceries"]');if(chooser)chooser.style.zIndex='30050'/* above the recipe page */}}
+ }});
+ show();
 }
 // Groceries pop-up for a planned meal: Shop early (only past next week) + ingredients.
 function openPlanGroceries(planId,item,onDone){
@@ -21129,8 +21160,8 @@ function savePlannedMeals(planId,draft,names=null){
  const original=plannedMealsFor(planId),same=(a,b)=>a.date===b.date&&String(a.mealId??'')===String(b.mealId??'')&&String(a.name??'')===String(b.name??'');
  const renamed=!!names&&JSON.stringify(planNamesFor(planId))!==JSON.stringify(names);if(JSON.stringify(original)===JSON.stringify(draft)&&!renamed)return false;if(renamed)writePlanNames(planId,names);
  const fresh=new Set(draft.filter(now=>{const old=original.find(p=>p.id===now.id);return !old||!same(old,now)}).map(p=>p.date));
- for(const old of original){const now=draft.find(p=>p.id===old.id);if(!now||!same(old,now))revertPlannedMeal(planId,old)}
- writePlannedMeals(planId,draft);if(typeof clearAllocationMemo==='function')clearAllocationMemo();applyPlannedMeals(planId,fresh);
+ const put=()=>{for(const old of original){const now=draft.find(p=>p.id===old.id);if(!now||!same(old,now))revertPlannedMeal(planId,old)}
+ writePlannedMeals(planId,draft);if(typeof clearAllocationMemo==='function')clearAllocationMemo();applyPlannedMeals(planId,fresh)};if(planId===activePlanId)put();else withSchedulingPlan(planId,put);/* S297: Schedule on a recipe can choose another meal tab */
  for(const step of history.filter(s=>!kept.includes(s))){const s=JSON.parse(step);if(s.scheduleChangeUndo&&!before.scheduleChangeUndo)before.scheduleChangeUndo=s.scheduleChangeUndo;if(s.skippedCookingState){const a=before.skippedCookingState||{keys:[],sessions:{},scales:{}},b=s.skippedCookingState;before.skippedCookingState={keys:[...new Set([...a.keys,...b.keys])],sessions:{...b.sessions,...a.sessions},scales:{...b.scales,...a.scales}}}}
  history.splice(0,history.length,...kept);snapshot(JSON.stringify(before));finishScheduleChangeUndo(before);renderList({readOnly:true});return true;
 }
