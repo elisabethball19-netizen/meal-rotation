@@ -253,4 +253,8 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-26 12:59 PM (her time) S298: the M T W T F S S row of every month calendar has a small pill in each day's own color, in both apps (her idea 12:47 PM, her yes to the picture 12:59 PM). WHY pills: the day colors are too pale for the letters themselves.
 - 2026-12-26 1:04 PM (her time) S299: an event planned ahead keeps its name and all its days until the event itself is deleted; replaces 'its last dinner takes the event with it' (WHY: clearing the meals made her trip disappear). Claude's choices: the trash sits in the event's window like Task Planner's, and deletes the meals planned on those days too.
 - 2026-12-26 1:06-1:08 PM (her time) S300: Schedule offers This week, Next week and Planned trips as radio buttons and keeps the weekday rows; the recipe page opens the same window instead of a month calendar (far-off dates outside a plan go through the calendar on Meals); day names sit on small pills in their color, not whole colored rows (WHY: the checkboxes stay easy to see).
+<<<<<<< Updated upstream
 - 2026-12-26 1:21 PM (her time) S287: no way to mark a week as decided; she tried it and doesn't like it after all. The button, the green checks and the Help line are gone.
+=======
+- 2026-12-26 1:11 PM (her time) S301: groups named Vegetables, Sides, Breads, Appetizer or Desserts have 'Use for sides' on automatically (her red dots; Seasons & Sauces and Holiday Dishes had none). Claude's choices: existing groups too unless someone switched it off; not for a group that has its own nights (its recipes are the main meal); Salads left out because it is also a dinner theme.
+>>>>>>> Stashed changes
