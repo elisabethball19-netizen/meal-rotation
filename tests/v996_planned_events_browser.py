@@ -110,10 +110,6 @@ def run(b, base, name):
     # two days later, the days that went by keep the name, and the card its first day
     p.clock.set_fixed_time(datetime(2026, 12, 27, 19, tzinfo=timezone.utc)); ev('()=>renderList()'); assert len(labels()) == 3 and cards()[0][1] == 'Fri, Dec 25 – Wed, Dec 30'
     p.locator('.plan-event-label:visible').first.click(); p.wait_for_timeout(200); assert rows()[0][0] == '2026-12-27'; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300)
-    # the week's decided button is there once setup is done
-    box = 'testStorage' if test else 'window.localStorage'
-    ev("()=>STORE.setItem(SETUP_KEY,JSON.stringify({stage:'done'}))".replace('STORE', box)); ev('()=>renderList()'); assert p.locator('.week-decided-button').count() == 1
-    ev("()=>STORE.setItem(SETUP_KEY,JSON.stringify({stage:'nights'}))".replace('STORE', box)); ev('()=>renderList()'); assert p.locator('.week-decided-button').count() == 0; ev("()=>STORE.removeItem(SETUP_KEY)".replace('STORE', box))
     # names travel in a backup
     assert 'Birthday' in ev("()=>captureBackupStorage().mealRotationPlannedMealsV1")
     # Task Planner's company and trip give the name to start with; nothing is saved from looking

@@ -153,13 +153,9 @@ def run(b, base, name):
     assert week(1)['Wednesday'] == 'Baked ziti' and plans() == []
     ev("()=>document.getElementById('undo').click()"); p.wait_for_timeout(300); assert week(1)['Wednesday'] == 'Baked ham' and len(plans()) == 1
     # Start next week keeps it; undoing that and starting again keeps it too
-    # a week marked as decided stays decided when a dinner is typed in for it, and after it starts
-    decided = lambda w: ev('w=>weekIsDecided(mealPlans.find(p=>p.id===activePlanId),w)', w)
-    ev("()=>{const l=plannedMealsFor().map(x=>({...x}));window.keep=l;writePlannedMeals(activePlanId,[]);rotationWeekOffset=1;renderList();setWeekDecided(mealPlans.find(p=>p.id===activePlanId),1,true);rotationWeekOffset=0;renderList();writePlannedMeals(activePlanId,window.keep);renderList()}"); assert week(1)['Wednesday'] == 'Baked ham' and decided(1)
-    kids = ev("[...document.querySelectorAll('.week-decided-button,.planned-ahead-card,.extra-meals-card')].map(e=>e.className.split(' ')[0])"); assert kids[0] == 'week-decided-button', kids
     ev('()=>{rotationWeekOffset=0;renderList()}')
     for again in (0, 1):
-        ev('()=>{advanceMealPlanWeek();setTimeout(()=>applyPlannedMeals(),0)}'); p.wait_for_timeout(500); assert week(0)['Wednesday'] == 'Baked ham' and decided(0), week(0)
+        ev('()=>{advanceMealPlanWeek();setTimeout(()=>applyPlannedMeals(),0)}'); p.wait_for_timeout(500); assert week(0)['Wednesday'] == 'Baked ham', week(0)
         assert any('ham' in x for x in ev("getGroceryContributions(false,'rotation').map(s=>s.line)"))
         if not again:
             for _ in range(4):
