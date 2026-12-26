@@ -826,7 +826,7 @@ function initializeMasterCategoryExpansion(extraCategory){
 
 function buildGroupedMealPicker(container,search,entries,searchMode,pinSelected=false,scrollExpandedToTop=false,resetOnSelect=false,compactPinned=false,leftChevrons=false,behavior={}){
  // Entries: {meal, checked, onChange}. Keep selections when groups collapse or searches change.
- const groups=new Map();entries.forEach(entry=>{const cat=entry.meal.cat||behavior.unassignedLabel||'Ungrouped';if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(entry)});
+ const groups=new Map();entries.forEach(entry=>{const cat=entry.meal.cat||'Unassigned meals';if(!groups.has(cat))groups.set(cat,[]);groups.get(cat).push(entry)});
  const sections=[];let searching=false,searchExpansion=[];
  const selectedArea=document.createElement('div');
  if(pinSelected){selectedArea.style.cssText='border-bottom:1px solid #ddd;margin-bottom:8px';container.append(selectedArea)}
@@ -840,7 +840,7 @@ function buildGroupedMealPicker(container,search,entries,searchMode,pinSelected=
    const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.style.cssText='width:20px;height:20px;flex-shrink:0';
    cb.onchange=()=>{entry.checked=false;if(entry.checkbox)entry.checkbox.checked=false;entry.onChange(false);search.dispatchEvent(new Event('input'));if(resetOnSelect)sections.forEach(s=>s.setExpanded(false));container.scrollTop=0};
    const label=document.createElement('span');label.textContent=entry.meal.name;label.style.flex='1';
-   const group=document.createElement('small');group.textContent=entry.meal.cat||'Ungrouped';group.style.cssText='color:#777;font-size:12px';
+   const group=document.createElement('small');group.textContent=entry.meal.cat||'Unassigned meals';group.style.cssText='color:#777;font-size:12px';
    if(leftChevrons)row.className='meal-editor-linked-row';row.append(cb,label,group);selectedArea.append(row);selectedRows.push(row);
   }
   selectedArea.style.display=selected.length?'block':'none';
@@ -883,14 +883,18 @@ function chooseExistingMealsForNewGroup(category,existingGroup=false){
   dialog.classList.add('add-meals-picker');const title=document.createElement('strong');title.textContent='Add meals to '+category;
   const search=document.createElement('input');search.type='search';search.placeholder='Search meals';search.setAttribute('aria-label','Search meals');search.style.cssText='width:100%;padding:10px;border:1px solid #bbb;border-radius:8px';
   const list=document.createElement('div');list.style.cssText='overflow:auto;min-height:60px;flex:1';
-  const selections=[...unique.values()].map(m=>({meal:m,checked:false,onChange(value){this.checked=value}}));
+  // S302: a meal is in Unassigned only while it has no group, so an unassigned meal is always moved; Copy or Move is asked only for meals that have a group.
+  const modeRow=document.createElement('div'),modeNote=document.createElement('p');modeNote.className='muted recipe-bulk-note';modeNote.style.cssText='margin:0;flex-basis:100%';modeNote.textContent='Unassigned meals are always moved.';
+  const syncMode=()=>{const picked=selections.filter(x=>x.checked),grouped=picked.some(x=>x.meal.cat);modeRow.style.display=grouped?'flex':'none';modeNote.hidden=!picked.some(x=>!x.meal.cat)};
+  const selections=[...unique.values()].map(m=>({meal:m,checked:false,onChange(value){this.checked=value;const wasHidden=modeRow.style.display==='none';syncMode();if(wasHidden&&modeRow.style.display!=='none')this.row?.scrollIntoView({block:'nearest'})}}));
   buildGroupedMealPicker(list,search,selections,undefined,false,false,false,false,true);
-  const modeRow=document.createElement('div');modeRow.style.cssText='display:flex;flex-wrap:wrap;gap:14px;padding:7px 2px;border-top:1px solid #ddd';
+  modeRow.style.cssText='display:flex;flex-wrap:wrap;gap:14px;padding:7px 2px;border-top:1px solid #ddd';
   const modeName='group-meal-mode-'+Date.now();
   for(const [value,label] of [['copy','Copy (keep in original group)'],['move','Move (remove from original group)']]){
    const option=document.createElement('label');option.style.cssText='display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px';
    const radio=document.createElement('input');radio.type='radio';radio.name=modeName;radio.value=value;radio.checked=value==='copy';option.append(radio,document.createTextNode(label));modeRow.append(option);
   }
+  modeRow.append(modeNote);syncMode();
   const actions=document.createElement('div');actions.className='meal-unified-actions';actions.style.cssText='flex-shrink:0;padding-top:12px;border-top:1px solid #ddd;background:#fff;color:#242424';
   const iconButton=(label,paths)=>{const btn=document.createElement('button');btn.type='button';btn.className='iconbtn';btn.title=label;btn.setAttribute('aria-label',label);btn.style.cssText='width:52px;height:48px';btn.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';return btn};
   const remove=iconButton('Delete new group','<path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6m5 4v7m4-7v7"/>');
@@ -907,10 +911,10 @@ function chooseExistingMealsForNewGroup(category,existingGroup=false){
     chosen.forEach(m=>{
      const group=m.linkGroup?meals.filter(x=>x.linkGroup===m.linkGroup):[m];
      if(group.some(x=>x.cat===category))return;
-     if(mode==='move'){
+     if(mode==='move'||!m.cat){
       const oldCat=m.cat;
       m.cat=category;
-      if(typeof clearOverridesForCat==='function')clearOverridesForCat(oldCat);
+      if(oldCat&&typeof clearOverridesForCat==='function')clearOverridesForCat(oldCat);
      }else{
       const link=m.linkGroup||'linked-'+m.id+'-'+Date.now();
       group.forEach(x=>x.linkGroup=link);
@@ -1061,7 +1065,7 @@ function restoreGroupGroceryUndo(saved){
 }
 function restoreScheduleUndoState(saved){
  const current=JSON.parse(captureState()),meta=saved.scheduleChangeUndo;
- const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1','pinnedSwapsV1','leftoverDaysV1','leftoverPicksV1','leftoverExtrasV1','leftoverCarryV1','decidedWeeksV1','ownMealsV1','occasionalSwapsV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
+ const fields=['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','cycleSlotChoices','cycleRetainedSlots','weekSchedule','rotationCalendar','simpleSideOccurrences','favoriteRotationScores','dependentSideState','occasionalMeals','servingSidesV1','sideRuleStateV1','pendingNextWeekV1','alternatingGroupsV1','pinnedMealsV1','pinnedSwapsV1','leftoverDaysV1','leftoverPicksV1','leftoverExtrasV1','leftoverCarryV1','ownMealsV1','occasionalSwapsV1',...(meta.restoreMakeAhead?['makeAheadPending','makeAheadChecks']:[])];
  current.mealPlans=current.mealPlans.map(plan=>{const old=saved.mealPlans.find(p=>p.id===plan.id);if(!old)return plan;for(const key of fields){if(Object.hasOwn(old,key))plan[key]=JSON.parse(JSON.stringify(old[key]));else delete plan[key]}return plan});
  for(const key of ['weekdayCategories','weekdayMealOverrides','weekdayRecipeFilters','activePlanId','lastRotationBefore'])current[key]=saved[key];
  if(meta.restoreOrder){const records=new Map(meals.map(m=>[String(m.id),m]));current.meals=saved.meals.map(m=>records.get(String(m.id))).filter(Boolean).concat(meals.filter(m=>!saved.meals.some(old=>String(old.id)===String(m.id))))}
@@ -1226,7 +1230,7 @@ function openHelpModal(){
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it. When items are sorted by meal, tapping an item edits it.']],
   ['Tap a section name','Tap a name like Produce to close that section, and again to open it.'],
-  ['Your store’s order',['When items are in store sections, hold an item or a section name and drag it. The app remembers the order. Store order, under ',art(appIconSvg.more),', lists every section.']],
+  ['Your store’s sections',['When items are in store sections, hold an item or a section name and drag it. The app remembers the order. Tap ',art(appIconSvg.more),' and Store sections to add your own sections or rename one.']],
   ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],
   ['Store links','Turn them on in Settings, under Groceries, to look up each item at your store.']
  ]:page==='ai'?[
@@ -1239,8 +1243,7 @@ function openHelpModal(){
   ['Meal tabs',showMealPlanTabs?'Tap a tab, like Lunch or Dinner, to see its week. Hold a tab to rename, move or delete it.':'Turn on Use multiple meal tabs in Settings to plan breakfast or lunch too.'],
   ['Tap a meal',tapMeal,mealRows(false)],
   ...(plans?[['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
-  ['Tap a group name','The small name above a meal is its group. Tap it to open that group.'],
-  ['Mark a week as decided','When you’re happy with a week’s meals, tap the button below them. A green check shows beside This week or Next week. If the app changes one of those meals later, the check goes away so you know to look again.']]:[['Tap an empty day','Choose a meal for it, or type one, like Dinner out.'],
+  ['Tap a group name','The small name above a meal is its group. Tap it to open that group.']]:[['Tap an empty day','Choose a meal for it, or type one, like Dinner out.'],
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
   ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
   ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],

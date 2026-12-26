@@ -38,7 +38,7 @@ def run(browser, name):
     p.evaluate('v11.open()'); p.wait_for_timeout(300)
     p.locator('.find-recipes-search-btn').click(); p.locator('.find-recipes-search input').fill('Loose'); p.wait_for_timeout(250)
     d.locator('.recipe-bulk-choice:visible', has_text='Zq Loose Taco').locator('input').check()
-    assert d.locator('.find-recipes-copy').is_disabled(), 'Copy greyed for an unsorted meal'
+    assert not d.locator('.find-recipes-copy').is_visible(), 'S302: no Copy for an unassigned meal'
     assert d.locator('.find-recipes-move').inner_text().strip() == 'Move 1'
     d.locator('.find-recipes-move').click(); p.wait_for_timeout(400)
     assert p.evaluate('v11.catsOf(%d)' % ids['loose']) == ['Tacos']

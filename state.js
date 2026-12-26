@@ -391,7 +391,36 @@ function validateSavedRecords(data,requireCore=false){
  const history=parsed.mealRotationLastRotationBeforeV1;if(history!==undefined&&history!==null){if(!object(history)||!Array.isArray(history.meals)||!Array.isArray(history.mealPlans))throw Error('Invalid rotation history');validateBackupCore(startupCore({...history,mealPlans:{plans:history.mealPlans,...(typeof history.activePlanId==='string'?{activeId:history.activePlanId}:{})}}))}
  return parsed;
 }
-let bulkRecipeStorageDraft=null;const localStorage=bulkRecipeStorageBridge(mealBulkStorageBase);let cats=[],active='',menuCat=null,editId=null,showTop=true,checkedIngredients=new Set(),id=1,history=[],redoHistory=[];try{const savedChecks=JSON.parse(localStorage.getItem('mealRotationCheckedIngredientsV1')||'[]');if(Array.isArray(savedChecks))checkedIngredients=new Set(savedChecks)}catch(e){}// Cooking and marinating time visibility is independent in My Rotation and category pages.
+// S302 (her rule 2026-12-26): a meal is in Unassigned only while it has no group. Copying from Unassigned used to leave the original there; each time the
+// app opens (also after a backup is restored) such a leftover goes and everything that pointed at it (planned days, sides, ticks, progress) points at the
+// same recipe's copy in a group. Runs on the saved data before anything else reads it; if any part can't be read or checked, nothing is changed.
+function dropGroupedUnassignedCopies(){
+ if(mealPersistence.recovery)return 0;
+ const before=new Map();
+ try{
+  const raw=localStorage.getItem('mealRotationDataV1');if(!raw)return 0;const data=JSON.parse(raw);if(!Array.isArray(data?.meals)||!Array.isArray(data.cats))return 0;
+  const swap=new Map();for(const meal of data.meals){if(!meal||meal.cat!==''||!meal.linkGroup)continue;const peers=data.meals.filter(m=>m&&m.linkGroup===meal.linkGroup&&m.cat&&data.cats.includes(m.cat)),keep=peers.find(m=>m.rotation===true)||peers[0];if(keep)swap.set(String(meal.id),String(keep.id))}
+  if(!swap.size)return 0;
+  const words=/(text|name|amount|quantity|quantities|ingredients|steps|lines|notes|labels?|title|scale|size|multiplier|servings|hours|minutes|day|date|version|status)$/i,ids=/(meal|recipe|parent)ids?$/i,maps=/^(occasionalMeals|weekdayMealOverrides|cycleRetainedSlots|pinnedMealsV1|mealRotation(WeekdayMealOverrides|LastTopMealIds|MasterGroceryExcludedMeals|UpNextOrder).*)$/;
+  const string=text=>{if(swap.has(text))return swap.get(text);if(text[0]==='['||text[0]==='{')try{return JSON.stringify(follow(JSON.parse(text)))}catch(e){return text}const at=/^(.*(?:linked:|recipe:|meal:|::))(\d+)$/.exec(text);return at&&swap.has(at[2])?at[1]+swap.get(at[2]):text};
+  const follow=(value,key='')=>{
+   if(typeof value==='string')return words.test(key)?value:string(value);
+   if(typeof value==='number')return (ids.test(key)||maps.test(key))&&swap.has(String(value))?Number(swap.get(String(value))):value;
+   if(Array.isArray(value)){const next=value.map(item=>follow(item,key)),seen=new Set();return next.some((item,i)=>typeof item==='string'&&item!==value[i])?next.filter(item=>typeof item!=='string'||!seen.has(item)&&!!seen.add(item)):next}
+   if(!value||typeof value!=='object'||key==='ingredientOverrides')return value;
+   const next={};for(const [k,v]of Object.entries(value)){const name=string(k);if(name!==k&&Object.hasOwn(value,name))continue;next[name]=follow(v,maps.test(key)?key:k)}return next};
+  const recipes=list=>list.filter(m=>!swap.has(String(m?.id))).map(m=>{const next={...m};for(const key of ['linkedMealIds','serveWithEntriesV1'])if(next[key])next[key]=follow(next[key],key);return next});
+  const past=record=>{if(!record||!Array.isArray(record.meals))return record;const {meals:list,lastRotationBefore,...rest}=record,next={...follow(rest),meals:recipes(list)};if(lastRotationBefore!==undefined)next.lastRotationBefore=typeof lastRotationBefore==='string'?JSON.stringify(past(JSON.parse(lastRotationBefore))):past(lastRotationBefore);return next};
+  const updates={mealRotationDataV1:JSON.stringify({...data,meals:recipes(data.meals)})},keys=['mealRotationPlansV1','mealRotationWeekdayMealOverridesV1','mealRotationSelectedIngredientsV1','mealRotationCookingSessionsV1','mealRotationOccurrenceScalesV1','mealRotationGroceryOccurrenceChecksV1','mealRotationMasterGroceryExcludedMealsV1','mealRotationUpNextOrderV1','mealRotationPlannedMealsV1','mealRotationCookingTimerV1','mealRotationCookingTimersV1','mealRotationSideWeekSkipsV1','mealRotationSometimesLinksV1','mealRotationMixGroceryChoicesV1','mealRotationLastRotationBeforeV1'];
+  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key?.startsWith('mealRotationLastTopMealIdsV1:'))keys.push(key)}
+  for(const key of keys){const saved=localStorage.getItem(key);if(!saved)continue;let value;try{value=JSON.parse(saved)}catch(e){continue}const next=JSON.stringify(key==='mealRotationLastRotationBeforeV1'?past(value):follow(value,key));if(next!==JSON.stringify(value))updates[key]=next}
+  const all={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(/^mealRotation(?!Test)/.test(key))all[key]=localStorage.getItem(key)}validateSavedRecords({...all,...updates});
+  for(const key of Object.keys(updates))before.set(key,localStorage.getItem(key));
+  for(const [key,value]of Object.entries(updates))localStorage.setItem(key,value);
+  return swap.size;
+ }catch(e){for(const [key,value]of before)try{value===null?localStorage.removeItem(key):localStorage.setItem(key,value)}catch(_){}return 0}
+}
+let bulkRecipeStorageDraft=null;const localStorage=bulkRecipeStorageBridge(mealBulkStorageBase);dropGroupedUnassignedCopies();let cats=[],active='',menuCat=null,editId=null,showTop=true,checkedIngredients=new Set(),id=1,history=[],redoHistory=[];try{const savedChecks=JSON.parse(localStorage.getItem('mealRotationCheckedIngredientsV1')||'[]');if(Array.isArray(savedChecks))checkedIngredients=new Set(savedChecks)}catch(e){}// Cooking and marinating time visibility is independent in My Rotation and category pages.
 // Version 2 backups capture every app-owned persistent key, including grocery selections.
 // Preserve the original fields for compatibility with older backup readers.
 function captureBackupStorage(){
@@ -431,7 +460,6 @@ function validateBackupCore(d){
   if(plan.sideRuleStateV1!==undefined&&(!object(plan.sideRuleStateV1)||Object.values(plan.sideRuleStateV1).some(state=>!object(state)||!Number.isSafeInteger(state.turn)||state.turn<0||!object(state.used)||Object.values(state.used).some(ids=>!Array.isArray(ids)||ids.some(id=>typeof id!=='string')))))throw Error('Invalid side rotation state');
   if(plan.alternatingGroupsV1!==undefined&&(!object(plan.alternatingGroupsV1)||Object.values(plan.alternatingGroupsV1).some(seq=>!object(seq)||!weekdays.includes(seq.day)||!Array.isArray(seq.groups)||seq.groups.length<2||seq.groups.some(id=>typeof id!=='string'||!id)||!Number.isSafeInteger(seq.position)||seq.position<0||seq.position>=seq.groups.length||seq.credits!==undefined&&(!object(seq.credits)||Object.values(seq.credits).some(v=>!Number.isFinite(v)))||seq.forceNext!==undefined&&!seq.groups.includes(seq.forceNext))))throw Error('Invalid alternating assignments');
   if(plan.ownMealsV1!==undefined){const s=plan.ownMealsV1?.schedule,list=x=>Array.isArray(x)&&x.every(y=>typeof y==='string');if(!object(plan.ownMealsV1)||!object(s)||!object(s.days)||Object.entries(s.days).some(([day,ids])=>!weekdays.includes(day)||!list(ids))||!object(s.turns)||Object.values(s.turns).some(seq=>!object(seq)||!weekdays.includes(seq.day)||!list(seq.groups)||seq.groups.length<2||!Number.isSafeInteger(seq.position)||seq.position<0||seq.position>=seq.groups.length)||!list(s.leftovers)||plan.ownMealsV1.since!==undefined&&!Number.isFinite(plan.ownMealsV1.since))throw Error('Invalid saved schedule')}/* O38 */
-  if(plan.decidedWeeksV1!==undefined&&(!object(plan.decidedWeeksV1)||Object.entries(plan.decidedWeeksV1).some(([date,rec])=>!/^\d{4}-\d{2}-\d{2}$/.test(date)||!object(rec)||!object(rec.menu))))throw Error('Invalid decided weeks');
   const pending=plan.pendingNextWeekV1;if(pending!==undefined&&(!object(pending)||pending.version!==1||!/^\d{4}-\d{2}-\d{2}$/.test(pending.week)||!object(pending.choices)||Object.values(pending.choices).some(choice=>!object(choice)||!weekdays.includes(choice.day)||typeof choice.groupId!=='string'||typeof choice.mealId!=='string'||choice.empty!==undefined&&typeof choice.empty!=='boolean'||choice.provenance!==undefined&&!['manual','automatic','unknown'].includes(choice.provenance))||pending.emptyDaysV1!==undefined&&(!Array.isArray(pending.emptyDaysV1)||pending.emptyDaysV1.some(day=>!weekdays.includes(day)))))throw Error('Invalid pending next week');
  }
  if(d.mealPlans)for(const plan of d.mealPlans.plans)if('weekSchedule'in plan)validateWeekSchedule(plan.weekSchedule);

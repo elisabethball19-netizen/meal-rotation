@@ -253,10 +253,14 @@ function derivedSideGroups(){
  return cats.filter(cat=>found.has(cat)&&meals.some(m=>m.cat===cat));
 }
 // v741 (S74): the group editor's 'Use for sides' switch decides; with no choice made, the groups already used for sides count. Both Add side tabs use this list.
-function usesForSides(cat,derived=derivedSideGroups()){const set=sideGroupSetting(cat);return set===null?derived.includes(cat):set}
+/* v1022 (S301, her ask 2026-12-26 1:11 PM): with no choice made, a group named like a side (Vegetables, Sides, Breads, Appetizers, Desserts) counts too, new or already there.
+   Not while it has its own nights: its recipes are then the main meal and keep their Sides box. 'Salads' is left out, it is one of setup's dinner themes. */
+function namedLikeSides(name){const text=String(name||'');return /\b(?:sides?|side[ -]?dish(?:es)?|vegetables?|veggies?|veg|breads?|appeti[sz]ers?|desserts?)\b/i.test(text)&&!/\b(?:mains?|dinners?|lunch(?:es)?|breakfasts?|brunch(?:es)?|soups?|stews?|pastas?|curry|curries|casseroles?|stir[ -]?fr(?:y|ies)|sandwich(?:es)?|bowls?|pizzas?|burgers?|sauces?|meals?)\b/i.test(text)}
+function sideGroupByName(cat){return namedLikeSides(cat)&&!mealPlans.some(plan=>orderedDays().some(day=>planDayCategories(plan,day).includes(cat)))}
+function usesForSides(cat,derived=derivedSideGroups()){const set=sideGroupSetting(cat);return set===null?derived.includes(cat)||sideGroupByName(cat):set}
 let sideDerivedMemo=null;
 /* v744 (S84): a recipe in a group that is used for sides never shows a Sides box (the saved pairings stay); the derived list is reused for a moment so a screen full of cards does not rescan every recipe */
-function mealInSideGroup(meal){if(!meal||!meal.cat)return false;const set=sideGroupSetting(meal.cat);if(set!==null)return set;const now=Date.now();if(!sideDerivedMemo||now-sideDerivedMemo.at>400)sideDerivedMemo={at:now,list:derivedSideGroups()};return sideDerivedMemo.list.includes(meal.cat)}
+function mealInSideGroup(meal){if(!meal||!meal.cat)return false;const set=sideGroupSetting(meal.cat);if(set!==null)return set;const now=Date.now();if(!sideDerivedMemo||now-sideDerivedMemo.at>400)sideDerivedMemo={at:now,list:derivedSideGroups()};return sideDerivedMemo.list.includes(meal.cat)||sideGroupByName(meal.cat)}
 function sidePickerGroups(){const derived=derivedSideGroups(),groups=cats.filter(cat=>usesForSides(cat,derived)&&meals.some(m=>m.cat===cat));return groups.length?groups:[...cats]}
 // Add side: "Choose a side" searches recipes or makes a simple side; "Mix it up" picks groups.
 /* v828 (S193) / v829 (S195, her notes 10:38): Change side opens the full side picker. Choose a side = a constant side; Mix it up = a mix from the
@@ -279,7 +283,7 @@ function restoreSkippedSide(session,childId,range){setLinkSometimes(session.pare
 /* v933 (D10): opens the full-page editor with the side's name and groceries; saving makes the recipe and puts it in the side's place in one step */
 function saveSimpleSideAsRecipe(session,side){
  const lines=(side.ingredients||[]).filter(x=>String(x.text||'').trim());
- const own=session.parent.cat,group=[...sidePickerGroups(),...cats].find(cat=>cat!==own)||own;/* starts in a side group, never the main meal's own group when there is another */
+ const own=session.parent.cat,group=[...cats.filter(isBuiltinSides),...sidePickerGroups(),...cats].find(cat=>cat!==own)||own;/* v1022: Sides itself first, now that Desserts and the like count as side groups *//* starts in a side group, never the main meal's own group when there is another */
  return openCreateScheduledRecipe({category:group,side:{id:side.id,parentId:session.parent.id,target:session.groupRow?null:{...session.target},off:lines.filter(x=>x.off===true).map(x=>x.text)}},null,{name:side.name,ingredients:lines.map(x=>x.text)},true);
 }
 function createRecipeForSide(draft,where){

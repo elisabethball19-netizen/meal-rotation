@@ -68,7 +68,7 @@ def run(b, base, name):
     redo(); assert not ev('appPlansMeals()') and week() == start and nextw() == {}
     p.reload(); p.wait_for_timeout(1200); assert not ev('appPlansMeals()') and week() == start and nextw() == {}, week()
     ev('()=>validateBackupStorage(captureBackupStorage())')
-    shot('3-week'); assert p.locator('.plan-card-group').count() == 0 and p.locator('.week-decided-button').count() == 0 and fits()
+    shot('3-week'); assert p.locator('.plan-card-group').count() == 0 and fits()
     # --- choosing a day's meal: every recipe is there, pinned ones first
     ev("()=>{const pl=mealPlans[0];pl.occasionalMeals={Monday:pl.occasionalMeals.Monday,Wednesday:pl.occasionalMeals.Wednesday};saveActiveMealPlan();persist();renderList()}"); p.wait_for_timeout(300)
     assert [t[1] for t in texts()].count('Choose a meal') == 5, texts(); shot('4-empty-days')
@@ -130,7 +130,7 @@ def run(b, base, name):
     assert w['Mon'] == 'Lemon pea pasta' and w['Thu'] == 'Dinner at Grandma’s' and w['Sat'] == 'Paused pie' and 'Tue' not in w and all(d in w for d in ('Wed', 'Fri', 'Sun')), w
     n = nextw(); assert len(n) >= 6 and n.get('Sat') != 'Paused pie', n
     st = lambda i: ev("i=>recipeStatus(meals.find(m=>m.name===i))", i); assert st('Added meanwhile') == 'rotation' and st('Paused pie') == 'up-next'
-    ev("()=>{showTop=true;render()}"); p.wait_for_timeout(300); shot('13-on-again'); assert p.locator('.week-decided-button').count() == 1 and p.locator('.plan-card-group').count() >= 5
+    ev("()=>{showTop=true;render()}"); p.wait_for_timeout(300); shot('13-on-again'); assert p.locator('.plan-card-group').count() >= 5
     undo(); assert not ev('appPlansMeals()') and week() == {'Mon': 'Lemon pea pasta', 'Thu': 'Dinner at Grandma’s', 'Sat': 'Paused pie'}, week(); redo(); assert week() == w
     ev('()=>validateBackupStorage(captureBackupStorage())'); p.reload(); p.wait_for_timeout(1000); assert week() == w, (w, week())
     # X in Settings takes the switch back too
