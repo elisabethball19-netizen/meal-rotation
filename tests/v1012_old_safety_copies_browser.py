@@ -1,5 +1,5 @@
-"""v1011 (D25): the two leftover copies from old one-time updates go away when the app opens; every other saved record stays exactly as it was.
-Run: python3 -m http.server 8765, then python3 tests/v1011_old_safety_copies_browser.py [file]. BACKUP=<a backup file> also checks a real library (never commit one)."""
+"""v1012 (D25): the two leftover copies from old one-time updates go away when the app opens; every other saved record stays exactly as it was.
+Run: python3 -m http.server 8765, then python3 tests/v1012_old_safety_copies_browser.py [file]. BACKUP=<a backup file> also checks a real library (never commit one)."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
 BASE = os.environ.get('BASE', 'http://localhost:8765'); FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
