@@ -5140,20 +5140,36 @@ function groupsPageSearchBox(){
  const ingRow=document.createElement('label');ingRow.className='groups-search-ingredients';const ing=document.createElement('input');ing.type='checkbox';ing.className='check';ing.checked=groupsPageSearchIngredients;ingRow.append(ing,document.createTextNode('Search ingredients too'));
  const list=document.createElement('div');list.className='groups-search-results';list.setAttribute('aria-live','polite');
  panel.append(ingRow,list);
- /* v872 (her 1:36 PM): an X clears the search; the bar stays. v887 (her note 2026-12-19 8:44 PM): back inside the box, medium size, shown while there is text */const clear=document.createElement('button');clear.type='button';clear.className='iconbtn groups-search-clear';setIconButton(clear,'cancel','Clear search');clear.hidden=!input.value;clear.addEventListener('pointerdown',e=>e.preventDefault());/* keeps the box focused so the tap lands */clear.onclick=()=>{input.value='';groupsPageSearch='';clear.hidden=true;list.replaceChildren();input.blur();panel.hidden=true};
+ /* v872 (her 1:36 PM): an X clears the search; the bar stays. v887 (her note 2026-12-19 8:44 PM): back inside the box, medium size, shown while there is text */const clear=document.createElement('button');clear.type='button';clear.className='iconbtn groups-search-clear';setIconButton(clear,'cancel','Clear search');clear.hidden=!input.value;clear.addEventListener('pointerdown',e=>e.preventDefault());/* keeps the box focused so the tap lands */clear.onclick=()=>{input.value='';groupsPageSearch='';clear.hidden=true;list.replaceChildren();closeResults()};
  const line=document.createElement('div');line.className='groups-page-filter-row groups-search-line';line.append(input,clear);box.append(line,panel);
- const open=async meal=>{input.blur();panel.hidden=true;const m=meals.find(x=>String(x.id)===String(meal.id));if(m)openSavedMealRecipe(m,null,captureMealEditorOrigin())};
+ /* v1009 (her note 2026-12-25 10:09 PM): the results no longer close with the keyboard. They stay, and grow into its space, until a result, the X, a tap outside or
+    another Back. Back has its own step while they are open, like a pop-up. */
+ let layer=null,watch=null;
+ const fit=()=>{if(!layer)return;const vv=window.visualViewport,nav=document.getElementById('mealBottomNav'),seen=vv?vv.offsetTop+vv.height:innerHeight,floor=Math.min(seen,nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight);panel.style.maxHeight=Math.max(100,floor-Math.max(0,panel.getBoundingClientRect().top)-8)+'px'};
+ const refit=()=>{fit();requestAnimationFrame(()=>requestAnimationFrame(fit));setTimeout(fit,150)};/* the bottom bar comes back just after the keyboard has gone */
+ const outside=e=>{if(!box.contains(e.target))closeResults()};
+ const openResults=()=>{if(layer)return;panel.hidden=false;clear.hidden=false;input.setAttribute('aria-expanded','true');if(tourStaging)return;
+  const mine=layer={id:'groups-search-'+Date.now(),overlay:box,close:()=>closeResults('back')},push=()=>{if(layer!==mine)return;window.history.scrollRestoration='manual';/* taking the step back must not move the page */window.history.pushState({...window.history.state,mealRotationGroupDialog:mine.id},'')};
+  groupDialogStack.push(mine);if(groupHistoryClosing)groupHistorySettled.then(push);else push();
+  document.body.classList.add('groups-search-open');document.addEventListener('click',outside,true);window.visualViewport?.addEventListener('resize',refit);window.addEventListener('resize',refit);
+  watch=new MutationObserver(()=>{if(!box.isConnected)closeResults()});watch.observe(document.body,{subtree:true,childList:true});refit()};
+ /* how: 'back' = the phone's Back already took the step; 'now' = take it before the next page opens; otherwise a moment later, so whatever was tapped can use it */
+ const closeResults=how=>{input.blur();panel.hidden=true;clear.hidden=!input.value;input.setAttribute('aria-expanded','false');const mine=layer;if(!mine)return;layer=null;watch.disconnect();
+  document.body.classList.remove('groups-search-open');document.removeEventListener('click',outside,true);window.visualViewport?.removeEventListener('resize',refit);window.removeEventListener('resize',refit);
+  const index=groupDialogStack.indexOf(mine);if(index>=0)groupDialogStack.splice(index,1);
+  if(how==='now'&&window.history.state?.mealRotationGroupDialog===mine.id)stepGroupHistoryBack();else if(how!=='back')dropSpentGroupSteps();setTimeout(()=>{if(!document.body.classList.contains('groups-search-open'))window.history.scrollRestoration='auto'},400)};
+ const open=async meal=>{const origin=captureMealEditorOrigin();closeResults('now');await groupHistorySettled;const m=meals.find(x=>String(x.id)===String(meal.id));if(m)openSavedMealRecipe(m,null,origin)};
  /* S261 (her pick 2026-12-23 3:05 PM): search finds meal groups too, listed above the meals. A group matches when each typed word starts a word of its name (2+ letters), so meals are not buried. */
  const groupHits=q=>{const words=searchWords(q);return q.length<2||!words.length?[]:currentMasterGroupOrder().filter(cat=>{const own=searchWords(cat);return words.every(w=>own.some(c=>c.startsWith(w)||singularSearchWord(c)===singularSearchWord(w)))})};
  /* v939-v941 (her notes 2026-12-23 3:22-3:31 PM): a picked group stays closed, lands a little above the middle of the page and is highlighted like a tapped to-do's meal card.
     The page slides only once the phone keyboard has closed; sliding while the page was still growing landed in the wrong place. */
  const viewHeight=()=>window.visualViewport?.height||innerHeight;let fullHeight=viewHeight();
- const leaveSearch=()=>{input.blur();panel.hidden=true;groupsPageSearch='';/* a filter could hide the group or meal */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};if(!recipeBulkMode)masterExpandedCategories.clear()};
+ const leaveSearch=async()=>{closeResults('now');await groupHistorySettled;groupsPageSearch='';/* a filter could hide the group or meal */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};if(!recipeBulkMode)masterExpandedCategories.clear()};
  const land=find=>{const until=performance.now()+900,go=()=>{if(viewHeight()<fullHeight-60&&performance.now()<until){setTimeout(go,50);return}requestAnimationFrame(()=>{const el=find();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5))})};go()};
- const goToFoundGroup=cat=>{leaveSearch();
+ const goToFoundGroup=async cat=>{await leaveSearch();
   const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;renderList({readOnly:true});
   land(()=>[...document.querySelectorAll('#list .master-category-card')].find(el=>el.dataset.category===cat))};
- const showInGroup=meal=>{const m=meals.find(x=>String(x.id)===String(meal.id));if(!m)return;leaveSearch();locateRecipeInGroups(m,land)};
+ const showInGroup=async meal=>{const m=meals.find(x=>String(x.id)===String(meal.id));if(!m)return;await leaveSearch();locateRecipeInGroups(m,land)};
  const draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value);if(!q)return;
   const groups=groupHits(q);
   for(const cat of groups){const b=document.createElement('button');b.type='button';b.className='groups-search-result groups-search-group';b.dataset.group=cat;const name=document.createElement('span');name.className='groups-search-name';name.textContent=cat;const meta=document.createElement('span');meta.className='groups-search-meta';const n=masterRecipeOrder(cat).length;meta.textContent='Meal group · '+n+(n===1?' meal':' meals');b.append(name,meta);b.onclick=()=>goToFoundGroup(cat);list.append(b)}
@@ -5168,11 +5184,12 @@ function groupsPageSearchBox(){
    const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(m.name||'Untitled meal')+' in its group');locate.onclick=()=>showInGroup(m);
    const row=document.createElement('div');row.className='groups-search-row';row.append(b,locate);list.append(row)}
  };
- const sync=()=>{const show=document.activeElement===input;panel.hidden=!show;input.setAttribute('aria-expanded',String(show));clear.hidden=!show&&!input.value/* S228 (her note 9:16 PM): the X shows as soon as the search is open, to close it */};
- input.onfocus=()=>{fullHeight=Math.max(fullHeight,viewHeight());draw();sync()};input.onblur=()=>setTimeout(sync,0);
- input.oninput=()=>{groupsPageSearch=input.value;clear.hidden=!input.value;draw();sync()};
- input.onkeydown=e=>{if(e.key==='Enter'){const first=list.querySelector('.groups-search-result');if(first){e.preventDefault();first.click()}}else if(e.key==='Escape')input.blur()};
- ing.onchange=()=>{groupsPageSearchIngredients=ing.checked;draw();input.focus({preventScroll:true})};
+ /* S228 (her note 9:16 PM): the X shows as soon as the search is open, to close it */
+ const start=()=>{fullHeight=Math.max(fullHeight,viewHeight());if(!layer){draw();openResults()}};
+ input.onfocus=start;input.onclick=start;
+ input.oninput=()=>{groupsPageSearch=input.value;start();draw();list.scrollTop=0};
+ input.onkeydown=e=>{if(e.key==='Enter'){const first=list.querySelector('.groups-search-result');if(first){e.preventDefault();first.click()}}else if(e.key==='Escape'){e.preventDefault();closeResults()}};
+ ing.onchange=()=>{groupsPageSearchIngredients=ing.checked;draw()};/* the keyboard stays as it is, up or down */
  return box;
 }
 /* v913 (her ask 2026-12-22 8:17 AM): the Meal Groups filter picks preset values and tags (not typed text). Every pick must match.
