@@ -1,4 +1,4 @@
-"""O40: hold and drag Shopping List items and sections into the order of your own store, remembered by ingredient; Store order in the three dots. Real touch input (CDP), both app files.
+"""O40: hold and drag Shopping List items and sections into the order of your own store, remembered by ingredient; Store sections in the three dots. Real touch input (CDP), both app files.
 Run: python3 tests/v999_store_order_browser.py"""
 import json, sys
 from pathlib import Path
@@ -98,14 +98,14 @@ def run(browser, name):
     typed(*[item('n%d' % i, '%d potatoes kind%s' % (i, 'abcdefghijklmnopqrstuvwxyz'[i]) ) for i in range(24)]); p.evaluate('scrollTo(0,0)')
     drag(p.locator('.master-grocery-item').nth(1), lambda _: 780, end='touchMove') if False else None
     b = p.locator('.master-grocery-item').nth(1).bounding_box(); finger('touchStart', 120, b['y'] + 15); p.wait_for_timeout(650); finger('touchMove', 120, b['y'] + 45); finger('touchMove', 120, 780); p.wait_for_timeout(900); assert p.evaluate('scrollY') > 150; finger('touchEnd'); p.wait_for_timeout(200)
-    # Store order: every section; handles, arrows on a keyboard, reset, Undo
+    # Store sections: every section; handles, arrows on a keyboard, reset, Undo
     typed(*BASE); p.evaluate('scrollTo(0,0)')
-    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(250); shot('menu'); p.get_by_role('button', name='Store order', exact=True).click(); p.wait_for_timeout(400); shot('store-order')
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(250); shot('menu'); p.get_by_role('button', name='Store sections', exact=True).click(); p.wait_for_timeout(400); shot('store-order')
     order = lambda: p.locator('.store-order-row').evaluate_all('x=>x.map(e=>e.dataset.section)')
     assert len(order()) == 11 and order()[0] == 'dairy' and p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    o = p.locator('.store-order-row[data-section=other]'); drag(o.locator('button'), above(p.locator('.store-order-row').first), hold=60); assert order()[0] == 'other', order()
+    o = p.locator('.store-order-row[data-section=other]'); drag(o.locator('.organize-drag-handle'), above(p.locator('.store-order-row').first), hold=60); assert order()[0] == 'other', order()
     drag(p.locator('.store-order-row[data-section=baking] span'), above(p.locator('.store-order-row').first)); assert order()[:2] == ['baking', 'other'], order()
-    p.locator('.store-order-row[data-section=baking] button').focus(); p.keyboard.press('Alt+ArrowDown'); p.wait_for_timeout(150); assert order()[:2] == ['other', 'baking']; p.keyboard.press('Alt+ArrowDown'); p.wait_for_timeout(150); assert order()[:3] == ['other', 'dairy', 'baking']
+    p.locator('.store-order-row[data-section=baking] .organize-drag-handle').focus(); p.keyboard.press('Alt+ArrowDown'); p.wait_for_timeout(150); assert order()[:2] == ['other', 'baking']; p.keyboard.press('Alt+ArrowDown'); p.wait_for_timeout(150); assert order()[:3] == ['other', 'dairy', 'baking']
     custom = order(); p.get_by_role('button', name='Back to the usual order').click(); p.wait_for_timeout(300); assert order()[0] == 'produce' and p.get_by_role('button', name='Back to the usual order').is_disabled(); shot('reset')
     p.get_by_role('button', name='Undo', exact=True).last.click(); p.wait_for_timeout(400); assert shop()['sections'] == custom
     if p.locator('.store-order-dialog').count(): assert order() == custom; p.locator('.store-order-dialog').get_by_role('button').first.click(); p.wait_for_timeout(300)
