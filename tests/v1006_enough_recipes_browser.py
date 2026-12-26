@@ -1,8 +1,8 @@
-"""v1005 (O38, her note 2026-12-25 9:36 PM): after importing plenty of recipes, setup leaves out the starter recipes. Both app files at 360px:
+"""v1006 (O38, her note 2026-12-25 9:36 PM): after importing plenty of recipes, setup leaves out the starter recipes. Both app files at 360px:
 pick-my-own and 120 recipes (saved in the half-done setup, in the first week's list, and in the app after Finish), the 6 / 7 cutoff, desserts not counting,
 starters ticked before the import, Back and the phone's Back, a setup left on the starter step by v1003, split, sort with every night covered,
 sort with one empty group, and a file with no tags at all.
-Run: python3 -m http.server 8765, then python3 tests/v1005_enough_recipes_browser.py [index.html|meal-rotation-test.html]"""
+Run: python3 -m http.server 8765, then python3 tests/v1006_enough_recipes_browser.py [index.html|meal-rotation-test.html]"""
 import json, os, sys
 from collections import Counter
 from playwright.sync_api import sync_playwright

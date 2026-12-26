@@ -4848,7 +4848,7 @@ const ideasRecipeNameCollator=new Intl.Collator(undefined,{sensitivity:'base'});
 // Browse lists in pickers (2026-11-19): only Weekly groups' Regulars; anything in keep (the day's current or
 // pending meal) always stays visible. Search still covers every recipe.
 function pickerBrowseRecipes(category,keep=[]){const ids=new Set(keep.filter(Boolean).map(m=>String(m.id))),weekly=groupUsesRotation(category),all=!appPlansMeals(),list=masterRecipeOrder(category).filter(m=>ids.has(String(m.id))||weekly&&(all||recipeStatus(m)==='rotation'));if(!all)return list;
- /* v1005: picking your own meals, sure main dishes come first and obvious sides only show when searched for */
+ /* v1006: picking your own meals, sure main dishes come first and obvious sides only show when searched for */
  const role=new Map(list.map(m=>[m,ids.has(String(m.id))?'main':mealDinnerRole(m)])),left=list.filter(m=>role.get(m)!=='side');return left.length?[...left.filter(m=>role.get(m)==='main'),...left.filter(m=>role.get(m)!=='main')]:list}
 function masterRecipeOrder(category,highlights){
  /* v771: a non-weekly group's order never needs this week's highlights; computing them here looped forever when a side rule asked for it while the week was being built */
@@ -8102,7 +8102,7 @@ function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map()){
  const cutoff=Date.now()-14*864e5,seen=new Set(),out=[];
  for(const m of meals){
   if(!m.cat||!cats.includes(m.cat)||m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.leftoversCard||appPlansMeals()&&recipeStatus(m)!=='rotation'||!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat))continue;
-  const role=mealDinnerRole(m);if(role==='side')continue;/* v1005 */const company=mealHasLabel(m,'company');if(!mine.has(m.cat)&&(others.has(m.cat)||mine.size&&!company))continue;
+  const role=mealDinnerRole(m);if(role==='side')continue;/* v1006 */const company=mealHasLabel(m,'company');if(!mine.has(m.cat)&&(others.has(m.cat)||mine.size&&!company))continue;
   const key=sharedRecipeIdentity(m);if(seen.has(key)||taken.has(key))continue;seen.add(key);
   const cooked=m.lastCooked?new Date(m.lastCooked).getTime():NaN;
   out.push({meal:m,rank:[planMealIsRecipeless(m)?1:0,sameWeeks&&soon.has(key)?1:0,role==='main'?0:1,company||!companyFirst?0:1,soon.has(key)?1:0,groupCount.get(m.cat)||0,Number.isNaN(cooked)?1:cooked<cutoff?0:2,Number.isNaN(cooked)?0:cooked]});

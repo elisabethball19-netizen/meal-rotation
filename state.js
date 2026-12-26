@@ -167,7 +167,7 @@ function createMealPersistence(provider){
   if(recipePhotoStorage.refs(data).size)recipePhotoStorage.appendBackup(data).then(value=>{if(value.photos)value.notes+=' Optional recipe photos are included when available.';finish(value)},()=>finish(data));else finish(data);
  }
  function unresolved(){return pending.size>0||failures.size>0||journalCleanupPending}
- /* v1005 (her note 2026-12-25 9:41 PM): what happened, what is safe, what to tap */
+ /* v1006 (her note 2026-12-25 9:41 PM): what happened, what is safe, what to tap */
  const isFull=e=>e?.name==='QuotaExceededError'||e?.code===22||e?.code===1014;
  const unsavedWords=()=>(full?'This device has no room left to save. ':'')+'Your latest changes aren’t saved yet. Everything you saved before is safe. Keep the app open and tap Try again.'+(full?' If this message stays, tap Save a copy to keep your changes in a file.':'');
  function notify(message=unsavedWords()){

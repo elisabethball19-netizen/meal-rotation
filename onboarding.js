@@ -214,7 +214,7 @@ function obSplit(){return !obOwn()&&obFlow.group==='split'}
 function obCook(){return obOwn()?[]:orderedDays().filter(d=>obFlow.nights.has(d))}
 function obPicks(){return obSplit()?new Map(obCook().map((d,i)=>['Group '+(i+1),d])):obOwn()?new Map():obFlow.picks}
 function obSteps(){const steps=obOwn()?['import','starters','week']:obSplit()?['import','groups','starters']:['import','groups','themes','which','starters'];return obFlow.step!=='starters'&&obSkipsStarters()?steps.filter(s=>s!=='starters'):steps}
-/* v1005 (her note 2026-12-25 9:36 PM): the starter recipes are for people who have few or none. Seven dinners of their own fill a week, so then the step is
+/* v1006 (her note 2026-12-25 9:36 PM): the starter recipes are for people who have few or none. Seven dinners of their own fill a week, so then the step is
    left out, unless a cooking night would run short (its group has fewer recipes than nights) or some starters were already ticked. */
 function obHasEnough(){const items=obFlow.imported||[];if(items.length<7)return false;const plan=setupImportPlan();return new Set(items.filter(r=>{const g=plan.groupFor(r);return g.cat&&(obOwn()||!g.notInRotation)&&!plan.autoUse.includes(g.cat)}).map(r=>String(r.name||'').trim().toLowerCase())).size>=7}
 function obSkipsStarters(){return obHasEnough()&&(obOwn()?![...obFlow.starters.values()].includes(true):!obSplit()&&['ask','import','groups','themes'].includes(obFlow.step)||!obStarterGroups().length)}/* sorting: which nights run short is only known once the groups are on their nights */
@@ -222,14 +222,14 @@ function obLeftovers(){return obLeftoversAsk()&&obFlow.leftovers!==false}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 // v949: setup is kept as it goes (the phone may close the app while someone copies a recipe link) and picks up on the same step.
-const SETUP_DRAFT_KEY=(typeof TEST_PREFIX==='string'?TEST_PREFIX:'')+'mealRotationSetupDraftV1';/* v1005: written past the save-later list, so a full device never leaves this copy waiting in front of real changes */
+const SETUP_DRAFT_KEY=(typeof TEST_PREFIX==='string'?TEST_PREFIX:'')+'mealRotationSetupDraftV1';/* v1006: written past the save-later list, so a full device never leaves this copy waiting in front of real changes */
 function saveObDraft(){
  const f=obFlow,items=f.imported||[];
  try{window.localStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],benched:[...f.benched],touched:f.touched,combined:[...f.combined],leftovers:f.leftovers!==false,closed:[...f.closed],plan:f.plan,group:f.group,week:[...f.week],imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}));return true}
  catch(_){clearObDraft();return false} // no room: setup still works, it just is not kept
 }
 function clearObDraft(){try{window.localStorage.removeItem(SETUP_DRAFT_KEY)}catch(_){}}
-/* v1005 (her note 2026-12-25 9:41 PM: setup could not save). Files from Paprika and Mela carry their photos, and most carry fields the app never reads. Only what
+/* v1006 (her note 2026-12-25 9:41 PM: setup could not save). Files from Paprika and Mela carry their photos, and most carry fields the app never reads. Only what
    building the recipe needs is kept; if that would change the recipe in any way, the recipe is kept whole. */
 const SETUP_ITEM_KEYS=['name','recipeCategory','recipeIngredient','recipeInstructions','prepTime','activeTime','cookTime','totalTime','url','mainEntityOfPage','recipeUrl','identifier','isBasedOn','sourceUrl','source_url','originalRecipeUrl','@id','importSourceId','recipeNotes','notes','note','description','recipeYield','yield','servings','serves','marinateTime','marinatingTime','marinate_time','marinate','additionalProperty','linkedRecipes','recipeImportReferences','recipeStatus','status','rotation','upNextStar'];
 function setupSlimItem(r){
@@ -343,7 +343,7 @@ const SETUP_ATTR=/allerg|friendly|quick|easy|healthy|cheat|splurge|favou?rite|ki
 // v558 (her 2026-12-01 note): recipes not placed by a ticked or meal-type tag are sorted by their NAME (salads and baked potatoes
 // to Sides, pancakes to Breakfast, cookies to Desserts...) before falling back to Dinners. A main-dish word keeps it a dinner.
 const SETUP_MAIN=/\b(?:chicken|beef|steak|pork|ham|sausage|turkey|shrimp|salmon|fish|tuna|tofu|meatballs?|lamb|chili|tacos?|bur+itos?|ench[aei]l+adas?|lasagna|pasta|spag+h?et+i|casserole|soup|stew|curry|pizza)\b/i;
-/* v1005: also surely a main dish by name; kept apart from SETUP_MAIN, which also reads tags */
+/* v1006: also surely a main dish by name; kept apart from SETUP_MAIN, which also reads tags */
 const SETUP_MAIN_NAME=/\b(?:(?:ham|cheese)?burgers?|sandwich(?:es)?|wraps?|sloppy joes?|gyros?|fajitas?|quesadillas?|tostadas?|tamales?|stir[ -]?fry|meatloaf|(?:pot|chuck|rump|round|sunday) roast|roast(?:ed)? (?:duck|goose)|cabbage rolls|(?:spring|summer) rolls|pollo|chix|carne asada|birria|al pastor|french dip|clams|tortellini|stuffed shells|ribs|brisket|carnitas|crab|lobster|scallops|cod|tilapia|halibut|trout|catfish|noodles|ramen|ravioli|gnocchi|lo mein|chow mein|pad thai|fettuc+ine|linguine|penne|ziti|alfredo|carbonara|stroganoff|goulash|jambalaya|gumbo|chowder|pot pies?|shepherd'?s pie|cottage pie|hot ?dogs?|corn ?dogs?|bratwursts?|brats|kebabs?|kabobs?|teriyaki|eggplant parm\w*|parmigiana|schnitzel|bowls?|falafel|dumplings|potstickers|egg rolls)\b/i;
 /* could be either: stays in the list */
 const SETUP_MAYBE=/\b(?:stuffed|loaded|fried rice|risotto|rice (?:and|&) beans|beans (?:and|&) rice|cobb|chef'?s?|nicoise|black beans?|mac(?:aroni)? (?:and|&|n) cheese)\b/i;
@@ -357,7 +357,7 @@ function setupNameGroup(name){const n=String(name||'').replace(/\u2019/g,"'");fo
 // v953 (her note 2026-12-24 1:14 PM): only main-meal groups start ticked, one for each cooking night. Foods that go beside a meal, shopping
 // words and occasions stay in the list, unticked. A plain 'Dinner' or 'Main dish' tag is the Dinners group itself, so it is not offered again.
 const SETUP_BESIDE=/^(?:veg(?:gies?|etables?)?|potato(?:es)?|rice|grains?|beans?|fruits?)$/i,SETUP_NOT_MEAL=/^(?:dairy|household|produce|pantry|bakery|frozen|meat|groceries|spices?|other|misc(?:ellaneous)?|weekend|weeknights?|company|guests?|entertaining|occasions?)$/i,SETUP_PLAIN=/^(?:dinners?|suppers?|mains?|main (?:dish(?:es)?|courses?|meals?)|entr[eé]es?)$/i;
-/* v1005 (her rule 2026-12-25 9:39 PM: a meal the app is sure of always goes before one it is not sure of). 'main' = surely a main dish, 'side' = an obvious side,
+/* v1006 (her rule 2026-12-25 9:39 PM: a meal the app is sure of always goes before one it is not sure of). 'main' = surely a main dish, 'side' = an obvious side,
    'unsure' = could be anything. Tags first, then the name, then meat or fish in the ingredients. */
 const SETUP_MEAT=/\b(?:chicken|beef|steak|pork|ham|sausage|turkey|shrimp|salmon|fish|tuna|cod|tilapia|tofu|lamb|meatballs?)\b(?!\s*(?:broth|stock|bouillon|base|sauce|seasoning|flavou?r|gravy|soup))/i;
 function dinnerRole(name,tags=[],ingredients=[]){
@@ -442,7 +442,7 @@ function setupImportPlan(){
   if(f.kind==='mood')return {cat:f.cat,notInRotation:isTry&&f.mood!=='New meals'};
   if(f.kind==='name'&&autoUse.has(f.cat))return {cat:f.cat,notInRotation:isTry};
   if(!sorts)return {cat:f.kind==='name'?'':'Dinners',notInRotation:isTry};/* v1003: with nothing to sort into, every recipe that is not a dessert, sauce or the like is a dinner */
-  return {cat:tags.length||f.kind==='name'||untagged||obFlow.singles.has(r)?'Dinners':'',notInRotation:isTry}};/* v1005: a file with no tags at all has nothing to sort by, so its main dishes are Dinners instead of Unassigned *//* v948: a recipe added by itself goes to Dinners even with no tags */
+  return {cat:tags.length||f.kind==='name'||untagged||obFlow.singles.has(r)?'Dinners':'',notInRotation:isTry}};/* v1006: a file with no tags at all has nothing to sort by, so its main dishes are Dinners instead of Unassigned *//* v948: a recipe added by itself goes to Dinners even with no tags */
  // Shared evenly: recipes of one kind are dealt out one after the other, so no group gets all the pasta; those still to try come last.
  const shared=new Map(),nameOf=r=>String(r.name||'').trim().toLowerCase();if(obSplit()){const names=obSetupThemes(),order=[...new Map(items.filter(r=>place(r).cat==='Dinners').map(r=>[nameOf(r),r])).values()].map(r=>({r,tried:!isTryIt(r),sure:setupRole(r)==='main',kind:obKind(String(r.name||''))||'~'})).sort((a,b)=>b.tried-a.tried||b.sure-a.sure||a.kind.localeCompare(b.kind));order.forEach(({r},i)=>shared.set(nameOf(r),names[i%names.length]))}
  const groupFor=r=>{const g=place(r);return g.cat==='Dinners'&&shared.has(nameOf(r))?{...g,cat:shared.get(nameOf(r))}:g};
@@ -588,7 +588,7 @@ function obWeekDates(){const today=cookingLocalDate(new Date());return Array.fro
 // What can go on a day in the first week: her own dinners first, then the starters she ticked.
 function obWeekChoices(){
  const items=obFlow.imported||[],plan=items.length?setupImportPlan():null,out=[],add=(name,note,hidden=false)=>{name=String(name||'').trim();if(name&&!out.some(c=>c.name.toLowerCase()===name.toLowerCase()))out.push({name,note,hidden})};
- const mine=items.map(r=>({r,cat:plan.groupFor(r).cat,role:setupRole(r)})),dinner=x=>x.cat==='Dinners'&&x.role!=='side';/* v1005: obvious sides, desserts and the like only show when searched for */
+ const mine=items.map(r=>({r,cat:plan.groupFor(r).cat,role:setupRole(r)})),dinner=x=>x.cat==='Dinners'&&x.role!=='side';/* v1006: obvious sides, desserts and the like only show when searched for */
  for(const x of mine)if(dinner(x)&&x.role==='main')add(x.r.name,'');for(const g of obStarterGroups())for(const r of g.recipes)if(r.on)add(r.recipe[0],'');for(const x of mine)if(dinner(x)&&x.role!=='main')add(x.r.name,'');
  for(const x of mine)if(!dinner(x))add(x.r.name,x.cat==='Dinners'?plan.side:x.cat,true);return out;
 }

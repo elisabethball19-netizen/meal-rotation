@@ -26,5 +26,5 @@ def to_kinds(p, nights=None, how='Sort them into groups', bring=None, last='Next
 
 
 def keep_all(ctx):
-    """The test app cuts a big import to 30 (v1005); these tests need every recipe."""
+    """The test app cuts a big import to 30 (v1006); these tests need every recipe."""
     ctx.add_init_script("try{sessionStorage.setItem('mealRotationTestImportAll','1')}catch(e){}"); return ctx

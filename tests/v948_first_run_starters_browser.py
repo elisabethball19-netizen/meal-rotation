@@ -189,7 +189,7 @@ def run(b, file):
     items = [{'@type': 'Recipe', 'name': 'Stew number %d' % n, 'keywords': 'Main', 'recipeIngredient': ['1 lb beef'], 'recipeInstructions': ['Cook the beef.']} for n in range(8)]
     pick(u, 'mine.json', json.dumps(items).encode()); assert '8 recipes ready' in u.locator('#onboardingWelcome').inner_text()
     click(u, 'Next'); sw.pick_nights(u); click(u, 'Next'); u.locator('.onboarding-themes input:checked').evaluate_all("els=>els.forEach(e=>e.click())"); click(u, 'Next')
-    assert title(u) == 'Schedule your groups' and u.locator('#onboardingStep').inner_text() == 'Step 4 of 4', title(u); shot(u, '10-ready')  # v1005: no starter step
+    assert title(u) == 'Schedule your groups' and u.locator('#onboardingStep').inner_text() == 'Step 4 of 4', title(u); shot(u, '10-ready')  # v1006: no starter step
     click(u, 'Finish'); u.wait_for_timeout(1000); assert len(core(u)['meals']) == 8
     assert not errors, errors
     print('PASS', file)

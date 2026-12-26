@@ -919,7 +919,7 @@ function recipeImportLikelySide(record){
  if(tags.length)return false; // Explicit metadata is stronger than a name guess.
  return /^(?:(?:easy|simple|crispy|garlic|herbed|buttery)\s+)*(?:roasted|steamed|mashed|sauteed|sautéed)\s+(?:potatoes|carrots|broccoli|asparagus|vegetables)\b/i.test(record.name||'');
 }
-/* v1005 (her ask 2026-12-25 9:50 PM): the test app is only for trying the steps, and it shares its room with the regular app, so a big import is cut to 30: a few
+/* v1006 (her ask 2026-12-25 9:50 PM): the test app is only for trying the steps, and it shares its room with the regular app, so a big import is cut to 30: a few
    sides, then up to four from each of the largest groups (setup needs three or more of a kind to suggest a group). */
 let testImportNote='';
 function testImportSample(items){

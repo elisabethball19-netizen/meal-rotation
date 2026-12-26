@@ -97,7 +97,7 @@ def run(b, file):
 
     # --- split: one group per night, recipes shared evenly, no kind piled into one group
     many = [recipe('%s dish %d' % (k, n), t) for k, t, c in [('Pasta', 'Pastas', 30), ('Chicken', 'Chicken', 25), ('Taco', 'Tacos', 20), ('Mystery', '', 15)] for n in range(c)] + [recipe('Vanilla cake %d' % n, 'Desserts') for n in range(4)]
-    q = page(); sw.to_kinds(q, ['Monday', 'Tuesday', 'Thursday', 'Friday'], 'Split them up for me', bring(many), last='Finish'); q.wait_for_timeout(1500)  # v1005: no starters after a big import
+    q = page(); sw.to_kinds(q, ['Monday', 'Tuesday', 'Thursday', 'Friday'], 'Split them up for me', bring(many), last='Finish'); q.wait_for_timeout(1500)  # v1006: no starters after a big import
     c = Counter(m['cat'] for m in meals(q)); assert sorted(c[g] for g in ['Group 1', 'Group 2', 'Group 3', 'Group 4']) == [22, 22, 23, 23] and c['Desserts'] == 4 and len(meals(q)) == 94, c
     for kind, n in (('Pasta', 30), ('Chicken', 25), ('Taco', 20), ('Mystery', 15)): share = Counter(m['cat'] for m in meals(q) if m['name'].startswith(kind)); assert max(share.values()) - min(share.values()) <= 1 and sum(share.values()) == n, (kind, share)
     w = plan(q)['weekdayCategories']; assert [w.get(d, [''])[0] for d in ('Monday', 'Tuesday', 'Thursday', 'Friday')] == ['Group 1', 'Group 2', 'Group 3', 'Group 4'] and 'Dinners' not in store(q, 'mealRotationDataV1')['cats'], w; q.reload(); q.wait_for_timeout(1200); assert len(meals(q)) == 94; shot(q, 'split-done')
