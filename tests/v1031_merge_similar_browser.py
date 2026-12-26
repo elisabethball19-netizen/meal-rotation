@@ -1,13 +1,13 @@
-"""S309: similar Shopping List items share one row (one-list view): what merges by itself and what must not, Unmerge, Merge items, ticking, dragging, Undo, by-meal view unchanged.
-Both app files. Run: python3 tests/v1030_merge_similar_browser.py"""
+"""S310: similar Shopping List items share one row (one-list view): what merges by itself and what must not, Unmerge, Merge items, ticking, dragging, Undo, by-meal view unchanged.
+Both app files. Run: python3 tests/v1031_merge_similar_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h1030={x:src=>eval(src)};"
-OUT = Path('/tmp/v1030'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += "window.h1031={x:src=>eval(src)};"
+OUT = Path('/tmp/v1031'); OUT.mkdir(exist_ok=True)
 A = ['2–4 tsp lime juice', '2 medium onions', '1 tsp dried oregano', '1/2 cup fresh cilantro', '1 lemon', '2 green onions', '1 can corn', '1 tsp oregano', 'fresh mint, basil and parsley', '2 tbsp freshly grated ginger or Ginger paste']
 B = ['1 tbsp fresh lime juice', 'Lime wedges', '3 onions', '2 tbsp fresh oregano leaves', 'chopped cilantro', '1 yellow onion', '2 cups corn', '1 cup mint leaves', '1 tsp fresh ginger', '1 cup orange juice', '2 oranges', '1 scallion']
 
@@ -15,7 +15,7 @@ B = ['1 tbsp fresh lime juice', 'Lime wedges', '3 onions', '2 tbsp fresh oregano
 def run(browser, name):
     app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name, height=740)
-    ev = lambda code: p.evaluate('h1030.x(%s)' % json.dumps(code)); wait = lambda ms=300: p.wait_for_timeout(ms)
+    ev = lambda code: p.evaluate('h1031.x(%s)' % json.dumps(code)); wait = lambda ms=300: p.wait_for_timeout(ms)
     shot = lambda n: (wait(250), p.screenshot(path=str(OUT / ('%s-%s.png' % (app, n)))))
     def draw(): ev("showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;renderList({readOnly:true})"); wait(100)
     fam = lambda t, o='': ev('groceryMergeFamily(%s,%s)' % (json.dumps(t), json.dumps(o)))

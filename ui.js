@@ -3326,7 +3326,7 @@ function openGroceryMoreMenu(expandAll,expandState){
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
- row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),localStorage.getItem('mealRotationGroceryViewV1')==='meal'||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S309: only the one-list view merges */
+ row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),localStorage.getItem('mealRotationGroceryViewV1')==='meal'||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S310: only the one-list view merges */
  row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store sections',()=>openStoreOrder(()=>renderList({readOnly:true})));/* O40 */
  if(removedGroceriesShown().length)row('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','Put back removed items',()=>putBackRemovedGroceries(()=>renderList({readOnly:true})));/* S307 */
  /* S241 (her ask 2026-12-21 7:28 PM): trip food (and company's snacks) onto the shopping list from the page itself */
