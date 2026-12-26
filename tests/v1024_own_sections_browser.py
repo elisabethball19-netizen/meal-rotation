@@ -1,20 +1,20 @@
-"""S301: her own Shopping List sections. Store sections (three dots) and the Master grocery list add, rename and delete them; items picked or dragged in are remembered; deleting a
-section sends its items back to their usual ones. Both app files. Run: python3 tests/v1022_own_sections_browser.py"""
+"""S303: her own Shopping List sections. Store sections (three dots) and the Master grocery list add, rename and delete them; items picked or dragged in are remembered; deleting a
+section sends its items back to their usual ones. Both app files. Run: python3 tests/v1024_own_sections_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h1022={x:src=>eval(src)};"
-OUT = Path('/tmp/v1022'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += "window.h1024={x:src=>eval(src)};"
+OUT = Path('/tmp/v1024'); OUT.mkdir(exist_ok=True)
 LONG = 'Snacks and lunchbox things from the aisle by the back wall'
 
 
 def run(browser, name):
     app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name, height=740)
-    ev = lambda code: p.evaluate('h1022.x(%s)' % json.dumps(code))
+    ev = lambda code: p.evaluate('h1024.x(%s)' % json.dumps(code))
     shot = lambda n: (p.wait_for_timeout(250), p.screenshot(path=str(OUT / ('%s-%s.png' % (app, n)))))
     wait = lambda: p.wait_for_timeout(300)
     def draw(): ev("showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;renderList({readOnly:true})"); p.wait_for_timeout(100)
