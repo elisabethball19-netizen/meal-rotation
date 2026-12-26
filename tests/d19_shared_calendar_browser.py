@@ -61,6 +61,7 @@ def run(browser, name):
     look = ev('''(()=>{const n=document.querySelector('.calendar-day-note');return getComputedStyle(n).fontSize})()''')
     assert look == '12px', ('the note is the size of Last cooked (12px)', look)
     p.screenshot(path=str(OUT / f'{short}-1-notes.png'), full_page=True)
+    assert ev("document.querySelectorAll('.trip-empty-card').length") == 0, 'a trip day with a meal keeps its normal card'
     # Next week shows its own notes (her ask 8:14 PM)
     ev('''d19.hand({days:{...JSON.parse(d19.st().getItem('sharedHandoffV1:taskCalendar')).days,'2026-11-26':{company:{id:'c9@2026-11-26',name:'The cousins',start:'2026-11-26',end:'2026-11-26',guests:2}},'2026-11-27':{trip:{id:'t9@2026-11-27',name:'Camping',start:'2026-11-27',end:'2026-11-28'}},'2026-11-28':{trip:{id:'t9@2026-11-27',name:'Camping',start:'2026-11-27',end:'2026-11-28'}}}})''')
     ev('follow126.home(1)'); p.wait_for_timeout(200)
@@ -118,6 +119,16 @@ def run(browser, name):
     assert top().get_by_role('button', name='Leave the whole trip empty').count() == 1, 'a second choice for the whole trip (her ask 8:14 PM)'
     top().get_by_role('button', name='Leave the whole trip empty').click(); p.wait_for_timeout(600)
     assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '', 'both trip days are empty'
+    # Her note 2026-12-26 10:19 PM: an empty trip day is one line (suitcase, 'Away · Lake Tahoe', the arrow), no group name or dash
+    p.keyboard.press('Escape'); p.wait_for_timeout(200)
+    one = ev("""(()=>{const c=document.querySelector('.plan-meal-card[data-date="2026-11-18"]'),r=c.getBoundingClientRect(),vis=e=>!!e&&getComputedStyle(e).display!=='none';
+      return {cls:c.classList.contains('trip-empty-card'),group:vis(c.querySelector('.plan-card-group')),dash:vis(c.querySelector('.plan-card-recipe>.mealname')),inRow:!!c.querySelector('.plan-card-recipe>.calendar-day-note'),arrow:!!c.querySelector('.plan-card-recipe>.meal-actions-toggle'),h:Math.round(r.height),
+        other:Math.round(document.querySelector('.plan-meal-card.empty-plan-card:not(.trip-empty-card)')?.getBoundingClientRect().height||0)}})()""")
+    assert one['cls'] and not one['group'] and not one['dash'] and one['inRow'] and one['arrow'] and one['h'] <= max(one['other'], 70), one
+    p.screenshot(path=str(OUT / f'{short}-2a-empty-trip-days.png'), full_page=True)
+    p.locator('.plan-meal-card[data-date="2026-11-18"] .meal-actions-toggle').click(); p.wait_for_timeout(300)
+    assert p.locator('.plan-meal-card[data-date="2026-11-18"] .expanded-meal-actions').get_by_role('button', name='Choose meal').is_visible(), 'the arrow still opens Choose meal'
+    p.locator('.plan-meal-card[data-date="2026-11-18"] .meal-actions-toggle').click(); p.wait_for_timeout(200)
     # Her ask 8:57 PM: restore a day or the whole trip, in case the trip is cancelled
     p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     btns = top().locator('button').all_inner_texts()
