@@ -7201,8 +7201,11 @@ function restoreMealEditorScroll(){
   masterExpansionInitialized=origin.expansionInitialized;masterExpandedCategories.clear();origin.expandedCategories.filter(cat=>cat===''||cats.includes(cat)).forEach(cat=>masterExpandedCategories.add(cat));
   if(origin.sections){masterSectionExpansion.clear();origin.sections.forEach(([cat,value])=>masterSectionExpansion.set(cat,{...value}));saveMasterSectionExpansion()}
  }
+ /* S311: a website recipe the AI found was being reviewed: back to that list, saved or not */
+ const toFinds=typeof aiFindReview!=='undefined'&&aiFindReview;if(toFinds){aiFindReview=false;setMasterCategoriesView(false);showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=true;aiOpenCard=aiFinds().length?'finds':null}
  // Render only after restoring the origin, avoiding a flash of the editor's host page.
  render();
+ if(toFinds){const at=origin?.view==='ai'?position||0:0;window.scrollTo({top:at,behavior:'instant'});requestAnimationFrame(()=>requestAnimationFrame(()=>{if(editId===null&&aiTabActive)window.scrollTo({top:at,behavior:'instant'})}));return}
  if(returnToEditedRecipe())return;
  // v440: the editor reviewed an AI answer for a recipe opened from its recipe page - go back to that recipe view.
  if(typeof aiReturnAfterEditor!=='undefined'&&aiReturnAfterEditor){aiRecipeReturn=aiReturnAfterEditor;aiReturnAfterEditor=null;returnFromAiToRecipe();return}
@@ -7689,10 +7692,10 @@ $('save').onclick=async()=>{
   const aiReturn=!!saved?.aiReturnToGroups;if(aiReturn){delete saved.aiReturnToGroups;persist()}
   const aiNewRecipe=aiReturn&&saved&&!saved.aiReplacesRecipeId?saved:null;
   if(saved?.aiReplacesRecipeId){const target=aiFindRecipe(saved.aiReplacesRecipeId);if(mergeAiReplacement(saved))saved=target}
-  const addedFromMenu=newRecipeDraftId===m.id&&addRecipeMenuDraft===m.id,chooseFirstGroup=newRecipeDraftId===m.id&&saved?.cat===''&&meals.length===1;const clippedNew=newRecipeDraftId===m.id&&!!saved?.clippedRecipe;
+  const addedFromMenu=newRecipeDraftId===m.id&&addRecipeMenuDraft===m.id,chooseFirstGroup=newRecipeDraftId===m.id&&saved?.cat===''&&meals.length===1;const clippedNew=newRecipeDraftId===m.id&&!!saved?.clippedRecipe;const fromFind=newRecipeDraftId===m.id&&typeof aiFindReview!=='undefined'&&aiFindReview;/* S311 */
   if(newRecipeDraftId===m.id){
    newRecipeDraftId=null;
-   if(saved?.cat===''&&mealEditorReturnView){
+   if(saved?.cat===''&&mealEditorReturnView&&!fromFind){
     mealEditorReturnView={...mealEditorReturnView,view:'groups',expandedCategories:[''],expansionInitialized:true,scroll:0};if(saved.clippedRecipe||saved.aiRecipe)setGroupPageSectionOpen(saved.aiRecipe?'ai':'clipped',true);/* v874 */
     mealEditorReturnScroll=0;
    }
@@ -7701,7 +7704,8 @@ $('save').onclick=async()=>{
   // Tidy Part 2: when Tidy reopens after a Fill in, skip the scroll-and-highlight so there is no blip before it.
   if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>locateRecipeInGroups(saved),0);
   else if(saved&&addedFromMenu&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v1002 (O39): shows where it went */
-  else if(clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
+  else if(!fromFind&&clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
+  if(fromFind&&saved&&!chooseFirstGroup)setTimeout(()=>showServingUndoToast('Saved to '+(saved.cat||'Clipped recipes'),null,()=>openSavedMealRecipe(saved)),50);
   if(aiNewRecipe)setTimeout(()=>showServingUndoToast('Saved '+(aiNewRecipe.name||'recipe'),null,()=>openSavedMealRecipe(aiNewRecipe)),50);
   if(chooseFirstGroup)chooseGroupForFirstMeal(saved);
   else if(saved&&importedRecipeDetailsDraft?.recipeImportReferences?.length)recipeImportNotice('Related recipe references were found. No new links have been selected.',[saved]);
