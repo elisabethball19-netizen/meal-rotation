@@ -2,12 +2,12 @@
 Checks on both app files: drag to the waiting heading and to an exact spot, both ways, touch and mouse; this week's meal, its sides, scale and
 grocery ticks stay; next week is empty; nights shared with another group; one Undo and Redo; the weekday window (check, X, Back); Escape and a drop
 in its own section change nothing; Edit group buttons, nights, name errors; long names at 360px; no nights when appPlansMeals() is false.
-Run: python3 tests/v1000_move_groups_browser.py [index.html|meal-rotation-test.html]  (360px shots in /tmp/v1000)"""
+Run: python3 tests/v1001_move_groups_browser.py [index.html|meal-rotation-test.html]  (360px shots in /tmp/v1001)"""
 import sys, os, json; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += r'''window.v1000={run:code=>eval(code)};'''
-OUT = Path(os.environ.get('V1000_OUT', '/tmp/v1000')); OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.v1001={run:code=>eval(code)};'''
+OUT = Path(os.environ.get('V1001_OUT', '/tmp/v1001')); OUT.mkdir(parents=True, exist_ok=True)
 LONG = 'Slow cooker and Instant Pot weeknight dinners for the whole family'
 STATE = "JSON.stringify([cats,weekdayCategories,mealPlans.map(p=>[p.weekdayCategories,p.alternatingGroupsV1||{},p.occasionalMeals||{},p.occasionalSwapsV1||{}]),cats.map(groupUsesRotation),groceryOccurrenceChecks.checks,Object.entries(occurrenceScales.occurrences).map(([k,v])=>[k,v.multiplier]),masterGroupOrder])"
 WEEK = "getDisplayedWeekdayMealsForPlan(mealPlans.find(p=>p.id===activePlanId)).filter(e=>!e.linkedTo).map(e=>e.day+':'+e.meal.name)"
@@ -16,7 +16,7 @@ NEXT = "previewNextWeekPlans()[0].entries.filter(e=>!e.linkedTo).map(e=>e.day+':
 
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name)
-    ev = lambda code: p.evaluate('c=>v1000.run(c)', code)
+    ev = lambda code: p.evaluate('c=>v1001.run(c)', code)
     cdp = p.context.new_cdp_session(p)
     wait = p.wait_for_timeout
     shot = lambda label: p.screenshot(path=str(OUT / (name.split('.')[0] + '-' + label + '.png')))
@@ -141,7 +141,11 @@ def run(b, name):
     # ---- long name, and pick-my-own (no nights)
     ev("setGroupPageSectionOpen('other',true);masterExpandedCategories.clear();masterExpandedCategories.add(%r);renderList()" % LONG); wait(300); card(LONG).evaluate("e=>scrollTo(0,scrollY+e.getBoundingClientRect().top-250)"); wait(200); shot('long-open')
     assert ev('document.documentElement.scrollWidth') <= 360
-    ev("masterExpandedCategories.clear();window.appPlansMeals=()=>false;renderList()"); wait(200); drag_to_bar('Drinks'); assert p.locator('[role=dialog]').count() == 0 and section('Drinks') == 'weekly'; undo(before, 'own'); ev("delete window.appPlansMeals")
+    ev("masterExpandedCategories.clear();renderList();saveGroupNights('Vegetables',new Set(['%s','Saturday']));setAppPlansMeals(false);openMasterCategories();renderList()" % day); wait(300); own = ev(STATE)
+    drag_to_bar('Drinks'); assert p.locator('[role=dialog]').count() == 0 and section('Drinks') == 'weekly' and 'moved to Weekly' in toast(), toast(); undo(own, 'pick-my-own Undo')
+    ev("masterExpandedCategories.add('%s');renderList()" % g); wait(200); p.locator('.group-card-edit').click(); wait(300); assert not nights.is_visible() and W.is_visible(); O.click(); assert not ed.locator('.group-place-note').is_visible(); shot('edit-own')
+    ed.get_by_role('button', name='Save group changes').click(); wait(500); assert section(g) == 'other' and toast().startswith(g + ' moved to Other meal groups')
+    ev("setAppPlansMeals(true);renderList()"); wait(200); assert ev("planDayCategories(mealPlans[0],'%s')" % day) == ['Vegetables'] and ev("planDayCategories(mealPlans[0],'Saturday')") == ['Vegetables'], ev("mealPlans[0].weekdayCategories")
     assert not errors, errors; c.close(); print('PASS', name)
 
 

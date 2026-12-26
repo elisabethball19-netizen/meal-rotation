@@ -493,6 +493,7 @@ body{padding-bottom:calc(310px + env(safe-area-inset-bottom, 0px));}
 /* Compact Display rows retain their existing 44px label touch targets. */
 .settings-group[data-settings-group="display"]>.settings-group-content{gap:0}
 .settings-group[data-settings-group="display"] .meal-text-size-setting{padding-bottom:4px}
+.group-auto-move-option[hidden]{display:none!important}
 .settings-group-content>.settings-display-option-with-help{align-items:flex-start}
 .settings-display-option-with-help input[type=checkbox]{margin-top:2px}
 .settings-display-option-copy{flex:1;min-width:0}
@@ -4189,7 +4190,7 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
 #recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
-/* v1000 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
+/* v1001 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
 .master-category-card.master-group-drag-ghost>.master-category-header{background:#eef3ef!important}
 .group-drop-bar{position:fixed;z-index:9000;left:max(14px,calc((100vw - 760px)/2 + 14px));right:max(14px,calc((100vw - 760px)/2 + 14px));height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 14px;border:2px dashed #9dbba9;border-radius:10px;background:#f5faf7;color:#2f3b48;box-shadow:0 2px 10px #0002;pointer-events:none}
 .group-drop-bar.group-drop-over{background:#e1f0e7;border-color:#3f7a5c}
@@ -4210,3 +4211,8 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .group-place-nights svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .group-place-note{margin:10px 0 0;font-size:14px}
 .group-night-has{margin-left:auto;padding-left:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7280;font-size:13px;font-weight:400}
+/* O38: picking your own meals */
+.plan-meals-setting{width:100%;margin:0 0 10px}#settingsPanel .plan-meals-setting p.plan-meals-note{margin:2px 0 8px 54px!important;font-size:13px}
+.plan-card-recipe>button.mealname.choose-a-meal{color:#5c6670;font-weight:400}
+.weekday-meal-choice.is-pinned-choice{position:relative;padding-right:40px!important}.weekday-choice-pin{position:absolute;right:10px;top:14px}
+.tip-link{border:0;background:none;padding:0;font:inherit;font-weight:650;color:#2e6b50;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
