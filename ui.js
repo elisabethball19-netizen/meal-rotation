@@ -316,11 +316,6 @@ function appendWeekDecided(list,week){
  if(on)button.innerHTML=weekDecidedCheck;const text=document.createElement('span');text.textContent=on?name[0].toUpperCase()+name.slice(1)+' is decided':'Mark '+name+' as decided';button.append(text);
  button.onclick=()=>{const y=scrollY;setWeekDecided(plan.id===activePlanId?mealPlans.find(p=>p.id===activePlanId):plan,week,!on);scrollTo({top:y,behavior:'instant'});document.querySelector('.week-decided-button')?.focus({preventScroll:true})};list.append(button);
 }
-/* The Shopping List's week: every tab that is shopped for and has meals is decided. */
-function shoppingWeekDecided(period){
- const tabs=showMealPlanTabs&&mealPlans.length>1,plans=mealPlans.filter(p=>tabs?!masterGroceryExcludedPlanIds.has(String(p.id)):p.id===activePlanId),weeks={current:[0],next:[1],both:[0,1]}[period];
- if(!weeks||!plans.some(p=>p.decidedWeeksV1))return false;return weeks.every(week=>{const planned=plans.filter(p=>p.decidedWeeksV1?.[decidedWeekDate(p,week)]||decidedWeekEntries(p,week).length);return planned.length>0&&planned.every(p=>weekIsDecided(p,week))});
-}
 function rotationWeekControls(){
  const decidedPlan=mealPlans.find(p=>p.id===activePlanId);if(decidedPlan)followDecidedWeek(decidedPlan,rotationWeekOffset);
  const controls=weekSelector(rotationWeekOffset,async value=>{if(!await confirmServingLeave()){renderList({readOnly:true});return}rotationWeekOffset=value;renderList({readOnly:true})});controls.classList.add('rotation-week-controls');
