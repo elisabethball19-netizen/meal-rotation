@@ -21162,7 +21162,10 @@ function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map(),{l
 const SUGGEST_FROM_KEY='mealRotationSuggestFromV1';
 const SUGGEST_FROM=[['any','Any meal'],['liked','Favorites and pinned'],['made','Made before'],['new','Not tried yet']];
 function suggestFromGroup(value){return value.startsWith('group:')?sequenceGroup(value.slice(6))||null:null}
-function suggestFromLabel(value){return suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
+/* v1030 (S309, her yes 2026-12-26 2:30 PM): 'Unassigned meals' is a place of its own. Those recipes are in no group, so the name, tags and ingredients say which are sides */
+function suggestUnassigned(m){return m.cat===''&&!m.aiRecipe&&!m.clippedRecipe}
+function suggestMealRole(m){return m.cat||m.upNextStar===true||m.lastCooked?mealDinnerRole(m):dinnerRole(m.name,m.labels||[],m.ingredients)}
+function suggestFromLabel(value){return value==='unassigned'?'Unassigned meals':suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
 function suggestMealPools(planId,date){
  const near=new Set(),from=shiftPlanDate(date,-14),to=shiftPlanDate(date,14),add=m=>{if(m)near.add(sharedRecipeIdentity(m))};
  for(const plan of mealPlans){
@@ -21171,25 +21174,27 @@ function suggestMealPools(planId,date){
  }
  /* a group that only another meal tab uses (Breakfast) is not suggested here, unless that group is picked by name */
  const groupsOf=p=>[...Object.values(p.weekdayCategories||{}).flat(),...Object.values(p.ownMealsV1?.schedule?.days||{}).flat().map(sequenceGroup)].filter(c=>cats.includes(c)),mine=new Set(mealPlans.filter(p=>p.id===planId).flatMap(groupsOf)),others=new Set(mealPlans.filter(p=>p.id!==planId).flatMap(groupsOf));
- const company=!!taskCalendarDay(date)?.company,recent=shiftPlanDate(date,-14),recipes=new Map(),pools=new Map(),all=new Map();
+ const company=!!taskCalendarDay(date)?.company,recent=shiftPlanDate(date,-14),recipes=new Map(),loose=new Map(),pools=new Map(),all=new Map();
  for(const m of meals){
-  if(!m.cat||!cats.includes(m.cat)||m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.leftoversCard||!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat)||mealDinnerRole(m)==='side')continue;
-  const key=sharedRecipeIdentity(m);if(!recipes.has(key))recipes.set(key,[]);recipes.get(key).push(m);
+  if(m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.leftoversCard||suggestMealRole(m)==='side')continue;
+  const key=sharedRecipeIdentity(m);if(suggestUnassigned(m)){loose.set(key,m);continue}
+  if(!m.cat||!cats.includes(m.cat)||!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat))continue;if(!recipes.has(key))recipes.set(key,[]);recipes.get(key).push(m);
  }
  const put=(value,key,meal)=>{if(!all.has(value)){all.set(value,0);pools.set(value,[])}all.set(value,all.get(value)+1);if(!near.has(key))pools.get(value).push(meal)};
+ for(const [key,m]of loose)if(!recipes.has(key))put('unassigned',key,m);
  for(const [key,copies]of recipes){
   for(const m of copies)put('group:'+(readGroupIdentities()[m.cat]||m.cat),key,m);
   const usual=copies.find(m=>mine.has(m.cat)||!others.has(m.cat));if(!usual)continue;
   put('any',key,usual);if(copies.some(m=>recipeIsFavorite(m)||m.upNextStar===true))put('liked',key,usual);put(copies.some(m=>m.lastCooked)?'made':'new',key,usual);
  }
- const rank=m=>{const cooked=m.lastCooked?new Date(m.lastCooked):null;return[company&&!mealHasLabel(m,'company')?1:0,planMealIsRecipeless(m)?1:0,mealDinnerRole(m)==='main'?0:1,cooked&&!Number.isNaN(cooked.getTime())&&cookingLocalDate(cooked)>=recent?1:0]};
+ const rank=m=>{const cooked=m.lastCooked?new Date(m.lastCooked):null;return[company&&!mealHasLabel(m,'company')?1:0,planMealIsRecipeless(m)?1:0,suggestMealRole(m)==='main'?0:1,cooked&&!Number.isNaN(cooked.getTime())&&cookingLocalDate(cooked)>=recent?1:0]};
  /* sure main dishes first, ones cooked in the last two weeks later; otherwise in a new mixed order each time */
  const order=list=>list.map(meal=>({meal,rank:rank(meal),mix:Math.random()})).sort((a,b)=>{for(let i=0;i<a.rank.length;i++)if(a.rank[i]!==b.rank[i])return a.rank[i]-b.rank[i];return a.mix-b.mix}).map(x=>x.meal);
  return {total:value=>all.get(value)||0,count:value=>pools.get(value)?.length||0,ideas:value=>order(pools.get(value)||[]),groups:masterOrderedGroups(masterDisplayOrder()).map(cat=>['group:'+(readGroupIdentities()[cat]||cat),cat]).filter(([value])=>all.get(value))};
 }
 function savedSuggestFrom(pools){
- const saved=localStorage.getItem(SUGGEST_FROM_KEY)||'';if(SUGGEST_FROM.some(([key])=>key===saved)||suggestFromGroup(saved)&&pools.total(saved))return saved;
- return pools.count('liked')?'liked':'any';/* her yes 2026-12-26 2:02 PM: someone without favorites or pins starts with Any meal */
+ const saved=localStorage.getItem(SUGGEST_FROM_KEY)||'';if(SUGGEST_FROM.some(([key])=>key===saved)||(saved==='unassigned'||suggestFromGroup(saved))&&pools.total(saved))return saved;
+ return pools.count('liked')?'liked':!pools.total('any')&&pools.count('unassigned')?'unassigned':'any';/* her yes 2026-12-26 2:02 PM: someone without favorites or pins starts with Any meal */
 }
 function openSuggestMeal(planId,day,date,week,cardIdentity){
  const pools=suggestMealPools(planId,date),d=recipeBulkDialog('Suggest '+day+"'s meal");d.panel.classList.add('schedule-multiple-panel','suggest-meal-panel');const heading=d.panel.firstElementChild;heading.setAttribute('role','heading');heading.setAttribute('aria-level','2');heading.textContent=day+"'s meal";
@@ -21202,8 +21207,8 @@ function openSuggestMeal(planId,day,date,week,cardIdentity){
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','alert');
  function draw(){
   const meal=ideas[at];value.textContent=suggestFromLabel(from);error.textContent='';name.hidden=!meal;save.disabled=!meal;save.style.opacity=meal?'':'.35';another.disabled=ideas.length<2;
-  if(meal){name.textContent=meal.name||'Untitled meal';note.textContent=meal.cat+' · '+(lastCookedLabel(meal).replace('Last cooked ','Last cooked: ')||'Last cooked: Never')}
-  else note.textContent=pools.total(from)?'Everything here is already planned within two weeks of this day. Try another place below.':from==='any'?'No meals to suggest yet. Add some recipes first.':'No meals here yet. Try another place below.';
+  if(meal){name.textContent=meal.name||'Untitled meal';note.textContent=(meal.cat||'Unassigned meals')+' · '+(lastCookedLabel(meal).replace('Last cooked ','Last cooked: ')||'Last cooked: Never')}
+  else note.textContent=pools.total(from)?'Everything here is already planned within two weeks of this day. Try another place below.':from==='any'&&!pools.total('unassigned')?'No meals to suggest yet. Add some recipes first.':'No meals here yet. Try another place below.';
   body.scrollTop=0;
  }
  save.onclick=()=>{
@@ -21222,7 +21227,7 @@ function openSuggestFrom(pools,current,onPick){
  const list=document.createElement('div');list.className='schedule-multiple-body suggest-from-list';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Suggest from');
  const row=(value,text)=>{const count=pools.count(value),label=document.createElement('label'),radio=document.createElement('input'),words=document.createElement('span'),number=document.createElement('small');label.className='recipe-bulk-choice';radio.type='radio';radio.name='suggest-from';radio.checked=value===current;radio.disabled=!count&&value!==current;label.classList.toggle('is-muted',radio.disabled);radio.onchange=()=>{picked=value};words.textContent=text;number.textContent=count;label.append(radio,words,number);return label};
  for(const [value,text]of SUGGEST_FROM)list.append(row(value,text));
- if(pools.groups.length){const heading=document.createElement('h4');heading.textContent='Or one group';list.append(heading);for(const [value,cat]of pools.groups)list.append(row(value,cat))}
+ if(pools.groups.length||pools.total('unassigned')){const heading=document.createElement('h4');heading.textContent='Or one group';list.append(heading);for(const [value,cat]of pools.groups)list.append(row(value,cat));if(pools.total('unassigned'))list.append(row('unassigned','Unassigned meals'))}
  const actions=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';save.type=cancel.type='button';setIconButton(save,'save','Save');setIconButton(cancel,'cancel','Cancel');save.onclick=()=>{d.close();onPick(picked)};cancel.onclick=()=>d.close();
  actions.append(save,cancel);d.panel.append(list,actions);
 }
