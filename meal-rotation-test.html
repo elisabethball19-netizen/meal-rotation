@@ -4176,7 +4176,6 @@ body:has(.add-recipe-fab.on-meals) #list::after{content:"";display:block;height:
 .group-drop-bar.group-drop-over{background:#e1f0e7;border-color:#3f7a5c}
 .master-group-section>.master-group-section-toggle.group-drop-here{background:#f5faf7;border-radius:10px;outline:2px dashed #9dbba9;outline-offset:-2px}
 .master-group-section>.master-group-section-toggle.group-drop-over{background:#e1f0e7;outline-color:#3f7a5c}
-.master-group-drag-ghost{transition:transform .12s ease-out}.master-group-drag-ghost.group-drop-aside-up{transform:translateY(-44px)}.master-group-drag-ghost.group-drop-aside-down{transform:translateY(44px)}
 .group-drop-slot{box-sizing:border-box;border:2px dashed #3f7a5c;border-radius:12px;background:#e9f4ee;margin-bottom:8px}
 .master-category-card.group-drop-leaving{opacity:.2}
 .master-category-header>.group-card-edit{order:0}
@@ -8628,17 +8627,28 @@ function installMasterGroupDragging(wrap,reset){
  const dropHeading={weekly:'Weekly meal groups',other:'Other meal groups'};
  const dropKeyFor=(parent,category)=>{const from=parent?.parentElement?.dataset?.groupSection;return typeof groupReorderState!=='undefined'&&groupReorderState||!dropHeading[from]||from==='other'&&isSpiceMixGroupName(category)?null:from==='weekly'?'other':'weekly'};
  const makeDrop=(key,height)=>{const bar=document.createElement('div');bar.className='group-drop-bar';bar.setAttribute('aria-hidden','true');const name=document.createElement('span'),hint=document.createElement('span');name.className='master-group-section-name';name.textContent=dropHeading[key];hint.className='master-group-section-count';hint.textContent='Drop here';bar.append(name,hint);bar.style.visibility='hidden';document.body.append(bar);
-  const slot=document.createElement('div');slot.className='group-drop-slot';slot.style.height=height+'px';return {key,bar,slot,over:false,before:undefined}};
+  const slot=document.createElement('div');slot.className='group-drop-slot';slot.style.height=height+'px';return {key,bar,slot,over:false,onHeading:false,snap:0,before:undefined}};
+ /* v1005 (her phone check 2026-12-25): the held group lands inside the box. The box opens to make room for it and holds on until the finger is clearly out, and the page keeps still meanwhile. */
  const updateDrop=drag=>{
-  const drop=drag.drop;if(!drop)return;const box=wrap.querySelector('.master-group-section[data-group-section="'+drop.key+'"]'),head=box?.querySelector('.master-group-section-toggle'),body=box?.querySelector('.master-group-section-body');
+  const drop=drag.drop;if(!drop)return;const other=drop.key==='other',box=wrap.querySelector('.master-group-section[data-group-section="'+drop.key+'"]'),head=box?.querySelector('.master-group-section-toggle'),body=box?.querySelector('.master-group-section-body');
   const top=Math.max(0,wrap.querySelector('.master-categories-heading')?.getBoundingClientRect().bottom||0),bottom=Math.min(innerHeight,...[...document.querySelectorAll('.unified-nav-fab')].map(b=>b.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2).map(r=>r.top-8));
-  const at=head?.getBoundingClientRect(),shown=!!at&&at.top>=top-2&&at.bottom<=bottom;
-  drop.bar.style.visibility=shown?'hidden':'visible';if(drop.key==='other')drop.bar.style.top=bottom-drop.bar.offsetHeight-6+'px';else drop.bar.style.top=Math.max(70,top+6)+'px';
-  const inside=r=>r&&r.height&&drag.y>=r.top&&drag.y<=r.bottom,onBar=!shown&&inside(drop.bar.getBoundingClientRect()),inList=body&&!body.hidden&&drag.y>top&&drag.y<bottom&&inside(body.getBoundingClientRect());
-  drop.over=!!(drag.moved&&(onBar||shown&&inside(at)||inList));drop.onHeading=drop.over&&!!(onBar||shown&&inside(at));drag.ghost.classList.toggle('group-drop-aside-up',drop.onHeading&&drag.y>innerHeight/3);drag.ghost.classList.toggle('group-drop-aside-down',drop.onHeading&&drag.y<=innerHeight/3);/* the held group moves aside so the heading can be read */drop.bar.classList.toggle('group-drop-over',onBar&&drop.over);head?.classList.toggle('group-drop-here',shown);head?.classList.toggle('group-drop-over',shown&&drop.over);drag.card.classList.toggle('group-drop-leaving',drop.over);
+  const at=head?.getBoundingClientRect(),shown=!!at&&at.top>=top-2&&at.bottom<=bottom,open=!!body&&!body.hidden,y=drag.y;
+  const rest=shown?at.height:56,full=44+drag.height+10,restTop=shown?at.top:other?bottom-rest-6:Math.max(70,top+6),fullTop=Math.max(4,Math.min(restTop,bottom-full-6));
+  const boxTop=drop.onHeading?fullTop:restTop,boxBottom=drop.onHeading?fullTop+full:restTop+rest,list=shown&&open;
+  /* past the box toward the screen edge still counts as in it */
+  const reach=other?(!shown||at.bottom>bottom-90?Infinity:list?0:90):Infinity;
+  drop.onHeading=!!drag.moved&&(other?y>=boxTop&&y<=boxBottom+reach:y<=boxBottom&&y>=boxTop-reach);
+  const inList=!drop.onHeading&&open&&(other?shown&&y>at.bottom:y>top&&y<bottom&&y<=body.getBoundingClientRect().bottom&&y>=body.getBoundingClientRect().top);
+  drop.over=!!drag.moved&&(drop.onHeading||inList);
+  /* near the waiting box the page scrolls toward the real heading */
+  drop.waitTop=other&&(!shown||at.bottom>bottom-90)?restTop:null;drop.waitBottom=!other&&!shown?restTop+rest:null;
+  drop.snap+=((drop.onHeading?1:0)-drop.snap)*.3;if(Math.abs((drop.onHeading?1:0)-drop.snap)<.02)drop.snap=drop.onHeading?1:0;const snap=drop.snap;
+  drop.bar.style.visibility=!shown||snap>0?'visible':'hidden';drop.bar.style.top=restTop+(fullTop-restTop)*snap+'px';drop.bar.style.height=rest+(full-rest)*snap+'px';drop.bar.style.paddingBottom=(drag.height+10)*snap+'px';
+  drop.landing=fullTop+44;
+  drop.bar.classList.toggle('group-drop-over',drop.onHeading);head?.classList.toggle('group-drop-here',shown);head?.classList.toggle('group-drop-over',shown&&drop.over);drag.card.classList.toggle('group-drop-leaving',drop.over);
   /* the open Other list also takes the exact spot; Weekly keeps its own night order, and two columns only take the section */
-  if(drop.over&&inList&&!onBar&&drop.key==='other'&&wrap.dataset.groupsLayout!=='two'){const cards=[...body.querySelectorAll(':scope>.master-category-card')],gap=drop.slot.isConnected?drop.slot.offsetHeight+8:0;let passed=false;const next=cards.find(card=>{passed=passed||!!(gap&&drop.slot.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING);const r=card.querySelector('.master-category-header').getBoundingClientRect();return drag.y<r.top+r.height/2-(passed?gap:0)});drop.before=next?.dataset.category??null;if(drop.slot.parentElement!==body||drop.slot.nextElementSibling!==(next||null))body.insertBefore(drop.slot,next||null)}
-  else{drop.before=undefined;drop.slot.remove()}
+  if(inList&&other&&wrap.dataset.groupsLayout!=='two'){const cards=[...body.querySelectorAll(':scope>.master-category-card')],gap=drop.slot.isConnected?drop.slot.offsetHeight+8:0;let passed=false;const next=cards.find(card=>{passed=passed||!!(gap&&drop.slot.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING);const r=card.querySelector('.master-category-header').getBoundingClientRect();return drag.y<r.top+r.height/2-(passed?gap:0)});drop.before=next?.dataset.category??null;if(drop.slot.parentElement!==body||drop.slot.nextElementSibling!==(next||null))body.insertBefore(drop.slot,next||null)}
+  else{drop.before=drop.onHeading&&other&&list&&wrap.dataset.groupsLayout!=='two'?body.querySelector(':scope>.master-category-card')?.dataset.category??null:undefined;drop.slot.remove()}/* on the open list's heading it goes first */
  };
  const clearDrop=drag=>{const drop=drag.drop;if(!drop)return;drop.bar.remove();drop.slot.remove();drag.card.classList.remove('group-drop-leaving');wrap.querySelectorAll('.group-drop-here').forEach(x=>x.classList.remove('group-drop-here','group-drop-over'))};
  const cardsIn=parent=>[...parent.querySelectorAll(':scope>.master-category-card')].filter(card=>cats.includes(card.dataset.category)&&!weekdayLocked(parent,card));/* v729 (S52): groups sit inside the Weekly/Other section bodies, so a drag only moves cards inside its own body */
@@ -8675,10 +8685,11 @@ function installMasterGroupDragging(wrap,reset){
  const frame=now=>{
   const drag=gesture;if(drag?.phase!=='drag')return;
   const elapsed=Math.min(40,drag.last?now-drag.last:16.7)/16.7;drag.last=now;
-  const edge=65,velocity=!drag.moved||drag.drop?.onHeading?0:drag.y<edge?-Math.min(14,(edge-drag.y)/3):drag.y>innerHeight-edge?Math.min(14,(drag.y-innerHeight+edge)/3):0;
+  const edge=65,up=drag.drop?.waitBottom,down=drag.drop?.waitTop,velocity=!drag.moved||drag.drop?.onHeading?0:down!=null&&drag.y>down-90?Math.min(7,(drag.y-down+90)/8):up!=null&&drag.y<up+90?-Math.min(7,(up+90-drag.y)/8):drag.y<edge?-Math.min(14,(edge-drag.y)/3):drag.y>innerHeight-edge?Math.min(14,(drag.y-innerHeight+edge)/3):0;
   if(velocity){window.scrollBy(0,velocity*elapsed);drag.direction=Math.sign(velocity);drag.correction=0}
-  drag.ghost.style.top=Math.max(4,Math.min(innerHeight-drag.height-4,drag.y-drag.offset))+'px';
   updateDrop(drag);
+  const free=Math.max(4,Math.min(innerHeight-drag.height-4,drag.y-drag.offset)),snap=drag.drop?.snap||0;
+  drag.ghost.style.top=free+((drag.drop?.landing??free)-free)*snap+'px';drag.ghost.style.left=drag.left+10*snap+'px';drag.ghost.style.width=drag.width-20*snap+'px';
   const index=drag.order.indexOf(drag.category),next=index<0||drag.drop?.over?null:drag.order[index+(drag.direction>0?1:-1)];
   if(drag.direction&&next){const node=drag.nodes.find(card=>card.dataset.category===next),box=node.getBoundingClientRect(),y=drag.y-drag.correction;
    if(drag.direction>0?y>box.top+box.height/2:y<box.top+box.height/2){drag.order.splice(index,1);drag.order.splice(index+(drag.direction>0?1:-1),0,drag.category);arrange(drag)}
@@ -8692,7 +8703,7 @@ function installMasterGroupDragging(wrap,reset){
   if(drag.blocked&&!dropKey){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.');return}
   drag.parent=drag.card.parentElement;drag.phase='drag';suppressClick=true;drag.nodes=cardsIn(drag.parent);drag.before=drag.nodes.map(card=>card.dataset.category);drag.order=[...drag.before];drag.focus=document.activeElement;
   const box=drag.card.getBoundingClientRect(),header=drag.card.querySelector('.master-category-header'),head=header.getBoundingClientRect();
-  drag.height=head.height+2;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));
+  drag.height=head.height+2;drag.left=box.left;drag.width=box.width;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));
   for(const card of drag.parent.querySelectorAll(':scope>.master-category-card'))card.style.setProperty('--group-closed-height',card.querySelector('.master-category-header').offsetHeight+2+'px');
   // Clip bodies without detaching the held target or changing expansion state.
   drag.parent.classList.add('master-group-drag-active');drag.card.classList.add('master-group-dragging');

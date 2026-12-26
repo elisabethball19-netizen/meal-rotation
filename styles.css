@@ -4204,7 +4204,6 @@ body:has(.add-recipe-fab.on-meals) #list::after{content:"";display:block;height:
 .group-drop-bar.group-drop-over{background:#e1f0e7;border-color:#3f7a5c}
 .master-group-section>.master-group-section-toggle.group-drop-here{background:#f5faf7;border-radius:10px;outline:2px dashed #9dbba9;outline-offset:-2px}
 .master-group-section>.master-group-section-toggle.group-drop-over{background:#e1f0e7;outline-color:#3f7a5c}
-.master-group-drag-ghost{transition:transform .12s ease-out}.master-group-drag-ghost.group-drop-aside-up{transform:translateY(-44px)}.master-group-drag-ghost.group-drop-aside-down{transform:translateY(44px)}
 .group-drop-slot{box-sizing:border-box;border:2px dashed #3f7a5c;border-radius:12px;background:#e9f4ee;margin-bottom:8px}
 .master-category-card.group-drop-leaving{opacity:.2}
 .master-category-header>.group-card-edit{order:0}
