@@ -1157,6 +1157,7 @@ function openHelpModal(){
  const bold=words=>{const b=document.createElement('b');b.textContent=words;return b};/* v979: section names stand out in the words */
  const live=(selector,name,text)=>{const svg=document.querySelector(selector)?.querySelector('svg')?.cloneNode(true);if(svg)svg.setAttribute('viewBox','0 0 24 24');return svg?[[svg,name,text]]:[]};
  const mealRows=groups=>[
+   [art(appIconSvg.book),'Open recipe','See the ingredients and steps.'],
    [art(appIconSvg.rename),'Edit recipe','Permanently change the recipe.'],
    [art(appIconSvg.grocery),'Groceries',groups?'Choose what to buy for the meal.':'Choose what to buy for the meal this week.'],
    groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, or swap days.'],
@@ -1201,7 +1202,7 @@ function openHelpModal(){
    ...live('.master-edit-groups','Edit groups','Add, rename or delete a group.'),
    ...live('.master-layout-toggle','More','Reorder your groups, tidy up recipes or see suggested groups.')]],
   ['Tap a group',['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']],
-  ['Add a meal',['Tap ',art(appIconSvg.add),' beside ',bold('In rotation'),' to add a meal to that group.']],
+  ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' beside ',bold('In rotation'),' adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
   ['Shared meals','A meal can be in more than one group. If you edit it in one, it may change in the others too.'],

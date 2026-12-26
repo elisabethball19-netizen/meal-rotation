@@ -3624,6 +3624,7 @@ button.side-mix-note{display:block;background:none;border:0;padding:0;min-height
 .inline-side-heading .inline-side-name{margin-left:-8px;}
 /* v722 (S39): icons only; two rows of four */
 body.hide-action-labels .shared-meal-action-grid,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid{grid-template-columns:repeat(4,56px)!important;justify-content:start!important;gap:0!important;}
+body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1000: nine icons with Open recipe stay in two rows */
 body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid>button,body.hide-action-labels .inline-side-body .side-action-grid>button{justify-content:center!important;min-height:36px!important;padding:0!important;}
 body.hide-action-labels .shared-meal-action-grid>button>span,body.hide-action-labels .group-action-label,body.hide-action-labels .inline-side-body .side-action-grid>button>span{display:none!important;}
 body.hide-action-labels .inline-side-body .side-action-grid{grid-template-columns:repeat(3,56px)!important;justify-content:start!important;gap:0!important;margin-top:9px!important;}/* v770: same space under the name as with labels */
@@ -3662,7 +3663,7 @@ body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>butt
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:2}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:3}
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5;grid-column:1}/* v824 (S183, her choice A): Pause sits where the week card's Skip meal is, so the cell beside Schedule (Scale on the week card) stays empty */
+body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}/* v824 (S183, her choice A): Pause sits where the week card's Skip meal is, so the cell beside Schedule (Scale on the week card) stays empty */
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.group-scale-action{order:4}/* v825 (S184): Scale where the week card's Scale is */
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:6}
 /* v755 (S100): icons-only Meal Groups order follows the week card's positions */
@@ -4154,6 +4155,12 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
 #recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
+/* v1000 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
+body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
+.name-line-opens{cursor:pointer}
+#mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 2px 6px #0002!important;color:#333!important;display:grid;place-items:center}
+#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:22px 0 0}
+#editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -9092,6 +9099,7 @@ function openHelpModal(){
  const bold=words=>{const b=document.createElement('b');b.textContent=words;return b};/* v979: section names stand out in the words */
  const live=(selector,name,text)=>{const svg=document.querySelector(selector)?.querySelector('svg')?.cloneNode(true);if(svg)svg.setAttribute('viewBox','0 0 24 24');return svg?[[svg,name,text]]:[]};
  const mealRows=groups=>[
+   [art(appIconSvg.book),'Open recipe','See the ingredients and steps.'],
    [art(appIconSvg.rename),'Edit recipe','Permanently change the recipe.'],
    [art(appIconSvg.grocery),'Groceries',groups?'Choose what to buy for the meal.':'Choose what to buy for the meal this week.'],
    groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, or swap days.'],
@@ -9136,7 +9144,7 @@ function openHelpModal(){
    ...live('.master-edit-groups','Edit groups','Add, rename or delete a group.'),
    ...live('.master-layout-toggle','More','Reorder your groups, tidy up recipes or see suggested groups.')]],
   ['Tap a group',['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']],
-  ['Add a meal',['Tap ',art(appIconSvg.add),' beside ',bold('In rotation'),' to add a meal to that group.']],
+  ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' beside ',bold('In rotation'),' adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
   ['Shared meals','A meal can be in more than one group. If you edit it in one, it may change in the others too.'],
@@ -9806,15 +9814,16 @@ function recipeImportLikelySide(record){
  if(tags.length)return false; // Explicit metadata is stronger than a name guess.
  return /^(?:(?:easy|simple|crispy|garlic|herbed|buttery)\s+)*(?:roasted|steamed|mashed|sauteed|sautéed)\s+(?:potatoes|carrots|broccoli|asparagus|vegetables)\b/i.test(record.name||'');
 }
-async function reviewRecipeImportItems(items,filename){
+async function reviewRecipeImportItems(items,filename,fromAdd=false){
  if(typeof setupTakesImport==='function'&&setupTakesImport(items))return; // v556: first-run setup sorts the import itself
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
  const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,groceryStaplesOff:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
+ if(!record.servings)delete record.servings;/* v1000: a source without servings could not be saved */
  /* O24: the app's linker sets the steps, not the AI */
  if(raw.aiReplacesRecipeId){record.aiReplacesRecipeId=raw.aiReplacesRecipeId;record.aiReplaceMode=raw.aiReplaceMode==='replace'?'replace':'update';if(raw.aiDescription)record.aiDescription=raw.aiDescription}if(raw.aiReturnToGroups)record.aiReturnToGroups=true;if(raw.aiRecipe)record.aiRecipe=true;
  // Creation, membership changes, Save, Cancel and Undo all use the ordinary editor.
- await navigateAfterSettings(()=>addRecipeToGroup(raw.aiTargetGroup&&cats.includes(raw.aiTargetGroup)?raw.aiTargetGroup:(typeof onboardingImportGroup==='function'?onboardingImportGroup():''),record));
+ await navigateAfterSettings(()=>addRecipeToGroup(raw.aiTargetGroup&&cats.includes(raw.aiTargetGroup)?raw.aiTargetGroup:(typeof onboardingImportGroup==='function'?onboardingImportGroup():''),record,fromAdd));if(fromAdd&&editId!==null)addRecipeMenuDraft=newRecipeDraftId;/* v1000 (O39) */
  if(editId!==null){const missing=[];if(!record.ingredients?.length)missing.push('ingredients');if(!record.prep&&!record.cook&&!record.total)missing.push('cooking times');if(missing.length){const note=document.createElement('p');note.className='muted import-missing-fields';note.textContent='The source did not provide readable '+missing.join(' or ')+'. Review and add them before saving.';document.querySelector('#editor .meal-editor-fields')?.prepend(note)}}
  if(editId!==null){const recipe=document.querySelector('[data-editor-section=recipe]');if(recipe)recipe.open=true}
 }
@@ -9822,7 +9831,7 @@ function openRecipeImportFilePicker(){openRecipeImportSourcePicker('file')}
 function openRecipeImportTrelloLink(){openRecipeImportSourcePicker('trello')}
 const RECIPE_FILE_ACCEPT='.jsonld,.json,.csv,.html,.htm,.zip,.mcb,.xml,.paprikarecipes,.melarecipe,.melarecipes,.paprikarecipe,application/json,text/csv,application/zip,*/*';
 // v952: with only=true (first-time setup, where the method is already picked) the window is titled with that method and has no choices.
-function openRecipeImportSourcePicker(initial='website',only=false){
+function openRecipeImportSourcePicker(initial='website',only=false,fromAdd=false){
  const d=recipeImportDialog(only===true?{website:'Website link',photo:'Photo',text:'Paste text',file:'Recipe file',trello:'Trello board'}[initial]:'Import recipes'),methods=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Import from';methods.className='recipe-import-methods';methods.append(legend);
  const body=document.createElement('div');body.className='recipe-import-method-body';const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const review=document.createElement('button');review.type='button';review.className='smallbtn recipe-review-action';review.textContent='Review recipe';actions.append(review);
@@ -9835,7 +9844,7 @@ function openRecipeImportSourcePicker(initial='website',only=false){
  function hint(text){const p=document.createElement('p');p.className='muted';p.textContent=text;body.append(p)}
  function show(next){
   generation++;controller?.abort();method=next;body.replaceChildren();status.textContent='';review.disabled=false;selectedPhoto=null;
-  review.textContent=next==='file'?'Read recipe file':next==='trello'?'Read board':only===true?'Add recipe':'Review recipe';
+  review.textContent=next==='file'?'Read recipe file':next==='trello'?'Read board':only===true&&!fromAdd?'Add recipe':'Review recipe';
   if(next==='website'){fields.url=field('Website link',document.createElement('input'));fields.url.type='url';fields.url.placeholder='https://…';fields.url.enterKeyHint='go';fields.url.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!review.disabled)review.click()}})}
   if(next==='text'){fields.text=field('Recipe text',document.createElement('textarea'));fields.text.rows=8;fields.text.placeholder='Title: Recipe name\nIngredients\n1 cup rice\nInstructions\nCook the rice.'}
   if(next==='photo'){
@@ -9861,7 +9870,7 @@ function openRecipeImportSourcePicker(initial='website',only=false){
     if(result.cancelled){if(current===generation)status.textContent='';return}
     const lines=result.lines;const details=lines.recipeDetails||{};websiteNotice=websiteImportWarning(lines);items=[{...details,ingredients:lines.length?[...lines]:(details.ingredients||[]),name:details.name||'Imported recipe',url:fields.url.value.trim()}]}
    else{const text=fields.text.value.trim();if(!text)throw Error('Enter recipe text first.');const details=extractCompleteRecipe(text)||recipeTextSections(text);if(!details.ingredients?.length&&!details.instructions?.some(step=>step.type==='step'))details.notes=details.notes||text;items=[{...details,name:details.name||text.split(/\r?\n/)[0].replace(/^Title:\s*/i,'').trim()||'Imported recipe',ingredients:details.ingredients||extractRecipeIngredients(text)}]}
-   if(current!==generation||!d.overlay.isConnected)return;if(!items.length)throw Error('No recipes were found. Check the selected source.');d.navigate=true;d.close();await groupHistorySettled;await editorHistorySettled;if(websiteNotice)await showAppMessage(websiteNotice);await reviewRecipeImportItems(items,filename);
+   if(current!==generation||!d.overlay.isConnected)return;if(!items.length)throw Error('No recipes were found. Check the selected source.');d.navigate=true;d.close();await groupHistorySettled;await editorHistorySettled;if(websiteNotice)await showAppMessage(websiteNotice);await reviewRecipeImportItems(items,filename,fromAdd);
   }catch(e){if(current===generation&&d.overlay.isConnected)status.textContent=e.message||'Import could not be read. No recipes changed.'}finally{if(current===generation)review.disabled=false}
  };
  if(only===true)d.overlay.classList.toggle('recipe-import-one',initial!=='photo');else d.panel.append(methods);
@@ -10149,7 +10158,7 @@ async function saveAiAnswerFromRecipe(meal,items){
 // New AI recipes have no group: they carry an aiRecipe marker and appear in Meal Groups' AI recipes section (2026-11-24).
 function aiImportRecord(raw){
  const details=completeRecipeFields(raw),record={...details,name:details.name||raw.name||'AI recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:raw.importSourceId,recipeSageId:'',recipeImportPending:false};
- /* O24: the app's linker sets the steps, not the AI */return record;
+ if(!record.servings)delete record.servings;/* O24: the app's linker sets the steps, not the AI */return record;
 }
 function splitAiAnswer(text){
  const clean=String(text||'').replace(/\r/g,'');const starts=[...clean.matchAll(/^\s*(?:#{1,6}\s*)?(?:\*\*)?Title:/gim)].map(m=>m.index);
@@ -11347,6 +11356,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    ['ai','Ask AI',appIconSvg.sparkle,()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=true;editId=null;render()}]
   ];
   document.getElementById('mealBottomNav')?.remove();const nav=document.createElement('nav');nav.id='mealBottomNav';nav.setAttribute('aria-label','Main navigation');document.body.append(nav);
+  if(current==='groups'&&!recipeBulkMode&&!groupReorderState&&(meals.length||cats.some(c=>c!=='Sides'))){/* v1000 (O39): the same + as Task Planner's Quick add; it stays put, and lives in the bar so it steps aside whenever the bar does */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab';setIconButton(add,'add','Add a recipe');add.onclick=openAddRecipeMenu;nav.append(add)}
   const order=['top','all','groups','grocery','ai'];const visibleDestinations=destinations.filter(d=>(d[0]!=='all'||showMealPlanTabs&&mealPlans.length>1)&&(d[0]!=='ai'||typeof aiFeaturesOn!=='function'||aiFeaturesOn())).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   visibleDestinations.forEach(([key,title,art,action])=>{
    const b=document.createElement('button');b.type='button';b.className='smallbtn unified-nav-fab';
@@ -12221,7 +12231,7 @@ function renderPlanMealCard(plan,entry,{preview=false,linked=[],tasks=null}={}){
   if(!group.hidden){if(eventLabel){let line=group;if(group.tagName==='BUTTON'){line=document.createElement('div');line.className=group.className;group.className='plan-card-group-link';line.append(group)}line.append(document.createTextNode(' · '),eventLabel);body.append(line)}else body.append(group)}else if(eventLabel)body.lastElementChild.append(document.createTextNode(' · '),eventLabel)}else if(eventLabel){const line=document.createElement('div');line.className='top-meal-category plan-card-group';line.append(eventLabel);body.append(line)}
  const title=document.createElement('div');title.className='plan-card-recipe';body.append(title);
  if(meal){
-  card.dataset.mealId=String(meal.id);const name=document.createElement('button');name.type='button';name.className='mealname';name.textContent=meal.name;name.dataset.rotationOccurrence=rotationOccurrenceKey({...entry,planId:plan.id});name.onclick=()=>openSavedMealRecipe(meal,preview?pendingContext(plan,entry):cookingContext(plan.id,day,cat,meal,linkedTo));title.append(name);if(meal.temporaryMeal&&oneTimeRenaming===oneTimeKey(plan,entry))oneTimeRenameField(plan,entry,name);/* v811 */
+  card.dataset.mealId=String(meal.id);const name=document.createElement('button');name.type='button';name.className='mealname';name.textContent=meal.name;name.dataset.rotationOccurrence=rotationOccurrenceKey({...entry,planId:plan.id});name.onclick=()=>openSavedMealRecipe(meal,preview?pendingContext(plan,entry):cookingContext(plan.id,day,cat,meal,linkedTo));title.append(name);title.classList.add('name-line-opens');title.addEventListener('click',e=>{if(!meal.deletedRecipe&&!e.target.closest('button,a,input,textarea'))name.click()});/* v1000 (O39): the blank space beside a short name opens the recipe too */if(meal.temporaryMeal&&oneTimeRenaming===oneTimeKey(plan,entry))oneTimeRenameField(plan,entry,name);/* v811 */
 /* v733: the pin mark is not shown on the week cards (pins live in Start next week) */{const badge=scaleBadgeText(planEntryMultiplier(plan,entry,preview));if(badge){const chip=document.createElement('button');chip.type='button';chip.className='plan-scale-badge';chip.textContent=badge;chip.setAttribute('aria-label','Scaled '+badge.slice(1)+' times. Change scale');chip.style.cssText='border:0;font:inherit;font-size:.8em;font-weight:650;cursor:pointer;touch-action:manipulation';chip.onclick=event=>{event.preventDefault();event.stopPropagation();openPlanCardScale(plan,entry,preview)};title.append(chip)}}bindRecipeTimerName(name,meal,false);appendWeekNeedsTweaking(title,name,meal,card);if(recipeIsFavorite(meal)){const mark=document.createElement('span');mark.className='week-favorite-watermark';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4.3.5.9.5 1.2 0C12.4 6.1 13.9 5 15.9 5 19.3 5 21.2 8.6 19.8 11.8 19.5 12.4 12 21 12 21z"/></svg>';title.append(mark)}
   const details=planCardDetails(plan,entry,preview,tasks),extras=linked.filter(item=>item.batchExtra);linked=linked.filter(item=>!item.batchExtra);appendLeftoverDays(details,plan,entry,preview);body.append(details);if(!preview)appendHowWasItLine(body,plan,entry,date);appendCompositeNames(body,plan,entry,linked,preview);appendAlsoCook(body,plan,entry,extras,preview);const issue=servingProblem(plan,[entry,...linked]);if(issue){const warning=document.createElement('p');warning.className='recipe-bulk-error';warning.textContent=issue;body.append(warning)}
   if(preview)appendFutureMealActions(body,card,plan,entry);
@@ -13256,7 +13266,7 @@ function compactMealDialog(title,label,opts={}){
  shade.append(box);shade.onclick=e=>{if(e.target===shade)close()};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
  document.body.append(shade);
  /* v611: on the Groceries, AI, Days and Menu pages the back arrow closes just this menu (it used to leave the page and strand the menu) */
- if(editId===null&&!recipeViewer)trackGroupPopup(shade,close,true);
+ if(editId===null&&!recipeViewer){const finish=trackGroupPopup(shade,close,true);if(opts.stepFirst)finishHistory=finish/* v1000: a row opens another window, so this menu's Back step goes first */}
  /* S219 fix (her phone 2026-12-19 6:44 PM: the second Back left the app): over the recipe view the pop-up adds its own Back step when it
     opens, from her tap. Adding that step during a Back press instead made Android skip the recipe's step. Its step is taken back as soon as it closes. */
  else if(editId===null&&recipeViewer)finishHistory=trackGroupPopup(shade,close,true);
@@ -14337,7 +14347,7 @@ function appendExtraMealsCard(list,plan){
    /* same order as the week card without Change and Skip: labelled Edit, Groceries / Scale, Ask AI / Favorite, Adjust; icons-only Edit, Groceries, Ask AI / Scale, Favorite, Adjust */
    const scale=makeServingButton('Scale','scale',()=>openExtraMealScale(plan,item)),ai=typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null;
    const [,adjust]=servingPersonalButtons(meal),labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
-   grid.append(makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),...(labelled?[scale,ai]:[ai,scale]).filter(Boolean));
+   grid.append(makeServingButton('Open recipe','book',()=>openRecipeViewer(meal)),makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),...(labelled?[scale,ai]:[ai,scale]).filter(Boolean));
    grid.append(pin,adjust);/* v767 (her decision 07:42): no Favorite on Other meals (favorites are for rotation scheduling); Pin takes its place */
    if(typeof groupServingSideDetails==='function')body.append(groupServingSideDetails(meal));/* times and Last cooked, like a side */
    if(extraScale(item)!==1){const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='Scaled '+extraScale(item)+'×';body.append(note)}
@@ -16312,7 +16322,7 @@ function appendGroupInlineActions(row,info,nameLine,meal,category){
  const panel=document.createElement('div');panel.className='group-inline-panel';panel.append(cooked);
  const actions=document.createElement('div');actions.className='group-inline-actions shared-meal-action-grid';/* v623: labeled two-column grid like the week card; heart sits beside the name */const actionLabel=(button,text)=>{const span=document.createElement('span');span.className='group-action-label';span.textContent=text;button.append(span)};// v514: recipes not in rotation show pencil, calendar (which opens groceries after scheduling), sparkle and move only.
  let pendingMove=null;const extra=[],addExtra=(src,label,wrap)=>{const b=document.createElement('button');b.type='button';b.className='meal-inline-action inline-personal-action';b.innerHTML=src.innerHTML;b.setAttribute('aria-label',src.getAttribute('aria-label')||label);if(src.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',src.getAttribute('aria-pressed'));actionLabel(b,label);const run=src.onclick;b.onclick=e=>{e.preventDefault();e.stopPropagation();wrap?groupInlineAction(()=>run(e)):run(e)};extra.push(b)};/* v664: Favorite, Pin and Needs adjusting are a labeled last row of the grid */
- const offMenu=recipeStatus(meal)!=='rotation';for(const [title,icon,action]of [...(meal.leftoversCard?[]:[['Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())]]),['Schedule meal','calendar',()=>openScheduleMealDialog(meal)],...(meal.leftoversCard?[]:[['Groceries','grocery',()=>openTopIngredientChooser(meal)]])]){/* v823 (S181): One-time add is now inside Groceries (Add to shopping list now) */const button=document.createElement('button');button.type='button';button.className='meal-inline-action';setIconButton(button,icon,title);button.style.cssText='';actionLabel(button,{'Schedule meal':'Schedule'}[title]||title);button.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(action,key)};actions.append(button)}if(!meal.leftoversCard){/* v825 (S184): Scale sits where the week card's Scale is; it sets the recipe's remembered scale */const scaleBtn=document.createElement('button');scaleBtn.type='button';scaleBtn.className='meal-inline-action group-scale-action';setIconButton(scaleBtn,'scale','Scale');scaleBtn.style.cssText='';actionLabel(scaleBtn,'Scale');scaleBtn.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openGroupRowScale(meal),key)};actions.append(scaleBtn)}if(!offMenu&&(!category||groupUsesRotation(category)))addExtra(recipeFavoriteButton(meal),meal.favorite===true?'Unfavorite':'Favorite',true);if(row.dataset.upNextStar!==undefined&&!meal.spiceMix)addExtra(upNextStarButton(meal),meal.upNextStar===true?'Unpin':'Pin',false);{const flagged=meal.needsTweaking===true,flag={innerHTML:needsTweakingIconSvg(),onclick:()=>openNeedsTweaking(meal),getAttribute:k=>k==='aria-pressed'?String(flagged):'Adjust: '+(meal.name||'recipe'),hasAttribute:k=>k==='aria-pressed'};addExtra(flag,'Adjust',false)}/* v665: Adjust is on every card; it opens the note (empty when the meal is not flagged yet) */
+ const offMenu=recipeStatus(meal)!=='rotation';for(const [title,icon,action]of [...(meal.leftoversCard?[]:[['Open recipe','book',()=>openSavedMealRecipe(meal,null,captureMealEditorOrigin())]/* v1000 (O39) */,['Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())]]),['Schedule meal','calendar',()=>openScheduleMealDialog(meal)],...(meal.leftoversCard?[]:[['Groceries','grocery',()=>openTopIngredientChooser(meal)]])]){/* v823 (S181): One-time add is now inside Groceries (Add to shopping list now) */const button=document.createElement('button');button.type='button';button.className='meal-inline-action';setIconButton(button,icon,title);button.style.cssText='';actionLabel(button,{'Schedule meal':'Schedule'}[title]||title);button.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(action,key)};actions.append(button)}if(!meal.leftoversCard){/* v825 (S184): Scale sits where the week card's Scale is; it sets the recipe's remembered scale */const scaleBtn=document.createElement('button');scaleBtn.type='button';scaleBtn.className='meal-inline-action group-scale-action';setIconButton(scaleBtn,'scale','Scale');scaleBtn.style.cssText='';actionLabel(scaleBtn,'Scale');scaleBtn.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openGroupRowScale(meal),key)};actions.append(scaleBtn)}if(!offMenu&&(!category||groupUsesRotation(category)))addExtra(recipeFavoriteButton(meal),meal.favorite===true?'Unfavorite':'Favorite',true);if(row.dataset.upNextStar!==undefined&&!meal.spiceMix)addExtra(upNextStarButton(meal),meal.upNextStar===true?'Unpin':'Pin',false);{const flagged=meal.needsTweaking===true,flag={innerHTML:needsTweakingIconSvg(),onclick:()=>openNeedsTweaking(meal),getAttribute:k=>k==='aria-pressed'?String(flagged):'Adjust: '+(meal.name||'recipe'),hasAttribute:k=>k==='aria-pressed'};addExtra(flag,'Adjust',false)}/* v665: Adjust is on every card; it opens the note (empty when the meal is not flagged yet) */
  // v509: Ask AI sparkle (same menu as the recipe view), only when Ask AI is on.
  if(!meal.leftoversCard&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())){const ai=document.createElement('button');ai.type='button';ai.className='meal-inline-action';setIconButton(ai,'sparkle','Ask AI about '+(meal.name||'this recipe'));ai.style.cssText='';actionLabel(ai,'Ask AI');ai.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openAiRecipeMenu(meal),key)};actions.append(ai)}if(category&&groupUsesRotation(category)){const move=recipeSectionMoveButton(meal);move.classList.add('meal-inline-action');actionLabel(move,recipeStatus(meal)==='rotation'?'Pause':'Resume');if(actions.children.length%2===0)pendingMove=move;else actions.append(move)}for(const b of extra)actions.append(b);if(pendingMove)actions.append(pendingMove);/* v665: when Pause/Resume would sit alone mid-grid it goes last, so there is no blank cell */panel.append(actions);if(!meal.leftoversCard&&!meal.temporaryMeal&&!meal.deletedRecipe&&typeof appendGroupRowSides==='function')appendGroupRowSides(panel,meal,key);/* v740 (O15): the recipe's sides open and edit here */row.append(panel);
 }
@@ -17008,14 +17018,14 @@ function pageTip(id,page,lines,inCard=false){
  if(pageTipHidden(id))return null;
  const tip=document.createElement(inCard?'div':'aside');tip.className=inCard?'side-state-note page-tip':'onboarding-hint page-tip';tip.dataset.pageTip=id;
  const text=document.createElement(inCard?'span':'p');if(!inCard)text.className='onboarding-hint-copy';
- lines.forEach((line,i)=>{if(i)text.append(document.createElement('br'));for(const part of [].concat(line)){if(typeof part==='string')text.append(part);else{/* v842: a section name looks like its heading */const s=document.createElement('span');s.className='tip-section-name';s.textContent=part.section;text.append(s)}}});
+ lines.forEach((line,i)=>{if(i)text.append(document.createElement('br'));for(const part of [].concat(line)){if(typeof part==='string')text.append(part);else{/* v842: a section name looks like its heading */const s=document.createElement(part.bold?'b':'span');if(!part.bold)s.className='tip-section-name';s.textContent=part.bold||part.section;text.append(s)}}});
  const close=document.createElement('button');close.type='button';close.className=inCard?'side-state-note-close':'onboarding-dismiss';close.setAttribute('aria-label','Hide this tip');close.textContent='\u00d7';
  close.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);document.querySelectorAll('[data-page-tip="'+id+'"]').forEach(x=>x.remove());syncPageTipRestore(page)};
  tip.append(text,close);return tip;
 }
 function pageTipsRestoreButton(page){const b=document.createElement('button');b.type='button';b.className='iconbtn page-tips-restore';setIconButton(b,'tip','Show tips');b.dataset.tipsPage=page;b.hidden=!pageTipsAnyHidden(page);b.onclick=()=>showPageTips(page);return b}
 function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render()}
-function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;const tip=pageTip('meals-rotation-tip','meals',['Each day selects its next meal from the group assigned to it. Meals are rotated in their groups based on how long ago they were cooked.','Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
+function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;const tip=pageTip('meals-rotation-tip','meals',[[{bold:'Tap a meal\u2019s name to open its recipe.'},' Tap its arrow to change it, scale it or add a side.'],'Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
 // v839 (O27), O36: the recipe page's tips. One at the top while the tools are closed, and one under Steps; split view has its own there.
 // v925 (her mark-up 2026-12-22): the restore icon sits in the recipe top bar, between Reset and Settings; tapping it also scrolls to the tip when it is out of sight.
 const RECIPE_TIP_IDS=['recipe-top-tip','recipe-steps-tip','recipe-split-tip'];
@@ -17715,7 +17725,7 @@ function renderMasterCategories(list){
      const row=document.createElement('div');row.className='master-category-meal';row.dataset.mealId=String(m.id);const manualMoves=[];if(featuredColorById.has(String(m.id))){row.style.backgroundColor=featuredColorById.get(String(m.id));row.style.borderRadius='8px';row.classList.add('featured-top-meal')}bindMealSwipe(row,m);
      if(rot==='rotation'&&manualRecipeOrdering&&!m.spiceMix){for(const [glyph,dir] of [['↑',-1],['↓',1]]){const btn=document.createElement('button');btn.type='button';btn.className='move';btn.textContent=glyph;btn.title=(dir<0?'Up':'Down')+': tap to move to '+(dir<0?'top':'bottom')+', hold to move one position';bindMasterCategoryMove(btn,m,dir);manualMoves.push(btn)}}
 
-     const name=document.createElement('button');name.type='button';name.className='master-category-meal-name';name.textContent=m.name||'Untitled meal';bindGroupMealPress(name,m);const mealInfo=document.createElement('div');mealInfo.className='master-meal-info';const nameLine=document.createElement('div');nameLine.className='shared-meal-name-line';nameLine.append(name);
+     const name=document.createElement('button');name.type='button';name.className='master-category-meal-name';name.textContent=m.name||'Untitled meal';bindGroupMealPress(name,m);const mealInfo=document.createElement('div');mealInfo.className='master-meal-info';const nameLine=document.createElement('div');nameLine.className='shared-meal-name-line';nameLine.append(name);nameLine.classList.add('name-line-opens');nameLine.addEventListener('click',e=>{if(!e.target.closest('button,a,input,.name-badge-tail-word,.group-row-actions'))name.click()});/* v1000 (O39) */
      const hasOutgoing=Array.isArray(m.linkedMealIds)&&m.linkedMealIds.some(id=>meals.some(other=>String(other.id)===String(id)));
      const hasIncoming=meals.some(other=>other!==m&&Array.isArray(other.linkedMealIds)&&other.linkedMealIds.some(id=>String(id)===String(m.id)));
      if(hasIncoming&&!hasOutgoing){const fullName=String(m.name||'Untitled meal');const lastSpace=fullName.lastIndexOf(' ');if(lastSpace>0){name.textContent=fullName.slice(0,lastSpace);nameLine.append(document.createTextNode(' '));const ending=document.createElement('span');ending.className='linked-name-ending';const lastWord=document.createElement('button');lastWord.type='button';lastWord.className='master-category-meal-name';lastWord.textContent=fullName.slice(lastSpace+1);bindGroupMealPress(lastWord,m);ending.append(lastWord);nameLine.append(ending)}const relatedButton=document.createElement('button');relatedButton.type='button';relatedButton.className='related-meal-indicator';relatedButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.linked+'</svg>';relatedButton.title='View shared meals';relatedButton.setAttribute('aria-label','View meals linked to '+(m.name||'this recipe'));relatedButton.onclick=e=>{e.preventDefault();e.stopPropagation();showRelatedMeals(m)};if(lastSpace>0){nameLine.lastElementChild.append(relatedButton)}else{nameLine.append(relatedButton)}}if(m.needsTweaking===true){const flag=needsTweakingIndicator(m);flag.classList.add('group-row-flag');nameLine.classList.add('has-group-flag');nameLine.append(flag)}if(recipeStatus(m)==='up-next'&&m.upNextStar===true&&autoMoveActive(category)&&autoMoveNextUp(category)===m)nameLine.append(nextUpChip());bindRecipeTimerName(nameLine.querySelector('.linked-name-ending .master-category-meal-name')||name,m,false);if(rot==='up-next'||rot==='all'){row.dataset.upNextStar=String(m.upNextStar===true)}else if(rot==='rotation'&&category&&groupUsesRotation(category)&&!showTop)row.dataset.queueRow='rotation';mealInfo.append(nameLine);
@@ -19594,7 +19604,7 @@ function dropNewRecipeUndo(){
 function addRecipeToGroup(category,imported=null,startInRotation=false,extra=null){
  // Keep the whole create/open sequence single-flight, including detached old + controls.
  if(addingGroupRecipe||(category!==''&&!cats.includes(category))||!prepareRecipeCreation())return;
- addingGroupRecipe=true;
+ addingGroupRecipe=true;addRecipeMenuDraft=null;
  try{
   const redo=[...redoHistory],last=history.at(-1);snapshot();newRecipeUndo={state:history.at(-1),added:history.at(-1)!==last,redo};
   const meal={name:'',rotation:false,groceryDefaultAll:true,prep:'',cook:'',total:'',url:'',ingredients:[],...imported,...extra,id:id++,cat:category};
@@ -19708,6 +19718,7 @@ function draftGroupNameField(panel){
  return {input,error};
 }
 if(!editorDraftCategories)editorDraftCategories=[...new Set(categoryMembers().map(x=>x.cat).filter(Boolean))];
+let openGroupPicker=null;
 function renderCategoryRows(){
  const holder=$('categoryRows');if(!holder)return;holder.replaceChildren();
  const primary=editorMembershipDraft.find(item=>String(item.id)===String(m.id));
@@ -19716,7 +19727,7 @@ function renderCategoryRows(){
  const select=document.createElement('select');select.id='cat';select.hidden=true;select.tabIndex=-1;
  const current=selectedGroups();$('rotation').disabled=!current.length&&!scheduledMealEditor?.oneTime;const primaryOption=document.createElement('option');primaryOption.value=primary.cat||'';primaryOption.textContent=primary.cat||'No group';select.append(primaryOption);select.value=primary.cat||'';holder.append(select);
  const display=document.createElement('span');display.className='meal-group-assigned-list';display.textContent=current.length?(current.join(', ')):m.aiRecipe?'AI recipes':m.clippedRecipe?'Clipped recipes':'Unassigned meals';if(!current.length)display.classList.add('is-unassigned');const picker=document.createElement('button');picker.type='button';picker.className='iconbtn meal-group-picker-button';setIconButton(picker,'add','Edit meal groups');picker.setAttribute('aria-haspopup','dialog');
- picker.onclick=()=>{
+ openGroupPicker=picker.onclick=(event,ask=null)=>{/* ask (v1000): the save is waiting for a group; it hears whether the check was tapped */let applied=false;
   const d=recipeBulkDialog(m.cat===''&&newRecipeDraftId===m.id?'Choose a group for your recipe':'Select Meal Group',()=>picker),list=document.createElement('div');list.className='meal-group-picker-options';list.setAttribute('role','group');list.setAttribute('aria-label','Meal Groups');
   const selected=new Set(selectedGroups());
   /* v601: same parent sections as the Meal Groups page (down chevron); sections holding a picked group start open, closed ones show a count */
@@ -19729,6 +19740,7 @@ function renderCategoryRows(){
     sectionBox.append(body);list.append(sectionBox);
     for(const cat of groups){const label=document.createElement('label'),check=document.createElement('input'),text=document.createElement('span');check.type='checkbox';check.value=cat;check.checked=selected.has(cat);text.textContent=cat;label.append(check,text);check.onchange=()=>{if(check.checked)selected.add(cat);else selected.delete(cat);sync()};body.append(label)}
     sync()}}
+  if(ask){const hint=document.createElement('p');hint.className='muted recipe-bulk-note';hint.textContent='The app plans meals from their groups. Leave them all unticked to keep this one under Unassigned meals.';d.panel.append(hint);new MutationObserver((_,watch)=>{if(!d.overlay.isConnected){watch.disconnect();editorHistorySettled.then(()=>ask(applied))}}).observe(document.body,{childList:true})}
   d.panel.append(list);const newGroup=scheduledMealEditor?null:draftGroupNameField(d.panel);
   const actions=document.createElement('div');actions.style.cssText='display:flex;align-items:center;justify-content:center;gap:48px;margin:12px auto 0';
   const apply=document.createElement('button');apply.type='button';apply.className='iconbtn';setIconButton(apply,'save','Apply selected groups');apply.style.cssText+=';width:44px;height:44px';
@@ -19742,7 +19754,7 @@ function renderCategoryRows(){
    const remaining=new Set(chosen.filter(cat=>cat!==primaryCat));
    for(const item of existing){if(remaining.has(item.cat)){remaining.delete(item.cat)}else{item.cat='';item.removed=true}}
    for(const cat of remaining)editorMembershipDraft.push({id:null,cat});
-   editorDraftCategories=chosen;d.close();renderCategoryRows();
+   applied=true;editorDraftCategories=chosen;d.close();renderCategoryRows();
   };
   const cancel=document.createElement('button');cancel.type='button';cancel.className='iconbtn';setIconButton(cancel,'cancel','Close without changes');cancel.style.cssText+=';width:44px;height:44px';cancel.onclick=d.close;
   actions.append(apply,cancel);d.panel.append(actions);cancel.focus({preventScroll:true});
@@ -20059,6 +20071,7 @@ $('save').onclick=async()=>{
  if(persistenceEditorSaving)return;
  persistenceEditorSaving=true;
  try{
+  if(newRecipeDraftId===m.id&&addRecipeMenuDraft===m.id&&$('name').value.trim()&&cats.length&&!editorMembershipDraft.some(item=>!item.removed&&item.cat)){/* v1000 (O39): added with the floating + and no group picked yet */const answer=await new Promise(resolve=>openGroupPicker(null,resolve));if(!answer||!persistenceEditor.isConnected||editId!==m.id)return}
   const validatedDraftFingerprint=JSON.stringify(captureEditorRecoveryDraft());
   if(!$('name').value.trim()){await showAppMessage('Give this recipe a name before saving.');revealMealEditorField($('name'));return}/* v840 (S207): no more silent 'Untitled meal' */
   // Check all time inputs before mutating any stored meal data.
@@ -20111,7 +20124,7 @@ $('save').onclick=async()=>{
   const aiReturn=!!saved?.aiReturnToGroups;if(aiReturn){delete saved.aiReturnToGroups;persist()}
   const aiNewRecipe=aiReturn&&saved&&!saved.aiReplacesRecipeId?saved:null;
   if(saved?.aiReplacesRecipeId){const target=aiFindRecipe(saved.aiReplacesRecipeId);if(mergeAiReplacement(saved))saved=target}
-  const chooseFirstGroup=newRecipeDraftId===m.id&&saved?.cat===''&&meals.length===1;const clippedNew=newRecipeDraftId===m.id&&!!saved?.clippedRecipe;
+  const addedFromMenu=newRecipeDraftId===m.id&&addRecipeMenuDraft===m.id,chooseFirstGroup=newRecipeDraftId===m.id&&saved?.cat===''&&meals.length===1;const clippedNew=newRecipeDraftId===m.id&&!!saved?.clippedRecipe;
   if(newRecipeDraftId===m.id){
    newRecipeDraftId=null;
    if(saved?.cat===''&&mealEditorReturnView){
@@ -20122,6 +20135,7 @@ $('save').onclick=async()=>{
   editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
   // Tidy Part 2: when Tidy reopens after a Fill in, skip the scroll-and-highlight so there is no blip before it.
   if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>locateRecipeInGroups(saved),0);
+  else if(saved&&addedFromMenu&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v1000 (O39): shows where it went */
   else if(clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
   if(aiNewRecipe)setTimeout(()=>showServingUndoToast('Saved '+(aiNewRecipe.name||'recipe'),null,()=>openSavedMealRecipe(aiNewRecipe)),50);
   if(chooseFirstGroup)chooseGroupForFirstMeal(saved);
@@ -20197,13 +20211,32 @@ function setupFullPageEditor(){
  {const notes=$('editorNotesSection'),todo=$('recipeMakeAhead');if(notes&&todo&&todo.compareDocumentPosition(notes)&Node.DOCUMENT_POSITION_FOLLOWING)todo.before(notes)}
  {const tags=root.querySelector('details[data-editor-section=tags]'),rows=$('categoryRows'),head=rows?.previousElementSibling;if(tags&&rows&&head?.classList.contains('meal-group-editor-heading')){tags.before(head);tags.before(rows)}/* v875 (her go 2026-12-19 2:19 PM): In rotation / Paused sit under Meal Groups, where they apply */const status=$('recipeStatus');if(status&&rows?.isConnected)rows.after(status)}
  {/* v878 (S221): Tags gets a + on its heading that opens the tag pop-up; the add box leaves the page */const sec=$('editorTagsSection'),head=root.querySelector('details[data-editor-section=tags]>summary');if(sec?.openTagPicker&&head&&!head.querySelector('.tags-header-add')){const add=document.createElement('button');add.type='button';add.className='meal-editor-inline-icon todo-header-add tags-header-add';setIconButton(add,'add','Add tags');add.onclick=e=>{e.preventDefault();e.stopPropagation();sec.openTagPicker()};head.append(add);sec.classList.add('recipe-tags-popup')}}
- {const card=fields.querySelector('.meal-card-edit-mode'),imp=card?.querySelector('.meal-card-import');if(imp)card.before(imp);const bg=card&&getComputedStyle(card).backgroundColor;if(card&&(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='rgb(255, 255, 255)'))card.classList.add('meal-editor-plain-card')}
+ {const card=fields.querySelector('.meal-card-edit-mode'),imp=card?.querySelector('.meal-card-import');
+  /* v1000 (O39): a finished recipe (ingredients and steps) starts clean; its import row waits at the bottom */
+  if(imp&&newRecipeDraftId!==editId&&$('ingredients').value.trim()&&$('recipeInstructions').value.trim()){imp.classList.add('import-again');imp.querySelector('.meal-card-import-label').textContent='Import again';const hint=document.createElement('p');hint.className='muted import-again-hint';hint.textContent='You choose which parts to replace.';fields.append(imp,hint)}else if(imp)card.before(imp);const bg=card&&getComputedStyle(card).backgroundColor;if(card&&(!bg||bg==='rgba(0, 0, 0, 0)'||bg==='rgb(255, 255, 255)'))card.classList.add('meal-editor-plain-card')}
  const grow=t=>{if(!t.isConnected||!t.offsetWidth)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};/* v810 (S152): CSS max-height caps it at half the screen; past that the box scrolls */
  for(const t of fields.querySelectorAll('#ingredients,#recipeInstructions,#recipeNotes')){t.classList.add('meal-editor-grow');t.addEventListener('input',()=>grow(t));let w=0;new ResizeObserver(()=>{if(t.offsetWidth!==w){w=t.offsetWidth;grow(t)}}).observe(t);requestAnimationFrame(()=>grow(t))}
 }
 function scrollFullPageEditorTo(kind){
  const go=()=>{const e=$('editor'),sec=$(kind==='steps'?'editorInstructionsSection':'editorIngredientsSection');if(!e||!sec)return;e.scrollTop+=sec.getBoundingClientRect().top-e.getBoundingClientRect().top-8};
  stopMealEditorPositioning();requestAnimationFrame(go);setTimeout(go,200);
+}
+/* v1000 (O39): the Recipes page's floating +. Every way to add a recipe in one sheet; the import rows are first-time setup's.
+   A recipe added here starts In rotation (like the + on that bar), asks for its group when it is saved, and is shown in its group afterwards. */
+let addRecipeMenuDraft=null;
+function openAddRecipeMenu(){
+ const dialog=compactMealDialog('Add a recipe','Add a recipe',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close add a recipe');
+ const row=(icon,label,action)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button)},settled=action=>async()=>{await groupHistorySettled;await action()};/* the sheet's own Back step is gone before the next window adds one */
+ row(appIconSvg.rename,'Type it in',settled(()=>{addRecipeToGroup('',null,true);addRecipeMenuDraft=newRecipeDraftId}));
+ for(const [method,label,art]of SETUP_IMPORTS)if(method!=='trello')row(art,label,method==='file'?pickRecipeFileToAdd:settled(()=>openRecipeImportSourcePicker(method,true,true)));/* a Trello export is a recipe file */
+ if(typeof aiFeaturesOn!=='function'||aiFeaturesOn())row(appIconSvg.sparkle,'Get ideas from AI',settled(()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=true;aiOpenCard='idea';editId=null;render();window.scrollTo(0,0)}));
+}
+function pickRecipeFileToAdd(){
+ const input=document.createElement('input');input.type='file';input.accept=RECIPE_FILE_ACCEPT;
+ input.onchange=async()=>{const file=input.files?.[0];if(!file)return;
+  try{const items=await recipeImportReadFile(file);if(!items.length)throw Error('No recipes were found in that file.');await reviewRecipeImportItems(items,file.name,true)}
+  catch(error){await showAppMessage(error.message||'That file could not be read. Nothing was added.')}};
+ input.click();
 }
 function placeEditorInline(){
  if(scheduledMealEditor?.dialog){$('editor').classList.remove('meal-editor-page');scheduledMealEditor.dialog.panel.append($('editor'));return}
@@ -21374,7 +21407,7 @@ function appendSharedMealActions(body,card,plan,entry,preview=false){
   toggle.onclick=event=>{event.preventDefault();event.stopPropagation();togglePlanCard(card,panel.hidden)};card.append(panel);setPlanCardExpanded(card,expandedPlanCards.has(card.dataset.cardIdentity));return}
  if(meal&&meal.leftoversCard){grid.append(makeServingButton('Change meal','shuffle',choose),makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))}))}/* v649: Leftovers has no recipe, groceries or size */
  else if(meal?.plannedId)grid.append(...typedPlanButtons(plan.id,meal.plannedId));/* O37: a dinner typed in Plan ahead, shown on Next week */
- else if(meal){grid.append(meal.temporaryMeal?makeServingButton('Edit meal','rename',()=>startOneTimeRename(plan,entry)):makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,{...captureMealEditorOrigin(),servingTarget:target})),makeServingButton('Change meal','shuffle',choose),makeServingButton('Groceries','grocery',()=>meal.temporaryMeal?openOneTimeGroceries(plan,entry):openTopIngredientChooser(meal)),...(meal.temporaryMeal?[makeServingButton('Save as recipe','linespen',()=>saveOneTimeAsRecipe(plan,entry))]:[]),/* v811 (S155) */...(!meal.temporaryMeal&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?[makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal))]:[]),(/* v741 (S69): this Pause means do not plan this meal this week; it never turns into Resume (a Paused recipe is resumed in Meal Groups) */makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))})),...(meal.temporaryMeal?[]:[makeServingButton('Scale','scale',()=>openPlanCardScale(plan,entry,preview)),...personalButtons()]))}/* v667: Scale is always shown; the More button is gone. v779 (her 10:31): not on one-time meals *//* v725: Pause and Scale lead the second row, Ask AI ends the first (her order) */
+ else if(meal){if(!meal.temporaryMeal)grid.append(makeServingButton('Open recipe','book',()=>openSavedMealRecipe(meal,preview?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,meal,entry.linkedTo))));/* v1000 (O39): the same recipe page as a tap on the name */grid.append(meal.temporaryMeal?makeServingButton('Edit meal','rename',()=>startOneTimeRename(plan,entry)):makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,{...captureMealEditorOrigin(),servingTarget:target})),makeServingButton('Change meal','shuffle',choose),makeServingButton('Groceries','grocery',()=>meal.temporaryMeal?openOneTimeGroceries(plan,entry):openTopIngredientChooser(meal)),...(meal.temporaryMeal?[makeServingButton('Save as recipe','linespen',()=>saveOneTimeAsRecipe(plan,entry))]:[]),/* v811 (S155) */...(!meal.temporaryMeal&&typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?[makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal))]:[]),(/* v741 (S69): this Pause means do not plan this meal this week; it never turns into Resume (a Paused recipe is resumed in Meal Groups) */makeServingButton('Skip meal','skip-meal',()=>{if(preview)applyRecipeBulk([String(meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:String(meal.id),empty:true}});else skipMealOccurrence(plan.id,entry,simpleSideOccurrenceKey(plan,entry))})),...(meal.temporaryMeal?[]:[makeServingButton('Scale','scale',()=>openPlanCardScale(plan,entry,preview)),...personalButtons()]))}/* v667: Scale is always shown; the More button is gone. v779 (her 10:31): not on one-time meals *//* v725: Pause and Scale lead the second row, Ask AI ends the first (her order) */
  else{grid.append(makeServingButton('Choose meal','shuffle',choose));if(!entry.cat||entry.cat==='@day')grid.append(makeServingButton('Choose meal groups','add',()=>openRecurringDayEditor(entry.day)));const saved=preview?mealPlans.find(p=>p.id===plan.id)?.pendingNextWeekV1?.choices?.[pendingChoiceKey(entry.day,entry.cat)]:null;if(preview&&saved?.empty)grid.append(makeServingButton('Restore meal','restore-meal',()=>applyRecipeBulk([saved.mealId],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:entry.cat,mealId:saved.mealId,empty:false}})));else if(!preview&&underlyingSlotMeal(plan,entry.day,entry.cat)&&weekSchedule(plan).slots[temporarySlotKey(entry.day,entry.cat)])grid.append(makeServingButton('Restore meal','restore-meal',()=>resumeWeekSlot(entry.day,entry.cat)));else if(!preview&&entry.cat&&entry.cat!=='@day'&&typeof emptyChoiceRestorable==='function'&&emptyChoiceRestorable(plan,entry.day,entry.cat))grid.append(makeServingButton('Restore meal','restore-meal',()=>restoreEmptyChoice(plan.id,entry.day,entry.cat)))/* v775 (her report 08:45) */}
  if(meal&&card.querySelector('.leftover-also-cook')){/* v956 (O33): these actions are the main meal's, not the extra recipe's above them */const name=document.createElement('div');name.className='leftover-main-actions';name.textContent=meal.name;panel.append(name)}
  panel.append(grid);
@@ -21522,6 +21555,7 @@ function renderServingDraft(host,session,refresh){
    if(side.type==='rotating'&&session.groupRow){/* v744 (S83): week cards drop this line; the Mix it up line under the name opens the same group picker */const rule=document.createElement('button');rule.type='button';rule.className='side-rule-edit';rule.textContent='One from: '+(side.groupIds||[]).map(id=>sequenceGroup(id)||'Deleted group').join(' → ');rule.onclick=()=>changeServingSide(session,side,changed);body.append(rule)}
    const row2=document.createElement('div');row2.className='serving-icon-row side-action-grid shared-meal-action-grid';/* v623: labeled like the main card */
    // Recipe sides edit the recipe; simple sides edit the name. The cart opens the ingredient list.
+   if(meal&&!meal.deletedRecipe&&!(session.groupRow&&side.type==='rotating'))row2.append(makeServingButton('Open recipe','book',()=>name.click()));/* v1000 (O39) */
    if(!(session.groupRow&&side.type==='rotating')){row2.append(meal?makeServingButton('Edit recipe','rename',()=>{if(auto)commitServingSession(session);openEditor(meal.id,false,captureMealEditorOrigin())}):makeServingButton('Edit side','rename',()=>openNameDialog('Rename side',side.name||'',value=>{keepPlanCardScroll();liveSide(session,side).name=value;session.dirty=true;session.onChange?.();if(auto)commitServingSession(session);refresh()})));
    row2.append(makeServingButton('Groceries','grocery',meal?()=>{if(auto)commitServingSession(session);openTopIngredientChooser(meal)}:()=>openSimpleSideGroceries(side,next=>{liveSide(session,side).ingredients=next;session.dirty=true;if(auto){if(String(side.name||'').trim())commitServingSession(session)}else session.onChange?.();refresh()})))}
    const sideScale=meal&&!meal.deletedRecipe&&!meal.spiceMix&&(auto||session.groupRow)&&session.parent?.id!=null&&!(session.groupRow&&side.type==='rotating')&&typeof openSideScale==='function'?makeServingButton('Scale','scale',()=>{if(auto&&session.dirty)commitServingSession(session);openSideScale(session,meal)}):null;/* v826 (S188): a recipe side has its own Scale */
@@ -21532,8 +21566,8 @@ function renderServingDraft(host,session,refresh){
     const [,adjust]=servingPersonalButtons(meal);
     const changeSide=(auto||session.groupRow)&&session.parent?.id!=null&&typeof changeServingSide==='function'?makeServingButton('Change side','shuffle',()=>{if(auto&&session.dirty)commitServingSession(session);changeServingSide(session,side,changed)}):null;
     /* v828 (S193, her idea 10:03): Change side sits where the main meal's Change meal (Meal Groups: Schedule) is, so every icon is in the same place:
-       labels on Edit, Groceries / Change side, Scale / Skip side, Ask AI / Adjust; icons only Edit, Change side, Groceries, Ask AI / Skip side, Scale, Adjust (v950, D11: no Favorite on a side) */
-    if(labelled)row2.append(...[changeSide,sideScale,skip,ai,adjust].filter(Boolean));else{if(changeSide){if(row2.firstElementChild)row2.firstElementChild.after(changeSide);else row2.append(changeSide)}row2.append(...[ai,skip,sideScale,adjust].filter(Boolean))}}
+       labels on Open, Edit / Change side, Groceries / Scale, Skip side / Ask AI, Adjust (v1000: Change side stays in the left column, on the right it was cut off in the Recipes page's narrow Sides box); icons only Open, Edit, Change side, Groceries / Ask AI, Skip side, Scale, Adjust (v950, D11: no Favorite on a side) */
+    if(labelled){const cart=row2.querySelector('[aria-label="Groceries"]');if(cart&&changeSide)cart.before(changeSide);row2.append(...[cart?null:changeSide,sideScale,skip,ai,adjust].filter(Boolean))}else{if(changeSide){const edit=row2.querySelector('[aria-label="Edit recipe"]');if(edit)edit.after(changeSide);else row2.append(changeSide)}row2.append(...[ai,skip,sideScale,adjust].filter(Boolean))}}
    if(side.type==='simple'&&auto&&session.parent?.id!=null&&String(side.name||'').trim()){/* v933 (D10): a typed side can be changed, skipped and saved as a recipe; Change side and Skip side work like a recipe side's */
     const settle=()=>!session.dirty||commitServingSession(session),labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
     const change=makeServingButton('Change side','shuffle',()=>{if(settle())changeServingSide(session,side,changed)});

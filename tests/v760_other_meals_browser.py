@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         p.evaluate('h760.icons(true)'); p.wait_for_timeout(400); p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-icons.png')))
         order = p.locator('.extra-meal-row').nth(1).locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
         p.evaluate('h760.icons(false)'); p.wait_for_timeout(300)
-        assert [x.split(':')[0].split(' about')[0] for x in order][:5] == ['Edit recipe', 'Groceries', 'Ask AI', 'Scale', order[4].split(':')[0]], order
+        assert [x.split(':')[0].split(' about')[0] for x in order][:6] == ['Open recipe', 'Edit recipe', 'Groceries', 'Ask AI', 'Scale', order[5].split(':')[0]], order
         # Scale 2x changes the grocery amounts
         p.locator('.extra-meal-row').nth(1).get_by_role('button', name='Scale', exact=True).click(); p.wait_for_timeout(300)
         p.locator('.recipe-scale-option[data-multiplier="2"]').click(); p.get_by_role('button', name='Apply recipe scale').click(); p.wait_for_timeout(400)
@@ -91,9 +91,9 @@ with sync_playwright() as pw:
         p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin-action').click(); p.wait_for_timeout(300)
         assert p.evaluate('h760.plan()')[1].get('pinned') is True
         assert p.locator('.extra-meal-row').nth(1).locator('.extra-meal-pin-action').get_attribute('aria-pressed') == 'true'
-        # v767: Pin sits where Favorite would be (row 3, column 1); no Favorite; X only on the opened row
+        # v767: Pin sits where Favorite would be (row 3); no Favorite; X only on the opened row
         labels = p.locator('.extra-meal-row').nth(1).locator('.inline-side-body .meal-inline-action').all_inner_texts()
-        assert labels[4] == 'Unpin' and 'Favorite' not in labels, labels
+        assert labels[5] == 'Unpin' and 'Favorite' not in labels, labels
         assert p.locator('.extra-meal-row').nth(0).locator('.extra-meal-remove').count() == 0 and p.locator('.extra-meal-row').nth(0).locator('.extra-meal-pin-mark').count() == 0 and p.locator('.extra-meal-row').nth(1).locator('.extra-meal-remove').count() == 1
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-4-card.png')))
         xs = p.evaluate("()=>[...document.querySelectorAll('.extra-meal-name')].map(e=>Math.round(e.getBoundingClientRect().left))"); assert len(set(xs)) == 1, xs

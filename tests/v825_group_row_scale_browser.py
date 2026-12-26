@@ -50,10 +50,10 @@ with sync_playwright() as pw:
         r = open_row(p)
         btn = r.locator('.group-inline-actions button.group-scale-action')
         assert btn.count() == 1 and btn.get_attribute('aria-label') == 'Scale' and 'Scale' in btn.inner_text(), 'Scale button in the open row'
-        # position: Scale sits beside Schedule, same row, right column (week card: Change meal | Scale)
+        # position (v1000, Open recipe first): Scale under Groceries on the left, Schedule and Pause on the right
         pos = r.evaluate('r=>{const q=l=>r.querySelector(`.group-inline-actions button[aria-label="${l}"]`).getBoundingClientRect();return {s:q("Schedule meal"),c:q("Scale"),p:r.querySelector(".group-inline-actions button.recipe-section-move").getBoundingClientRect()}}')
-        assert abs(pos['s']['top'] - pos['c']['top']) < 2 and pos['c']['left'] > pos['s']['left'] + 20, pos
-        assert pos['p']['top'] > pos['c']['top'] + 20 and abs(pos['p']['left'] - pos['s']['left']) < 2, 'Pause stays under Schedule'
+        assert pos['c']['top'] > pos['s']['top'] + 20 and pos['s']['left'] > pos['c']['left'] + 20, pos
+        assert abs(pos['p']['top'] - pos['c']['top']) < 2 and abs(pos['p']['left'] - pos['s']['left']) < 2, 'Pause stays under Schedule'
         before = p.evaluate('h825.mult()'); assert len(before) == 2 and all(x['m'] == 1 for x in before), before
         h0 = p.evaluate('h825.hist()'); d0 = p.evaluate('h825.defs()')
         # cancel and invalid and same value change nothing
@@ -106,7 +106,7 @@ with sync_playwright() as pw:
         # icons-only mode: same order as the week card (Edit, Schedule, Groceries, Ask AI, Pause, Scale)
         p.evaluate("document.body.classList.add('hide-action-labels')"); p.wait_for_timeout(200); r = t.row(p, 100)
         order = r.evaluate('r=>[...r.querySelectorAll(".group-inline-actions>button")].map(b=>({l:b.getAttribute("aria-label").split(" ")[0],t:b.getBoundingClientRect().top,x:b.getBoundingClientRect().left})).sort((a,b)=>Math.round(a.t/4)-Math.round(b.t/4)||a.x-b.x).map(b=>b.l)')
-        assert order[:6] == ['Edit', 'Schedule', 'Groceries', 'Ask', 'Pause', 'Scale'] or order[:6] == ['Edit', 'Schedule', 'Groceries', 'Ask', 'Scale', 'Pause'] and False, order
+        assert order[:7] == ['Open', 'Edit', 'Schedule', 'Groceries', 'Ask', 'Pause', 'Scale'], order
         sizes = r.evaluate('r=>[...r.querySelectorAll(".group-inline-actions>button svg")].map(s=>Math.round(s.getBoundingClientRect().width)+"x"+Math.round(s.getBoundingClientRect().height))'); assert len(set(sizes)) == 1, sizes
         p.screenshot(path=str(OUT / (tag + '-3-icons-only.png'))); p.evaluate("document.body.classList.remove('hide-action-labels')")
 
