@@ -27,10 +27,12 @@ def run(browser, name):
     names = lambda: [t.split('\n')[0] for t in p.evaluate("[...document.querySelectorAll('.grocery-aisle .grocery-fold-items>*')].map(e=>e.dataset.shopText&&e.classList.contains('grocery-merged')?e.dataset.shopName:e.dataset.shopText)")]
     heads = lambda: p.locator('.grocery-aisle').evaluate_all('x=>x.map(e=>e.dataset.aisle)')
     tags = lambda: dict(p.evaluate("[...document.querySelectorAll('.grocery-store-tag')].map(e=>[(e.closest('.grocery-merged')||e.closest('.master-grocery-item')).dataset.shopName||e.closest('.master-grocery-item').innerText.split('\\n')[0],e.textContent])"))
-    tab = lambda n: (p.locator('.grocery-store-tabs button', has_text=n).click(), wait())
+    tab = lambda n: (p.locator('.grocery-store-tabs [role=tab]', has_text=n).click(), wait())
     dlg = p.locator('.grocery-store-pop'); undo = lambda: (ev("document.getElementById('undo').click()"), wait()); redo = lambda: (ev("document.getElementById('redo').click()"), wait())
     stores = lambda: ev('groceryShop().stores')
-    def menu(row='Stores'): p.get_by_role('button', name='More grocery options').click(); wait(); p.get_by_role('button', name=row, exact=True).click(); wait()
+    def menu(row='Stores'):
+        if row == 'Stores': ev('openGroceryStores(()=>renderList({readOnly:true}))'); return wait()
+        p.get_by_role('button', name='More grocery options').click(); wait(); p.get_by_role('button', name=row, exact=True).click(); wait()
     def closesheet(): p.locator('.store-order-dialog').get_by_role('button', name='Close').first.click() if p.locator('.store-order-dialog').get_by_role('button', name='Close').count() else p.go_back(); wait()
     save = lambda: (dlg.get_by_role('button', name='Save store').click(), wait())
     item = lambda t: dlg.locator('.grocery-section-item').filter(has_text=t).first.locator('input')
@@ -38,16 +40,16 @@ def run(browser, name):
     wide = lambda: p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     ALL = names(); assert len(ALL) >= 11, ALL
     # one store: nothing on the page changes
-    menu(); shot('stores-empty'); p.get_by_role('button', name='Add a store').click(); wait(); shot('add-first'); save(); assert 'Type the store' in dlg.locator('.ingredient-master-error').inner_text()
+    menu(); shot('stores-empty'); p.locator('.store-order-dialog').get_by_role('button', name='Add a store').click(); wait(); shot('add-first'); save(); assert 'Type the store' in dlg.locator('.ingredient-master-error').inner_text()
     dlg.get_by_label('Store name').fill('WinCo'); save(); assert not dlg.count() and [s['name'] for s in stores()['list']] == ['WinCo']
     assert not p.locator('.grocery-store-tabs,.grocery-store-tag').count() and names() == ALL
     # the second store: a whole section, single items, search, an item the app does not know
-    p.get_by_role('button', name='Add a store').click(); wait(); dlg.get_by_label('Store name').fill('winco'); save(); assert 'already' in dlg.locator('.ingredient-master-error').inner_text()
+    p.locator('.store-order-dialog').get_by_role('button', name='Add a store').click(); wait(); dlg.get_by_label('Store name').fill('winco'); save(); assert 'already' in dlg.locator('.ingredient-master-error').inner_text()
     dlg.get_by_label('Store name').fill('Costco'); assert 'What do you buy at Costco?' in dlg.inner_text(); head('Meat & seafood').click(); assert item('ground pork').is_checked() and item('Boneless').is_checked()
     item('Baby spinach').click(); assert head('Produce').evaluate('e=>e.indeterminate'); item('diced tomatoes').click(); shot('add-second')
     s = dlg.get_by_label('Search or add an item'); s.fill('kirkland coffee'); wait(); dlg.locator('.grocery-section-new').click(); assert s.input_value() == '' and item('Kirkland coffee').is_checked()
     s.fill('zzz'); wait(); s.fill(''); save(); shot('stores-two'); assert [x['name'] for x in stores()['list']] == ['WinCo', 'Costco'], stores()
-    closesheet(); assert p.locator('.grocery-store-tabs button').all_inner_texts() == ['All', 'WinCo', 'Costco'] and sorted(names()) == sorted(ALL)
+    closesheet(); assert p.locator('.grocery-store-tabs [role=tab]').all_inner_texts() == ['All', 'WinCo', 'Costco'] and sorted(names()) == sorted(ALL)
     t = tags(); assert all(v == 'Costco' for v in t.values()) and len(t) == 4 and wide(), t; a = p.evaluate("[...document.querySelectorAll('.grocery-store-tag')].map(e=>Math.round(e.getBoundingClientRect().right))"); assert max(a) - min(a) <= 1, a; m = p.evaluate("[...document.querySelectorAll('.grocery-store-tag')].map(e=>{const mid=(n)=>{const r=document.createRange();r.selectNodeContents(n);const b=r.getClientRects()[0];return b.top+b.height/2};return Math.abs(mid(e)-mid(e.parentElement.querySelector('.grocery-ingredient-name,.manual-grocery-text>span')))})"); assert max(m) <= 2, m; shot('all')
     tab('Costco'); COST = names(); assert sorted(COST) == sorted(['1 can diced tomatoes', LONG, 'Baby spinach', next(x for x in ALL if 'pork' in x)]), COST; assert not tags(); shot('costco')
     tab('WinCo'); WIN = names(); assert sorted(WIN + COST) == sorted(ALL) and 'meat' not in heads(), WIN; assert any('tomato' in x.lower() for x in WIN)
@@ -131,13 +133,13 @@ def run(browser, name):
     p.get_by_role('button', name='Edit WinCo').click(); wait(); shot('edit-main'); assert 'main store' in dlg.inner_text() and not dlg.locator('input[type=checkbox]').count(); dlg.get_by_label('Store name').fill('WinCo Foods'); save(); undo_btn = p.locator('.serving-undo-toast button', has_text='Undo'); undo_btn.click(); wait(); assert stores()['list'][0]['name'] == 'WinCo'
     # main store swaps, with the walking orders; a third, long name; delete; back to one store
     p.get_by_role('button', name='Edit Costco').click(); wait(); dlg.locator('.grocery-section-keep input').click(); shot('make-main'); save(); assert stores()['list'][0]['name'] == 'Costco' and sec(cid)['sections'][0] == 'pantry'; undo_btn.click(); wait(); assert stores()['list'][0]['name'] == 'WinCo'
-    p.get_by_role('button', name='Add a store').click(); wait(); dlg.get_by_label('Store name').fill('Natural Grocers by Vitamin Cottage'); assert 'at Costco' in dlg.locator('.grocery-section-item', has_text='Milk').inner_text(); item('Milk').click(); shot('third'); save(); closesheet(); tab('All'); shot('three-stores'); assert wide() and tags()['Milk'].startswith('Natural'), tags(); edit('Milk'); shot('edit-three'); p.get_by_role('button', name='Cancel', exact=True).click(); wait()
+    p.locator('.store-order-dialog').get_by_role('button', name='Add a store').click(); wait(); dlg.get_by_label('Store name').fill('Natural Grocers by Vitamin Cottage'); assert 'at Costco' in dlg.locator('.grocery-section-item', has_text='Milk').inner_text(); item('Milk').click(); shot('third'); save(); closesheet(); tab('All'); shot('three-stores'); assert wide() and tags()['Milk'].startswith('Natural'), tags(); edit('Milk'); shot('edit-three'); p.get_by_role('button', name='Cancel', exact=True).click(); wait()
     tab('Natural'); assert names() == ['Milk'], names(); assert p.evaluate("(()=>{const a=document.querySelector('.grocery-store-tabs [aria-selected=true]').getBoundingClientRect();return a.right<=innerWidth&&a.left>=0})()"); shot('third-tab'); menu(); p.get_by_role('button', name='Edit Natural Grocers').click(); wait(); dlg.get_by_role('button', name='Delete store').click(); wait(); closesheet(); assert p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'All'
     # no All tab: the main store's list takes its place; back on with the same switch
-    menu(); sw = p.locator('.store-order-dialog .grocery-section-keep input'); assert sw.is_checked(); sw.click(); wait(); shot('stores-no-all'); closesheet(); assert p.locator('.grocery-store-tabs button').all_inner_texts() == ['WinCo', 'Costco'] and p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'WinCo' and not tags(); shot('no-all')
-    p.get_by_role('button', name='Add grocery item').click(); wait(); f.fill('Bananas'); assert on() == 'WinCo'; p.get_by_role('button', name='Cancel', exact=True).click(); wait(); undo(); assert p.locator('.grocery-store-tabs button').count() == 3; redo(); menu(); sw.click(); wait(); closesheet(); tab('All')
+    menu(); sw = p.locator('.store-order-dialog .grocery-section-keep input'); assert sw.is_checked(); sw.click(); wait(); shot('stores-no-all'); closesheet(); assert p.locator('.grocery-store-tabs [role=tab]').all_inner_texts() == ['WinCo', 'Costco'] and p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'WinCo' and not tags(); shot('no-all')
+    p.get_by_role('button', name='Add grocery item').click(); wait(); f.fill('Bananas'); assert on() == 'WinCo'; p.get_by_role('button', name='Cancel', exact=True).click(); wait(); undo(); assert p.locator('.grocery-store-tabs [role=tab]').count() == 3; redo(); menu(); sw.click(); wait(); closesheet(); tab('All')
     # a store with nothing on it, with empty sections kept: no words about dragging
-    menu(); p.get_by_role('button', name='Add a store').click(); wait(); dlg.get_by_label('Store name').fill('Fred Meyer'); save(); closesheet(); tab('Fred'); assert not heads() and 'Nothing on your Fred Meyer list.' in p.locator('.meal-plan-grocery').inner_text()
+    menu(); p.locator('.store-order-dialog').get_by_role('button', name='Add a store').click(); wait(); dlg.get_by_label('Store name').fill('Fred Meyer'); save(); closesheet(); tab('Fred'); assert not heads() and 'Nothing on your Fred Meyer list.' in p.locator('.meal-plan-grocery').inner_text()
     menu('Store sections'); edsec('Baking'); sp.locator('.grocery-section-keep input').click(); spsave(); closesheet(); assert heads() == ['baking'] and hint() == ['none'], hint(); shot('empty-store'); menu(); p.get_by_role('button', name='Edit Fred Meyer').click(); wait(); dlg.get_by_role('button', name='Delete store').click(); wait(); closesheet()
     # saved with the master grocery list, so a reload and a backup keep it; deleting back to one store keeps its sections
     raw = ev("%s.getItem('mealRotationIngredientMasterV1')" % st); assert '"stores"' in raw

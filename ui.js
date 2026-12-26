@@ -3316,10 +3316,14 @@ function openGroceryWeekMenu(pick){
  for(const [value,text]of [['current','This week'],['next','Next week'],['both','Both weeks']]){const choice=document.createElement('label');choice.className='keep-meal-choice';const radio=document.createElement('input');radio.type='radio';radio.name='grocery-week';radio.value=value;radio.checked=value===groceryPeriod;radio.onclick=()=>dialog.run(()=>pick(value));const dates=document.createElement('span');dates.className='grocery-week-dates';dates.textContent=groceryWeekDates(value);choice.append(radio,document.createTextNode(text),dates);list.append(choice)}
  dialog.box.append(list);
 }
+/* S289 (her ask 2026-12-26 4:16 PM): trip groceries and company snacks can be turned off in Settings > Groceries. Until she picks, they are on only where Task Planner is seen, which they need */
+const EVENT_GROCERIES_ON_KEY='mealRotationEventGroceriesOnV1';
+function eventGroceriesPicks(){try{const v=JSON.parse(localStorage.getItem(EVENT_GROCERIES_ON_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
+function eventGroceriesOn(kind){const picked=eventGroceriesPicks()[kind];return typeof picked==='boolean'?picked:!!readTaskCalendar()}
 function openGroceryMoreMenu(expandAll,expandState){
  const dialog=compactMealDialog('Groceries','Grocery options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close grocery options');
  const row=(icon,label,action,off=false)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;if(off){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('select-all-muted')}else button.onclick=()=>dialog.run(action);dialog.box.append(button)};
- const state=groceryMenuState||{tickAll:()=>{},selectOff:true,deselectOff:true};
+ const state=groceryPickMenu?.()||groceryMenuState||{tickAll:()=>{},selectOff:true,deselectOff:true};
  row('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>','Select all',()=>state.tickAll(true),state.selectOff);
  row('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12h10"/>','Deselect all',()=>state.tickAll(false),state.deselectOff);
  const open=expandState?expandState():{allOpen:false,allClosed:false};
@@ -3328,11 +3332,10 @@ function openGroceryMoreMenu(expandAll,expandState){
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
  row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),localStorage.getItem('mealRotationGroceryViewV1')==='meal'||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S310: only the one-list view merges */
  row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store sections',()=>openStoreOrder(()=>renderList({readOnly:true})));/* O40 */
- row(GROCERY_STORES_ICON,'Stores',()=>openGroceryStores(()=>renderList({readOnly:true})));/* O47 */
  if(removedGroceriesShown().length)row('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','Put back removed items',()=>putBackRemovedGroceries(()=>renderList({readOnly:true})));/* S307 */
  /* S241 (her ask 2026-12-21 7:28 PM): trip food (and company's snacks) onto the shopping list from the page itself */
- row('<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>','Add '+EVENT_GROCERY_TITLE.trip.toLowerCase(),()=>openEventGroceries('trip'));
- row('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>','Add '+EVENT_GROCERY_TITLE.company.toLowerCase(),()=>openEventGroceries('company'));
+ if(eventGroceriesOn('trip'))row('<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>','Add '+EVENT_GROCERY_TITLE.trip.toLowerCase(),()=>openEventGroceries('trip'));
+ if(eventGroceriesOn('company'))row('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>','Add '+EVENT_GROCERY_TITLE.company.toLowerCase(),()=>openEventGroceries('company'));
  if(typeof showPageTips==='function')row(appIconSvg.tip,'Show tips',()=>showPageTips('groceries'),!pageTipsAnyHidden('groceries'));/* v864 (her note 2026-12-19 12:48 PM): from the title row; muted while no tip is closed */
  centerMoreRows(dialog.box);
 }
@@ -4584,8 +4587,10 @@ function groceriesSettingsGroup(){
  row.onclick=()=>openIngredientMaster({fromSettings:true});
  group.content.append(row);
  {/* O47 */const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.groceryStores='';r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+GROCERY_STORES_ICON+'</svg><span>Stores</span>';r.onclick=()=>openGroceryStores(()=>{renderList({readOnly:true});const links=group.content.querySelector('.shopping-store-options');if(links){links.previousElementSibling.remove();links.remove();populateShoppingLinksSetting(group.content);decoratePreferenceSwitches(group.content)}});group.content.append(r)}
- /* D19: Trip groceries and Company snacks (her ask 2026-12-20 4:35 PM) */
- for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceries(kind,{editOnly:true});group.content.append(r)}
+ const eventSwitches=[];/* D19: Trip groceries and Company snacks (her ask 2026-12-20 4:35 PM) */
+ for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceries(kind,{editOnly:true});r.hidden=!eventGroceriesOn(kind);
+  const label=document.createElement('label'),check=document.createElement('input');label.className='settings-display-option';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=eventGroceriesOn(kind);check.onchange=()=>{try{localStorage.setItem(EVENT_GROCERIES_ON_KEY,JSON.stringify({...eventGroceriesPicks(),[kind]:check.checked}))}catch(e){}r.hidden=!check.checked;renderList({readOnly:true})};label.append(check,document.createTextNode('Use '+EVENT_GROCERY_TITLE[kind].toLowerCase()+' (needs Task Planner)'));eventSwitches.push(label);group.content.append(r)}
+ group.content.append(...eventSwitches);
  populateAutoCleanGrocerySetting(group.content);populateShoppingLinksSetting(group.content);
  return group.details;
 }
@@ -5403,14 +5408,16 @@ function openMealSlotManager(planId){
  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Cancel meal slot changes');close.onclick=d.close;actions.append(save,remove,close);d.panel.append(field,position,actions);close.focus({preventScroll:true});
 }
 let mealSlotSuppressClickUntil=0;
-function bindMealSlotGestures(button,plan,bar){
+function bindMealSlotGestures(button,plan,bar){bindTabGestures(button,plan.id,bar,{ids:()=>mealPlans.map(p=>p.id),save:saveMealSlotOrder,manage:()=>openMealSlotManager(plan.id),redraw:()=>renderList({readOnly:true})})}
+/* the meal tabs, and the Shopping List's store tabs (O47): hold to edit, hold and drag to reorder. A tab is [data-tab=id]; ids() = the saved order, save(ids) keeps a new one */
+function bindTabGestures(button,id,bar,{ids:savedIds,save,manage,redraw}){
  let press=null,frame=0,events=null;
- const reset=()=>{cancelAnimationFrame(frame);clearTimeout(press?.timer);events?.abort();events=null;for(const tab of bar.querySelectorAll('.meal-plan-tab'))tab.style.opacity='';press=null};
- const reorderAt=x=>{if(!press?.drag)return;const target=[...bar.querySelectorAll('.meal-plan-tab')].find(tab=>{const r=tab.getBoundingClientRect();return x>=r.left&&x<=r.right}),moving=bar.querySelector('[data-plan-id="'+plan.id+'"]');if(target&&target!==moving){const box=target.getBoundingClientRect();bar.insertBefore(moving,x<box.left+box.width/2?target:target.nextSibling)}press.ids=[...bar.querySelectorAll('.meal-plan-tab')].map(tab=>tab.dataset.planId)};
+ const reset=()=>{cancelAnimationFrame(frame);clearTimeout(press?.timer);events?.abort();events=null;for(const tab of bar.querySelectorAll('[data-tab]'))tab.style.opacity='';press=null};
+ const reorderAt=x=>{if(!press?.drag)return;const target=[...bar.querySelectorAll('[data-tab]')].find(tab=>{const r=tab.getBoundingClientRect();return x>=r.left&&x<=r.right}),moving=bar.querySelector('[data-tab="'+id+'"]');if(target&&target!==moving){const box=target.getBoundingClientRect();bar.insertBefore(moving,x<box.left+box.width/2?target:target.nextSibling)}press.ids=[...bar.querySelectorAll('[data-tab]')].map(tab=>tab.dataset.tab)};
  const edge=()=>{if(!press?.drag)return;const box=bar.getBoundingClientRect(),delta=press.x<box.left+35?-8:press.x>box.right-35?8:0;if(delta){bar.scrollLeft+=delta;reorderAt(press.x)}frame=requestAnimationFrame(edge)};
- const finish=(event,cancel=false)=>{if(!press)return;const {held,drag,ids}=press;reset();if(held){mealSlotSuppressClickUntil=performance.now()+450;if(event?.cancelable)event.preventDefault();event?.stopPropagation()}if(cancel){if(held)renderList({readOnly:true});return}if(drag){saveMealSlotOrder(ids);renderList({readOnly:true})}else if(held)requestAnimationFrame(()=>{if(button.isConnected)openMealSlotManager(plan.id)})};
- const move=(event,x,y)=>{if(!press)return;press.x=x;const dx=x-press.startX,dy=y-press.startY;if(!press.held){if(Math.hypot(dx,dy)>10)reset();return}if(event.cancelable)event.preventDefault();if(!press.drag&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){press.drag=true;bar.querySelector('[data-plan-id="'+plan.id+'"]').style.opacity='.6';edge()}if(press.drag)reorderAt(x)};
- const begin=(event,x,y,touchId=null)=>{if(press)return;events=new AbortController();press={x,startX:x,startY:y,held:false,drag:false,ids:mealPlans.map(p=>p.id),touchId,pointerId:event.pointerId};press.timer=setTimeout(()=>{if(!press)return;press.held=true;if(touchId===null)bar.setPointerCapture?.(event.pointerId)},550);
+ const finish=(event,cancel=false)=>{if(!press)return;const {held,drag,ids}=press;reset();if(held){mealSlotSuppressClickUntil=performance.now()+450;if(event?.cancelable)event.preventDefault();event?.stopPropagation()}if(cancel){if(held)redraw();return}if(drag){save(ids);redraw()}else if(held)requestAnimationFrame(()=>{if(button.isConnected)manage()})};
+ const move=(event,x,y)=>{if(!press)return;press.x=x;const dx=x-press.startX,dy=y-press.startY;if(!press.held){if(Math.hypot(dx,dy)>10)reset();return}if(event.cancelable)event.preventDefault();if(!press.drag&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){press.drag=true;bar.querySelector('[data-tab="'+id+'"]').style.opacity='.6';edge()}if(press.drag)reorderAt(x)};
+ const begin=(event,x,y,touchId=null)=>{if(press)return;events=new AbortController();press={x,startX:x,startY:y,held:false,drag:false,ids:savedIds(),touchId,pointerId:event.pointerId};press.timer=setTimeout(()=>{if(!press)return;press.held=true;if(touchId===null)bar.setPointerCapture?.(event.pointerId)},550);
   if(touchId!==null){
    // Native touch events keep their original target while Android transfers/cancels
    // implicit pointer capture. They also let ordinary swipes scroll before the hold.
@@ -5426,7 +5433,7 @@ function bindMealSlotGestures(button,plan,bar){
  bar.addEventListener('pointercancel',e=>{if(press?.touchId===null)finish(e,true)});
  bar.addEventListener('lostpointercapture',e=>{if(e.target===bar&&press?.touchId===null)finish(e,true)});
  button.addEventListener('click',e=>{if(performance.now()<mealSlotSuppressClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);button.oncontextmenu=e=>e.preventDefault();button.setAttribute('aria-keyshortcuts','F2 Alt+ArrowLeft Alt+ArrowRight');button.title='Hold to rename or drag to reorder; F2 to manage';
- button.addEventListener('keydown',e=>{if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const ids=mealPlans.map(p=>p.id),i=ids.indexOf(plan.id),j=i+(e.key==='ArrowLeft'?-1:1);if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];saveMealSlotOrder(ids);renderList({readOnly:true})}else if(e.key==='F2'){e.preventDefault();openMealSlotManager(plan.id)}else if(e.key==='Escape')finish(e,true)});
+ button.addEventListener('keydown',e=>{if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const ids=[...savedIds()],i=ids.indexOf(id),j=i+(e.key==='ArrowLeft'?-1:1);if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];save(ids);redraw()}else if(e.key==='F2'){e.preventDefault();manage()}else if(e.key==='Escape')finish(e,true)});
  const abort=()=>finish(null,true),hidden=()=>{if(document.hidden)abort()};window.addEventListener('blur',abort);document.addEventListener('visibilitychange',hidden);const previous=mealSlotDragCleanup;mealSlotDragCleanup=()=>{previous?.();window.removeEventListener('blur',abort);document.removeEventListener('visibilitychange',hidden);reset()};
 }
 
@@ -5446,7 +5453,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
   name.onclick=()=>{if(plan.id!==activePlanId)navigateAfterSettings(()=>loadMealPlan(plan.id));else if(groceryTabActive||allMealsActive)navigateAfterSettings(()=>{groceryTabActive=false,aiTabActive=false;allMealsActive=false;renderList()})};
   // Open tab editing as soon as the hold threshold is reached. On touch
   // devices a contextmenu/click may also fire; suppress both after a hold.
-  tab.dataset.planId=plan.id;bindMealSlotGestures(name,plan,tabBar);
+  tab.dataset.planId=tab.dataset.tab=plan.id;bindMealSlotGestures(name,plan,tabBar);
   tab.append(name);tabBar.append(tab);
 
  }
