@@ -20992,9 +20992,11 @@ function comingVisits(){
 }
 // "Suggest the rest": recipes in rotation in this tab's groups. Company-tagged first, then groups not used yet in the same
 // days, then the ones cooked longest ago; what is on this week or next week goes later (last of all for a day in those weeks). Never one that is already planned nearby.
-function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map()){
+/* O46 (her ask 2026-12-25 10:15 PM): the list someone picks from (list=true) always starts with the recipes tagged Company. 'Suggest the rest' does too,
+   except for an ordinary week picked by hand: this week or next, with no company and no event name on that day. */
+function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map(),{list=false,event=!!planNamesFor(planId)[date]}={}){
  const plan=mealPlans.find(p=>p.id===planId);if(!plan)return [];const sameWeeks=date<=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),13);
- const groupsOf=p=>[...Object.values((p.id===activePlanId?weekdayCategories:p.weekdayCategories)||{}).flat(),...Object.values(p.alternatingGroupsV1||{}).flatMap(s=>(s.groups||[]).map(sequenceGroup)),...Object.values(p.ownMealsV1?.schedule?.days||{}).flat().map(sequenceGroup)].filter(c=>cats.includes(c)),companyFirst=appPlansMeals()||!!taskCalendarDay(date)?.company;/* O38: an ordinary week picked by hand */
+ const groupsOf=p=>[...Object.values((p.id===activePlanId?weekdayCategories:p.weekdayCategories)||{}).flat(),...Object.values(p.alternatingGroupsV1||{}).flatMap(s=>(s.groups||[]).map(sequenceGroup)),...Object.values(p.ownMealsV1?.schedule?.days||{}).flat().map(sequenceGroup)].filter(c=>cats.includes(c)),companyFirst=list||appPlansMeals()||!sameWeeks||event||!!taskCalendarDay(date)?.company;
  const mine=new Set(groupsOf(plan)),others=new Set(mealPlans.filter(p=>p.id!==planId).flatMap(groupsOf)),soon=new Set();
  try{for(const e of [...recipePlanEntries(planId),...(previewMealPlanAdvance(null,null,planId)?.entries||[])])if(e.meal&&!e.linkedTo)soon.add(sharedRecipeIdentity(e.meal))}catch(e){}
  const cutoff=Date.now()-14*864e5,seen=new Set(),out=[];
@@ -21003,7 +21005,7 @@ function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map()){
   const role=mealDinnerRole(m);if(role==='side')continue;/* v1006 */const company=mealHasLabel(m,'company');if(!mine.has(m.cat)&&(others.has(m.cat)||mine.size&&!company))continue;
   const key=sharedRecipeIdentity(m);if(seen.has(key)||taken.has(key))continue;seen.add(key);
   const cooked=m.lastCooked?new Date(m.lastCooked).getTime():NaN;
-  out.push({meal:m,rank:[planMealIsRecipeless(m)?1:0,sameWeeks&&soon.has(key)?1:0,role==='main'?0:1,company||!companyFirst?0:1,soon.has(key)?1:0,groupCount.get(m.cat)||0,Number.isNaN(cooked)?1:cooked<cutoff?0:2,Number.isNaN(cooked)?0:cooked]});
+  out.push({meal:m,rank:[list&&!company?1:0,planMealIsRecipeless(m)?1:0,sameWeeks&&soon.has(key)?1:0,company||!companyFirst?0:1,role==='main'?0:1,soon.has(key)?1:0,groupCount.get(m.cat)||0,Number.isNaN(cooked)?1:cooked<cutoff?0:2,Number.isNaN(cooked)?0:cooked]});
  }
  return out.sort((a,b)=>{for(let i=0;i<a.rank.length;i++)if(a.rank[i]!==b.rank[i])return a.rank[i]-b.rank[i];return 0}).map(x=>x.meal);
 }
@@ -21024,7 +21026,7 @@ function openPlanMealPicker(planId,date,draft,onPick){
  const search=document.createElement('input');search.type='search';search.className='manual-grocery-field plan-ahead-search';search.placeholder='Search recipes or type a meal';search.setAttribute('aria-label',search.placeholder);search.enterKeyHint='done';
  const head=document.createElement('h4');head.textContent='Suggestions';const results=document.createElement('div');results.className='plan-ahead-results';const box=document.createElement('section');box.className='plan-ahead-section';box.append(head,results);
  const own=draft.find(p=>p.date===date),taken=plannedNearby(draft,date);if(own?.mealId!=null){const m=meals.find(x=>String(x.id)===String(own.mealId));if(m)taken.add(sharedRecipeIdentity(m))}
- const picks=planMealSuggestions(planId,date,taken).slice(0,20),pick=value=>{d.close();onPick(value)};
+ const picks=planMealSuggestions(planId,date,taken,new Map(),{list:true}).slice(0,20),pick=value=>{d.close();onPick(value)};
  const draw=()=>{const typed=!!search.value.trim();head.hidden=typed||!picks.length;drawPlanResults(results,typed?search.value:picks,pick)};
  search.oninput=draw;search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.blur()}};
  const actions=document.createElement('div');actions.className='meal-unified-actions';const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();actions.append(cancel);
@@ -21213,7 +21215,7 @@ function openPlanAheadDialog(from='',to=from){if(typeof from!=='string')from='';
  const spanBox=document.createElement('div');spanBox.className='plan-span';const suggest=document.createElement('button');suggest.type='button';suggest.className='plan-suggest';suggest.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg.shuffle+'</svg>';suggest.append(document.createTextNode('Suggest the rest'));const spanHint=document.createElement('p');spanHint.className='muted plan-span-hint';spanHint.textContent=appPlansMeals()?'A day left blank keeps its usual meal.':'You can leave days empty.';const already=date=>{if(appPlansMeals())return '';try{for(const s of [{plan,entries:recipePlanEntries(planId)},previewMealPlanAdvance(null,null,planId)].filter(Boolean)){const e=s.entries.find(e=>e.meal&&e.linkedTo==null&&!e.servingParentId&&cookingLocalDate(scheduledOccurrenceDate({...e,planId},s.plan.rotationCalendar))===date);if(e)return e.meal.name}}catch(e){}return ''};/* O38: a day that already has a meal shows it */
  const away=date=>taskCalendarDay(date)?.trip||null,blankDays=()=>spanDates().filter(x=>!draft.some(p=>p.date===x)&&!away(x)&&!already(x));
  suggest.onclick=()=>{const groupCount=new Map();for(const x of spanDates()){const m=meals.find(y=>String(y.id)===String(draft.find(p=>p.date===x)?.mealId));if(m)groupCount.set(m.cat,(groupCount.get(m.cat)||0)+1)}
-  let short=false;for(const x of blankDays()){const meal=planMealSuggestions(planId,x,plannedNearby(draft,x),groupCount)[0];if(!meal){short=true;break}putPlannedMeal(draft,x,meal);groupCount.set(meal.cat,(groupCount.get(meal.cat)||0)+1)}
+  let short=false;for(const x of blankDays()){const meal=planMealSuggestions(planId,x,plannedNearby(draft,x),groupCount,{event:!!nameField.value.trim()||!!names[x]})[0];if(!meal){short=true;break}putPlannedMeal(draft,x,meal);groupCount.set(meal.cat,(groupCount.get(meal.cat)||0)+1)}
   error.textContent=short?(appPlansMeals()?'There are no more recipes in rotation to suggest.':'There are no more recipes to suggest.'):'';openRow=null;draw()};
  const rowActions=item=>plannedMealActions(item,{
   change:()=>openPlanMealPicker(planId,item.date,draft,value=>{putPlannedMeal(draft,item.date,value);openRow=null;draw()}),
