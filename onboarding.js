@@ -791,7 +791,7 @@ function tourSteps(name){
    ...(group?{text:'Each group holds its own recipes. The colored label is the day it’s for.',tap:()=>tourGroupCard()?.querySelector('.master-category-header'),tryText:'Try tapping *'+group+'* to open it.',after:{group:true,slide:tourGroupCard,items:()=>[tourGroupCard()],text:'These recipes take turns, from the top down. Tap *+* to add one.',more:want}}:{text:'Open a group to see its recipes, and tap *+* to add one. The colored label is the day it’s for.',more:want})}
  ];
 }
-async function startMealTour(name='look'){
+async function startMealTour(name='look'){collapsedGroceryMeals.clear();/* S290: a tour points at rows, so no Shopping List section is closed */
  await new Promise(resolve=>setTimeout(resolve,60));await groupHistorySettled;/* the pop-up that opened the tour gives back its Back step first */
  if(mealTour||editId!==null&&!await closeMealEditorWithPrompt())return;
  navigateAfterSettings(()=>{if(mealTour)return;const recipe=name==='recipe'?tourSteps(name):[];if(!recipe.length&&recipeViewer)return;if(!recipe.length&&recipeBulkMode)endRecipeBulk(false);const look=name==='look',page=appViewSnapshot().view;if(look){setTourOffer('done');tourPage('top');pushAppViewHistory()}
