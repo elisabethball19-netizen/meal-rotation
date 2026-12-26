@@ -1540,7 +1540,7 @@ function ownMealsEnd(plan){
  if(Object.keys(pins).length)plan.pinnedMealsV1=pins;else delete plan.pinnedMealsV1;
  // Nothing is planned onto days that have already passed.
  const today=cookingLocalDate(new Date()),start=mealPlanWeekStart(plan);emptyWholeDays(plan,weekdays.filter(day=>!kept.has(day)&&cookingLocalDate(cookingDateInWeek(day,start))<today&&[].concat(plan.weekdayCategories[day]).some(group=>cats.includes(group))));
- const pending=plan.pendingNextWeekV1;if(pending)pending.choices=Object.fromEntries(Object.values(pending.choices||{}).filter(choice=>!choice.empty)/* v1025: a skipped day fills in like any empty one */.map(choice=>{const seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===choice.day),turn=seq&&nextSequenceTurn(plan,seq),cat=turn?sequenceGroup(seq.groups[turn.index]):[].concat(plan.weekdayCategories[choice.day]).find(group=>cats.includes(group))||null;return [pendingChoiceKey(choice.day,cat),{...choice,groupId:cat?groupIdentity(cat,true):'@day'}]}));
+ const pending=plan.pendingNextWeekV1;if(pending)pending.choices=Object.fromEntries(Object.values(pending.choices||{}).filter(choice=>!choice.empty)/* v1026: a skipped day fills in like any empty one */.map(choice=>{const seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===choice.day),turn=seq&&nextSequenceTurn(plan,seq),cat=turn?sequenceGroup(seq.groups[turn.index]):[].concat(plan.weekdayCategories[choice.day]).find(group=>cats.includes(group))||null;return [pendingChoiceKey(choice.day,cat),{...choice,groupId:cat?groupIdentity(cat,true):'@day'}]}));
  return kept;
 }
 function setAppPlansMeals(on,days=null){

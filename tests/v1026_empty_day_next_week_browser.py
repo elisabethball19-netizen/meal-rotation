@@ -1,7 +1,7 @@
-"""v1025 (S304, S305): 'Empty day' (was 'Skip meal') on Next week, tapped on the real cards at 360px in both app files.
+"""v1026 (S305, S306): 'Empty day' (was 'Skip meal') on Next week, tapped on the real cards at 360px in both app files.
 Picking your own meals: it empties a picked day, a day from Schedule or Plan ahead, and one with a side; Undo, Redo, Restore meal, reload, Change meal, a pinned meal;
 Start next week keeps the day empty, keeps another uncooked meal that moves there, and adds no meal group to the day. App-planned weeks: a group's day and a day without groups;
-turning the app's planning on fills an emptied day. Run: python3 tests/v1025_empty_day_next_week_browser.py (shots in /tmp/v1025)"""
+turning the app's planning on fills an emptied day. Run: python3 tests/v1026_empty_day_next_week_browser.py (shots in /tmp/v1026)"""
 import json, sys, threading
 from datetime import datetime, timezone
 from functools import partial
@@ -9,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path('/tmp/v1025'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1026'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
 
 

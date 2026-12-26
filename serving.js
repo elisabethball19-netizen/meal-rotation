@@ -191,7 +191,7 @@ function makeServingIcon(label,icon,action){const button=document.createElement(
 const CARD_CONTROLS_USED_KEY='mealRotationCardControlsUsedV1';
 function cardControlUsed(key){try{return !!JSON.parse(localStorage.getItem(CARD_CONTROLS_USED_KEY)||'{}')[key]}catch(_){return false}}
 function markCardControlUsed(key){if(tourStaging)return;/* only a tutorial picture */try{const used=JSON.parse(localStorage.getItem(CARD_CONTROLS_USED_KEY)||'{}');if(used[key])return;used[key]=1;localStorage.setItem(CARD_CONTROLS_USED_KEY,JSON.stringify(used))}catch(_){}}
-/* v1025 (S304): Skip on Next week. A meal on a day without groups is saved for the day itself, not under the recipe's own group, so the skip has to name the day too */
+/* v1026 (S305): Skip on Next week. A meal on a day without groups is saved for the day itself, not under the recipe's own group, so the skip has to name the day too */
 function skipNextWeekMeal(plan,entry){const own=!!entry.occasional||!entry.cat||entry.cat==='@day';applyRecipeBulk([String(entry.meal.id)],{},{mealSelection:{planId:plan.id,week:1,day:entry.day,category:own?null:entry.cat,mealId:String(entry.meal.id),occasional:own,empty:true}})}
 function appendSharedMealActions(body,card,plan,entry,preview=false){
  const meal=entry.meal,toggle=planCardDisclosure(card,'Meal actions for '+(meal?.name||'empty meal')),panel=document.createElement('div');panel.className='expanded-meal-actions shared-meal-actions';panel.hidden=true;
