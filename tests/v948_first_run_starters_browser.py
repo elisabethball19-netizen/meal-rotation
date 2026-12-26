@@ -149,7 +149,7 @@ def run(b, file):
     v.reload(); v.wait_for_timeout(1200); assert v.locator('#onboardingWelcome').count() == 0
     # a damaged draft starts setup from the beginning; going back to the welcome page forgets it
     w = page(); click(w, 'Get started'); w.evaluate("()=>{let k='';for(let i=0;i<localStorage.length;i++)if(localStorage.key(i).endsWith('mealRotationSetupDraftV1'))k=localStorage.key(i);localStorage.setItem(k,'{\"step\":\"themes\",\"nights\":5}')}")
-    w.reload(); w.get_by_role('button', name='Get started').wait_for(); click(w, 'Get started'); assert w.locator('[role=radio][aria-checked=true]').count() == 0
+    w.reload(); w.get_by_role('button', name='Get started').wait_for(); click(w, 'Get started'); assert w.locator('[role=radio][aria-checked=true]').inner_text().startswith('Yes, plan my week')
     click(w, 'Back'); assert store(w, 'mealRotationSetupDraftV1') is None
 
     # v953 (her phone, 430 recipes and two nights): one main-meal group per night, sides and shopping words unticked, nothing lost

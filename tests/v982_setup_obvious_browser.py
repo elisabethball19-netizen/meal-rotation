@@ -25,8 +25,9 @@ def run(b, file):
         n = p.locator('.onboarding-next').bounding_box(); h = p.viewport_size['height']; assert h - 110 < n['y'] + n['height'] <= h, ('Next at the bottom', k, n)
     for w, h in [(360, 760), (412, 915), (320, 640)]:
         p = page(w, h); assert top(p) == [] and p.locator('.app-version').is_visible(); tag = '%d-' % w
-        click(p, 'Get started'); assert p.locator('#onboardingStep').count() == 0 and p.locator('[role=radio][aria-checked=true]').count() == 0 and top(p) == []; shot(p, tag + '0'); n = p.locator('.onboarding-next').bounding_box(); assert h - 110 < n['y'] + n['height'] <= h
-        click(p, 'Next'); assert p.locator('.onboarding-need').inner_text() == 'Select yes or no first.'; p.get_by_role('radio', name='Yes, plan my week').click(); assert not p.locator('.onboarding-need').inner_text(); click(p, 'Next')
+        click(p, 'Get started'); assert p.locator('#onboardingStep').count() == 0 and p.locator('[role=radio][aria-checked=true]').all_inner_texts()[0].startswith('Yes, plan my week') and p.locator('[role=radio][aria-checked=true]').count() == 1 and top(p) == []; shot(p, tag + '0'); n = p.locator('.onboarding-next').bounding_box(); assert h - 110 < n['y'] + n['height'] <= h
+        assert 'recommended for the easiest meal planning. You can change this later in Settings.' in p.locator('.setup-quiet').inner_text(); p.get_by_role('radio', name='No, I').click(); click(p, 'Next'); assert '1 of 3' in p.locator('#onboardingStep').inner_text(); p.go_back(); p.wait_for_timeout(250); assert p.locator('[role=radio][aria-checked=true]').inner_text().startswith('No, I')  # her choice is kept
+        p.get_by_role('radio', name='Yes, plan my week').click(); click(p, 'Back'); click(p, 'Get started'); click(p, 'Next')  # v1027: Yes is chosen from the start
         looks(p, 1); shot(p, tag + '1'); assert p.get_by_role('button', name='Restore a backup').count() == int(real); click(p, 'No recipes yet')
         looks(p, 2); assert p.locator('.onboarding-cook-days').count() == 0 and p.locator('[role=radio][aria-checked=true]').count() == 0; shot(p, tag + '2'); click(p, 'Next'); assert p.locator('.onboarding-need').inner_text() == 'Select one of these first.'
         p.get_by_role('radio', name='Sort them').click(); p.wait_for_timeout(150); assert picked(p) == [] and p.locator('.setup-other-nights').count() == 1
