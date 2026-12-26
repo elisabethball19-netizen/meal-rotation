@@ -2986,7 +2986,7 @@ function openCalendarQuestions(onlyDate=null){
 function appendCalendarDayNotes(list,plan){
  const h=readTaskCalendar();if(!h)return;const today=cookingLocalDate(new Date()),seen=new Set();
  for(const card of list.querySelectorAll('.plan-meal-card[data-date]')){
-  const date=card.dataset.date;if(seen.has(date))continue;seen.add(date);const d=taskCalendarDay(date,h);if(date<today||!calendarDayHasNote(d))continue;
+  const date=card.dataset.date;if(seen.has(date))continue;seen.add(date);const d=taskCalendarDay(date,h);if(!calendarDayHasNote(d)||date<today&&!(d.trip&&card.classList.contains('empty-plan-card')))continue;/* S294b (her note 2026-12-26 10:43 PM): past empty trip days keep their trip line */
   const note=document.createElement('button');note.type='button';note.className='calendar-day-note';note.dataset.calendarDate=date;
   const icon=d.trip?'<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>':d.company?'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>':'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
   note.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';

@@ -3957,6 +3957,8 @@ html{-webkit-tap-highlight-color:transparent}
 .calendar-day-note{display:flex;align-items:center;gap:5px;margin:5px 0 0;padding:2px 0;border:0;background:transparent;font:inherit;font-size:calc(12px * var(--text-factor,1));line-height:1.35;color:#4f5862;text-align:left;cursor:pointer;max-width:100%;touch-action:manipulation}
 .plan-meal-card.trip-empty-card .plan-card-group,.plan-meal-card.trip-empty-card .plan-card-recipe>.mealname,.plan-meal-card.trip-empty-card .empty-plan-note{display:none!important}
 .plan-meal-card.trip-empty-card .plan-card-recipe>.calendar-day-note{flex:1 1 auto;min-width:0;margin:0;font-size:calc(16px * var(--text-factor,1))}
+#list.top-summary>.top-recipe-wrap.plan-meal-card.trip-empty-card:not(.plan-card-expanded){min-height:0!important;padding-top:2px!important;padding-bottom:2px!important}/* S294b (her note 2026-12-26 10:43 PM): as short as a past day */
+.plan-meal-card.past-day-collapsed.trip-empty-card .plan-card-recipe>.calendar-day-note{font-size:calc(15px * var(--meal-text-factor,1))}
 .calendar-day-note svg{flex:none}.calendar-day-note span{min-width:0;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
@@ -14819,7 +14821,7 @@ function openCalendarQuestions(onlyDate=null){
 function appendCalendarDayNotes(list,plan){
  const h=readTaskCalendar();if(!h)return;const today=cookingLocalDate(new Date()),seen=new Set();
  for(const card of list.querySelectorAll('.plan-meal-card[data-date]')){
-  const date=card.dataset.date;if(seen.has(date))continue;seen.add(date);const d=taskCalendarDay(date,h);if(date<today||!calendarDayHasNote(d))continue;
+  const date=card.dataset.date;if(seen.has(date))continue;seen.add(date);const d=taskCalendarDay(date,h);if(!calendarDayHasNote(d)||date<today&&!(d.trip&&card.classList.contains('empty-plan-card')))continue;/* S294b (her note 2026-12-26 10:43 PM): past empty trip days keep their trip line */
   const note=document.createElement('button');note.type='button';note.className='calendar-day-note';note.dataset.calendarDate=date;
   const icon=d.trip?'<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>':d.company?'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>':'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
   note.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';

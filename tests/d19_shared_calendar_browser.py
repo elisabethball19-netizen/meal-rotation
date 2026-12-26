@@ -126,6 +126,14 @@ def run(browser, name):
         other:Math.round(document.querySelector('.plan-meal-card.empty-plan-card:not(.trip-empty-card)')?.getBoundingClientRect().height||0)}})()""")
     assert one['cls'] and not one['group'] and not one['dash'] and one['inRow'] and one['arrow'] and one['h'] <= max(one['other'], 70), one
     p.screenshot(path=str(OUT / f'{short}-2a-empty-trip-days.png'), full_page=True)
+    # Her note 2026-12-26 10:43 PM: past empty trip days keep the trip line, short like the other past days
+    p.clock.set_fixed_time(datetime(2026, 11, 20, 20, tzinfo=timezone.utc)); ev('follow126.home()'); p.wait_for_timeout(300)
+    past = ev("""(()=>{const c=document.querySelector('.plan-meal-card[data-date="2026-11-18"]'),n=c.querySelector('.calendar-day-note'),o=document.querySelector('.plan-meal-card.past-day-collapsed[data-date="2026-11-17"]');
+      return {past:c.classList.contains('past-day-collapsed'),trip:c.classList.contains('trip-empty-card'),note:!!n&&getComputedStyle(n).display!=='none'&&n.textContent,h:Math.round(c.getBoundingClientRect().height),other:Math.round(o?.getBoundingClientRect().height||0),
+        busyPast:!!o?.querySelector('.calendar-day-note')}})()""")
+    assert past['past'] and past['trip'] and past['note'] == 'Away · Lake Tahoe' and abs(past['h'] - past['other']) <= 4 and not past['busyPast'], past
+    p.screenshot(path=str(OUT / f'{short}-2c-past-trip-days.png'), full_page=True)
+    p.clock.set_fixed_time(datetime(2026, 11, 16, 20, tzinfo=timezone.utc)); ev('follow126.home()'); p.wait_for_timeout(300)
     p.locator('.plan-meal-card[data-date="2026-11-18"] .meal-actions-toggle').click(); p.wait_for_timeout(300)
     assert p.locator('.plan-meal-card[data-date="2026-11-18"] .expanded-meal-actions').get_by_role('button', name='Choose meal').is_visible(), 'the arrow still opens Choose meal'
     p.locator('.plan-meal-card[data-date="2026-11-18"] .meal-actions-toggle').click(); p.wait_for_timeout(200)

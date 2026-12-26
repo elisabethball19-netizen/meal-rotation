@@ -247,3 +247,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-25 10:29 PM (her time) D25: the two old safety copies are removed (WHY: they took about a fifth of the regular app's space, which all the apps share, and nothing used them).
 - 2026-12-26 10:19 PM (her time) S294: an empty trip day on Meals shrinks to one line (suitcase, 'Away · Idaho', arrow); trip days with a meal keep their card. WHY: the group name and dash took room for nothing.
 - 2026-12-25 10:46 PM (her time): the floating + is white again, with a heavier shadow, in all three apps; this replaces the pale green of 10:05 PM (WHY: the green looked ugly).
+- 2026-12-26 10:43 PM (her time) S294: past empty trip days show 'Away · <trip>' too; empty trip days are as short as past days.

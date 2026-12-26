@@ -3989,6 +3989,8 @@ html{-webkit-tap-highlight-color:transparent}
 .calendar-day-note{display:flex;align-items:center;gap:5px;margin:5px 0 0;padding:2px 0;border:0;background:transparent;font:inherit;font-size:calc(12px * var(--text-factor,1));line-height:1.35;color:#4f5862;text-align:left;cursor:pointer;max-width:100%;touch-action:manipulation}
 .plan-meal-card.trip-empty-card .plan-card-group,.plan-meal-card.trip-empty-card .plan-card-recipe>.mealname,.plan-meal-card.trip-empty-card .empty-plan-note{display:none!important}
 .plan-meal-card.trip-empty-card .plan-card-recipe>.calendar-day-note{flex:1 1 auto;min-width:0;margin:0;font-size:calc(16px * var(--text-factor,1))}
+#list.top-summary>.top-recipe-wrap.plan-meal-card.trip-empty-card:not(.plan-card-expanded){min-height:0!important;padding-top:2px!important;padding-bottom:2px!important}/* S294b (her note 2026-12-26 10:43 PM): as short as a past day */
+.plan-meal-card.past-day-collapsed.trip-empty-card .plan-card-recipe>.calendar-day-note{font-size:calc(15px * var(--meal-text-factor,1))}
 .calendar-day-note svg{flex:none}.calendar-day-note span{min-width:0;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
