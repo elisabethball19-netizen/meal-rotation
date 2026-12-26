@@ -10019,7 +10019,7 @@ function openRecipeImportSourcePicker(initial='website',only=false,fromAdd=false
    else if(method==='trello'){let url;try{url=new URL(fields.board.value.trim())}catch(_){throw Error('Enter a complete Trello board URL.')};if(url.protocol!=='https:'||!['trello.com','www.trello.com'].includes(url.hostname)||!/^\/b\/[a-z0-9]{6,}/i.test(url.pathname))throw Error('Enter a link beginning with https://trello.com/b/');const response=await fetch('https://trello.com/b/'+encodeURIComponent(url.pathname.split('/')[2])+'.json',{credentials:'omit',signal:controller.signal});if(!response.ok)throw Error('Trello blocked access. Export the board as JSON and use Recipe file.');items=recipeImportItems(await response.json());filename='Trello board'}
    else if(method==='website'){
     // v432: the same progress pop-up (with X to cancel) as the Meal Groups + flow.
-    const progress=showImportProgressDialog('Importing recipe from website…'),stop=()=>progress.abort();controller.signal.addEventListener('abort',stop,{once:true});let result;
+    fields.url.value=cleanRecipeLink(fields.url.value);const progress=showImportProgressDialog('Importing recipe from website…'),stop=()=>progress.abort();controller.signal.addEventListener('abort',stop,{once:true});let result;
     try{result=await Promise.race([importIngredientsFromWebsite(fields.url.value.trim(),progress.signal).then(lines=>({lines})),progress.cancelled])}
     finally{controller.signal.removeEventListener('abort',stop);progress.close()}
     if(result.cancelled){if(current===generation)status.textContent='';return}
@@ -19430,6 +19430,18 @@ function recipeIngredientsFromMarkup(html){
   }
   return [];
 }
+function recipeIngredientAmountLine(line){
+  const value=String(line||'').trim().replace(/^[-*+•]\s+/,'').replace(/^(?:[-*+]\s+)?\[[ xX]\]\s*/,'').replace(/\*\*/g,'');
+  return /^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(value)&&!/^\d+[.)]\s/.test(value);
+}
+// v1016: the name of a part inside an ingredient list: a smaller heading before a list item, or a short line on its own before an amount.
+function recipeIngredientPartHeading(source,index,level,startLevel){
+  const line=source[index].trim(),name=line.replace(/^#{1,6}\s*/,'').replace(/\*\*/g,'').replace(/:$/,'').trim();
+  if(!name||name.length>60||/[.!?]$/.test(name)||/^[-*+•]\s|^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(name)||/^(?:ingredients|directions|instructions|method|steps|preparation|nutrition|notes|equipment|reviews|comments|tips|video|description|how to|print|related|more|you may|you might)\b/i.test(name))return false;
+  if(level?level<=startLevel:source[index-1].trim())return false;
+  const next=source.slice(index+1,index+5).find(value=>value.trim()&&!recipeTextJunkLine(value));
+  return recipeIngredientAmountLine(next)||!!level&&/^\s*[-*+]\s+\S/.test(next||'');
+}
 // v432: strict reading first; if it finds nothing, the pre-v431 looser reading (result marked .loose = doubtful).
 function recipeIngredientsFromMarkdown(markdown,loose=false){
   const source=String(markdown).split(/\r?\n/).slice(0,12000);
@@ -19442,6 +19454,8 @@ function recipeIngredientsFromMarkdown(markdown,loose=false){
     for(let j=i+1;j<Math.min(source.length,i+135);j++){
       const line=source[j].trim(),level=(line.match(/^(#{1,6})\s/)||[,''])[1].length;
       // v431: a heading at the same or a higher level is the next section, even before any item.
+      // v1016: a list in parts ('#### Cake', 'Icing') goes on when the next line is another ingredient.
+      if(seenItem&&recipeIngredientPartHeading(source,j,level,startLevel))continue;
       if(level&&(seenItem||!loose&&level<=startLevel))break;
       if(recipeTextJunkLine(line))continue;
       if(/^(?:directions|instructions|method|steps|preparation|nutrition|notes|equipment|reviews|you(?:'|’)ll need|how to make|print recipe|related recipes)\b/i.test(line.replace(/^#{1,6}\s*/,''))&&seenItem)break;
@@ -19450,12 +19464,13 @@ function recipeIngredientsFromMarkdown(markdown,loose=false){
       if(!line){if(seenItem&&source.slice(j+1,j+4).every(x=>!x.trim()))break;continue}
       if(/^\*\*[\d./¼½¾⅓⅔⅛⅜⅝⅞]+\*\*\s+\S/.test(line)){candidates.push(line.replace(/\*\*/g,''));seenItem=true}
       else if(/^[-*+]\s+/.test(line)||/^\d+[.)]\s+/.test(line)){
-        const item=line.replace(/^(?:[-*+]\s+|\d+[.)]\s+)/,'').replace(/^\[[ xX]\]\s*/, '').replace(/\*\*/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').trim();
+        const item=line.replace(/^(?:[-*+]\s+|\d+[.)]\s+)/,'').replace(/^(?:[-*+]\s+)?\[[ xX]\]\s*/, '').replace(/\*\*/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').trim();
         if(item&&!/^(?:image|video|pin it|save|print)$/i.test(item)){candidates.push(item);seenItem=true}
       }else if((seenItem||line.split(/\s+/).length<=12&&/^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(line))&&/^\s*(?:[-–]|[0-9]|[¼½¾⅓⅔⅛⅜⅝⅞]|\d+\s*(?:cup|tbsp|tsp|oz|lb|g|ml|clove|pinch))/.test(line)&&!/^\d+\.\s+(?:preheat|heat|stir|mix|bake|cook|place)\b/i.test(line)){
         // v435: a plain amount line ('2 cups rice') may also start the list (pasted text, photos).
         candidates.push(line.replace(/^[-–]\s*/,''));seenItem=true;
       }else if(seenItem&&/^(?:\w+[\s'-]*){1,6}:$/.test(line)){continue}
+      else if(seenItem&&source[j-1].trim()&&line.length<=60&&!/[.!?:]$/.test(line)&&recipeIngredientAmountLine(source[j+1])){candidates.push(line)}/* v1016: 'Kosher salt' between two amounts */
       else if(seenItem)break;
     }
     const lines=uniqueIngredientLines(candidates),score=list=>list.filter(x=>/^(?:[\d¼½¾⅓⅔⅛⅜⅝⅞]|(?:a|an|one|two|three|half)\s)/i.test(x)).length*1000+list.length;
@@ -19495,8 +19510,16 @@ function recipeTextTitleGuess(text){
   }
   return '';
 }
+// v1016 (S296): one clean link from what was pasted: the first web address, without words around it or the same site's address pasted again right behind it.
+function cleanRecipeLink(value){
+ const text=String(value||'').trim(),start=text.search(/https?:\/\//i);
+ if(start<0)return /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?$/i.test(text)?'https://'+text:text;
+ let link=text.slice(start).split(/\s/)[0];const again=link.slice(8).search(/https?:\/\//i);
+ if(again>0){const host=part=>{try{return new URL(part).hostname.replace(/^www\./,'')}catch(e){return ''}},first=link.slice(0,again+8);if(!/[=&?]$/.test(first)&&host(first)&&host(first)===host(link.slice(again+8)))link=first}
+ return link;
+}
 async function importIngredientsFromWebsite(value,externalSignal,expectedName=''){
- let parsed;try{parsed=new URL(value)}catch(e){throw Error('Enter a valid recipe URL to import ingredients.')}
+ value=cleanRecipeLink(value);let parsed;try{parsed=new URL(value)}catch(e){throw Error('Enter a valid recipe URL to import ingredients.')}
  if(!['http:','https:'].includes(parsed.protocol))throw Error('Enter a valid website URL.');
  const address=parsed.href,readers=['https://recipe-reader.elisabethball19.workers.dev/?url='+encodeURIComponent(address),'https://r.jina.ai/'+address];
  // v436: readers get 25 s (large pages through r.jina.ai can take longer than 14 s); failures keep a short reason.
@@ -19520,7 +19543,7 @@ async function importIngredientsFromWebsite(value,externalSignal,expectedName=''
  if(externalSignal?.aborted)throw Error('Recipe import cancelled.');
  const successes=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
  const best=successes.find(result=>complete(result)&&!result.textOnly)||(partial&&!partial.textOnly&&partial.length?partial:null)||successes.find(complete)||partial||successes[0];
- if(!best){const reasons=results.map(result=>result.status==='fulfilled'?'read':reasonOf(result.reason));throw Error('Recipe details could not be imported from this website. Your saved recipe is unchanged; you can add instructions manually. (Website: '+directReason+'; reader 1: '+reasons[0]+'; reader 2: '+reasons[1]+'.)')}
+ if(!best){const reasons=results.map(result=>result.status==='fulfilled'?'read':reasonOf(result.reason));if(reasons.includes('error 404'))throw Error('The website says this page does not exist, so nothing was added or changed. Check that the box holds only the recipe’s link, or copy the recipe from its page and paste it in instead.');throw Error('This website could not be read, so nothing was added or changed. You can copy the recipe from its page and paste it in instead. (Website: '+directReason+'; reader 1: '+reasons[0]+'; reader 2: '+reasons[1]+'.)')}
  if(!best.length&&partial?.length){const details={...best.recipeDetails,ingredients:[...partial]};const combined=[...partial];combined.recipeDetails=details;combined.textOnly=!!(best.textOnly||partial.textOnly);combined.doubtful=!!(best.doubtful||partial.doubtful);return combined}
  if(!complete(best)&&best.recipeDetails)best.recipeDetails.instructionWarning='Ingredients were retrieved, but reliable cooking instructions were unavailable. Retry from the saved URL or add them manually.';
  return best;
@@ -19706,7 +19729,7 @@ function requestIngredientSourceUrl(previous,hasRecipeUrl=true,title='Import ing
       const field=document.createElement('input');field.type='url';field.placeholder='https://';field.value=previous||'';
       field.style.cssText='display:block;width:100%;padding:11px;border:1px solid #ccc;border-radius:9px;margin-bottom:15px;font-size:16px';panel.append(field);
       const actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;justify-content:center';
-      const submit=()=>{const url=field.value.trim();try{const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))throw Error()}catch(e){field.setCustomValidity('Enter a valid website link.');field.reportValidity();return}field.setCustomValidity('');close();resolve(url)};
+      const submit=()=>{const url=cleanRecipeLink(field.value);try{const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))throw Error()}catch(e){field.setCustomValidity('Enter a valid website link.');field.reportValidity();return}field.setCustomValidity('');close();resolve(url)};
       field.oninput=()=>field.setCustomValidity('');field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}};
       field.enterKeyHint='go';queueMicrotask(()=>field.focus({preventScroll:true})); // v437: ready to type, keyboard opens
       actions.append(ingredientModalButton('Import',submit),ingredientModalButton('Cancel',()=>{close();resolve(null)}));panel.append(actions);
