@@ -80,7 +80,7 @@ def run(browser, name):
     assert head.locator('.ingredient-master-cat-rename').count() == 0, 'no pencil while closed'
     head.locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
     pen = dlg.locator('.ingredient-master-cat-rename')
-    assert pen.count() == 1 and pen.get_attribute('aria-label') == 'Rename Produce'
+    assert pen.count() == 1 and pen.get_attribute('aria-label') == 'Edit Produce'
     look = ev("""(()=>{const a=document.querySelector('.ingredient-master-cat-rename').getBoundingClientRect(),b=document.querySelector('.ingredient-master-cat-all').getBoundingClientRect(),d=document.querySelector('.ingredient-master-dialog>div').getBoundingClientRect();return [Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)<1.5,a.right<=b.left+1,b.right<=d.right]})()""")
     assert all(look), ('pencil level with the on/off pair, before it, inside the window', look)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-3-rename-pencil.png')))
@@ -121,7 +121,7 @@ def run(browser, name):
     assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'}
     # a name another section has is refused
     dlg.locator('.ingredient-master-cat').filter(has_text='Pantry').locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)
-    dlg.locator('.ingredient-master-cat-rename[aria-label="Rename Pantry"]').click(); p.wait_for_timeout(300)
+    dlg.locator('.ingredient-master-cat-rename[aria-label="Edit Pantry"]').click(); p.wait_for_timeout(300)
     box = p.locator('[role=dialog] input[type=text]').last; box.fill('fruit & VEG'); box.press('Enter'); p.wait_for_timeout(400)
     assert 'already a section' in p.locator('.ingredient-master-rename-pop .ingredient-master-error').inner_text() and ev("ml.store().catNames") == {'produce': 'Fruit & veg'}
     p.locator('.ingredient-master-rename-pop .ingredient-master-actions button').nth(1).click(); p.wait_for_timeout(300)
