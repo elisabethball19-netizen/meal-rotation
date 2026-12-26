@@ -118,8 +118,16 @@ def run(b, base, name):
 
     # Get ideas from AI only with Ask AI on
     if ev('editId') is not None: ev('()=>{editId=null;render()}')
-    ev("()=>{localStorage.setItem(AI_FEATURES_KEY,'on');render()}" if not test else "()=>{testStorage.setItem(AI_FEATURES_KEY,'on');render()}"); wait(300); fab.tap(); wait(400); shot('sheet-ai'); row('Get ideas from AI').tap(); wait(900); assert ev('aiTabActive') is True; shot('ai')
-    assert fab.count() == 0; assert not errors, errors
+    ev("()=>{localStorage.setItem(AI_FEATURES_KEY,'on');render()}" if not test else "()=>{testStorage.setItem(AI_FEATURES_KEY,'on');render()}"); wait(300); fab.tap(); wait(400); shot('sheet-ai'); row('Get ideas from AI').tap(); wait(900); assert ev('aiTabActive') is True; shot('ai'); assert fab.count() == 0
+    # v1004 (her note 2026-12-25 9:54 PM): with five tabs (Menu and Ask AI showing) the tab says Recipes too, and every label fits, also with larger text
+    ev("()=>{showMealPlanTabs=true;mealPlans.push({...JSON.parse(JSON.stringify(mealPlans[0])),id:'five',name:'Lunch'});editId=null;openMasterCategories()}"); wait(500)
+    for width, size, px in ((360, 'normal', 12), (360, 'extra', 12), (360, 'extra', 15.6), (320, 'normal', 12)):
+        p.set_viewport_size({'width': width, 'height': 740}); p.evaluate("([s,x])=>{document.body.dataset.mealTextSize=s;document.querySelectorAll('#mealBottomNav .unified-nav-fab').forEach(b=>b.style.setProperty('font-size',x+'px','important'))}", [size, px]); wait(200)
+        tabs = p.evaluate("()=>[...document.querySelectorAll('#mealBottomNav .unified-nav-fab>span:last-child')].map(e=>{const g=document.createRange();g.selectNodeContents(e);const r=g.getBoundingClientRect();return [e.textContent,r.left,r.right,r.height]})")
+        assert [t[0] for t in tabs] == ['Meals', 'Menu', 'Recipes', 'Groceries', 'Ask AI'], tabs
+        assert tabs[0][1] >= 0 and tabs[-1][2] <= width and all(x[2] + 2 < y[1] for x, y in zip(tabs, tabs[1:])) and max(t[3] for t in tabs) < px * 1.8, (width, size, px, tabs)
+        if width == 360: shot('five-tabs-' + size + str(px))
+    assert not errors, errors
     print('PASS', name); c.close()
 
 
