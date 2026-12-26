@@ -88,6 +88,11 @@ function migrateClearSavedStepLinks(){
   localStorage.setItem(flag,'true');
  }catch(e){ /* Leave the migration pending if storage is unavailable. */ }
 }
+// v1011 (D25, her yes 2026-12-25 10:29 PM): the two one-time updates above each left a copy of what they changed, about a fifth of the saved size, and
+// nothing reads them. Removed on a later opening than the one that ran the update; also after restoring an older backup that still carries them.
+function dropOldSafetyCopies(){
+ for(const [flag,copy]of [['mealRotationCompactFractionsMigratedV2','mealRotationFractionMigrationBackupV2'],['mealRotationStepLinksResetV1','mealRotationStepLinksBackupV1']])try{if(localStorage.getItem(flag)==='true'&&localStorage.getItem(copy)!==null)localStorage.removeItem(copy)}catch(e){}
+}
 // Optional immutable images. This layer never writes recipe/localStorage data.
 const recipePhotoStorage=(()=>{
  // Legacy backup/restore compatibility only; no recipe-photo display, resizing or upload UI.

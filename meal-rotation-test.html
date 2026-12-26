@@ -4234,6 +4234,11 @@ function migrateClearSavedStepLinks(){
   testStorage.setItem(flag,'true');
  }catch(e){ /* Leave the migration pending if storage is unavailable. */ }
 }
+// v1011 (D25, her yes 2026-12-25 10:29 PM): the two one-time updates above each left a copy of what they changed, about a fifth of the saved size, and
+// nothing reads them. Removed on a later opening than the one that ran the update; also after restoring an older backup that still carries them.
+function dropOldSafetyCopies(){
+ for(const [flag,copy]of [['mealRotationCompactFractionsMigratedV2','mealRotationFractionMigrationBackupV2'],['mealRotationStepLinksResetV1','mealRotationStepLinksBackupV1']])try{if(testStorage.getItem(flag)==='true'&&testStorage.getItem(copy)!==null)testStorage.removeItem(copy)}catch(e){}
+}
 // Optional immutable images. This layer never writes recipe/localStorage data.
 const recipePhotoStorage=(()=>{
  // Legacy backup/restore compatibility only; no recipe-photo display, resizing or upload UI.
@@ -8394,7 +8399,7 @@ function clearWeekdayOverride(day,cat){
   if(getDayCategories(day)[0]===cat)delete weekdayMealOverrides[day];
 }
 let weekdayMealOverrides={};try{const wo=JSON.parse(testStorage.getItem('mealRotationWeekdayMealOverridesV1')||'{}');if(wo&&typeof wo==='object')weekdayMealOverrides=wo}catch(e){}function saveWeekdayMealOverrides(){try{testStorage.setItem('mealRotationWeekdayMealOverridesV1',JSON.stringify(weekdayMealOverrides))}catch(e){}if(typeof mealPlans!=='undefined')saveActiveMealPlan()}
-migrateSavedIngredientFractions();migrateClearSavedStepLinks();
+dropOldSafetyCopies();migrateSavedIngredientFractions();migrateClearSavedStepLinks();
 let meals=[];let hasValidSavedData=false;try{const saved=testStorage.getItem('mealRotationDataV1');if(saved){const d=JSON.parse(saved);if(Array.isArray(d.cats)&&Array.isArray(d.meals)){cats=d.cats;meals=d.meals.map(m=>normalizeRecipeStatus({...m,ingredients:Array.isArray(m.ingredients)?m.ingredients:[]}));for(const meal of meals)if(meal.linkGroup)meal.upNextStar=meals.some(peer=>peer.linkGroup===meal.linkGroup&&peer.upNextStar===true);id=Math.max(0,...meals.map(m=>Number(m.id)||0))+1;active=cats.includes(d.active)?d.active:(cats[0]||'Chicken');hasValidSavedData=true}}}catch(e){}
 initializeBuiltinSides();
 // The built-in Sides group starts empty and unassigned.
