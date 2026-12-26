@@ -3328,6 +3328,7 @@ function openGroceryMoreMenu(expandAll,expandState){
  row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
  row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),localStorage.getItem('mealRotationGroceryViewV1')==='meal'||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S310: only the one-list view merges */
  row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store sections',()=>openStoreOrder(()=>renderList({readOnly:true})));/* O40 */
+ row(GROCERY_STORES_ICON,'Stores',()=>openGroceryStores(()=>renderList({readOnly:true})));/* O47 */
  if(removedGroceriesShown().length)row('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','Put back removed items',()=>putBackRemovedGroceries(()=>renderList({readOnly:true})));/* S307 */
  /* S241 (her ask 2026-12-21 7:28 PM): trip food (and company's snacks) onto the shopping list from the page itself */
  row('<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>','Add '+EVENT_GROCERY_TITLE.trip.toLowerCase(),()=>openEventGroceries('trip'));
@@ -3339,8 +3340,9 @@ function renderGroceryViewToolbar(list){
  const bar=document.createElement('div');bar.className='top-controls';
  function add(label,svg,handler){const b=document.createElement('button');b.type='button';b.className='iconbtn top-action-icon';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=svg;b.onclick=handler;bar.append(b);return b}
  const keyset=()=>new Set(getMasterGroceryItems().keys());
- const tickAll=checked=>withGroceryCheckSchedules(()=>{const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();before.restockTicksUndo=restockTicks();snapshot(JSON.stringify(before));setGroceryItemsChecked(getMasterGroceryItems(),checked);setAllManualGroceries(checked);setRestockTicks(restockGroceries(true),checked);/* S254 */localStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));renderList({readOnly:true})});
- const groceryEntries=[...getMasterGroceryItems()],manualItems=[...manualGroceryItems(),...restockGroceries()],allTicked=groceryEntries.every(([k,i])=>groceryItemChecked(k,i))&&manualItems.every(g=>g.checked),noneTicked=!groceryEntries.some(([k,i])=>groceryItemChecked(k,i))&&!manualItems.some(g=>g.checked),emptyList=!groceryEntries.length&&!manualItems.length;
+ const inView=()=>new Map([...getMasterGroceryItems()].filter(([,line])=>groceryLineInView(line))),itemInView=item=>groceryInView([{text:item.text||item.name}]);/* O47: only the store on screen */
+ const tickAll=checked=>withGroceryCheckSchedules(()=>{const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();before.restockTicksUndo=restockTicks();snapshot(JSON.stringify(before));setGroceryItemsChecked(inView(),checked);saveManualGroceryItems(manualGroceryItems().map(item=>itemInView(item)?{...item,checked}:item));setRestockTicks(restockGroceries(true).filter(itemInView),checked);/* S254 */localStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));renderList({readOnly:true})});
+ const groceryEntries=[...inView()],manualItems=[...manualGroceryItems(),...restockGroceries()].filter(itemInView),allTicked=groceryEntries.every(([k,i])=>groceryItemChecked(k,i))&&manualItems.every(g=>g.checked),noneTicked=!groceryEntries.some(([k,i])=>groceryItemChecked(k,i))&&!manualItems.some(g=>g.checked),emptyList=!groceryEntries.length&&!manualItems.length;
  groceryMenuState={tickAll,selectOff:emptyList||allTicked,deselectOff:emptyList||noneTicked};
  const hide=localStorage.getItem('mealRotationHideCheckedGroceriesV1')==='true';
  add(hide?'Show checked groceries':'Hide checked groceries',hide?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',()=>{localStorage.setItem('mealRotationHideCheckedGroceriesV1',String(!hide));renderList()});
@@ -4581,6 +4583,7 @@ function groceriesSettingsGroup(){
  row.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg><span>Master grocery list</span>';
  row.onclick=()=>openIngredientMaster({fromSettings:true});
  group.content.append(row);
+ {/* O47 */const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.groceryStores='';r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+GROCERY_STORES_ICON+'</svg><span>Stores</span>';r.onclick=()=>openGroceryStores(()=>{renderList({readOnly:true});const links=group.content.querySelector('.shopping-store-options');if(links){links.previousElementSibling.remove();links.remove();populateShoppingLinksSetting(group.content);decoratePreferenceSwitches(group.content)}});group.content.append(r)}
  /* D19: Trip groceries and Company snacks (her ask 2026-12-20 4:35 PM) */
  for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceries(kind,{editOnly:true});group.content.append(r)}
  populateAutoCleanGrocerySetting(group.content);populateShoppingLinksSetting(group.content);
@@ -6017,7 +6020,9 @@ function shoppingLinksOn(){try{return localStorage.getItem(SHOPPING_LINKS_KEY)==
 function shoppingStoreKey(){try{const key=localStorage.getItem(SHOPPING_STORE_KEY);return Object.hasOwn(SHOPPING_STORES,key)?key:'walmart'}catch(e){return 'walmart'}}
 function shoppingOtherStore(){try{return (localStorage.getItem(SHOPPING_OTHER_STORE_KEY)||'').replace(/\s+/g,' ').trim()}catch(e){return ''}}
 function shoppingStoreName(){const key=shoppingStoreKey();return key==='other'?shoppingOtherStore():SHOPPING_STORES[key][0]}
-function shoppingSearchUrl(name){const url=SHOPPING_STORES[shoppingStoreKey()][1];return url?url+encodeURIComponent(name):'https://www.google.com/search?q='+encodeURIComponent((name+' '+shoppingStoreName()).trim())}
+/* O47: at = the store an item is on the list for, {key,name}; without it the store picked in Settings */
+function shoppingStoreNamed(name){const plain=text=>text.toLowerCase().replace(/[^a-z0-9]/g,''),key=Object.keys(SHOPPING_STORES).find(key=>key!=='other'&&plain(SHOPPING_STORES[key][0])===plain(name));return {key:key||'other',name}}
+function shoppingSearchUrl(name,at){const url=SHOPPING_STORES[at?at.key:shoppingStoreKey()][1];return url?url+encodeURIComponent(name):'https://www.google.com/search?q='+encodeURIComponent((name+' '+(at?at.name:shoppingStoreName())).trim())}
 function shoppingSearchName(text){
  let t=String(text||'');for(let before;before!==t;){before=t;t=t.replace(/\s*\([^()]*\)/g,'')}
  t=t.replace(/\b(?:boneless|skinless|bone-in|skin-on)\b[\s,-]*/gi,'').split(',')[0].replace(/\s+or\s+.*$/i,'').replace(/^[\d\s\/.\u00bc-\u00be\u2150-\u215e-]+/,'');
@@ -6027,24 +6032,24 @@ function shoppingSearchName(text){
 // Remembered product (2026-11-23): long-press an item's magnifier to save the exact product link; the icon then opens it directly. v957: kept per store; a key with no store in front is Walmart's.
 const SHOPPING_PRODUCTS_KEY='mealRotationShoppingProductsV1';
 function shoppingProducts(){try{const v=JSON.parse(localStorage.getItem(SHOPPING_PRODUCTS_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
-function shoppingProductKey(name){const store=shoppingStoreKey(),plain=String(name||'').toLowerCase().replace(/\s+/g,' ').trim();return store==='walmart'?plain:(store==='other'?'other:'+shoppingOtherStore().toLowerCase():store)+'|'+plain}
-function saveShoppingProduct(name,url){const key=shoppingProductKey(name),all=shoppingProducts();if(url)all[key]=url;else delete all[key];try{if(Object.keys(all).length)localStorage.setItem(SHOPPING_PRODUCTS_KEY,JSON.stringify(all));else localStorage.removeItem(SHOPPING_PRODUCTS_KEY)}catch(e){}}
-function openShoppingProductEditor(name,refresh){
- const d=recipeBulkDialog('Usual product: '+name),field=document.createElement('input');field.type='url';field.className='manual-grocery-field';const store=shoppingStoreName();field.setAttribute('aria-label',(store?store+' product':'Product')+' link');field.placeholder='Paste the product link';field.value=shoppingProducts()[shoppingProductKey(name)]||'';
+function shoppingProductKey(name,at){const store=at?at.key:shoppingStoreKey(),plain=String(name||'').toLowerCase().replace(/\s+/g,' ').trim();return store==='walmart'?plain:(store==='other'?'other:'+(at?at.name:shoppingOtherStore()).toLowerCase():store)+'|'+plain}
+function saveShoppingProduct(name,url,at){const key=shoppingProductKey(name,at),all=shoppingProducts();if(url)all[key]=url;else delete all[key];try{if(Object.keys(all).length)localStorage.setItem(SHOPPING_PRODUCTS_KEY,JSON.stringify(all));else localStorage.removeItem(SHOPPING_PRODUCTS_KEY)}catch(e){}}
+function openShoppingProductEditor(name,refresh,at){
+ const d=recipeBulkDialog('Usual product: '+name),field=document.createElement('input');field.type='url';field.className='manual-grocery-field';const store=at?at.name:shoppingStoreName();field.setAttribute('aria-label',(store?store+' product':'Product')+' link');field.placeholder='Paste the product link';field.value=shoppingProducts()[shoppingProductKey(name,at)]||'';
  const note=document.createElement('p');note.className='muted';note.textContent='Open the product'+(store?' at '+store:'')+', share its link, and paste it here. The store icon will open it directly.';
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),trash=document.createElement('button'),cancel=document.createElement('button');for(const b of [save,trash,cancel])b.type='button';
  setIconButton(save,'save','Save product link');setIconButton(trash,'delete','Remove product link');setIconButton(cancel,'cancel','Cancel');if(!field.value)trash.style.setProperty('display','none','important');
- save.onclick=()=>{const url=field.value.trim();if(!url){saveShoppingProduct(name,'');d.close();refresh();return}if(!/^https:\/\/[^\s]+$/i.test(url)){error.textContent='Paste a full link that starts with https://';field.focus();return}saveShoppingProduct(name,url);d.close();refresh()};
- trash.onclick=()=>{saveShoppingProduct(name,'');d.close();refresh()};cancel.onclick=d.close;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save.click()}};
+ save.onclick=()=>{const url=field.value.trim();if(!url){saveShoppingProduct(name,'',at);d.close();refresh();return}if(!/^https:\/\/[^\s]+$/i.test(url)){error.textContent='Paste a full link that starts with https://';field.focus();return}saveShoppingProduct(name,url,at);d.close();refresh()};
+ trash.onclick=()=>{saveShoppingProduct(name,'',at);d.close();refresh()};cancel.onclick=d.close;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save.click()}};
  actions.append(save,trash,cancel);d.panel.append(field,note,error,actions);dismissibleTip(d.panel,note,'walmart-product-note');fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
-function shoppingLinkNode(text,refresh=()=>renderList()){
+function shoppingLinkNode(text,refresh=()=>renderList(),store){
  const name=shoppingSearchName(text);if(!shoppingLinksOn()||!name)return null;
- const at=shoppingStoreName()?' at '+shoppingStoreName():'',saved=shoppingProducts()[shoppingProductKey(name)],a=document.createElement('a');a.className='iconbtn grocery-shopping-link'+(saved?' has-product':'');a.href=saved||shoppingSearchUrl(name);a.target='_blank';a.rel='noopener noreferrer';
+ const storeName=store?store.name:shoppingStoreName(),at=storeName?' at '+storeName:'',saved=shoppingProducts()[shoppingProductKey(name,store)],a=document.createElement('a');a.className='iconbtn grocery-shopping-link'+(saved?' has-product':'');a.href=saved||shoppingSearchUrl(name,store);a.target='_blank';a.rel='noopener noreferrer';
  a.setAttribute('aria-label',saved?'Open your usual '+name+at+'. Press and hold to change.':'Find '+name+at+'. Press and hold to save your usual product.');a.title=saved?'Your usual product (press and hold to change)':'Find'+at+' (press and hold to save a product)';
  let timer=null,held=false,start=null;
- const openEditor=()=>{if(held)return;held=true;clearTimeout(timer);openShoppingProductEditor(name,refresh)};
+ const openEditor=()=>{if(held)return;held=true;clearTimeout(timer);openShoppingProductEditor(name,refresh,store)};
  const begin=(x,y)=>{held=false;start={x,y};clearTimeout(timer);timer=setTimeout(openEditor,500)};
  const cancel=()=>{clearTimeout(timer);start=null};
  a.addEventListener('touchstart',event=>{const t=event.touches[0];begin(t.clientX,t.clientY)},{passive:true});
@@ -6068,6 +6073,7 @@ function populateShoppingLinksSetting(parent){
  }
  other.oninput=()=>{try{const name=other.value.replace(/\s+/g,' ').trim();if(name)localStorage.setItem(SHOPPING_OTHER_STORE_KEY,name);else localStorage.removeItem(SHOPPING_OTHER_STORE_KEY)}catch(e){}};other.onchange=()=>renderList();
  set.append(other);label.append(check,document.createTextNode('Show store links on grocery items'));parent.append(label,set);
+ /* O47: with a list for each store, each item opens its own store */if(groceryStores().length){const note=document.createElement('p');note.className='settings-display-option-help shopping-stores-note';note.textContent='Each item opens the store it is on your list for.';set.replaceChildren(note)}
 }
 // Optional switch (default on): off hides the Ask AI tab and the recipe-page sparkle; saved tastes/links stay.
 const AI_FEATURES_KEY='mealRotationAiFeaturesV1';
