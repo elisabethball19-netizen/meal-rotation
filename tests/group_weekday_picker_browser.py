@@ -14,7 +14,7 @@ def pills(p):
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     p.set_viewport_size({'width': 390, 'height': 800})
-    p.get_by_text('Meal Groups', exact=True).last.click()
+    p.get_by_text('Recipes', exact=True).last.click()
     p.wait_for_timeout(500)
     assert pills(p) == ['Tue'], pills(p)
     p.locator('.master-category-card[data-category="Rice"] .master-category-count').tap()

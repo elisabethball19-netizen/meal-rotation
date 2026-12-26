@@ -64,7 +64,7 @@ def run(browser, name):
     p.locator('.groups-page-search').click(); p.wait_for_timeout(200); p.mouse.click(180, 700); p.wait_for_timeout(200)
     assert p.locator('.groups-search-panel').is_hidden()
     # Filter groups: the header's filter icon (v912; was in the ⋯ menu)
-    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
+    p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.get_by_label('More options for Recipes').click(); p.wait_for_timeout(300)
     assert p.get_by_role('button', name='Search meals').count() == 0 and p.locator('.compact-meal-dialog').get_by_role('button', name='Filter groups').count() == 0
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     if p.locator('.compact-meal-dialog').count(): p.mouse.click(180, 20); p.wait_for_timeout(300)
@@ -76,7 +76,7 @@ def run(browser, name):
     assert visible(p) == before and p.locator('.groups-page-search').count() == 1
     # v873: no (i) in the header; Show tips is in ⋯ once a tip is hidden, and brings it back
     assert p.locator('.master-categories-heading .page-tips-restore').count() == 0
-    p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
+    p.get_by_label('More options for Recipes').click(); p.wait_for_timeout(300)
     assert p.get_by_role('button', name='Show tips').count() == 0, 'nothing hidden yet'
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     if p.locator('.bottom-sheet').count(): p.go_back(); p.wait_for_timeout(300)
@@ -84,7 +84,7 @@ def run(browser, name):
     if t.count():
         t.get_by_role('button').first.click(); p.wait_for_timeout(300); assert p.locator('.master-categories > .page-tip').count() == 0
         assert p.locator('.master-categories-heading .page-tips-restore').count() == 0
-        p.get_by_label('More options for Meal Groups').click(); p.wait_for_timeout(300)
+        p.get_by_label('More options for Recipes').click(); p.wait_for_timeout(300)
         p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
         assert p.locator('.master-categories > .page-tip').count() == 1, 'tip restored'
     # D15: rounded press shade

@@ -34,7 +34,7 @@ def run(browser, name):
     assert not any('Fajita Mix' in s for s in dups), dups
     assert not any('Taco Night Seasoning' in s for s in dups), dups
     p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_label('More options for Recipes').first.click(); p.wait_for_timeout(200)
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
     assert d.locator('.tidy-job[data-job=dups] .tidy-job-count').inner_text() == str(len(dups))

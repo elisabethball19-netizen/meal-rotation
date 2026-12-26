@@ -78,7 +78,7 @@ for name in ['index.html', 'meal-rotation-test.html']:
     case('week card Scale', gg, lambda: p.evaluate("h826.m(100,'Thursday')") == 2)
     # H. Meal Groups row: Change side in the Sides box
     def hh():
-        p.get_by_role('button', name='Meal Groups').last.click(); p.wait_for_timeout(500); p.evaluate('group121.open()'); p.wait_for_timeout(400); t.row(p, 100).scroll_into_view_if_needed()
+        p.get_by_role('button', name='Recipes').last.click(); p.wait_for_timeout(500); p.evaluate('group121.open()'); p.wait_for_timeout(400); t.row(p, 100).scroll_into_view_if_needed()
         if t.row(p, 100).locator('.group-inline-actions').count() == 0: t.inline(p, 100); p.wait_for_timeout(300)
         r = t.row(p, 100); sr = r.locator('.inline-side-row').first
         if sr.locator('.inline-side-body').count() == 0: sr.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); sr = t.row(p, 100).locator('.inline-side-row').first

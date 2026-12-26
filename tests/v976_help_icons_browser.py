@@ -48,7 +48,7 @@ def run(browser, name):
     groups_real = lambda: p.evaluate("(()=>{const shape=" + SHAPE + ";return [...document.querySelectorAll('.master-category-meal .group-inline-actions .meal-inline-action')].map(b=>[b.textContent.trim().replace('Unfavorite','Favorite'),shape(b.querySelector('svg'))])})()")
     for ai in (True, False):
         p.evaluate("([t,v])=>h976.x(t+\".setItem(AI_FEATURES_KEY,'\"+v+\"')\")", [st, 'on' if ai else 'off'])
-        for key, head in (('groups', 'Meal Groups help'), ('grocery', 'Groceries help')) + ((('ai', 'Ask AI help'),) if ai else ()):
+        for key, head in (('groups', 'Recipes help'), ('grocery', 'Groceries help')) + ((('ai', 'Ask AI help'),) if ai else ()):
             page(key); real = {}
             if key == 'groups':
                 if not p.locator('.group-recipe-toggle:visible').count(): p.locator('.master-category-title:visible').first.click(); wait(300)
@@ -59,7 +59,7 @@ def run(browser, name):
             got = [(k.split('|')[1], v) for k, v in rows().items()]; names = [k for k, _ in got]
             if key == 'groups':
                 loose = p.evaluate("(()=>{const w=document.createTreeWalker(document.querySelector('.help-heading').parentElement,4),out=[];let n;while(n=w.nextNode())if(/in rotation|paused/i.test(n.data)&&!n.parentElement.closest('b'))out.push(n.data);return out})()"); assert not loose and p.locator('.help-text>b', has_text='In rotation').count() == 2, loose  # v979
-                assert 'move to the bottom' in box.inner_text() and box.inner_text().count('drag') == 1  # v980
+                assert 'move to the bottom' in box.inner_text() and box.inner_text().count('drag') == 2  # v980; O45 added 'Move a group'
                 assert names[:3] == ['Filter', 'Edit groups', 'More'] and got[-len(nav):] == nav, names
                 card = dict(got[3:-len(nav)]); card.pop('Sides'); assert set(card) == set(real) and ('Ask AI' in card) == ai, (set(card), set(real))
                 for k, v in card.items(): assert v == real[k], (k, v, real[k])
