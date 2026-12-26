@@ -32,7 +32,7 @@ def run(browser, name):
     req = p.evaluate('fillT.req()')
     assert 'Write the full recipe for "Garlic Knots"' in req and '- 1 lb pizza dough' in req and 'Keep the title exactly' in req, req[:400]
     p.evaluate('tidyT.groups()'); p.wait_for_timeout(300)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_label('More options for Recipes').first.click(); p.wait_for_timeout(200)
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
     d.locator('.tidy-job[data-job=steps]').click(); p.wait_for_timeout(300)
@@ -43,7 +43,7 @@ def run(browser, name):
         p.evaluate('o=>tidyT.add(o)', {'name': 'Blank %02d' % i})
     p.go_back(); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(300)
     assert p.locator('.tidy-page').count() == 0, 'Back goes one page up each time'
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_label('More options for Recipes').first.click(); p.wait_for_timeout(200)
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(400)
     d = p.locator('.tidy-recipes-dialog')
     d.locator('.tidy-job[data-job=empty]').click(); p.wait_for_timeout(300)

@@ -1093,6 +1093,27 @@ function askAiStepLinks(record,tags){
  return links.some(l=>l.ingredients.length)?validRecipeIngredientLinks(record,links):undefined;
 }
 async function copyAskAiText(text){try{await navigator.clipboard.writeText(text);return true}catch(e){const area=document.createElement('textarea');area.value=text;area.style.cssText='position:fixed;opacity:0;top:0;left:0';document.body.append(area);area.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}area.remove();return ok}}
+/* S292 (v998): the copy link icon, her ask 2026-12-25: one tap copies this app's own link, to give to someone. Only for her: off until the
+   version number at the top right is tapped seven times quickly (the same again turns it off); nothing in the app mentions it. One key,
+   shared by Meal Rotation, Task Planner, Today and their test versions, so turning it on in one does it for all of them on that phone. No
+   mealRotation prefix on purpose: never in a backup, and Erase everything and Reset Test App leave it. Task Planner's copy: js/copylink.js. */
+const COPY_LINK_KEY='ownerCopyLinkV1';
+function copyLinkOn(){try{return window.localStorage.getItem(COPY_LINK_KEY)==='on'}catch(_){return false}}
+function appLink(){return new URL(/meal-rotation-test\.html$/.test(window.location.pathname)?'./meal-rotation-test.html':'./index.html',window.location.origin+window.location.pathname).href}
+function syncCopyLink(version=document.querySelector('.tab-actions .app-version')){/* the top bar passes its own while it is being built */
+ const old=version?.parentNode.querySelector('#copyLink');
+ if(!copyLinkOn()){old?.remove();return}if(old||!version)return;
+ const b=document.createElement('button');b.type='button';b.id='copyLink';b.className='iconbtn';b.title='Copy app link';b.setAttribute('aria-label','Copy app link');
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg>';
+ b.onclick=async()=>aiToast(await copyAskAiText(appLink())?'Link copied':'Could not copy the link.');version.before(b);
+}
+{let taps=0,last=0;document.addEventListener('click',event=>{
+ if(!event.target.closest?.('.tab-actions .app-version')){taps=0;return}
+ taps=event.timeStamp-last>800?1:taps+1;last=event.timeStamp;if(taps<7)return;
+ taps=0;const on=!copyLinkOn();try{if(on)window.localStorage.setItem(COPY_LINK_KEY,'on');else window.localStorage.removeItem(COPY_LINK_KEY)}catch(_){aiToast('Could not save that.');return}
+ syncCopyLink();aiToast(on?'Copy link icon is on':'Copy link icon is off');
+});
+window.addEventListener('storage',event=>{if(event.key===COPY_LINK_KEY||event.key===null)syncCopyLink()})}
 const AI_PENDING_KEY='mealRotationAskAiPendingV1';
 const AI_JOBS={suggest:'Recipe ideas',group:'New recipes',fridge:'What’s in my fridge',write:'Write a recipe',convert:'Change a recipe',like:'Would I like it?',ask:'Ask a question',out:'Out of an ingredient',scale:'Scale a recipe',fill:'Fill in a recipe',groups:'Sort unassigned recipes',regroup:'Group ideas'};
 function aiPending(){try{const v=JSON.parse(localStorage.getItem(AI_PENDING_KEY)||'null');return v&&AI_JOBS[v.job]?v:null}catch(e){return null}}

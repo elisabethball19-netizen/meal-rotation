@@ -1,13 +1,13 @@
 """O40: hold and drag Shopping List items and sections into the order of your own store, remembered by ingredient; Store order in the three dots. Real touch input (CDP), both app files.
-Run: python3 tests/v997_store_order_browser.py"""
+Run: python3 tests/v999_store_order_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h997={x:src=>eval(src)};"
-OUT = Path('/tmp/v997'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += "window.h999={x:src=>eval(src)};"
+OUT = Path('/tmp/v999'); OUT.mkdir(exist_ok=True)
 LONG = 'Boneless skinless chicken thighs from the family pack, about 3 lbs'
 
 
@@ -15,7 +15,7 @@ def run(browser, name):
     app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name, height=800)
     cdp = c.new_cdp_session(p)
-    ev = lambda code: p.evaluate('h997.x(%s)' % json.dumps(code))
+    ev = lambda code: p.evaluate('h999.x(%s)' % json.dumps(code))
     shot = lambda n: p.screenshot(path=str(OUT / ('%s-%s.png' % (app, n))))
     def draw(): ev("showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;renderList({readOnly:true})"); p.wait_for_timeout(100)
     def finger(kind, x=0, y=0): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind in ('touchEnd', 'touchCancel') else [{'x': x, 'y': y}]})

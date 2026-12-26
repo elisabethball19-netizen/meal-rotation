@@ -24,7 +24,7 @@ def run(b, name):
     step = lambda: ev('()=>!!(window.history.state&&window.history.state.mealRotationGroupDialog)')
     ev('bk.seed()'); wait()
     # S276: Back closes the pop-up and stays on the page; closing it with its X leaves nothing behind
-    for page in ('Meals', 'Groceries', 'Meal Groups'):
+    for page in ('Meals', 'Groceries', 'Recipes'):
         if page != 'Meals': tap(page)
         title = p.title(); shown = p.locator('h1,h2').first.inner_text()
         for opener in ('Help and gestures', 'Plan ahead') if page == 'Meals' else ('Help and gestures',):

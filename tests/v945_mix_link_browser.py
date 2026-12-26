@@ -49,7 +49,7 @@ def run(browser, name):
     # looks
     add('Smoky Chicken Thighs with a Very Long Name That Wraps', ['1 lb chicken', '1 tsp dried oregano', '1 tsp ground coriander', '1 tsp turmeric'])
     ev('tidyT.groups()'); p.wait_for_timeout(300)
-    p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+    p.get_by_label('More options for Recipes').first.click(); p.wait_for_timeout(200)
     p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(300)
     p.locator('.tidy-job[data-job=mixes]').click(); p.wait_for_timeout(300)
     off = ev("""()=>[...document.querySelectorAll('.spice-mix-card')].map(c=>{const g=document.createRange();g.selectNodeContents(c.querySelector('.spice-mix-from'));const l=g.getClientRects()[0],y=l.top+l.height/2;return ['input','.spice-mix-not svg'].map(s=>{const r=c.querySelector(s).getBoundingClientRect();return Math.abs(r.top+r.height/2-y)})}).flat()""")

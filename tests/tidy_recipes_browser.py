@@ -55,7 +55,7 @@ def run(browser, name):
     # v940: menu row -> a full page of jobs with counts; each job is its own page
     undo = lambda: p.evaluate('hwi.undo()')
     def start():
-        p.get_by_label('More options for Meal Groups').first.click(); p.wait_for_timeout(200)
+        p.get_by_label('More options for Recipes').first.click(); p.wait_for_timeout(200)
         assert p.get_by_role('button', name='Find spice mixes').count() == 0, 'moved into Tidy'
         p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(300)
     def job(key):
