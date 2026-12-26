@@ -1179,6 +1179,7 @@ function openHelpModal(){
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it. When items are sorted by meal, tapping an item edits it.']],
   ['Tap a section name','Tap a name like Produce to close that section, and again to open it.'],
+  ['Your store’s order',['When items are in store sections, hold an item or a section name and drag it. The app remembers the order. Store order, under ',art(appIconSvg.more),', lists every section.']],
   ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],
   ['Store links','Turn them on in Settings, under Groceries, to look up each item at your store.']
  ]:page==='ai'?[
