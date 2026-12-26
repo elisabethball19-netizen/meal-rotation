@@ -11,7 +11,7 @@ FILES = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
 def run(b, file):
     errors = []; real = file == 'index.html'
     def page(w=360, h=760):
-        p = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+        p = sw.keep_all(b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2)).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/' + file); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(400); return p
     def click(p, name): p.get_by_role('button', name=name, exact=True).click(); p.wait_for_timeout(250)
     def shot(p, n):

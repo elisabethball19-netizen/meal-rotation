@@ -116,7 +116,7 @@ function recipePhotoNotice(warnings){if(!warnings?.length)return;try{sessionStor
 function createMealPersistence(provider){
  const JOURNAL_KEY='mealRotationRecoveryJournalV1';
  let base,readError=null,recovery=false,strict=false,suspended=false,recoveryActions=null,startupValidator=null;
- let original=new Map(),pending=new Map(),failures=new Map(),warning=null,retrying=false,journal=null,journalRaw=null,journalCleanupPending=false,journalReplacementVerified=false;
+ let full=false,original=new Map(),pending=new Map(),failures=new Map(),warning=null,retrying=false,journal=null,journalRaw=null,journalCleanupPending=false,journalReplacementVerified=false;
  const owned=key=>typeof key==='string'&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__')&&key!==JOURNAL_KEY;
  const copy=value=>JSON.parse(JSON.stringify(value));
  function readRaw(){
@@ -167,19 +167,22 @@ function createMealPersistence(provider){
   if(recipePhotoStorage.refs(data).size)recipePhotoStorage.appendBackup(data).then(value=>{if(value.photos)value.notes+=' Optional recipe photos are included when available.';finish(value)},()=>finish(data));else finish(data);
  }
  function unresolved(){return pending.size>0||failures.size>0||journalCleanupPending}
- function notify(message='Changes have not been saved to this browser. Keep this page open. Retry Save or export persisted records, pending writes, failed proposals, and current editor text for recovery.'){
+ /* v1006 (her note 2026-12-25 9:41 PM): what happened, what is safe, what to tap */
+ const isFull=e=>e?.name==='QuotaExceededError'||e?.code===22||e?.code===1014;
+ const unsavedWords=()=>(full?'This device has no room left to save. ':'')+'Your latest changes aren’t saved yet. Everything you saved before is safe. Keep the app open and tap Try again.'+(full?' If this message stays, tap Save a copy to keep your changes in a file.':'');
+ function notify(message=unsavedWords()){
   if(recovery||suspended)return;
-  if(!warning){warning=document.createElement('section');warning.id='mealSaveWarning';warning.setAttribute('role','alert');warning.style.cssText='position:sticky;top:0;z-index:40000;background:#fff3d6;color:#422d00;border:1px solid #c69b44;border-radius:10px;padding:12px;margin:0 0 12px;';const text=document.createElement('p');text.style.margin='0 0 8px';const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';actions.append(button('Retry Save',retry),button('Export Data for Recovery',exportRecovery));warning.append(text,actions);document.body.prepend(warning)}
+  if(!warning){warning=document.createElement('section');warning.id='mealSaveWarning';warning.setAttribute('role','alert');warning.style.cssText='position:sticky;top:0;z-index:40000;background:#fff3d6;color:#422d00;border:1px solid #c69b44;border-radius:10px;padding:12px;margin:0 0 12px;';const text=document.createElement('p');text.style.margin='0 0 8px';const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';actions.append(button('Try again',retry),button('Save a copy',exportRecovery));warning.append(text,actions);document.body.prepend(warning)}
   warning.firstElementChild.textContent=message;
  }
  function clearWarning(){if(!unresolved()){warning?.remove();warning=null}}
  function write(key,value){
   if(recovery||suspended)return;
   key=String(key);value=value===null?null:String(value);
-  if(strict){try{if(value===null)base.removeItem(key);else base.setItem(key,value);if(value===null)original.delete(key);else original.set(key,value)}catch(e){notify('The change was not saved. Existing saved data is being preserved. Retry the save or export your data.');throw e}return}
+  if(strict){try{if(value===null)base.removeItem(key);else base.setItem(key,value);if(value===null)original.delete(key);else original.set(key,value)}catch(e){full=isFull(e);notify();throw e}return}
   const deferred=pending.size>0;pending.set(key,value);
   if(deferred){notify();return}
-  try{if(value===null)base.removeItem(key);else base.setItem(key,value);pending.delete(key);if(value===null)original.delete(key);else original.set(key,value);clearWarning()}catch(e){notify()}
+  try{if(value===null)base.removeItem(key);else base.setItem(key,value);pending.delete(key);if(value===null)original.delete(key);else original.set(key,value);clearWarning()}catch(e){full=isFull(e);notify()}
  }
  const storage={
   getItem(key){if(recovery)return null;key=String(key);if(pending.has(key))return pending.get(key);try{return base.getItem(key)}catch(e){readError=e;recovery=true;showRecovery();return null}},
@@ -206,10 +209,10 @@ function createMealPersistence(provider){
  }catch(e){readError=e;recovery=true}}
  function transaction(action){
   if(recovery)throw Error('Saved data is unreadable. Use the recovery interface first.');
-  if(pending.size)throw Error('There are unsaved changes. Use Retry Save before this operation.');
+  if(pending.size)throw Error('Some changes aren’t saved yet. Tap Try again at the top first.');
   const before=capture(),wasStrict=strict;if(recovery)throw Error('Saved data became unreadable. Use recovery before making further changes.');strict=true;
   try{const result=action();clearWarning();return result}
-  catch(e){const after=capture();original=new Map(before);pending=new Map();for(const key of new Set([...before.keys(),...after.keys()]))if((before.get(key)??null)!==(after.get(key)??null))pending.set(key,before.get(key)??null);notify('The change was not saved. Your previous data has been kept where possible. Retry saving before closing this page.');throw e}
+  catch(e){const after=capture();original=new Map(before);pending=new Map();for(const key of new Set([...before.keys(),...after.keys()]))if((before.get(key)??null)!==(after.get(key)??null))pending.set(key,before.get(key)??null);full=isFull(e);notify((full?'This device has no room left to save. ':'')+'That change wasn’t saved. Everything you saved before is safe. Keep the app open and tap Try again.');throw e}
   finally{strict=wasStrict}
  }
  function offerRetry(action,details){
@@ -230,7 +233,7 @@ function createMealPersistence(provider){
    }
    if(journalCleanupPending){base.removeItem(JOURNAL_KEY);journal=null;journalRaw=null;journalCleanupPending=false}
    clearWarning();
-  }catch(e){notify('Changes are still not saved. '+(e.message||'Storage is unavailable.')+' Keep this page open, retry, or export your data.')}
+  }catch(e){full=isFull(e);notify('Still not saved. '+(full?'This device has no room left. ':(e.message||'Saving isn’t working right now.')+' ')+'Keep the app open. Tap Save a copy to keep your changes in a file.')}
   finally{retrying=false}
  }
  function reload(){if(hasDrafts())throw Error('Unsaved editor changes are still open. Save or cancel them before reloading.');suspended=true;window.dispatchEvent(new Event('mealRotationBeforeStorageReset'));location.reload()}
@@ -287,7 +290,7 @@ function createMealPersistence(provider){
   if(!journalReplacementVerified){failStartup(Error('Recovery replacement has not been verified. Original recovery information is retained.'));return}
   try{startupValidator(Object.fromEntries(readRaw()))}catch(error){failStartup(error);return}
   try{base.removeItem(JOURNAL_KEY);journal=null;journalRaw=null;journalCleanupPending=false}
-  catch(e){journalCleanupPending=true;notify('The original recovery snapshot is still retained. Retry Save to finish recovery cleanup, or export it before closing this page.')}
+  catch(e){journalCleanupPending=true;notify('Your recipes are restored. One last cleanup step didn’t finish. Tap Try again.')}
  }
  function failStartup(error){readError=error;recovery=true;showRecovery()}
  function showRecovery(actions=recoveryActions){

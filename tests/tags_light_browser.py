@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
     errors = []
     for page_name in ['index.html']:  # test page keeps its globals private; its code is a mirror
-        p = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+        p = sw.keep_all(b.new_context(viewport={'width': 412, 'height': 860})).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/' + page_name); p.wait_for_timeout(1500)
         p.evaluate("()=>{if(!cats.includes('Dinners'))cats.push('Dinners');meals.push({id:id++,name:'Beef Stew',cat:'Dinners',rotation:true,labels:['Entrees','Freezer'],ingredients:['1 lb beef'],instructions:[{type:'step',text:'Cook.'}]});meals.push({id:id++,name:'Entree Salad',cat:'Dinners',rotation:true,labels:[],ingredients:['lettuce'],instructions:[]});persist();render()}")
         p.wait_for_timeout(400)
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
         assert p.evaluate("%s.labels" % meal) == ['Entrees', 'Kid favorite'], p.evaluate("%s.labels" % meal)
         p.context.close()
     # setup: 8 groups on 7 nights -> one group per night, the extra one waits without a night (v953)
-    p = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+    p = sw.keep_all(b.new_context(viewport={'width': 412, 'height': 860})).new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
     p.goto(BASE + '/index.html'); p.wait_for_timeout(1500)
     sw.to_kinds(p)
     for th in ['Tacos', 'Pasta', 'Soup', 'Pizza', 'Curry', 'Stir-fry', 'Burgers', 'Casserole']:
@@ -71,7 +71,7 @@ for c in C:
 board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': L, 'labels': [], 'cards': C, 'checklists': K}, board); board.close()
 with _spw() as pw:
     b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox']); errs = []
-    x = b.new_context(viewport={'width': 412, 'height': 860}).new_page(); x.on('pageerror', lambda e: errs.append(str(e)))
+    x = sw.keep_all(b.new_context(viewport={'width': 412, 'height': 860})).new_page(); x.on('pageerror', lambda e: errs.append(str(e)))
     x.goto(BASE + '/index.html'); x.wait_for_timeout(1500)
     sw.to_recipes(x)
     with x.expect_file_chooser() as chosen: x.locator('.setup-import-row', has_text='Recipe file').click()

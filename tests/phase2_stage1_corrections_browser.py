@@ -163,9 +163,9 @@ def storage_and_validation(browser,name):
  c,p,errors,prefix=setup(browser,name,multi=True);p.evaluate('weekTest.check();correctionTest.scale(1)');expected=progress(p);durable=p.evaluate('prefix=>window.localStorage.getItem(prefix+"mealRotationPlansV1")',prefix)
  p.evaluate('''()=>{window.correctionNativeSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(String(k).startsWith('mealRotation'))throw Error('synthetic quota');return correctionNativeSet.call(this,k,v)}}''')
  p.evaluate('weekTest.empty()');assert p.locator('#mealSaveWarning').is_visible();assert p.evaluate('prefix=>window.localStorage.getItem(prefix+"mealRotationPlansV1")',prefix)==durable
- with p.expect_download() as download:p.locator('#mealSaveWarning').get_by_role('button',name='Export Data for Recovery',exact=True).click()
+ with p.expect_download() as download:p.locator('#mealSaveWarning').get_by_role('button',name='Save a copy',exact=True).click()
  payload=Path(download.value.path()).read_text();assert 'groceryChecks' in payload
- p.evaluate('()=>{Storage.prototype.setItem=correctionNativeSet}');p.locator('#mealSaveWarning').get_by_role('button',name='Retry Save',exact=True).click();p.reload();p.evaluate('weekTest.resume()');assert progress(p)==expected
+ p.evaluate('()=>{Storage.prototype.setItem=correctionNativeSet}');p.locator('#mealSaveWarning').get_by_role('button',name='Try again',exact=True).click();p.reload();p.evaluate('weekTest.resume()');assert progress(p)==expected
  p.evaluate('weekTest.empty()');before=p.evaluate('weekTest.storage()');bad=copy.deepcopy(before);plans=json.loads(bad['mealRotationPlansV1']);plans['plans'][0]['weekSchedule']['slots']['Tuesday::Rice']['groceryChecks']={'not a source':True};bad['mealRotationPlansV1']=json.dumps(plans)
  try:p.evaluate('weekTest.validate',bad);raise AssertionError('malformed hidden checks accepted')
  except Exception as error:assert 'Invalid grocery source' in str(error),error

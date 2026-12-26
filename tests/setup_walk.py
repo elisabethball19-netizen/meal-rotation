@@ -17,9 +17,14 @@ def pick_nights(p, nights=None, how='Sort them into groups'):
     for day in nights or ['Every night']: tap(p, day, 120)
 
 
-def to_kinds(p, nights=None, how='Sort them into groups', bring=None):
+def to_kinds(p, nights=None, how='Sort them into groups', bring=None, last='Next'):
     """Up to 'What kinds of groups?' (or the starter recipes when split). bring(p) adds recipes on the first step."""
     to_recipes(p)
     if bring: bring(p); tap(p, 'Next')
     else: tap(p, 'No recipes yet')
-    pick_nights(p, nights, how); tap(p, 'Next')
+    pick_nights(p, nights, how); tap(p, last)
+
+
+def keep_all(ctx):
+    """The test app cuts a big import to 30 (v1006); these tests need every recipe."""
+    ctx.add_init_script("try{sessionStorage.setItem('mealRotationTestImportAll','1')}catch(e){}"); return ctx

@@ -16,7 +16,7 @@ def no_offer(page):
 def run(b, file):
     errors = []
     def page():
-        p = no_offer(b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page()); p.on('pageerror', lambda e: errors.append(str(e)))
+        p = no_offer(sw.keep_all(b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2)).new_page()); p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(BASE + '/' + file); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(400); return p
     def shot(p, name):
         if SHOTS: p.screenshot(path='%s/%s-c%s.png' % (SHOTS, file.split('.')[0], name))
@@ -37,7 +37,7 @@ def run(b, file):
     assert nights(p) == ['Tuesday: Slow cooker', 'Saturday: Soup'] and ideas(p) == ['Soup + Slow cooker'], (nights(p), ideas(p)); shot(p, '1-idea'); fits(p)
     # nothing happens on cancel or phone Back
     click(p, 'Soup + Slow cooker'); name = p.get_by_label('New group name'); assert name.input_value() == 'Soup and slow cooker'; shot(p, '2-name')
-    p.go_back(); p.wait_for_timeout(300); assert step(p) == 'Step 4 of 5' and ideas(p) == ['Soup + Slow cooker'] and p.locator('[aria-modal=true]').count() == 0
+    p.go_back(); p.wait_for_timeout(300); assert step(p) == 'Step 4 of 4' and ideas(p) == ['Soup + Slow cooker'] and p.locator('[aria-modal=true]').count() == 0
     click(p, 'Soup + Slow cooker')
     name.fill('  '); click(p, 'Combine groups'); assert 'name' in p.locator('[aria-modal=true]').inner_text() and p.locator('[aria-modal=true]').count() == 1
     name.fill('dinners'); click(p, 'Combine groups'); assert 'already has that name' in p.locator('[aria-modal=true]').inner_text()
@@ -55,7 +55,7 @@ def run(b, file):
     n = no_offer(p.context.new_page()); n.on('pageerror', lambda e: errors.append(str(e))); p.close(); p = n; p.goto(BASE + '/' + file); p.locator('.setup-combine').wait_for(); p.wait_for_timeout(300)
     assert p.locator('.setup-combine .setup-added-row').count() == 2
     click(p, 'Separate Pasta and Casserole'); assert any(x.endswith(': Pasta') for x in nights(p)) and ideas(p) == ['Pasta + Casserole'], nights(p)
-    click(p, 'Next'); click(p, 'Finish'); p.wait_for_timeout(1300); d = core(p)
+    click(p, 'Finish'); p.wait_for_timeout(1300); d = core(p)
     mine = [m for m in d['meals'] if m['cat'] == long]; assert len(mine) == 35 and {m['labels'][0] for m in mine} == {'Soup', 'Slow cooker'}, len(mine)
     assert long in d['cats'] and not {'Soup', 'Slow cooker', 'Casserole'} & set(d['cats']) and len(d['meals']) == len(many), d['cats']
     assert long in p.locator('#list').inner_text() or long.upper() in p.locator('#list').inner_text().upper()

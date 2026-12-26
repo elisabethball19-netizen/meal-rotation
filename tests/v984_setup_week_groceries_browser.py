@@ -18,7 +18,7 @@ C = [{'id': 'c%d' % n, 'name': k, 'idList': 'l0', 'closed': False, 'desc': '## I
 board = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False); json.dump({'name': 'B', 'lists': [{'id': 'l0', 'name': 'Dinners'}], 'labels': [], 'cards': C}, board); board.close()
 
 def run(b, file):
-    errs = []; p = b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page(); p.on('pageerror', lambda e: errs.append(str(e)))
+    errs = []; p = sw.keep_all(b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2)).new_page(); p.on('pageerror', lambda e: errs.append(str(e)))
     p.clock.install(time=datetime.datetime(2026, 12, 25, 15, 49)); p.goto(BASE + '/' + file); p.set_default_timeout(5000); p.wait_for_timeout(1200)
     click = lambda n: (p.get_by_role('button', name=n, exact=True).click(), p.wait_for_timeout(400))
     sw.to_recipes(p)
@@ -55,7 +55,7 @@ def run(b, file):
     assert not errs, errs
 
 def data(b):
-    errs = []; p = b.new_context(viewport={'width': 360, 'height': 760}).new_page(); p.on('pageerror', lambda e: errs.append(str(e)))
+    errs = []; p = sw.keep_all(b.new_context(viewport={'width': 360, 'height': 760})).new_page(); p.on('pageerror', lambda e: errs.append(str(e)))
     p.goto(BASE + '/index.html'); p.wait_for_timeout(900)
     # setup day -> dates: none, before this week, Monday, midweek, Sunday, after the week; across a month
     out = p.evaluate("""()=>{const start=groceryWeekStart(),day=n=>{const d=parseCookingLocalDate(start);d.setDate(d.getDate()+n);return cookingLocalDate(d)},set=at=>localStorage.setItem('mealRotationSetupV1',JSON.stringify(at?{at}:{}));

@@ -23,7 +23,7 @@ def run(b, file):
     errors = []
     real = file == 'index.html'
     def page():
-        p = no_offer(b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2).new_page())
+        p = no_offer(sw.keep_all(b.new_context(viewport={'width': 360, 'height': 760}, device_scale_factor=2)).new_page())
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.clock.install(time=datetime.datetime(2026, 12, 23, 9)); p.goto(BASE + '/' + file); p.get_by_role('button', name='Get started').wait_for(); p.wait_for_timeout(500); return p
     def shot(p, name):
@@ -178,7 +178,7 @@ def run(b, file):
     # a group taken off its night stays off
     z.locator('.setup-day-card[aria-label^="Saturday:"]').click(); z.wait_for_timeout(200); z.locator('[aria-modal=true] .setup-pick', has_text='Slow cooker').click(); z.locator('.setup-pick-done').click(); z.wait_for_timeout(250)
     z = reopen(z); click(z, 'Back'); click(z, 'Next'); assert 'Slow cooker' in z.locator('.setup-loose .setup-loose-name').all_inner_texts(), labels(z)
-    click(z, 'Next'); click(z, 'Finish'); z.wait_for_timeout(1500); d = core(z); by = {}
+    click(z, 'Finish'); z.wait_for_timeout(1500); d = core(z); by = {}
     for m in d['meals']: by[m['cat']] = by.get(m['cat'], 0) + 1
     mine = [m for m in d['meals'] if m['name'].startswith('Dish ')]
     assert len(mine) == len(many) and all(m['labels'] and m['cat'] for m in mine), by
@@ -188,8 +188,8 @@ def run(b, file):
     u = page(); sw.to_recipes(u)
     items = [{'@type': 'Recipe', 'name': 'Stew number %d' % n, 'keywords': 'Main', 'recipeIngredient': ['1 lb beef'], 'recipeInstructions': ['Cook the beef.']} for n in range(8)]
     pick(u, 'mine.json', json.dumps(items).encode()); assert '8 recipes ready' in u.locator('#onboardingWelcome').inner_text()
-    click(u, 'Next'); sw.pick_nights(u); click(u, 'Next'); u.locator('.onboarding-themes input:checked').evaluate_all("els=>els.forEach(e=>e.click())"); click(u, 'Next'); click(u, 'Next')
-    assert title(u) == 'Your week is ready' and u.locator('.setup-starters').count() == 0, title(u); shot(u, '10-ready')
+    click(u, 'Next'); sw.pick_nights(u); click(u, 'Next'); u.locator('.onboarding-themes input:checked').evaluate_all("els=>els.forEach(e=>e.click())"); click(u, 'Next')
+    assert title(u) == 'Schedule your groups' and u.locator('#onboardingStep').inner_text() == 'Step 4 of 4', title(u); shot(u, '10-ready')  # v1006: no starter step
     click(u, 'Finish'); u.wait_for_timeout(1000); assert len(core(u)['meals']) == 8
     assert not errors, errors
     print('PASS', file)
