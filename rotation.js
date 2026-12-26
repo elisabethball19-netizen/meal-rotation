@@ -1232,7 +1232,7 @@ function openHelpModal(){
   ['Merged items',['When items are in store sections, similar ones share a row, like lime juice and lime wedges. Tap the row to see each one, or to unmerge them. To merge others, tap ',art(appIconSvg.more),' and Merge items. The app remembers both.']],
   ['Tap a section name','Tap a name like Produce to close that section, and again to open it.'],
   ['Your store’s sections',['When items are in store sections, hold an item or a section name and drag it. The app remembers the order. Tap ',art(appIconSvg.more),' and Store sections to add, rename or delete one.']],
-  ['More than one store',['Tap ',art(appIconSvg.more),' and Stores to name the stores you shop at. Your list then has a button for each store. To move one item, hold it and pick its store.']],
+  ['More than one store',['Tap ',art(appIconSvg.more),' and Stores to name the stores you shop at. Your list then has a tab for each store, and each tab has its own sections. To move one item, hold it and pick its store. The app remembers it for next time.']],
   ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],
   ['Store links','Turn them on in Settings, under Groceries, to look up each item at your store.']
  ]:page==='ai'?[
