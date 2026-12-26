@@ -5147,7 +5147,7 @@ function groupsPageSearchBox(){
  panel.append(ingRow,list);
  /* v872 (her 1:36 PM): an X clears the search; the bar stays. v887 (her note 2026-12-19 8:44 PM): back inside the box, medium size, shown while there is text */const clear=document.createElement('button');clear.type='button';clear.className='iconbtn groups-search-clear';setIconButton(clear,'cancel','Clear search');clear.hidden=!input.value;clear.addEventListener('pointerdown',e=>e.preventDefault());/* keeps the box focused so the tap lands */clear.onclick=()=>{input.value='';groupsPageSearch='';clear.hidden=true;list.replaceChildren();closeResults()};
  const line=document.createElement('div');line.className='groups-page-filter-row groups-search-line';line.append(input,clear);box.append(line,panel);
- /* v1008 (her note 2026-12-25 10:09 PM): the results no longer close with the keyboard. They stay, and grow into its space, until a result, the X, a tap outside or
+ /* v1009 (her note 2026-12-25 10:09 PM): the results no longer close with the keyboard. They stay, and grow into its space, until a result, the X, a tap outside or
     another Back. Back has its own step while they are open, like a pop-up. */
  let layer=null,watch=null;
  const fit=()=>{if(!layer)return;const vv=window.visualViewport,nav=document.getElementById('mealBottomNav'),seen=vv?vv.offsetTop+vv.height:innerHeight,floor=Math.min(seen,nav?.offsetHeight?nav.getBoundingClientRect().top:innerHeight);panel.style.maxHeight=Math.max(100,floor-Math.max(0,panel.getBoundingClientRect().top)-8)+'px'};

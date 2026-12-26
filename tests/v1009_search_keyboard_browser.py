@@ -1,20 +1,20 @@
-"""v1008 (her note 2026-12-25 10:09 PM): lowering the phone keyboard no longer closes the Recipes search results. They stay open and grow into the
+"""v1009 (her note 2026-12-25 10:09 PM): lowering the phone keyboard no longer closes the Recipes search results. They stay open and grow into the
 space down to the bottom bar, the floating + is hidden meanwhile, and they close on a result, the X, a tap outside, Escape or another Back.
 The keyboard is imitated by a shorter window. Checks both app files, that no Back step is left over, and that the page does not jump.
-Run: python3 tests/v1008_search_keyboard_browser.py  (360px shots in /tmp/v1008)"""
+Run: python3 tests/v1009_search_keyboard_browser.py  (360px shots in /tmp/v1009)"""
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 import sides_batch127_browser as sb  # noqa: E402
-OUT = Path('/tmp/v1008'); OUT.mkdir(parents=True, exist_ok=True)
-sb.fixture.HOOK += "window.v1008={run:code=>eval(code)};"
+OUT = Path('/tmp/v1009'); OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += "window.v1009={run:code=>eval(code)};"
 
 
 def run(browser, name):
     tag = name.split('.')[0]
     c, p, errors, _ = sb.open_page(browser, name); p.set_viewport_size({'width': 360, 'height': 740})
-    ev = lambda code: p.evaluate('c=>v1008.run(c)', code)
+    ev = lambda code: p.evaluate('c=>v1009.run(c)', code)
     ev("cats.push('Zdrinks');for(let i=0;i<30;i++)meals.push({id:900+i,name:'Lemonade number '+i+(i==3?' with a very long name that wraps onto a second line':''),cat:'Zdrinks',rotation:true,recipeStatus:'rotation',ingredients:i==5?['1 cup zzqmint']:[]});for(let g=0;g<12;g++)cats.push('Filler '+g);persist();syncIngredientMaster();showTop=true;render()"); p.wait_for_timeout(500)
     for tab in ('grocery', 'groups'): p.locator('#mealBottomNav [data-destination=%s]' % tab).click(); p.wait_for_timeout(400)
     bar = p.locator('.groups-page-search'); panel = p.locator('.groups-search-panel'); nav = p.locator('#mealBottomNav'); fab = p.locator('.add-recipe-fab')
