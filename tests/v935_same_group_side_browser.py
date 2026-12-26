@@ -36,7 +36,7 @@ def run(b, name):
     p.screenshot(path=OUT / (tag + '-card.png')); print('next', p.evaluate('sg.next()'))
     nxt = p.evaluate('sg.next()'); assert {e[0] for e in nxt if not e[3]} == {'Tuesday', 'Thursday'}, nxt
     # skip the main meal: its side goes too; restore brings both
-    expand(); card().get_by_role('button', name='Skip meal').click(); p.wait_for_timeout(800); s = now(); assert not [e for e in s if e[0] == 'Tuesday'], s; assert SIDE not in [e[2] for e in s if e[3]]
+    expand(); card().get_by_role('button', name='Empty day').click(); p.wait_for_timeout(800); s = now(); assert not [e for e in s if e[0] == 'Tuesday'], s; assert SIDE not in [e[2] for e in s if e[3]]
     g = p.evaluate('sg.groc()'); assert main not in g and SIDE not in g, g
     p.locator('#undo').click(); p.wait_for_timeout(600); assert now() == after, now()
     # a swap moves the main meal with its side

@@ -1209,7 +1209,7 @@ function openHelpModal(){
    [art(appIconSvg.grocery),'Groceries',groups?'Choose what to buy for the meal.':'Choose what to buy for the meal this week.'],
    groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, or swap days.'],
    [art(appIconSvg.scale),'Scale','Make more or less.'],
-   groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Skip meal','Leave the day empty.'],
+   groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Empty day','Take the meal off that day.'],
    ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
    [heart.firstElementChild,'Favorite',plans?'Have it come around more often.':'Mark the ones you love. Filter can show just those.'],
    [art(needsTweakingIconSvg()),'Adjust','Mark it to tweak next time.'],
@@ -1537,7 +1537,7 @@ function ownMealsEnd(plan){
  if(Object.keys(pins).length)plan.pinnedMealsV1=pins;else delete plan.pinnedMealsV1;
  // Nothing is planned onto days that have already passed.
  const today=cookingLocalDate(new Date()),start=mealPlanWeekStart(plan);emptyWholeDays(plan,weekdays.filter(day=>!kept.has(day)&&cookingLocalDate(cookingDateInWeek(day,start))<today&&[].concat(plan.weekdayCategories[day]).some(group=>cats.includes(group))));
- const pending=plan.pendingNextWeekV1;if(pending)pending.choices=Object.fromEntries(Object.values(pending.choices||{}).map(choice=>{const seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===choice.day),turn=seq&&nextSequenceTurn(plan,seq),cat=turn?sequenceGroup(seq.groups[turn.index]):[].concat(plan.weekdayCategories[choice.day]).find(group=>cats.includes(group))||null;return [pendingChoiceKey(choice.day,cat),{...choice,groupId:cat?groupIdentity(cat,true):'@day'}]}));
+ const pending=plan.pendingNextWeekV1;if(pending)pending.choices=Object.fromEntries(Object.values(pending.choices||{}).filter(choice=>!choice.empty)/* v1025: a skipped day fills in like any empty one */.map(choice=>{const seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===choice.day),turn=seq&&nextSequenceTurn(plan,seq),cat=turn?sequenceGroup(seq.groups[turn.index]):[].concat(plan.weekdayCategories[choice.day]).find(group=>cats.includes(group))||null;return [pendingChoiceKey(choice.day,cat),{...choice,groupId:cat?groupIdentity(cat,true):'@day'}]}));
  return kept;
 }
 function setAppPlansMeals(on,days=null){

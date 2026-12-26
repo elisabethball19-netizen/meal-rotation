@@ -32,7 +32,7 @@ def run(browser, name):
     print(tag, order)
     shuf = ev("(()=>{const b=[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].find(x=>/^Change meal/.test(x.getAttribute('aria-label')||''));return !!b&&b.innerHTML.includes('c4 0 6.5 12')})()")
     assert shuf, 'v726: Change meal uses the shuffle icon'
-    assert [o.split(' ')[0] for o in order[:7]] == ['Open','Edit','Change','Groceries','Ask','Skip','Scale'], order  # v824: current names (Groceries, Skip meal)
+    assert [o.split(' ')[0] for o in order[:7]] == ['Open','Edit','Change','Groceries','Ask','Empty','Scale'], order  # v824: current names (Groceries, Empty day)
     assert not grid['labelShown'], 'no label text shown'
     pitch = ev("(()=>{const b=[...document.querySelector('.plan-meal-card .shared-meal-action-grid').children].filter(x=>x.offsetParent);return Math.round(b[4].getBoundingClientRect().top-b[0].getBoundingClientRect().top)})()")
     print(tag, 'row pitch', pitch)

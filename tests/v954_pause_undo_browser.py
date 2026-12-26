@@ -1,4 +1,4 @@
-"""v954 (S262): pausing a meal in Meal Groups shows 'X paused' with Undo (one meal, a swipe, or several selected); Resume and Skip meal show nothing.
+"""v954 (S262): pausing a meal in Meal Groups shows 'X paused' with Undo (one meal, a swipe, or several selected); Resume and Empty day show nothing.
 Run: python3 tests/v954_pause_undo_browser.py (360px shots in /tmp/v954)"""
 import sys
 from pathlib import Path
@@ -36,9 +36,9 @@ def run(b, name):
     for some in (ids[:2], ids[:1]):
         before = whole(); ev("showTop=false;beginRecipeBulkGroup('Rice',null,'rotation');for(const i of %s)selectRecipeBulkFromGroup(meals.find(m=>String(m.id)===i),'Rice');pauseResumeBulkSelected();0" % some); p.wait_for_timeout(600)
         assert all(status(i) == 'up-next' for i in some) and text() == ('2 meals paused' if len(some) == 2 else nm(some[0]) + ' paused'), text(); undone(before)
-    # Skip meal on a week card shows no note
+    # Empty day on a week card shows no note
     ev("showTop=true;renderList({readOnly:true});0"); p.wait_for_timeout(400); card = p.locator('.plan-meal-card[data-meal-id]').first; card.locator('.meal-actions-toggle').first.click(); p.wait_for_timeout(400)
-    p.get_by_role('button', name='Skip meal').first.click(); p.wait_for_timeout(500); assert note.count() == 0, 'Skip shows no note'
+    p.get_by_role('button', name='Empty day').first.click(); p.wait_for_timeout(500); assert note.count() == 0, 'Skip shows no note'
     assert not errors, errors; print('PASS', name); c.close()
 
 if __name__ == '__main__':

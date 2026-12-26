@@ -100,13 +100,13 @@ def run(b, name):
     # remembered: a bigger dinner every time, times the nights
     scale('Monday', value='6', week=False); assert ['Mon', a[0], 6] in ev('bk.sizes()') and '"defaults":{"' in ev('bk.scales()') and ':2}' in ev('bk.scales()'), ev('bk.scales()'); undo(); assert now() == saved
     # Skip, Restore, Change meal on a leftovers night
-    ev('bk.show()'); expand('Tuesday'); shot('night'); card('Tuesday').get_by_role('button', name='Skip meal').click(); wait(500); assert now()['nights']['Tuesday'] == 'skipped' and ['Mon', a[0], 2] in ev('bk.sizes()')
+    ev('bk.show()'); expand('Tuesday'); shot('night'); card('Tuesday').get_by_role('button', name='Empty day').click(); wait(500); assert now()['nights']['Tuesday'] == 'skipped' and ['Mon', a[0], 2] in ev('bk.sizes()')
     ev('bk.show()'); expand('Tuesday'); card('Tuesday').get_by_role('button', name='Restore meal').click(); wait(500); assert now() == saved
     ev('bk.show()'); expand('Tuesday'); card('Tuesday').get_by_role('button', name='Change meal').click(); wait(500); d = p.get_by_role('dialog').last; d.locator('.weekday-chooser-search').fill('Rice E'); wait(); d.locator('.weekday-meal-choice[data-meal-id]', has_text='Rice E').click(); d.get_by_role('button', name='Save').click(); wait(800); w = now(); assert 'Tuesday' not in w['nights'] and ['Tue', 'Rice E', 1] in ev('bk.sizes()') and ['Mon', a[0], 2] in ev('bk.sizes()'), w
     undo(); assert now() == saved, now()
     # a day left empty (a trip) eats nothing; a skipped cooking night leaves nothing
     ev("bk.empty('Wednesday')"); wait(); assert now()['nights']['Wednesday'] == 'skipped'; ev("bk.back('Wednesday')"); wait(); assert now() == saved
-    ev('bk.show()'); expand('Monday'); card('Monday').locator('.shared-meal-actions').get_by_role('button', name='Skip meal').click(); wait(600); w = now(); assert w['nights']['Tuesday'] == 'nothing' and w['cooks']['Monday'] == [], w; undo(); assert now() == saved, now()
+    ev('bk.show()'); expand('Monday'); card('Monday').locator('.shared-meal-actions').get_by_role('button', name='Empty day').click(); wait(600); w = now(); assert w['nights']['Tuesday'] == 'nothing' and w['cooks']['Monday'] == [], w; undo(); assert now() == saved, now()
     # the extra recipe: next recipe, Undo, its own size
     extra = t[1][0]; ev('bk.show()'); expand('Thursday'); shot('cook'); card('Thursday').get_by_role('button', name='Next recipe').click(); wait(500); w = now(); assert w['cooks']['Thursday'][1][0] not in (extra, t[0][0]) and w['nights']['Friday'] == w['cooks']['Thursday'][1][0], w; undo(); assert now() == saved
     # Bad leftovers: this week stays, later cooking nights skip it, Undo; the editor has it too
