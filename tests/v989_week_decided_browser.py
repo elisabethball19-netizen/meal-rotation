@@ -1,6 +1,6 @@
 """Mark a week's meals as decided (first tester's idea, 2026-12-25). Both app files at 360px, fixed clock (Fri Dec 25 2026, week starts Monday):
 the button, both checks, Undo / Redo, reload, changes made on the week's page, a pick made elsewhere, meals the app changes itself, Start next week with a
-meal carried over, separate tabs, the Shopping List's week, backups, nothing to mark, and the top line on one row.
+meal carried over, separate tabs, no check on the Shopping List, backups, nothing to mark, and the top line on one row.
 Run: python3 -m http.server 8765, then python3 tests/v989_week_decided_browser.py [index.html|meal-rotation-test.html]"""
 import datetime, json, os, sys
 from playwright.sync_api import sync_playwright
@@ -52,20 +52,19 @@ def run(b, file):
     nav('groups'); other = ev("""()=>{const plan=mealPlans.find(p=>p.id===activePlanId),e=decidedWeekEntries(plan,1)[0],m=meals.find(m=>m.cat===e.cat&&m.id!==e.meal.id);
       applyRecipeBulk([String(m.id)],{},{mealSelection:{planId:plan.id,week:1,day:e.day,category:e.cat,mealId:String(m.id)}});return m.name}"""); p.wait_for_timeout(300); nav('top')
     assert names(1)[0] == other and marks() == [True, True], (names(1), other, marks())
-    # Shopping List week
-    line = p.locator('.grocery-week-line'); on = lambda: line.locator('.week-decided-mark').count() == 1; setp = lambda v: (ev("v=>{saveGroceryPeriod(v);groceryPeriod=v;renderList()}", v), p.wait_for_timeout(200))
-    nav('grocery'); assert on() and line.inner_text().replace('\n', '').startswith('This week') and 'decided' in line.get_attribute('aria-label')
-    for v in ('next', 'both'): setp(v); assert on() and ev("document.querySelector('.grocery-week-line>span').offsetHeight") < 25, (v, line.inner_text()); shot('shop-' + v); assert ev('document.documentElement.scrollWidth') == 360
-    nav('top'); week(1); btn.click(); nav('grocery'); assert not on() and 'decided' not in line.get_attribute('aria-label'); setp('current'); assert on()
-    nav('top'); week(1); btn.click(); week(0)
+    # the Shopping List's week has no check (her note 2026-12-25), decided or not
+    line = p.locator('.grocery-week-line'); plain = lambda: line.locator('.week-decided-mark').count() == 0 and '\u00b7' in line.inner_text() and 'decided' not in line.get_attribute('aria-label')
+    nav('grocery'); assert line.inner_text().startswith('This week')
+    for v in ('current', 'next', 'both'): ev("v=>{saveGroceryPeriod(v);groceryPeriod=v;renderList()}", v); p.wait_for_timeout(200); assert plain(), (v, line.inner_text()); shot('shop-' + v)
+    nav('top'); assert marks() == [True, True]
     # backup keeps it, an older backup has none, a broken one is refused
     data = ev('JSON.parse(captureState())'); plans = ev("JSON.parse((typeof testStorage==='undefined'?localStorage:testStorage).getItem(mealPlansKey))"); assert len(plans['plans'][0]['decidedWeeksV1']) == 2
     check = lambda rec: ev("""([d,plans,rec])=>{const x=JSON.parse(JSON.stringify(plans));if(rec===null)delete x.plans[0].decidedWeeksV1;else if(rec!=='same')x.plans[0].decidedWeeksV1=rec;try{validateBackupCore({...d,mealPlans:x});return 'ok'}catch(e){return e.message}}""", [data, plans, rec])
     assert check('same') == check(None) == 'ok', (check('same'), check(None))
     for bad in ([], {'x': {'menu': {}}}, {'2026-12-21': 1}, {'2026-12-21': {'at': ''}}): assert check(bad) == 'Invalid decided weeks', (bad, check(bad))
-    # a second tab has its own marks; the Shopping List waits for both
+    # a second tab has its own marks
     ev("""()=>{const a=mealPlans[0];mealPlans.push({...JSON.parse(JSON.stringify(a)),id:'lunch',name:'Lunch'});delete mealPlans[1].decidedWeeksV1;showMealPlanTabs=true;saveActiveMealPlan();loadMealPlan('lunch')}"""); p.wait_for_timeout(400)
-    assert marks() == [False, False]; nav('grocery'); assert not on(); nav('top'); btn.click(); assert marks() == [True, False]; nav('grocery'); assert on(); nav('top')
+    assert marks() == [False, False]; btn.click(); assert marks() == [True, False]
     ev("()=>{loadMealPlan(mealPlans[0].id);mealPlans=mealPlans.filter(p=>p.id!=='lunch');saveActiveMealPlan();renderList()}"); assert marks() == [True, True]
     # Start next week (due Saturday): one row at the top; one meal not cooked comes along; next week's mark is now this week's
     p.clock.set_fixed_time(datetime.datetime(2026, 12, 26, 9, 0)); ev('renderList()'); tops = ev("[...document.querySelector('.rotation-week-controls').children].map(e=>Math.round(e.getBoundingClientRect().top+e.getBoundingClientRect().height/2))")
