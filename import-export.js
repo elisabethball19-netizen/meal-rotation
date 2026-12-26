@@ -477,7 +477,7 @@ async function exportRecipeBackup(data,filename='meal-rotation-backup.json'){/* 
 
 
 function recipeImportNotice(message,reviewMeals=[]){
- if(mealPersistence.unsaved)message='Changes are only in memory and have not been saved. Use Retry Save before closing this page. '+message;
+ if(mealPersistence.unsaved)message='Your latest changes aren’t saved yet. Tap Try again at the top before closing the app. '+message;
  const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;background:#0008;z-index:16500;display:flex;align-items:center;justify-content:center;padding:18px';
  const panel=document.createElement('div');panel.setAttribute('role','alertdialog');panel.setAttribute('aria-modal','true');panel.style.cssText='width:100%;max-width:450px;padding:22px;background:white;color:#242424;border-radius:14px;box-shadow:0 12px 35px #0003';
  const msg=document.createElement('p');msg.textContent=message;msg.style.cssText='font-size:17px;margin:0 0 22px';
@@ -664,7 +664,7 @@ function showRecipeImportSelection(items,filename){
  const tags=[...new Set(items.flatMap(recipeImportTags))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
  const dialog=recipeImportDialog('Choose meal groups'),overlay=dialog.overlay,box=dialog.panel;overlay.id='recipeImportDialog';box.replaceChildren();
  const title=document.createElement('h2');title.id='recipeImportTitle';title.textContent='Choose meal groups';title.style.cssText='font-size:21px;margin:0;display:flex;justify-content:space-between;align-items:center';const close=document.createElement('button');close.type='button';close.className='iconbtn';setIconButton(close,'cancel','Close import review');close.onclick=()=>dialog.close();title.append(close);box.append(title);
- const subtitle=document.createElement('p');subtitle.textContent=items.length+' recipes found. Choose which groups to import.';subtitle.style.cssText='font-size:14px;color:#666;margin:0';box.append(subtitle);
+ const subtitle=document.createElement('p');subtitle.textContent=testImportNote+items.length+' recipes found. Choose which groups to import.';subtitle.style.cssText='font-size:14px;color:#666;margin:0';box.append(subtitle);
  const summary=document.createElement('p');summary.style.cssText='font-size:13px;color:#666;margin:0';box.append(summary);
  const toolbar=document.createElement('div');toolbar.className='bulk-import-selection';toolbar.style.cssText='display:flex;gap:8px;align-items:center';
  const all=document.createElement('button');all.type='button';all.className='iconbtn';all.innerHTML=grocerySelectionIcon(true);all.title='Select all groups';all.setAttribute('aria-label',all.title);
@@ -919,7 +919,19 @@ function recipeImportLikelySide(record){
  if(tags.length)return false; // Explicit metadata is stronger than a name guess.
  return /^(?:(?:easy|simple|crispy|garlic|herbed|buttery)\s+)*(?:roasted|steamed|mashed|sauteed|sautéed)\s+(?:potatoes|carrots|broccoli|asparagus|vegetables)\b/i.test(record.name||'');
 }
+/* v1005 (her ask 2026-12-25 9:50 PM): the test app is only for trying the steps, and it shares its room with the regular app, so a big import is cut to 30: a few
+   sides, then up to four from each of the largest groups (setup needs three or more of a kind to suggest a group). */
+let testImportNote='';
+function testImportSample(items){
+ testImportNote='';if(typeof TEST_PREFIX!=='string'||items.length<=30||window.sessionStorage.getItem('mealRotationTestImportAll'))return items;
+ const keep=new Set(items.filter(r=>setupRole(r)==='side').slice(0,4)),groups=new Map();
+ for(const r of items)if(!keep.has(r)){const key=recipeImportTags(r)[0]||'';groups.set(key,[...(groups.get(key)||[]),r])}
+ const order=[...groups.values()].sort((a,b)=>b.length-a.length);
+ for(let from=0;keep.size<30;from+=4)for(const group of order)for(const r of group.slice(from,from+4))if(keep.size<30)keep.add(r);
+ testImportNote='Test app: kept 30 of '+items.length+' recipes. ';return items.filter(r=>keep.has(r));
+}
 async function reviewRecipeImportItems(items,filename,fromAdd=false){
+ items=testImportSample(items);
  if(typeof setupTakesImport==='function'&&setupTakesImport(items))return; // v556: first-run setup sorts the import itself
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);

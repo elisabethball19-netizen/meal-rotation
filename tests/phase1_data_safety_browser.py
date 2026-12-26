@@ -109,23 +109,23 @@ def failures(browser,name):
  for action in ['rename','preferences','scale','checks','timer']:
   c,p,errors,prefix=f.setup(browser,name,360);before=native(p,prefix);fail_writes(p)
   p.evaluate('safetyTest.'+action+'()');assert p.locator('#mealSaveWarning').is_visible();assert native(p,prefix)==before
-  with p.expect_download() as dl:p.locator('#mealSaveWarning').get_by_role('button',name='Export Data for Recovery',exact=True).click()
+  with p.expect_download() as dl:p.locator('#mealSaveWarning').get_by_role('button',name='Save a copy',exact=True).click()
   exported=json.loads(Path(dl.value.path()).read_text());assert exported['unsaved']
-  p.locator('#mealSaveWarning').get_by_role('button',name='Retry Save',exact=True).click();assert p.locator('#mealSaveWarning').is_visible() and native(p,prefix)==before
-  p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Retry Save',exact=True).click();assert not p.locator('#mealSaveWarning').count();after=native(p,prefix);assert after!=before
+  p.locator('#mealSaveWarning').get_by_role('button',name='Try again',exact=True).click();assert p.locator('#mealSaveWarning').is_visible() and native(p,prefix)==before
+  p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Try again',exact=True).click();assert not p.locator('#mealSaveWarning').count();after=native(p,prefix);assert after!=before
   p.reload();assert not p.locator('#mealDataRecovery,#mealSaveWarning').count();assert not errors,errors;c.close()
  # Strict bulk failure rolls back instead of leaving a partial commit; explicit retry commits the whole proposal.
  c,p,errors,prefix=f.setup(browser,name,360);before=native(p,prefix);fail_writes(p,['mealRotationDataV1'],True)
  try:p.evaluate('safetyTest.bulk()');raise AssertionError('Expected transactional write failure')
  except Exception as e:assert 'Injected quota failure' in str(e),e
- assert native(p,prefix)==before and not next(m for m in f.state(p)['meals'] if m['id']==1).get('favorite');assert p.locator('#mealSaveWarning').is_visible();p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Retry Save',exact=True).click();p.wait_for_function('window.safetyTest && !document.getElementById("mealSaveWarning")');assert next(m for m in f.state(p)['meals'] if m['id']==1)['favorite'];assert not errors,errors;c.close()
+ assert native(p,prefix)==before and not next(m for m in f.state(p)['meals'] if m['id']==1).get('favorite');assert p.locator('#mealSaveWarning').is_visible();p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Try again',exact=True).click();p.wait_for_function('window.safetyTest && !document.getElementById("mealSaveWarning")');assert next(m for m in f.state(p)['meals'] if m['id']==1)['favorite'];assert not errors,errors;c.close()
  print('PASS',name,'quota failures preserve durable data, retain pending recipe/preferences/scales/checks/timer, export/retry/reload; strict bulk rollback/retry',flush=True)
 
 def failed_editor_and_recovery(browser,name):
  c,p,errors,prefix=f.setup(browser,name,320);p.evaluate('safetyTest.editor()');p.locator('#name').fill('Draft retained after save failure');before=native(p,prefix);fail_writes(p,['mealRotationDataV1'],True);p.locator('#save').click();p.get_by_role('alertdialog').get_by_role('button',name='OK',exact=True).click();assert p.locator('#name').input_value()=='Draft retained after save failure' and native(p,prefix)==before
- p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Retry Save',exact=True).click();p.wait_for_function('window.safetyTest && !document.getElementById("mealSaveWarning")');assert next(m for m in f.state(p)['meals'] if m['id']==1)['name']=='Draft retained after save failure';assert not errors,errors;c.close()
+ p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Try again',exact=True).click();p.wait_for_function('window.safetyTest && !document.getElementById("mealSaveWarning")');assert next(m for m in f.state(p)['meals'] if m['id']==1)['name']=='Draft retained after save failure';assert not errors,errors;c.close()
  # Removal failures also retain the desired state for Retry Save.
- c,p,errors,prefix=f.setup(browser,name,320);p.evaluate('safetyTest.timer()');before=native(p,prefix);fail_writes(p,['mealRotationCookingTimerV1']);p.evaluate('safetyTest.stopTimer()');assert native(p,prefix)==before and p.locator('#mealSaveWarning').is_visible();p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Retry Save',exact=True).click();assert not p.locator('#mealSaveWarning').count();assert not errors,errors;c.close()
+ c,p,errors,prefix=f.setup(browser,name,320);p.evaluate('safetyTest.timer()');before=native(p,prefix);fail_writes(p,['mealRotationCookingTimerV1']);p.evaluate('safetyTest.stopTimer()');assert native(p,prefix)==before and p.locator('#mealSaveWarning').is_visible();p.evaluate('restoreSafetyWrites()');p.locator('#mealSaveWarning').get_by_role('button',name='Try again',exact=True).click();assert not p.locator('#mealSaveWarning').count();assert not errors,errors;c.close()
  # A failed recovery restore must leave the raw originals available and allow retry.
  c,p,errors,prefix,_=bare(browser,name,{'mealRotationDataV1':'{broken'});before=native(p,prefix);fail_writes(p,['mealRotationDataV1'],True);backup={'version':2,**CORE,'storage':{'mealRotationDataV1':json.dumps(CORE),'mealRotationSelectedIngredientsV1':'{}'}}
  with p.expect_file_chooser() as fc:p.locator('#mealDataRecovery').get_by_role('button',name='Restore Backup',exact=True).click()

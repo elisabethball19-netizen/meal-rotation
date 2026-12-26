@@ -155,9 +155,9 @@ def failures(browser,name):
  p.evaluate('''window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(String(k).endsWith('mealRotationPlansV1'))throw Error('injected plan quota');return originalSet.call(this,k,v)};void 0''')
  p.evaluate('weekTest.once()');assert p.locator('#mealSaveWarning').is_visible()
  assert p.evaluate('prefix=>window.localStorage.getItem(prefix+"mealRotationPlansV1")',prefix)==before['mealRotationPlansV1']
- with p.expect_download() as dl:p.locator('#mealSaveWarning').get_by_role('button',name='Export Data for Recovery',exact=True).click()
+ with p.expect_download() as dl:p.locator('#mealSaveWarning').get_by_role('button',name='Save a copy',exact=True).click()
  exported=json.loads(Path(dl.value.path()).read_text());assert 'Potluck' in json.dumps(exported)
- p.evaluate('Storage.prototype.setItem=originalSet;void 0');p.locator('#mealSaveWarning').get_by_role('button',name='Retry Save',exact=True).click();p.reload()
+ p.evaluate('Storage.prototype.setItem=originalSet;void 0');p.locator('#mealSaveWarning').get_by_role('button',name='Try again',exact=True).click();p.reload()
  assert any(str(x['id']).startswith('once-') for x in rows(p))
  raw=p.evaluate('weekTest.storage()');bad=copy.deepcopy(raw);plans=json.loads(bad['mealRotationPlansV1']);plans['plans'][0]['weekSchedule']['slots']['Tuesday::Rice']['meal']['ingredients']=None;bad['mealRotationPlansV1']=json.dumps(plans)
  try:p.evaluate('weekTest.validate',bad);raise AssertionError('invalid backup accepted')
@@ -166,7 +166,7 @@ def failures(browser,name):
  p.evaluate('weekTest.editOnce()');p.get_by_role('textbox',name='One-time meal name',exact=True).fill('Unsaved picnic')
  # Draft collector used by Phase 1 includes the live one-time dialog.
  p.evaluate('''window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(String(k).endsWith('mealRotationDataV1'))throw Error('draft test');return originalSet.call(this,k,v)};weekTest.persist()''')
- with p.expect_download() as dl:p.locator('#mealSaveWarning').get_by_role('button',name='Export Data for Recovery',exact=True).click()
+ with p.expect_download() as dl:p.locator('#mealSaveWarning').get_by_role('button',name='Save a copy',exact=True).click()
  assert 'Unsaved picnic' in Path(dl.value.path()).read_text()
  p.evaluate('Storage.prototype.setItem=originalSet;void 0');p.get_by_role('dialog',name='Add One-Time Meal').get_by_role('button',name='Cancel',exact=True).click()
  assert_clean(errors);c.close();print('PASS',name,'failed plan save retains durable originals, warning/export/retry/reload, invalid temporary backup rejected unchanged, live draft recovery export',flush=True)

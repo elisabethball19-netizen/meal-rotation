@@ -4263,7 +4263,7 @@ function recipePhotoNotice(warnings){if(!warnings?.length)return;try{sessionStor
 function createMealPersistence(provider){
  const JOURNAL_KEY='mealRotationRecoveryJournalV1';
  let base,readError=null,recovery=false,strict=false,suspended=false,recoveryActions=null,startupValidator=null;
- let original=new Map(),pending=new Map(),failures=new Map(),warning=null,retrying=false,journal=null,journalRaw=null,journalCleanupPending=false,journalReplacementVerified=false;
+ let full=false,original=new Map(),pending=new Map(),failures=new Map(),warning=null,retrying=false,journal=null,journalRaw=null,journalCleanupPending=false,journalReplacementVerified=false;
  const owned=key=>typeof key==='string'&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__')&&key!==JOURNAL_KEY;
  const copy=value=>JSON.parse(JSON.stringify(value));
  function readRaw(){
@@ -4314,19 +4314,22 @@ function createMealPersistence(provider){
   if(recipePhotoStorage.refs(data).size)recipePhotoStorage.appendBackup(data).then(value=>{if(value.photos)value.notes+=' Optional recipe photos are included when available.';finish(value)},()=>finish(data));else finish(data);
  }
  function unresolved(){return pending.size>0||failures.size>0||journalCleanupPending}
- function notify(message='Changes have not been saved to this browser. Keep this page open. Retry Save or export persisted records, pending writes, failed proposals, and current editor text for recovery.'){
+ /* v1005 (her note 2026-12-25 9:41 PM): what happened, what is safe, what to tap */
+ const isFull=e=>e?.name==='QuotaExceededError'||e?.code===22||e?.code===1014;
+ const unsavedWords=()=>(full?'This device has no room left to save. ':'')+'Your latest changes aren’t saved yet. Everything you saved before is safe. Keep the app open and tap Try again.'+(full?' If this message stays, tap Save a copy to keep your changes in a file.':'');
+ function notify(message=unsavedWords()){
   if(recovery||suspended)return;
-  if(!warning){warning=document.createElement('section');warning.id='mealSaveWarning';warning.setAttribute('role','alert');warning.style.cssText='position:sticky;top:0;z-index:40000;background:#fff3d6;color:#422d00;border:1px solid #c69b44;border-radius:10px;padding:12px;margin:0 0 12px;';const text=document.createElement('p');text.style.margin='0 0 8px';const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';actions.append(button('Retry Save',retry),button('Export Data for Recovery',exportRecovery));warning.append(text,actions);document.body.prepend(warning)}
+  if(!warning){warning=document.createElement('section');warning.id='mealSaveWarning';warning.setAttribute('role','alert');warning.style.cssText='position:sticky;top:0;z-index:40000;background:#fff3d6;color:#422d00;border:1px solid #c69b44;border-radius:10px;padding:12px;margin:0 0 12px;';const text=document.createElement('p');text.style.margin='0 0 8px';const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';actions.append(button('Try again',retry),button('Save a copy',exportRecovery));warning.append(text,actions);document.body.prepend(warning)}
   warning.firstElementChild.textContent=message;
  }
  function clearWarning(){if(!unresolved()){warning?.remove();warning=null}}
  function write(key,value){
   if(recovery||suspended)return;
   key=String(key);value=value===null?null:String(value);
-  if(strict){try{if(value===null)base.removeItem(key);else base.setItem(key,value);if(value===null)original.delete(key);else original.set(key,value)}catch(e){notify('The change was not saved. Existing saved data is being preserved. Retry the save or export your data.');throw e}return}
+  if(strict){try{if(value===null)base.removeItem(key);else base.setItem(key,value);if(value===null)original.delete(key);else original.set(key,value)}catch(e){full=isFull(e);notify();throw e}return}
   const deferred=pending.size>0;pending.set(key,value);
   if(deferred){notify();return}
-  try{if(value===null)base.removeItem(key);else base.setItem(key,value);pending.delete(key);if(value===null)original.delete(key);else original.set(key,value);clearWarning()}catch(e){notify()}
+  try{if(value===null)base.removeItem(key);else base.setItem(key,value);pending.delete(key);if(value===null)original.delete(key);else original.set(key,value);clearWarning()}catch(e){full=isFull(e);notify()}
  }
  const storage={
   getItem(key){if(recovery)return null;key=String(key);if(pending.has(key))return pending.get(key);try{return base.getItem(key)}catch(e){readError=e;recovery=true;showRecovery();return null}},
@@ -4353,10 +4356,10 @@ function createMealPersistence(provider){
  }catch(e){readError=e;recovery=true}}
  function transaction(action){
   if(recovery)throw Error('Saved data is unreadable. Use the recovery interface first.');
-  if(pending.size)throw Error('There are unsaved changes. Use Retry Save before this operation.');
+  if(pending.size)throw Error('Some changes aren’t saved yet. Tap Try again at the top first.');
   const before=capture(),wasStrict=strict;if(recovery)throw Error('Saved data became unreadable. Use recovery before making further changes.');strict=true;
   try{const result=action();clearWarning();return result}
-  catch(e){const after=capture();original=new Map(before);pending=new Map();for(const key of new Set([...before.keys(),...after.keys()]))if((before.get(key)??null)!==(after.get(key)??null))pending.set(key,before.get(key)??null);notify('The change was not saved. Your previous data has been kept where possible. Retry saving before closing this page.');throw e}
+  catch(e){const after=capture();original=new Map(before);pending=new Map();for(const key of new Set([...before.keys(),...after.keys()]))if((before.get(key)??null)!==(after.get(key)??null))pending.set(key,before.get(key)??null);full=isFull(e);notify((full?'This device has no room left to save. ':'')+'That change wasn’t saved. Everything you saved before is safe. Keep the app open and tap Try again.');throw e}
   finally{strict=wasStrict}
  }
  function offerRetry(action,details){
@@ -4377,7 +4380,7 @@ function createMealPersistence(provider){
    }
    if(journalCleanupPending){base.removeItem(JOURNAL_KEY);journal=null;journalRaw=null;journalCleanupPending=false}
    clearWarning();
-  }catch(e){notify('Changes are still not saved. '+(e.message||'Storage is unavailable.')+' Keep this page open, retry, or export your data.')}
+  }catch(e){full=isFull(e);notify('Still not saved. '+(full?'This device has no room left. ':(e.message||'Saving isn’t working right now.')+' ')+'Keep the app open. Tap Save a copy to keep your changes in a file.')}
   finally{retrying=false}
  }
  function reload(){if(hasDrafts())throw Error('Unsaved editor changes are still open. Save or cancel them before reloading.');suspended=true;window.dispatchEvent(new Event('mealRotationBeforeStorageReset'));location.reload()}
@@ -4434,7 +4437,7 @@ function createMealPersistence(provider){
   if(!journalReplacementVerified){failStartup(Error('Recovery replacement has not been verified. Original recovery information is retained.'));return}
   try{startupValidator(Object.fromEntries(readRaw()))}catch(error){failStartup(error);return}
   try{base.removeItem(JOURNAL_KEY);journal=null;journalRaw=null;journalCleanupPending=false}
-  catch(e){journalCleanupPending=true;notify('The original recovery snapshot is still retained. Retry Save to finish recovery cleanup, or export it before closing this page.')}
+  catch(e){journalCleanupPending=true;notify('Your recipes are restored. One last cleanup step didn’t finish. Tap Try again.')}
  }
  function failStartup(error){readError=error;recovery=true;showRecovery()}
  function showRecovery(actions=recoveryActions){
@@ -9501,7 +9504,7 @@ function setAppPlansMeals(on,days=null){
 }
 
 function recipeImportNotice(message,reviewMeals=[]){
- if(mealPersistence.unsaved)message='Changes are only in memory and have not been saved. Use Retry Save before closing this page. '+message;
+ if(mealPersistence.unsaved)message='Your latest changes aren’t saved yet. Tap Try again at the top before closing the app. '+message;
  const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;background:#0008;z-index:16500;display:flex;align-items:center;justify-content:center;padding:18px';
  const panel=document.createElement('div');panel.setAttribute('role','alertdialog');panel.setAttribute('aria-modal','true');panel.style.cssText='width:100%;max-width:450px;padding:22px;background:white;color:#242424;border-radius:14px;box-shadow:0 12px 35px #0003';
  const msg=document.createElement('p');msg.textContent=message;msg.style.cssText='font-size:17px;margin:0 0 22px';
@@ -9688,7 +9691,7 @@ function showRecipeImportSelection(items,filename){
  const tags=[...new Set(items.flatMap(recipeImportTags))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
  const dialog=recipeImportDialog('Choose meal groups'),overlay=dialog.overlay,box=dialog.panel;overlay.id='recipeImportDialog';box.replaceChildren();
  const title=document.createElement('h2');title.id='recipeImportTitle';title.textContent='Choose meal groups';title.style.cssText='font-size:21px;margin:0;display:flex;justify-content:space-between;align-items:center';const close=document.createElement('button');close.type='button';close.className='iconbtn';setIconButton(close,'cancel','Close import review');close.onclick=()=>dialog.close();title.append(close);box.append(title);
- const subtitle=document.createElement('p');subtitle.textContent=items.length+' recipes found. Choose which groups to import.';subtitle.style.cssText='font-size:14px;color:#666;margin:0';box.append(subtitle);
+ const subtitle=document.createElement('p');subtitle.textContent=testImportNote+items.length+' recipes found. Choose which groups to import.';subtitle.style.cssText='font-size:14px;color:#666;margin:0';box.append(subtitle);
  const summary=document.createElement('p');summary.style.cssText='font-size:13px;color:#666;margin:0';box.append(summary);
  const toolbar=document.createElement('div');toolbar.className='bulk-import-selection';toolbar.style.cssText='display:flex;gap:8px;align-items:center';
  const all=document.createElement('button');all.type='button';all.className='iconbtn';all.innerHTML=grocerySelectionIcon(true);all.title='Select all groups';all.setAttribute('aria-label',all.title);
@@ -9933,7 +9936,19 @@ function recipeImportLikelySide(record){
  if(tags.length)return false; // Explicit metadata is stronger than a name guess.
  return /^(?:(?:easy|simple|crispy|garlic|herbed|buttery)\s+)*(?:roasted|steamed|mashed|sauteed|sautéed)\s+(?:potatoes|carrots|broccoli|asparagus|vegetables)\b/i.test(record.name||'');
 }
+/* v1005 (her ask 2026-12-25 9:50 PM): the test app is only for trying the steps, and it shares its room with the regular app, so a big import is cut to 30: a few
+   sides, then up to four from each of the largest groups (setup needs three or more of a kind to suggest a group). */
+let testImportNote='';
+function testImportSample(items){
+ testImportNote='';if(typeof TEST_PREFIX!=='string'||items.length<=30||window.sessionStorage.getItem('mealRotationTestImportAll'))return items;
+ const keep=new Set(items.filter(r=>setupRole(r)==='side').slice(0,4)),groups=new Map();
+ for(const r of items)if(!keep.has(r)){const key=recipeImportTags(r)[0]||'';groups.set(key,[...(groups.get(key)||[]),r])}
+ const order=[...groups.values()].sort((a,b)=>b.length-a.length);
+ for(let from=0;keep.size<30;from+=4)for(const group of order)for(const r of group.slice(from,from+4))if(keep.size<30)keep.add(r);
+ testImportNote='Test app: kept 30 of '+items.length+' recipes. ';return items.filter(r=>keep.has(r));
+}
 async function reviewRecipeImportItems(items,filename,fromAdd=false){
+ items=testImportSample(items);
  if(typeof setupTakesImport==='function'&&setupTakesImport(items))return; // v556: first-run setup sorts the import itself
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
@@ -16651,7 +16666,9 @@ function openSavedMealRecipe(meal,context=null,navigationOrigin=null,initialNavi
 const ideasRecipeNameCollator=new Intl.Collator(undefined,{sensitivity:'base'});
 // Browse lists in pickers (2026-11-19): only Weekly groups' Regulars; anything in keep (the day's current or
 // pending meal) always stays visible. Search still covers every recipe.
-function pickerBrowseRecipes(category,keep=[]){const ids=new Set(keep.filter(Boolean).map(m=>String(m.id))),weekly=groupUsesRotation(category),all=!appPlansMeals();return masterRecipeOrder(category).filter(m=>ids.has(String(m.id))||weekly&&(all||recipeStatus(m)==='rotation'))}
+function pickerBrowseRecipes(category,keep=[]){const ids=new Set(keep.filter(Boolean).map(m=>String(m.id))),weekly=groupUsesRotation(category),all=!appPlansMeals(),list=masterRecipeOrder(category).filter(m=>ids.has(String(m.id))||weekly&&(all||recipeStatus(m)==='rotation'));if(!all)return list;
+ /* v1005: picking your own meals, sure main dishes come first and obvious sides only show when searched for */
+ const role=new Map(list.map(m=>[m,ids.has(String(m.id))?'main':mealDinnerRole(m)])),left=list.filter(m=>role.get(m)!=='side');return left.length?[...left.filter(m=>role.get(m)==='main'),...left.filter(m=>role.get(m)!=='main')]:list}
 function masterRecipeOrder(category,highlights){
  /* v771: a non-weekly group's order never needs this week's highlights; computing them here looped forever when a side rule asked for it while the week was being built */
  const entries=meals.filter(meal=>meal.cat===category);if(category&&!groupHasStatuses(category)){const order=normalizedUpNextOrder();return entries.sort((a,b)=>Number(b.upNextStar===true)-Number(a.upNextStar===true)||upNextRank(a,order)-upNextRank(b,order))};highlights??=scheduledRecipeHighlights();const rotation=entries.filter(meal=>recipeStatus(meal)==='rotation'),order=normalizedUpNextOrder(),ideas=entries.filter(meal=>recipeStatus(meal)==='up-next').sort((a,b)=>upNextRank(a,order)-upNextRank(b,order));
@@ -16958,23 +16975,41 @@ function obOwn(){return obFlow.plan==='no'}
 function obSplit(){return !obOwn()&&obFlow.group==='split'}
 function obCook(){return obOwn()?[]:orderedDays().filter(d=>obFlow.nights.has(d))}
 function obPicks(){return obSplit()?new Map(obCook().map((d,i)=>['Group '+(i+1),d])):obOwn()?new Map():obFlow.picks}
-function obSteps(){return obOwn()?['import','starters','week']:obSplit()?['import','groups','starters']:['import','groups','themes','which','starters']}
+function obSteps(){const steps=obOwn()?['import','starters','week']:obSplit()?['import','groups','starters']:['import','groups','themes','which','starters'];return obFlow.step!=='starters'&&obSkipsStarters()?steps.filter(s=>s!=='starters'):steps}
+/* v1005 (her note 2026-12-25 9:36 PM): the starter recipes are for people who have few or none. Seven dinners of their own fill a week, so then the step is
+   left out, unless a cooking night would run short (its group has fewer recipes than nights) or some starters were already ticked. */
+function obHasEnough(){const items=obFlow.imported||[];if(items.length<7)return false;const plan=setupImportPlan();return new Set(items.filter(r=>{const g=plan.groupFor(r);return g.cat&&(obOwn()||!g.notInRotation)&&!plan.autoUse.includes(g.cat)}).map(r=>String(r.name||'').trim().toLowerCase())).size>=7}
+function obSkipsStarters(){return obHasEnough()&&(obOwn()?![...obFlow.starters.values()].includes(true):!obSplit()&&['ask','import','groups','themes'].includes(obFlow.step)||!obStarterGroups().length)}/* sorting: which nights run short is only known once the groups are on their nights */
 function obLeftovers(){return obLeftoversAsk()&&obFlow.leftovers!==false}
 function obButton(text,cls,onclick,disabled=false){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.disabled=disabled;b.onclick=onclick;return b}
 function obNav(card,nextText,next,{back=null,disabled=false,extra=null}={}){const nav=document.createElement('div');nav.className='onboarding-nav';if(back)nav.append(obButton('Back','onboarding-back',back));if(extra)nav.append(extra);nav.append(obButton(nextText,'onboarding-primary onboarding-next',next,disabled));card.append(nav)}
 // v949: setup is kept as it goes (the phone may close the app while someone copies a recipe link) and picks up on the same step.
-const SETUP_DRAFT_KEY='mealRotationSetupDraftV1';
+const SETUP_DRAFT_KEY=(typeof TEST_PREFIX==='string'?TEST_PREFIX:'')+'mealRotationSetupDraftV1';/* v1005: written past the save-later list, so a full device never leaves this copy waiting in front of real changes */
 function saveObDraft(){
  const f=obFlow,items=f.imported||[];
- try{testStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],benched:[...f.benched],touched:f.touched,combined:[...f.combined],leftovers:f.leftovers!==false,closed:[...f.closed],plan:f.plan,group:f.group,week:[...f.week],imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}))}
- catch(_){clearObDraft()} // no room: setup still works, it just is not kept
+ try{window.localStorage.setItem(SETUP_DRAFT_KEY,JSON.stringify({step:f.step,nights:[...f.nights],themes:[...f.themes],own:f.own,picks:[...f.picks],autoSeen:[...f.autoSeen],tags:[...f.tags],withDinners:[...f.withDinners],starters:[...f.starters],benched:[...f.benched],touched:f.touched,combined:[...f.combined],leftovers:f.leftovers!==false,closed:[...f.closed],plan:f.plan,group:f.group,week:[...f.week],imported:items,singles:items.flatMap((r,i)=>f.singles.has(r)?[i]:[])}));return true}
+ catch(_){clearObDraft();return false} // no room: setup still works, it just is not kept
 }
-function clearObDraft(){try{testStorage.removeItem(SETUP_DRAFT_KEY)}catch(_){}}
+function clearObDraft(){try{window.localStorage.removeItem(SETUP_DRAFT_KEY)}catch(_){}}
+/* v1005 (her note 2026-12-25 9:41 PM: setup could not save). Files from Paprika and Mela carry their photos, and most carry fields the app never reads. Only what
+   building the recipe needs is kept; if that would change the recipe in any way, the recipe is kept whole. */
+const SETUP_ITEM_KEYS=['name','recipeCategory','recipeIngredient','recipeInstructions','prepTime','activeTime','cookTime','totalTime','url','mainEntityOfPage','recipeUrl','identifier','isBasedOn','sourceUrl','source_url','originalRecipeUrl','@id','importSourceId','recipeNotes','notes','note','description','recipeYield','yield','servings','serves','marinateTime','marinatingTime','marinate_time','marinate','additionalProperty','linkedRecipes','recipeImportReferences','recipeStatus','status','rotation','upNextStar'];
+function setupSlimItem(r){
+ const built=x=>JSON.stringify([recipeImportMealBase(x,recipeImportIdentity(x),new Map(),true),recipeImportTags(x)]),empty=v=>v===undefined||v===null||v===''||Array.isArray(v)&&!v.length;
+ try{const slim=Object.fromEntries(SETUP_ITEM_KEYS.filter(k=>Object.hasOwn(r,k)&&!empty(r[k])).map(k=>[k,r[k]]));slim.recipeCategory=recipeImportTags(r);if(built(slim)===built(r))return slim}catch(_){}
+ return Object.fromEntries(Object.entries(r).filter(([,v])=>!(typeof v==='string'&&v.length>5000&&!/\s/.test(v.slice(0,2000)))));/* a photo saved as text */
+}
+/* Is there room for the finished recipes? Asked before anything changes, so a full device leaves setup exactly as it was. */
+function setupHasRoom(){
+ const probe=SETUP_DRAFT_KEY+'Room',size=JSON.stringify(obFlow.imported||[]).length+60000;
+ try{window.localStorage.setItem(probe,'x'.repeat(size));return true}catch(_){return false}finally{try{window.localStorage.removeItem(probe)}catch(_){}}
+}
 function loadObDraft(){
- let d=null;try{d=JSON.parse(testStorage.getItem(SETUP_DRAFT_KEY)||'null')}catch(_){}
+ let d=null;try{d=JSON.parse(window.localStorage.getItem(SETUP_DRAFT_KEY)||'null')}catch(_){}
  if(d?.step==='nights')d.step='ask';if(!d||!SETUP_STEPS.includes(d.step))return;const old=!('plan'in d)&&d.step!=='ask';/* a setup left half done before v1003 was always planned by the app and sorted into groups */
  try{const items=Array.isArray(d.imported)?d.imported:[];
   Object.assign(obFlow,{step:d.step,nights:new Set(d.nights),themes:new Set(d.themes),own:[...d.own],picks:new Map(d.picks),autoSeen:new Set(d.autoSeen),tags:new Set(d.tags),withDinners:new Set(d.withDinners),starters:new Map(d.starters),benched:new Set(d.benched||[]),touched:d.touched===true||d.preset===true,combined:new Map(d.combined||[]),leftovers:d.leftovers!==false,closed:new Set(d.closed||[]),plan:old?'yes':d.plan||null,group:old?'sort':d.group||null,week:new Map(d.week||[]),imported:items.length?items:null,singles:new Set(d.singles.map(i=>items[i]).filter(Boolean))});
+ if(obFlow.step==='starters'&&obSkipsStarters())obFlow.step=obOwn()?'week':obSplit()?'groups':'which';/* left on a step it no longer needs */
  }catch(_){resetObFlow();clearObDraft()}
 }
 // v948 (O28): "k of N" on every step after the first question; each step is one Back press on the phone. obSteps() has the steps of the way she chose.
@@ -17019,8 +17054,8 @@ function obStarterGroups(){
  if(obOwn())return Object.entries(SETUP_STARTERS).map(([kind,list])=>({name:'Dinners',label:kind==='Dinners'?'Other dinners':kind,days:[],have:0,recipes:list.filter(r=>!taken.has(r[0].toLowerCase())).map(recipe=>({recipe,key:'Dinners|'+recipe[0],on:obFlow.starters.get('Dinners|'+recipe[0])===true}))})).filter(g=>g.recipes.length);/* every starter, none ticked */
  for(const day of obCook()){const on=themes.filter(t=>picks.get(t)===day);if(!on.length||!obSplit()&&obFlow.withDinners?.has(day))on.push('Dinners');for(const name of on)nights.set(name,[...(nights.get(name)||[]),day])}
  for(const name of themes)if(!nights.has(name))nights.set(name,[]);
- if(plan)for(const r of items){const g=plan.groupFor(r);if(g.cat&&!g.notInRotation)have.set(g.cat,(have.get(g.cat)||0)+1)}
- const groups=[...nights].map(([name,days])=>({name,days,have:have.get(name)||0,aim:Math.max(3,days.length),recipes:[]})).filter(g=>g.have<g.aim&&(g.days.length||!g.have));
+ const enough=obHasEnough();if(plan)for(const r of items){const g=plan.groupFor(r);if(g.cat&&!g.notInRotation)have.set(g.cat,(have.get(g.cat)||0)+1)}
+ const groups=[...nights].map(([name,days])=>({name,days,have:have.get(name)||0,aim:Math.max(3,days.length),recipes:[]})).filter(g=>enough?g.have<g.days.length||[...obFlow.starters].some(([key,on])=>on&&key.startsWith(g.name+'|')):g.have<g.aim&&(g.days.length||!g.have));
  const free=r=>!taken.has(r[0].toLowerCase()),take=(g,list)=>{for(const r of list){taken.add(r[0].toLowerCase());g.recipes.push(r)}};
  const kinds=g=>(obFlow.combined.get(g.name)?.parts||[g.name]).filter(n=>Object.hasOwn(SETUP_STARTERS,n));
  if(obSplit()){/* a mix for every group: one of each kind of meal in turn */const mix=[];for(let i=0;i<9;i++)for(const [kind,list]of Object.entries(SETUP_STARTERS).reverse())if(kind!=='Leftovers'&&kind!=='Breakfast for dinner'&&list[i]&&free(list[i]))mix.push(list[i]);groups.forEach((g,i)=>take(g,[0,1,2].map(k=>mix[i+k*groups.length]).filter(Boolean)))}
@@ -17069,17 +17104,34 @@ const SETUP_AUTO=[['Breakfast',/breakfast|brunch/i],['Lunch',/lunch/i],['Holiday
 const SETUP_ATTR=/allerg|friendly|quick|easy|healthy|cheat|splurge|favou?rite|kid|meatless|budget|freezer/i;
 // v558 (her 2026-12-01 note): recipes not placed by a ticked or meal-type tag are sorted by their NAME (salads and baked potatoes
 // to Sides, pancakes to Breakfast, cookies to Desserts...) before falling back to Dinners. A main-dish word keeps it a dinner.
-const SETUP_MAIN=/\b(?:chicken|beef|steak|pork|ham|sausage|turkey|shrimp|salmon|fish|tuna|tofu|meatballs?|lamb|chili|tacos?|burritos?|enchiladas?|lasagna|pasta|spaghetti|casserole|soup|stew|curry|pizza)\b/i;
+const SETUP_MAIN=/\b(?:chicken|beef|steak|pork|ham|sausage|turkey|shrimp|salmon|fish|tuna|tofu|meatballs?|lamb|chili|tacos?|bur+itos?|ench[aei]l+adas?|lasagna|pasta|spag+h?et+i|casserole|soup|stew|curry|pizza)\b/i;
+/* v1005: also surely a main dish by name; kept apart from SETUP_MAIN, which also reads tags */
+const SETUP_MAIN_NAME=/\b(?:(?:ham|cheese)?burgers?|sandwich(?:es)?|wraps?|sloppy joes?|gyros?|fajitas?|quesadillas?|tostadas?|tamales?|stir[ -]?fry|meatloaf|(?:pot|chuck|rump|round|sunday) roast|roast(?:ed)? (?:duck|goose)|cabbage rolls|(?:spring|summer) rolls|pollo|chix|carne asada|birria|al pastor|french dip|clams|tortellini|stuffed shells|ribs|brisket|carnitas|crab|lobster|scallops|cod|tilapia|halibut|trout|catfish|noodles|ramen|ravioli|gnocchi|lo mein|chow mein|pad thai|fettuc+ine|linguine|penne|ziti|alfredo|carbonara|stroganoff|goulash|jambalaya|gumbo|chowder|pot pies?|shepherd'?s pie|cottage pie|hot ?dogs?|corn ?dogs?|bratwursts?|brats|kebabs?|kabobs?|teriyaki|eggplant parm\w*|parmigiana|schnitzel|bowls?|falafel|dumplings|potstickers|egg rolls)\b/i;
+/* could be either: stays in the list */
+const SETUP_MAYBE=/\b(?:stuffed|loaded|fried rice|risotto|rice (?:and|&) beans|beans (?:and|&) rice|cobb|chef'?s?|nicoise|black beans?|mac(?:aroni)? (?:and|&|n) cheese)\b/i;
 const SETUP_NAME=[['Breakfast',/\b(?:breakfast|brunch|pancakes?|waffles?|french toast|omelett?es?|frittatas?|quiche|granola|oatmeal|overnight oats|crepes?|cinnamon rolls?|scones?|hash browns?|egg (?:bake|muffins?|cups?)|scrambled eggs|biscuits and gravy)\b/i],
  ['Desserts',/\b(?:cookies?|brownies?|blondies?|cupcakes?|cheesecakes?|cakes?|cobbler|crisp|crumble|pudding|fudge|ice cream|frosting|truffles?|pies?|tarts?|dessert)\b/i,/\b(?:crab|fish|potato|rice|pot|shepherd'?s|cottage|pizza|tamale|chicken|beef|salmon)\s+(?:cakes?|pies?)\b/i],
- ['Sauces',/\b(?:sauce|dressing|vinaigrette|dip|salsa|gravy|pesto|marinade|seasoning|rub|aioli)s?$/i,/\bwith\b/i],/* 'Meatballs with gravy' is a dinner */
- ['Breads',/\b(?:bread|rolls?|biscuits?|cornbread|focaccia|buns?)$/i,/\bwith\b/i],
+ ['Sauces',/\b(?:sauce|dressing|vinaigrette|dip|salsa|gravy|pesto|marinade|seasoning|rub|aioli)s?$/i,/\bwith\b|\bfrench dip\b|(?:\band\b|&) gravy$|\bin\b.*\bsauce$/i],/* 'Meatballs with gravy' is a dinner */
+ ['Breads',/\b(?:bread|rolls?|biscuits?|cornbread|focaccia|buns?|(?:corn|flour) tortillas)$/i,/\bwith\b|\b(?:cabbage|egg|spring|summer|sushi) rolls?$/i],
  ['Drinks',/\b(?:smoothies?|lemonade|punch|cocktails?|latte|iced tea|hot chocolate)\b/i],
- ['Sides',/\b(?:salads?|slaw|coleslaw|potato(?:es)?|fries|rice|pilaf|vegetables|veggies|broccoli|green beans|asparagus|brussels sprouts|carrots|zucchini|squash|corn|cauliflower|beans|mac(?:aroni)? (?:and|&|n) cheese|side)\b/i,SETUP_MAIN]];
-function setupNameGroup(name){const n=String(name||'');for(const [cat,re,not]of SETUP_NAME)if(re.test(n)&&!(not&&not.test(n)))return cat;return ''}
+ ['Sides',/\b(?:salads?|slaw|coleslaw|potato(?:es)?|fries|rice|pilaf|vegetables|veggies|broccoli|green beans|asparagus|brus+el'?s? sprouts|carrots|zuc+h?in+is?|squash|corn|cauliflower|beans|peas|spinach|kale|bok choy|artichokes?|brocc?ol+i|cabbage|mushrooms|beets|yams|quinoa|couscous|stuffing|tater tots|onion rings|side)\b/i,{test:n=>SETUP_MAIN.test(n)||SETUP_MAIN_NAME.test(n)||SETUP_MAYBE.test(n)}]];
+function setupNameGroup(name){const n=String(name||'').replace(/\u2019/g,"'");for(const [cat,re,not]of SETUP_NAME)if(re.test(cat==='Sides'?n.split(/\s(?:with\s|w\/)/i)[0]:n)&&!(not&&not.test(n)))return cat;return ''}/* 'Roast with vegetables' is a dinner: only the part before 'with' says side */
 // v953 (her note 2026-12-24 1:14 PM): only main-meal groups start ticked, one for each cooking night. Foods that go beside a meal, shopping
 // words and occasions stay in the list, unticked. A plain 'Dinner' or 'Main dish' tag is the Dinners group itself, so it is not offered again.
 const SETUP_BESIDE=/^(?:veg(?:gies?|etables?)?|potato(?:es)?|rice|grains?|beans?|fruits?)$/i,SETUP_NOT_MEAL=/^(?:dairy|household|produce|pantry|bakery|frozen|meat|groceries|spices?|other|misc(?:ellaneous)?|weekend|weeknights?|company|guests?|entertaining|occasions?)$/i,SETUP_PLAIN=/^(?:dinners?|suppers?|mains?|main (?:dish(?:es)?|courses?|meals?)|entr[eé]es?)$/i;
+/* v1005 (her rule 2026-12-25 9:39 PM: a meal the app is sure of always goes before one it is not sure of). 'main' = surely a main dish, 'side' = an obvious side,
+   'unsure' = could be anything. Tags first, then the name, then meat or fish in the ingredients. */
+const SETUP_MEAT=/\b(?:chicken|beef|steak|pork|ham|sausage|turkey|shrimp|salmon|fish|tuna|cod|tilapia|tofu|lamb|meatballs?)\b(?!\s*(?:broth|stock|bouillon|base|sauce|seasoning|flavou?r|gravy|soup))/i;
+function dinnerRole(name,tags=[],ingredients=[]){
+ const n=String(name||'').replace(/\u2019/g,"'"),group=setupNameGroup(n);tags=tags.map(t=>String(t).trim()).filter(Boolean);
+ if(group==='Sides'||tags.some(t=>/\bsides?\b/i.test(t)))return 'side';if(group)return 'unsure';
+ if(/\bcasserole\b/i.test(n)&&/\b(?:green bean|sweet potato|potato|corn|squash|hash ?brown|broccoli)s?\b/i.test(n)&&!SETUP_MEAT.test(n))return 'unsure';
+ if(SETUP_MAIN.test(n)||SETUP_MAIN_NAME.test(n)||tags.some(t=>SETUP_PLAIN.test(t)||setupMainTag(t)))return 'main';
+ return (Array.isArray(ingredients)?ingredients:[]).some(x=>SETUP_MEAT.test(typeof x==='string'?x:x?.name||x?.text||''))?'main':'unsure';
+}
+function setupRole(r){return dinnerRole(r.name,recipeImportTags(r),recipeImportIngredients(r))}
+/* Meals already in the app. One the person chose for dinner themselves is always sure: any while the app plans the weeks, one in a group of their own, pinned or cooked. */
+function mealDinnerRole(m){return appPlansMeals()||m.cat!=='Dinners'||m.upNextStar===true||m.lastCooked?'main':dinnerRole(m.name,m.labels||[],m.ingredients)}
 function setupMainTag(tag){return SETUP_MAIN.test(tag)||SETUP_THEMES.some(t=>tag.toLowerCase().startsWith(t.toLowerCase()))}
 function obMealTags(){const fits=setupTagCandidates().filter(({tag,count})=>count>=3&&!SETUP_ATTR.test(tag)&&!SETUP_BESIDE.test(tag)&&!SETUP_NOT_MEAL.test(tag));return [...fits.filter(x=>setupMainTag(x.tag)),...fits.filter(x=>!setupMainTag(x.tag))].map(x=>x.tag)}
 function obPresetGroups(){obFlow.tags=new Set(obMealTags().slice(0,obCook().length))}
@@ -17129,7 +17181,7 @@ function openObCombine(parts){
  d.panel.append(field,error,actions);
 }
 function setupSetWeekly(name,use){const v=JSON.parse(testStorage.getItem(GROUP_ROTATION_KEY)||'{}');v[groupIdentity(name,true)]=use;testStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v))}
-function setupTakesImport(items){if(!obFlow||obFlow.step!=='import'||!isOnboardingZeroState())return false;obFlow.imported=[...(obFlow.imported||[]),...items];if(items.length===1)obFlow.singles.add(items[0]);renderOnboardingWelcome();return true}
+function setupTakesImport(items){if(!obFlow||obFlow.step!=='import'||!isOnboardingZeroState())return false;items=items.map(setupSlimItem);obFlow.imported=[...(obFlow.imported||[]),...items];if(items.length===1)obFlow.singles.add(items[0]);renderOnboardingWelcome();return true}
 // A group by mood takes the recipes with a tag like it; Easy also takes ones that take 30 minutes or less.
 const SETUP_MOOD_TAGS={Easy:/\b(?:easy|quick|simple|fast|weeknights?)\b/i,Fun:/\bfun\b/i,'New meals':/\bnew\b/i,Favorites:/favou?rite/i,'Comfort food':/comfort/i,'Family recipes':/\b(?:family|grandma|grandpa|heirloom)/i};
 function setupMood(r,moods,tags,tryIt){
@@ -17146,15 +17198,15 @@ function setupImportPlan(){
  const counts=new Map();for(const r of items){const f=first(r);if(f.kind==='auto'||f.kind==='name')counts.set(f.cat,(counts.get(f.cat)||0)+1)}
  // v558: Sides always exists (built in) and takes sides found by tag or name, like Breakfast and Lunch.
  const autoUse=new Set(['Breakfast','Lunch',side,...[...counts].filter(([,n])=>n>=3).map(([c])=>c)]);
- const place=r=>{const tags=recipeImportTags(r).map(t=>String(t).trim()).filter(Boolean),isTry=tags.some(t=>SETUP_TRY.test(t)),f=first(r);
+ const untagged=!items.some(r=>recipeImportTags(r).length);const place=r=>{const tags=recipeImportTags(r).map(t=>String(t).trim()).filter(Boolean),isTry=tags.some(t=>SETUP_TRY.test(t)),f=first(r);
   if(f.kind==='tick')return {cat:f.cat,notInRotation:isTry};
   if(f.kind==='auto')return {cat:autoUse.has(f.cat)?f.cat:'',notInRotation:isTry};
   if(f.kind==='mood')return {cat:f.cat,notInRotation:isTry&&f.mood!=='New meals'};
   if(f.kind==='name'&&autoUse.has(f.cat))return {cat:f.cat,notInRotation:isTry};
   if(!sorts)return {cat:f.kind==='name'?'':'Dinners',notInRotation:isTry};/* v1003: with nothing to sort into, every recipe that is not a dessert, sauce or the like is a dinner */
-  return {cat:tags.length||f.kind==='name'||obFlow.singles.has(r)?'Dinners':'',notInRotation:isTry}};/* v948: a recipe added by itself goes to Dinners even with no tags */
+  return {cat:tags.length||f.kind==='name'||untagged||obFlow.singles.has(r)?'Dinners':'',notInRotation:isTry}};/* v1005: a file with no tags at all has nothing to sort by, so its main dishes are Dinners instead of Unassigned *//* v948: a recipe added by itself goes to Dinners even with no tags */
  // Shared evenly: recipes of one kind are dealt out one after the other, so no group gets all the pasta; those still to try come last.
- const shared=new Map(),nameOf=r=>String(r.name||'').trim().toLowerCase();if(obSplit()){const names=obSetupThemes(),order=[...new Map(items.filter(r=>place(r).cat==='Dinners').map(r=>[nameOf(r),r])).values()].map(r=>({r,tried:!isTryIt(r),kind:obKind(String(r.name||''))||'~'})).sort((a,b)=>b.tried-a.tried||a.kind.localeCompare(b.kind));order.forEach(({r},i)=>shared.set(nameOf(r),names[i%names.length]))}
+ const shared=new Map(),nameOf=r=>String(r.name||'').trim().toLowerCase();if(obSplit()){const names=obSetupThemes(),order=[...new Map(items.filter(r=>place(r).cat==='Dinners').map(r=>[nameOf(r),r])).values()].map(r=>({r,tried:!isTryIt(r),sure:setupRole(r)==='main',kind:obKind(String(r.name||''))||'~'})).sort((a,b)=>b.tried-a.tried||b.sure-a.sure||a.kind.localeCompare(b.kind));order.forEach(({r},i)=>shared.set(nameOf(r),names[i%names.length]))}
  const groupFor=r=>{const g=place(r);return g.cat==='Dinners'&&shared.has(nameOf(r))?{...g,cat:shared.get(nameOf(r))}:g};
  const uses=new Set(items.map(r=>groupFor(r).cat).filter(Boolean));
  return {groupFor,autoUse:[...autoUse].filter(c=>c==='Breakfast'||c==='Lunch'||c===side||uses.has(c)),needDinners:uses.has('Dinners'),side};
@@ -17162,7 +17214,8 @@ function setupImportPlan(){
 function setupDupKey(m){const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return norm(m.name)+'|'+(m.ingredients||[]).map(x=>norm(typeof x==='string'?x:x?.name||x?.text)).filter(Boolean).sort().join(';')}
 function setupCommitImport(groupFor){
  const dups=new Map(),canonicalLabels=new Map(allRecipeLabels().map(n=>[labelKey(n),n])),seen=new Set(meals.map(m=>String(m.importSourceId||'')).filter(Boolean)),ids=[];
- for(const r of obFlow.imported||[]){const sourceId=recipeImportIdentity(r);if(sourceId&&seen.has(sourceId))continue;const base=recipeImportMealBase(r,sourceId,canonicalLabels,true),g=groupFor(r);
+ const sure=new Map((obFlow.imported||[]).map(r=>[r,setupRole(r)==='main']));/* sure main dishes first, so the first weeks use them */
+ for(const r of [...sure.keys()].sort((a,b)=>sure.get(b)-sure.get(a))){const sourceId=recipeImportIdentity(r);if(sourceId&&seen.has(sourceId))continue;const base=recipeImportMealBase(r,sourceId,canonicalLabels,true),g=groupFor(r);
   // v559: an exact duplicate (same name and ingredients) is one recipe: same group -> skipped (its tags added); another group -> a shared copy there.
   const dupKey=setupDupKey(base),twin=dups.get(dupKey);
   if(twin){const merge=t=>{for(const l of base.labels||[])if(!(t.labels||[]).includes(l))t.labels=[...(t.labels||[]),l]};const copies=twin.linkGroup?meals.filter(x=>x.linkGroup===twin.linkGroup):[twin];copies.forEach(merge);if(sourceId)seen.add(sourceId);
@@ -17204,15 +17257,15 @@ function renderOnboardingWelcome(){
   }
   card.append(obNeed());
   if(obFlow.group&&obLeftoversAsk())card.append(obChoices('On the other nights',[[true,'Eat leftovers','Each cooking night makes enough to last until the next one.'],[false,'Plan nothing','']],obLeftovers(),value=>{obFlow.leftovers=value;renderOnboardingWelcome()},true));
-  obNav(card,'Next',()=>{
+  obNav(card,obSplit()&&!steps.includes('starters')?'Finish':'Next',()=>{
    const need=text=>{const s=document.getElementById('onboardingStatus');s.textContent=text;s.scrollIntoView({block:'nearest'})};
    if(!obFlow.group)return need('Select one of these first.');if(!cook.length)return need('Select at least one night first.');
-   if(obSplit())return obGo('starters');if(obFlow.imported?.length&&!obFlow.touched)obPresetGroups();obGo('themes');/* v953: ticked afresh for the nights now picked, until she ticks something herself */
+   if(obSplit())return obSkipsStarters()?finishOnboardingSetup():obGo('starters');if(obFlow.imported?.length&&!obFlow.touched)obPresetGroups();obGo('themes');/* v953: ticked afresh for the nights now picked, until she ticks something herself */
   },{back:()=>obBack('import')});
  }else if(obFlow.step==='import'){
   title.textContent='Bring in your recipes';
   const n=(obFlow.imported||[]).length,copy=document.createElement('p');copy.className='onboarding-copy';
-  copy.textContent=n?n+(n===1?' recipe':' recipes')+' ready. Add more, or tap Next.':'Tap a way to add recipes you already have. If you don’t have any, tap No recipes yet and we’ll give you some to start with.';
+  copy.textContent=n?(testImportNote&&n===30?testImportNote.trim():testImportNote+n+(n===1?' recipe':' recipes')+' ready.')+' Add more, or tap Next.':'Tap a way to add recipes you already have. If you don’t have any, tap No recipes yet and we’ll give you some to start with.';
   card.append(copy);
   const one=(obFlow.imported||[]).filter(r=>obFlow.singles.has(r));
   if(one.length){const added=document.createElement('div');added.className='setup-added-list';for(const r of one){const row=document.createElement('div');row.className='setup-added-row';const name=document.createElement('span');name.textContent=r.name||'Imported recipe';const x=document.createElement('button');x.type='button';x.className='iconbtn setup-added-remove';setIconButton(x,'cancel','Remove '+name.textContent);x.onclick=()=>{obFlow.imported=obFlow.imported.filter(other=>other!==r);obFlow.singles.delete(r);renderOnboardingWelcome()};row.append(name,x);added.append(row)}card.append(added)}
@@ -17258,7 +17311,7 @@ function renderOnboardingWelcome(){
    week.append(c)}
   card.append(week);
   if(extras.length){const head=document.createElement('p');head.className='group-ideas-kind setup-optional';head.textContent='Optional';card.append(head,...extras)}
-  obNav(card,'Next',()=>obGo('starters'),{back:()=>obBack('themes')});
+  obNav(card,steps.includes('starters')?'Next':'Finish',()=>obSkipsStarters()?finishOnboardingSetup():obGo('starters'),{back:()=>obBack('themes')});
  }else if(obFlow.step==='starters'){
   // v948 (O28): the week starts filled. Groups that already have enough of the imported recipes are left out.
   const groups=obStarterGroups(),rows=groups.flatMap(g=>g.recipes),copy=document.createElement('p');copy.className='onboarding-copy';
@@ -17286,7 +17339,7 @@ function renderOnboardingWelcome(){
    const plan0=mealPlans.find(x=>x.id===activePlanId),last=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan0)),6),split=obWeekDates().at(-1)>last,part=text=>{const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=text;week.append(h)};
    for(const date of obWeekDates()){if(split&&(!week.childElementCount||date===shiftPlanDate(last,1)))part(date>last?'Next week':'This week');const has=obFlow.week.get(date),row=document.createElement('div');row.className='plan-span-row';row.dataset.date=date;const name=document.createElement('button'),b=document.createElement('button');name.type=b.type='button';name.className='plan-span-name'+(has?'':' is-blank');name.textContent=has||'Choose a meal';name.setAttribute('aria-label',planDateLabel(date)+': '+name.textContent);b.className='iconbtn plan-ahead-chevron';setIconButton(b,has?'down':'add',(has?'Change the meal for ':'Choose a meal for ')+planDateLabel(date));name.onclick=b.onclick=()=>openObMealPicker(date,choices);row.append(planDayChip(date),name,b);week.append(row)}
    card.append(week)}
-  obNav(card,'Finish',finishOnboardingSetup,{back:()=>obBack('starters')});
+  obNav(card,'Finish',finishOnboardingSetup,{back:()=>obBack(steps[at-1])});
  }
  list.append(card);
  if(paged)card.style.minHeight='calc(100dvh - '+Math.round(card.getBoundingClientRect().top+window.scrollY+12)+'px)'; // the step fills the screen, with Back and Next at the bottom
@@ -17295,15 +17348,17 @@ function renderOnboardingWelcome(){
 function obWeekDates(){const today=cookingLocalDate(new Date());return Array.from({length:7},(_,i)=>shiftPlanDate(today,i))}
 // What can go on a day in the first week: her own dinners first, then the starters she ticked.
 function obWeekChoices(){
- const items=obFlow.imported||[],plan=items.length?setupImportPlan():null,out=[],add=(name,note)=>{name=String(name||'').trim();if(name&&!out.some(c=>c.name.toLowerCase()===name.toLowerCase()))out.push({name,note})};
- for(const r of items)if(plan.groupFor(r).cat==='Dinners')add(r.name,'Your recipe');for(const g of obStarterGroups())for(const r of g.recipes)if(r.on)add(r.recipe[0],g.label);return out;
+ const items=obFlow.imported||[],plan=items.length?setupImportPlan():null,out=[],add=(name,note,hidden=false)=>{name=String(name||'').trim();if(name&&!out.some(c=>c.name.toLowerCase()===name.toLowerCase()))out.push({name,note,hidden})};
+ const mine=items.map(r=>({r,cat:plan.groupFor(r).cat,role:setupRole(r)})),dinner=x=>x.cat==='Dinners'&&x.role!=='side';/* v1005: obvious sides, desserts and the like only show when searched for */
+ for(const x of mine)if(dinner(x)&&x.role==='main')add(x.r.name,'');for(const g of obStarterGroups())for(const r of g.recipes)if(r.on)add(r.recipe[0],'');for(const x of mine)if(dinner(x)&&x.role!=='main')add(x.r.name,'');
+ for(const x of mine)if(!dinner(x))add(x.r.name,x.cat==='Dinners'?plan.side:x.cat,true);return out;
 }
 function openObMealPicker(date,choices){
  const d=recipeBulkDialog(planDateLabel(date),null,true),has=obFlow.week.get(date),others=new Set([...obFlow.week].filter(([other])=>other!==date).map(([,name])=>name)),pick=name=>{name?obFlow.week.set(date,name):obFlow.week.delete(date);d.close();renderOnboardingWelcome();document.querySelector('.setup-first-week [data-date="'+date+'"] .plan-span-name')?.focus({preventScroll:true})};
- d.panel.classList.add('plan-ahead-dialog','plan-meal-picker','setup-meal-picker');const search=document.createElement('input');search.type='search';search.className='manual-grocery-field plan-ahead-search';search.placeholder='Search recipes';search.setAttribute('aria-label','Search recipes');search.enterKeyHint='done';search.hidden=choices.length<9;
+ d.panel.classList.add('plan-ahead-dialog','plan-meal-picker','setup-meal-picker');const search=document.createElement('input');search.type='search';search.className='manual-grocery-field plan-ahead-search';search.placeholder='Search recipes';search.setAttribute('aria-label','Search recipes');search.enterKeyHint='done';const shown=choices.filter(c=>!c.hidden),usual=c=>!c.hidden||c.name===has||!shown.length;search.hidden=choices.length<9&&shown.length===choices.length;
  const results=document.createElement('div');results.className='plan-ahead-results';const ordered=[...choices.filter(c=>!others.has(c.name)),...choices.filter(c=>others.has(c.name))];/* meals already on another day come last */
  const row=(name,note,on,run)=>{const b=document.createElement('button');b.type='button';b.className='weekday-meal-choice serving-add-row plan-ahead-choice';const n=document.createElement('span');n.className='plan-ahead-choice-name';n.textContent=name;const g=document.createElement('small');g.className='serving-add-group';g.textContent=note;b.append(n,g);if(on)b.setAttribute('aria-current','true');b.onclick=run;results.append(b)};
- const draw=()=>{const text=search.value.trim().toLowerCase();results.replaceChildren();if(has&&!text)row('Leave this day empty','',false,()=>pick(''));for(const c of ordered)if(!text||c.name.toLowerCase().includes(text))row(c.name,c.name===has?'Chosen':others.has(c.name)?'On another day':c.note,c.name===has,()=>pick(c.name));if(!results.childElementCount){const none=document.createElement('p');none.className='muted';none.textContent='No recipes match.';results.append(none)}};
+ const draw=()=>{const text=search.value.trim().toLowerCase();results.replaceChildren();if(has&&!text)row('Leave this day empty','',false,()=>pick(''));for(const c of ordered)if(text?c.name.toLowerCase().includes(text):usual(c))row(c.name,c.name===has?'Chosen':others.has(c.name)?'On another day':c.note,c.name===has,()=>pick(c.name));if(!results.childElementCount){const none=document.createElement('p');none.className='muted';none.textContent='No recipes match.';results.append(none)}};
  search.oninput=draw;search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.blur()}};
  const actions=document.createElement('div');actions.className='meal-unified-actions';const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();actions.append(cancel);d.panel.append(search,results,actions);draw();
 }
@@ -17355,12 +17410,13 @@ async function finishOnboardingSetup(){
  if(obFinishing)return;obFinishing=true;try{await saveOnboardingSetup()}finally{obFinishing=false}
 }
 async function saveOnboardingSetup(){
+ clearObDraft();/* the half-done copy makes room for the real one */if(!setupHasRoom()){const kept=saveObDraft();await showAppMessage('There isn’t enough room on this device to save '+(obFlow.imported?.length?'these '+obFlow.imported.length+' recipes':'your setup')+'. Nothing was saved, and nothing you had before was changed.'+(kept?' Your setup is still here.':' Keep this page open so you don’t lose your setup.')+(typeof TEST_PREFIX==='string'?' To start over with fewer recipes, tap Reset Test App.':' Other apps from the same web address share this room, such as Task Planner and the test app.'));return}
  const starterGroups=obStarterGroups();let starterIds=[];
  const own=obOwn(),week=own?new Map(obFlow.week):new Map(),cook=obCook(),themes=obSetupThemes(),picks=new Map([...obPicks()].filter(([,d])=>cook.includes(d)));
  const plan=obFlow.imported?.length?setupImportPlan():null,autos=plan?plan.autoUse:['Breakfast','Lunch'];
- const withD=!obSplit()&&obFlow.withDinners||new Set(),taken=new Set(picks.values()),needDinners=own||cook.some(d=>!taken.has(d)||withD.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[];
+ const withD=!obSplit()&&obFlow.withDinners||new Set(),taken=new Set(picks.values()),needDinners=own||cook.some(d=>!taken.has(d)||withD.has(d))||!!plan?.needDinners,names=[...themes,...(needDinners?['Dinners']:[]),...autos].filter((n,i,a)=>a.indexOf(n)===i);let importedIds=[],before=null;
  try{
-  const before=captureState();cats=cats.filter(c=>c==='Sides'||names.includes(c)||meals.some(m=>m.cat===c));if(!cats.includes(active))active=names[0]||'';cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
+  before=captureState();cats=cats.filter(c=>c==='Sides'||names.includes(c)||meals.some(m=>m.cat===c));if(!cats.includes(active))active=names[0]||'';cats=[...cats,...names.filter(n=>!cats.includes(n))];for(const n of names)groupIdentity(n,true);
   const plan0=mealPlans.find(p=>p.id===activePlanId);
   for(const d of cook){const ts=themes.filter(t=>picks.get(t)===d);if(ts.length&&withD.has(d))ts.push('Dinners');weekdayCategories[d]=[ts[0]||'Dinners'];if(plan0){plan0.alternatingGroupsV1??={};for(const [k,s]of Object.entries(plan0.alternatingGroupsV1))if(s.day===d)delete plan0.alternatingGroupsV1[k];if(ts.length>1)plan0.alternatingGroupsV1[d]={day:d,groups:ts.map(t=>groupIdentity(t,true)),position:0}}}/* v558: shared nights take turns */
   if(plan0&&obLeftovers())plan0.leftoverDaysV1=weekdays.filter(d=>!cook.includes(d));/* v956 (O33) */
@@ -17371,7 +17427,7 @@ async function saveOnboardingSetup(){
    const added=new Set([...importedIds,...starterIds]),start=cookingLocalDate(mealPlanWeekStart(plan0)),byName=name=>meals.find(m=>added.has(m.id)&&m.cat==='Dinners'&&m.name.trim().toLowerCase()===name.toLowerCase())||meals.find(m=>added.has(m.id)&&m.name.trim().toLowerCase()===name.toLowerCase());
    for(const [date,name]of week){const meal=byName(name),day=planWeekday(date);if(!meal)continue;if(date<=shiftPlanDate(start,6))plan0.occasionalMeals={...plan0.occasionalMeals,[day]:String(meal.id)};else savePendingSelection({planId:plan0.id,category:null,day,mealId:String(meal.id),occasional:true})}}
   saveActiveMealPlan();persist();snapshot(before);setSetupStage(own&&!week.size&&(importedIds.length||starterIds.length)?'done':'recipes');setTourOffer('pending');
- }catch(e){const s=document.getElementById('onboardingStatus');showAppMessage('Setup could not be saved. '+e.message);return}
+ }catch(e){if(before)try{restoreState(JSON.parse(before));persist()}catch(_){}renderOnboardingWelcome();showAppMessage('Setup could not be saved. '+e.message);return}
  clearObDraft();await obLeaveHistory();
  resetObFlow();showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=false;editId=null;render();
  if(importedIds.length||starterIds.length){try{const o=JSON.parse(testStorage.getItem(SETUP_KEY)||'{}');o.groceryNote='pending';testStorage.setItem(SETUP_KEY,JSON.stringify(o))}catch(_){}}
@@ -20933,10 +20989,10 @@ function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map()){
  const cutoff=Date.now()-14*864e5,seen=new Set(),out=[];
  for(const m of meals){
   if(!m.cat||!cats.includes(m.cat)||m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.leftoversCard||appPlansMeals()&&recipeStatus(m)!=='rotation'||!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat))continue;
-  const company=mealHasLabel(m,'company');if(!mine.has(m.cat)&&(others.has(m.cat)||mine.size&&!company))continue;
+  const role=mealDinnerRole(m);if(role==='side')continue;/* v1005 */const company=mealHasLabel(m,'company');if(!mine.has(m.cat)&&(others.has(m.cat)||mine.size&&!company))continue;
   const key=sharedRecipeIdentity(m);if(seen.has(key)||taken.has(key))continue;seen.add(key);
   const cooked=m.lastCooked?new Date(m.lastCooked).getTime():NaN;
-  out.push({meal:m,rank:[planMealIsRecipeless(m)?1:0,sameWeeks&&soon.has(key)?1:0,company||!companyFirst?0:1,soon.has(key)?1:0,groupCount.get(m.cat)||0,Number.isNaN(cooked)?1:cooked<cutoff?0:2,Number.isNaN(cooked)?0:cooked]});
+  out.push({meal:m,rank:[planMealIsRecipeless(m)?1:0,sameWeeks&&soon.has(key)?1:0,role==='main'?0:1,company||!companyFirst?0:1,soon.has(key)?1:0,groupCount.get(m.cat)||0,Number.isNaN(cooked)?1:cooked<cutoff?0:2,Number.isNaN(cooked)?0:cooked]});
  }
  return out.sort((a,b)=>{for(let i=0;i<a.rank.length;i++)if(a.rank[i]!==b.rank[i])return a.rank[i]-b.rank[i];return 0}).map(x=>x.meal);
 }
