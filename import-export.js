@@ -924,11 +924,11 @@ async function reviewRecipeImportItems(items,filename,fromAdd=false){
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
  const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,groceryStaplesOff:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
- if(!record.servings)delete record.servings;/* v1000: a source without servings could not be saved */
+ if(!record.servings)delete record.servings;/* v1001: a source without servings could not be saved */
  /* O24: the app's linker sets the steps, not the AI */
  if(raw.aiReplacesRecipeId){record.aiReplacesRecipeId=raw.aiReplacesRecipeId;record.aiReplaceMode=raw.aiReplaceMode==='replace'?'replace':'update';if(raw.aiDescription)record.aiDescription=raw.aiDescription}if(raw.aiReturnToGroups)record.aiReturnToGroups=true;if(raw.aiRecipe)record.aiRecipe=true;
  // Creation, membership changes, Save, Cancel and Undo all use the ordinary editor.
- await navigateAfterSettings(()=>addRecipeToGroup(raw.aiTargetGroup&&cats.includes(raw.aiTargetGroup)?raw.aiTargetGroup:(typeof onboardingImportGroup==='function'?onboardingImportGroup():''),record,fromAdd));if(fromAdd&&editId!==null)addRecipeMenuDraft=newRecipeDraftId;/* v1000 (O39) */
+ await navigateAfterSettings(()=>addRecipeToGroup(raw.aiTargetGroup&&cats.includes(raw.aiTargetGroup)?raw.aiTargetGroup:(typeof onboardingImportGroup==='function'?onboardingImportGroup():''),record,fromAdd));if(fromAdd&&editId!==null)addRecipeMenuDraft=newRecipeDraftId;/* v1001 (O39) */
  if(editId!==null){const missing=[];if(!record.ingredients?.length)missing.push('ingredients');if(!record.prep&&!record.cook&&!record.total)missing.push('cooking times');if(missing.length){const note=document.createElement('p');note.className='muted import-missing-fields';note.textContent='The source did not provide readable '+missing.join(' or ')+'. Review and add them before saving.';document.querySelector('#editor .meal-editor-fields')?.prepend(note)}}
  if(editId!==null){const recipe=document.querySelector('[data-editor-section=recipe]');if(recipe)recipe.open=true}
 }

@@ -50,7 +50,7 @@ with sync_playwright() as pw:
         r = open_row(p)
         btn = r.locator('.group-inline-actions button.group-scale-action')
         assert btn.count() == 1 and btn.get_attribute('aria-label') == 'Scale' and 'Scale' in btn.inner_text(), 'Scale button in the open row'
-        # position (v1000, Open recipe first): Scale under Groceries on the left, Schedule and Pause on the right
+        # position (v1001, Open recipe first): Scale under Groceries on the left, Schedule and Pause on the right
         pos = r.evaluate('r=>{const q=l=>r.querySelector(`.group-inline-actions button[aria-label="${l}"]`).getBoundingClientRect();return {s:q("Schedule meal"),c:q("Scale"),p:r.querySelector(".group-inline-actions button.recipe-section-move").getBoundingClientRect()}}')
         assert pos['c']['top'] > pos['s']['top'] + 20 and pos['s']['left'] > pos['c']['left'] + 20, pos
         assert abs(pos['p']['top'] - pos['c']['top']) < 2 and abs(pos['p']['left'] - pos['s']['left']) < 2, 'Pause stays under Schedule'

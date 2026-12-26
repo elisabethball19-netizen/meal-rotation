@@ -3,7 +3,7 @@ The whole name line and Open recipe (first in the arrow menu; not on one-time me
 (place, stays while scrolling, hidden on Meals, while selecting, on an empty app) and its Add a recipe rows, each opened, X and Back; Save with no group asks
 (X keeps the draft open and saves nothing, none ticked = Unassigned), In rotation, Undo and Redo; the + inside a group does not ask;
 Edit recipe's import row is on top for a new or partly filled recipe and at the bottom as Import again on a complete one.
-Run: python3 tests/v1000_open_add_recipes_browser.py (shots in /tmp/v1000)"""
+Run: python3 tests/v1001_open_add_recipes_browser.py (shots in /tmp/v1001)"""
 import json
 import threading
 from functools import partial
@@ -11,7 +11,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path('/tmp/v1000'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1001'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
 TEXT = 'Title: Lemon Garlic Chicken\nPrep: 10 minutes\nServes: 4\nIngredients\n- 2 lb chicken thighs\n- 1 lemon\nInstructions\n1. Season the chicken.\n2. Bake until done.'
 FILE = {'@context': 'https://schema.org', '@type': 'Recipe', 'name': 'Filed Lentil Soup', 'recipeIngredient': ['1 cup lentils', '4 cups water'], 'recipeInstructions': 'Boil the lentils until soft.'}

@@ -3676,7 +3676,7 @@ button.side-mix-note{display:block;background:none;border:0;padding:0;min-height
 
 /* v722 (S39): icons only; two rows of four */
 body.hide-action-labels .shared-meal-action-grid,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid{grid-template-columns:repeat(4,56px)!important;justify-content:start!important;gap:0!important;}
-body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1000: nine icons with Open recipe stay in two rows */
+body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1001: nine icons with Open recipe stay in two rows */
 body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid>button,body.hide-action-labels .inline-side-body .side-action-grid>button{justify-content:center!important;min-height:36px!important;padding:0!important;}
 body.hide-action-labels .shared-meal-action-grid>button>span,body.hide-action-labels .group-action-label,body.hide-action-labels .inline-side-body .side-action-grid>button>span{display:none!important;}
 body.hide-action-labels .inline-side-body .side-action-grid{grid-template-columns:repeat(3,56px)!important;justify-content:start!important;gap:0!important;margin-top:9px!important;}/* v770: same space under the name as with labels */
@@ -4190,7 +4190,7 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .recipe-units-option{cursor:pointer;flex:1 1 0;min-width:0;min-height:42px;padding:10px 0;border:1px solid #d7dce2;border-radius:7px;font-size:15px;white-space:nowrap}.recipe-units-option[aria-pressed=true]{background:#ecf7f2;border-color:#3f7a5c}
 #recipeViewer .recipe-units-line{margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
-/* v1000 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
+/* v1001 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
 .name-line-opens{cursor:pointer}
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 2px 6px #0002!important;color:#333!important;display:grid;place-items:center}
