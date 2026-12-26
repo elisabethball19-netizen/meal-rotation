@@ -125,6 +125,9 @@ new MutationObserver(records=>{
 /* S276: a pop-up that opened another one as it closed (Coming up > Show trip groceries) left its step behind, so one Back did nothing.
    Once no pop-up is open, steps of closed ones are taken back too. */
 function dropSpentGroupSteps(){setTimeout(()=>{const state=window.history.state;if(groupHistoryClosing||groupDialogStack.length||editId!==null||recipeViewer||recipeEditorReturn||editorHistoryClosing||!state?.mealRotationGroupDialog||state.mealRotationRecipeViewer||state.mealRotationEditor||state.mealRotationSelection||state.mealRotationSetup)return;stepGroupHistoryBack()},30)}
+/* v1007 (her report 2026-12-25 10:08 PM): the 'Importing...' message gives its Back step back a moment after it closes; an editor opened before that was
+   closed by it and the imported recipe was lost. Resolves once closed pop-ups have no step left. */
+async function groupStepsSettled(){const started=Date.now();for(let calm=0;calm<2&&Date.now()-started<2500;){await new Promise(resolve=>setTimeout(resolve,40));const spent=groupHistoryClosing||groupDialogStack.some(layer=>!layer.overlay.isConnected)||!groupDialogStack.length&&!!window.history.state?.mealRotationGroupDialog;calm=spent?0:calm+1}}
 function stepGroupHistoryBack(){groupHistoryClosing=true;groupHistorySettled=new Promise(resolve=>resolveGroupHistory=resolve);window.history.back()}
 function beginGroupSelectionHistory(){if(!window.history.state?.mealRotationSelection)window.history.pushState({...window.history.state,mealRotationView:{view:'groups',planId:activePlanId},mealRotationSelection:true},'')}
 window.addEventListener('load',()=>dropSpentGroupSteps());/* closed by a reload */
@@ -7812,6 +7815,7 @@ function editorHasPendingChanges(){
  if(editId===null||!document.querySelector('#editor .editor'))return false;
  if(scheduledMealEditor&&scheduledMealEditor.oneTime!==!!scheduledMealEditor.current)return true;
  const meal=meals.find(m=>m.id===editId);if(!meal)return false;
+ if(newRecipeDraftId===meal.id&&meal.importSourceId)return true;/* v1007: an imported recipe that was never saved asks before Back drops it */
  const byId=id=>document.getElementById(id);
  const prep=parseDurationInput(byId('prep')?.value||'');
  const total=parseDurationInput(byId('totaltime')?.value||'');

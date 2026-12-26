@@ -933,6 +933,7 @@ function testImportSample(items){
 async function reviewRecipeImportItems(items,filename,fromAdd=false){
  items=testImportSample(items);
  if(typeof setupTakesImport==='function'&&setupTakesImport(items))return; // v556: first-run setup sorts the import itself
+ await groupStepsSettled();
  if(items.length!==1||meals.some(m=>m.importSourceId===recipeImportIdentity(items[0]))){showRecipeImportSelection(items,filename);return}
  const raw=items[0],details=completeRecipeFields(raw),sourceId=recipeImportIdentity(raw);
  const record={...details,name:details.name||raw.name||'Imported recipe',labels:recipeImportTags(raw),...recipeImportStatus(raw,false),groceryDefaultAll:true,groceryStaplesOff:true,url:recipeImportUrl(raw),sourceUrl:recipeImportSourceUrl(raw),importSourceId:sourceId,recipeSageId:recipeSageUuidPattern.test(sourceId)?sourceId:'',recipeImportPending:false};
