@@ -50,6 +50,6 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 48. In Help and tutorial words, the section names In rotation and Paused are bold. [her note 2026-12-25 2:24 PM, v979]
 49. A question for a new person starts with nothing picked and a visible check box; anything optional sits below the main thing, says Optional and closes with an x. [her tester's notes 2026-12-25 3:37-3:42 PM, v982]
 50. When a screen asks for one particular tap, nothing else on it looks like the main button; going on without it is quiet words. [first tester 2026-12-25 3:44 PM, v983]
-52. The floating + wears the current tab's greens (pale green, dark green plus, green edge, soft shadow) in all three apps, and every page with it has room below its last row to scroll clear of it. [her ask 2026-12-25 10:05 PM, v1007]
+52. The floating + is white with a dark plus and a clearly heavier shadow than the cards in all three apps (pale green was tried and turned down), and every page with it has room below its last row to scroll clear of it. [her asks 2026-12-25 10:05 and 10:46 PM, v1013]
 51. Something dragged onto a drop box lands inside the box: the box makes room for it, and nothing scrolls or jumps while it is there. [her phone check 2026-12-25 9:58 PM, v1005]
 53. Lowering the phone keyboard never closes what it was used for: a results list stays, uses the freed space, and closes only on a choice, its X, a tap outside or another Back. [her note 2026-12-25 10:09 PM, v1009]
