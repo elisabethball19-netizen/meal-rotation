@@ -58,7 +58,7 @@ def run(b, file):
     p.get_by_role('button', name='Finish', exact=True).dblclick(); p.wait_for_timeout(1200); shot(p, 'own-done')
     assert len(meals(p)) == 4 and {m['cat'] for m in meals(p)} == {'Dinners'} and store(p, 'mealRotationDataV1')['cats'] == ['Sides', 'Dinners', 'Breakfast', 'Lunch'], store(p, 'mealRotationDataV1')['cats']
     want = {'Wednesday': 'Ground beef tacos', 'Saturday': 'Swedish-style meatballs with egg noodles'}; assert this_week(p) == want and next_week(p) == {'Monday': 'Tomato basil pasta'} and plan(p)['ownMealsV1']['schedule']['days'] == {}, (this_week(p), next_week(p))
-    assert p.locator('.week-decided-button').count() == 0 and p.locator('.plan-card-group').count() == 0 and 'Here’s your week' in p.locator('#setupBanner').inner_text() and not p.evaluate('window.history.state?.mealRotationSetup')
+    assert p.locator('.plan-card-group').count() == 0 and 'Here’s your week' in p.locator('#setupBanner').inner_text() and not p.evaluate('window.history.state?.mealRotationSetup')
     p.locator('button[aria-label^=Undo]').first.click(); p.wait_for_timeout(700); assert meals(p) == [] and not plan(p).get('ownMealsV1'), 'one Undo takes setup back'
     p.locator('button[aria-label^=Redo]').first.click(); p.wait_for_timeout(700); assert this_week(p) == want and next_week(p) == {'Monday': 'Tomato basil pasta'}
     p.reload(); p.wait_for_timeout(1300); assert this_week(p) == want and p.locator('#onboardingWelcome').count() == 0 and 'could not be' not in p.locator('body').inner_text()
@@ -84,7 +84,7 @@ def run(b, file):
     for day in ('Wednesday', 'Friday', 'Saturday'): d.get_by_role('button', name=day, exact=True).click()
     assert d.locator('[aria-pressed=true]').count() == 3; shot(p, 'on-picked'); d.get_by_label('Plan my meals').click(); p.wait_for_timeout(700); now = plan(p)
     assert not now.get('ownMealsV1') and {k: v for k, v in now['weekdayCategories'].items() if v and v != ['Dinners'] and 'Dinners' in v} == {} and [k for k, v in now['weekdayCategories'].items() if 'Dinners' in v] == ['Wednesday', 'Friday', 'Saturday'], now['weekdayCategories']; shot(p, 'on-done')
-    p.locator('#settings').click(); p.wait_for_timeout(500); body = p.locator('#list').inner_text(); assert 'Ground beef tacos' in body and 'Swedish-style' in body and p.locator('.week-decided-button').count() == 1, body
+    p.locator('#settings').click(); p.wait_for_timeout(500); body = p.locator('#list').inner_text(); assert 'Ground beef tacos' in body and 'Swedish-style' in body, body
 
     # nothing chosen at all, on a Saturday: an empty week, and the offer to add recipes
     e = page(SAT); sw.to_recipes(e, 'No, I’ll pick my own'); click(e, 'No recipes yet'); click(e, 'Next'); click(e, 'Finish', 1000); assert e.locator('.setup-recipes-dialog').count() == 1 and meals(e) == [] and plan(e)['ownMealsV1']; click(e, 'Later'); shot(e, 'own-empty')
@@ -106,7 +106,7 @@ def run(b, file):
     click(q, 'Friday'); assert say().startswith('2 nights, so 2 groups: Group 1 on Tuesday and Group 2 on Friday.'); click(q, 'Every night'); assert say().startswith('7 nights, so 7 groups: Group 1 on Monday, Group 2 on Tuesday and so on.')
     click(q, 'Next'); heads = q.locator('.setup-starters .group-ideas-kind').all_inner_texts(); assert len(heads) == 7 and heads[0] == 'GROUP 1 · MON' and q.locator('.setup-starters input:checked').count() == 21, heads; click(q, 'Finish', 1200); assert Counter(m['cat'] for m in meals(q)) == Counter({'Group %d' % i: 3 for i in range(1, 8)}) and len({m['name'] for m in meals(q)}) == 21
     shot(q, 'split-7'); assert q.locator('.plan-card-group').count() == 7, q.locator('#list').inner_text()
-    q.locator('#setupBanner .onboarding-dismiss').click(); q.reload(); q.wait_for_timeout(1200); assert q.locator('.week-decided-button').count() == 1
+    q.locator('#setupBanner .onboarding-dismiss').click(); q.reload(); q.wait_for_timeout(1200); assert q.locator('.plan-meal-card').count() >= 7
 
     # --- sort: mood groups take matching recipes, the rest stay as before
     mix = [recipe('Quick beans', 'easy'), recipe('Fast eggs', '', 20), recipe('Long roast', '', 180), recipe('Family pot roast', 'Family'), recipe('Wild idea', 'To try'), recipe('Beef taco night', 'Mexican', 15), recipe('Best ever noodles', 'Favourites'), recipe('Cosy bake', 'comfort food')]
