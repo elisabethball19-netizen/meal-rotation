@@ -280,13 +280,21 @@ function openGroceryStore(id,after){
    Not: canned beside fresh, a dried herb beside a fresh one, or a line that names several foods. Remembered with the store order, so it is in backups and Undo:
    store.shop.merge = {apart:[families she unmerged], groups:[{id,name,keys}] she merged}; a key is 'item:'+family or 'line:'+wording. */
 function groceryMergeRecord(value){const m=value&&typeof value==='object'&&!Array.isArray(value)?value:{},strings=v=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x))]:[];return {apart:strings(m.apart),groups:(Array.isArray(m.groups)?m.groups:[]).filter((x,i,all)=>x&&typeof x.id==='string'&&x.id&&typeof x.name==='string'&&x.name.trim()&&all.findIndex(y=>y?.id===x.id)===i).map(x=>({id:x.id,name:x.name.trim(),keys:strings(x.keys)})).filter(x=>x.keys.length)}}
-const GROCERY_DRIED_TOO=/^(?:oregano|thyme|rosemary|sage|dill|basil|marjoram|tarragon|parsley|coriander|ginger)$/,GROCERY_SAME_FOOD={'scallion':'green onion','spring onion':'green onion','italian parsley':'flat leaf parsley','egg yolk':'egg'};
+const GROCERY_DRIED_TOO=/^(?:oregano|thyme|rosemary|sage|dill|basil|marjoram|tarragon|parsley|coriander|ginger)$/,GROCERY_SAME_FOOD={'scallion':'green onion','spring onion':'green onion','italian parsley':'flat leaf parsley','egg yolk':'egg','grape tomato':'cherry tomato','jalapeno pepper':'jalapeno','crimini mushroom':'cremini mushroom','parmesan cheese':'parmesan','grated parmesan cheese':'grated parmesan','feta cheese':'feta','provolone cheese':'provolone','sharp cheddar cheese':'sharp cheddar','fettuccine noodle':'fettuccine','fettuccine pasta':'fettuccine','spaghetti noodle':'spaghetti','spaghetti pasta':'spaghetti','tilapia fillet':'tilapia','sriracha sauce':'sriracha','white long grain rice':'long grain white rice','chicken breast halve':'chicken breast','beef brisket':'brisket','green onion scallion':'green onion','lime juice from lime':'lime','lemon juice from lemon':'lemon'};
+/* the same thing to buy, worded longer: 'cherry or grape tomatoes' is cherry tomatoes, 'kidney beans with liquid' is kidney beans */
+function groceryPlainFood(key,words,store){
+ const either=words.replace(/\([^()]*\)/g,' ').match(/\bor ([a-z][a-z' -]*?)([a-z]+)\s*(?:,.*)?$/);
+ if(either&&!key.includes(' ')&&new RegExp('\\b'+key+'(?: or|,)').test(words)&&!either[1].split(/[ -]/).includes(key)){const noun=ingredientMasterKey(either[2]),full=key+' '+noun;if(noun&&noun!==key&&(store?.items?.[full]||full==='cherry tomato'))key=full}
+ const wet=/,? (?:with|in|and) (?:(?:its|their|the|it) )?(?:own )?(?:liquid|juice)$/,plain=(wet.test(key)?ingredientMasterKey(key.replace(wet,''))||key:key).replace(/ (?:un)?drained(?: and rinsed)?$/,'').replace(/^(?:undrained|drained|rinsed|uncooked|trimmed|knob of|whole(?= (?:egg|lemon|lime|chicken (?:breast|thigh|wing|leg))$)) /,'');
+ return GROCERY_SAME_FOOD[plain]||plain;
+}
 function groceryMergeFamily(text,original='',store=readIngredientMaster()){
  const raw=ingredientMasterKey(text),line=original&&(!raw||ingredientMasterKey(original)===raw)?original:text,keys=ingredientMasterKeys(line,store);if(keys.length!==1)return '';
  const known=part=>{const key=ingredientMasterKey(part);return !!key&&key.split(' ').length<4&&!/\b(?:leaf|leaves|stems?|seeds?|ribs?|peel|pith|skin|tops?|ends?|bones?|removed|on|off)\b/.test(key)&&ingredientMasterCategory(key,key)!=='other'},words=String(text||'').toLowerCase(),parts=words.replace(/\([^()]*\)/g,' ').split(/\s*(?:[,;]|\band\b|&)\s*/).filter(Boolean);
  if(/;|\b(?:toppings?|enhancers?|garnish(?:es)?)\s*:/.test(words)||!/ or /.test(words)&&parts.length>1&&parts.slice(1).some(part=>known(part)&&ingredientMasterKey(part)!==raw&&!keys[0].split(' ').includes(ingredientMasterKey(part))))return '';/* 'fresh mint, basil and parsley' is a list, not mint */
  let key=GROCERY_SAME_FOOD[keys[0]]||keys[0];const produce=k=>ingredientMasterCategory(k,k)==='produce';
  if(!store?.items?.[key]?.combine){
+  key=groceryPlainFood(key,words,store);
   const cut=key.match(/^(?:thinly |freshly )?(?:sliced|diced|cubed|grated|squeezed|ripe) (.+)$/);if(cut&&produce(cut[1])&&!/tomato|chile|peach|olive|beet|pineapple|apple/.test(cut[1]))key=GROCERY_SAME_FOOD[cut[1]]||cut[1];
   const fruit=key.match(/^(lemon|lime|orange|grapefruit) (juice|zest|peel|rind|wedge|slice)$/);if(fruit&&(fruit[2]!=='juice'||/^l/.test(fruit[1])))key=fruit[1];/* orange juice is mostly bought as juice */
  }
@@ -298,7 +306,7 @@ function groceryMergeFamily(text,original='',store=readIngredientMaster()){
 function groceryMergeWording(text){return 'line:'+(ingredientMasterWording(text)||String(text||'').trim().toLowerCase())}
 /* where a line goes: {key: rows with the same key share one row, group: hers, family, own: its wording} */
 function groceryMergePlace(text,original,merge,store){const own=groceryMergeWording(text),family=groceryMergeFamily(text,original,store),free=!!family&&!merge.apart.includes(family),group=merge.groups.find(g=>g.keys.includes(own))||free&&merge.groups.find(g=>g.keys.includes('item:'+family))||null;return {own,family,free,group,key:group?'group:'+group.id:free?'item:'+family:''}}
-function groceryFamilyName(store,family){const key=family.split('|')[0],item=store?.items?.[key];if(item?.name)return ingredientMasterItemName(store,key);const name=groceryCountName({unit:'',name:key==='garlic'?'garlic':key,hi:2});return name.charAt(0).toUpperCase()+name.slice(1)}
+function groceryFamilyName(store,family){const key=family.split('|')[0],item=store?.items?.[key];if(item?.name)return ingredientMasterItemName(store,key);const name=groceryCountName({unit:'',name:key==='garlic'?'garlic':key,hi:2}).replace(/\b(bean|chickpea|pea|lentil|mushroom|noodle|olive|chive|skewer)$/,'$1s');return name.charAt(0).toUpperCase()+name.slice(1)}
 /* similar items that are not merged stay next to each other: a line with no place of its own goes after the last one of its kind ('yellow onion' after 'onion') */
 function groceryNearSimilar(list,spot,kind){const out=[];for(const x of [...list].sort((a,b)=>spot(a)===spot(b)?0:spot(a)-spot(b))){let at=-1;const mine=kind(x);if(spot(x)===Infinity&&mine)out.forEach((y,i)=>{if(kind(y)===mine)at=i});if(at<0)out.push(x);else out.splice(at+1,0,x)}return out}
 function groceryKind(family,key){return String(family||key||'').split('|')[0].replace(/^text:/,'').split(' ').pop()}
