@@ -759,7 +759,7 @@ function installMasterGroupDragging(wrap,reset){
   if(gesture!==drag||drag.phase!=='pending'||!wrap.isConnected)return;
   clearTimeout(drag.timer);if(Math.abs(scrollY-drag.originalScroll)>3){drag.phase='scroll';return}
   const dropKey=dropKeyFor(drag.card.parentElement,drag.category);
-  if(drag.blocked&&!dropKey){drag.phase='blocked';suppressClick=true;return}/* S339: a hold edits the group; the reason shows once she tries to drag it */
+  if(drag.blocked&&!dropKey){drag.phase='blocked';suppressClick=true;return}/* S340: a hold edits the group; the reason shows once she tries to drag it */
   drag.parent=drag.card.parentElement;drag.phase='drag';suppressClick=true;drag.nodes=cardsIn(drag.parent);drag.before=drag.nodes.map(card=>card.dataset.category);drag.order=[...drag.before];drag.focus=document.activeElement;
   const box=drag.card.getBoundingClientRect(),header=drag.card.querySelector('.master-category-header'),head=header.getBoundingClientRect();
   drag.height=head.height+2;drag.left=box.left;drag.width=box.width;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));

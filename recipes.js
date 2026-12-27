@@ -2334,7 +2334,7 @@ function renderRecipeViewer(){
  const tapItem=(item,kind)=>{
   const el=document.createElement('button');el.className='cooking-item';if(kind==='ingredients')fillIngredientText(el,item.text,multiplier,realMeal);else el.textContent=mixParts?.stepText?mixParts.stepText(item.text):item.text;/* v795: a step calls for the mix */
   {el.type='button';el.dataset.cookingToken=item.token;const marked=!!session?.[kind].includes(item.token);el.classList.toggle('cooking-complete',marked);el.setAttribute('aria-pressed',String(marked));el.onclick=()=>{if(v.linkEdit){if(kind==='steps')beginRecipeLinkEdit(v,item.token);return}toggleCookingItem(kind,item.token)}}
-  if(kind==='steps'){el.classList.toggle('recipe-link-selected',v.linkEdit?.step===item.token||v.activeTab.sourceNavigation?.stepToken===item.token);bindRecipeStepLongPress(v,el,item.token)}else if(canEditSections&&!v.linkEdit&&!realMeal.leftoversCard)holdToEdit(el,()=>realMeal.spiceMix?openViewedRecipeEditor():openRecipeSectionEditor(realMeal,'ingredients'));/* S339; a held step edits its ingredient links */
+  if(kind==='steps'){el.classList.toggle('recipe-link-selected',v.linkEdit?.step===item.token||v.activeTab.sourceNavigation?.stepToken===item.token);bindRecipeStepLongPress(v,el,item.token)}else if(canEditSections&&!v.linkEdit&&!realMeal.leftoversCard)holdToEdit(el,()=>realMeal.spiceMix?openViewedRecipeEditor():openRecipeSectionEditor(realMeal,'ingredients'));/* S340; a held step edits its ingredient links */
   return el;
  };
  // v607/v608: spice mixes (the one-time tip above Ingredients, batch stepper on a mix, folded mix row in a source recipe; display only).
