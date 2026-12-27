@@ -4233,7 +4233,6 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 /* O41: a name for the days planned ahead */
 .plan-name-head{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:transparent;padding:8px 6px 4px 0;font:inherit;color:#242424;text-align:left}
 .plan-name-head span{flex:1;min-width:0}.plan-name-head b{display:block;font-weight:600;font-size:calc(15px * var(--meal-text-factor, 1));line-height:1.25;overflow-wrap:anywhere}.plan-name-head small{font-size:13px;color:#5a6672}.plan-name-head svg{flex:none;color:#5a6672}
-.plan-name-other{margin:12px 0 4px;font-size:13px}
 .planned-ahead-head{display:flex;align-items:center;min-height:44px}
 .planned-ahead-title{flex:1;min-width:0;min-height:44px;border:0;background:transparent;padding:4px;font:inherit;color:inherit;text-align:left}.planned-ahead-title strong{display:block;overflow-wrap:anywhere}.planned-ahead-title small{display:block;font-size:13px;color:#5a6672}
 .planned-ahead-title:has(>small){padding:9px 4px}/* S360: a trip's two lines get the space the Other meals title has */
@@ -4250,6 +4249,15 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .event-kind-choice{display:flex;flex-wrap:wrap;gap:0 22px}.event-kind-choice label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:calc(16px * var(--meal-text-factor,1))}.event-kind-choice input{width:20px;height:20px;margin:0;accent-color:#3f7a5c}
 /* S367: days away in a row are one line that opens */
 .trip-cooks{margin:2px 0 4px}
+/* S372: Planned in Plan ahead: a day on its own looks like an event above it, the days of an event are a step in */
+.plan-ahead-list>:is(.plan-name-head,.plan-ahead-item){border-bottom:0;padding-top:0;padding-bottom:0}
+.plan-ahead-list>:is(.plan-name-head,.is-single):not(:first-child){border-top:1px solid #eceff2}
+.plan-ahead-list .plan-name-head,.plan-ahead-list .plan-ahead-row{min-height:56px;padding:4px 0}
+.plan-ahead-list>.plan-name-head{border-radius:0;padding:4px 9px 4px 0}.plan-ahead-list .plan-name-head small{display:block;line-height:1.25}
+.plan-ahead-list .plan-ahead-text{padding:0;line-height:1.25}
+.plan-ahead-list .plan-ahead-date{font-size:13px;color:#5a6672}
+.plan-ahead-list .plan-ahead-meal{color:#242424}.plan-ahead-list>.is-single .plan-ahead-meal{font-weight:600}
+.plan-ahead-list>.plan-ahead-item:not(.is-single){padding-left:14px}
 /* S368: recipes saved with a trip, without a day */
 .trip-recipes>h4{margin:10px 0 0;padding:0 4px 6px;font-size:calc(12px * var(--meal-text-factor,1));font-weight:600;color:#5a6672;text-transform:uppercase;letter-spacing:.4px}
 .trip-recipes .plan-span-row{padding-left:4px}.trip-recipes .plan-ahead-actions{padding-left:4px!important}

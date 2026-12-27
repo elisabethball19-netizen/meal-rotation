@@ -91,7 +91,7 @@ def run(b, base, name):
     m0, m1, g1 = menu(), menu(1), groc('next')
     recs = lambda: ev("()=>[...document.querySelectorAll('#list .trip-recipes [data-trip-recipe] .plan-span-name')].map(x=>x.textContent)")
     saved = lambda: ev("()=>allTripRecipes(activePlanId).map(r=>[r.trip,r.on,r.mealId??r.name,r.shop||''])")
-    pickr = lambda t: (p.locator('.plan-meal-picker input[type=search]').fill(t), p.locator('.plan-meal-picker .plan-ahead-custom' if 'typed' in t else '.plan-meal-picker .plan-ahead-choice').first.click(), p.wait_for_timeout(300))
+    pickr = lambda t: (p.locator('.plan-meal-picker input[type=search]').fill(t), p.locator('.plan-meal-picker .plan-ahead-custom' if 'typed' in t else '.plan-meal-picker .plan-ahead-choice').first.click(), p.wait_for_timeout(300), p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(), p.wait_for_timeout(300))
     addrow = lambda scope: p.locator(scope + ' .trip-recipe-add').click()
     manual = lambda: ev("()=>manualGroceryItems().map(i=>[i.text,i.recipeName||''])")
     shop = lambda on: (p.locator(f"#mealBottomNav [data-destination={'grocery' if on else 'top'}]").click(), p.wait_for_timeout(500))
