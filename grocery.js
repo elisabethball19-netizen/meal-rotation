@@ -447,6 +447,8 @@ function mergeGroceryRows(row,target,from,section,shown,refresh){
  if(target.dataset.shopKey!==key)change.order=groceryPlace(shop.order,shown.map(r=>r===target?key:r.dataset.shopKey).filter((k,i,list)=>list.indexOf(k)===i),key);
  return saveGroceryShop(groceryShopPut(change),'Merged into '+name+'.',refresh);
 }
+/* how long to rest on a row before it lights up: shorter than a hold, and it follows the hold time from Settings */
+function mergePauseMs(){return typeof holdMs==='function'?Math.round(holdMs()*.45):250}
 function installShoppingListDragging(rows,refresh){
  /* a pause on a row lights it up; the finger still moves things in between as before */
  const light=(d,row)=>{if(d.merge===row)return;d.merge?.classList.remove('grocery-merge-into');d.merge=row;d.ghost.classList.toggle('grocery-ghost-merging',!!row);if(row){row.classList.add('grocery-merge-into');d.ghost.dataset.merge='Merge with '+(row.dataset.shopName||row.dataset.shopText);navigator.vibrate?.(15)}else delete d.ghost.dataset.merge},unlight=d=>{light(d,null);d.over=null};
@@ -457,15 +459,17 @@ function installShoppingListDragging(rows,refresh){
   pick:target=>{const section=target.closest('.grocery-aisle');if(!section||target.closest('.grocery-shopping-link,.grocery-recipe-source,.grocery-item-edit,.grocery-unmerge'))return null;const inside=target.closest('.grocery-merged-items'),row=inside?target.closest('.master-grocery-item'):target.closest('.grocery-merged')||target.closest('.master-grocery-item');if(inside)return row?{row,section,from:row.closest('.grocery-merged'),next:row.nextSibling}:null;/* one line of an opened merged row: dragged out of it, it is on its own */return row?{row,section}:target.closest('.grocery-fold-toggle')?{row:head(section),section,whole:true}:null},
   start:d=>{rows.style.minHeight=rows.offsetHeight+'px';/* the page keeps its height, so nothing slides under the finger near the bottom */if(!d.whole)return;/* every section closes while one is moved, and the moved name stays under the finger */rows.classList.add('grocery-sections-moving');for(const s of aisles())s.foldDraw(true);d.ghost.replaceChildren(...head(d.section).cloneNode(true).childNodes);
    const gap=()=>head(d.section).getBoundingClientRect().top-(d.startY-d.offset);window.scrollBy({top:gap(),behavior:'instant'});const left=gap();if(left<0)rows.style.paddingTop=-left+'px'},
-  place:d=>{const y=d.y-d.offset+d.height/2;d.late=null;if(d.whole){const next=before(aisles().filter(s=>s!==d.section).map(head),y)?.closest('.grocery-aisle')||null,at=next||rows.querySelector(':scope>.restock-groceries');if(d.section.nextElementSibling!==at)rows.insertBefore(d.section,at);return}
+  place:d=>{const y=d.whole||d.height<=70?d.y-d.offset+d.height/2:d.y/* a tall row goes by the finger */;d.late=null;if(d.whole){const next=before(aisles().filter(s=>s!==d.section).map(head),y)?.closest('.grocery-aisle')||null,at=next||rows.querySelector(':scope>.restock-groceries');if(d.section.nextElementSibling!==at)rows.insertBefore(d.section,at);return}
    if(d.from){const box=d.from.getBoundingClientRect();if(y>=box.top&&y<box.bottom){unlight(d);d.closed=null;for(const s of aisles())s.classList.remove('grocery-drop-into');const body=d.from.querySelector('.grocery-merged-items');if(d.row.parentElement!==body)body.insertBefore(d.row,d.next);return}}
    const all=aisles();let into=all[0];for(const s of all){const box=head(s).getBoundingClientRect();if(y>=box.top+(items(s).hidden?0:box.height/2))into=s}
    /* a closed section lights up and takes the item when let go; until then nothing shifts under the finger */d.closed=into!==d.row.closest('.grocery-aisle')&&items(into).hidden?into:null;for(const s of all)s.classList.toggle('grocery-drop-into',s===d.closed);if(d.closed){unlight(d);return}
-   const body=items(into),next=before([...body.children].filter(r=>r!==d.row),y),over=[...body.children].find(r=>{if(r===d.row)return false;const box=r.getBoundingClientRect();return y>=box.top&&y<box.bottom});
-   if(!over)unlight(d);else{const box=over.getBoundingClientRect(),edge=Math.min(box.height/4,14),now=performance.now();if(d.merge===over)return;light(d,null);
-    if(y<box.top+edge||y>box.bottom-edge)d.over=null;else{if(d.over!==over||Math.abs(d.y-d.overY)>12){d.over=over;d.overY=d.y;d.since=now}else if(now-d.since>450){light(d,over);return}
-     if(Math.abs(y-box.top-box.height/2)<Math.min(box.height/4,14)){d.late=[body,next];return}/* on the middle of it nothing moves away from under the finger; let go without a pause, it still goes before or after */}}
-   if(d.row.parentElement!==body||d.row.nextElementSibling!==next)body.insertBefore(d.row,next)},
+   /* S344 (her phone 2026-12-27: no green outline): the row under the finger stays where it is, so it can be aimed at. Resting on it lights it up; resting between two rows opens the gap there */
+   const body=items(into),next=before([...body.children].filter(r=>r!==d.row),y),put=at=>{if(d.row.parentElement!==body||d.row.nextElementSibling!==at)body.insertBefore(d.row,at)},now=performance.now();
+   if(d.merge){const box=d.merge.getBoundingClientRect();if(d.merge.isConnected&&y>box.top-8&&y<box.bottom+8)return;unlight(d)}
+   const over=[...body.children].find(r=>{if(r===d.row)return false;const box=r.getBoundingClientRect();return y>=box.top&&y<box.bottom});if(!over){d.over=null;d.slot=undefined;put(next);return}
+   const box=over.getBoundingClientRect(),band=Math.abs(d.y-box.top-box.height/2)<box.height/4?0/* the finger is on the middle of it, wherever the lifted row was held */:Math.min(box.height/4,10),above=y<box.top+band&&over.previousElementSibling!==d.row,below=y>box.bottom-band&&over.nextElementSibling!==d.row;
+   if(above||below){d.over=null;const slot=above?over:over.nextElementSibling;d.late=[body,slot];if(d.slot!==slot){d.slot=slot;d.slotAt=now}else if(now-d.slotAt>100)put(slot);return}
+   d.slot=undefined;d.late=[body,next];/* let go before it lights up, it goes before or after */if(d.over!==over||Math.abs(y-d.overY)>16){d.over=over;d.overY=y;d.since=now}else if(now-d.since>mergePauseMs())light(d,over)},
   drop:d=>{const shop=groceryShopView();
    if(d.merge){const into=d.merge.closest('.grocery-aisle');mergeGroceryRows(d.row,d.merge,d.from,into.dataset.aisle,[...items(into).children].filter(r=>r!==d.row),refresh);settle();return}
    if(d.late)d.late[0].insertBefore(d.row,d.late[1]);
