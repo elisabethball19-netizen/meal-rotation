@@ -12,11 +12,11 @@ let lowerOpenGroups=new Set();
 let activeTabMenuId=null;
 function captureSettingsDraft(){
  saveActiveMealPlan();
- return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,showLastCooked,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,manualRecipeOrdering,showMealPlanTabs,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes});
+ return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,showLastCooked,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,manualRecipeOrdering,showMealPlanTabs,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes,plannedMeals:localStorage.getItem(PLANNED_MEALS_KEY)/* S317 */});
 }
 function restoreSettingsDraft(json){
  if(!json)return;
- const state=JSON.parse(json);if(state.familyTastes)saveFamilyTastes(state.familyTastes);
+ const state=JSON.parse(json);if(state.familyTastes)saveFamilyTastes(state.familyTastes);if(Object.hasOwn(state,'plannedMeals')){if(state.plannedMeals===null)localStorage.removeItem(PLANNED_MEALS_KEY);else localStorage.setItem(PLANNED_MEALS_KEY,state.plannedMeals)}
  makeAheadDisplayPrefs.showMakeAheadReminders=state.showMakeAheadReminders!==false;for(const key of ['automaticMarinating','automaticDefrost','automaticSourdough'])if(typeof state[key]==='boolean')makeAheadDisplayPrefs[key]=state[key];saveMakeAheadDisplayPrefs();
  if(['normal','large','extra'].includes(state.mealTextSize)){mealTextSize=state.mealTextSize;localStorage.setItem(mealTextSizeKey,mealTextSize);applyMealTextSize()}
  weekdayCategories=JSON.parse(JSON.stringify(state.weekdayCategories));weekdayMealOverrides={...state.weekdayMealOverrides};weekdayRecipeFilters=JSON.parse(JSON.stringify(state.weekdayRecipeFilters||{}));
@@ -294,13 +294,91 @@ function appendWeekdayDate(heading,date){
 // week, in either direction, so dates keep running in order. Dates outside the old displayed week are untouched.
 function realignPlanWeeks(oldStarts){
  // Callers save the active plan BEFORE changing startWeekday, so the calendar still holds the old dates here.
- for(const plan of mealPlans){
-  const old=oldStarts.get(plan.id),start=mealPlanWeekStart(plan);if(!old||!plan.rotationCalendar?.occurrences||cookingLocalDate(old)===cookingLocalDate(start))continue;
-  const end=new Date(old);end.setDate(end.getDate()+6);const lo=cookingLocalDate(old),hi=cookingLocalDate(end);
-  const entries=getDisplayedWeekdayMealsForPlan(plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides}:plan);
-  for(const entry of entries){const key=rotationOccurrenceKey({...entry,planId:plan.id}),current=plan.rotationCalendar.occurrences[key];if(!current||current<lo||current>hi)continue;const target=cookingDateInWeek(entry.day,start);if(target)copyOccurrenceDate(plan,entry,cookingLocalDate(target),true,true)}
- }
+ for(const plan of mealPlans){const old=oldStarts.get(plan.id);if(old)redatePlanWeek(plan,old,mealPlanWeekStart(plan))}
  saveActiveMealPlan();
+}
+function redatePlanWeek(plan,old,start){
+ if(!plan.rotationCalendar?.occurrences||cookingLocalDate(old)===cookingLocalDate(start))return;
+ const end=new Date(old);end.setDate(end.getDate()+6);const lo=cookingLocalDate(old),hi=cookingLocalDate(end);
+ const entries=getDisplayedWeekdayMealsForPlan(plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides}:plan);
+ for(const entry of entries){const key=rotationOccurrenceKey({...entry,planId:plan.id}),current=plan.rotationCalendar.occurrences[key];if(!current||current<lo||current>hi)continue;const target=cookingDateInWeek(entry.day,start);if(target)copyOccurrenceDate(plan,entry,cookingLocalDate(target),true,true)}
+}
+// S317 (her report 2026-12-26 6:31 PM): a new start day used to push the shown week up to six days on and leave next week's meals filed under the
+// old dates, so they disappeared. Now the week with today stays the shown one (or, late in the week, the one before it, so Start next week
+// asks as usual), and every meal chosen for a coming date stays on that date: across the new week's edge it moves to the next or the
+// running week, and past next week it goes to Plan ahead. A meal from a day gone by, and a pinned one, stays on its weekday.
+function shiftedWeekStart(old,now=new Date()){
+ const from=cookingLocalDate(old),k=((cookingWeekdays.indexOf(startWeekday)-old.getDay())%7+7)%7;
+ return k&&(k>3||shiftPlanDate(from,k)>cookingLocalDate(now))?shiftPlanDate(from,k-7):shiftPlanDate(from,k);
+}
+function shiftPlanWeek(plan,old,now=new Date()){
+ const from=cookingLocalDate(old),to=shiftedWeekStart(old,now),today=cookingLocalDate(now),next=shiftPlanDate(from,7),moved=Math.round((parseCookingLocalDate(to)-parseCookingLocalDate(from))/864e5);
+ const sync=()=>{if(plan.id===activePlanId){weekdayCategories=JSON.parse(JSON.stringify(plan.weekdayCategories));weekdayMealOverrides={...plan.weekdayMealOverrides}}if(typeof clearAllocationMemo==='function')clearAllocationMemo()};
+ const entries=getDisplayedWeekdayMealsForPlan(plan),pending=plan.pendingNextWeekV1?.week===next?plan.pendingNextWeekV1:null,choices=Object.values(pending?.choices||{}),emptyAhead=new Set(pending?.emptyDaysV1||[]),planned=plannedMealsFor(plan.id).map(p=>({...p}));
+ const crossing=Array.from({length:Math.abs(moved)},(_,i)=>shiftPlanDate(moved<0?shiftPlanDate(to,7):from,i)),slots=()=>weekSchedule(plan).slots;
+ let ahead=choices;const into=[],emptyNow=[];
+ if(moved<0)for(const date of crossing){// this week's last days become next week's first ones
+  const day=planWeekday(date),past=date<today,main=entries.find(e=>e.day===day&&e.meal&&e.linkedTo==null&&!e.servingParentId&&!e.batchExtra),far=shiftPlanDate(date,7),wasEmpty=!main&&Object.entries(slots()).some(([key,slot])=>key.startsWith(day+'::')&&slot.kind==='empty');
+  if(main&&(slotPinned(plan,main)||main.meal.leftoversCard)||leftoverDays(plan).includes(day))continue;
+  for(const choice of ahead.filter(c=>c.day===day&&c.provenance!=='automatic'&&!c.empty)){const meal=meals.find(m=>String(m.id)===String(choice.mealId));if(meal)putPlannedMeal(planned,far,meal).applied=null}
+  ahead=ahead.filter(c=>c.day!==day);emptyAhead.delete(day);if(wasEmpty&&!past)emptyAhead.add(day);if(!main||past)continue;
+  if(main.meal.temporaryMeal){putPlannedMeal(planned,date,{custom:true,name:main.meal.name,ingredients:main.meal.ingredients}).applied=null}
+  else{
+   const seq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===day),turn=seq&&nextSequenceTurn(plan,seq),cat=main.occasional?null:turn?sequenceGroup(seq.groups[turn.index]):main.cat;
+   ahead.push({day,groupId:cat?groupIdentity(cat,true):'@day',mealId:String(main.meal.id),provenance:'manual',empty:false});
+   const context=cookingContext(plan.id,day,main.cat,main.meal),scale=occurrenceScales.occurrences[scaleOccurrenceKey(context)],dated={...context,cat:cat||context.cat,scaleDate:date};if(scale)occurrenceScales.occurrences[scaleOccurrenceKey(dated)]={...scale,context:dated};
+  }
+  if(appPlansMeals())emptyWholeDays(plan,[day]);else{if(plan.occasionalMeals){plan.occasionalMeals={...plan.occasionalMeals};delete plan.occasionalMeals[day]}for(const key of Object.keys(slots()))if(key.startsWith(day+'::'))delete slots()[key]}
+ }
+ else for(const date of crossing){// next week's first days are in the running week now
+  const day=planWeekday(date),now=shiftPlanDate(date,7);into.push(...ahead.filter(c=>c.day===day&&!c.empty&&c.provenance!=='automatic').map(choice=>({choice,date:now})));if(emptyAhead.delete(day))emptyNow.push(day);ahead=ahead.filter(c=>c.day!==day);
+ }
+ for(const [a,b]of moved<0?[[from,to],[next,shiftPlanDate(to,7)]]:moved?[[next,shiftPlanDate(to,7)],[from,to]]:[])if(plan.leftoverPicksV1&&Object.hasOwn(plan.leftoverPicksV1,a)){const {[a]:picks,...rest}=plan.leftoverPicksV1;plan.leftoverPicksV1={...rest,[b]:picks}}
+ plan.mealPlanWeekStartV1=to;
+ if(into.length){
+  applyPendingWeek(plan,{week:to,choices:Object.fromEntries(into.map(({choice},i)=>[i,choice]))});sync();
+  for(const {choice,date}of into){const now=getDisplayedWeekdayMealsForPlan(plan).find(e=>e.day===choice.day&&String(e.meal?.id)===String(choice.mealId)&&!e.linkedTo);if(!now)continue;const context=cookingContext(plan.id,now.day,now.cat,now.meal),scale=occurrenceScales.occurrences[scaleOccurrenceKey({...context,scaleDate:date})];if(scale)occurrenceScales.occurrences[scaleOccurrenceKey(context)]={...scale,context}}
+ }
+ if(emptyNow.length)emptyWholeDays(plan,emptyNow);
+ if(ahead.length||emptyAhead.size)plan.pendingNextWeekV1={...(pending||{version:1}),week:shiftPlanDate(to,7),choices:Object.fromEntries(ahead.map(c=>[JSON.stringify([c.day,c.groupId]),c]))};else if(pending)delete plan.pendingNextWeekV1;
+ if(plan.pendingNextWeekV1&&(pending||ahead.length||emptyAhead.size)){if(emptyAhead.size)plan.pendingNextWeekV1.emptyDaysV1=weekdays.filter(day=>emptyAhead.has(day));else delete plan.pendingNextWeekV1.emptyDaysV1}
+ if(JSON.stringify(planned)!==JSON.stringify(plannedMealsFor(plan.id)))writePlannedMeals(plan.id,planned);
+ sync();
+}
+// Typed dinners planned for a day that is in the running week now go in, inside the same Undo step.
+function settlePlannedMeals(){
+ for(const plan of [...mealPlans]){const kept=[...history];try{if(plan.id===activePlanId)applyPlannedMeals(plan.id);else withSchedulingPlan(plan.id,()=>applyPlannedMeals(plan.id))}catch(error){console.error('Planned meals skipped',error)}history.splice(0,history.length,...kept)}
+}
+function changeStartWeekday(day){
+ const was=startWeekday;
+ try{servingTransaction(()=>{
+  saveActiveMealPlan();/* before the start day changes, so the calendar still holds the old dates */
+  const old=new Map(mealPlans.map(p=>[p.id,mealPlanWeekStart(p)]));startWeekday=day;localStorage.setItem('mealRotationStartWeekdayV1',day);
+  for(const plan of mealPlans)shiftPlanWeek(plan,old.get(plan.id));realignPlanWeeks(old);
+ })}catch(error){startWeekday=was;try{localStorage.setItem('mealRotationStartWeekdayV1',was)}catch(e){}throw error}
+ settlePlannedMeals();
+}
+// Next week's meals that an earlier version hid this way are still saved under the old week: put both weeks back on their dates once, at opening.
+function recoverHiddenNextWeek(){
+ if(mealPersistence.paused)return false;
+ const lost=mealPlans.filter(plan=>{const pending=plan.pendingNextWeekV1;if(!pending||typeof pending.week!=='string'||!(Object.keys(pending.choices||{}).length||pending.emptyDaysV1?.length))return false;const next=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),7);return pending.week!==next&&pending.week>=shiftPlanDate(next,-28)&&shiftPlanDate(pending.week,6)>=cookingLocalDate(new Date())/* some of its days are still coming */&&pending.week<=shiftPlanDate(next,7)});
+ if(!lost.length)return false;
+ // opening the app, so no Undo step; if anything goes wrong the plans stay exactly as they were saved
+ const before=JSON.stringify([mealPlans,occurrenceScales]),planned=localStorage.getItem(PLANNED_MEALS_KEY),ids=lost.map(p=>p.id);
+ try{saveActiveMealPlan();for(const plan of mealPlans.filter(p=>ids.includes(p.id))){
+  const shown=mealPlanWeekStart(plan),old=parseCookingLocalDate(shiftPlanDate(plan.pendingNextWeekV1.week,-7));
+  const today=cookingLocalDate(new Date()),from=cookingLocalDate(old);
+  if(plan.pendingNextWeekV1.week>shiftPlanDate(cookingLocalDate(shown),7)||from>today&&plan.mealPlanWeekStartV1!==from){
+   // planned again while the week was already pushed on, then the day was changed again: those dates were wrong, so the meals keep their weekdays
+   const start=cookingLocalDate(shown)>today?cookingPlanningWeekStart():shown;plan.mealPlanWeekStartV1=cookingLocalDate(start);redatePlanWeek(plan,shown,start);plan.pendingNextWeekV1.week=shiftPlanDate(cookingLocalDate(start),7);continue;
+  }
+  plan.mealPlanWeekStartV1=cookingLocalDate(old);redatePlanWeek(plan,shown,old);shiftPlanWeek(plan,old);redatePlanWeek(plan,old,mealPlanWeekStart(plan))}
+  saveActiveMealPlan();localStorage.setItem(OCCURRENCE_SCALES_KEY,JSON.stringify(occurrenceScales));
+ }catch(error){
+  const [plans,scales]=JSON.parse(before),active=plans.find(p=>p.id===activePlanId);mealPlans=plans;occurrenceScales=scales;weekdayCategories=JSON.parse(JSON.stringify(active.weekdayCategories));weekdayMealOverrides={...active.weekdayMealOverrides};
+  if(planned===null)localStorage.removeItem(PLANNED_MEALS_KEY);else localStorage.setItem(PLANNED_MEALS_KEY,planned);saveActiveMealPlan();throw error;
+ }
+ setTimeout(()=>{settlePlannedMeals();syncUndoLook()},0);return true;
 }
 function mealPlanWeekStart(plan){const raw=parseCookingLocalDate(plan.mealPlanWeekStartV1)||parseCookingLocalDate(plan.rotationCalendar?.weekStart)||cookingPlanningWeekStart(),start=cookingWeekdays.indexOf(startWeekday),date=new Date(raw);date.setDate(date.getDate()+(((start<0?1:start)-date.getDay()+7)%7));return date}
 function carryRepairedPendingTasks(plan,key,oldDate,date){
@@ -910,12 +988,7 @@ topPanel=document.createElement('div');topPanel.id='topSettingsPanel';topPanel.c
         renderTabs();renderList();
         return;
       }
-      snapshot();
-      saveActiveMealPlan();
-      const oldWeekStarts=new Map(mealPlans.map(p=>[p.id,mealPlanWeekStart(p)]));
-      startWeekday=day;
-      localStorage.setItem('mealRotationStartWeekdayV1',day);
-      realignPlanWeeks(oldWeekStarts);
+      try{changeStartWeekday(day)}catch(error){showAppMessage(error.message);renderTabs();return}
       if(answer===true)rotatePinnedCategoriesToWeekdayOrder();
       renderTabs();renderList();
     };
@@ -5992,7 +6065,7 @@ function groceryWeekChoices(){try{const v=JSON.parse(localStorage.getItem(GROCER
 function groceryWeekKey(plan=null,date=null){const p=plan||mealPlans.find(x=>x.id===activePlanId)||mealPlans[0];if(!p)return '';const start=mealPlanWeekStart(p);if(!date)return cookingLocalDate(start);const d=typeof date==='string'?parseCookingLocalDate(date):date;if(!d)return cookingLocalDate(start);const k=Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(start.getFullYear(),start.getMonth(),start.getDate()))/(7*864e5)+1e-6);return cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*k))}
 function stampGroceryWeekChoice(meal){try{const v=groceryWeekChoices(),week=groceryWeekKey();for(const m of [meal,...mealLinkedCopies(meal)])v[String(m.id)]=week;localStorage.setItem(GROCERY_WEEK_CHOICES_KEY,JSON.stringify(v))}catch(e){}}
 function grocerySelectionsForMeal(meal,selections,week=null){
- if(!meal.temporaryMeal&&selections&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()){const stamps=groceryWeekChoices(),wk=week||groceryWeekKey(),own={};for(const [id,value]of Object.entries(selections))if(stamps[id]===wk)own[id]=value;selections=own}
+ if(!meal.temporaryMeal&&selections&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()){const stamps=groceryWeekChoices(),wk=week||groceryWeekKey(),own={};for(const [id,value]of Object.entries(selections))if(stamps[id]===wk||stamps[id]&&groceryWeekKey(null,shiftPlanDate(stamps[id],3))===wk/* S317: the same week, begun on another day */)own[id]=value;selections=own}
  if(meal.temporaryMeal){const own=Array.isArray(meal.ingredients)?meal.ingredients:[],saved=selections?.[String(meal.id)];return Array.isArray(saved)?own.filter(line=>saved.some(item=>ingredientKey(item)===ingredientKey(line))):own}
  const merged=new Map(),copies=mealLinkedCopies(meal),explicit=copies.some(copy=>Array.isArray(selections?.[String(copy.id)]));
  // An explicit choice (including an empty list) wins over defaults on new memberships.
@@ -7942,7 +8015,7 @@ document.addEventListener('click',e=>{
 
 mealPersistence.showRecovery({normalize:normalizeImportedBackup,validate:validateBackupStorage,validateCore:d=>validateBackupStorage(normalizeImportedBackup(d))});
 if(!mealPersistence.recovery){
- try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==2)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}try{slimStoredRotationBack()}catch(error){}/* v674 *//* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);try{catchUpEmptyMealPlans()}catch(error){console.error('Week catch-up skipped',error)}render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();if(typeof initSwipeActionPref==='function')initSwipeActionPref();setTimeout(maybePromptStartNextWeek,800);if(typeof maybePromptBackup==='function')setTimeout(maybePromptBackup,1600)}catch(error){mealPersistence.failStartup(error)}
+ try{rotationCalendarTrackingReady=true;if(typeof migrateAllVersionFlags==='function')migrateAllVersionFlags();try{if(typeof syncIngredientMaster==='function'&&readIngredientMaster()?.rules!==2)syncIngredientMaster();if(typeof ingredientMasterSavedChoiceGaps==='function')ingredientMasterSavedChoiceGaps()}catch(error){console.error('Master grocery list skipped',error)}try{slimStoredRotationBack()}catch(error){}/* v674 *//* v668: first build is quiet */let aiMoved=0;try{aiMoved=migrateAiRecipesGroup()}catch(error){console.error('AI recipes section migration skipped',error)}try{ensureLeftoversCard()}catch(error){console.error('Leftovers card skipped',error)}if(aiMoved)setTimeout(()=>showServingUndoToast(aiMoved+(aiMoved===1?' AI recipe moved':' AI recipes moved')+' to the new AI recipes section'),0);try{if(recoverHiddenNextWeek())setTimeout(()=>aiToast('Your meals for next week are back.'),0)}catch(error){console.error('Next week recovery skipped',error)}try{catchUpEmptyMealPlans()}catch(error){console.error('Week catch-up skipped',error)}render();window.history.replaceState({...window.history.state,mealRotationView:appViewSnapshot()},'');syncCookingTimer();syncMakeAheadLocalDay();if(typeof initSwipeActionPref==='function')initSwipeActionPref();setTimeout(maybePromptStartNextWeek,800);if(typeof maybePromptBackup==='function')setTimeout(maybePromptBackup,1600)}catch(error){mealPersistence.failStartup(error)}
  if(!mealPersistence.recovery){showRecipePhotoRestoreNotice();resumeRecipeViewer();if(typeof openRecipeFromLink==='function')setTimeout(openRecipeFromLink,0);/* v861 (S217) */if(typeof openSharedRecipe==='function')setTimeout(openSharedRecipe,0);/* v874 (S220) */if(typeof openViewFromLink==='function')setTimeout(openViewFromLink,0);/* v928 (S253) */if(builtinSidesMigrationNotice)setTimeout(()=>showAppMessage(builtinSidesMigrationNotice),0)}
 }
 
@@ -8125,7 +8198,7 @@ function parsePlanDateRange(text,today){
  return to&&to>=from?{from,to}:null;
 }
 function plannedMealName(item){return item.mealId==null?item.name:meals.find(m=>String(m.id)===String(item.mealId))?.name||'Recipe'}
-const newPlannedId=()=>crypto.randomUUID?.()||'plan-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+function newPlannedId(){return crypto.randomUUID?.()||'plan-'+Date.now()+'-'+Math.random().toString(36).slice(2)}/* a function: opening the app can need it before this line runs (S317) */
 // Puts a meal (a recipe, or {custom,name}) on a date in a list of planned meals; the date's Shop early choice stays.
 function putPlannedMeal(draft,date,value){
  const old=draft.find(p=>p.date===date);if(old&&(value.custom?old.mealId==null&&old.name===value.name:String(old.mealId??'')===String(value.id)))return old;
