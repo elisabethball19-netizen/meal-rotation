@@ -449,7 +449,7 @@ function installShoppingListDragging(rows,refresh){
    const order=groceryPlace(shop.order,shown,key).filter(k=>k===key||!own.some(row=>row.dataset.shopKey===k));order.splice(order.indexOf(key)+1,0,...new Set(own.map(row=>row.dataset.shopKey).filter(k=>k!==key)));
    saveGroceryShop(groceryShopPut({order,moved,names}),to===from?'':d.row.dataset.shopName+' now goes under '+into.querySelector('.grocery-fold-name').textContent+'.');settle()},
   cancel:settle,
-  hold:d=>{if(d.whole)openGrocerySection(d.section.dataset.aisle,refresh,groceryStoreView());/* S337 */else d.row.groceryEdit?.()}
+  hold:d=>{if(d.whole)openGrocerySection(d.section.dataset.aisle,refresh,groceryStoreView());/* S339 */else d.row.groceryEdit?.()}
  });
 }
 /* S303 (her ask 2026-12-26 1:21 PM Boise): her own sections. store.shop.own = [{id:'own-...',name}]; what goes in one is store.shop.moved, as for dragged items, so
