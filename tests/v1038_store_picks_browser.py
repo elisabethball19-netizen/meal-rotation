@@ -64,7 +64,7 @@ def run(browser, name):
     p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal').click(); wait(); box('1 cup rice').click(); box('Baby spinach').click(); assert '2 selected' in bar.inner_text() and bought() == NONE; shot('by-meal'); act('Move'); to('Fred Meyer'); assert at('1 cup rice') == at('Baby spinach') == 'store-2'; p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Show as one list').click(); wait()
     # drag a tab: the order changes, the main store does not
     cdp = c.new_cdp_session(p); fin = lambda k, x=0, y=0: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': x, 'y': y}]})
-    top = lambda: (p.evaluate('scrollTo(0,0)'), wait(100))
+    wait(900); top = lambda: (p.evaluate('scrollTo(0,0)'), wait(100))  # the closed menu's own Back step puts the old scroll place back first
     def hold(n, target=None):
         top(); b = p.locator('.grocery-store-tabs [role=tab]', has_text=n).bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + 20; fin('touchStart', x, y); wait(650)
         if target is not None: [(fin('touchMove', x + (target - x) * i / 8, y), wait(30)) for i in range(1, 9)]
@@ -95,7 +95,7 @@ def run(browser, name):
     ev("saveGroceryShop({...groceryShop(),stores:{...groceryShop().stores,noAll:true}})"); draw(); assert p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'Costco'; box('Limes').click(); wait(); assert bought()[1] and not bar.is_visible()
     # the meal tabs still drag (they share the code)
     ev("mealPlans.length>1||(mealPlans.push({...JSON.parse(JSON.stringify(mealPlans[0])),id:'second',name:'Lunch'}));groceryTabActive=false;renderList({readOnly:true})"); wait()
-    ids = lambda: ev('mealPlans.map(p=>p.id)'); before = ids(); t = p.locator('.meal-plan-tab'); b0, b1 = t.nth(0).bounding_box(), t.nth(1).bounding_box(); fin('touchStart', b1['x'] + 30, b1['y'] + 20); wait(650); [(fin('touchMove', b1['x'] + 30 + (b0['x'] + 5 - b1['x'] - 30) * i / 8, b1['y'] + 20), wait(30)) for i in range(1, 9)]; fin('touchEnd'); wait(300); assert ids()[:2] == before[:2][::-1], (before, ids())
+    ids = lambda: ev('mealPlans.map(p=>p.id)'); before = ids(); wait(900); t = p.locator('.meal-plan-tab'); b0, b1 = t.nth(0).bounding_box(), t.nth(1).bounding_box(); fin('touchStart', b1['x'] + 30, b1['y'] + 20); wait(1000); [(fin('touchMove', b1['x'] + 30 + (b0['x'] + 5 - b1['x'] - 30) * i / 8, b1['y'] + 20), wait(30)) for i in range(1, 9)]; fin('touchEnd'); wait(300); assert ids()[:2] == before[:2][::-1], (before, ids())
     assert not errors, errors
     print(name, 'ok'); c.close()
 

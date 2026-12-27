@@ -56,7 +56,7 @@ def run(browser, name):
     p.locator('[data-event-key="event|company|v1"]').scroll_into_view_if_needed(); shot('snacks')
     p.get_by_role('button', name='Items: Snacks for People').click(); assert not p.get_by_text('Cracker', exact=True).is_visible()
     p.get_by_role('button', name='Items: Snacks for People').click(); assert p.get_by_text('Cracker', exact=True).is_visible()
-    one.click(); ev('saveManualGroceryItems([])'); draw()
+    more.click(); wait(); one.click(); wait(); ev('saveManualGroceryItems([])'); draw()
     # the filter window can leave no week chosen; the eye still hides and shows
     p.get_by_role('button', name='Choose meals', exact=True).click()
     p.get_by_role('checkbox', name='Next week', exact=True).uncheck(); p.get_by_role('button', name='Save meal selections').click(); wait()
