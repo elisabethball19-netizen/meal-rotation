@@ -58,3 +58,4 @@ UI LOOK-AND-FEEL RULES (APPROVED by her 2026-12-12 19:53, IN FORCE; read before 
 56. Switching between views of one page (meals, stores) uses folder tabs like the meal tabs, never a row of choice buttons; choosing one of a few things in a form uses radio buttons. [her notes 2026-12-26 3:40 and 3:42 PM, v1036]
 57. A press highlight is centred on its icon (or icon and label), with the same space on every side. [her screenshot 2026-12-26 7:57 PM, v1050]
 58. Icons in a title row are one size, level and evenly apart (44px buttons, 2px apart), and a line under the title never touches them. [her note 2026-12-27 8:21 AM, S333, v1076]
+59. A note under a Settings switch sits right below the switch's words, starts at the same left edge, and is small and grey (12px, #666, follows Text Size). [her note 2026-12-27 9:06 AM, S340, v1084]

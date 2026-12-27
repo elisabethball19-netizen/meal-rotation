@@ -2412,7 +2412,12 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 /* Settings: every switch row in Display has the same compact spacing. */
 #settingsPanel .settings-display-option{min-height:40px!important;padding:6px 0!important;margin:0!important}
 #settingsPanel .settings-group-content>*:not(.settings-display-option){margin-top:4px;margin-bottom:4px}
-#settingsPanel .settings-group-content p.muted{margin:0 0 4px!important;font-size:13px;line-height:1.35}
+/* S340: every note in Settings is one size and grey, and a note under a switch sits right below its words. */
+#settingsPanel .settings-group-content p.muted{margin:0 0 4px!important;line-height:1.4;color:#666}
+#settingsPanel .settings-group-content :is(p.muted,.settings-display-option-help,.weekday-setup-hint){font-size:calc(12px * var(--meal-text-factor,1))!important}
+#settingsPanel .settings-group-content .automatic-prep-settings p.muted{margin:-2px 0 8px 56px!important}
+#settingsPanel .settings-display-option:has(+p.muted,+.grocery-store-settings:not([hidden])){min-height:0!important}
+#settingsPanel .settings-display-option:has(+p.muted,+.grocery-store-settings:not([hidden]))>.preference-switch-control{margin-bottom:-14px}
 /* Settings: Save / Close stay in view above the bottom navigation. */
 .settings-footer{bottom:calc(58px + env(safe-area-inset-bottom,0px));padding-bottom:6px;border-top:1px solid #e3e5e8;z-index:20}
 body:has([role=dialog]) .settings-footer,body:has(.editor) .settings-footer{bottom:0}
@@ -4251,7 +4256,7 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .group-place-note{margin:10px 0 0;font-size:14px}
 .group-night-has{margin-left:auto;padding-left:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7280;font-size:13px;font-weight:400}
 /* O38: picking your own meals */
-.plan-meals-setting{width:100%;margin:0 0 10px}#settingsPanel .plan-meals-setting p.plan-meals-note{margin:2px 0 8px 54px!important;font-size:13px}
+.plan-meals-setting{width:100%;margin:0 0 10px}#settingsPanel .plan-meals-setting p.plan-meals-note{margin:-2px 0 8px 56px!important}
 .plan-card-recipe>button.mealname.choose-a-meal{color:#5c6670;font-weight:400}
 .weekday-meal-choice.is-pinned-choice{position:relative;padding-right:40px!important}.weekday-choice-pin{position:absolute;right:10px;top:14px}
 .tip-link{border:0;background:none;padding:0;font:inherit;font-weight:650;color:#2e6b50;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -4333,5 +4338,5 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .shared-recipe-body p{margin:8px 0 0}.shared-recipe-body .muted,.shared-recipe-facts,.shared-recipe-have{font-size:calc(14px * var(--meal-text-factor,1))}.shared-recipe-facts{color:#637080}.shared-recipe-have{padding:8px 12px;border-radius:8px;background:#e9f4ee}
 .shared-recipe-body .shared-recipe-notes{margin:0;font-size:calc(16px * var(--meal-text-factor,1));line-height:1.6;white-space:pre-wrap}.shared-recipe-body .recipe-original{display:inline-block;margin:26px 0 0;color:#327453}
 .shared-recipe-foot{flex:none;display:flex;flex-wrap:wrap;gap:10px;margin:0 -20px;padding:10px 20px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #ddd}.shared-recipe-foot p{flex:1 0 100%;margin:0;font-size:14px}.shared-recipe-foot button{flex:1 1 0;min-height:48px;margin:0;width:auto}.shared-recipe-foot .onboarding-primary{flex-grow:1.6}
-/* S332: Display store tabs in Settings > Groceries */.grocery-store-settings[hidden],.grocery-store-settings [hidden]{display:none!important}#settingsPanel .settings-group-content>.grocery-store-settings{margin:-6px 0 8px 54px;min-width:0}.grocery-store-settings .grocery-store-row{display:flex;align-items:center;min-height:44px;padding:0}.grocery-store-settings .grocery-store-row label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.grocery-store-settings .grocery-store-row input{flex:none;margin:0}.grocery-store-settings .grocery-store-row span{min-width:0;overflow-wrap:anywhere}.grocery-store-settings .settings-display-option-help{margin:0 0 4px}
+/* S332: Display store tabs in Settings > Groceries */.grocery-store-settings[hidden],.grocery-store-settings [hidden]{display:none!important}#settingsPanel .settings-group-content>.grocery-store-settings{margin:-2px 0 8px 56px;min-width:0}.grocery-store-settings .grocery-store-row{display:flex;align-items:center;min-height:44px;padding:0}.grocery-store-settings .grocery-store-row label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.grocery-store-settings .grocery-store-row input{flex:none;margin:0}.grocery-store-settings .grocery-store-row span{min-width:0;overflow-wrap:anywhere}.grocery-store-settings .settings-display-option-help{margin:0 0 4px}
 #settingsPanel .grocery-store-settings .ingredient-master-cat-rename{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;width:44px;height:44px;min-width:44px;margin:0 0 0 4px}
