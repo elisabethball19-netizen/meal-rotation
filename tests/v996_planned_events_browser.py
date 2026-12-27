@@ -53,7 +53,7 @@ def run(b, base, name):
     base_state = ev('captureState()')
 
     names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
-    cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name')].map(x=>x.textContent)])")
+    cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card:not(.event-group-card),.event-group-item')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
     def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(200)
     empty = 'Choose a meal'
@@ -117,7 +117,7 @@ def run(b, base, name):
     days = {**{f'2027-04-0{n}': {'company': co} for n in range(1, 5)}, '2027-04-10': {'trip': tr}, '2027-04-11': {'trip': tr}}
     ev(f"v=>{store}.setItem('sharedHandoffV1:taskCalendar',v)", json.dumps({'app': 'task-planner', 'version': 1, 'days': days})); was = names()
     openit(); p.locator('.plan-visit').first.click(); assert nf().input_value() == 'Grandma'; field('Apr 10 to 11'); assert nf().input_value() == 'Lake Tahoe'; field('Apr 4 to 10'); assert nf().input_value() == ''; save(); assert names() == was
-    openit(); field('Apr 1 to 4'); choose('2027-04-01', 'baked ziti'); save(); assert cards()[-1][:2] == ['Grandma', 'Thu, Apr 1 – Sun, Apr 4']
+    openit(); field('Apr 1 to 4'); choose('2027-04-01', 'baked ziti'); save(); assert ['Grandma', 'Thu, Apr 1 – Sun, Apr 4'] in [x[:2] for x in cards()]
     assert not errors, errors
     c.close(); print('PASS', name)
 

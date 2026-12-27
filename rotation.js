@@ -1258,6 +1258,7 @@ function openHelpModal(){
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
   ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
   ['Print the week',['Tap the printer ',art(appIconSvg.print),' at the top to print this week or next week for a paper planner, or to save it as a PDF. Pick a list, a grid or a half page.']],
+  ...(live('.event-kind-toggle:not([hidden])','x','').length?[['Trips and company','',[...live('#events-trip:not([hidden])','Trips','Hide or show the trips below the week.'),...live('#events-company:not([hidden])','Company','Hide or show the visits below the week.')]]]:[]),
   ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],
   ['Add a recipe',['Open Recipes, then tap the ',art(appIconSvg.add),' at the bottom of the page.']],
   bottomBar,
