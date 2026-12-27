@@ -1,7 +1,7 @@
 """S311 (her yes 2026-12-26): Ask AI can look for real recipes on websites instead of writing them.
 Both app files, with stand-in web pages: the choice and what is sent for each new-recipe job, reading answers in several shapes, bad links left out, the list
 (Open page, Import, x with Undo, Clear), import into the right group, cancel, phone Back, a dead and an unreadable page, pasting the text instead, already saved,
-restrictions, written recipes unchanged.   Run: python3 tests/v1032_website_recipes_browser.py [screenshot folder]"""
+restrictions, written recipes unchanged. S331 (v1073): pages checked on paste (rating 4.5+, readable), Left out, Import all, imported rows, sites that refuse.   Run: python3 tests/v1032_website_recipes_browser.py [screenshot folder]"""
 import json, sys, threading
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -42,8 +42,8 @@ def run(b, base, name, sample):
     cors = {'access-control-allow-origin': '*'}
     def worker(route):
         url = parse_qs(urlparse(route.request.url).query)['url'][0]; asked.append(url)
-        ok = url in (A, D)
-        page = json.dumps({'@type': 'Recipe', 'name': LONG if url == A else 'Tomato Soup', 'recipeIngredient': ['2 lb chicken thighs', '2 tbsp butter', '1 lb potatoes'], 'recipeInstructions': ['Season the chicken.', 'Roast for 40 minutes.'], 'prepTime': 'PT10M', 'cookTime': 'PT40M'})
+        ok = url in (A, D) or '/more-' in url; low = 'low' in url; none = 'none' in url; steps = [] if 'nosteps' in url else ['Season the chicken.', 'Roast for 40 minutes.']; stars = {} if none else {'aggregateRating': {'@type': 'AggregateRating', 'ratingValue': '4.2' if low else '4.8', 'ratingCount': 1212}}
+        page = json.dumps({'@type': 'Recipe', 'name': LONG if url == A else 'Tomato Soup' if url == D else 'Dish ' + url.strip('/').split('-')[-1], 'recipeIngredient': ['2 lb chicken thighs', '2 tbsp butter', '1 lb potatoes'], 'recipeInstructions': steps, **stars, 'prepTime': 'PT10M', 'cookTime': 'PT40M'})
         route.fulfill(status=200 if ok else 403 if 'closed' in url else 404, headers=cors, content_type='text/html', body=f'<!DOCTYPE html><html><script type="application/ld+json">{page}</script></html>' if ok else '<html>Page Not Found</html>')
     c.route('**/*.workers.dev/**', worker); c.route('https://r.jina.ai/**', lambda r: r.fulfill(status=403, headers=cors, content_type='text/plain', body='no')); c.route('https://*.example.com/**', lambda r: r.abort())
     if sample: c.add_init_script("for(const [k,v] of Object.entries(%s))if(localStorage.getItem('mealRotationTestSandboxV1:'+k)===null)localStorage.setItem('mealRotationTestSandboxV1:'+k,v)" % json.dumps(sample))
@@ -70,7 +70,7 @@ def run(b, base, name, sample):
     card.locator('textarea').fill('lemon chicken'); tabs.nth(1).tap(); assert card.locator('textarea').input_value() == 'lemon chicken' and tabs.nth(1).get_attribute('aria-selected') == 'true'
     wait(1600); shot('1-choice')
     card.locator('.ai-primary').tap(); wait(500); q = sent()
-    assert pending()['web'] is True and 'lemon chicken' in q and 'Search the web' in q and 'Link: https://' in q and 'no dairy' in q and 'savory' in q and "Leave out any recipe" in q and 'Ingredients\n' not in q, q
+    assert pending()['web'] is True and 'lemon chicken' in q and 'Search the web' in q and 'Link: https://' in q and 'no dairy' in q and 'savory' in q and "Leave out any recipe" in q and '4.5 out of 5 stars' in q and 'Rating: ' in q and 'allrecipes.com' in q and 'Ingredients\n' not in q, q
     assert p.locator('.ai-paste-job').inner_text() == 'Get a recipe · From websites' and p.locator('.ai-review').inner_text() == 'Show recipes'
     p.reload(); wait(900); p.evaluate("window.opened=[];window.open=u=>{window.opened.push(String(u));return null}"); ai('fridge')
     card = p.locator('[data-ai-card="fridge"]'); assert card.get_by_role('tab').nth(1).get_attribute('aria-selected') == 'true', 'choice remembered'
@@ -98,8 +98,14 @@ def run(b, base, name, sample):
     box = p.locator('.ai-paste-card textarea'); box.fill('I cannot browse the web.'); p.locator('.ai-review').tap(); wait(200)
     assert 'No recipe links were found' in p.locator('.ai-paste-card .recipe-bulk-error').inner_text() and pending() and box.input_value(); had = ev('meals.length')
     box.fill(ANSWER); p.locator('.ai-review').tap(); wait(900); rows = p.locator('.ai-find')
-    assert rows.count() == 3 and ev('meals.length') == had and not pending() and '2 had no usable link' in p.locator('#aiToast').inner_text()
-    assert 'cook.example.com' in rows.nth(0).locator('.ai-find-site').inner_text() and 'For ' + group in rows.nth(0).locator('.ai-find-site').inner_text()
+    p.locator('.ai-finds-out').wait_for(); wait(400)
+    assert rows.count() == 1 and ev('meals.length') == had and not pending() and '1 recipe found. 2 left out' in p.locator('#aiToast').inner_text() and '2 had no usable link' in p.locator('#aiToast').inner_text(), p.locator('#aiToast').inner_text()
+    site = rows.nth(0).locator('.ai-find-site'); assert site.first.inner_text() == '4.8 stars (1,212) · cook.example.com · For ' + group and 'butter' in site.nth(1).inner_text(), site.all_inner_texts()
+    p.locator('.ai-finds-out').tap(); wait(300); left = p.locator('button.ai-find').all_inner_texts(); assert len(left) == 2 and 'doesn’t exist' in left[0] and 'Can’t be imported' in left[1], left
+    p.locator('button.ai-find').nth(1).tap(); assert p.evaluate('window.opened.at(-1)') == C; shot('4b-left-out'); p.locator('.ai-finds-out').tap(); wait(200)
+    assert 'cook.example.com' in ev("unreadableSites()") or ev("learnedUnreadableSites()") == []
+    ev("(()=>saveAiFinds(aiFinds().map(({out,rating,flags,...x})=>x)))()"); ai('finds'); assert rows.count() == 3
+    p.evaluate("document.querySelector('#aiToast')||(()=>{const d=document.createElement('div');d.id='aiToast';document.body.append(d)})()")
     p.locator('#aiToast').evaluate('e=>e.remove()'); shot('4-finds'); assert p.evaluate('document.documentElement.scrollWidth') <= 360
     m = p.evaluate("()=>{const r=document.querySelector('.ai-find'),x=r.querySelector('.ai-find-x svg').getBoundingClientRect(),b=r.getBoundingClientRect(),s=r.querySelector('strong').getBoundingClientRect(),lh=parseFloat(getComputedStyle(r.querySelector('strong')).lineHeight);return [x.width,b.right-x.right,(x.top+x.height/2)-(s.top+lh/2)]}"); assert m[0] == 20 and m[1] >= -1 and abs(m[2]) < 4, m
     rows.nth(0).get_by_text('Open page').tap(); assert p.evaluate('window.opened.at(-1)') == A
@@ -117,10 +123,10 @@ def run(b, base, name, sample):
     p.locator('#editor #save').tap(); wait(1500)
     new = ev("n=>{const m=meals.find(x=>x.name===n);return m&&{cat:m.cat,rot:!!m.rotation,url:m.url,clip:!!m.clippedRecipe,ai:!!m.aiRecipe,draft:!!m._scheduledEditorDraft}}", LONG)
     assert new == {'cat': group, 'rot': False, 'url': A, 'clip': False, 'ai': False, 'draft': False}, new
-    assert ev('aiTabActive') and rows.count() == 3 and 'In your recipes' in rows.nth(0).locator('.ai-find-site').inner_text() and 'Saved to ' + group in p.locator('.serving-undo-toast').inner_text(); shot('6-saved')
-    p.evaluate("document.querySelector('#aiToast')?.remove()");     p.locator('.serving-undo-toast').get_by_role('button', name='Undo').tap(); wait(700); assert ev('meals.length') == had and 'In your recipes' not in rows.nth(0).inner_text()
+    assert ev('aiTabActive') and rows.count() == 3 and rows.nth(0).inner_text().split('\n') == [LONG, 'Imported'] and rows.nth(0).locator('button').count() == 1 and 'Saved to ' + group in p.locator('.serving-undo-toast').inner_text(); shot('6-saved')
+    p.evaluate("document.querySelector('#aiToast')?.remove()");     p.locator('.serving-undo-toast').get_by_role('button', name='Undo').tap(); wait(700); assert ev('meals.length') == had and 'Imported' not in rows.nth(0).inner_text().split('\n')
     p.evaluate("document.querySelectorAll('#aiToast,.serving-undo-toast').forEach(e=>e.remove())");     p.locator('#redo').tap(); wait(500); assert ev('meals.length') == had + 1
-    ai('finds'); rows.nth(0).get_by_text('Import', exact=True).tap(); wait(600); assert p.get_by_text('You already have this recipe').count(); p.get_by_role('button', name='Open it', exact=True).tap(); wait(900); assert ev('!!recipeViewer'); p.go_back(); wait(800); assert not ev('!!recipeViewer')
+    ai('finds'); rows.nth(0).locator('button').tap(); wait(900); assert ev('!!recipeViewer'); p.go_back(); wait(800); assert not ev('!!recipeViewer')
 
     # dead page, unreadable page, paste the text instead; phone Back closes the window
     ai('finds'); rows.nth(1).get_by_text('Import', exact=True).tap(); p.get_by_text('The website says this page doesn’t exist.').wait_for(); wait(300); shot('7-dead'); assert p.evaluate("()=>{const q=s=>document.querySelector(s);return !!(q('.ai-find-fallback')&&q('.recipe-review-action').textContent==='Try again')}"); p.go_back(); wait(700); assert ev('aiTabActive') and rows.count() == 3 and p.get_by_role('dialog').count() == 0
@@ -133,9 +139,30 @@ def run(b, base, name, sample):
     assert ev("(()=>{const m=meals.find(x=>x.name==='Tomato Soup');return m&&m.cat===''&&m.clippedRecipe===true&&!m.rotation})()") and ev('aiTabActive') and 'Clipped recipes' in p.locator('.serving-undo-toast').inner_text()
 
     # suggest: groups read from the answer, names remembered, second answer joins the list without doubles
-    ev("(()=>setAiPending({job:'suggest',web:true,at:Date.now()}))()"); ai(); p.locator('.ai-paste-card textarea').fill(f'Title: Tomato Soup\nGroup: {group.upper()}\nLink: {D}\n\nTitle: New One\nGroup: Nowhere\nLink: https://cook.example.com/new/'); p.locator('.ai-review').tap(); wait(700)
+    ev("(()=>setAiPending({job:'suggest',web:true,at:Date.now()}))()"); ai(); p.locator('.ai-paste-card textarea').fill(f'Title: Tomato Soup\nGroup: {group.upper()}\nLink: {D}\n\nTitle: New One\nGroup: Nowhere\nLink: https://cook.example.com/new/'); p.locator('.ai-review').tap(); wait(1800)
     f = ev('aiFinds()'); assert [x['name'] for x in f] == ['Tomato Soup', 'New One', LONG, 'Gone Stew', 'Closed Curry'] and f[0]['group'] == group and f[1]['group'] == '', f
     assert ev("aiSuggestState().suggested").__contains__('New One') and ev("captureBackupStorage()")['mealRotationAiWebFindsV1']
+    assert next(x for x in f if x['name'] == 'New One')['out'] == 'The page doesn’t exist', f
+    # Import all: rated and readable ones at once with one Undo; a page without steps stays, with a note
+    M = 'https://cook.example.com/more-'; ev("(()=>{saveAiFinds([]);setAiPending({job:'write',web:true,at:Date.now()})})()"); ai()
+    p.locator('.ai-paste-card textarea').fill('\n'.join(f'Title: {t}\nAbout: Fine.\nRating: {r}\nLink: {M}{u}/\n' for t, r, u in [('Dish one', '4.9 (30 ratings)', 'one'), ('Dish two', '**4.6/5** (1,300 reviews)', 'none-two'), ('Claimed', '4.9', 'low'), ('Unrated', 'none', 'none-three'), ('No Steps', '5', 'nosteps')]))
+    p.locator('.ai-review').tap(); p.locator('.ai-finds-out').wait_for(); wait(400)
+    f = {x['name']: x for x in ev('aiFinds()')}; assert f['Claimed']['out'].startswith('Rated 4.2') and f['Unrated']['out'] == 'No rating on its page' and f['Dish two']['rating'] == {'value': 4.6, 'count': 1300} and not f['Dish two']['out'], f
+    n = ev('meals.length'); every = p.locator('.ai-finds-all'); assert every.inner_text() == 'Import all (3)'; p.evaluate("document.querySelector('#aiToast')?.remove()"); wait(200); shot('9-all'); every.tap(); wait(1500)
+    assert ev('meals.length') == n + 2 and [t.split('\n')[-1] for t in rows.all_inner_texts()][:2] == ['Imported', 'Imported'] and 'Only partly readable' in rows.nth(2).inner_text() and every.count() == 0; shot('10-imported')
+    m = ev("u=>{const m=savedRecipeWithUrl(u);return {rot:!!m.rotation,clip:m.clippedRecipe===true,cat:m.cat,ing:m.ingredients.length,steps:m.instructions.length,ai:!!m.aiRecipe,name:m.name}}", M + 'one/'); assert m == {'rot': False, 'clip': True, 'cat': '', 'ing': 3, 'steps': 2, 'ai': False, 'name': 'Dish one'}, m
+    assert 'Imported 2 recipes. No Steps' in p.locator('.serving-undo-toast').inner_text(); p.locator('.serving-undo-toast').get_by_role('button', name='Undo').tap(); wait(700); assert ev('meals.length') == n and every.count() == 1
+    # leaving the page: the list stays while something is left to import, and closes by itself once everything is imported
+    go = lambda label: (p.evaluate("document.querySelectorAll('#aiToast,.serving-undo-toast').forEach(e=>e.remove())"), p.locator('#mealBottomNav').get_by_role('button', name=label, exact=True).tap(), wait(500))
+    every.tap(); wait(1500); go('Meals'); assert len(ev('aiFinds()')) == 5; ai('finds'); p.locator('.ai-find-x').tap(); wait(400); assert rows.count() == 2
+    rows.nth(0).locator('button').tap(); wait(900); assert ev('!!recipeViewer'); p.go_back(); wait(900); assert ev('aiTabActive') and rows.count() == 2
+    go('Recipes'); assert ev('aiFinds()') == []; ai(); assert p.locator('[data-ai-card="finds"]').count() == 0
+    # sites that refuse are learned, then forgotten once readable; a page that can't be reached at all is kept unchecked
+    assert 'cook.example.com' not in ev('unreadableSites()'); ev("noteSiteReadable('https://www.shut.example.com/x',false)"); assert 'shut.example.com' in ev("buildAiJobRequest('write',{input:'x',web:true})"); ev("noteSiteReadable('https://shut.example.com/y',true)"); assert 'shut.example.com' not in ev('unreadableSites()')
+    ev("(async()=>{try{await importIngredientsFromWebsite('https://off.example.com/closed/')}catch(e){window.__reasons=e.importReasons}})()"); wait(500); assert 'off.example.com' in ev('learnedUnreadableSites()')
+    c.unroute('**/*.workers.dev/**'); c.unroute('https://r.jina.ai/**'); c.route('**/*.workers.dev/**', lambda r: r.abort()); c.route('https://r.jina.ai/**', lambda r: r.abort())
+    ev("(()=>setAiPending({job:'write',web:true,at:Date.now()}))()"); ai(); p.locator('.ai-paste-card textarea').fill('Title: Offline\nRating: 4.7 (9)\nLink: https://cook.example.com/later/'); p.locator('.ai-review').tap(); wait(900); assert rows.count() == 1 and p.locator('.ai-finds-out').count() == 0 and '4.7 stars (9)' in rows.nth(0).inner_text()
+    assert ev("[pageRecipeRating('Pie\\n4.85 from 212 votes'),pageRecipeRating('no stars')]") == [{'value': 4.85, 'count': 212}, None]
     # the AI wrote recipes after all, and an ordinary written answer: the written path, as before
     for pend in ("{job:'write',web:true,at:1}", "{job:'write',at:1}"):
         n = ev('meals.length'); ev("(()=>setAiPending(%s))()" % pend); ai(); p.locator('.ai-paste-card textarea').fill(WRITTEN); p.locator('.ai-review').tap(); p.wait_for_function("()=>document.querySelector('#editor #name')?.value==='Plain Rice Bowl'"); wait(1200); p.locator('#editor #cancel').tap(); wait(800); assert ev('meals.length') == n

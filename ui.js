@@ -5811,7 +5811,7 @@ function bindTabGestures(button,id,bar,{ids:savedIds,save,manage,redraw}){
  const abort=()=>finish(null,true),hidden=()=>{if(document.hidden)abort()};window.addEventListener('blur',abort);document.addEventListener('visibilitychange',hidden);const previous=mealSlotDragCleanup;mealSlotDragCleanup=()=>{previous?.();window.removeEventListener('blur',abort);document.removeEventListener('visibilitychange',hidden);reset()};
 }
 
-function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();
+function renderList(options={}){closeFinishedAiFinds();mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();
  if(isOnboardingZeroState()){renderOnboardingWelcome();return}
  if(lowerSettingsVisible){
   const old=document.getElementById('planSettingsPanel');
@@ -6945,20 +6945,21 @@ async function importIngredientsFromWebsite(value,externalSignal,expectedName=''
    const response=await fetch(endpoint,{signal:controller.signal,credentials:'omit'});if(!response.ok)throw failure('The recipe website could not be read.','error '+response.status);const raw=recipeReaderTidy(await response.text());if(raw.length>2500000)throw failure('Recipe page too large.','page too large');
    const details=extractCompleteRecipe(raw,address,expectedName);if(details?.ingredients?.length)details.ingredients=details.ingredients.flatMap(line=>splitImportedIngredientLine(stripIngredientPriceNote(line)));const ingredients=details?.ingredients?.length?uniqueIngredientLines(details.ingredients,Infinity):extractRecipeIngredients(raw).flatMap(line=>splitImportedIngredientLine(stripIngredientPriceNote(line)));
    if(!ingredients.length&&!details?.instructions?.some(block=>block.type==='step'))throw failure('No supported recipe details found.','no recipe found');
-   ingredients.recipeDetails=details;ingredients.textOnly=!!details?.textOnly||!details&&!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000));
+   ingredients.recipeDetails=details;ingredients.rating=pageRecipeRating(raw);ingredients.textOnly=!!details?.textOnly||!details&&!/<(?:!doctype|html|body)\b/i.test(raw.slice(0,20000));
    ingredients.doubtful=!!details?.doubtful||!details&&ingredients.textOnly;return ingredients;
   }finally{clearTimeout(timer);externalSignal?.removeEventListener('abort',abort)}
  }
  const complete=result=>result?.length&&result?.recipeDetails?.instructions?.some(block=>block.type==='step');let partial=null;
  let directReason='not tried';
- if(parsed.protocol==='https:'){try{const result=await request(address,4500);if(complete(result))return result;partial=result;directReason='partly read'}catch(e){if(externalSignal?.aborted)throw e;directReason=reasonOf(e)}}
+ if(parsed.protocol==='https:'){try{const result=await request(address,4500);if(complete(result)){noteSiteReadable(address,true);return result}partial=result;directReason='partly read'}catch(e){if(externalSignal?.aborted)throw e;directReason=reasonOf(e)}}
  if(externalSignal?.aborted)throw Error('Recipe import cancelled.');
  const results=await Promise.allSettled(readers.map(endpoint=>request(endpoint)));
  if(externalSignal?.aborted)throw Error('Recipe import cancelled.');
  const successes=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
  const best=successes.find(result=>complete(result)&&!result.textOnly)||(partial&&!partial.textOnly&&partial.length?partial:null)||successes.find(complete)||partial||successes[0];
- if(!best){const reasons=results.map(result=>result.status==='fulfilled'?'read':reasonOf(result.reason));if(reasons.includes('error 404'))throw Error('The website says this page does not exist, so nothing was added or changed. Check that the box holds only the recipe’s link, or copy the recipe from its page and paste it in instead.');throw Error('This website could not be read, so nothing was added or changed. You can copy the recipe from its page and paste it in instead. (Website: '+directReason+'; reader 1: '+reasons[0]+'; reader 2: '+reasons[1]+'.)')}
- if(!best.length&&partial?.length){const details={...best.recipeDetails,ingredients:[...partial]};const combined=[...partial];combined.recipeDetails=details;combined.textOnly=!!(best.textOnly||partial.textOnly);combined.doubtful=!!(best.doubtful||partial.doubtful);return combined}
+ if(!best){const reasons=results.map(result=>result.status==='fulfilled'?'read':reasonOf(result.reason)),fail=message=>Object.assign(Error(message),{importReasons:reasons});if(reasons.includes('error 404'))throw fail('The website says this page does not exist, so nothing was added or changed. Check that the box holds only the recipe’s link, or copy the recipe from its page and paste it in instead.');if(reasons.some(r=>/^error 4(?:01|02|03|51)$/.test(r)))noteSiteReadable(address,false);/* S331 */throw fail('This website could not be read, so nothing was added or changed. You can copy the recipe from its page and paste it in instead. (Website: '+directReason+'; reader 1: '+reasons[0]+'; reader 2: '+reasons[1]+'.)')}
+ noteSiteReadable(address,true);best.rating=best.rating||[partial,...successes].map(x=>x?.rating).find(Boolean)||null;
+ if(!best.length&&partial?.length){const details={...best.recipeDetails,ingredients:[...partial]};const combined=[...partial];combined.recipeDetails=details;combined.rating=best.rating;combined.textOnly=!!(best.textOnly||partial.textOnly);combined.doubtful=!!(best.doubtful||partial.doubtful);return combined}
  if(!complete(best)&&best.recipeDetails)best.recipeDetails.instructionWarning='Ingredients were retrieved, but reliable cooking instructions were unavailable. Retry from the saved URL or add them manually.';
  return best;
 }
