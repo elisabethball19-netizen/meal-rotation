@@ -60,8 +60,8 @@ def run(browser, name):
             if key == 'groups':
                 loose = p.evaluate("(()=>{const w=document.createTreeWalker(document.querySelector('.help-heading').parentElement,4),out=[];let n;while(n=w.nextNode())if(/in rotation|paused/i.test(n.data)&&!n.parentElement.closest('b'))out.push(n.data);return out})()"); assert not loose and p.locator('.help-text>b', has_text='In rotation').count() == 1, loose  # v979
                 assert 'move to the bottom' in box.inner_text() and box.inner_text().count('drag') == 2  # v980; O45 added 'Move a group'
-                assert names[:3] == ['Filter', 'Edit groups', 'More'] and got[-len(nav):] == nav, names
-                card = dict(got[3:-len(nav)]); card.pop('Sides'); assert set(card) == set(real) and ('Ask AI' in card) == ai, (set(card), set(real))
+                assert names[:2] == ['Edit groups', 'More'] and got[-len(nav):] == nav, names
+                card = dict(got[2:-len(nav)]); card.pop('Sides'); assert set(card) == set(real) and ('Ask AI' in card) == ai, (set(card), set(real))
                 for k, v in card.items(): assert v == real[k], (k, v, real[k])
             if key == 'grocery': assert names == ['More', 'Choose meals', 'Hide ticked items'], names
             if key == 'ai':

@@ -41,8 +41,8 @@ def run(browser, name):
     assert p.eval_on_selector_all('.shopping-store-options label', 'e=>e.map(x=>x.textContent)') == NAMES
     assert radio('Walmart').locator('input').is_checked() and not p.locator('.shopping-other-store').is_visible()
     # v958: one Groceries section holds the lists, the clean-up switch and the store list; none are left in Display or Master lists
-    g = p.locator('.settings-group[data-settings-group=groceries]'); assert g.locator('.settings-master-list-row').all_inner_texts() == ['Master grocery list', 'Stores', 'Trip groceries', 'Company snacks']
-    assert g.locator('input[role=switch]').count() == 4 and g.locator('.shopping-store-options').count() == 1
+    g = p.locator('.settings-group[data-settings-group=groceries]'); assert g.locator('.settings-master-list-row').all_inner_texts() == ['Master grocery list', 'Trip groceries', 'Company snacks']
+    assert g.locator('input[role=switch]').count() == 6 and g.locator('.shopping-store-options').count() == 1
     assert p.locator('[data-settings-group=lists], [data-display-section=groceries]').count() == 0 and p.locator('.settings-group[data-settings-group=groceries]').count() == 1
     g.evaluate("e=>{e.scrollIntoView({block:'start'});scrollBy(0,-120)}"); p.wait_for_timeout(150)
     p.screenshot(path=str(OUT / (app + '-settings.png')))
