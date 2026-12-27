@@ -1,6 +1,7 @@
 """S300 (v1020): Schedule on the Recipes page: This week, Next week or Planned trips at the top, same day rows below.
 Both app files at 360px. Run: python3 tests/v1020_schedule_when_browser.py (shots in /tmp/v1020)"""
 import json
+import re
 import threading
 from datetime import datetime, timezone
 from functools import partial
@@ -48,10 +49,13 @@ def run(b, base, name):
     on = lambda date: ev("d=>{const s=plannedDateSlot(activePlanId,d,true);return s?.mealName??null}", date)
     d = p.locator('.schedule-multiple-panel')
     def openit(i): tidy(); ev('i=>openScheduleMealDialog(meals.find(m=>m.id===i))', i); p.wait_for_timeout(250)
-    pick = lambda label: (d.get_by_label(label, exact=True).click(), p.wait_for_timeout(120))
+    FULL = {x[:3]: x for x in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']}
+    # a day is picked by its weekday, a trip day as 'Sat, Jan 16'; the row itself says 'Saturday, Jan 16' (S326)
+    pick = lambda label: ((d.locator('.schedule-day input[type=checkbox][aria-label^="' + label + ',"]') if label in FULL.values() else d.get_by_label(re.sub(r'^(\w{3}),', lambda m: FULL[m[1]] + ',', label), exact=True)).click(), p.wait_for_timeout(120))
     rows = lambda: d.locator('.schedule-day').evaluate_all('x=>x.map(r=>[r.querySelector("input").getAttribute("aria-label"),r.querySelector("input").disabled,r.querySelector(".schedule-day-note")?.textContent||""])')
     save = lambda: (d.get_by_label('Schedule selected days').click(), p.wait_for_timeout(600))
     undo = lambda: (toast().get_by_text('Undo').click(), p.wait_for_timeout(400))
+    names = lambda: [x[0].split(',')[0] for x in rows()]; seen = lambda: d.locator('.schedule-day>label').evaluate_all('x=>x.map(l=>l.querySelector(".schedule-day-pill").textContent+" "+l.lastChild.textContent)')
     order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
     view = lambda i, ctx='null': (ev('([i])=>{if(recipeViewer)closeRecipeViewer()}', [i]), p.wait_for_timeout(300), ev("([i])=>openSavedMealRecipe(meals.find(m=>m.id===i),%s,null)" % ctx, [i]), p.wait_for_timeout(500), p.get_by_label('Show recipe tools').click(), p.wait_for_timeout(350))
     icon = lambda: p.locator('#recipeViewer .recipe-schedule')
@@ -75,14 +79,16 @@ def run(b, base, name):
     base_state = ev('captureState()')
 
     # it opens on This week with the same seven rows; no trips yet, so that choice isn't there; Back and X save nothing
-    openit(905); assert [r[0] for r in rows()] == order and d.get_by_label('This week', exact=True).is_checked() and not d.get_by_label('Planned trips', exact=True).is_visible(); shot('this')
+    openit(905); assert names() == order and d.get_by_label('This week', exact=True).is_checked() and not d.get_by_label('Planned trips', exact=True).is_visible(); shot('this'); assert seen() == [f'{x} Dec {21 + i}' for i, x in enumerate(order)], seen()
     ONE="[...document.querySelectorAll('.schedule-when label:not([hidden])')].every((l,i,a)=>l.getBoundingClientRect().right<=340&&l.getBoundingClientRect().top===a[0].getBoundingClientRect().top)"; assert ev(ONE), 'one line at 360px'
-    pick('Next week'); assert [r[0] for r in rows()] == order; pick('Tuesday'); p.go_back(); p.wait_for_timeout(400); assert not d.count() and ev('captureState()') == base_state, 'Back'
+    pick('Next week'); assert names() == order and seen()[0] == 'Monday Dec 28' and seen()[6] == 'Sunday Jan 3', seen(); pick('Tuesday'); p.go_back(); p.wait_for_timeout(400); assert not d.count() and ev('captureState()') == base_state, 'Back'
     # this week: names the meal it replaces, saves with a note and Undo
     had = on('2026-12-26'); openit(905); pick('Saturday'); assert rows()[5][2] == 'Replaces ' + had, rows(); shot('this-picked'); save(); assert on('2026-12-26') == 'Shrimp tacos' and 'Scheduled for Saturday' in toast().inner_text(); undo(); assert on('2026-12-26') == had
+    # a day of this week that is already past can still be ticked; it goes onto that past day, with Undo
+    had = on('2026-12-22'); openit(905); pick('Tuesday'); print('past day', rows()[1]); save(); print('past saved', on('2026-12-22'), toast().inner_text(), ev('meals.find(m=>m.id===905).lastCooked')); assert on('2026-12-22') == 'Shrimp tacos'; undo(); assert on('2026-12-22') == had
     # next week: several days in one Undo step; the note names the old meals; the chosen days then read Already planned
     t, f = on('2026-12-29'), on('2027-01-01'); openit(901); pick('Next week'); pick('Tuesday'); pick('Friday'); r = rows(); assert r[1][2] == ('Replaces ' + t if t else ''), (r, t); assert r[4][2] == ('Replaces ' + f if f else ''), (r, f); shot('next')
-    save(); assert on('2026-12-29') == on('2027-01-01') == LONG and 'Scheduled for 2 days' in toast().inner_text(), (on('2026-12-29'), on('2027-01-01')); openit(901); pick('Next week'); assert rows()[1] == ['Tuesday', True, 'Already planned'], rows(); shot('already')
+    save(); assert on('2026-12-29') == on('2027-01-01') == LONG and 'Scheduled for 2 days' in toast().inner_text(), (on('2026-12-29'), on('2027-01-01')); openit(901); pick('Next week'); assert rows()[1] == ['Tuesday, Dec 29', True, 'Already planned'], rows(); shot('already')
     d.get_by_label('Cancel scheduling').click(); p.wait_for_timeout(300); undo(); assert (on('2026-12-29'), on('2027-01-01')) == (t, f) and not plans(), plans()
     # switching the choice starts over
     openit(905); pick('Monday'); pick('Next week'); assert d.get_by_label('Schedule selected days').is_disabled() and not d.locator('.schedule-day input:checked:not(:disabled)').count(); d.get_by_label('Cancel scheduling').click(); p.wait_for_timeout(300)
@@ -92,8 +98,8 @@ def run(b, base, name):
      const l=plannedMealsFor();putPlannedMeal(l,'2027-01-16',{custom:true,name:'Pizza night'});savePlannedMeals(activePlanId,l);renderList({readOnly:true})}""".replace('STORE', 'testStorage' if test else 'localStorage'))
     openit(905); shot('three'); p.set_viewport_size({'width': 411, 'height': 800}); p.wait_for_timeout(200); assert ev(ONE.replace('340', '391')), 'three on one line at 411px, her phone'; shot('three-411'); p.set_viewport_size({'width': 360, 'height': 740}); pick('Planned trips'); heads = d.locator('.schedule-days .schedule-week-label').all_inner_texts(); print(heads, [r[0] for r in rows()])
     assert heads == ['Christmas', 'Balls Visit', 'The Balls', 'Mon, Feb 1 – Tue, Feb 2', 'Idaho with the whole family and a long name'], heads
-    got = [r[0] for r in rows()]; assert got[:3] == ['Fri, Dec 25', 'Sat, Dec 26', 'Fri, Jan 15'] and len(got) == 2 + 6 + 2 + 2 + 1, got; shot('trips')
-    pick('Sat, Jan 16'); pick('Mon, Jan 18'); assert ['Sat, Jan 16', False, 'Replaces Pizza night'] in rows(); shot('trips-picked'); save()
+    got = [r[0] for r in rows()]; assert got[:3] == ['Friday, Dec 25', 'Saturday, Dec 26', 'Friday, Jan 15'] and seen()[2] == 'Friday Jan 15' and len(got) == 2 + 6 + 2 + 2 + 1, got; shot('trips')
+    pick('Sat, Jan 16'); pick('Mon, Jan 18'); assert ['Saturday, Jan 16', False, 'Replaces Pizza night'] in rows(); shot('trips-picked'); save()
     assert [x for x in plans() if x[0] > '2027-01-10'] == [['2027-01-16', 'Shrimp tacos'], ['2027-01-18', 'Shrimp tacos']], plans(); assert ev("planNamesFor(activePlanId)['2027-01-20']") == 'Balls Visit'
     ev("()=>{showTop=true;allMealsActive=false;render()}"); p.wait_for_timeout(400); assert p.get_by_text('Balls Visit').count(); undo(); assert ['2027-01-16', 'Pizza night'] in plans() and len(plans()) == 1, plans()
     # a trip day in this week goes straight onto the week; a reload keeps it all
