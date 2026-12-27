@@ -1,5 +1,5 @@
 /* Bump this version when changing the offline app shell. */
-const SHELL_VERSION = 'v1049';
+const SHELL_VERSION = 'v1050';
 const CACHE_PREFIX = `meal-rotation-shell:${self.registration.scope}:`;
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 const SHELL_FILES = [
