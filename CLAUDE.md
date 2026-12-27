@@ -1,5 +1,7 @@
 # Meal Rotation — Claude Entry Point
 
+NAMES (her picks 2026-12-27): on screen Meal Rotation is now **Smorgas Board**, Task Planner is **Smorgas Chored**, Today is **Smorgas Today**. Docs, comments, repos, web addresses, manifest ids, storage keys, hand-off `app` values and backup formats keep the old names on purpose; never rename those. New on-screen text uses the new names.
+
 This repository is the ORIGINAL app, not a separate fresh rebuild. Use current modular code; do not reconstruct a historical monolithic `index.html`. Keep the core web app in 100% pure vanilla HTML, CSS, and JavaScript with zero build tools or frontend frameworks.
 
 ## Read Selectively

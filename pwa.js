@@ -5,7 +5,7 @@
 
   const register = () => {
     navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
-      .catch(error => console.warn('Meal Rotation offline setup could not finish:', error));
+      .catch(error => console.warn('Smorgas Board offline setup could not finish:', error));
   };
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register, { once: true });

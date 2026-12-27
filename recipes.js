@@ -1531,8 +1531,8 @@ function showSharedRecipe(item,link=''){
  const foot=document.createElement('div');foot.className='shared-recipe-foot';const button=(label,cls,run)=>{const b=add('button',label,cls,foot);b.type='button';b.onclick=run};
  const save=async()=>{d.close();await groupHistorySettled;saveSharedRecipe(item)};
  if(link&&sharedLinkNeedsCopy()){
-  add('p','Is Meal Rotation on your Home Screen? Tap Copy for the app. Then in the app, tap + on Recipes and Paste text.','muted',foot);
-  button('Save here','onboarding-secondary',save);button('Copy for the app','onboarding-primary',async()=>aiToast(await copyAskAiText(link)?'Copied. Now open Meal Rotation from your Home Screen.':'Could not copy the recipe.'));
+  add('p','Is Smorgas Board on your Home Screen? Tap Copy for the app. Then in the app, tap + on Recipes and Paste text.','muted',foot);
+  button('Save here','onboarding-secondary',save);button('Copy for the app','onboarding-primary',async()=>aiToast(await copyAskAiText(link)?'Copied. Now open Smorgas Board from your Home Screen.':'Could not copy the recipe.'));
  }else{button('Not now','onboarding-secondary',()=>d.close());button('Save to my recipes','onboarding-primary',save)}
  d.box.append(body,foot);return d;
 }
@@ -1548,7 +1548,7 @@ async function openSharedLink(text){
 async function sendRecipeLink(meal,link){
  const url=await link,name=String(meal.name||'Recipe').trim(),copy=async()=>aiToast(await copyAskAiText(url)?'Link copied. Paste it into a message.':'Could not copy the link.');
  if(typeof navigator.share!=='function')return copy();
- try{await navigator.share({title:name,text:name+'\nOpen it in Meal Rotation:',url})}catch(e){if(e?.name!=='AbortError')await copy()}
+ try{await navigator.share({title:name,text:name+'\nOpen it in Smorgas Board:',url})}catch(e){if(e?.name!=='AbortError')await copy()}
 }
 function shareRecipe(meal){
  const from=document.activeElement,link=shareRecipeLink(meal),d=compactMealDialog('Share recipe','Share recipe',{sheet:true});d.box.classList.add('meal-options-compact','share-recipe-sheet');d.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');d.box.querySelector('button')?.setAttribute('aria-label','Close share recipe');
