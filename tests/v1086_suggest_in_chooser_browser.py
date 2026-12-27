@@ -99,7 +99,10 @@ def run(b, base, name):
         if not wk: shot('2-idea')
         # X and phone Back return to the window; nothing changed
         click(dlg(), 'Cancel'); assert box().is_visible(); shot(f'1-window-{wk}'); sw_b, su_b = [box().locator(c).bounding_box() for c in ('.weekday-swap-open', '.weekday-suggest-open')]
-        assert sw_b['y'] == su_b['y'] and sw_b['height'] == su_b['height'] and su_b['x'] > sw_b['x'] and su_b['x'] + su_b['width'] < 340, (sw_b, su_b)
+        assert sw_b['y'] == su_b['y'] and sw_b['height'] == su_b['height'] and su_b['x'] > sw_b['x'] and su_b['x'] + su_b['width'] < 340 and abs(sw_b['width'] - su_b['width']) < 1, (sw_b, su_b)
+        field = box().locator('.weekday-chooser-search').bounding_box(); assert abs(field['x'] - sw_b['x']) < 1 and abs(field['x'] + field['width'] - su_b['x'] - su_b['width']) < 1, (field, sw_b, su_b)
+        p.set_viewport_size({'width': 320, 'height': 740}); p.wait_for_timeout(250); b1, b2, f1 = [box().locator(c).bounding_box() for c in ('.weekday-swap-open', '.weekday-suggest-open', '.weekday-chooser-search')]  # a very small phone: one under the other, never cut off
+        assert abs(b1['width'] - b2['width']) < 1 and b2['x'] + b2['width'] <= f1['x'] + f1['width'] + 1 and box().locator('.weekday-suggest-open').evaluate('e=>e.scrollWidth<=e.clientWidth'), (b1, b2, f1); p.set_viewport_size({'width': 360, 'height': 740}); p.wait_for_timeout(250)
         nxt = box().locator('[data-next-primary=true] span').first.inner_text() if box().locator('[data-next-primary=true]').count() else None
         if nxt and nxt in seen: assert seen[-1] == nxt, (seen, nxt)
         click(box(), 'Suggest meal'); p.go_back(); p.wait_for_timeout(400); assert dlg().count() == 0 and box().is_visible(); p.go_back(); p.wait_for_timeout(400); assert box().count() == 0 and p.locator('#list .plan-meal-card').count() and now() == w0

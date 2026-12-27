@@ -3992,6 +3992,8 @@ body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-
 .serving-mix-tip{margin:0 0 4px}
 .week-swap-row strong{font-weight:500;color:#3c4850}/* v865 her 12:50: gentle like the week card day labels (Android Roboto draws 600 as bold) */
 .weekday-pin-row .smallbtn svg{color:#637080;flex:0 0 16px}.weekday-pin-row .smallbtn{display:inline-flex;align-items:center;gap:6px}
+/* v1101 (S353): Swap day and Suggest meal are the same width and together as wide as the search box */
+.weekday-pin-row:has(>.weekday-swap-open):has(>.weekday-suggest-open)>:is(.weekday-swap-open,.weekday-suggest-open){flex:1 1 calc(50% - 4px);box-sizing:border-box;min-width:max-content;justify-content:center;padding-left:6px;padding-right:6px}
 /* v866: Import a list icon level with the Add grocery item title, at the right */
 .recipe-bulk-dialog .grocery-add-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-9px -9px 0 0}.recipe-bulk-dialog .grocery-add-head>strong{margin:0}
 /* v870 (D15 fix, her phone 2026-12-19 1:26 PM: v869's highlight was still square): the phone's own tap highlight is square on Android,
