@@ -4020,6 +4020,9 @@ html{-webkit-tap-highlight-color:transparent}
 #list.top-summary:has(>.plan-meal-card:not(.past-day-collapsed) .plan-detail[data-collapsed-visible=true]){--closed-card:calc(47px + 23.4px * var(--meal-text-factor,1))}
 #list.top-summary>.top-recipe-wrap.plan-meal-card.plan-meal-card:not(.plan-card-expanded){min-height:var(--closed-card)!important;padding-top:7px!important;padding-bottom:7px!important;margin-bottom:6px!important;align-items:center}
 #list.top-summary>.top-recipe-wrap.plan-meal-card.plan-meal-card:is(.past-day-collapsed,.trip-empty-card):not(.plan-card-expanded){padding-top:2px!important;padding-bottom:2px!important}
+/* S373 (her note 2026-12-27 3:48 PM Pacific: 'Passed days used to be condensed. I liked that'): days gone by are shorter, all one height, the one Task Planner's past days have */
+#list.top-summary>.top-recipe-wrap.plan-meal-card.plan-meal-card.past-day-collapsed:not(.plan-card-expanded){min-height:calc(20.6px + 23.4px * var(--meal-text-factor,1))!important}
+#list.top-summary>.plan-meal-card.past-day-collapsed:not(.plan-card-expanded) .plan-date{min-height:40px}
 #list.top-summary .planned-ahead-head,#list.top-summary .extra-meals-card:not(:has(.extra-meal-row,.plan-ahead-item)) .extra-meals-head{min-height:calc(var(--closed-card) - 8px)}
 #list.top-summary .planned-ahead-card,#list.top-summary .extra-meals-card:not(:has(.extra-meal-row,.plan-ahead-item)){padding-top:4px;padding-bottom:4px}
 .plan-meal-card.past-day-collapsed.trip-empty-card .plan-card-recipe>.calendar-day-note{font-size:calc(15px * var(--meal-text-factor,1))}

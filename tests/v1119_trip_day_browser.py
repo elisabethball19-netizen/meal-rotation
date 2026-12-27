@@ -129,9 +129,11 @@ def run(b, base, name):
     look = ev("()=>[...document.querySelector('.plan-ahead-list').children].map(x=>{const b=x.querySelector('b,.plan-ahead-meal'),s=x.querySelector('small,.plan-ahead-date'),f=e=>{const c=getComputedStyle(e);return [e.getBoundingClientRect().left,c.fontSize,c.fontWeight,c.color].join()};return [f(b),f(s),Math.round(x.getBoundingClientRect().height)].join('|')})"); assert len(set(look)) <= 2 and look[0].split('|')[:2] == look[1].split('|')[:2], look
     shot('planned'); p.locator('.plan-ahead-text', has_text='Pizza night').click(); p.wait_for_timeout(150); shot('planned-open')
     # its window: the whole trip; typing its own dates back is fine, a longer one too; saved, the days are left empty as it says
-    p.locator('.plan-name-head', has_text='Idaho').click(); p.wait_for_timeout(200); f = p.get_by_label('Meal date'); assert f.input_value() == 'Sat, Dec 26 – Tue, Dec 29' and cooks() is False, f.input_value(); shot('edit')
+    p.locator('.plan-name-head', has_text='Idaho').click(); p.wait_for_timeout(200); f = p.get_by_label('Meal date'); assert f.input_value() == 'Sat, Dec 26 – Tue, Dec 29' and cooks() is False, f.input_value(); assert not p.locator('.plan-ahead-list').is_visible(), 'S374: only while nothing is open'; shot('edit')
     field('Dec 26 to 30'); assert f.input_value() == 'Sat, Dec 26 – Wed, Dec 30' and p.locator('.recipe-bulk-error').last.inner_text() == '', f.input_value(); field('Dec 26 to 29'); assert f.input_value() == 'Sat, Dec 26 – Tue, Dec 29'; save()
     week(1); assert days()[:3] == ['Mon away', 'Tue away', 'Wed'], days(); week(0); assert ev("()=>Object.keys(readPlannedMeals().names[activePlanId])")[:4] == ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29']
+    # S374: hidden once dates are picked, back after Add (the meal joins it) and when the dates are cleared
+    openit(); L = p.locator('.plan-ahead-list'); assert L.is_visible(); field('Feb 3'); assert not L.is_visible(); field(''); assert L.is_visible(); field('Feb 3 to 5'); assert not L.is_visible(); field('Feb 3'); p.get_by_label('Search recipes to plan').fill('shrimp'); p.locator('.plan-ahead-choice').first.click(); p.get_by_label('Add to planned meals').click(); p.wait_for_timeout(150); assert L.is_visible() and 'Shrimp tacos' in L.inner_text(), L.inner_text(); p.get_by_label('Cancel', exact=True).last.click()
     assert ev('document.documentElement.scrollWidth') <= 360
     assert not errors, errors
     c.close(); print('PASS', name)

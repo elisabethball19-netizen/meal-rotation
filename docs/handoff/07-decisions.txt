@@ -344,3 +344,5 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-27 3:33 PM Pacific S370: picking bars in both apps take the size and bottom place of the Recipes page's bar, not the full-width one. Built v1118.
 - 2026-12-27 3:29 PM Pacific S371: with 'Plan meals for this trip' off, the trip's card shows no days, and a recipe added to a trip can get a day right then (her ask). Claude's choice: no day is picked to start with.
 - 2026-12-27 3:31 PM Pacific S372: no 'Other days' heading in Plan ahead; single days look like events (she did not like the old format; the new one is Claude's proposal).
+- 2026-12-27 3:48 PM Pacific S373: past days on Meals are condensed again (she liked that); changes S362, whose one height stays for today, later days and the cards under the week.
+- 2026-12-27 3:49 PM Pacific S374: no Planned list in Plan ahead while one trip, event or date is open (her cross-out).
