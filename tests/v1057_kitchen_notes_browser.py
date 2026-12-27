@@ -45,6 +45,16 @@ def run(b, base, name):
     open_note = lambda t: (p.locator('.kitchen-note-list .kitchen-note-row', has_text=t).tap(), wait(350))
     p.locator('#mealBottomNav').get_by_role('button', name='Recipes', exact=True).tap(); wait(500)
 
+    touch = c.new_cdp_session(p)
+    def swipe():  # a real finger starting on the table moves a long note to its end
+        room = "e=>e.scrollHeight-e.clientHeight-e.scrollTop"; body = p.locator('.kitchen-note-body'); send = lambda kind, y: touch.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': 150, 'y': y}]})
+        for _ in range(5):
+            if body.evaluate(room) <= 1: return
+            was = body.evaluate('e=>e.scrollTop'); assert p.evaluate("()=>!!document.elementFromPoint(150,600).closest('.kitchen-note-table')") or was
+            send('touchStart', 600)
+            for y in range(570, 290, -30): send('touchMove', y); wait(16)
+            send('touchEnd', 300); wait(300); assert body.evaluate('e=>e.scrollTop') > was, 'the note scrolls'
+        assert body.evaluate(room) <= 1
     # ready-made notes, not saved until something changes
     tab = lambda name: (p.locator('.recipes-tabs').get_by_role('tab', name=name, exact=True).tap(), wait(400))
     assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a recipe' and not p.locator('.kitchen-note-list').count(); tab('Kitchen notes')
@@ -55,7 +65,8 @@ def run(b, base, name):
     for t in starters:
         open_note(t); assert p.locator('.kitchen-note-table tbody tr').count() > 8
         wide = p.evaluate("()=>{const w=document.querySelector('.kitchen-note-table-wrap');return w.scrollWidth-w.clientWidth}"); assert wide <= 0, (t, 'table fits', wide)
-        shot('2-' + t.split()[0].strip(',')); p.go_back(); wait(350); assert not p.locator('.kitchen-note-sheet').count()
+        shot('2-' + t.split()[0].strip(',')); parts = p.locator('.kitchen-note-body').evaluate("e=>[...e.children].map(x=>x.matches('.kitchen-note-table-wrap')?'table':/^Sources?:/.test(x.textContent)?'source':'text')"); assert parts in (['text', 'table', 'source'], ['table', 'source']), (t, parts)
+        swipe(); shot('2b-' + t.split()[0].strip(',')); p.go_back(); wait(350); assert not p.locator('.kitchen-note-sheet').count()
     assert not ev('showTop'), 'Back only closes the note'
 
     # edit, unsaved question, save, Undo, Redo
@@ -79,7 +90,7 @@ def run(b, base, name):
     p.go_back(); wait(350); assert rows()[0] == 'Egg times'
 
     # hold and drag; a swipe or a tap moves nothing
-    box = p.locator('.kitchen-note-list'); touch = c.new_cdp_session(p)
+    box = p.locator('.kitchen-note-list')
     def drag(frm, to, hold=700, stop=False):
         box.evaluate("e=>scrollTo(0,scrollY+e.getBoundingClientRect().top-150)"); wait(150); r = box.locator('.kitchen-note-row'); a, z = r.nth(frm).bounding_box(), r.nth(to).bounding_box(); x = 120; y0, y1 = a['y'] + 20, z['y'] + z['height'] - 6
         send = lambda kind, y: touch.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y}]})
@@ -124,7 +135,8 @@ def run(b, base, name):
     for tips in (False, True):
         ev("on=>{document.querySelector('.recipe-tips').hidden=!on}", tips); edges = p.locator('.recipe-viewer-bar>.recipe-toolbar-icon:visible').evaluate_all('l=>l.map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.right,r.top]).sort((a,b)=>a[0]-b[0])')
         assert len(edges) == 7 + tips and all(x[1] <= y[0] + .5 and x[2] == y[2] for x, y in zip(edges, edges[1:])) and edges[-1][1] <= 360, edges
-    p.locator('.recipe-kitchen-notes').tap(); wait(400); shot('12-list'); p.get_by_text('Chicken Internal Temps', exact=True).last.tap(); wait(600); shot('13-over-recipe'); assert p.locator('.kitchen-note-sheet').count()
+    p.locator('.recipe-kitchen-notes').tap(); wait(400); shot('12-list'); p.get_by_text('Chicken Internal Temps', exact=True).last.tap(); wait(600); shot('13-over-recipe'); assert p.locator('.kitchen-note-sheet').count(); swipe(); assert p.locator('.kitchen-note-sheet').count()
+    p.go_back(); wait(500); p.locator('.recipe-kitchen-notes').tap(); wait(400); p.get_by_text('Safe cooking temperatures', exact=True).last.tap(); wait(600); assert p.locator('.kitchen-note-body').evaluate('e=>e.scrollHeight>e.clientHeight+20'); swipe()
     p.go_back(); wait(500); assert p.locator('#recipeViewer').count() and not p.locator('.kitchen-note-sheet').count(); p.locator('.recipe-kitchen-notes').tap(); wait(400); p.go_back(); wait(500); assert p.locator('#recipeViewer').count()
     p.locator('.recipe-kitchen-notes').tap(); wait(400); p.get_by_text('Oven temps', exact=True).last.tap(); wait(600); button('Edit note').tap(); wait(600); p.locator('[data-note-title]').fill('Oven'); button('Save note').tap(); wait(800); assert p.locator('.kitchen-note-sheet h3').inner_text() == 'Oven' and p.locator('#recipeViewer').count()
     p.go_back(); wait(500); p.go_back(); wait(600); assert not p.locator('#recipeViewer').count()
@@ -136,6 +148,12 @@ def run(b, base, name):
     for damaged in ('{}', '[{"id":"a"}]', '[{"id":"a","title":"a","text":"","table":{"head":["x"],"rows":[["1","2"]]}}]', 'x'):
         assert ev('d=>{try{validateBackupStorage(d);return false}catch(e){return true}}', {**data, KEY: damaged}), damaged
     ev('d=>{restoreBackupStorage(d)}', {k: v for k, v in data.items() if k != KEY}); assert titles() == starters
+    # short units, also in a list saved with the older wording, but not in a note she edited; the whole word still finds them
+    texts = ev('()=>JSON.stringify(KITCHEN_STARTER_NOTES.map(n=>[n.text,n.table]))'); assert not any(w in texts for w in ('spoon', 'ounce', 'pound', 'quart', 'gallon', 'liter')) and '16 tbsp, 8 fl oz' in texts and '3.8 L' in texts
+    old = "()=>{const l=JSON.parse(JSON.stringify(KITCHEN_STARTER_NOTES));for(const n of [l[2],l[4]])n.table.rows[0][0]='1 tablespoon';l[4].updatedAt='2026-12-27T04:00:00.000Z';writeKitchenNotes(l.reverse())}"
+    ev(old); assert ev("()=>['starter-measures','starter-swaps'].map(i=>kitchenNotes().find(n=>n.id===i).table.rows[0][0])") == ['1 tbsp', '1 tablespoon'] and titles() == starters[::-1]
+    assert all(ev("q=>kitchenNoteHits(q).text.some(n=>n.id==='starter-measures')", q) for q in ('tablespoon', 'quarts', 'tbsp', 'liter'))
+    ev('d=>{restoreBackupStorage(d)}', {k: v for k, v in data.items() if k != KEY})
     # the line splitter
     split = lambda s: ev('s=>{const r=kitchenNoteTable(s);return r&&[r.text,r.table.head,r.table.rows]}', s)
     assert split('a\tb\nc\td') == ['', ['', ''], [['a', 'b'], ['c', 'd']]] and split('| A | B |\n|---|---|\n| 1 | 2 |') == ['', ['A', 'B'], [['1', '2']]]

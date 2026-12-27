@@ -4278,10 +4278,11 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .recipe-timer-dialog.bottom-sheet>.kitchen-note-sheet{overflow:hidden}
 .kitchen-note-sheet .sheet-header{flex:none;gap:4px!important}
 .kitchen-note-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 12px}
-.kitchen-note-table-wrap+.kitchen-note-text{margin-top:14px}
+.kitchen-note-table-wrap+.kitchen-note-text{margin-top:14px}.kitchen-note-text+.kitchen-note-table-wrap{margin-top:12px}
 .kitchen-note-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(15px * var(--meal-text-factor, 1));line-height:1.45}
 .kitchen-note-text a{color:#2f6b4d}
-.kitchen-note-table-wrap{overflow-x:auto}
+/* v1059: the rule for every window ([aria-modal] * keeps its touches) made a swipe on the table do nothing; up and down goes on to the note */
+.kitchen-note-sheet .kitchen-note-table-wrap{overflow-x:auto;overscroll-behavior-y:auto}
 .kitchen-note-table{width:100%;border-collapse:collapse;font-size:calc(15px * var(--meal-text-factor, 1));line-height:1.35}
 .kitchen-note-table th{text-align:left;vertical-align:bottom;font-size:calc(13px * var(--meal-text-factor, 1));font-weight:700;color:#5c6268;padding:4px 10px 6px 0;border-bottom:1px solid #cfd5dd}
 .kitchen-note-table td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid #e6e8eb;overflow-wrap:break-word}
