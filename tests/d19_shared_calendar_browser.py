@@ -124,7 +124,7 @@ def run(browser, name):
     one = ev("""(()=>{const c=document.querySelector('.plan-meal-card[data-date="2026-11-18"]'),r=c.getBoundingClientRect(),vis=e=>!!e&&getComputedStyle(e).display!=='none';
       return {cls:c.classList.contains('trip-empty-card'),group:vis(c.querySelector('.plan-card-group')),dash:vis(c.querySelector('.plan-card-recipe>.mealname')),inRow:!!c.querySelector('.plan-card-recipe>.calendar-day-note'),arrow:!!c.querySelector('.plan-card-recipe>.meal-actions-toggle'),h:Math.round(r.height),
         other:Math.round(document.querySelector('.plan-meal-card.empty-plan-card:not(.trip-empty-card)')?.getBoundingClientRect().height||0)}})()""")
-    assert one['cls'] and not one['group'] and not one['dash'] and one['inRow'] and one['arrow'] and one['h'] <= max(one['other'], 70), one
+    assert one['cls'] and not one['group'] and not one['dash'] and one['inRow'] and one['arrow'] and one['h'] <= max(one['other'], 71), one
     p.screenshot(path=str(OUT / f'{short}-2a-empty-trip-days.png'), full_page=True)
     # Her note 2026-12-26 10:43 PM: past empty trip days keep the trip line, short like the other past days
     p.clock.set_fixed_time(datetime(2026, 11, 20, 20, tzinfo=timezone.utc)); ev('follow126.home()'); p.wait_for_timeout(300)

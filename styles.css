@@ -4014,6 +4014,15 @@ html{-webkit-tap-highlight-color:transparent}
 .plan-meal-card.trip-empty-card .plan-card-group,.plan-meal-card.trip-empty-card .plan-card-recipe>.mealname,.plan-meal-card.trip-empty-card .empty-plan-note{display:none!important}
 .plan-meal-card.trip-empty-card .plan-card-recipe>.calendar-day-note{flex:1 1 auto;min-width:0;margin:0;font-size:calc(16px * var(--text-factor,1))}
 #list.top-summary>.top-recipe-wrap.plan-meal-card.trip-empty-card:not(.plan-card-expanded){min-height:0!important;padding-top:2px!important;padding-bottom:2px!important}/* S294b (her note 2026-12-26 10:43 PM): as short as a past day */
+/* S362 (her note 2026-12-27 1:55 PM Pacific: 'I don't like so many different size cards'): every closed card on Meals has one height and the same gap: days gone by, Away,
+   today, later days, a trip's card, Planned ahead and an empty Other meals. It fits the group line and the name; when a third line (last cooked, times) is switched on
+   for the week, all of them fit that. Only a name that wraps or sides make a card taller. */
+#list.top-summary{--closed-card:calc(38.6px + 23.4px * var(--meal-text-factor,1))}
+#list.top-summary:has(>.plan-meal-card:not(.past-day-collapsed) .plan-detail[data-collapsed-visible=true]){--closed-card:calc(47px + 23.4px * var(--meal-text-factor,1))}
+#list.top-summary>.top-recipe-wrap.plan-meal-card.plan-meal-card:not(.plan-card-expanded){min-height:var(--closed-card)!important;padding-top:7px!important;padding-bottom:7px!important;margin-bottom:6px!important;align-items:center}
+#list.top-summary>.top-recipe-wrap.plan-meal-card.plan-meal-card:is(.past-day-collapsed,.trip-empty-card):not(.plan-card-expanded){padding-top:2px!important;padding-bottom:2px!important}
+#list.top-summary .planned-ahead-head,#list.top-summary .extra-meals-card:not(:has(.extra-meal-row,.plan-ahead-item)) .extra-meals-head{min-height:calc(var(--closed-card) - 8px)}
+#list.top-summary .planned-ahead-card,#list.top-summary .extra-meals-card:not(:has(.extra-meal-row,.plan-ahead-item)){padding-top:4px;padding-bottom:4px}
 .plan-meal-card.past-day-collapsed.trip-empty-card .plan-card-recipe>.calendar-day-note{font-size:calc(15px * var(--meal-text-factor,1))}
 .calendar-day-note svg{flex:none}.calendar-day-note span{min-width:0;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
@@ -4228,7 +4237,7 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .plan-name-other{margin:12px 0 4px;font-size:13px}
 .planned-ahead-head{display:flex;align-items:center;min-height:44px}
 .planned-ahead-title{flex:1;min-width:0;min-height:44px;border:0;background:transparent;padding:4px;font:inherit;color:inherit;text-align:left}.planned-ahead-title strong{display:block;overflow-wrap:anywhere}.planned-ahead-title small{display:block;font-size:13px;color:#5a6672}
-.planned-ahead-title:has(>small){padding:11px 4px 7px}/* S360: a trip's two lines get the space the Other meals title has */
+.planned-ahead-title:has(>small){padding:9px 4px}/* S360: a trip's two lines get the space the Other meals title has */
 /* S282, S295: Measurements (Scale window) and the line above Ingredients */
 .recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-title{margin:0 0 4px}.recipe-scale-units-choices>label:last-child{border-bottom:0!important}.recipe-scale-units-choices small{display:block;margin-top:2px;font-size:14px;color:#626262}
 #recipeViewer .recipe-units-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px;margin:0;padding-left:0;padding-right:0}
