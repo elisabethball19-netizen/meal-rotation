@@ -37,20 +37,20 @@ def run(browser, name):
     week.click(); p.mouse.click(180, 60); wait(); assert not sheet.count() and get('mealRotationGroceryPeriodV1') == 'next'
     # the view icon left of + : shows the view a tap gives, no note (her ask, v960), saved
     more = p.get_by_role('button', name='More grocery options'); group = p.get_by_role('button', name='Group by meal', exact=True); one = p.get_by_role('button', name='Show as one list', exact=True)
-    assert p.locator('.grocery-title-actions>button').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Group by meal', 'Add grocery item', 'More grocery options']
+    assert p.locator('.grocery-title-actions>button').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Add grocery item', 'More grocery options']
     before = p.get_by_role('button', name='Add grocery item').bounding_box()
-    group.click(); p.wait_for_timeout(150); assert not p.locator('#aiToast').count() and not group.count() and one.is_visible()
+    assert not group.count(); more.click(); wait(); shot('menu-one-list'); group.click(); wait(); assert not p.locator('#aiToast').count() and not sheet.count()  # S315: in the three dots
     assert get('mealRotationGroceryViewV1') == 'meal' and p.locator('.grocery-meal-section').count() > 0 and p.get_by_role('button', name='Add grocery item').bounding_box() == before
-    shot('by-meal'); draw(); assert p.locator('.grocery-meal-section').count() > 0 and one.is_visible()
-    more.click(); assert 'store icon' not in sheet.inner_text().lower() and 'Group by' not in sheet.inner_text(); shot('menu')
+    shot('by-meal'); draw(); assert p.locator('.grocery-meal-section').count() > 0
+    more.click(); assert 'store icon' not in sheet.inner_text().lower() and 'Group by' not in sheet.inner_text() and one.is_visible(); shot('menu')
     # Collapse all still follows the grouping
     p.get_by_role('button', name='Collapse all', exact=True).click(); wait()
     assert not p.locator('.grocery-meal-section .grocery-ingredient-name').first.is_visible()
     more.click(); p.get_by_role('button', name='Expand all', exact=True).click(); wait(); assert p.locator('.grocery-meal-section .grocery-ingredient-name').first.is_visible()
-    one.click(); p.wait_for_timeout(150); assert not p.locator('#aiToast').count() and get('mealRotationGroceryViewV1') == 'combined' and not p.locator('.grocery-meal-section').count()
+    more.click(); wait(); one.click(); wait(); assert not p.locator('#aiToast').count() and get('mealRotationGroceryViewV1') == 'combined' and not p.locator('.grocery-meal-section').count()
     # S266 (v960): food for trips and guests sits below the meals, above Additional items
     ev("saveManualGroceryItems([{id:'a',text:'Milk',checked:false},{id:'b',text:'Cracker',checked:false,event:{kind:'company',id:'v1',name:'People'}},{id:'c',text:'Chips',checked:false,event:{kind:'trip',id:'t1',name:'Lake Tahoe'}}])")
-    draw(); group.click(); wait()
+    draw(); more.click(); wait(); group.click(); wait()
     kinds = p.locator('.master-grocery-list > section').evaluate_all("x=>x.map(e=>e.dataset.eventKey||(e.matches('.manual-groceries')?'own':'meal'))")
     assert sorted(kinds[-3:-1]) == ['event|company|v1', 'event|trip|t1'] and kinds[-1] == 'own' and set(kinds[:-3]) == {'meal'}, kinds
     p.locator('[data-event-key="event|company|v1"]').scroll_into_view_if_needed(); shot('snacks')

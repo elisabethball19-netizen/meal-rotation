@@ -1222,9 +1222,8 @@ function openHelpModal(){
  const jobText={idea:['New recipe idea','Get ideas for new recipes.'],fridge:['What’s in my fridge','Say what you have, and get recipes that use it.'],write:['Get a recipe','Say what you’d like. AI can write it, or find real ones on websites.'],convert:['Change a recipe','Make it less spicy, dairy-free or quicker.'],scale:['Scale a recipe','Rewrite it at a new size.'],like:['Would I like it?','Check a recipe against your family’s tastes.'],ask:['Ask a question','Ask anything about a recipe.'],out:['Out of an ingredient','Get a swap for what’s missing.'],feedback:['Give feedback','Say how a meal went.'],regroup:['Group ideas','Get simpler ways to group your recipes.']};
  const items=page==='grocery'?[
   ['At the top','',[
-   ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and by store section.'),
    ...live('.grocery-add-manual','Add an item','Add something no meal needs. Turn on Repeat weekly to add it every week.'),
-   ...live('[aria-label="More grocery options"]','More','Open the master grocery list, tick everything, or add groceries for a trip.'),
+   ...live('[aria-label="More grocery options"]','More','Sort items by meal or by store section, tick everything, or merge similar items.'),
    ...live('.grocery-choose-meals','Choose meals','Pick which meals to shop for.'),
    ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Appears once you tick something. Hides what you’ve ticked, or shows it again.')]],
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],

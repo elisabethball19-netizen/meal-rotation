@@ -66,7 +66,7 @@ def run(browser, name):
     assert menu('Expand all') == {'Expand all': False, 'Collapse all': False}; assert p.locator('.grocery-recipe-source:visible').count()
     assert menu()['Expand all']; menu('Collapse all'); menu('Expand all'); assert not p.locator('.grocery-recipe-source:visible').count()
     # by meal: Additional items and Restock fold the same way, with the meals
-    p.get_by_role('button', name='Group by meal', exact=True).click(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal', exact=True).click(); p.wait_for_timeout(300)
     assert not p.locator('.grocery-aisle').count() and opened('additional') == (True, True) and opened('restock') == (True, True)
     p.screenshot(path=str(OUT / (app + '-by-meal.png')), full_page=True)
     tap('additional'); assert opened('additional') == (False, False)
@@ -74,7 +74,7 @@ def run(browser, name):
     menu('Collapse all'); assert not p.locator('.grocery-fold-items:visible,.grocery-meal-section .master-grocery-item:visible').count()
     menu('Expand all'); assert opened('restock') == (True, True) and p.locator('.grocery-meal-section .master-grocery-item:visible').count() and menu()['Expand all']
     # typed items only, and everything closed: a fresh start opens all again
-    p.get_by_role('button', name='Show as one list', exact=True).click(); p.wait_for_timeout(300); menu('Collapse all')
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Show as one list', exact=True).click(); p.wait_for_timeout(300); menu('Collapse all')
     ev("saveGroceryPeriod('none')"); draw(); assert left('dairy') and not p.locator('.grocery-fold-items:visible').count()
     assert not errors, errors
     c.close(); print('PASS', name)

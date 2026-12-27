@@ -49,7 +49,7 @@ def run(browser, name):
         draw(); assert eye.is_visible(), 'still there after coming back to the page'
         eye.click(); p.wait_for_timeout(300); p.locator('.master-grocery-item:not(.manual-grocery-item) input:checked').first.click(); p.wait_for_timeout(150); assert eye.is_hidden()
         p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert eye.is_visible()
-        p.get_by_role('button', name=view, exact=True).click(); p.wait_for_timeout(300)
+        p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name=view, exact=True).click(); p.wait_for_timeout(300)
     # everything ticked and hidden: the eye stays to bring it back
     ev('groceryMenuState.tickAll(true)'); p.wait_for_timeout(200); eye.click(); p.wait_for_timeout(300); assert not heads() and eye.is_visible(); p.screenshot(path=str(OUT / (app + '-all-hidden.png')))
     eye.click(); p.wait_for_timeout(300); assert heads(); ev('groceryMenuState.tickAll(false)'); p.wait_for_timeout(200); assert eye.is_hidden()
@@ -61,9 +61,9 @@ def run(browser, name):
     p.locator('.grocery-source-edit:visible').click(); p.locator('[role=dialog] .manual-grocery-field').fill('1 lb the good stuff'); p.locator('[role=dialog]').get_by_role('button', name='Save').first.click(); p.wait_for_timeout(300)
     assert rows('meat')[0].endswith('the good stuff'), rows('meat')
     # grouped by meal: no store sections, typed items under Additional items
-    p.get_by_role('button', name='Group by meal', exact=True).click(); p.wait_for_timeout(300)
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal', exact=True).click(); p.wait_for_timeout(300)
     assert not p.locator('.grocery-aisle').count() and p.get_by_text('Additional items', exact=True).is_visible() and p.locator('.grocery-meal-section').count() > 0
-    p.get_by_role('button', name='Show as one list', exact=True).click(); p.wait_for_timeout(300); assert p.locator('.grocery-aisle').count()
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Show as one list', exact=True).click(); p.wait_for_timeout(300); assert p.locator('.grocery-aisle').count()
     # nothing at all, or typed items only
     typed(); ev("saveGroceryPeriod('none')"); draw(); assert not heads()
     typed(item('z', 'Bananas')); assert heads() == ['Produce']

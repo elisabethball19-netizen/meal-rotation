@@ -61,7 +61,7 @@ def run(browser, name):
     row('Limes').locator('.grocery-ingredient-name').click(); wait(); assert not p.locator('.grocery-merged-items input[type=checkbox]').count(); shot('merged-open'); row('Limes').locator('.grocery-ingredient-name').click(); wait()
     box('Milk').click(); f = p.locator('.grocery-aisle[data-aisle=dairy] .grocery-fold-toggle'); f.click(); assert '2 left' in f.inner_text(), f.inner_text(); f.click(); act('Stop selecting')
     # by meal
-    p.get_by_role('button', name='Group by meal').click(); wait(); box('1 cup rice').click(); box('Baby spinach').click(); assert '2 selected' in bar.inner_text() and bought() == NONE; shot('by-meal'); act('Move'); to('Fred Meyer'); assert at('1 cup rice') == at('Baby spinach') == 'store-2'; p.get_by_role('button', name='Show as one list').click(); wait()
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal').click(); wait(); box('1 cup rice').click(); box('Baby spinach').click(); assert '2 selected' in bar.inner_text() and bought() == NONE; shot('by-meal'); act('Move'); to('Fred Meyer'); assert at('1 cup rice') == at('Baby spinach') == 'store-2'; p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Show as one list').click(); wait()
     # drag a tab: the order changes, the main store does not
     cdp = c.new_cdp_session(p); fin = lambda k, x=0, y=0: cdp.send('Input.dispatchTouchEvent', {'type': k, 'touchPoints': [] if k == 'touchEnd' else [{'x': x, 'y': y}]})
     top = lambda: (p.evaluate('scrollTo(0,0)'), wait(100))

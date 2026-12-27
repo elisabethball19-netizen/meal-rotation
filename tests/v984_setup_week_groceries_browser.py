@@ -39,7 +39,7 @@ def run(b, file):
     for no in ['panko', 'potatoes', 'cherry', 'asparagus', 'bell pepper', 'chicken']: assert no not in t.lower(), no
     if SHOTS: p.screenshot(path='%s/%s-list.png' % (SHOTS, file.split('.')[0]))
     # grouped by meal: the same dates, only Friday and Saturday
-    p.get_by_role('button', name='Group by meal').click(); p.wait_for_timeout(500)
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal').click(); p.wait_for_timeout(500)
     assert 'Dec 25 – 27' in line().inner_text() and p.locator('.grocery-meal-section').count() == 2
     if SHOTS: p.screenshot(path='%s/%s-grouped.png' % (SHOTS, file.split('.')[0]))
     # tick one, add one by hand; the week window gives the same dates; Next week and Both weeks

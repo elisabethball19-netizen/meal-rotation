@@ -3326,13 +3326,16 @@ function eventGroceriesOffered(kind){return eventGroceriesOn(kind)&&comingEvents
 function openGroceryMoreMenu(expandAll,expandState){
  const dialog=compactMealDialog('Groceries','Grocery options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close grocery options');
  const row=(icon,label,action,off=false)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;if(off){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('select-all-muted')}else button.onclick=()=>dialog.run(action);dialog.box.append(button)};
+ /* S315 (her ask 2026-12-26 5:41 PM): in here instead of an icon beside the +; it names the view a tap gives */
+ const byMeal=localStorage.getItem('mealRotationGroceryViewV1')==='meal';
+ row(byMeal?'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>':'<rect x="3.5" y="3.5" width="17" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="7" rx="1.8"/><path d="M7 7h6M7 17h6"/>',byMeal?'Show as one list':'Group by meal',()=>{localStorage.setItem('mealRotationGroceryViewV1',byMeal?'combined':'meal');renderList({readOnly:true})});
  const state=groceryPickMenu?.()||groceryMenuState||{tickAll:()=>{},selectOff:true,deselectOff:true};
  row('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/>','Select all',()=>state.tickAll(true),state.selectOff);
  row('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12h10"/>','Deselect all',()=>state.tickAll(false),state.deselectOff);
  const open=expandState?expandState():{allOpen:false,allClosed:false};
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
- row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),localStorage.getItem('mealRotationGroceryViewV1')==='meal'||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S310: only the one-list view merges */
+ row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),byMeal||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S310: only the one-list view merges */
  row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store sections',()=>openStoreOrder(()=>renderList({readOnly:true})));/* O40 */
  if(removedGroceriesShown().length)row('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','Put back removed items',()=>putBackRemovedGroceries(()=>renderList({readOnly:true})));/* S307 */
  /* S241 (her ask 2026-12-21 7:28 PM): trip food (and company's snacks) onto the shopping list from the page itself */

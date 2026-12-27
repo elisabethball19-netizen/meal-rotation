@@ -105,7 +105,7 @@ def run(browser, name):
         ev('saveManualGroceryItems(%s)' % json.dumps(BASE + [item('z', line)])); draw(); assert text('Bulk') == [line], (line, heads())
     assert ev("groceryAisle('\u00bd cup sliced almonds, toasted','')") == shop()['own'][0]['id'] and ev("groceryMasterSection(readIngredientMaster(),'sliced almond','sliced almonds')") == shop()['own'][0]['id']; shot('new-list')
     ev("saveIngredientMaster({version:1,rules:10,items:readIngredientMaster().items})"); assert shop()['names'] == {'sliced almond': 'Sliced almonds'}
-    p.get_by_role('button', name='Group by meal', exact=True).click(); wait(); assert not p.locator('.grocery-kept-section').count()
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal', exact=True).click(); wait(); assert not p.locator('.grocery-kept-section').count()
     assert not errors, errors
     c.close(); print('PASS', name)
 

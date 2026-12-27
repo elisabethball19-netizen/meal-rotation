@@ -117,7 +117,7 @@ def run(browser, name):
     # mouse, and by meal nothing drags
     a, z = row('Bananas').bounding_box(), row('yellow onions').bounding_box(); p.mouse.move(a['x'] + 100, a['y'] + 20); p.mouse.down(); p.wait_for_timeout(620); p.mouse.move(a['x'] + 100, a['y'] + 40, steps=3); p.mouse.move(z['x'] + 100, z['y'] + 40, steps=5); p.wait_for_timeout(100); p.mouse.up(); p.wait_for_timeout(200)
     assert text('produce')[2] == 'Bananas' and not p.locator('[role=dialog]').count(), text('produce')
-    p.get_by_role('button', name='Group by meal', exact=True).click(); p.wait_for_timeout(300); was = saved(); r = p.locator('.manual-grocery-item').nth(1); b = r.bounding_box(); finger('touchStart', 200, b['y'] + 20); p.wait_for_timeout(300); assert not p.locator('.grocery-drag-held').count(); finger('touchEnd'); assert saved() == was
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal', exact=True).click(); p.wait_for_timeout(300); was = saved(); r = p.locator('.manual-grocery-item').nth(1); b = r.bounding_box(); finger('touchStart', 200, b['y'] + 20); p.wait_for_timeout(300); assert not p.locator('.grocery-drag-held').count(); finger('touchEnd'); assert saved() == was
     assert not errors, errors
     c.close(); print('PASS', name)
 
