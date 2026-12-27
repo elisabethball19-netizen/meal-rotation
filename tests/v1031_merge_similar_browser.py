@@ -25,6 +25,9 @@ def run(browser, name):
         assert len({fam(t) for t in same}) == 1 and fam(same[0]), [(t, fam(t)) for t in same]
     for a, b in (('1 lime', '1 lemon'), ('1 onion', '2 green onions'), ('1 onion', '1 red onion'), ('2 tomatoes', '1 can tomatoes'), ('1 tsp ginger', '1 tsp fresh ginger'), ('1 tsp oregano', 'fresh oregano leaves'), ('1 cup orange juice', '2 oranges'), ('2 tomatoes', '1 cup diced tomatoes'), ('1 bottle lime juice', '2 limes'), ('1 cup milk', '1 can coconut milk'), ('ground beef', 'beef chuck roast'), ('1 cup butter', 'peanut butter'), ('1 garlic clove', '1 tsp garlic powder'), ('4 bell peppers', '1 tsp pepper'), ('1 can kidney beans with liquid', '1 can cannellini beans with liquid'), ('cherry tomatoes', '2 tomatoes'), ('1 cup milk or heavy cream', '1 cup heavy cream'), ('2 tbsp butter or olive oil', '2 tbsp olive oil'), ('1 cup jasmine rice', '1 cup cooked jasmine rice'), ('1 cup Parmesan', '1 cup shredded Parmesan')):
         assert fam(a) != fam(b), (a, b, fam(a))
+    # nothing is cut off before the food has been named
+    for line, want in (('1 cup cooked, chopped bacon', '1 cup cooked, chopped bacon'), ('1 lb peeled, deveined shrimp', '1 lb peeled, deveined shrimp'), ('2 cups cooked chicken, diced', '2 cups cooked chicken'), ('1 large onion, sliced', '1 large onion')):
+        assert ev('groceryShoppingText(%s)' % json.dumps(line)) == want, line
     assert fam('Your favorite toppings: lettuce, salsa') == ''
     assert [ev('groceryFamilyName(readIngredientMaster(),%s)' % json.dumps(k)) for k in ('kidney bean', 'cherry tomato', 'cremini mushroom', 'chicken breast')] == ['Kidney beans', 'Cherry tomatoes', 'Cremini mushrooms', 'Chicken breast']
     # her picture: two recipes this week, plus typed items
@@ -47,6 +50,10 @@ def run(browser, name):
     assert ev("manualGroceryItems()[0].checked") and ev("[...getMasterGroceryItems()].filter(([k,i])=>/lime/i.test(i.line)).every(([k,i])=>groceryItemChecked(k,i))"); assert not ev("[...getMasterGroceryItems()].some(([k,i])=>/onion/.test(i.line)&&groceryItemChecked(k,i))"); shot('ticked')
     p.get_by_role('button', name='Undo', exact=True).first.click(); wait(); draw(); assert not ev("manualGroceryItems()[0].checked") and not merged('Limes').locator('> .master-grocery-item input').is_checked()
     merged('Limes').locator('.grocery-ingredient-name').first.click(); wait(); body = merged('Limes').locator('.grocery-merged-items'); assert body.is_visible() and body.locator('.grocery-recipe-link').count() == 3; shot('open')
+    # Unmerge is on the top line, across from the name, with its right edge where the pencils end; typed lines have a pencil too
+    box = lambda sel: merged('Limes').locator(sel).first.bounding_box(); un, nm, pen = box('.grocery-unmerge'), box('.grocery-ingredient-name'), box('.grocery-merged-items .iconbtn:visible')
+    assert merged('Limes').locator('.grocery-unmerge').count() == 1 and abs(un['y'] + un['height'] / 2 - nm['y'] - nm['height'] / 2) < 3 and un['x'] > nm['x'] + 40 and abs(un['x'] + un['width'] - pen['x'] - pen['width']) <= 10, (un, nm, pen)
+    assert body.locator('.manual-grocery-item .manual-grocery-edit').evaluate_all('e=>e.length>0&&e.every(b=>b.offsetWidth>0)')
     body.locator('input[aria-label="Lime wedges"]').click(); wait(); head = merged('Limes').locator('> .master-grocery-item input'); assert not head.is_checked() and head.evaluate('e=>e.indeterminate'); assert merged('Limes').locator('.grocery-merged-got').text_content() == 'Lime wedges'; assert merged('Limes').locator('.grocery-merged-items').is_visible()
     merged('Limes').locator('.grocery-merged-items input[aria-label="Lime wedges"]').click(); wait()
     # Unmerge: remembered, still neighbours; Undo; again
