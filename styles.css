@@ -4226,7 +4226,6 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .plan-name-other{margin:12px 0 4px;font-size:13px}
 .planned-ahead-head{display:flex;align-items:center;min-height:44px}
 .planned-ahead-title{flex:1;min-width:0;min-height:44px;border:0;background:transparent;padding:4px;font:inherit;color:inherit;text-align:left}.planned-ahead-title strong{display:block;overflow-wrap:anywhere}.planned-ahead-title small{display:block;font-size:13px;color:#5a6672}
-.planned-ahead-edit{color:#5a6672}
 /* S282, S295: Measurements (Scale window) and the line above Ingredients */
 .recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-title{margin:0 0 4px}.recipe-scale-units-choices>label:last-child{border-bottom:0!important}.recipe-scale-units-choices small{display:block;margin-top:2px;font-size:14px;color:#626262}
 #recipeViewer .recipe-units-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px;margin:0;padding-left:0;padding-right:0}

@@ -68,22 +68,35 @@ def run(b, base, name):
     openit(); field('Jan 15 to 16'); nf().fill('Birthday'); choose('2027-01-15', 'honey'); save()
     openit(); field('Jan 20'); p.get_by_label('Search recipes to plan').fill('shrimp'); p.locator('.plan-ahead-choice').first.click(); save()
     full = state(); assert [x[0] for x in full[0]] == [LONG[:60].strip(), 'Birthday', 'Planned ahead'], full[0]
-    p.locator('.planned-ahead-edit').first.click(); p.wait_for_timeout(300); assert trash().is_visible(); assert trash().get_attribute('aria-label') == 'Delete ' + LONG[:60].strip()
+    p.locator('.planned-ahead-title').first.click(); p.wait_for_timeout(300); assert trash().is_visible(); assert trash().get_attribute('aria-label') == 'Delete ' + LONG[:60].strip()
     box = [p.locator('.plan-ahead-dialog > .meal-unified-actions > button').nth(i).bounding_box() for i in range(3)]; assert len({(round(x['width']), round(x['height']), round(x['y'])) for x in box}) == 1 and box[0]['x'] < box[1]['x'] < box[2]['x'], box; shot('window')
     trash().click(); p.wait_for_timeout(400); assert p.locator('.recipe-bulk-dialog').count() == 0
     assert toast() == LONG[:60].strip() + ' deleted, with its 2 planned meals', toast(); assert [x[0] for x in cards()] == ['Birthday', 'Planned ahead'] and len(plans()) == 2; p.screenshot(path=str(OUT / f'{tag}-toast.png')); assert ev('document.documentElement.scrollWidth') <= 360
     p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(400); assert state() == full; redo(); assert len(cards()) == 2; undo(); assert state() == full
     # X and phone Back after opening it change nothing
-    p.locator('.planned-ahead-edit').first.click(); p.wait_for_timeout(300); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); p.locator('.planned-ahead-edit').first.click(); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(400); assert p.locator('.recipe-bulk-dialog').count() == 0 and state() == full
+    p.locator('.planned-ahead-title').first.click(); p.wait_for_timeout(300); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); p.locator('.planned-ahead-title').first.click(); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(400); assert p.locator('.recipe-bulk-dialog').count() == 0 and state() == full
     # reached from the list inside Plan ahead; the days made longer first: the neighbour keeps its name and dinner
     openit(); assert not trash().is_visible(); p.locator('.plan-name-head').first.click(); assert trash().is_visible(); field('Jan 8 to 15'); assert trash().is_visible(); trash().click(); p.wait_for_timeout(400)
     assert [x[:2] for x in cards()] == [full[0][1][:2], full[0][2][:2]] and cards()[0][3] == full[0][1][3], cards(); undo(); assert state() == full
     # made shorter first: the whole saved event still goes
-    p.locator('.planned-ahead-edit').first.click(); field('Jan 9 to 10'); nf().fill('Other name'); trash().click(); p.wait_for_timeout(400); assert [x[0] for x in cards()] == ['Birthday', 'Planned ahead'] and len(plans()) == 2; undo(); assert state() == full
-    # days somewhere else: that is a new plan, so no trash
-    p.locator('.planned-ahead-edit').first.click(); field('Mar 1 to 3'); assert not trash().is_visible(); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); assert state() == full
+    p.locator('.planned-ahead-title').first.click(); field('Jan 9 to 10'); nf().fill('Other name'); trash().click(); p.wait_for_timeout(400); assert [x[0] for x in cards()] == ['Birthday', 'Planned ahead'] and len(plans()) == 2; undo(); assert state() == full
+    # S354 (v1102): the name opens a window about that event only; no pencil; the arrow folds the card and opens nothing
+    assert p.locator('.planned-ahead-card button[aria-label^="Edit"]').count() == 2 and p.locator('.planned-ahead-head').first.locator('button').count() == 2
+    p.locator('.planned-ahead-fold').first.click(); assert cards()[0][2] == 'false' and p.locator('.recipe-bulk-dialog').count() == 0; p.locator('.planned-ahead-fold').first.click()
+    head = lambda: p.locator('.plan-ahead-dialog > strong').first.inner_text(); listed = lambda: p.locator('.plan-ahead-dialog .plan-ahead-section').first.is_visible()
+    p.locator('.planned-ahead-title').nth(1).click(); p.wait_for_timeout(300); assert head() == 'Edit Birthday' and not listed(); shot('edit-event')
+    # a new name stays in the box while the days change; one Undo step
+    nf().fill('Party'); field('Jan 15 to 17'); assert nf().input_value() == 'Party'; save(); assert cards()[1][:2] == ['Party', 'Fri, Jan 15 – Sun, Jan 17']; undo(); assert state() == full
+    # other days move the event (its planned meals stay on their dates, as when it is made shorter); one day is still the event, with its meal in a row
+    p.locator('.planned-ahead-title').nth(1).click(); field('Mar 1 to 3'); assert nf().input_value() == 'Birthday' and trash().is_visible(); save(); assert cards()[-1][:2] == ['Birthday', 'Mon, Mar 1 – Wed, Mar 3'] and len([x for x in cards() if x[0] == 'Birthday']) == 1, cards(); undo(); assert state() == full
+    p.locator('.planned-ahead-title').nth(1).click(); field('Mar 1 to 3'); trash().click(); p.wait_for_timeout(400); assert 'Birthday' not in [x[0] for x in cards()] and len(plans()) == 3; undo(); assert state() == full
+    p.locator('.planned-ahead-title').nth(1).click(); field('Jan 15'); assert [r[1] for r in rows()] == ['Honey garlic pork chops'] and nf().input_value() == 'Birthday'; field(''); assert len(rows()) == 1; save(); assert cards()[1][0] == 'Birthday' and len(cards()[1][3]) == 1, cards()
+    p.locator('.planned-ahead-title').nth(1).click(); assert head() == 'Edit Birthday' and len(rows()) == 1; trash().click(); p.wait_for_timeout(400); undo(); undo(); assert state() == full
+    # the unnamed card and the calendar icon still open Plan ahead with its list
+    p.locator('.planned-ahead-title').nth(2).click(); p.wait_for_timeout(300); assert head() == 'Plan ahead' and listed(); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300)
+    openit(); assert head() == 'Plan ahead' and listed(); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); assert state() == full
     # an event without dinners, and days without a name
-    openit(); field('Feb 1 to 3'); nf().fill('Snow days'); save(); p.locator('.planned-ahead-edit').last.click(); trash().click(); p.wait_for_timeout(400); assert toast() == 'Snow days deleted' and state() == full, toast()
+    openit(); field('Feb 1 to 3'); nf().fill('Snow days'); save(); p.locator('.planned-ahead-title').last.click(); trash().click(); p.wait_for_timeout(400); assert toast() == 'Snow days deleted' and state() == full, toast()
     openit(); field('Feb 1 to 3'); choose('2027-02-01', 'baked ziti'); save(); openit(); p.locator('.plan-name-head').last.click(); assert trash().get_attribute('aria-label') == 'Delete the plan for these days'; trash().click(); p.wait_for_timeout(400); assert toast() == 'Mon, Feb 1 – Wed, Feb 3 deleted, with its planned meal', toast(); assert state() == full
     # deleting meals keeps the event and all its days (her report): the first, a middle and the last day, down to none, on the Meals page; also after a reload
     openit(); field('Mar 1 to 4'); nf().fill('Balls Visit'); choose('2027-03-01', 'baked ziti'); choose('2027-03-02', 'shrimp'); choose('2027-03-04', 'honey'); save()
@@ -95,9 +108,9 @@ def run(b, base, name):
     undo(); assert visit()[3][1] == 'Shrimp tacos'; redo(); assert visit()[3] == [empty] * 4; p.reload(); p.wait_for_timeout(1000); assert visit()[1:] == ['Mon, Mar 1 – Thu, Mar 4', 'true', [empty] * 4]
     ev("()=>{const r=document.querySelector('.planned-ahead-card[aria-label=\"Balls Visit\"]').getBoundingClientRect();scrollBy(0,r.top-130)}"); shot('emptied')
     # longer days join it, before its first day and after its last, with or without meals; the same from inside the window
-    card().locator('.planned-ahead-edit').click(); field('Feb 27 to Mar 5'); assert nf().input_value() == 'Balls Visit'; save(); assert visit()[1] == 'Sat, Feb 27 – Fri, Mar 5' and len(visit()[3]) == 7, visit()
-    card().locator('.planned-ahead-edit').click(); choose('2027-02-27', 'baked ziti'); p.locator('.plan-span .plan-span-row[data-date="2027-02-27"] .plan-ahead-chevron').click(); p.locator('.plan-span').get_by_label('Delete plan for').click(); save(); assert visit()[1] == 'Sat, Feb 27 – Fri, Mar 5' and visit()[3] == [empty] * 7
-    card().locator('.planned-ahead-edit').click(); assert trash().is_visible(); trash().click(); p.wait_for_timeout(400); assert toast() == 'Balls Visit deleted' and state() == full
+    card().locator('.planned-ahead-title').click(); field('Feb 27 to Mar 5'); assert nf().input_value() == 'Balls Visit'; save(); assert visit()[1] == 'Sat, Feb 27 – Fri, Mar 5' and len(visit()[3]) == 7, visit()
+    card().locator('.planned-ahead-title').click(); choose('2027-02-27', 'baked ziti'); p.locator('.plan-span .plan-span-row[data-date="2027-02-27"] .plan-ahead-chevron').click(); p.locator('.plan-span').get_by_label('Delete plan for').click(); save(); assert visit()[1] == 'Sat, Feb 27 – Fri, Mar 5' and visit()[3] == [empty] * 7
+    card().locator('.planned-ahead-title').click(); assert trash().is_visible(); trash().click(); p.wait_for_timeout(400); assert toast() == 'Balls Visit deleted' and state() == full
     # days without a name keep their days too; a lone dinner has no event to keep
     openit(); field('Mar 1 to 3'); choose('2027-03-02', 'baked ziti'); save(); r = p.locator('.planned-ahead-card').last; r.locator('[data-date="2027-03-02"] .plan-ahead-chevron').click(); r.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); assert cards()[-1][3] == ['Shrimp tacos'] + [empty] * 3, cards()
     openit(); p.locator('.plan-name-head').last.click(); trash().click(); p.wait_for_timeout(400); assert state() == full
@@ -107,7 +120,7 @@ def run(b, base, name):
     openit(); field('Dec 28 to 31'); nf().fill('New Year'); choose('2026-12-30', 'honey'); save(); ny = lambda: next(x for x in cards() if x[0] == 'New Year'); assert ny()[3] == [empty, empty, 'Honey garlic pork chops', empty], ny()
     c2 = p.locator('.planned-ahead-card[aria-label="New Year"]'); c2.locator('[data-date="2026-12-30"] .plan-ahead-chevron').click(); c2.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); print('  after delete next week:', ny()[3]); assert len(ny()[3]) == 4 and ny()[1] == 'Mon, Dec 28 – Thu, Dec 31', ny()
     c2.locator('[data-date="2026-12-30"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill('honey'); p.locator('.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(300); assert ny()[3][2] == 'Honey garlic pork chops' and 'WednesdayHoney garlic pork chops' in menu(1)
-    c2.locator('.planned-ahead-edit').click(); trash().click(); p.wait_for_timeout(400); assert not [x for x in cards() if x[0] == 'New Year']
+    c2.locator('.planned-ahead-title').click(); trash().click(); p.wait_for_timeout(400); assert not [x for x in cards() if x[0] == 'New Year']
     for _ in range(20):
         if state() == full: break
         undo()
@@ -115,7 +128,7 @@ def run(b, base, name):
     # this week and next week: the days go back to their usual meals, and Undo puts the event back
     openit(); field('Dec 25 to 30'); nf().fill('Cousins'); choose('2026-12-26', 'shrimp'); choose('2026-12-29', 'Soup typed by hand'); choose('2026-12-30', 'honey'); save(); on = state()
     assert 'SaturdayShrimp tacos' in on[3] and 'WednesdayHoney garlic pork chops' in on[4] and len(on[5]) == 3, on
-    p.locator('.plan-event-label').first.click(); p.wait_for_timeout(300); trash().click(); p.wait_for_timeout(400); assert state() == full, (state(), full); undo(); assert state() == on, (state(), on)
+    p.locator('.plan-event-label').first.click(); p.wait_for_timeout(300); assert head() == 'Edit Cousins'; trash().click(); p.wait_for_timeout(400); assert state() == full, (state(), full); undo(); assert state() == on, (state(), on)
     # once it has begun, the days gone by lose the name too; reload with the event deleted, then undo is gone but nothing breaks
     p.clock.set_fixed_time(datetime(2026, 12, 27, 19, tzinfo=timezone.utc)); ev('()=>renderList()'); assert len(labels()) == 3; p.locator('.plan-event-label:visible').first.click(); p.wait_for_timeout(300); trash().click(); p.wait_for_timeout(400); assert labels() == [], labels(); undo(); assert len(labels()) == 3; redo(); assert labels() == []
     p.reload(); p.wait_for_timeout(1000); assert labels() == [] and [x[0] for x in cards()] == [LONG[:60].strip(), 'Birthday', 'Planned ahead']
