@@ -1,20 +1,20 @@
-"""O49 (her yes 2026-12-26 8:09 PM Boise): tabs on the Recipes page, like Task Planner's Tasks page. Groups has no filter; All recipes is one plain list with
+"""O50 (her yes 2026-12-26 8:09 PM Boise): tabs on the Recipes page, like Task Planner's Tasks page. Groups has no filter; All recipes is one plain list with
 search, filter and sort. Both app files at 360px: which icons each tab has, one row per recipe with its groups in grey, every sort (what can't be placed is
 last), the tab and sort remembered after a reload, the row's arrow and actions, Edit recipe closed with X, Save, Back and Delete (same tab, same place),
 Undo, a recipe added from the +, what opens a group lands on Groups, selection, reordering, the tutorials and help, long names and an empty app,
 and the slot for Kitchen notes. Nothing is saved with the recipes.
-Run: python3 tests/v1052_recipes_tabs_browser.py  (shots in /tmp/v1052)"""
+Run: python3 tests/v1054_recipes_tabs_browser.py  (shots in /tmp/v1054)"""
 import sys, os; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += r'''window.v1052={run:code=>eval(code)};'''
-OUT = Path(os.environ.get('V1052_OUT', '/tmp/v1052')); OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.v1054={run:code=>eval(code)};'''
+OUT = Path(os.environ.get('V1054_OUT', '/tmp/v1054')); OUT.mkdir(parents=True, exist_ok=True)
 LONG = 'Paused soup with a very long name that wraps onto a second line'
 
 
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name); tag = name.split('.')[0]
-    ev = lambda code: p.evaluate('c=>v1052.run(c)', code)
+    ev = lambda code: p.evaluate('c=>v1054.run(c)', code)
     tab = lambda key: (p.locator('[data-recipes-tab=%s]' % key).click(), p.wait_for_timeout(300))
     names = lambda: p.locator('.all-recipes-row .master-category-meal-name').all_inner_texts()
     now = lambda: p.locator('.recipes-tabs [aria-selected=true]').inner_text()
@@ -108,7 +108,7 @@ def run(b, name):
     # no recipes at all
     ev("(()=>{window.keep=meals;setRecipesTab('all');meals=[];renderList({readOnly:true})})()"); p.wait_for_timeout(200); assert 'No recipes yet.' in p.locator('#list').inner_text(); ev("meals=window.keep;renderList({readOnly:true})")
     assert not errors, errors
-    print('PASS', name, 'v1052'); c.close()
+    print('PASS', name, 'v1054'); c.close()
 
 
 with sync_playwright() as pw:

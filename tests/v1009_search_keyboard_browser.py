@@ -57,7 +57,7 @@ def run(browser, name):
     begin(); lowered(); nav.locator('[data-destination=grocery]').click(); p.wait_for_timeout(500)
     assert ev('groceryTabActive') is True and clean() == [0, False, False], clean()
     p.go_back(); p.wait_for_timeout(500); assert ev('showTop') is False and p.locator('.groups-page-search').is_visible(), 'one Back returns to Recipes'
-    p.locator('[data-recipes-tab=all]').click(); p.wait_for_timeout(300)  # v1052: the filter is on All recipes, with the same search box
+    p.locator('[data-recipes-tab=all]').click(); p.wait_for_timeout(300)  # v1054: the filter is on All recipes, with the same search box
     begin(); lowered(); p.locator('.master-filter-groups').click(); p.wait_for_timeout(500)
     d = p.locator('[role=dialog][aria-label="Filter recipes"]'); assert d.is_visible() and panel.is_hidden(); p.go_back(); p.wait_for_timeout(500); assert d.count() == 0; closed('lemonade')
     p.locator('[data-recipes-tab=groups]').click(); p.wait_for_timeout(300); assert bar.input_value() == ''

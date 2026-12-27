@@ -1,6 +1,6 @@
 """v913 (her ask 2026-12-22): the recipe filter picks presets and tags (Never cooked, Quick, Not cooked in 2+ months, Favorites, Needs tweaking,
 In rotation, Paused, every tag). Every pick must match; a 'Showing N recipes: ... Clear' line; struck funnel while on; Clear all; Back closes the
-sheet; nothing is saved. v1052 (O49): it is on the All recipes tab and narrows that list; a recipe in two groups is one row.
+sheet; nothing is saved. v1054 (O50): it is on the All recipes tab and narrows that list; a recipe in two groups is one row.
 Run: python3 tests/v913_groups_facet_filter_browser.py  (360px shots in /tmp/v913)"""
 import sys, os; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright

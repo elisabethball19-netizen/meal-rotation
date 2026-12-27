@@ -1,6 +1,6 @@
 """S261 (her pick 2026-12-23 3:05 PM): the Meal Groups search bar finds meal groups too. A matching group is listed above the meals
 ('Meal group · N meals'); tapping it opens its section, leaves the group closed (v939), puts it a little above the middle of the page (v941)
-with the tapped to-do's highlight, and clears the search. From the All recipes tab (v1052) it opens the Groups tab.
+with the tapped to-do's highlight, and clears the search. From the All recipes tab (v1054) it opens the Groups tab.
 Checks: word-start matching (2+ letters, plurals, accents), meals still found, none text, Enter, folded section, filter on,
 an empty group, a long name, nothing saved or added to Undo, both app files.
 Run: python3 tests/v938_search_groups_browser.py  (360px shots in /tmp/v938)"""
@@ -73,7 +73,7 @@ def run(browser, name):
     # a long name wraps inside the drop-down
     p.evaluate('window.scrollTo(0,0)'); p.wait_for_timeout(200); search('instant'); assert groups.first.evaluate('e=>e.scrollWidth<=e.clientWidth')
     p.screenshot(path=str(OUT / (tag + '-3-long.png'))); groups.first.click(); landed(LONG)
-    # v1052: from All recipes, with a filter on, a group opens on the Groups tab and the filter stays on All recipes
+    # v1054: from All recipes, with a filter on, a group opens on the Groups tab and the filter stays on All recipes
     ev("groupsFacets={presets:['favorite'],tags:[]};setRecipesTab('all');renderList()"); p.evaluate('window.scrollTo(0,0)'); p.wait_for_timeout(300)
     search('zdri'); assert names() == ['Zdrinks'], ('filter on', names()); groups.first.click(); landed('Zdrinks')
     assert ev('recipesTab()') == 'groups' and ev('groupsFacetsOn()') is True and p.locator('.groups-facet-line').count() == 0

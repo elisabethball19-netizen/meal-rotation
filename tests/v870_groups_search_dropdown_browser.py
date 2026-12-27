@@ -68,7 +68,7 @@ def run(browser, name):
     assert p.get_by_role('button', name='Search meals').count() == 0 and p.locator('.compact-meal-dialog').get_by_role('button', name='Filter groups').count() == 0
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     if p.locator('.compact-meal-dialog').count(): p.mouse.click(180, 20); p.wait_for_timeout(300)
-    # v1052: the filter icon is on the All recipes tab (tests/v913_groups_facet_filter_browser.py), not on Groups
+    # v1054: the filter icon is on the All recipes tab (tests/v913_groups_facet_filter_browser.py), not on Groups
     assert p.locator('.master-filter-groups').count() == 0; p.locator('[data-recipes-tab=all]').click(); p.wait_for_timeout(300)
     hb = p.locator('.master-categories-heading .master-filter-groups'); assert hb.get_attribute('aria-pressed') == 'false'
     hb.click(); p.wait_for_timeout(500)

@@ -61,7 +61,7 @@ def run(b, base, name):
         else: ev("()=>document.querySelector('#editor .time-keyboard-tools').classList.remove('hidden')"); wait(150); k, last = tool.bounding_box(), ed.locator('.recipe-star').last.bounding_box(); assert last['x'] + last['width'] <= k['x'] + 1, (w, last, k); shot('edit-keyboard-%s' % w)
         p.locator('#editor .meal-editor-page-title').tap(); wait(200); ev("()=>{document.activeElement?.blur();document.querySelector('#editor .time-keyboard-tools').classList.add('hidden')}")
     assert not ev('editorHasPendingChanges()')
-    tap(ed, 4); assert ed.locator('.is-on').count() == 4 and star(A) is None and ev('editorHasPendingChanges()'); shot('edit-4')
+    tap(ed, 4); assert ed.locator('.is-on').count() == 4 and star(A) is None and ev('editorHasPendingChanges()'); shot('edit-4'); assert ed.locator('.is-on svg').first.evaluate('e=>[getComputedStyle(e).fill,getComputedStyle(e).stroke]') == ['rgb(99, 112, 128)'] * 2, 'like a filled heart or pin'
     p.locator('#editor #cancel').tap(); wait(600); assert star(A) is None, 'X keeps nothing'
     edit(A); tap(ed, 4); p.locator('#editor #save').tap(); wait(900); assert star(A) == 4 and star(9001) == 4, 'the copy in the other group too'
     ev("document.getElementById('undo').click()"); wait(300); assert star(A) is None and star(9001) is None; ev("document.getElementById('redo').click()"); wait(300); assert star(A) == 4
@@ -85,7 +85,7 @@ def run(b, base, name):
     # Filter: A 3, B 4, C none
     names = lambda: set(ev('meals.filter(m=>groupsFacetMatch(m)).map(m=>m.id)'))
     sheet = p.locator('[role=dialog][aria-label="Filter recipes"]'); chip = lambda t: sheet.get_by_role('button', name=t, exact=True)
-    p.locator('[data-recipes-tab=all]').tap(); wait(400)  # v1052: the filter is on the All recipes tab
+    p.locator('[data-recipes-tab=all]').tap(); wait(400)  # v1054: the filter is on the All recipes tab
     pick = lambda *t: (p.locator('.master-filter-groups').tap(), wait(400), [(chip(x).tap(), wait(150)) for x in t])
     apply = lambda: (sheet.get_by_role('button', name='Apply filter').tap(), wait(500)); off = lambda: (p.locator('.groups-facet-line .groups-facet-clear').tap(), wait(400))
     pick('4 stars and up'); shot('filter'); apply(); assert names() == {B}, names(); assert p.locator('.groups-facet-line').inner_text().startswith('Showing 1 recipe: 4 stars and up.'); shot('filtered'); off()
