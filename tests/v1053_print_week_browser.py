@@ -104,7 +104,7 @@ def run(b, base, name, width):
     ev('writeMealTodoHandoff()'); h = ev(f"JSON.parse({store}.getItem('sharedHandoffV1:mealTodos'))"); assert h['print']['from'] == start and any(m['date'] == start and m['name'] == LONG for m in h['print']['meals']) and len({m['date'] for m in h['print']['meals']}) >= 10
     # the longest title with the tips bulb showing
     ev("mealPlans[0].name='Breakfast';rotationWeekOffset=1;renderList();document.querySelector('.plan-tips-restore').hidden=false"); wait(200)
-    assert p.evaluate("()=>{const b=[...document.querySelectorAll('.meal-plan-title>button:not([hidden]) svg')].map(x=>x.getBoundingClientRect());return document.documentElement.scrollWidth<=innerWidth&&b.length===3&&b.every((r,i)=>!i||r.left>b[i-1].right)&&b[2].right<=innerWidth-14}"); p.screenshot(path=str(OUT / f'{tag}-title.png'))
+    assert p.evaluate("()=>{const b=[...document.querySelectorAll('.meal-plan-title>button:not([hidden]) svg')].map(x=>x.getBoundingClientRect());return document.documentElement.scrollWidth<=innerWidth&&b.length===3&&b.every(r=>r.top===b[0].top&&r.width===b[0].width)&&b[2].left-b[1].left===46&&b[1].left-b[0].left===46&&document.querySelector('.meal-plan-title').getBoundingClientRect().bottom>=b[0].bottom+4/* S333 */&&b.every((r,i)=>!i||r.left>b[i-1].right)&&b[2].right<=innerWidth-14}"); p.screenshot(path=str(OUT / f'{tag}-title.png'))
     assert not errors, errors; c.close(); print(name, width, 'ok')
 
 
