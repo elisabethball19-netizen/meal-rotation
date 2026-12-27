@@ -72,7 +72,9 @@ def run(browser, name):
     b = row('Bananas').bounding_box(); finger('touchStart', b['x'] + 60, mid(row('Bananas'))); p.wait_for_timeout(650); shot('held'); finger('touchEnd'); p.wait_for_timeout(300)
     assert p.locator('[role=dialog] .manual-grocery-field').input_value() == 'Bananas'; p.keyboard.press('Escape'); p.wait_for_timeout(200)
     if p.locator('[role=dialog]').count(): p.locator('[role=dialog]').get_by_role('button', name='Cancel').first.click(); p.wait_for_timeout(200)
-    b = sec('meat').locator('.grocery-fold-toggle').bounding_box(); finger('touchStart', 80, b['y'] + 20); p.wait_for_timeout(650); finger('touchEnd'); p.wait_for_timeout(200); assert sec('meat').locator('.grocery-fold-items').is_visible()
+    b = sec('meat').locator('.grocery-fold-toggle').bounding_box(); finger('touchStart', 80, b['y'] + 20); p.wait_for_timeout(650); finger('touchEnd'); p.wait_for_timeout(300); assert sec('meat').locator('.grocery-fold-items').is_visible()
+    # S340: a held section heading opens Edit section
+    assert p.locator('.grocery-section-pop').count() == 1; p.locator('.grocery-section-pop').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
     # into another section: it stays there from then on, also in the master grocery list; the note has Undo
     p.evaluate("document.documentElement.scrollTop=0"); drag(row('Frozen peas'), above(row('Milk'))); assert text('dairy') == ['Frozen peas', 'Milk'] and 'frozen' not in heads(), (heads(), text('dairy'))
     assert 'now goes under Dairy & eggs.' in p.locator('body').inner_text(); shot('moved')
