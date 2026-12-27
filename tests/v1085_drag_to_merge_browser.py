@@ -1,13 +1,13 @@
-"""S340: drag a Shopping List row onto another and pause: it lights up, and letting go merges them (same as Merge items), with Undo. Dropping between rows, or passing over them, still only moves.
-Real touch input (CDP), both app files. Run: python3 tests/v1084_drag_to_merge_browser.py"""
+"""S341: drag a Shopping List row onto another and pause: it lights up, and letting go merges them (same as Merge items), with Undo. Dropping between rows, or passing over them, still only moves.
+Real touch input (CDP), both app files. Run: python3 tests/v1085_drag_to_merge_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h1084={x:src=>eval(src)};"
-OUT = Path('/tmp/v1084'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += "window.h1085={x:src=>eval(src)};"
+OUT = Path('/tmp/v1085'); OUT.mkdir(exist_ok=True)
 A = ['1 onion', '1 tbsp lime juice', '1 lb ground beef']
 B = ['3 limes', '1 cup milk']
 
@@ -15,7 +15,7 @@ B = ['3 limes', '1 cup milk']
 def run(browser, name, week):
     app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name, height=800); cdp = c.new_cdp_session(p)
-    ev = lambda code: p.evaluate('h1084.x(%s)' % json.dumps(code)); wait = lambda ms=250: p.wait_for_timeout(ms)
+    ev = lambda code: p.evaluate('h1085.x(%s)' % json.dumps(code)); wait = lambda ms=250: p.wait_for_timeout(ms)
     def draw(): ev("showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;renderList({readOnly:true})"); wait(100)
     def finger(kind, x=0, y=0): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind in ('touchEnd', 'touchCancel') else [{'x': x, 'y': y}]})
     def drag(el, to_y, end='touchEnd', pic=None, pause=0):
