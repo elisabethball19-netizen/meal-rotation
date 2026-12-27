@@ -382,11 +382,12 @@ function dayGroupSwitchPreview(planId,week,day,cat){return chooserDryRun(()=>{
    schedule); each keeps its sides, scale, grocery checks, cooking progress and make-ahead reminders, re-timed to its new day.
    Next week: two saved next-week choices. A meal can also move to an empty day (its old day becomes empty). */
 function swapSlotDate(plan,entry,day,cat){if(entry)return cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar));const rec=weekSchedule(plan).slots[temporarySlotKey(day,cat)]||weekSchedule(plan).slots[temporarySlotKey(day,null)];return rec?.scheduledDate||cookingLocalDate(cookingDateInWeek(day,mealPlanWeekStart(plan)))}
-function swapSlotOk(plan,day,cat,week){return cat==='@day'?!week&&!swapDayGroups(plan,day).length:!!cat&&cats.includes(cat)&&!pairedMainGroup(plan,day,cat)}
-function swapSourceOk(plan,meal,day,cat,week){return !!meal&&!meal.deletedRecipe&&!(week&&meal.temporaryMeal)&&swapSlotOk(plan,day,cat,week)}
+/* S314 (her ask 2026-12-26 5:27 PM): picking your own meals, every day is '@day', so Next week swaps those too, typed dinners included */
+function swapSlotOk(plan,day,cat,week){return cat==='@day'?(!week||!appPlansMeals())&&!swapDayGroups(plan,day).length:!!cat&&cats.includes(cat)&&!pairedMainGroup(plan,day,cat)}
+function swapSourceOk(plan,meal,day,cat,week){return !!meal&&!meal.deletedRecipe&&!(week&&meal.temporaryMeal&&(!meal.plannedId||appPlansMeals()))&&swapSlotOk(plan,day,cat,week)}
 function swapDayGroups(plan,day){const raw=plan.weekdayCategories?.[day];return (Array.isArray(raw)?raw:[raw]).filter(c=>cats.includes(c)&&!pairedMainGroup(plan,day,c))}
 /* O18 (v770): a day with no meal group is one day-level slot ('@day', its occasional meal). In a group slot an occasional meal is not swappable. */
-function swapMainEntry(entries,day,cat){return entries.find(e=>e.day===day&&e.linkedTo==null&&(cat==='@day'?e.occasional:e.cat===cat))}
+function swapMainEntry(entries,day,cat){return entries.find(e=>e.day===day&&e.linkedTo==null&&(cat==='@day'?e.occasional||e.cat==='@day'&&!!e.meal?.plannedId:e.cat===cat))}
 function weekSwapTargets(planId,day,cat,mealId,week){
  const real=mealPlans.find(p=>p.id===planId);if(!real)return [];const source=week?previewMealPlanAdvance(null,null,planId):null,plan=week?source.plan:{...real,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters},entries=week?source.entries:recipePlanEntries(planId);
  if(!swapDayGroups(plan,day).length)cat='@day';const own=swapMainEntry(entries,day,cat)||null,fromEmpty=mealId==null;
@@ -397,12 +398,26 @@ function weekSwapTargets(planId,day,cat,mealId,week){
  return out.some(t=>!t.disabled)?out:[];
 }
 function swapNextWeekMeals(planId,a,b){servingTransaction(()=>{
- const real=mealPlans.find(p=>p.id===planId),source=previewMealPlanAdvance(null,null,planId),main=s=>source.entries.find(e=>e.day===s.day&&e.cat===s.cat&&e.linkedTo==null&&!e.occasional);
+ const real=mealPlans.find(p=>p.id===planId),source=previewMealPlanAdvance(null,null,planId),main=s=>swapMainEntry(source.entries,s.day,s.cat);
  const ea=main(a),eb=main(b);if(!ea||String(ea.meal.id)!==String(a.entry.meal.id)||String(eb?.meal.id??'')!==String(b.entry?.meal.id??''))throw Error('Next week changed. Reopen Change meal.');
  const pending=real.pendingNextWeekV1?.week===source.plan.mealPlanWeekStartV1?real.pendingNextWeekV1:{version:1,week:source.plan.mealPlanWeekStartV1,choices:{}};
- const choice=(s,meal,empty=false)=>({day:s.day,groupId:groupIdentity(s.cat,true),mealId:String(meal.id),provenance:'manual',empty});
- pending.choices[pendingChoiceKey(a.day,a.cat)]=eb?choice(a,eb.meal):choice(a,ea.meal,true);pending.choices[pendingChoiceKey(b.day,b.cat)]=choice(b,ea.meal);real.pendingNextWeekV1=pending;
+ const own=s=>s.cat==='@day',slotKey=s=>pendingChoiceKey(s.day,own(s)?null:s.cat),choice=(s,meal,empty=false)=>({day:s.day,groupId:own(s)?'@day':groupIdentity(s.cat,true),mealId:String(meal.id),provenance:'manual',empty});
+ // A typed dinner is kept by its date (below), so it needs no choice; a day that only had a picked meal is simply empty again.
+ const put=(s,entry,gone)=>{const key=slotKey(s);if(entry&&!entry.meal.plannedId)pending.choices[key]=choice(s,entry.meal);else if(own(s)&&(entry||gone.meal.plannedId||pending.choices[key]&&!slotPinned(source.plan,gone)))delete pending.choices[key];else pending.choices[key]=choice(s,gone.meal,true)};
+ put(a,eb,ea);put(b,ea,eb);if(Array.isArray(pending.emptyDaysV1)){pending.emptyDaysV1=pending.emptyDaysV1.filter(day=>day!==b.day);if(!pending.emptyDaysV1.length)delete pending.emptyDaysV1}
+ if(own(a)&&own(b)){const dateOf=s=>cookingLocalDate(cookingDateInWeek(s.day,mealPlanWeekStart(source.plan))),dates={[dateOf(a)]:dateOf(b),[dateOf(b)]:dateOf(a)},list=plannedMealsFor(planId);if(list.some(p=>dates[p.date]))writePlannedMeals(planId,list.map(p=>dates[p.date]?{...p,date:dates[p.date],applied:p.mealId!=null&&p.applied===p.date?dates[p.date]:null}:p))}
+ real.pendingNextWeekV1=pending;if(!Object.keys(pending.choices).length&&!pending.emptyDaysV1)delete real.pendingNextWeekV1;
+ carryNextWeekRecords(real,source,[[ea,b],[eb,a]].filter(([e])=>e));
 })}
+// The sides and sizes already set for next week's two meals go along to their new days.
+function carryNextWeekRecords(real,source,moves){
+ clearAllocationMemo();const after=previewMealPlanAdvance(null,null,real.id),writes=[];
+ for(const [entry,to]of moves){const now=swapMainEntry(after.entries,to.day,to.cat);if(!now||String(now.meal.id)!==String(entry.meal.id))continue;const old=servingParentKey(source.plan,entry),scale=scaleOccurrenceKey(pendingContext(source.plan,entry)),context=pendingContext(after.plan,now);
+  writes.push({old,scale,now:servingParentKey(after.plan,now),sides:real.servingSidesV1?.[old],simple:real.simpleSideOccurrences?.[old],size:occurrenceScales.occurrences[scale],context})}
+ for(const w of writes){if(w.sides)delete real.servingSidesV1[w.old];if(w.simple)delete real.simpleSideOccurrences[w.old];if(w.size)delete occurrenceScales.occurrences[w.scale]}
+ for(const w of writes){if(w.sides)real.servingSidesV1[w.now]=w.sides;if(w.simple)real.simpleSideOccurrences[w.now]=w.simple;if(w.size)occurrenceScales.occurrences[scaleOccurrenceKey(w.context)]={...w.size,context:w.context}}
+ if(writes.some(w=>w.size))writeOccurrenceScales(occurrenceScales);
+}
 function swapWeekMeals(planId,a,b){servingTransaction(()=>{
  const plan=mealPlans.find(p=>p.id===planId);if(!plan||planId!==activePlanId)throw Error('This week changed. Reopen Change meal.');stabilizeAutomaticWeekSlots();
  const base=recipePlanEntries(planId),main=s=>swapMainEntry(base,s.day,s.cat);
@@ -411,8 +426,8 @@ function swapWeekMeals(planId,a,b){servingTransaction(()=>{
  // What travels: the main meal and any recipe linked to it that day. Recorded before anything changes.
  const moves=[[ea,b,dates.b],[eb,a,dates.a]].filter(([e])=>e).map(([e,to,date])=>({from:e,to,date,items:base.filter(x=>x.day===e.day&&(x===e||x.linkedTo!=null&&String(x.linkedTo)===String(e.meal.id))).map(x=>({entry:x,rot:rotationOccurrenceKey({...x,planId}),side:simpleSideOccurrenceKey(plan,x),date:swapSlotDate(plan,x,x.day,x.cat)}))}));
  const ids=new Set(moves.map(m=>String(m.from.meal.id))),onceA=weekOnceRecord(plan,ea),onceB=eb&&weekOnceRecord(plan,eb),pinA=pinnedSwapFor(plan,a.day,a.cat,eb?eb.meal:{id:''},false,{}),pinB=eb?pinnedSwapFor(plan,b.day,b.cat,ea.meal,false,{}):null;
- const finish=weekMealCarry(plan,moves);
- placeWeekMeal(plan,ids,b,ea,onceA);placeWeekMeal(plan,ids,a,eb,onceB);recordPinnedSwap(plan,a.day,a.cat,eb?eb.meal:{id:''},pinA);if(eb)recordPinnedSwap(plan,b.day,b.cat,ea.meal,pinB);
+ const finish=weekMealCarry(plan,moves),days=[a.day,b.day],goesBack=appPlansMeals()||days.some(day=>Object.hasOwn(plan.occasionalSwapsV1||{},day)||occasionalPinnedMeal(plan,day));
+ placeWeekMeal(plan,ids,b,ea,onceA);placeWeekMeal(plan,ids,a,eb,onceB);if(!goesBack){/* S314: meals picked by hand stay on their new days when the week moves on; only a pinned one goes back */for(const day of days)delete plan.occasionalSwapsV1?.[day];if(plan.occasionalSwapsV1&&!Object.keys(plan.occasionalSwapsV1).length)delete plan.occasionalSwapsV1}recordPinnedSwap(plan,a.day,a.cat,eb?eb.meal:{id:''},pinA);if(eb)recordPinnedSwap(plan,b.day,b.cat,ea.meal,pinB);
  if(plan.id===activePlanId)plan.weekdayMealOverrides={...weekdayMealOverrides};
  finish();
 })}
@@ -455,7 +470,7 @@ function weekMealCarry(plan,moves){
  };
 }
 /* O5 (v777): one swap step and one row look, used by the Swap sheet and the Change meal 'Swap day' tab */
-function applyWeekSwap(planId,day,cat,meal,week,t,done){if(activePlanId!==planId||rotationWeekOffset!==week||!meal&&!t.entry)return;const own={day,cat,entry:meal?{meal}:null},[a,to]=meal?[own,t]:[t,own];if(week)swapNextWeekMeals(planId,a,to);else swapWeekMeals(planId,a,to);expandedPlanCards.clear();done?.();renderList({readOnly:true});showServingUndoToast(meal&&t.entry?'Meals swapped':(meal||t.entry.meal).name+' moved to '+to.day)}
+function applyWeekSwap(planId,day,cat,meal,week,t,done){if(activePlanId!==planId||rotationWeekOffset!==week||!meal&&!t.entry)return;if(!swapDayGroups(mealPlans.find(p=>p.id===planId),day).length)cat='@day';const own={day,cat,entry:meal?{meal}:null},[a,to]=meal?[own,t]:[t,own];if(week)swapNextWeekMeals(planId,a,to);else swapWeekMeals(planId,a,to);expandedPlanCards.clear();done?.();renderList({readOnly:true});showServingUndoToast(meal&&t.entry?'Meals swapped':(meal||t.entry.meal).name+' moved to '+to.day)}
 function openWeekSwapPicker(planId,day,cat,meal,week,done){
  const targets=weekSwapTargets(planId,day,cat,meal?meal.id:null,week);if(!targets.length)return;
  const dialog=compactMealDialog('Swap with another day',meal?'Swap '+meal.name+' with another day':'Move a meal to '+day,{sheet:true});dialog.box.classList.add('meal-options-compact','week-swap-dialog');
@@ -469,6 +484,7 @@ function openPickerSwapDialog(planId,day,cat,meal,week,done){
  const draw=()=>{rows.replaceChildren();for(const t of targets){const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';decorateWeekSwapRow(b,t);b.classList.toggle('week-swap-picked',pick===t);if(!t.disabled)b.setAttribute('aria-pressed',String(pick===t));b.onclick=()=>{pick=t;draw();idle()};rows.append(b)}};draw();d.panel.append(rows);
  servingDialogFooter(d,'Save',()=>{if(!pick)throw Error('Choose a day.');d.close();applyWeekSwap(planId,day,cat,meal,week,pick,done)});const saveBtn=d.panel.querySelector('.serving-dialog-footer button'),idle=()=>{saveBtn.disabled=!pick;saveBtn.style.opacity=pick?'':'.35'};idle();
 }
+function weekSwapButton(run){const b=document.createElement('button');b.type='button';b.className='smallbtn weekday-swap-open';b.setAttribute('aria-label','Swap with another day');b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg.move+'</svg>';b.append(document.createTextNode(' Swap day'));b.onclick=run;return b}
 function decorateWeekSwapRow(b,t){
   b.classList.add('meal-option-row','week-swap-row');b.style.background=colorForDay(t.day);b.style.borderColor=colorForDay(t.day);const label=document.createElement('strong');label.textContent=t.day+(t.many?' · '+t.cat:'');const name=document.createElement('span');name.textContent=' · '+(t.entry?t.entry.meal.name:'empty');if(!t.entry)name.className='muted';
   /* S125 (v770, her decision 08:13): rows flush left, no check buttons (the colored row is the button) */
@@ -2744,7 +2760,7 @@ function occasionalPinnedMeal(plan,day){const prev=String(plan?.occasionalSwapsV
 function recordOccasionalPinSwap(plan,day,meal){const prev=plan.occasionalMeals?.[day];if(prev==null||String(prev)===String(meal?.id)||Object.hasOwn(plan.occasionalSwapsV1||{},day))return;if(!Object.entries(plan.pinnedMealsV1||{}).some(([k,v])=>k.startsWith(day+'::')&&String(v)===String(prev)))return;plan.occasionalSwapsV1={...(plan.occasionalSwapsV1||{}),[day]:String(prev)}}
 function restorePinnedClears(plan){
  let changed=false;
- for(const [day,id]of Object.entries(plan?.occasionalSwapsV1||{})){const next={...(plan.occasionalMeals||{})};if(id==null)delete next[day];else next[day]=id;plan.occasionalMeals=next;changed=true}if(plan?.occasionalSwapsV1){delete plan.occasionalSwapsV1;changed=true}/* O18 (v770): a day-level meal swapped for one week comes back */
+ const swaps=Object.entries(plan?.occasionalSwapsV1||{}),back=appPlansMeals()||swaps.some(([day])=>occasionalPinnedMeal(plan,day));/* S314 */for(const [day,id]of back?swaps:[]){const next={...(plan.occasionalMeals||{})};if(id==null)delete next[day];else next[day]=id;plan.occasionalMeals=next;changed=true}if(plan?.occasionalSwapsV1){delete plan.occasionalSwapsV1;changed=true}/* O18 (v770): a day-level meal swapped for one week comes back */
  for(const key of Object.keys(plan?.pinnedSwapsV1||{})){const [day,cat]=key.split('::');const rec=pinnedSwapRecord(plan,day,cat);if(rec&&pinnedSwapMeal(rec)){applyPinnedSwapBack(plan,day,cat,rec);changed=true}else{const next={...plan.pinnedSwapsV1};delete next[key];if(Object.keys(next).length)plan.pinnedSwapsV1=next;else delete plan.pinnedSwapsV1;changed=true}}
  for(const key of Object.keys(plan?.pinnedMealsV1||{})){const [day,cat]=key.split('::');if(!day)continue;const back=clearedPinnedEntry(plan,{day,cat});if(back){const slots=editableWeekSchedule(plan).slots;if(back.restore)slots[temporarySlotKey(day,cat)]=back.restore;else delete slots[temporarySlotKey(day,cat)];changed=true}}
  return changed;
@@ -5869,7 +5885,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=close;actions.append(save);actions.append(cancel);const empty=document.createElement('button');empty.type='button';empty.className='smallbtn';empty.textContent='Leave '+day+(showMealPlanTabs?'’s '+(mealPlans.find(plan=>plan.id===pickerPlanId)?.name||'meal').toLocaleLowerCase():'')+' empty';empty.onclick=()=>{if(busy||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;busy=true;empty.disabled=true;try{const plan=mealPlans.find(plan=>plan.id===pickerPlanId),entry=recipePlanEntries(pickerPlanId).find(entry=>(!options.occurrenceKey||simpleSideOccurrenceKey(plan,entry)===options.occurrenceKey)&&entry.day===day&&(occasional?entry.occasional:entry.cat===category)&&String(entry.meal.id)===String(currentMeal?.id));if(entry){skipMealOccurrence(pickerPlanId,entry,simpleSideOccurrenceKey(plan,entry));expandedPlanCards.delete(options.cardIdentity);renderList({readOnly:true})}close()}catch(error){busy=false;empty.disabled=false;showAppMessage(error.message)}};if(!pickerWeek)quick.append(empty);const heading=document.createElement('h4');heading.textContent='Choose a different meal';heading.style.margin='4px 0 0';const pinRow=document.createElement('div');pinRow.className='weekday-next-recipe-row weekday-pin-row';pinRow.append(...nextRow.querySelectorAll(':scope>.weekday-back-to-pinned'));/* v775 (her request 08:45): Swap day and Use next recipe share the first line */
  /* O5 (v777, her 'Go with B' and 09:52): tabs 'Choose a meal' | 'Swap day' (only when another day can swap); Back to pinned stays on Choose a meal */
  /* v860 (D21, her design 2026-12-19): no Choose a meal / Swap days switch; a 'Swap with another day' row at the top opens the swap sheet over this picker (Back returns here) */
- const swapOpen=swapTargets.some(t=>!t.disabled)&&!!(currentMeal||swapTargets.some(t=>t.entry))?(()=>{const b=document.createElement('button');b.type='button';b.className='smallbtn weekday-swap-open';b.setAttribute('aria-label','Swap with another day');b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg.move+'</svg>';b.append(document.createTextNode(' Swap day'));b.onclick=()=>{if(busy||signature()!==initialSignature)return;openPickerSwapDialog(pickerPlanId,day,swapCat,currentMeal,pickerWeek,close)};return b})():null;
+ const swapOpen=swapTargets.some(t=>!t.disabled)&&!!(currentMeal||swapTargets.some(t=>t.entry))?weekSwapButton(()=>{if(busy||signature()!==initialSignature)return;openPickerSwapDialog(pickerPlanId,day,swapCat,currentMeal,pickerWeek,close)}):null;
  if(swapOpen)pinRow.prepend(swapOpen);/* v863 (her 12:41): Swap day and Back to pinned side by side */
  const chooseParts=[...(nextRow.childElementCount?[nextRow]:[]),...(swapRow?[swapRow]:[]),...(pinRow.childElementCount?[pinRow]:[]),search],tabs=document.createElement('div');tabs.className='serving-add-modes weekday-chooser-modes';tabs.setAttribute('role','tablist');tabs.style.cssText='margin:0;flex-shrink:0';
  const drawTabs=()=>{tabs.replaceChildren();for(const [value,label]of [['choose','Choose a meal'],['swap','Swap days']]){const tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(mode===value));tab.textContent=label;tab.onclick=()=>{if(mode===value)return;mode=value;showTop();drawTabs();for(const part of chooseParts)part.style.display=value==='swap'?'none':'';const idle=value==='swap'&&!swapPick;save.disabled=idle;save.style.opacity=idle?'.35':'';list.scrollTop=0;renderChoices();if(value==='choose')scrollToNext()};tabs.append(tab)}};drawTabs();
@@ -8393,7 +8409,8 @@ function typedPlanButtons(planId,itemId){
  const item=plannedMealsFor(planId).find(p=>p.id===itemId);if(!item)return [];
  const edit=change=>{const draft=plannedMealsFor(planId).map(p=>({...p})),p=draft.find(x=>x.id===itemId);if(!p)return;change(draft,p);keepPlanCardScroll();savePlannedMeals(planId,draft)};
  return [makeServingButton('Edit meal','rename',()=>openNameDialog('Rename meal',item.name,value=>edit((draft,p)=>{if(p.name!==value){p.name=value;p.applied=null}}))),
-  makeServingButton('Change meal','shuffle',()=>openPlanMealPicker(planId,item.date,plannedMealsFor(planId),value=>edit(draft=>putPlannedMeal(draft,item.date,value)))),
+  makeServingButton('Change meal','shuffle',()=>{const d=openPlanMealPicker(planId,item.date,plannedMealsFor(planId),value=>edit(draft=>putPlannedMeal(draft,item.date,value)));
+   /* S314 */const day=planWeekday(item.date),meal={id:'once-plan-'+item.id,name:item.name};if(!appPlansMeals()&&weekSwapTargets(planId,day,'@day',meal.id,1).some(t=>!t.disabled)){const row=document.createElement('div');row.className='weekday-next-recipe-row weekday-pin-row';row.append(weekSwapButton(()=>openPickerSwapDialog(planId,day,'@day',meal,1,d.close)));d.panel.querySelector('.plan-ahead-search').before(row)}}),
   makeServingButton('Groceries','grocery',()=>{const draft=plannedMealsFor(planId).map(p=>({...p})),p=draft.find(x=>x.id===itemId);if(p)openPlanGroceries(planId,p,()=>{keepPlanCardScroll();savePlannedMeals(planId,draft)})}),
   makeServingButton('Restore meal','restore-meal',()=>edit((draft,p)=>draft.splice(draft.indexOf(p),1)))];
 }
