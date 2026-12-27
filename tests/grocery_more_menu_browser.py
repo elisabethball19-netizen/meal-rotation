@@ -19,7 +19,7 @@ def run(browser, name):
     # S265 (v959): the week line, filter and eye in one row; Group by meal, + and ⋯ in the title row like Meal Groups
     assert len(labels) == 3 and labels[0].startswith('Shopping for this week') and labels[1:] == ['Hide checked groceries', 'Choose meals'] and icons.nth(1).is_hidden(), labels  # S285: the eye waits for a tick
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')  # the tips light bulb is hidden until a tip is closed
-    assert title == ['Group by meal', 'Add grocery item', 'More grocery options'], title  # v899: + then ⋯, like Meal Groups (was v864)
+    assert title == ['Group by meal', 'More grocery options'], title  # v1042: the + floats at the bottom right
     sb.shot(p, name, 'grocery-toolbar')
     more = p.get_by_role('button', name='More grocery options')
     more.click(); p.wait_for_timeout(300)

@@ -1224,10 +1224,10 @@ function openHelpModal(){
  const items=page==='grocery'?[
   ['At the top','',[
    ...live('.grocery-view-swap','Group by meal','Switch between items sorted by meal and by store section.'),
-   ...live('.grocery-add-manual','Add an item','Add something no meal needs. Turn on Repeat weekly to add it every week.'),
    ...live('[aria-label="More grocery options"]','More','Open the master grocery list, tick everything, or add groceries for a trip.'),
    ...live('.grocery-choose-meals','Choose meals','Pick which meals to shop for.'),
    ...live('.grocery-header-icons .top-action-icon','Hide ticked items','Appears once you tick something. Hides what you’ve ticked, or shows it again.')]],
+  ['Add an item',['Tap the floating ',art(appIconSvg.add),' at the bottom right to add something no meal needs. Turn on Repeat weekly to add it every week.']],
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it, or just hold the item. When items are sorted by meal, tapping an item edits it. The trash can ',art(appIconSvg.delete),' there takes it off this week’s list only.']],
   ['Merged items',['When items are in store sections, similar ones share a row, like lime juice and lime wedges. Tap the row to see each one, or to unmerge them. To merge others, tap ',art(appIconSvg.more),' and Merge items. The app remembers both.']],

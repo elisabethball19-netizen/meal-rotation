@@ -37,7 +37,7 @@ def run(browser, name):
     week.click(); p.mouse.click(180, 60); wait(); assert not sheet.count() and get('mealRotationGroceryPeriodV1') == 'next'
     # the view icon left of + : shows the view a tap gives, no note (her ask, v960), saved
     more = p.get_by_role('button', name='More grocery options'); group = p.get_by_role('button', name='Group by meal', exact=True); one = p.get_by_role('button', name='Show as one list', exact=True)
-    assert p.locator('.grocery-title-actions>button').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Group by meal', 'Add grocery item', 'More grocery options']
+    assert p.locator('.grocery-title-actions>button').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Group by meal', 'More grocery options']
     before = p.get_by_role('button', name='Add grocery item').bounding_box()
     group.click(); p.wait_for_timeout(150); assert not p.locator('#aiToast').count() and not group.count() and one.is_visible()
     assert get('mealRotationGroceryViewV1') == 'meal' and p.locator('.grocery-meal-section').count() > 0 and p.get_by_role('button', name='Add grocery item').bounding_box() == before
