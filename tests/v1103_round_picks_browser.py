@@ -56,6 +56,9 @@ def run(b, base, name):
     on = look2(); assert on[:2] == ['Done', GREEN] and on[4], on
     dialog().locator('.ingredient-master-pick').first.click(); top.click(); wait(); off = look2(); assert off[:2] == ['Select', 'rgba(0, 0, 0, 0)'] and off[2:] == on[2:] and not p.locator('.ingredient-master-pick').count() and p.locator('.ingredient-master-selbar').is_hidden(), (on, off)
     assert off[5] == round(p.locator('.ingredient-master-search').bounding_box()['x'] + p.locator('.ingredient-master-search').bounding_box()['width']), off
+    # S363: with the tip closed, the info icon sits as close to Select as to Done
+    dialog().locator('.tip-x').first.click(); wait(); gap = lambda: p.evaluate("()=>{const h=document.querySelector('.ingredient-master-head');return Math.round(h.querySelector('.ingredient-master-select>span').getBoundingClientRect().left-h.querySelector('.tip-restore svg').getBoundingClientRect().right)}")
+    first = gap(); top.click(); wait(); assert 6 <= first <= 12 and abs(gap() - first) <= 1, (first, gap()); top.click(); wait()
     top.click(); wait(); assert look2()[0] == 'Done' and '0 selected' in dialog().inner_text(); p.go_back(); wait(); assert look2()[0] == 'Select' and dialog().count(); p.go_back(); wait(); assert not dialog().count()
     # Unassigned meals and the recipes in a group
     p.reload(); p.wait_for_timeout(900)

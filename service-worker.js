@@ -1,5 +1,5 @@
 /* Bump this version when changing the offline app shell. */
-const SHELL_VERSION = 'v1109';
+const SHELL_VERSION = 'v1111';
 const CACHE_PREFIX = `meal-rotation-shell:${self.registration.scope}:`;
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 const SHELL_FILES = [
@@ -48,6 +48,10 @@ async function liveVersion() {
 
 // What the page being opened gets: {version, files: Map(address -> file)}; no files = this worker's saved ones.
 let opened = null;
+/* S363: a page file can be asked for while this worker does not know the page (the browser put it to sleep, or it took over from an older one). Those files
+   come as one checked set too, never one by one: that gave new styles with old code under the newest number. */
+const CODE_URLS = new Set([VERSION_URL, ...Object.values(PAGE_FILES).flat().map(fileUrl)]);
+const pageFor = request => (opened ||= openPage(request.referrer.includes('meal-rotation-test.html') ? 'meal-rotation-test.html' : 'index.html'));
 async function openPage(page) {
   const { version, made } = await liveVersion();
   if (version) {
@@ -92,8 +96,8 @@ self.addEventListener('fetch', event => {
   // Only cache this app's static shell, never imports, backups, or other sites.
   const canonical = new URL(url.pathname, url.origin).href;
   // The number at the top of the page is that of the files it was opened with.
-  if (canonical === VERSION_URL && opened) {
-    event.respondWith(opened.then(page => new Response("const SHELL_VERSION = '" + page.version + "';", { headers: { 'Content-Type': 'text/javascript' } })));
+  if (canonical === VERSION_URL && (opened || !url.search)) {
+    event.respondWith(pageFor(event.request).then(page => new Response("const SHELL_VERSION = '" + page.version + "';", { headers: { 'Content-Type': 'text/javascript' } })));
     return;
   }
   if (!SHELL_URLS.has(canonical)) return;
@@ -114,7 +118,7 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME), page = opened && await opened, file = page?.files?.get(canonical);
+    const cache = await caches.open(CACHE_NAME), page = CODE_URLS.has(canonical) ? await pageFor(event.request) : opened && await opened, file = page?.files?.get(canonical);
     if (file) return asResponse(file);
     if (page && !page.files) { const saved = await cache.match(canonical); if (saved) return saved; }
     // Icons and manifests, or a file asked for after the browser put this worker to sleep.

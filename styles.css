@@ -3572,9 +3572,9 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 /* O2 + O12 (her design 2026-12-19 4:04-4:11 PM): Select, Combine and Split in the master grocery list */
 .recipe-bulk-dialog .ingredient-master-head{margin-right:-9px}
 .ingredient-master-head>strong{flex:1 1 auto;min-width:0}
-.ingredient-master-head>.tip-restore{position:static;flex:none;margin:0}
+.ingredient-master-head>.tip-restore{position:static;flex:none;margin:0 -4px 0 0}/* S363: the same small gap before Select and Done */
 .recipe-bulk-dialog .tip-has-restore .ingredient-master-head>strong{padding-right:0}
-/* S358: Select, and in the same spot a green Done while picking */.ingredient-master-select{flex:none;display:flex;align-items:center;justify-content:flex-end;min-width:64px;min-height:44px;margin:0 9px 0 0;padding:0;border:0;background:transparent;color:#2f6a4c;font:inherit;font-size:calc(16px * var(--meal-text-factor,1));font-weight:650;line-height:1.25;cursor:pointer}.ingredient-master-select>span{padding:6px 12px;border-radius:999px;white-space:nowrap}.ingredient-master-select:not(.is-on)>span{padding-right:0}.ingredient-master-select.is-on>span{background:#3f7a5c;color:#fff}
+/* S358: Select, and in the same spot a green Done while picking */.ingredient-master-select{flex:none;display:flex;align-items:center;justify-content:flex-end;min-width:44px;min-height:44px;margin:0 9px 0 0;padding:0;border:0;background:transparent;color:#2f6a4c;font:inherit;font-size:calc(16px * var(--meal-text-factor,1));font-weight:650;line-height:1.25;cursor:pointer}.ingredient-master-select>span{padding:6px 12px;border-radius:999px;white-space:nowrap}.ingredient-master-select:not(.is-on)>span{padding-left:0;padding-right:0}.ingredient-master-select.is-on>span{background:#3f7a5c;color:#fff}
 .ingredient-master-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
 .ingredient-master-note{border:0;background:none;padding:2px 0 0;margin:0;font:inherit;font-size:13px;line-height:1.3;color:#4a5563;text-align:left;cursor:pointer}
 .ingredient-master-undo{flex:none!important;margin-left:auto;width:36px!important;height:36px!important;color:#4a5563}

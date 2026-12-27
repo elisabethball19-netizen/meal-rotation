@@ -20,6 +20,7 @@ class Host(BaseHTTPRequestHandler):
         n = live['n'] - (path in stale); body = file.read_bytes()
         if path == 'service-worker.js': body = re.sub(rb"SHELL_VERSION = 'v\d+'", b"SHELL_VERSION = 'v%d'" % n, body)
         if path == 'ui.js': body += b"\n;window.codeVersion='v%d';\n" % n
+        if path == 'styles.css': body += b"\n/* lookVersion='v%d' */.look-version{--v:v%d}\n" % (n, n)
         self.send_response(200); self.send_header('Content-Type', TYPES.get(file.suffix, 'text/plain')); self.send_header('Cache-Control', 'max-age=600'); self.send_header('Last-Modified', formatdate(1798380000 + (n - 9000) * 45 + len(path) % 3, usegmt=True)); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
 
 
@@ -44,6 +45,15 @@ def main():
         # one file fails during the next update: the whole saved app opens under its own number, not half of each
         live['n'] = 9003; fail.add('ui.js'); p, seen = open_(); assert seen == ('v9002', 'v9002'), seen; p.wait_for_timeout(800); fail.clear(); p.close(); p, seen = open_(); assert seen == ('v9003', 'v9003'), seen; settle(p, 9003); p, seen = open_(); p.close()
         p, seen = open_(url.replace('index', 'meal-rotation-test')); assert seen[0] == 'v9003' and p.locator('text=TEST APP').count(), seen; p.close()
+        # the browser put the worker to sleep, or a new one took over, while a page was opening: it no longer knows the page (her phone, 2026-12-27: v1106 at the top, v1104 code, v1105 look)
+        def woken(want, *old):
+            p, _ = open_(); cdp = c.new_cdp_session(p); cdp.send('ServiceWorker.enable'); live['n'] = 9004; stale.update(old); cdp.send('ServiceWorker.stopAllWorkers'); p.wait_for_timeout(500)
+            got = p.evaluate("""async()=>{const v=async f=>((await (await fetch(f,{cache:'no-store'})).text()).match(/(?:codeVersion|lookVersion|SHELL_VERSION) ?= ?'(v\\d+)'/)||[])[1];return [await v('./ui.js'),await v('./styles.css'),await v('./service-worker.js')]}""")
+            assert got == [want] * 3, (old, got); p.close(); stale.clear(); live['n'] = 9003
+        woken('v9003', 'ui.js'); woken('v9003', 'styles.css'); woken('v9004')
+        # the browser opened the page without the worker: it opens again, once, with it
+        p, seen = open_(); cdp = c.new_cdp_session(p); cdp.send('Network.enable'); cdp.send('Network.setBypassServiceWorker', {'bypass': True}); p.reload(); p.wait_for_timeout(1500); assert not p.evaluate('!!navigator.serviceWorker.controller') and p.evaluate("sessionStorage.getItem('meal-rotation-reopened')") == '1'
+        cdp.send('Network.setBypassServiceWorker', {'bypass': False}); p.reload(); p.wait_for_timeout(1000); assert p.evaluate('!!navigator.serviceWorker.controller') and p.evaluate("sessionStorage.getItem('meal-rotation-reopened')") is None; p.close()
         # offline
         c.set_offline(True); server.shutdown(); server.server_close(); p, seen = open_(); assert seen == ('v9003', 'v9003'), seen; p.close()
         assert not errors, errors; b.close(); print('PASS')
