@@ -123,7 +123,7 @@ def run(browser, name):
     assert p.locator('#recipeViewer').count() == 1 and p.locator('.tidy-page').count() == 0
     p.evaluate("document.getElementById('aiToast')?.remove()")  # v950: the note is at the top now
     p.get_by_label('Show recipe tools').first.click(); p.wait_for_timeout(300)
-    p.get_by_label('Edit Recipe', exact=True).first.click(); p.wait_for_timeout(900)
+    p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); p.get_by_label('Edit recipe', exact=True).first.click(); p.wait_for_timeout(900)
     assert p.locator('.tidy-page').count() == 0 and p.locator('#editor .editor').count() == 1
     assert p.evaluate("[...document.body.children].filter(x=>x.inert).length") == 0, 'nothing blocked while editing'
     p.locator('#cancel').click(); p.wait_for_timeout(700); assert p.locator('#recipeViewer').count() == 1

@@ -32,14 +32,14 @@ def run(b, name):
         ev("openSavedMealRecipe(meals[%d],null)" % i); p.wait_for_timeout(500)
         t = p.locator('.recipe-collapse-toggle').first
         if t.get_attribute('aria-expanded') == 'false': t.click(); p.wait_for_timeout(400)
-    def tap(which): btn('Share recipe').click(); p.wait_for_timeout(400); p.locator('.more-option-row', has_text=which).click(); p.wait_for_timeout(600)
+    def tap(which): p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); btn('Share recipe').click(); p.wait_for_timeout(400); p.locator('.more-option-row', has_text=which).click(); p.wait_for_timeout(600)
     def go(link): p.goto('about:blank'); p.goto(link); p.wait_for_timeout(2300)
     ev(RECIPE % json.dumps(LONG)); saved = ev('JSON.stringify(meals)'); p.evaluate(STUB); view()
     # the sheet: Back and X close only it
-    btn('Share recipe').click(); p.wait_for_timeout(400); assert sheet.locator('.more-option-label').all_inner_texts() == ['Send a link', 'Send as text']; shot('1-sheet')
+    p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); btn('Share recipe').click(); p.wait_for_timeout(400); assert sheet.locator('.more-option-label').all_inner_texts() == ['Send a link', 'Send as text']; shot('1-sheet')
     assert 'long' not in sheet.inner_text()
     p.go_back(); p.wait_for_timeout(500); assert sheet.count() == 0 and ev('!!recipeViewer'), 'Back closes only the sheet'
-    btn('Share recipe').click(); p.wait_for_timeout(300); btn('Close share recipe').click(); p.wait_for_timeout(500); assert sheet.count() == 0 and ev('!!recipeViewer')
+    p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); btn('Share recipe').click(); p.wait_for_timeout(300); btn('Close share recipe').click(); p.wait_for_timeout(500); assert sheet.count() == 0 and ev('!!recipeViewer')
     tap('Send as text'); d = p.evaluate('__shared.pop()'); assert 'url' not in d and 'Marinate' in d['text'] and '2 lb chicken thighs' in d['text']
     tap('Send a link'); d = p.evaluate('__shared.pop()'); link = d['url']
     assert d['title'] == LONG and d['text'] == LONG + '\nOpen it in Meal Rotation:' and link.startswith(base + '?shared=1#d') and link.endswith('z'), d
@@ -90,7 +90,7 @@ def run(b, name):
     # a very long recipe: the sheet warns, the link still works; an empty one opens too
     import random; random.seed(1); words = lambda k: ' '.join(''.join(random.choice('abcdefghijklmnop') for _ in range(6)) for _ in range(k))
     ev("(()=>{Object.assign(meals[0],{name:'Huge',ingredients:%s,instructions:%s,notes:''});persist()})()" % (json.dumps([words(6) for _ in range(40)]), json.dumps([{'type': 'step', 'text': words(40)} for _ in range(30)])))
-    p.evaluate(STUB); view(); btn('Share recipe').click(); p.wait_for_timeout(500); assert 'some apps may cut the link off' in sheet.inner_text(); shot('5-long'); p.locator('.more-option-row', has_text='Send a link').click(); p.wait_for_timeout(500)
+    p.evaluate(STUB); view(); p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); btn('Share recipe').click(); p.wait_for_timeout(500); assert 'some apps may cut the link off' in sheet.inner_text(); shot('5-long'); p.locator('.more-option-row', has_text='Send a link').click(); p.wait_for_timeout(500)
     huge = p.evaluate('__shared.pop().url'); print(name, 'link sizes', len(link), len(huge)); go(huge); body = p.locator('.shared-recipe-body'); assert card.locator('li').count() == 70
     body.evaluate('e=>e.scrollTo(0,1e6)'); assert card.locator('li').last.is_visible() and btn('Save to my recipes').is_visible(); btn('Not now').click(); p.wait_for_timeout(400)
     go(base + '?shared=1#' + pack({'v': 1, 'n': 'Just a name'})); assert 'No ingredients.' in card.inner_text() and 'No steps.' in card.inner_text(); btn('Not now').click(); p.wait_for_timeout(400)

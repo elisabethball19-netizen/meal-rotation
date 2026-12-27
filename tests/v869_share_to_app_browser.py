@@ -8,7 +8,7 @@ exec(src.split('def run(b, name):')[0].split('"""', 2)[2])
 STUB = "window.__shared=[];window.__shareMode='ok';Object.defineProperty(navigator,'share',{configurable:true,value:d=>{window.__shared.push(d);return window.__shareMode==='ok'?Promise.resolve():Promise.reject(Object.assign(new Error('x'),{name:window.__shareMode}))}});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{window.__clip=t;return Promise.resolve()},readText:()=>Promise.resolve(window.__clip||'')}});window.__clip=''"
 def tap(p):
     p.evaluate("document.querySelectorAll('#aiToast').forEach(e=>e.textContent='')")
-    p.get_by_role('button', name='Share recipe', exact=True).click(); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Send as text').click(); p.wait_for_timeout(500)
+    p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Share recipe', exact=True).click(); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Send as text').click(); p.wait_for_timeout(500)
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name)
     p.evaluate('sh.rich(%s)' % json.dumps(LONG)); saved = p.evaluate('sh.meal()')

@@ -54,8 +54,8 @@ def note(p):  # D20 (her call 2026-12-19): no notes under the switches
 def ev(p, js): return p.evaluate(js)
 def viewer_scale(p):
     v = p.locator('#recipeViewer')
-    if not v.get_by_role('button', name='Scale Recipe').first.is_visible(): v.get_by_role('button', name='Show recipe tools').click(); p.wait_for_timeout(300)
-    v.get_by_role('button', name='Scale Recipe').first.click(); p.wait_for_timeout(300)
+    if not v.locator('.recipe-more').is_visible(): v.get_by_role('button', name='Show recipe tools').click(); p.wait_for_timeout(300)
+    v.locator('.recipe-more').click(); p.wait_for_timeout(300); p.locator('.recipe-options-sheet .recipe-scale').click(); p.wait_for_timeout(300); p.wait_for_timeout(300)
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()

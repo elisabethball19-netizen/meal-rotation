@@ -72,13 +72,12 @@ def run(b, base, name):
     edit(9002); assert ed.count() == 0; p.locator('#editor #cancel').tap(); wait(600)
 
     [x.tap() for x in p.locator('[class*=toast] button[aria-label*=lose], [class*=toast] button[aria-label*=ismiss]').all() if x.is_visible()]; wait(300)
-    # Recipe page: saved at once. The stars are in its top, behind the arrow, with the heart
-    view = p.locator('#recipeViewer .recipe-stars'); show = lambda i: (ev('i=>openSavedMealRecipe(meals.find(m=>m.id===i))', i), wait(500), p.locator('#recipeViewer .recipe-collapsed-bar .recipe-collapse-toggle').tap(), wait(300))
+    # Recipe page: saved at once. The stars are in its three dots (v1069)
+    view = p.locator('.recipe-options-sheet .recipe-stars'); leave = lambda: (p.go_back(), wait(500), p.go_back(), wait(600)); show = lambda i: (ev('i=>openSavedMealRecipe(meals.find(m=>m.id===i))', i), wait(500), p.locator('#recipeViewer .recipe-collapsed-bar .recipe-collapse-toggle').tap(), wait(300), p.locator('#recipeViewer .recipe-more').tap(), wait(400))
     show(A); assert view.locator('.is-on').count() == 5; tap(view, 3); assert star(A) == 3 and star(9001) == 3 and view.locator('.is-on').count() == 3 and ev('!!recipeViewer'); shot('view')
-    serves, s = p.locator('#recipeViewer .recipe-servings').bounding_box(), view.bounding_box(); assert serves['x'] < s['x'] and abs(serves['y'] + serves['height'] / 2 - s['y'] - s['height'] / 2) < 1.5, (serves, s)
-    p.go_back(); wait(600)
-    show(B); assert view.locator('.is-on').count() == 0; shot('view-no-serves'); tap(view, 4); assert star(B) == 4; tap(view, 4); assert star(B) is None; tap(view, 4); p.go_back(); wait(600)
-    show(9002); assert view.count() == 0; p.go_back(); wait(600)
+    leave()
+    show(B); assert view.locator('.is-on').count() == 0; shot('view-no-serves'); tap(view, 4); assert star(B) == 4; tap(view, 4); assert star(B) is None; tap(view, 4); leave()
+    show(9002); assert view.count() == 0; leave()
     ev("document.getElementById('undo').click()"); wait(300); assert star(B) is None; ev("document.getElementById('redo').click()"); wait(300); assert star(B) == 4
     assert week() == planned, 'rating changes no planned meal'
 

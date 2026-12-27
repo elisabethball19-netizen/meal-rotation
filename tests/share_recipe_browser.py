@@ -22,7 +22,7 @@ def tools(p):
     if t.count() and t.get_attribute('aria-expanded')=='false': t.click(); p.wait_for_timeout(400)
 def share(p):
     p.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{window.__clip=t;return Promise.resolve()},readText:()=>Promise.resolve(window.__clip||'')}});window.__clip=''")
-    p.get_by_role('button', name='Share recipe', exact=True).click(); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Send as text').click(); p.wait_for_timeout(500)  # v1063: the sheet asks link or text
+    p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Share recipe', exact=True).click(); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Send as text').click(); p.wait_for_timeout(500)  # v1063: the sheet asks link or text
     toast=p.locator('#aiToast').inner_text(); txt=p.evaluate('navigator.clipboard.readText()'); return toast, txt
 def paste(p, text):
     p.evaluate("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); p.get_by_role('button', name='Paste a whole recipe').click(); p.wait_for_timeout(300)
@@ -63,7 +63,7 @@ def run(b, name):
     p.evaluate("document.querySelectorAll('#aiToast').forEach(e=>e.remove())")
     # copy failure message
     p.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('no'))}});document.execCommand=()=>false")
-    p.get_by_role('button', name='Share recipe', exact=True).click(); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Send as text').click(); p.wait_for_timeout(400); f=p.locator('#aiToast').inner_text(); assert f=='Could not copy the recipe.', f
+    p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Share recipe', exact=True).click(); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Send as text').click(); p.wait_for_timeout(400); f=p.locator('#aiToast').inner_text(); assert f=='Could not copy the recipe.', f
     assert not errors and not errors2, (errors, errors2)
     print('PASS', name); c.close()
 with sync_playwright() as pw:

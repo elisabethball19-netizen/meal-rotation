@@ -12,10 +12,8 @@ def run(b, name):
     p.set_viewport_size({'width': 360, 'height': 740}); p.wait_for_timeout(400)
     p.evaluate('h103.prep()'); p.evaluate('h103.open()'); p.wait_for_timeout(900)
     # S8: icon in the title action row, gone from the bottom
-    assert p.locator('.recipe-title-actions .recipe-adjust-icon').count() == 1, 'Needs Adjusting icon in the top row'
     assert p.locator('.recipe-needs-tweaking').count() == 0, 'old bottom action is gone'
-    same = p.evaluate("(()=>{const a=document.querySelector('.recipe-adjust-icon').getBoundingClientRect(),e=document.querySelector('.recipe-title-actions .recipe-header-icon').getBoundingClientRect();return [Math.round(a.width),Math.round(a.height),Math.round(e.width),Math.round(e.height)]})()")
-    assert same[0] == same[2] and same[1] == same[3], same
+    p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300);  # v1069: the icons are rows in the three dots
     p.locator('.recipe-adjust-icon').evaluate('e=>e.click()'); p.wait_for_timeout(500)
     assert p.locator('#needsTweakingDialog').count() == 1, 'icon opens the Needs Adjusting window'
     p.locator('#needsTweakingNote').fill('Less salt'); p.locator('#needsTweakingDialog button[aria-label="Save Needs Adjusting"]').evaluate('e=>e.click()'); p.wait_for_timeout(600)
@@ -47,8 +45,8 @@ def run(b, name):
     p.locator('#recipeSectionDialog textarea').fill('NOPE'); p.locator('#recipeSectionDialog button[aria-label="Cancel"]').evaluate('e=>e.click()'); p.wait_for_timeout(300)
     assert json.loads(p.evaluate('h103.get()'))['notes'] == 'Edited while cooking'
     # v705: S10 filled icon, S11 Tags header without tags, S12 order, S13 no sideways overflow
-    fill = p.evaluate("getComputedStyle(document.querySelector('.recipe-adjust-icon circle')).fill")
-    assert fill in ('rgb(255, 243, 196)',), fill
+    p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300); fill = p.evaluate("getComputedStyle(document.querySelector('.recipe-adjust-icon circle')).fill")
+    assert fill in ('rgb(255, 243, 196)',), fill; p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); p.wait_for_timeout(400)
     p.evaluate('h103.link()'); p.evaluate('h103.open()'); p.wait_for_timeout(900)
     heads = p.evaluate("[...document.querySelectorAll('#recipeViewer h2')].map(h=>h.textContent)")
     assert heads.index('Notes') < heads.index('Linked recipes') < heads.index('Tags'), heads

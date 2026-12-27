@@ -58,15 +58,9 @@ def run(b, base, name):
     names = lambda: [x[0].split(',')[0] for x in rows()]; seen = lambda: d.locator('.schedule-day>label').evaluate_all('x=>x.map(l=>l.querySelector(".schedule-day-pill").textContent+" "+l.lastChild.textContent)')
     order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
     view = lambda i, ctx='null': (ev('([i])=>{if(recipeViewer)closeRecipeViewer()}', [i]), p.wait_for_timeout(300), ev("([i])=>openSavedMealRecipe(meals.find(m=>m.id===i),%s,null)" % ctx, [i]), p.wait_for_timeout(500), p.get_by_label('Show recipe tools').click(), p.wait_for_timeout(350))
-    icon = lambda: p.locator('#recipeViewer .recipe-schedule')
+    sched = lambda: p.locator('.recipe-options-sheet .recipe-schedule'); menu = lambda: (p.locator('#recipeViewer .recipe-more').click(), p.wait_for_timeout(300)); icon = lambda: (menu(), sched())[1]  # v1069: a row in the three dots
     still = lambda: p.locator('#recipeViewer').count() == 1
-    # the icon ends the row under the title, the same size and line as its neighbours, inside the screen; also with a hidden timer's icon after it
-    view(905); g = ev("[...document.querySelectorAll('.recipe-title-actions button')].map(b=>{const r=b.getBoundingClientRect(),s=b.querySelector('svg').getBoundingClientRect();return [b.getAttribute('aria-label'),r.left,r.right,r.top,r.width,s.width]})")
-    print(g); assert g[-1][0] == 'Schedule recipe' and len({round(x[3]) for x in g}) == 1 and g[-1][2] <= 360 and g[-1][4:] == g[-2][4:], g
-    shot('row')
-    ev("()=>{localStorage.setItem(AI_FEATURES_KEY,'on');cookingTimers.push({id:'t1',recipeId:'905',recipeName:'Shrimp tacos',status:'paused',remaining:60000,duration:60000,remainingMs:60000});renderRecipeViewer();hideRecipeCookingTimer('t1')}"); p.wait_for_timeout(200)
-    g = ev("[...document.querySelectorAll('.recipe-title-actions button')].map(b=>{const r=b.getBoundingClientRect();return [b.getAttribute('aria-label'),r.left,r.right,r.top]})"); print(g); shot('row-full'); assert max(x[2] for x in g) <= 350 and len({x[3] for x in g}) == 1, g
-    ev("()=>{cookingTimers.length=0;renderRecipeViewer()}")
+    view(905)
     # the same window opens over the recipe; Back closes only the window; save, Undo; the recipe stays open
     base_state = ev('captureState()'); icon().click(); p.wait_for_timeout(250); assert d.locator('.schedule-day').count() == 7; shot('recipe'); p.go_back(); p.wait_for_timeout(400); assert still() and not d.count()
     icon().click(); pick('Next week'); pick('Thursday'); was = on('2026-12-31'); save(); assert still() and on('2026-12-31') == 'Shrimp tacos' and not d.count(); undo(); assert still() and on('2026-12-31') == was
@@ -74,7 +68,7 @@ def run(b, base, name):
     view(904); ev('()=>{window.keepMaster=ingredientMasterActive;ingredientMasterActive=()=>false}'); icon().click(); pick('Next week'); pick('Wednesday'); save(); assert ev("document.elementFromPoint(180,500).closest('[role=dialog]').getAttribute('aria-label')") == 'Edit groceries', 'in front of the recipe'
     p.go_back(); p.wait_for_timeout(400); assert still(); undo(); ev('()=>{ingredientMasterActive=window.keepMaster;closeRecipeViewer()}'); p.wait_for_timeout(400)
     # looking at the other version of a recipe: no Schedule, like the pencil
-    ev("()=>{const m=meals.find(m=>m.id===902);m.aiAltVersion={ingredients:['x'],instructions:[],notes:''}}"); view(902); assert icon().count(); ev("()=>{const m=meals.find(m=>m.id===902);setViewingOtherVersion(m,true);renderRecipeViewer()}"); assert not icon().count(); ev("()=>{const m=meals.find(m=>m.id===902);setViewingOtherVersion(m,false);delete m.aiAltVersion;persist();closeRecipeViewer()}"); p.wait_for_timeout(400)
+    ev("()=>{const m=meals.find(m=>m.id===902);m.aiAltVersion={ingredients:['x'],instructions:[],notes:''}}"); view(902); assert icon().count(); p.go_back(); p.wait_for_timeout(400); ev("()=>{const m=meals.find(m=>m.id===902);setViewingOtherVersion(m,true);renderRecipeViewer()}"); assert not icon().count(); p.go_back(); p.wait_for_timeout(400); ev("()=>{const m=meals.find(m=>m.id===902);setViewingOtherVersion(m,false);delete m.aiAltVersion;persist();closeRecipeViewer()}"); p.wait_for_timeout(400)
 
     base_state = ev('captureState()')
 

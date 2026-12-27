@@ -20,10 +20,9 @@ def run(b, name):
         p.locator('.recipe-view-mode').evaluate('e=>e.click()'); p.wait_for_timeout(700)
     assert p.evaluate('h728.tabs()') == 2, 'linked recipe opens with its parent'
     # S44 icon order
-    labels = p.evaluate("[...document.querySelectorAll('.recipe-title-actions>*')].map(e=>(e.querySelector('button')||e).getAttribute('aria-label')||e.className)")
-    print(tag, 'icons:', labels)
-    assert labels[0] == 'Edit Recipe' and labels[1] == 'Scale Recipe', labels
-    assert labels[-1] == 'Share recipe' and ('Needs Adjusting' in labels[-2] or 'Adjust' in labels[-2]), labels  # v835 (S202): Share is last
+    p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300); labels = p.locator('.recipe-options-sheet .more-option-label').all_inner_texts(); p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); p.wait_for_timeout(400)
+    print(tag, 'rows:', labels)
+    assert labels[:2] == ['Edit recipe', 'Scale recipe'] and labels[-3:] == ['Share recipe', 'Schedule recipe', 'Rating'], labels  # v1069 (S329): the three dots
     # S48 bar stays locked while the page scrolls
     p.evaluate("document.getElementById('recipeViewer').scrollTop=700"); p.wait_for_timeout(400)
     st = p.evaluate("(()=>{const bar=document.querySelector('#recipeViewer .recipe-viewer-bar').getBoundingClientRect(),tabs=document.querySelector('#recipeViewer .recipe-tab-strip').getBoundingClientRect();return {scroll:document.getElementById('recipeViewer').scrollTop,barTop:bar.top,barBottom:bar.bottom,tabsTop:tabs.top}})()")

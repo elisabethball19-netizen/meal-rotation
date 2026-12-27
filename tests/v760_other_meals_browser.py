@@ -113,7 +113,7 @@ with sync_playwright() as pw:
         p.evaluate('h760.week()'); p.wait_for_timeout(300)
         # recipe name opens the recipe
         p.locator('.extra-meal-row').nth(1).locator('.extra-meal-name').click(); p.wait_for_timeout(600)
-        assert p.locator('.recipe-viewer, [aria-label="Edit Recipe"]').count() > 0, 'recipe opens'
+        assert p.locator('#recipeViewer').count() > 0, 'recipe opens'
         p.go_back(); p.wait_for_timeout(500); p.evaluate('h760.week()'); p.wait_for_timeout(300)
         # remove the typed one, then Undo
         p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)

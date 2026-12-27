@@ -11,7 +11,7 @@ def back(p):
     p.evaluate('window.history.back()'); p.wait_for_timeout(500)
 def state(p): return p.evaluate('[%s,%s]' % (VIEW, SHEET))
 def open_sheet(p):
-    p.locator('#recipeViewer button[aria-label="Ask AI about this recipe"]').click(); p.wait_for_timeout(500)
+    p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); p.locator('.recipe-options-sheet .recipe-ask-ai').click(); p.wait_for_timeout(500)
     assert state(p) == [True, True], state(p)
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name)

@@ -30,7 +30,7 @@ def run(b, name):
         row.scroll_into_view_if_needed(); p.screenshot(path=OUT / f'{tag}-{var}.png')
         # recipe page
         ev("openSavedMealRecipe(%s);0" % var); p.wait_for_timeout(300)
-        assert p.locator('#recipeViewer .recipe-favorite-toggle').count() == int(weekly), (nm, 'recipe page')
+        p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300); assert p.locator('.recipe-options-sheet .recipe-favorite').count() == int(weekly), (nm, 'recipe page'); p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); p.wait_for_timeout(400)
         ev("finishRecipeViewerClose();window.history.replaceState({},'');0"); p.wait_for_timeout(200)
     # week card: the main meal keeps Favorite, its side has none
     ev("showTop=true;allMealsActive=false;groceryTabActive=false;renderList({readOnly:true});0"); p.wait_for_timeout(300)

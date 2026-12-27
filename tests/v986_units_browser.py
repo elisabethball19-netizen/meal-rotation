@@ -47,7 +47,7 @@ def ui(p, ev, file):
     openr = lambda: (ev("id=>openRecipeViewer(meals.find(x=>String(x.id)===id))", mid), p.wait_for_timeout(400), tools())
     rows = lambda: p.locator('.recipe-viewer-ingredients .cooking-item').all_inner_texts()
     win = p.locator('.recipe-scale-window'); pick = lambda t: (win.get_by_role('button', name=t, exact=True) if '×' in t else win.locator('.recipe-scale-units label', has_text=t)).click()
-    scale = lambda: (p.get_by_role('button', name='Scale Recipe', exact=True).click(), p.wait_for_timeout(350))
+    scale = lambda: (p.locator('#recipeViewer .recipe-more').click(), p.wait_for_timeout(300), p.locator('.recipe-options-sheet .recipe-scale').click(), p.wait_for_timeout(350))
     apply = lambda: (win.get_by_role('button', name='Apply recipe scale').click(), p.wait_for_timeout(450))
     pressed = lambda: [win.locator('.recipe-scale-units label:has(input:checked) span').inner_text().split('\n')[0]]
     openr(); plain = rows(); assert p.locator('.recipe-units-line').count() == 0; scale(); assert pressed() == ['Same as the recipe']

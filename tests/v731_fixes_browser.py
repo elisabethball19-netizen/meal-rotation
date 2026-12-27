@@ -33,10 +33,7 @@ def run(b, name):
     p.screenshot(path='/tmp/v730-locked-%s.png' % tag)
     # icon row: same size, same color
     p.evaluate("document.getElementById('recipeViewer').scrollTop=0"); p.locator('.recipe-collapse-toggle:visible').first.evaluate('e=>e.click()'); p.wait_for_timeout(600)
-    ic = p.evaluate("[...document.querySelectorAll('#recipeViewer .recipe-title-actions button')].filter(e=>e.querySelector(':scope>svg')&&e.offsetWidth>0).map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector(':scope>svg').getBoundingClientRect();return [e.getAttribute('aria-label')||e.className,Math.round(r.width),Math.round(r.height),Math.round(s.width),getComputedStyle(e).color]})")
-    print(tag, 'icons', ic)
-    assert len(ic) >= 5, ic
-    assert len({tuple(x[1:4]) + (x[4],) for x in ic if 'favorites' not in x[0]}) == 1 and [x[3] for x in ic if 'favorites' in x[0]] == [21] and len({x[4] for x in ic}) == 1, ('icons differ', ic)
+    assert p.locator('#recipeViewer .recipe-title-actions button').count() == 1  # v1069 (S329): only the three dots; its rows are in v1069_recipe_options
     p.screenshot(path='/tmp/v730-icons-%s.png' % tag)
     p.evaluate('h730.close()'); p.wait_for_timeout(400)
     # Meal Groups: names stay visible while a group is held and dragged; unscheduled weekly groups can be dragged
