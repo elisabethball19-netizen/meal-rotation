@@ -4261,7 +4261,10 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .ai-find-head{display:flex;align-items:flex-start;gap:8px}.ai-find-head strong{flex:1;min-width:0;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
 .ai-find-x.iconbtn{flex:none;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;margin:-8px -8px -8px 0;display:grid;place-items:center;background:none;border:0;box-shadow:none;color:#555}.ai-find-x svg{width:20px;height:20px}
 .ai-find-about{margin:4px 0 0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.ai-find-site{margin:4px 0 0;font-size:13px;overflow-wrap:anywhere}
-.ai-find .ai-send-actions{margin-top:8px;justify-content:flex-start}.ai-source-modes{margin:0 0 2px}
+.ai-find .ai-send-actions{margin-top:8px;justify-content:flex-start}
+.ai-finds-all{align-self:stretch;min-height:44px;margin:0}
+.ai-find.is-imported{padding:0}button.ai-find-done{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;padding:10px 0;border:0;border-radius:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}button.ai-find-done.ai-find:not(:first-child){border-top:1px solid #e6e8eb}.ai-find-done strong{font-size:16px;line-height:1.3;overflow-wrap:anywhere}.ai-find-done .muted{font-size:13px}
+.ai-source-modes{margin:0 0 2px}
 
 /* O47: a Shopping List for each store. The tabs look like the meal tabs */
 .grocery-store-tabs{display:flex;align-items:flex-end;gap:4px;margin:0 0 12px;padding:5px 2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:linear-gradient(#b9c0c8,#b9c0c8) left bottom/100% 1px no-repeat}.grocery-store-tabs::-webkit-scrollbar{display:none}

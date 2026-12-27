@@ -18,7 +18,7 @@ TOURS = {'How your meals are picked': ['Every day has a group', 'Choose a day’
 STATES = {'How your meals are picked': 5, 'What a meal card can do': 7, 'Groceries': 9, 'Ask AI': 9}
 RING = """()=>{const b=e=>e.getBoundingClientRect(),ring=document.querySelector('.meal-tour-tap'),line=document.querySelector('.meal-tour-try');if(!ring||!line)return !ring&&!line;
   const r=b(ring),k=b(document.querySelector('.meal-tour-card')),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
-  return r.width>=36&&r.height>=36&&r.left>=0&&r.right<=innerWidth&&(r.bottom<=k.top||r.top>=k.bottom)&&[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].some(h=>{const q=b(h);return q.left<=x&&q.right>=x&&q.top<=y&&q.bottom>=y})}"""
+  return r.width>=36&&r.height>=30/* v1050: centred press boxes are 30px */&&r.left>=0&&r.right<=innerWidth&&(r.bottom<=k.top||r.top>=k.bottom)&&[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].some(h=>{const q=b(h);return q.left<=x&&q.right>=x&&q.top<=y&&q.bottom>=y})}"""
 # the bottom-bar button that is lit
 LIT = """()=>{const holes=[...document.querySelectorAll('.meal-tour-dim rect[stroke]')].map(r=>r.getBoundingClientRect()),lit=[...document.querySelectorAll('#mealBottomNav [data-destination]')].filter(b=>{const r=b.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;return holes.some(h=>h.left<x&&h.right>x&&h.top<y&&h.bottom>y)});return lit.map(b=>b.textContent.trim()).join()}"""
 # the ring and the frame around it are one and the same, or have clear space between them (v968); gives the smallest space
