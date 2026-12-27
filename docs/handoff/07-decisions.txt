@@ -333,3 +333,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-27 1:09 PM Pacific S357: the start-picking button matches the round boxes and is also the way back out (her ask). WHY: a square icon beside round boxes looked like something else, and getting out took a hunt for an X. Built v1104.
 - 2026-12-27 1:43 PM Pacific S358: Select and a green Done replace the round check that started and ended picking (Claude's form). WHY: the green check read as 'select all', not as the way out. Built v1105.
 - 2026-12-27 1:45 PM Pacific S359: the planned date on a Meal Groups row takes its weekday's color, like the day pills on the group headers.
+- 2026-12-27 1:56 PM Pacific S361: the recipe editor goes back to its roomier spacing (8px / 24px), replacing S347. WHY: on her phone the closer spacing was too tight. Task Planner's windows keep theirs, so the two apps differ here on purpose.
