@@ -90,11 +90,12 @@ function groceryShopRead(store){
  const gone=strings(obj(shop).gone).filter(id=>id!=='other'&&known.includes(id)),ids=groceryUsualSections(made,gone),first=strings(obj(shop).sections).filter(id=>ids.includes(id)),moved=Object.fromEntries(Object.entries(obj(obj(shop).moved)).filter(([,id])=>ids.includes(id)));
  const layout={sections:[...first,...ids.filter(id=>!first.includes(id))],order:strings(obj(shop).order),moved,gone,shown:Array.isArray(obj(shop).shown)?strings(shop.shown).filter(id=>ids.includes(id)):made.map(s=>s.id).filter(id=>ids.includes(id)&&!Object.values(moved).includes(id))/* saved before S304: her own ones with nothing in them yet */};
  const stores=groceryStoreRecord(obj(shop).stores,layout,known),lists=[layout,...Object.values(stores.at)];
- return {...layout,own:made.filter(s=>lists.some(l=>l.sections.includes(s.id)))/* one that no list has any more is gone for good */,merge:groceryMergeRecord(obj(shop).merge),stores/* O47 */,
+ return {...layout,own:made.filter(s=>lists.some(l=>l.sections.includes(s.id))||stores.kept.some(k=>k.at?.sections.includes(s.id)))/* one that no list has any more is gone for good */,merge:groceryMergeRecord(obj(shop).merge),stores/* O47 */,
   names:Object.fromEntries(Object.entries(obj(obj(shop).names)).filter(([key,name])=>(stores.of[key]||lists.some(l=>l.moved[key]))&&!store?.items?.[key]&&typeof name==='string'&&name.trim()))/* S312: how to write a remembered item the master grocery list does not have */};
 }
 /* O47 (her sister shops at WinCo and Costco; Elisabeth's go 2026-12-26): a list for each store. store.shop.stores = {list:[{id,name}], the first is the main store,
    of:{item:[store id]}, rules:{section id:[store id]} for a whole section and what joins it later, week:{item:{week start:[store id]}} for one week only, noAll:true = no All tab,
+   show = the Display store tabs switch (not saved yet: on once there is a store; off keeps everything here), kept:[stores she unticked, with what was theirs],
    tabs:[store ids] = the order of the tabs, which never changes which store is the main one,
    at:{store id:{sections,order,moved,gone,shown,titles}}}. Her words 3:40 PM: the sections of each store are its own (Poultry at Walmart, not at Costco), so every store has the fields
    shop itself has; shop's own are for All and the master grocery list, and rules go by those. A section a store does not have: its items are in their usual one there, or under Other.
@@ -106,11 +107,13 @@ function groceryStoreRecord(value,shared,known){
  const layout=(id,i)=>{const own=obj(obj(v.at)[id]);/* not saved yet: a copy of the shared one, in the order v1035 kept, with the empty sections only at the main store */if(!Array.isArray(own.sections))return {...shared,sections:walk(strings(obj(v.sections)[id]),shared.sections),order:Array.isArray(obj(v.order)[id])?strings(v.order[id]):shared.order,shown:i?[]:shared.shown,titles:{}};
   const saved=strings(own.sections),away=strings(own.gone),sections=walk(saved,known.filter(s=>s==='other'||saved.includes(s)||!s.startsWith('own-')&&!away.includes(s))),here=s=>sections.includes(s);
   return {sections,order:strings(own.order),moved:Object.fromEntries(Object.entries(obj(own.moved)).filter(([,s])=>here(s))),gone:known.filter(s=>!here(s)),shown:strings(own.shown).filter(here),titles:Object.fromEntries(Object.entries(obj(own.titles)).filter(([s,t])=>here(s)&&typeof t==='string'&&t.trim()))}};
- return {list,tabs:walk(strings(v.tabs),ids),noAll:v.noAll===true,of:picks(v.of),rules:Object.fromEntries(Object.entries(picks(v.rules)).filter(([id])=>shared.sections.includes(id))),week:Object.fromEntries(Object.entries(obj(v.week)).map(([key,weeks])=>[key,picks(weeks)]).filter(([,weeks])=>Object.keys(weeks).length)),
+ const kept=(Array.isArray(v.kept)?v.kept:[]).filter((k,i,all)=>k&&typeof k.id==='string'&&k.id.startsWith('store-')&&!ids.includes(k.id)&&typeof k.name==='string'&&k.name.trim()&&!list.some(s=>s.name.toLowerCase()===k.name.trim().toLowerCase())&&all.findIndex(x=>x?.id===k.id)===i).map(k=>({id:k.id,name:k.name.trim(),main:k.main===true,tab:Number.isInteger(k.tab)&&k.tab>=0?k.tab:99,of:strings(k.of),rules:strings(k.rules),names:Object.fromEntries(Object.entries(obj(k.names)).filter(([,n])=>typeof n==='string'&&n.trim())),...(Array.isArray(obj(k.at).sections)?{at:k.at}:{})}));
+ return {list,...(typeof v.show==='boolean'?{show:v.show}:{}),kept,tabs:walk(strings(v.tabs),ids),noAll:v.noAll===true,of:picks(v.of),rules:Object.fromEntries(Object.entries(picks(v.rules)).filter(([id])=>shared.sections.includes(id))),week:Object.fromEntries(Object.entries(obj(v.week)).map(([key,weeks])=>[key,picks(weeks)]).filter(([,weeks])=>Object.keys(weeks).length)),
   at:list.length>1?Object.fromEntries(list.map((s,i)=>[s.id,layout(s.id,i)])):{}};
 }
 const GROCERY_STORE_VIEW_KEY='mealRotationGroceryStoreViewV1';
-function groceryStores(){const list=groceryShop().stores.list;return list.length>1?list:[]}
+function groceryStoreTabsOn({show,list}=groceryShop().stores){return show??list.length>0}
+function groceryStores(){const {stores}=groceryShop();return stores.list.length>1&&groceryStoreTabsOn(stores)?stores.list:[]}
 /* the same stores in the order of their tabs */
 function groceryTabStores(){const {list,tabs}=groceryShop().stores;return tabs.map(id=>list.find(s=>s.id===id))}
 /* the list on screen: '' = all stores; without an All tab the first tab stands in for it */
@@ -210,16 +213,41 @@ function removeGroceryPicks(picks,refresh){
  try{const before=JSON.parse(captureState());if(typed.size)before.manualGroceriesUndo=manualGroceryItems();if(sources.length)addGroceryRemovals(sources);if(typed.size)saveManualGroceryItems(manualGroceryItems().filter(item=>!typed.has(item.id)));snapshot(JSON.stringify(before))}catch(e){showAppMessage(e.message);return}
  groceryPicked.clear();refresh();showServingUndoToast(gone+(gone===1?' item':' items')+' removed from '+(sources.length?groceryWeekWords(sources):"this week's list")+'.'+(gone<picks.length?' Restock items stay until you buy them.':''));
 }
-/* Stores (three dots, and Settings > Groceries) */
+/* Stores, in Settings > Groceries */
 const GROCERY_STORES_ICON='<path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 11.6V20h14v-8.4"/><path d="M10 20v-4.5h4V20"/>';
-function openGroceryStores(refresh){
- const dialog=compactMealDialog('Stores','Stores',{sheet:true});dialog.box.classList.add('store-order-dialog');const note=document.createElement('p');note.className='store-order-note';const list=document.createElement('div');list.className='store-order-list';list.setAttribute('role','list');
- const add=document.createElement('button');add.type='button';add.className='store-order-reset store-section-add';add.innerHTML=grocerySectionPlus+'Add a store';add.onclick=()=>openGroceryStore(null,changed);const allRow=document.createElement('label'),all=document.createElement('input');allRow.className='settings-display-option grocery-section-keep';all.type='checkbox';all.className='preference-switch';all.setAttribute('role','switch');allRow.append(all,document.createTextNode('Show an All tab with everything'));decoratePreferenceSwitches(allRow);all.onchange=()=>{const shop=groceryShop();saveGroceryShop({...shop,stores:{...shop.stores,noAll:!all.checked}});changed()};dialog.box.append(note,list,add,allRow);
- function changed(){draw();refresh()}
- const draw=()=>{const {stores}=groceryShop();note.textContent=stores.list.length>1?'Your Shopping List has a tab for each store.':'Shop at more than one store? Add each one, and your Shopping List has a tab for each.';allRow.hidden=stores.list.length<2;all.checked=!stores.noAll;
-  list.replaceChildren(...groceryTabStores().map(s=>{const i=s.id===stores.list[0].id?0:1,row=document.createElement('div'),text=document.createElement('span'),sub=document.createElement('small');row.className='store-order-row grocery-store-row';row.setAttribute('role','listitem');row.dataset.store=s.id;text.textContent=s.name;sub.textContent=i?'':stores.list.length>1?'Main store: everything you don\u2019t pick for another store':'Main store. Add another one to get two lists.';if(!i)text.append(sub);
-   const b=document.createElement('button');b.type='button';b.className='ingredient-master-cat-rename';b.title='Edit '+s.name;b.setAttribute('aria-label','Edit '+s.name);b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg.rename+'</svg>';b.onclick=()=>openGroceryStore(s.id,changed);row.append(text,b);return row}))};
- draw();
+/* S332 (her ask 2026-12-27 7:59 AM): the Display store tabs switch, and under it a short list of common stores to tick, her own ones and Add a store. The rows never change places. */
+const COMMON_GROCERY_STORES=['Walmart','Costco','WinCo','Target','Kroger','Fred Meyer','Albertsons','Safeway'];
+let groceryStoresRedraw=null;/* a store added or moved on the Shopping List shows here too */
+function groceryStoresSetting(refresh){
+ const label=document.createElement('label'),check=document.createElement('input'),box=document.createElement('div'),note=document.createElement('p'),list=document.createElement('div'),add=document.createElement('button'),allRow=document.createElement('label'),all=document.createElement('input'),plain=name=>name.toLowerCase().replace(/[^a-z0-9]/g,'');
+ label.className='settings-display-option';label.dataset.storeTabs='';check.type=all.type='checkbox';check.className=all.className='preference-switch';check.setAttribute('role','switch');all.setAttribute('role','switch');label.append(check,document.createTextNode('Display store tabs'));
+ box.className='grocery-store-settings';note.className='settings-display-option-help';list.setAttribute('role','group');list.setAttribute('aria-label','Stores you shop at');add.type='button';add.className='store-order-reset store-section-add';add.innerHTML=grocerySectionPlus+'Add a store';allRow.className='settings-display-option';allRow.append(all,document.createTextNode('Show an All tab with everything'));box.append(note,list,add,allRow);
+ const changed=()=>{groceryStoresRedraw?.();refresh()},put=(stores,shop=groceryShop(),more={})=>{saveGroceryShop({...shop,stores:{show:true,...stores}},'',null,more);changed()};
+ check.onchange=()=>put({...groceryShop().stores,show:check.checked});all.onchange=()=>put({...groceryShop().stores,noAll:!all.checked});add.onclick=()=>openGroceryStore(null,changed);
+ const row=(name,s,was,i)=>{const line=document.createElement('div'),pick=document.createElement('label'),tick=document.createElement('input'),text=document.createElement('span'),{stores}=groceryShop();line.className='grocery-store-row';line.dataset.store=s?.id||'';tick.type='checkbox';tick.className='check';tick.checked=!!s;text.textContent=name;pick.append(tick,text);line.append(pick);
+  if(s){if(s.id===stores.list[0].id){const sub=document.createElement('small');sub.textContent='Main store';text.append(sub)}
+   const b=document.createElement('button');b.type='button';b.className='ingredient-master-cat-rename';b.title='Edit '+name;b.setAttribute('aria-label','Edit '+name);b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg.rename+'</svg>';b.onclick=()=>openGroceryStore(s.id,changed);line.append(b)}
+  tick.onchange=()=>{const shop=groceryShop();if(tick.checked){const next=groceryStoreBack(shop,name,was);put(next.stores,next)}else{const {next,more}=groceryStoreDropped(shop,s.id,true);put(next.stores,next,more)/* no note: ticking it again brings all of it back */}
+   list.children[i]?.querySelector('input').focus({preventScroll:true})};return line};
+ function draw(){const {stores}=groceryShop(),on=groceryStoreTabsOn(stores);check.checked=on;box.hidden=!on;if(!on)return;
+  const named=(l,n)=>l.find(s=>plain(s.name)===plain(n)),common=COMMON_GROCERY_STORES.map(n=>{const s=named(stores.list,n),k=s?null:named(stores.kept,n);return [(s||k)?.name||n,s,k]}),others=[...stores.list.map(s=>[s.name,s]),...stores.kept.map(k=>[k.name,null,k])].filter(([n])=>!COMMON_GROCERY_STORES.some(c=>plain(c)===plain(n))).sort((a,b)=>a[0].localeCompare(b[0]));
+  note.textContent=stores.list.length>1?'Tap a pencil to pick what you buy at that store. The rest is on your main store\u2019s list.':'Tick two or more stores to get a tab for each.';list.replaceChildren(...[...common,...others].map(([n,s,k],i)=>row(n,s,k,i)));allRow.hidden=stores.list.length<2;all.checked=!stores.noAll}
+ draw();groceryStoresRedraw=()=>{if(box.isConnected)draw()};return [label,box];
+}
+/* a store off the list. keep = its name, items, sections and place wait in stores.kept until it is ticked again */
+function groceryStoreDropped(shop,id,keep=false){
+ const {stores}=shop,store=readIngredientMaster(),at=stores.list.findIndex(s=>s.id===id),list=stores.list.filter(s=>s.id!==id),next={...shop,stores:{...stores,list}},more={},left=list.length===1&&stores.at[list[0].id],its=map=>Object.keys(map).filter(k=>map[k][0]===id);
+ if(keep)next.stores.kept=[...stores.kept,{...stores.list[at],main:!at,tab:stores.tabs.indexOf(id),of:its(stores.of),rules:its(stores.rules),names:Object.fromEntries(its(stores.of).filter(k=>shop.names[k]).map(k=>[k,shop.names[k]])),...(stores.at[id]?{at:stores.at[id]}:{})}];
+ if(left){/* one list again: it keeps the last store's sections, and her own ones from All */const extra=shop.own.map(s=>s.id).filter(s=>shop.sections.includes(s)&&!left.sections.includes(s)),{titles,...rest}=left;Object.assign(next,rest,{sections:[...left.sections.filter(s=>s!=='other'),...extra,'other'],gone:left.gone.filter(s=>!extra.includes(s)),shown:[...left.shown,...shop.shown.filter(s=>extra.includes(s))],moved:{...Object.fromEntries(Object.entries(shop.moved).filter(([,s])=>extra.includes(s))),...left.moved},own:shop.own.map(s=>titles[s.id]?{...s,name:titles[s.id]}:s)});
+  if(left.sections.at(-1)!=='other'&&!extra.length)next.sections=left.sections;more.catNames={...(store?.catNames||{}),...Object.fromEntries(Object.entries(titles).filter(([s])=>!s.startsWith('own-')))}}
+ return {next,more};
+}
+/* ticked: as it was before it was unticked, or new. What went to another store meanwhile stays there. */
+function groceryStoreBack(shop,name,was=null){
+ const {stores}=shop,id=was?.id||'store-'+(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)),one={id,name};
+ if(!was)return {...shop,stores:{...stores,list:[...stores.list,one]}};
+ const of={...stores.of},rules={...stores.rules},tabs=[...stores.tabs];for(const k of was.of)if(!of[k])of[k]=[id];for(const s of was.rules)if(!rules[s])rules[s]=[id];tabs.splice(was.tab,0,id);
+ return {...shop,names:{...was.names,...shop.names},stores:{...stores,list:was.main?[one,...stores.list]:[...stores.list,one],tabs,of,rules,kept:stores.kept.filter(k=>k.id!==id),at:was.at?{...stores.at,[id]:was.at}:stores.at}};
 }
 /* one store: its name, and what is bought there. An item is at one store, so ticking it here takes it off the other. The main store has no list: it gets whatever is not picked for another store. */
 function openGroceryStore(id,after){
@@ -269,10 +297,7 @@ function openGroceryStore(id,after){
   if(!changed){d.close();return}done({...shop,names,stores:{...stores,list,of,rules,week}},id?name+' saved.':name+' added.')};
  const bar=document.createElement('div');bar.className='meal-unified-actions ingredient-master-actions';const button=(kind,label,run,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;setIconButton(b,kind,label);b.onclick=run;bar.append(b)};
  button('save','Save store',save,'example-groups-add ingredient-master-save');
- if(id)button('delete','Delete store',()=>{const list=stores.list.filter(s=>s.id!==id),next={...shop,stores:{...stores,list}},more={},left=list.length===1&&stores.at[list[0].id];
-  if(left){/* one list again: it keeps the last store's sections, and her own ones from All */const extra=shop.own.map(s=>s.id).filter(s=>shop.sections.includes(s)&&!left.sections.includes(s)),{titles,...rest}=left;Object.assign(next,rest,{sections:[...left.sections.filter(s=>s!=='other'),...extra,'other'],gone:left.gone.filter(s=>!extra.includes(s)),shown:[...left.shown,...shop.shown.filter(s=>extra.includes(s))],moved:{...Object.fromEntries(Object.entries(shop.moved).filter(([,s])=>extra.includes(s))),...left.moved},own:shop.own.map(s=>titles[s.id]?{...s,name:titles[s.id]}:s)});
-   if(left.sections.at(-1)!=='other'&&!extra.length)next.sections=left.sections;more.catNames={...(store?.catNames||{}),...Object.fromEntries(Object.entries(titles).filter(([s])=>!s.startsWith('own-')))}}
-  done(next,stores.list[at].name+' deleted.'+(list.length?' Its items are on your '+list[0].name+' list now.':''),more)});
+ if(id)button('delete','Delete store',()=>{const {next,more}=groceryStoreDropped(shop,id),list=next.stores.list;done(next,stores.list[at].name+' deleted.'+(list.length?' Its items are on your '+list[0].name+' list now.':''),more)});
  button('cancel','Cancel',()=>d.close());d.panel.append(bar);field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};if(!id)field.focus();
 }
 /* S310 (her ask 2026-12-26 1:36 PM Boise): similar items share one row on the one-list Shopping List. The row shows every amount as written and never a made-up total.
@@ -381,7 +406,7 @@ function groceryMasterSection(store,key,label,shop=groceryShop(store)){return sh
 /* puts one entry of a remembered list right after what now stands before it; entries not on screen keep their places */
 function groceryPlace(list,shown,moved){const next=list.filter(x=>x!==moved),others=shown.filter(x=>x!==moved);others.forEach((x,i)=>{if(next.includes(x))return;const before=others[i-1],after=others.slice(i+1).find(y=>next.includes(y));if(before!==undefined)next.splice(next.indexOf(before)+1,0,x);else if(after!==undefined)next.splice(next.indexOf(after),0,x);else next.push(x)});
  const at=shown.indexOf(moved);if(at>0)next.splice(next.indexOf(shown[at-1])+1,0,moved);else if(shown.length>1)next.splice(next.indexOf(shown[1]),0,moved);else next.push(moved);return next}
-function saveGroceryShop(shop,message='',afterUndo=null,more={}){if(!readIngredientMaster())saveIngredientMaster({version:1,rules:10,items:{}});if(!message)document.querySelector('.serving-undo-toast')?.remove();/* an older note's Undo no longer fits */return commitIngredientMasterChange({...readIngredientMaster(),...more,shop},message,afterUndo)}
+function saveGroceryShop(shop,message='',afterUndo=null,more={}){if(!readIngredientMaster())saveIngredientMaster({version:1,rules:10,items:{}});if(!message)document.querySelector('.serving-undo-toast')?.remove();/* an older note's Undo no longer fits */const ok=commitIngredientMasterChange({...readIngredientMaster(),...more,shop},message,afterUndo);groceryStoresRedraw?.();return ok}
 /* Hold and drag, with the same hold, lift and edge scrolling as the Meal Groups lists. A swipe still scrolls and a tap still taps.
    pick(target) gives {row, now?} or null; start, place(y) and drop follow the finger; hold = let go without moving; cancel puts things back. */
 function installGroceryDragging(root,{pick,start,place,drop,cancel,hold=()=>{},scroller=null}){

@@ -34,7 +34,7 @@ def run(browser, name):
     to = lambda n: (p.locator('.keep-meal-choice', has_text=n).locator('input').click(), wait(350)); struck = lambda t: row(t).evaluate("e=>getComputedStyle(e.querySelector('.grocery-ingredient-name')||e.querySelector('.manual-grocery-text>span')).textDecorationLine")
     undo = lambda: (ev("document.getElementById('undo').click()"), wait()); redo = lambda: (ev("document.getElementById('redo').click()"), wait())
     def menu(n):
-        if n == 'Stores': ev('openGroceryStores(()=>renderList({readOnly:true}))'); return wait()
+        if n == 'Stores': ev('(()=>{document.getElementById("sg")?.remove();const w=document.createElement("div"),g=groceriesSettingsGroup();w.id="sg";w.style.cssText="position:fixed;inset:0;z-index:9000;background:#fff;overflow:auto;padding:12px";g.open=true;w.append(g);document.body.append(w);decoratePreferenceSwitches(w);const t=w.querySelector("[data-store-tabs] input");if(!t.checked)t.click()})()'); return wait()
         p.get_by_role('button', name='More grocery options').click(); wait(); p.get_by_role('button', name=n, exact=True).click(); wait()
     # no store tabs: an ordinary shopping list
     assert not bar.is_visible(); box('Milk').click(); wait(); assert bought()[0] == ['Milk'] and struck('Milk') == 'line-through' and not bar.is_visible(); box('Milk').click(); wait(); assert bought() == NONE
@@ -74,7 +74,7 @@ def run(browser, name):
     draw(); assert tabs()[1] == 'Costco'; undo(); assert tabs()[1] == 'Walmart'; redo(); top(); a = p.locator('.grocery-store-tabs [role=tab]', has_text='All').bounding_box(); hold('Fred', a['x'] + 4); assert tabs() == ['All', 'Fred Meyer', 'Costco', 'Walmart'], tabs()
     p.locator('.grocery-store-tabs [role=tab]', has_text='Costco').press('Alt+ArrowLeft'); wait(); assert tabs() == ['All', 'Costco', 'Fred Meyer', 'Walmart']
     box('Milk').click(); act('Move'); assert p.locator('.keep-meal-choice').all_inner_texts() == ['Costco', 'Fred Meyer', 'Walmart'] and p.locator('.keep-meal-choice input:checked').input_value() == 'store-0'; p.go_back(); wait(); act('Stop selecting')
-    menu('Stores'); assert [t.split('\n')[0] for t in p.locator('.grocery-store-row').all_inner_texts()] == ['Costco', 'Fred Meyer', 'Walmart'] and 'Main store' in p.locator('.grocery-store-row').nth(2).inner_text(); p.go_back(); wait()
+    menu('Stores'); assert [t.split('\n')[0] for t in p.locator('#sg .grocery-store-row:has(input:checked)').all_inner_texts()] == ['Walmart', 'Costco', 'Fred Meyer'] and 'Main store' in p.locator('#sg .grocery-store-row').first.inner_text(), p.locator('.grocery-store-row').all_inner_texts(); ev('document.getElementById("sg").remove()')
     # a hold without moving opens the store; the All tab is not one
     dlg = p.locator('.grocery-store-pop'); wait(700); hold('Costco'); assert dlg.count() and dlg.get_by_label('Store name').input_value() == 'Costco'; p.go_back(); wait(800); assert not dlg.count(); hold('All'); assert not dlg.count()
     # + adds a store and opens its list; cancel adds nothing
@@ -89,7 +89,7 @@ def run(browser, name):
     T, C = {'trip': {'id': 't', 'name': 'Boise'}}, {'company': {'id': 'c', 'name': 'Grandma'}}
     assert [cal(), cal(dm1={**T, **C}), cal(d0=T), cal(d0=C), cal(d40=C), cal(d40=T), cal(d2=C, d9=T)] == [(False, False), (False, False), (True, False), (False, True), (False, True), (True, False), (True, True)]
     cal(d40=C); ev("saveEventGroceryItems?.('company',[{id:'x',name:'Chips'}])") if ev("typeof saveEventGroceryItems==='function'") else None; menu('Add company snacks'); assert 'Company snacks' in p.locator('.event-grocery-window').inner_text(); shot('far-company'); ev("document.querySelector('.event-grocery-window').remove()"); cal(d2=C, d9=T)
-    p.evaluate("h1038.x('(()=>{const g=groceriesSettingsGroup();g.open=true;g.id=\"sg\";document.body.append(g)})()')"); g = p.locator('#sg'); sw = lambda t: g.locator('label', has_text=t).locator('input'); assert sw('Offer trip groceries').is_checked() and g.locator('[data-event-groceries=trip]').is_visible() and g.locator('[data-grocery-stores]').is_visible()
+    p.evaluate("h1038.x('(()=>{const g=groceriesSettingsGroup();g.open=true;g.id=\"sg\";document.body.append(g)})()')"); g = p.locator('#sg'); sw = lambda t: g.locator('label', has_text=t).locator('input'); assert sw('Offer trip groceries').is_checked() and g.locator('[data-event-groceries=trip]').is_visible() and g.locator('[data-store-tabs]').is_visible()
     sw('Offer trip groceries').click(); wait(); assert not g.locator('[data-event-groceries=trip]').is_visible() and g.locator('[data-event-groceries=company]').is_visible(); p.evaluate("document.getElementById('sg').remove()"); r = more(); assert 'Add trip groceries' not in r and 'Add company snacks' in r
     # without the All tab every list ticks as bought
     ev("saveGroceryShop({...groceryShop(),stores:{...groceryShop().stores,noAll:true}})"); draw(); assert p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'Costco'; box('Limes').click(); wait(); assert bought()[1] and not bar.is_visible()
