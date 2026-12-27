@@ -70,10 +70,14 @@ def run(b, base, name):
     home(); openit(); field('Dec 31'); p.get_by_label('Search recipes to plan').fill('honey'); p.locator('.plan-ahead-choice').first.click(); save()
     openit(); field('Jan 8 to 14'); nf().fill('Trip'); choose('2027-01-08', 'shrimp'); choose('2027-01-12', 'shrimp'); choose('2027-01-09', LONG[:30]); save(); before = ev(fixed)
     now = groups(); print('  ', {k: v for k, v in now.items() if v[0] != week.get(k)}); assert {k for k in now if now[k][0] != week.get(k)} == {'Honey garlic pork chops', 'Shrimp tacos', LONG}, now
-    j = lambda name, text: ', '.join(x for x in (week[name], text) if x)
+    j = lambda name, text: ' '.join(x for x in (week[name], text) if x)
     assert now['Honey garlic pork chops'][0] == j('Honey garlic pork chops', 'Dec 31') and now['Shrimp tacos'][0] == j('Shrimp tacos', 'Jan 8 +1') and now[LONG][0] == j(LONG, 'Jan 9')
     assert 'Planned ahead: Fri, Jan 8, 2027; Tue, Jan 12, 2027' in now['Shrimp tacos'][1], now['Shrimp tacos']; assert ev(fixed) == before, 'looking changes nothing'; assert ev('document.documentElement.scrollWidth') <= 360
     for n, q in (('row', LONG[:20]), ('row2', 'Honey')): open_group(names4[LONG if n == 'row' else 'Honey garlic pork chops']); shot(n)
+    # S359: the date is a pill like the ones on the group headers, in its own weekday's color (the first date's when there are more)
+    for cat, day_ in (('Grill / Skillet', 'Thursday'), ('Tacos & Bowls', 'Friday'), ('Slow Cooker / Soup', 'Saturday')):
+        open_group(cat); look = ev("d=>{const a=document.querySelector('.group-row-actions .has-ahead .group-day-abbr'),b=document.querySelector('.master-category-header .group-day-abbr'),v=e=>['fontSize','fontWeight','borderRadius','borderTopWidth','borderTopColor','color','height'].map(k=>getComputedStyle(e)[k]),t=document.createElement('i');t.style.background=colorForDay(d);document.body.append(t);const c=getComputedStyle(t).backgroundColor;t.remove();return [v(a),v(b),getComputedStyle(a).backgroundColor===c]}", day_)
+        print('  ', look); assert look[0] == look[1] and look[2], look
     # this week too: both show
     home(); openit(); field('Dec 26'); p.get_by_label('Search recipes to plan').fill('shrimp'); p.locator('.plan-ahead-choice').first.click(); save(); got = groups()['Shrimp tacos'][0]; assert got.startswith('Sat') and got.endswith('Jan 8 +1'), got; open_group('Tacos & Bowls'); shot('both'); undo()
     # changed on Next week since: the old one no longer says so, the one chosen by hand does

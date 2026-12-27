@@ -3276,6 +3276,8 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 
 /* v602: chips - tighter, never cover the group name, small tap area away from the chevron; recipe-row day text flush right. */
 .group-day-abbr{padding:0 .35em!important;margin:1px 1px 1px 0!important}
+/* S359: the planned date on a recipe row is the same pill */
+.group-row-actions .has-ahead .group-day-abbr{font-size:12px;letter-spacing:normal;white-space:nowrap}
 .master-category-days{gap:3px!important}
 .master-category-days{padding:2px 2px!important;margin:-2px -2px!important}
 .master-categories:not([data-groups-layout="two"]) .master-category-header>.master-category-title>.master-category-count.master-category-count-many{justify-self:stretch!important;margin-right:10px!important}/* v603: right-justified like the other groups' chips */
@@ -18044,7 +18046,7 @@ function plannedAheadDates(planId=activePlanId){
 }
 function appendPlannedAheadDates(row,actions,meal,ahead){
  const dates=ahead.get(sharedRecipeIdentity(meal));if(!dates||meal.spiceMix)return;let tag=actions.querySelector('.master-meal-weekdays');if(!tag){tag=document.createElement('span');tag.className='master-meal-weekdays';actions.prepend(tag)}
- tag.classList.add('has-ahead');const short=parseCookingLocalDate(dates[0]).toLocaleDateString(undefined,{month:'short',day:'numeric'});tag.textContent=[tag.textContent,short+(dates.length>1?' +'+(dates.length-1):'')].filter(Boolean).join(', ');tag.title=[tag.title,'Planned ahead: '+dates.map(d=>planDateLabel(d)).join('; ')].filter(Boolean).join('. ');
+ tag.classList.add('has-ahead');const short=parseCookingLocalDate(dates[0]).toLocaleDateString(undefined,{month:'short',day:'numeric'});/* S359 (her ask 2026-12-27 1:45 PM Pacific): the date is a pill in its weekday's color, like the days on the group's header */const pill=document.createElement('span');pill.className='group-day-abbr';pill.style.background=colorForDay(planWeekday(dates[0]));pill.textContent=short;if(tag.textContent)tag.append(' ');tag.append(pill);if(dates.length>1)tag.append(' +'+(dates.length-1));tag.title=[tag.title,'Planned ahead: '+dates.map(d=>planDateLabel(d)).join('; ')].filter(Boolean).join('. ');
 }
 // Onboarding reuses the existing creation/import and weekday-assignment workflows.
 function needsRotationSetup(){

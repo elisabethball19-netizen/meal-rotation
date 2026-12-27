@@ -5073,7 +5073,7 @@ function plannedAheadDates(planId=activePlanId){
 }
 function appendPlannedAheadDates(row,actions,meal,ahead){
  const dates=ahead.get(sharedRecipeIdentity(meal));if(!dates||meal.spiceMix)return;let tag=actions.querySelector('.master-meal-weekdays');if(!tag){tag=document.createElement('span');tag.className='master-meal-weekdays';actions.prepend(tag)}
- tag.classList.add('has-ahead');const short=parseCookingLocalDate(dates[0]).toLocaleDateString(undefined,{month:'short',day:'numeric'});tag.textContent=[tag.textContent,short+(dates.length>1?' +'+(dates.length-1):'')].filter(Boolean).join(', ');tag.title=[tag.title,'Planned ahead: '+dates.map(d=>planDateLabel(d)).join('; ')].filter(Boolean).join('. ');
+ tag.classList.add('has-ahead');const short=parseCookingLocalDate(dates[0]).toLocaleDateString(undefined,{month:'short',day:'numeric'});/* S359 (her ask 2026-12-27 1:45 PM Pacific): the date is a pill in its weekday's color, like the days on the group's header */const pill=document.createElement('span');pill.className='group-day-abbr';pill.style.background=colorForDay(planWeekday(dates[0]));pill.textContent=short;if(tag.textContent)tag.append(' ');tag.append(pill);if(dates.length>1)tag.append(' +'+(dates.length-1));tag.title=[tag.title,'Planned ahead: '+dates.map(d=>planDateLabel(d)).join('; ')].filter(Boolean).join('. ');
 }
 // Onboarding reuses the existing creation/import and weekday-assignment workflows.
 function needsRotationSetup(){
