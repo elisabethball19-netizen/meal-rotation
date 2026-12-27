@@ -16,6 +16,9 @@ LONG = 'Slow-cooker beef stew with root vegetables, dumplings and a very long na
 # every page inside its paper, nothing cut off
 CUT = "()=>[...document.querySelectorAll('.pw-in,.pw-half')].filter(e=>e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2).length"
 
+# S325: every box is level with the first line of its text, also when the text wraps
+LEVEL = """()=>[...document.querySelectorAll('#printWeek .pw-box')].map(b=>{let t=b.nextElementSibling;if(b.parentElement.matches('.pw-daily')){t=b;while(t.tagName!=='DIV')t=t.previousElementSibling}if(!t||!t.textContent.trim())return null;const r=document.createRange();r.selectNodeContents(t);const l=r.getClientRects()[0],x=b.getBoundingClientRect(),side=!!b.closest('.pw-side'),mid=o=>side?o.left+o.width/2:o.top+o.height/2,h=side?l.width:l.height,all=t.getBoundingClientRect();return {off:Math.abs(mid(x)-mid(l))/h,wraps:(side?all.width:all.height)>h*1.6}}).filter(Boolean)"""
+
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -92,8 +95,8 @@ def run(b, base, name, width):
         assert p.evaluate(CUT) == 0 and p.locator('.pw-page').count() == pages and pdf(f'full-{layout}') == pages; done()
     # a crowded week: all of it is printed, on more pages when it has to be
     for layout in ('list', 'grid', 'half'):
-        ev("(()=>{const d=printWeekData(0,{layout:'%s'});for(const x of d.days){x.meals=['Breakfast','Lunch','Dinner'].map(label=>({label,name:'%s',sides:['Golden roast potatoes with rosemary','Green vegetables']}));x.tasks=Array.from({length:9},(_,i)=>({text:'Thaw the chicken in the refrigerator number '+i}))}d.shop=[{title:'Shopping list',sections:Array.from({length:12},(_,i)=>({name:'Section '+i,items:Array.from({length:14},(_,j)=>'Item '+i+'-'+j)}))}];printWeek(d,()=>{})})()" % (layout, LONG))
-        wait(200); words = text(); assert p.evaluate(CUT) == 0 and words.count('number 8') == 7 and all(f'Item {i}-{j}' in words for i in range(12) for j in range(14)); n = p.locator('.pw-page').count(); assert pdf(f'crowded-{layout}') == n; done(); wait(300); p.mouse.click(5, 3)
+        ev("(()=>{const d=printWeekData(0,{layout:'%s'});for(const x of d.days){x.meals=['Breakfast','Lunch','Dinner'].map(label=>({label,name:'%s',sides:['Golden roast potatoes with rosemary','Green vegetables']}));x.tasks=Array.from({length:9},(_,i)=>({text:'Thaw the chicken in the refrigerator number '+i}))}d.shop=[{title:'Shopping list',sections:Array.from({length:12},(_,i)=>({name:'Section '+i,items:Array.from({length:14},(_,j)=>'Item '+i+'-'+j+(j%%7?'':' finely chopped fresh flat-leaf parsley, plus more to serve on top'))}))}];printWeek(d,()=>{})})()" % (layout, LONG))
+        wait(200); words = text(); assert p.evaluate(CUT) == 0 and words.count('number 8') == 7 and all(f'Item {i}-{j}' in words for i in range(12) for j in range(14)); n = p.locator('.pw-page').count(); assert pdf(f'crowded-{layout}') == n; p.set_viewport_size({'width': 816, 'height': 1056}); p.emulate_media(media='print'); level = p.evaluate(LEVEL); p.emulate_media(media='null'); p.set_viewport_size({'width': width, 'height': 740}); assert any(x['wraps'] for x in level) and all(x['off'] < .13 for x in level), max(x['off'] for x in level); done(); wait(300); p.mouse.click(5, 3)
     # the phone never opens its print screen: the steps, with the pages kept until the window is closed
     p.evaluate('window.noScreen=1'); ask('list'); wait(1500); helped = p.locator('[data-print-help]'); assert helped.count() == 1 and p.locator('#printWeek').count() == 1
     p.screenshot(path=str(OUT / f'{tag}-steps.png')); helped.get_by_text('In a browser').tap(); assert p.locator('#printWeek').count() == 1; p.go_back(); wait(300); done(); assert helped.count() == 0 and p.locator('#printWeek').count() == 0
