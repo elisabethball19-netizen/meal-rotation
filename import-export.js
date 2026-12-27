@@ -983,6 +983,7 @@ function openRecipeImportSourcePicker(initial='website',only=false,fromAdd=false
  review.onclick=async()=>{
   const current=++generation;controller?.abort();controller=new AbortController();review.disabled=true;status.textContent='Reading recipe…';
   try{
+   {const link=method==='text'||method==='photo'?fields.text?.value:method==='website'?fields.url?.value:'';if(hasSharedLink(link)){/* v1063 (O51): a recipe link from another Meal Rotation user */const item=await readSharedLink(link);if(current!==generation||!d.overlay.isConnected)return;d.navigate=true;d.close();await groupHistorySettled;await editorHistorySettled;showSharedRecipe(item);return}}
    let items=[],filename='import',websiteNotice='';
    if(method==='file'){const file=fields.file.files?.[0];if(!file)throw Error('Choose a recipe file.');items=await recipeImportReadFile(file);filename=file.name}
    else if(method==='trello'){let url;try{url=new URL(fields.board.value.trim())}catch(_){throw Error('Enter a complete Trello board URL.')};if(url.protocol!=='https:'||!['trello.com','www.trello.com'].includes(url.hostname)||!/^\/b\/[a-z0-9]{6,}/i.test(url.pathname))throw Error('Enter a link beginning with https://trello.com/b/');const response=await fetch('https://trello.com/b/'+encodeURIComponent(url.pathname.split('/')[2])+'.json',{credentials:'omit',signal:controller.signal});if(!response.ok)throw Error('Trello blocked access. Export the board as JSON and use Recipe file.');items=recipeImportItems(await response.json());filename='Trello board'}

@@ -8,13 +8,13 @@ exec(src.split('def run(b, name):')[0].split('"""', 2)[2])
 STUB = "window.__shared=[];window.__shareMode='ok';Object.defineProperty(navigator,'share',{configurable:true,value:d=>{window.__shared.push(d);return window.__shareMode==='ok'?Promise.resolve():Promise.reject(Object.assign(new Error('x'),{name:window.__shareMode}))}});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{window.__clip=t;return Promise.resolve()},readText:()=>Promise.resolve(window.__clip||'')}});window.__clip=''"
 def tap(p):
     p.evaluate("document.querySelectorAll('#aiToast').forEach(e=>e.textContent='')")
-    p.get_by_role('button', name='Share recipe').click(); p.wait_for_timeout(500)
+    p.get_by_role('button', name='Share recipe', exact=True).click(); p.wait_for_timeout(300); p.locator('.more-option-row', has_text='Send as text').click(); p.wait_for_timeout(500)
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name)
     p.evaluate('sh.rich(%s)' % json.dumps(LONG)); saved = p.evaluate('sh.meal()')
     p.evaluate('sh.view()'); p.wait_for_timeout(1200); tools(p); p.evaluate(STUB)
     tap(p)
-    assert p.locator('.share-recipe-sheet').count() == 0, 'no sheet in between (v870)'
+    assert p.locator('.share-recipe-sheet').count() == 0, 'the sheet (v1063) is gone once picked'
     d = p.evaluate('window.__shared'); assert len(d) == 1 and d[0]['title'] == LONG, d
     t = d[0]['text']; assert '## ' not in t and '\nMarinate\n1. Mix the honey' in t and t.splitlines()[0] == LONG, t
     p.evaluate("window.__shareMode='AbortError'"); tap(p); assert p.evaluate('window.__clip') == '', 'cancel copies nothing'

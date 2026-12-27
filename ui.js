@@ -7913,7 +7913,7 @@ async function requestRecipePasteText(){
 }
 async function importWholeRecipeFromPaste(shared=''){
   const text=shared||await requestRecipePasteText();if(!text||editId!==m.id)return;
-  let item;try{item=askAiItemFromAnswer(text)}catch(e){await showAppMessage(e.message||'No recipe could be read from that text.');return}
+  let item;try{item=hasSharedLink(text)?await readSharedLink(text):askAiItemFromAnswer(text)}catch(e){await showAppMessage(e.message||'No recipe could be read from that text.');return}
   if(editId!==m.id)return;await applyWholeRecipeImport(item,item.ingredients,'');
 }
 async function importWholeRecipeFromLink(url){

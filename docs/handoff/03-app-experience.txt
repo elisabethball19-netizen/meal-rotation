@@ -300,3 +300,5 @@ ALSO NEW 2026-12-26 (awaiting phone look)
 - Setup's first question starts on 'Yes, plan my week', marked as recommended and changeable later in Settings (v1027, O38).
 - 'Mark this week as decided' is gone (v1021, S287); do not bring it back.
 - Week start day (S317, v1044): changing it keeps every meal from today on on its date. The week with today stays the shown one; when the new day falls late in the week, the week just ended shows and Start next week asks as usual. Meals across the edge move to This week or Next week, past Next week to Plan ahead. Past and pinned meals keep their weekday. One Undo step; Cancel settings takes it back.
+
+SHARE A RECIPE (O51, v1063, built, awaiting her look): Share recipe opens a sheet with Send a link and Send as text. A link opens the recipe full page with Not now and Save to my recipes; nothing is saved before that. Saved recipes open at once, Paused, under Clipped recipes, with Undo. In iPhone's Safari the buttons are Save here and Copy for the app.

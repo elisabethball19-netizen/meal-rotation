@@ -1366,9 +1366,12 @@ function askSharedRecipeDuplicate(meal){return new Promise(resolve=>{let picked=
   const b=document.createElement('button');b.type='button';b.className='smallbtn photo-source-action';b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+label+'</span>';b.onclick=()=>{picked=value;d.close()};row.append(b)}
  d.box.append(row);/* answer once the pop-up and its Back step are gone, so the New recipe never sees that Back */new MutationObserver((_,watch)=>{if(!d.shade.isConnected){watch.disconnect();Promise.resolve(typeof groupHistorySettled!=='undefined'?groupHistorySettled:null).then(()=>resolve(picked))}}).observe(document.body,{childList:true,subtree:true})})}
 async function openSharedRecipe(){try{
- const names=['share-url','share-text','share-title'],params=new URLSearchParams(window.location.search);if(!names.some(n=>params.has(n)))return false;
+ const names=['share-url','share-text','share-title'],params=new URLSearchParams(window.location.search);
+ if(params.has('shared')){/* v1063 (O51): a link with a recipe inside */if(typeof mealPersistence!=='undefined'&&mealPersistence.recovery)return false;const link=window.location.href;params.delete('shared');const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:''));return openSharedLink(link)}
+ if(!names.some(n=>params.has(n)))return false;
  const shared=sharedRecipeInput(params);for(const n of names)params.delete(n);const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
  if(!shared||typeof mealPersistence!=='undefined'&&mealPersistence.recovery)return false;
+ if(hasSharedLink(shared.url))return openSharedLink(shared.url);
  if(shared.url){const saved=savedRecipeWithUrl(shared.url);if(saved){
   const choice=await askSharedRecipeDuplicate(saved);
   if(choice==='open'){if(recipeViewer&&typeof closeRecipeViewer==='function')closeRecipeViewer();showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=false;render();openSavedMealRecipe(saved,null);return true}
@@ -1476,7 +1479,84 @@ async function copyRecipeText(meal){const ok=await copyAskAiText(shareRecipeText
    The text sent to other apps shows step sections as plain lines (no '## '); Copy keeps '## ' so it pastes back into the app unchanged. */
 function shareRecipeOutsideText(meal){return shareRecipeText(meal).split('\n').map(l=>l.startsWith('## ')?l.slice(3):l).join('\n')}
 async function sendRecipeToApp(meal){const text=shareRecipeOutsideText(meal),title=String(meal.name||'Recipe').trim();try{await navigator.share({title,text})}catch(e){if(e&&e.name==='AbortError')return;await copyRecipeText(meal)}}
-function shareRecipe(meal){/* v870 (her 1:27 PM): straight to the phone's share menu (it has its own Copy); no sheet in between */if(typeof navigator.share!=='function'){copyRecipeText(meal);return}sendRecipeToApp(meal)}
+/* v1063 (O51, her go 2026-12-26 11:57 PM): Share recipe asks "Send a link" or "Send as text". The link carries the whole recipe, packed after the #
+   (which browsers never send to the website), so nothing is stored online and nobody needs an account:
+   index.html?shared=1#d<deflate, base64url>z ("p" instead of "d" = not packed, for old browsers; the closing z shows a link that was cut off).
+   What goes along is what Send as text sends (notes too), plus the original link; never stars, dates, groups, tags or sides.
+   Opening it shows the recipe first and saves nothing by itself (openSharedLink). Everything in a link is untrusted: checked, cut to size and only shown as text. */
+const SHARE_LINK_MAX=400000,SHARE_LINK_LONG=2000;
+function shareLinkRecipe(meal){
+ const shown=viewingOtherVersion(meal)?Object.assign({},meal,aiRecipeContent(meal.aiAltVersion)):meal,out={v:1,n:String(shown.name||'Untitled meal').trim()},put=(key,value)=>{const text=String(value??'').trim();if(text)out[key]=text};
+ put('s',shown.servings);put('p',shown.prep);put('c',shown.cook);put('t',shown.total);put('m',shown.marinate);
+ out.i=(shown.ingredients||[]).map(l=>String(typeof l==='string'?l:l?.text||'').trim()).filter(Boolean);
+ out.d=instructionBlocks(shown.instructions).filter(x=>String(x.text||'').trim()).map(x=>x.type==='section'?[String(x.text).trim()]:String(x.text).trim());/* a list of one = a section heading */
+ put('o',shown.notes);put('u',recipeReferenceUrl(recipeDisplaySourceUrl(shown)));return out;
+}
+async function shareLinkBytes(stream,max=Infinity){const reader=stream.getReader(),parts=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max){reader.cancel().catch(()=>{});throw Error('Too large')}parts.push(value)}const all=new Uint8Array(size);let at=0;for(const part of parts){all.set(part,at);at+=part.length}return all}
+async function shareRecipeLink(meal){
+ const text=JSON.stringify(shareLinkRecipe(meal));let kind='d',bytes;
+ try{bytes=await shareLinkBytes(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw')))}catch(_){kind='p';bytes=new TextEncoder().encode(text)}
+ let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ const page=window.location.pathname.replace(/\/$/,'/index.html');return window.location.origin+page+'?shared=1#'+kind+btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+'z';
+}
+function hasSharedLink(text){return /[?&]shared=1(?:#|$|\s)/.test(String(text||''))}
+/* The recipe inside a link (or a message with one in it), as an import item. Throws when the link is damaged. */
+async function readSharedLink(text){
+ try{
+  const [,kind,data]=String(text||'').match(/[?&]shared=1#([dp])([A-Za-z0-9_-]+)z(?![A-Za-z0-9_-])/);if(data.length>SHARE_LINK_MAX)throw 0;
+  let bytes=Uint8Array.from(atob(data.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));if(kind==='d'){if(typeof DecompressionStream!=='function')throw Error('old');bytes=await shareLinkBytes(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')),SHARE_LINK_MAX)}
+  const r=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),str=(v,max)=>typeof v==='string'||typeof v==='number'?String(v).replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,max):'',list=v=>Array.isArray(v)?v.slice(0,500):[],mins=v=>{const n=recipeImportMinutes(str(v,40));return n>0&&n<=100000?n:''};
+  const name=str(r?.n,300);if(r?.v!==1||!name)throw 0;const serves=Math.round(Number(str(r.s,10)));
+  return {name,ingredients:list(r.i).map(x=>str(x,1000)).filter(Boolean),instructions:list(r.d).map(x=>Array.isArray(x)?{type:'section',text:str(x[0],500)}:{type:'step',text:str(x,8000)}).filter(x=>x.text),notes:str(r.o,30000),
+   prep:mins(r.p),cook:mins(r.c),total:mins(r.t),marinate:str(r.m,60),servings:serves>=1&&serves<=999?serves:'',url:recipeReferenceUrl(str(r.u,3000))};
+ }catch(error){throw Error(error?.message==='old'?'This browser is too old to open a shared recipe. Update it and try again.':'This recipe link is not complete. It may have been cut off on the way. Ask for it again, or for the recipe as text.')}
+}
+function sharedLinkMeal(item){
+ const record={name:item.name,labels:[],groceryDefaultAll:true,groceryStaplesOff:true,url:item.url,originalRecipeUrl:item.url,ingredients:item.ingredients,instructions:item.instructions,notes:item.notes,prep:item.prep,cook:item.cook,total:item.total,marinate:item.marinate,cat:'',clippedRecipe:true,rotation:!appPlansMeals()};
+ if(item.servings)record.servings=item.servings;return record;
+}
+/* An iPhone opens links in Safari, which keeps its own recipes apart from the app on the Home Screen */
+function sharedLinkNeedsCopy(){return navigator.standalone===false&&navigator.maxTouchPoints>1}
+function showSharedRecipe(item,link=''){
+ const d=compactMealDialog(item.name,'Shared recipe: '+item.name);d.shade.classList.add('shared-recipe');const body=document.createElement('div');body.className='shared-recipe-body';body.tabIndex=0;body.setAttribute('role','group');body.setAttribute('aria-label','Recipe');
+ const add=(tag,text,cls='',into=body)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=text;into.append(e);return e},mins=n=>time(n);
+ add('p','Someone shared this recipe with you.','muted');
+ const same=savedRecipeWithUrl(item.url)||meals.find(m=>!m.deletedRecipe&&!m.temporaryMeal&&!m._scheduledEditorDraft&&String(m.name||'').trim().toLowerCase()===item.name.toLowerCase());
+ if(same)add('p','You already have this recipe'+(String(same.name||'').trim().toLowerCase()===item.name.toLowerCase()||!same.name?'':', named '+same.name)+'. Saving adds a second copy.','shared-recipe-have');
+ const facts=[item.servings&&'Serves '+item.servings,item.prep&&mins(item.prep)+' prep',item.cook&&mins(item.cook)+' cook',item.total&&mins(item.total)+' total',item.marinate&&(/^\d+$/.test(item.marinate)?mins(Number(item.marinate)):item.marinate)+' marinate'].filter(Boolean);if(facts.length)add('p',facts.join(' · '),'shared-recipe-facts');
+ add('h2','Ingredients');if(item.ingredients.length){const ul=add('ul','');for(const line of item.ingredients)add('li',line,'',ul)}else add('p','No ingredients.','muted');
+ add('h2','Steps');let ol=null;for(const step of item.instructions){if(step.type==='section'){add('h3',step.text);ol=null;continue}ol??=add('ol','');add('li',step.text,'',ol)}if(!item.instructions.length)add('p','No steps.','muted');
+ if(item.notes){add('h2','Notes');add('p',item.notes,'shared-recipe-notes')}
+ if(item.url){const a=add('a','View original recipe','recipe-original');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer'}
+ const foot=document.createElement('div');foot.className='shared-recipe-foot';const button=(label,cls,run)=>{const b=add('button',label,cls,foot);b.type='button';b.onclick=run};
+ const save=async()=>{d.close();await groupHistorySettled;saveSharedRecipe(item)};
+ if(link&&sharedLinkNeedsCopy()){
+  add('p','Is Meal Rotation on your Home Screen? Tap Copy for the app. Then in the app, tap + on Recipes and Paste text.','muted',foot);
+  button('Save here','onboarding-secondary',save);button('Copy for the app','onboarding-primary',async()=>aiToast(await copyAskAiText(link)?'Copied. Now open Meal Rotation from your Home Screen.':'Could not copy the recipe.'));
+ }else{button('Not now','onboarding-secondary',()=>d.close());button('Save to my recipes','onboarding-primary',save)}
+ d.box.append(body,foot);return d;
+}
+function saveSharedRecipe(item){
+ if(isOnboardingZeroState()){/* a new person: the recipe waits in setup with the ones they bring in, so setup still runs */
+  if(!obFlow){resetObFlow();loadObDraft()}const raw=setupSlimItem({...item,recipeIngredient:item.ingredients,recipeInstructions:item.instructions});obFlow.imported=[...(obFlow.imported||[]),raw];obFlow.singles.add(raw);saveObDraft();renderOnboardingWelcome();aiToast('Saved. It will be with your recipes when setup is done.');return}
+ const undoBase=history.length;snapshot();const meal={...sharedLinkMeal(item),id:id++};meals.push(meal);persist();render();openSavedMealRecipe(meal,null);showServingUndoToast('Saved to Clipped recipes',()=>{if(recipeViewer?.mealId===String(meal.id)&&!meals.includes(meal))closeRecipeViewer()},null,undoBase);if(typeof stackAppToasts==='function')stackAppToasts();
+}
+async function openSharedLink(text){
+ let item;try{item=await readSharedLink(text)}catch(error){showAppMessage(error.message);return false}
+ if(recipeViewer&&typeof closeRecipeViewer==='function')closeRecipeViewer();showSharedRecipe(item,String(text).match(/https?:\/\/[^\s<>"]+/i)?.[0]||'');return true;
+}
+async function sendRecipeLink(meal,link){
+ const url=await link,name=String(meal.name||'Recipe').trim(),copy=async()=>aiToast(await copyAskAiText(url)?'Link copied. Paste it into a message.':'Could not copy the link.');
+ if(typeof navigator.share!=='function')return copy();
+ try{await navigator.share({title:name,text:name+'\nOpen it in Meal Rotation:',url})}catch(e){if(e?.name!=='AbortError')await copy()}
+}
+function shareRecipe(meal){
+ const from=document.activeElement,link=shareRecipeLink(meal),d=compactMealDialog('Share recipe','Share recipe',{sheet:true});d.box.classList.add('meal-options-compact','share-recipe-sheet');d.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');d.box.querySelector('button')?.setAttribute('aria-label','Close share recipe');
+ const row=(icon,label,note,action)=>{const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action meal-option-row more-option-row';b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span><span class="muted share-recipe-note"></span></span>';b.querySelector('.more-option-label').textContent=label;b.querySelector('.share-recipe-note').textContent=note;b.onclick=()=>d.run(()=>{from?.isConnected&&from.focus?.({preventScroll:true,focusVisible:false});return action()});d.box.append(b);return b};
+ const send=row('<path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>','Send a link','They tap it and save the recipe',()=>sendRecipeLink(meal,link));
+ row('<path d="M5 6h14M5 12h14M5 18h9"/>','Send as text','To read or paste anywhere',()=>typeof navigator.share==='function'?sendRecipeToApp(meal):copyRecipeText(meal));
+ link.then(url=>{if(url.length>SHARE_LINK_LONG)send.querySelector('.share-recipe-note').textContent='This recipe is long, so some apps may cut the link off'});
+}
 function buildRecipeTitleHeader(view,meal,multiplier){
  const header=document.createElement('div');header.className='recipe-header';
 

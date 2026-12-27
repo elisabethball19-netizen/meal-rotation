@@ -4312,3 +4312,14 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .print-week-panel .print-label{margin:14px 0 2px;font-size:14px;font-weight:650;color:#626970}.print-week-panel .recipe-bulk-choice small{display:block;font-size:13px;color:#69707d}
 .print-layout-icon{flex:none;width:28px;height:28px;margin-left:auto;fill:none;stroke:#555;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .print-week-panel .print-shop{display:flex;align-items:center;margin-top:16px}.print-help-text{margin:0 0 8px;font-size:15px;line-height:1.45}ul.print-help-text{padding-left:20px}ul.print-help-text li{margin:6px 0}
+/* v1063 (O51): Share recipe sheet, and a shared recipe shown before it is saved (full page, the recipe page's sizes) */
+.share-recipe-note{display:block;font-size:13px;font-weight:400;line-height:1.3;margin-top:2px}
+.recipe-timer-dialog.shared-recipe{padding:0;background:#fff}
+.recipe-timer-dialog.shared-recipe>div{width:100%;max-width:760px;height:100%;max-height:none;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 0;border-radius:0;box-shadow:none;box-sizing:border-box;display:flex;flex-direction:column;gap:0;overflow:hidden}
+.shared-recipe>div>div:first-child{align-items:flex-start;flex:none}.shared-recipe>div>div:first-child>button{margin-top:-9px}
+.shared-recipe-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;color:#242424;font-size:calc(17px * var(--meal-text-factor,1));line-height:1.5;outline:0;padding-bottom:20px}
+.shared-recipe-body h2{font-size:calc(20px * var(--meal-text-factor,1));margin:26px 0 10px}.shared-recipe-body h3{font-size:calc(17px * var(--meal-text-factor,1));margin:22px 0 10px}
+.shared-recipe-body ul{list-style:none;margin:0;padding:0}.shared-recipe-body ol{margin:0;padding-left:28px}.shared-recipe-body ul li{padding:3px 2px}.shared-recipe-body ol li{padding:4px 2px;white-space:pre-wrap}.shared-recipe-body ol li+li{margin-top:12px}
+.shared-recipe-body p{margin:8px 0 0}.shared-recipe-body .muted,.shared-recipe-facts,.shared-recipe-have{font-size:calc(14px * var(--meal-text-factor,1))}.shared-recipe-facts{color:#637080}.shared-recipe-have{padding:8px 12px;border-radius:8px;background:#e9f4ee}
+.shared-recipe-body .shared-recipe-notes{margin:0;font-size:calc(16px * var(--meal-text-factor,1));line-height:1.6;white-space:pre-wrap}.shared-recipe-body .recipe-original{display:inline-block;margin:26px 0 0;color:#327453}
+.shared-recipe-foot{flex:none;display:flex;flex-wrap:wrap;gap:10px;margin:0 -20px;padding:10px 20px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #ddd}.shared-recipe-foot p{flex:1 0 100%;margin:0;font-size:14px}.shared-recipe-foot button{flex:1 1 0;min-height:48px;margin:0;width:auto}.shared-recipe-foot .onboarding-primary{flex-grow:1.6}
