@@ -23934,7 +23934,7 @@ function leftoverTaskRows(real,plan,entries,preview){
  for(const night of week.nights.values())if(night.frozen&&night.name)row({day:night.day,cat:null,meal:night.meal||{id:night.mealId,name:night.name}},night.day,{id:'leftover-thaw',description:'Defrost '+night.name,daysBefore:1,leftover:'thaw'});
  return rows;
 }
-/* The Scale window's 'Eat it on' circles (her note 2026-12-24: each in its day's own color). Tapping one works the week out again, so the circles
+/* The Scale window's 'Eat the leftovers on' circles (her note 2026-12-24: each in its day's own color). Tapping one works the week out again, so the circles
    always show what will be saved. Returns null when leftovers are not in use for this meal. */
 function leftoverEatRow({meal,context,onChange}){
  if(!context||context.parentId||String(context.planId)!==String(activePlanId)||meal.temporaryMeal)return null;
@@ -23943,9 +23943,9 @@ function leftoverEatRow({meal,context,onChange}){
  const work=()=>{const picks={...saved};for(const [day,value]of Object.entries(changes))if(value===null)delete picks[day];else picks[day]=value;
   let entries=source.entries.filter(entry=>!entry.batchExtra&&!(changes[entry.day]!=null));if(base)for(const [day,value]of Object.entries(changes))if(value===null&&!entries.some(entry=>entry.day===day))entries=entries.concat(base.filter(entry=>entry.day===day&&!entry.batchExtra));
   return leftoverWeek({...plan,leftoverPicksV1:{...leftoverRecord(plan.leftoverPicksV1),[week]:picks}},entries)};
- const find=result=>result.cooks.get(context.day)?.recipes.find(recipe=>String(recipe.meal.id)===id);let now=work();if(!find(now))return null;
- const box=document.createElement('div');box.className='leftover-eat-on';const label=document.createElement('div');label.className='leftover-eat-label';label.textContent='Eat it on';const row=document.createElement('div');row.className='leftover-day-circles';box.append(label,row);
- const flagged=leftoverDays(plan),at=days.indexOf(context.day),draw=()=>{row.replaceChildren();const recipe=find(now),eaten=new Set([...(recipe?.extra?[]:[context.day]),...(recipe?.nights||[]).map(night=>night.day)]);
+ const find=result=>result.cooks.get(context.day)?.recipes.find(recipe=>String(recipe.meal.id)===id);let now=work();if(!find(now)||!now.nights.size)return null;/* S334: only in a week with leftovers nights, also when a night changed by hand went back to a group */
+ const box=document.createElement('div');box.className='leftover-eat-on';const label=document.createElement('div');label.className='leftover-eat-label';label.textContent='Eat the leftovers on';const row=document.createElement('div');row.className='leftover-day-circles';box.append(label,row);
+ const flagged=leftoverDays(plan),at=days.indexOf(context.day),draw=()=>{row.replaceChildren();const recipe=find(now),eaten=new Set((recipe?.nights||[]).map(night=>night.day));/* S334: the cooking day itself is not lit, nothing is left over yet */
   for(const day of days){const on=eaten.has(day),index=days.indexOf(day),fixed=index<=at||cookingLocalDate(cookingDateInWeek(day,start))<today||preview&&!flagged.includes(day)&&!Object.hasOwn(saved,day),b=document.createElement('button');b.type='button';b.className='leftover-day-circle';b.textContent=day.slice(0,3);b.setAttribute('aria-label',day);b.setAttribute('aria-pressed',String(on));b.disabled=fixed;if(on)b.style.background=colorForDay(day);b.onclick=()=>toggle(day,on);row.append(b)}};
  const toggle=(day,on)=>{
   if(!on)changes[day]=id;else{
