@@ -46,6 +46,19 @@ def run(browser, name, week):
     merged('Onions').locator('.grocery-ingredient-name').first.click(); wait(); merged('Onions').locator('.grocery-unmerge').tap(); wait(); assert merge()['apart'] == ['onion'] and not merged('Onions').count()
     drag(row('1 onion'), **into(row('2 onions'), 'lit')); assert merge() == NONE and merged('Onions').count() == 1 and 'Merged into Onions.' in toast(), (merge(), toast())
     undo(); draw(); assert merge()['apart'] == ['onion'] and not merged('Onions').count()
+    # S345: as a finger does it: held off-center, shaky, past the item and back to where it is now. The item aimed at stays put, so it lights up
+    for grab, back in ((8, 0), (34, 0), (12, 14), (30, 30)) if week == 'this' else ():
+        for a_, b_ in (('1 onion', 'Bananas'), ('Bananas', '1 onion'), ('Bananas', 'Oat milk')):
+            el, on = row(a_), row(b_); el.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})"); wait(60); b = el.bounding_box(); x, y = b['x'] + 60, b['y'] + grab; finger('touchStart', x, y); wait(620); down = mid(on) > y; at = mid(on) + (back if down else -back)
+            for i in range(1, 13): finger('touchMove', x + i % 3, y + (at - y) * i / 12); wait(20)
+            for _ in range(2 if back else 0):
+                wait(120); to = mid(on)
+                for i in range(1, 5): finger('touchMove', x, at + (to - at) * i / 4); wait(25)
+                at = to
+            for i in range(12): finger('touchMove', x + i % 2 * 2, at + (3 if i % 2 else -3)); wait(40)
+            assert p.locator('.grocery-merge-into').evaluate_all('e=>e.map(x=>x.dataset.shopText)') == [b_], (a_, b_, grab, back); finger('touchCancel'); wait(150)
+    # let go at once on the middle of an item: it moves, and does not merge
+    was = merge(); drag(row('Bananas'), lambda: mid(row('1 onion'))); assert merge() == was; undo(); draw()
     # nothing merges by accident: passing over without a pause, a pause and then away, a cancelled drag
     drag(row('1 onion'), low(row('Bananas'))); assert merge()['apart'] == ['onion'] and not merge()['groups'] and names('produce').index('1 onion') > names('produce').index('Bananas') - 1
     el, on = row('1 onion'), row('Bananas'); b = el.bounding_box(); x, y = b['x'] + 60, b['y'] + 16; finger('touchStart', x, y); wait(650); goal = mid(on)
