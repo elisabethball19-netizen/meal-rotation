@@ -5099,7 +5099,7 @@ function openRotationSetup(recipe=null,groupChoice=null){
 function renderEmptyMealGroups(list){
  const section=document.createElement('section');section.className='master-categories empty-meal-groups';section.setAttribute('aria-label','Recipes');const title=document.createElement('h2');title.textContent='Recipes';
  const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();const lead=document.createElement('p');lead.className='muted example-groups-lead';lead.textContent='Not sure how to group your recipes?';
- section.append(title,recipeStartActions(),lead,ex);list.append(section);
+ section.append(title,recipeStartActions(),lead,ex);if(kitchenNotesSaved()?.length){/* O48: her own notes stay in reach without recipes */const box=document.createElement('section'),name=document.createElement('strong'),body=document.createElement('div');box.className='kitchen-notes-alone';name.className='master-group-section-name';name.textContent='Kitchen notes';renderKitchenNotes(body,kitchenNotes());box.append(name,body);section.append(box)}list.append(section);
 }
 function recipeStartActions(startupDialog=null){
  const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:12px';
@@ -5130,7 +5130,7 @@ function appendFirstRecipePrompt(parent){
 }
 // Batch 4: section open/closed state is a UI preference. Kept while using the app and across refresh;
 // resets (Weekly open, others closed) after 5+ minutes in the background.
-const groupPageSectionsKey='mealRotationGroupPageSectionsV1',groupPageSectionDefaults={weekly:true,other:false,ai:false,clipped:false,unassigned:false},GROUP_SECTION_RESET_MS=5*60*1000;
+const groupPageSectionsKey='mealRotationGroupPageSectionsV1',groupPageSectionDefaults={weekly:true,other:false,ai:false,clipped:false,unassigned:false,notes:false},GROUP_SECTION_RESET_MS=5*60*1000;
 function readGroupPageSections(){try{const v=JSON.parse(localStorage.getItem(groupPageSectionsKey)||'null');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
 function writeGroupPageSections(v){try{localStorage.setItem(groupPageSectionsKey,JSON.stringify(v))}catch(e){}}
 function groupPageSectionOpen(key){const v=readGroupPageSections();return typeof v[key]==='boolean'?v[key]:groupPageSectionDefaults[key]}
@@ -5249,16 +5249,18 @@ function groupsPageSearchBox(){
  const draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value);if(!q)return;
   const groups=groupHits(q);
   for(const cat of groups){const b=document.createElement('button');b.type='button';b.className='groups-search-result groups-search-group';b.dataset.group=cat;const name=document.createElement('span');name.className='groups-search-name';name.textContent=cat;const meta=document.createElement('span');meta.className='groups-search-meta';const n=masterRecipeOrder(cat).length;meta.textContent='Meal group · '+n+(n===1?' meal':' meals');b.append(name,meta);b.onclick=()=>goToFoundGroup(cat);list.append(b)}
+  /* O48: notes named like the search come before the meals, notes that only mention it after them */const notes=kitchenNoteHits(q),showNotes=found=>{for(const note of found)list.append(kitchenNoteSearchRow(note,async()=>{closeResults('now');await groupHistorySettled;openKitchenNote(note.id)}))};showNotes(notes.title);
   const matches=meals.filter(m=>!m.leftoversCard&&(mealMatchesSearch(m,q,groupsPageSearchIngredients)||mealLabelHit(m,q)));
   const byName=new Set(matches.filter(m=>mealMatchesSearch(m,q,false)).map(m=>m.id)),rank=m=>byName.has(m.id)?0:mealLabelHit(m,q)?1:2,live=searchInRotationOrder();/* S231 (her ask 2026-12-20 6:55 PM): meals in rotation first */matches.sort((a,b)=>live(a)-live(b)||rank(a)-rank(b)||String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'}));
   const seen=new Set(),rows=matches.filter(m=>{const k=sharedRecipeIdentity(m);if(seen.has(k))return false;seen.add(k);return true});
-  if(!rows.length){if(!groups.length){const none=document.createElement('p');none.className='muted groups-search-none';none.textContent='No matching meals or groups.';list.append(none)}return}
+  if(!rows.length){showNotes(notes.text);if(!groups.length&&!notes.title.length&&!notes.text.length){const none=document.createElement('p');none.className='muted groups-search-none';none.textContent='No matching meals or groups.';list.append(none)}return}
   for(const m of rows){const b=document.createElement('button');b.type='button';b.className='groups-search-result';b.dataset.mealId=String(m.id);const name=document.createElement('span');name.className='groups-search-name';name.textContent=m.name||'Untitled meal';const key=sharedRecipeIdentity(m),where=[...new Set(meals.filter(x=>sharedRecipeIdentity(x)===key).map(x=>x.cat||(x.aiRecipe?'AI recipes':x.clippedRecipe?'Clipped recipes':'Unassigned meals')))].join(', ');const meta=document.createElement('span');meta.className='groups-search-meta';/* v875 (her note 2026-12-19 2:18 PM): In rotation / Paused only where the group has those sections (not Clipped, AI, Unassigned or groups without a rotation) */const sectioned=meals.some(x=>sharedRecipeIdentity(x)===key&&x.cat&&groupHasStatuses(x.cat));meta.textContent=where+(sectioned?' · '+recipeStatusLabel(recipeStatus(m)):'');b.append(name,meta);
    if(!byName.has(m.id)){const tag=mealLabelHit(m,q),hit=tag?'Tag: '+tag:mealIngredientHit(m,q)&&'Ingredient: '+mealIngredientHit(m,q);if(hit){const h=document.createElement('span');h.className='groups-search-meta groups-search-hit';h.textContent=hit;b.append(h)}}
    b.onclick=()=>open(m);
    /* v941 (her ask 2026-12-23 3:34 PM): the old Search meals pop-up's arrow is back; it goes to the meal in its group instead of the recipe */
    const locate=document.createElement('button');locate.type='button';locate.className='iconbtn recipe-search-locate';setIconButton(locate,'move','Show '+(m.name||'Untitled meal')+' in its group');locate.onclick=()=>showInGroup(m);
    const row=document.createElement('div');row.className='groups-search-row';row.append(b,locate);list.append(row)}
+  showNotes(notes.text);
  };
  /* S228 (her note 9:16 PM): the X shows as soon as the search is open, to close it */
  const start=()=>{fullHeight=Math.max(fullHeight,viewHeight());if(!layer){draw();openResults()}};
@@ -5322,6 +5324,166 @@ function groupsPageFilterBox(){
  row.append(input,close);return row;
 }
 function openGroupsFilter(){groupsFilterOpen=true;renderList();requestAnimationFrame(()=>{const f=document.querySelector('.groups-page-filter');if(f){f.focus({preventScroll:true});f.scrollIntoView({block:'nearest'})}})}
+/* O48 (her ask 2026-12-26 7:59 PM Boise, go 8:01 PM): Kitchen notes, for reference lists that are not recipes. They sit at the bottom of the Recipes page and open from
+   inside a recipe. Notes are never meals, so nothing plans, counts, suggests or shops for them.
+   mealRotationKitchenNotesV1: [{id,title,text,table?:{head:[],rows:[[]]},updatedAt}] in her order. While the key is missing the ready-made notes below show (her asks
+   8:03 and 8:04 PM); the first change saves the whole list, so a deleted one never comes back by itself. In captureState (Undo) and in backups like every other key. */
+const KITCHEN_NOTES_KEY='mealRotationKitchenNotesV1',KITCHEN_NOTE_MAX={title:120,text:8000,cell:200,rows:120,columns:6};
+const kitchenNoteIcon='<rect x="5.5" y="3" width="14.5" height="18" rx="2"/><path d="M3.5 8h4M3.5 12h4M3.5 16h4M11 8.500h5.5M11 12.500h5.5"/>';
+/* Numbers checked 2026-12-26: FoodSafety.gov (cooking temperatures reviewed 2024-11-21, cold storage chart), NIST metric kitchen pages, King Arthur Baking weight chart,
+   University of Missouri MP564 and University of Nebraska substitutions, Whole Grains Council and Betty Crocker grain charts. */
+const KITCHEN_STARTER_NOTES=[
+ {id:'starter-temps',title:'Safe cooking temperatures',text:'Measure in the thickest part, away from bone. These are the temperatures where the food is safe as soon as it gets there (after the rest, where one is listed).\n\nChicken can also be safe a little below 165°F, but only if the whole piece stays at that lower temperature long enough. A chart of holding times shows how long.\n\nSource: FoodSafety.gov',
+  table:{head:['Food','Temperature'],rows:[['Chicken and turkey, whole, pieces or ground','165°F (74°C)'],['Steaks, chops and roasts: beef, pork, lamb, veal','145°F (63°C), then rest 3 minutes'],['Ground beef, pork, lamb and sausage','160°F (71°C)'],['Raw ham','145°F (63°C), then rest 3 minutes'],['Fish','145°F (63°C), or until it flakes easily'],['Shrimp, crab, lobster, scallops','Until pearly or white, not see-through'],['Clams, oysters, mussels','Until the shells open'],['Egg dishes, like quiche','160°F (71°C)'],['Casseroles','165°F (74°C)'],['Leftovers','165°F (74°C)']]}},
+ {id:'starter-storage',title:'How long food keeps',text:'For a fridge at 40°F (4°C) or colder and a freezer at 0°F (-18°C). Freezer times are about taste; food that stays frozen is still safe after them.\n\nSource: FoodSafety.gov',
+  table:{head:['Food','Fridge','Freezer'],rows:[['Leftovers, cooked meat or poultry','3–4 days','2–6 months'],['Soups and stews','3–4 days','2–3 months'],['Pizza','3–4 days','1–2 months'],['Raw ground meat or poultry','1–2 days','3–4 months'],['Raw chicken or turkey, pieces','1–2 days','9 months'],['Raw chicken or turkey, whole','1–2 days','1 year'],['Raw steaks, chops, roasts','3–5 days','4–12 months'],['Raw sausage','1–2 days','1–2 months'],['Salmon and tuna, raw','1–3 days','2–3 months'],['Bacon','1 week','1 month'],['Lunch meat, opened or sliced','3–5 days','1–2 months'],['Hot dogs, opened','1 week','1–2 months'],['Eggs in the shell','3–5 weeks','Don’t freeze'],['Hard-boiled eggs','1 week','Don’t freeze'],['Egg, chicken, tuna or pasta salad','3–4 days','Doesn’t freeze well']]}},
+ {id:'starter-measures',title:'Cups, spoons, ounces and grams',text:'Metric amounts are rounded. Weights are for American recipes.\n\nSources: NIST, King Arthur Baking',
+  table:{head:['Amount','Same as','Metric'],rows:[['1 tablespoon','3 teaspoons','15 ml'],['¼ cup','4 tablespoons','60 ml'],['⅓ cup','5 tablespoons + 1 teaspoon','80 ml'],['½ cup','8 tablespoons','120 ml'],['1 cup','16 tablespoons, 8 fluid ounces','240 ml'],['1 pint','2 cups','480 ml'],['1 quart','4 cups','950 ml'],['1 gallon','4 quarts','3.8 liters'],['1 ounce','','28 g'],['1 pound','16 ounces','454 g'],['1 cup all-purpose flour','4¼ ounces','120 g'],['1 cup sugar','7 ounces','198 g'],['1 cup packed brown sugar','7½ ounces','213 g'],['1 cup powdered sugar','4 ounces','113 g'],['1 stick butter','½ cup, 4 ounces','113 g']]}},
+ {id:'starter-oven',title:'Oven temperatures',text:'Celsius is rounded to the nearest 10, like most oven dials.\n\nSource: NIST',
+  table:{head:['Fahrenheit','Celsius','Old recipes say'],rows:[['250°F','120°C','Very slow'],['300°F','150°C','Slow'],['325°F','160°C','Slow'],['350°F','180°C','Moderate'],['375°F','190°C','Moderate'],['400°F','200°C','Hot'],['425°F','220°C','Hot'],['450°F','230°C','Very hot'],['500°F','260°C','Very hot']]}},
+ {id:'starter-swaps',title:'Common substitutions',text:'Sources: University of Missouri Extension, University of Nebraska–Lincoln',
+  table:{head:['If you need','Use'],rows:[['1 cup buttermilk','1 tablespoon lemon juice or vinegar, plus milk to make 1 cup. Wait 5 minutes. Or 1 cup plain yogurt'],['1 teaspoon baking powder','⅓ teaspoon baking soda + ½ teaspoon cream of tartar'],['1 cup self-rising flour','1 cup minus 2 teaspoons all-purpose flour, 1½ teaspoons baking powder, ½ teaspoon salt'],['1 cup cake flour','1 cup minus 2 tablespoons all-purpose flour'],['1 tablespoon cornstarch, to thicken','2 tablespoons all-purpose flour'],['1 egg, in baking','1 tablespoon ground flaxseed + 3 tablespoons water. Wait 5 minutes'],['1 cup heavy cream, not for whipping','¾ cup milk + ⅓ cup butter'],['1 cup half-and-half','1 cup evaporated milk'],['1 cup sour cream','1 cup plain yogurt'],['1 cup packed brown sugar','1 cup white sugar'],['1 ounce unsweetened chocolate','3 tablespoons cocoa + 1 tablespoon butter or oil'],['1 tablespoon fresh herbs','1 teaspoon dried herbs'],['1 small clove garlic','⅛ teaspoon garlic powder'],['1 teaspoon lemon juice','½ teaspoon vinegar'],['1 cup broth','1 bouillon cube + 1 cup boiling water']]}},
+ {id:'starter-grains',title:'Cooking rice and grains',text:'For 1 cup dry, simmered with the lid on. If the package says something different, go by the package.\n\nSources: Whole Grains Council, Betty Crocker',
+  table:{head:['Grain','Water','Time','Makes'],rows:[['White rice, long grain','2 cups','15 min','3 cups'],['Jasmine rice','1¾ cups','15–20 min','3 cups'],['Basmati rice','1½ cups','15–20 min','3 cups'],['Brown rice','2½ cups','45 min','3–4 cups'],['Wild rice','3 cups','45–55 min','3½ cups'],['Quinoa','2 cups','12–15 min','3 cups'],['Bulgur','2 cups','10–12 min','3 cups'],['Barley, hulled','3 cups','45–60 min','3½ cups'],['Millet','2½ cups','20 min','4 cups'],['Steel-cut oats','4 cups','20 min','4 cups']]}}
+];
+function kitchenNotesSaved(){try{const list=JSON.parse(tipStorage().getItem(KITCHEN_NOTES_KEY)||'null');validateKitchenNotes(list);return list}catch(e){return null}}
+function kitchenNotes(){return kitchenNotesSaved()||JSON.parse(JSON.stringify(KITCHEN_STARTER_NOTES))}
+function writeKitchenNotes(list){validateKitchenNotes(list);tipStorage().setItem(KITCHEN_NOTES_KEY,JSON.stringify(list))}
+/* one Undo step; message shows the Undo note */
+function commitKitchenNotes(list,message='',open=null){snapshot();writeKitchenNotes(list);refreshKitchenNotes();if(message)showServingUndoToast(message,refreshKitchenNotes,open)}
+function refreshKitchenNotes(){syncKitchenNotesButton();if(!showTop&&masterCategoriesView&&editId===null)renderList({readOnly:true})}
+/* the notes button in the recipe page's tools */
+function syncKitchenNotesButton(){const any=kitchenNotes().length>0;document.querySelectorAll('.recipe-kitchen-notes').forEach(b=>{b.hidden=!any})}
+function kitchenNoteWords(note){return [note.text,...(note.table?[...(note.table.head||[]),...note.table.rows.flat()]:[])].join(' ')}
+/* every typed word has to start a word of the name ('title') or of the note ('text') */
+function kitchenNoteHits(query){
+ const words=searchWords(query),found={title:[],text:[]};if(!words.length)return found;const has=(value,all)=>{const own=searchWords(value);return all.every(w=>own.some(o=>o.startsWith(w)||singularSearchWord(o)===singularSearchWord(w)))};
+ for(const note of kitchenNotes()){if(has(note.title,words))found.title.push(note);else if(normalizeSearchText(query).length>1&&has(note.title+' '+kitchenNoteWords(note),words))found.text.push(note)}return found;
+}
+function kitchenNoteSearchRow(note,action){const b=document.createElement('button');b.type='button';b.className='groups-search-result kitchen-note-result';b.dataset.kitchenNote=note.id;const name=document.createElement('span'),meta=document.createElement('span');name.className='groups-search-name';name.textContent=note.title;meta.className='groups-search-meta';meta.textContent='Kitchen note';b.append(name,meta);b.onclick=action;return b}
+
+/* Turns lines into rows and columns: tabs, |, a temperature with its Celsius run into the next words ('153°F (67.2°C)1.3 minutes'), =, dashes, colons, wide spaces.
+   Lines that don't fit stay as text. Returns null when fewer than two lines line up. */
+function kitchenNoteSplitLine(line){
+ const clean=cells=>cells.map(c=>c.trim()),t=line.match(/^(\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*°?\s*F)\s*\(\s*(\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*°?\s*C)\s*\)\s*[:=–—|-]?\s*(\S.*)?$/i);
+ if(line.includes('\t'))return ['tab',clean(line.split(/\t+/))];
+ if(line.includes('|')){const cells=clean(line.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|'));return cells.every(c=>/^:?-*:?$/.test(c))?['rule',[]]:['bar',cells]}
+ if(t)return ['temp',clean([t[1],t[2],t[3]||''])];
+ for(const [kind,pattern]of [['equals',/^(.+?)\s*=\s*(.+)$/],['dash',/^(.+?)\s+[-–—]\s+(.+)$/],['colon',/^([^:]{1,60}):\s+(.+)$/],['spaces',/^(\S.*?)\s{2,}(\S.*)$/],['bracket',/^(.+?\))(?=[^\s.,;:)])(.+)$/]]){const m=line.match(pattern);if(m)return [kind,clean([m[1],m[2]])]}
+ return null;
+}
+function kitchenNoteTable(text){
+ const lines=String(text||'').split('\n').map(line=>{const raw=line.trim();return {raw,cut:raw&&!/https?:\/\//i.test(raw)?kitchenNoteSplitLine(raw):null}}),sets=new Map();
+ for(const {cut}of lines)if(cut&&cut[0]!=='rule'&&cut[1].length>1&&cut[1].length<=KITCHEN_NOTE_MAX.columns){const key=cut[0]+cut[1].length;sets.set(key,(sets.get(key)||0)+1)}
+ const best=[...sets].sort((a,b)=>b[1]-a[1])[0];if(!best||best[1]<2||best[1]>KITCHEN_NOTE_MAX.rows)return null;
+ const fits=line=>line.cut&&line.cut[0]+line.cut[1].length===best[0],rows=lines.filter(fits).map(l=>l.cut[1].map(c=>c.slice(0,KITCHEN_NOTE_MAX.cell)));let head=rows[0].map(()=>'');
+ if(best[0]==='temp3'){head=['Fahrenheit','Celsius',rows.every(r=>/\b(?:sec|min|hour|hr)/i.test(r[2]))?'Time':''];if(rows.every(r=>!r[2])){head.pop();rows.forEach(r=>r.pop())}}
+ else if(lines.some(l=>l.cut?.[0]==='rule')&&rows.length>1)head=rows.shift();
+ return {text:lines.filter(l=>!fits(l)&&l.cut?.[0]!=='rule').map(l=>l.raw).join('\n').replace(/\n{3,}/g,'\n\n').trim(),table:{head,rows},share:best[1]/lines.filter(l=>l.raw).length};
+}
+/* empty rows and columns go; null when nothing is left */
+function kitchenNoteTidyTable(table){
+ if(!table)return null;const cell=c=>String(c??'').replace(/\s+/g,' ').trim().slice(0,KITCHEN_NOTE_MAX.cell);let head=(table.head||[]).map(cell),rows=table.rows.map(r=>r.map(cell)).filter(r=>r.some(Boolean));if(!rows.length)return null;
+ const keep=head.map((h,i)=>!!h||rows.some(r=>r[i])),pick=r=>r.filter((c,i)=>keep[i]);return {head:pick(head),rows:rows.map(pick)};
+}
+function kitchenNoteFromRecipe(meal){
+ const steps=instructionBlocks(meal.instructions).map(b=>String(b.text||'').trim()).filter(Boolean),items=(meal.ingredients||[]).map(x=>String(x).trim()).filter(Boolean),notes=String(meal.notes||'').trim(),link=recipeOriginalUrl(meal);
+ const both=items.length&&steps.length,text=[items.length?(both?'Ingredients\n':'')+items.join('\n'):'',steps.length?(both?'Steps\n':'')+steps.join('\n'):'',notes,link].filter(Boolean).join('\n\n'),split=kitchenNoteTable(text),whole=split&&split.table.rows.length>2&&split.share>=.5;
+ return {title:String(meal.name||'').trim().slice(0,KITCHEN_NOTE_MAX.title),text:(whole?split.text:text).slice(0,KITCHEN_NOTE_MAX.text),table:whole?split.table:null};
+}
+
+/* The section's rows on the Recipes page: tap to read, hold to move. */
+function renderKitchenNotes(body,notes,filtered=false){
+ if(!filtered&&notes.length>1&&typeof pageTip==='function'){const tip=pageTip('groups-notes-tip','groups',['Tap a note to read it. Hold it to move it.'],true);if(tip)body.append(tip)}
+ const list=document.createElement('div');list.className='kitchen-note-list';
+ for(const note of notes){const row=document.createElement('button');row.type='button';row.className='kitchen-note-row';row.dataset.kitchenNote=note.id;row.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+kitchenNoteIcon+'</svg><strong></strong>';row.querySelector('strong').textContent=note.title;row.onclick=()=>openKitchenNote(note.id);list.append(row)}
+ body.append(list);if(filtered)return;
+ const add=document.createElement('button');add.type='button';add.className='kitchen-note-row kitchen-note-add';add.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.add+'</svg><span>Add a note</span>';add.onclick=openAddKitchenNote;body.append(add);
+ const order=()=>[...list.children].map(r=>r.dataset.kitchenNote);
+ installGroceryDragging(list,{pick:target=>{const row=target.closest('.kitchen-note-row');return row&&list.children.length>1?{row}:null},
+  place:d=>{const y=d.y-d.offset+d.height/2,next=[...list.children].filter(r=>r!==d.row).find(r=>{const box=r.getBoundingClientRect();return y<box.top+box.height/2})||null;if(d.row.nextElementSibling!==next)list.insertBefore(d.row,next)},
+  drop:()=>{const ids=order(),now=kitchenNotes();if(ids.join('\n')===now.map(n=>n.id).join('\n'))return;const moved=ids.map(id=>now.find(n=>n.id===id)).filter(Boolean);if(moved.length!==now.length){refreshKitchenNotes();return}commitKitchenNotes(moved,'Notes rearranged.')},
+  cancel:refreshKitchenNotes});
+}
+function kitchenNoteRow(box,dialog,icon,label,action){const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(async()=>{await groupHistorySettled;await action()});box.append(button);return button}
+function openAddKitchenNote(){
+ const dialog=compactMealDialog('Add a note','Add a note',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');
+ kitchenNoteRow(dialog.box,dialog,appIconSvg.rename,'Write a note',()=>openKitchenNoteEditor(null));
+ if(kitchenNoteRecipes().length)kitchenNoteRow(dialog.box,dialog,appIconSvg.book,'Turn a recipe into a note',openRecipeToNotePicker);
+ const missing=KITCHEN_STARTER_NOTES.filter(s=>!kitchenNotes().some(n=>n.id===s.id));
+ if(missing.length)kitchenNoteRow(dialog.box,dialog,appIconSvg.repeat,'Bring back deleted ready-made notes',()=>commitKitchenNotes([...kitchenNotes(),...JSON.parse(JSON.stringify(missing))],missing.length===1?'“'+missing[0].title+'” is back.':missing.length+' ready-made notes are back.'));
+}
+/* from a recipe: pick a note, read it over the recipe */
+function openKitchenNotesList(){
+ const dialog=compactMealDialog('Kitchen notes','Kitchen notes',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');
+ for(const note of kitchenNotes())kitchenNoteRow(dialog.box,dialog,kitchenNoteIcon,note.title,()=>openKitchenNote(note.id));
+}
+/* the table comes first: it is what gets looked up */
+function kitchenNoteBody(note){
+ const body=document.createElement('div');body.className='kitchen-note-body';
+ if(note.table){const table=document.createElement('table');table.className='kitchen-note-table';if(note.table.head.some(Boolean)){const tr=document.createElement('tr'),thead=document.createElement('thead');for(const h of note.table.head){const th=document.createElement('th');th.scope='col';th.textContent=h;tr.append(th)}thead.append(tr);table.append(thead)}
+  const rows=document.createElement('tbody');for(const row of note.table.rows){const tr=document.createElement('tr');for(const c of row){const td=document.createElement('td');td.textContent=c;if(c.length<11)td.className='kitchen-note-short';tr.append(td)}rows.append(tr)}table.append(rows);const wrap=document.createElement('div');wrap.className='kitchen-note-table-wrap';wrap.append(table);body.append(wrap)}
+ if(note.text){const p=document.createElement('p');p.className='kitchen-note-text';for(const part of note.text.split(/(https?:\/\/[^\s<>"]+)/i)){if(/^https?:\/\//i.test(part)){const a=document.createElement('a');a.href=part;a.target='_blank';a.rel='noopener noreferrer';a.textContent=part.replace(/^https?:\/\/(www\.)?/i,'');p.append(a)}else p.append(part)}body.append(p)}
+ if(!note.text&&!note.table){const p=document.createElement('p');p.className='muted';p.textContent='Nothing written here yet.';body.append(p)}return body;
+}
+function openKitchenNote(id){
+ const note=kitchenNotes().find(n=>n.id===id);if(!note)return;
+ const dialog=compactMealDialog(note.title,'Kitchen note: '+note.title,{sheet:true,stepFirst:true});dialog.box.classList.add('kitchen-note-sheet');
+ const close=dialog.box.querySelector('.sheet-header button'),edit=document.createElement('button');edit.type='button';edit.className='kitchen-note-edit';setIconButton(edit,'rename','Edit note');edit.style.cssText+=';width:44px;height:44px;flex:0 0 44px';edit.onclick=()=>dialog.run(async()=>{await groupHistorySettled;openKitchenNoteEditor(note)});close.before(edit);
+ dialog.box.append(kitchenNoteBody(note));
+}
+/* recipes that can become a note: one row for a recipe shared by several groups; not Leftovers or spice mixes, which other parts rely on */
+function kitchenNoteRecipes(){const seen=new Set();return meals.filter(m=>{if(m.leftoversCard||m.spiceMix||m.temporaryMeal||m._scheduledEditorDraft)return false;const key=sharedRecipeIdentity(m);if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'}))}
+function openRecipeToNotePicker(){
+ const d=recipeBulkDialog('Turn a recipe into a note',null,true),input=document.createElement('input'),list=document.createElement('div'),actions=document.createElement('div'),cancel=document.createElement('button');d.overlay.classList.add('kitchen-note-picker');
+ input.type='search';input.className='kitchen-note-field';input.placeholder='Search recipes';input.setAttribute('aria-label','Search recipes');input.autocomplete='off';list.className='kitchen-note-choices';
+ const all=kitchenNoteRecipes(),draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value),shown=all.filter(m=>!q||mealMatchesSearch(m,q,false));for(const meal of shown){const b=document.createElement('button');b.type='button';b.className='groups-search-result';b.dataset.mealId=String(meal.id);const name=document.createElement('span'),meta=document.createElement('span');name.className='groups-search-name';name.textContent=meal.name||'Untitled meal';meta.className='groups-search-meta';meta.textContent=[...new Set(sharedRecipeMembers(meal).map(m=>m.cat||'Unassigned meals'))].join(', ');b.append(name,meta);b.onclick=async()=>{d.close();await groupHistorySettled;openKitchenNoteEditor(null,meal)};list.append(b)}
+  if(!shown.length){const none=document.createElement('p');none.className='muted';none.textContent='No matching recipes.';list.append(none)}};
+ input.oninput=()=>{draw();list.scrollTop=0};actions.className='meal-unified-actions';cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();actions.append(cancel);d.panel.append(input,list,actions);draw();
+}
+/* note = null for a new one; meal = the recipe that becomes the note when it is saved */
+function openKitchenNoteEditor(note,meal=null){
+ const from=meal?kitchenNoteFromRecipe(meal):note||{title:'',text:'',table:null},title=meal?'Turn into a note':note?'Edit note':'New note',d=recipeBulkDialog(title,null,true);d.overlay.classList.add('kitchen-note-editor');
+ const body=document.createElement('div');body.className='group-edit-body';const label=(text,field)=>{const l=document.createElement('label');l.className='kitchen-note-label';l.append(text,field);return l};
+ const name=document.createElement('input');name.type='text';name.className='kitchen-note-field';name.maxLength=KITCHEN_NOTE_MAX.title;name.value=from.title;name.setAttribute('data-note-title','');
+ const text=document.createElement('textarea');text.className='kitchen-note-field kitchen-note-textarea';text.maxLength=KITCHEN_NOTE_MAX.text;text.value=from.text;
+ const split=document.createElement('button');split.type='button';split.className='kitchen-note-link kitchen-note-split';split.textContent='Turn these lines into a table';
+ const tableBox=document.createElement('div');tableBox.className='kitchen-note-grid-box';let table=from.table?JSON.parse(JSON.stringify(from.table)):null;
+ const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
+ const staged=(message,change)=>{const was=JSON.stringify(table),words=text.value;change();draw();showStagedUndoToast(message,d.overlay,()=>{table=JSON.parse(was);text.value=words;draw();grow()})};
+ const grow=()=>{text.style.height='auto';text.style.height=Math.min(320,Math.max(96,text.scrollHeight+2))+'px'},offer=()=>{split.hidden=!!table||!kitchenNoteTable(text.value)};
+ const cellField=(value,label,set,at)=>{const f=document.createElement('textarea');f.rows=1;f.className='kitchen-note-cell';f.maxLength=KITCHEN_NOTE_MAX.cell;f.value=value;f.setAttribute('aria-label',label);f.dataset.at=at;const fit=()=>{f.style.height='auto';if(f.scrollHeight)f.style.height=f.scrollHeight+2+'px'};f.fit=fit;f.oninput=()=>{if(f.value.includes('\n'))f.value=f.value.replace(/\n+/g,' ');set(f.value);fit()};
+  f.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const all=[...tableBox.querySelectorAll('.kitchen-note-cell')],next=all[all.indexOf(f)+1];if(next)next.focus();else addRow()};return f};
+ const smallX=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='kitchen-note-x';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">'+appIconSvg.cancel+'</svg>';b.setAttribute('aria-label',label);b.onclick=action;return b};
+ const addRow=()=>{if(table.rows.length>=KITCHEN_NOTE_MAX.rows){error.textContent='A table can have up to '+KITCHEN_NOTE_MAX.rows+' rows.';return}table.rows.push(table.head.map(()=>''));draw();tableBox.querySelector('[data-at="'+(table.rows.length-1)+':0"]')?.focus()};
+ const link=(words,action)=>{const b=document.createElement('button');b.type='button';b.className='kitchen-note-link';b.textContent=words;b.onclick=action;return b};
+ function draw(){
+  tableBox.replaceChildren();offer();if(!table){tableBox.append(link('Add a table',()=>{table={head:['',''],rows:[['',''],['',''],['','']]};draw();tableBox.querySelector('.kitchen-note-cell').focus()}));return}
+  const head=document.createElement('div'),heading=document.createElement('span');head.className='kitchen-note-grid-head';heading.textContent='Table';const gone=document.createElement('button');gone.type='button';setIconButton(gone,'delete','Delete table');gone.onclick=()=>staged('Table deleted.',()=>{table=null});head.append(heading,gone);
+  const grid=document.createElement('div'),columns=table.head.length;grid.className='kitchen-note-grid';grid.style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr)) 32px';
+  if(columns>1){table.head.forEach((h,c)=>grid.append(smallX('Delete column '+(h||c+1),()=>staged('Column deleted.',()=>{table.head.splice(c,1);table.rows.forEach(r=>r.splice(c,1))}))));grid.append(document.createElement('span'))}
+  table.head.forEach((h,c)=>{const f=cellField(h,'Column '+(c+1)+' name',v=>{table.head[c]=v},'head:'+c);f.classList.add('kitchen-note-cell-head');f.placeholder='Heading';grid.append(f)});grid.append(document.createElement('span'));
+  table.rows.forEach((row,r)=>{row.forEach((value,c)=>grid.append(cellField(value,(table.head[c]||'Column '+(c+1))+', row '+(r+1),v=>{row[c]=v},r+':'+c)));grid.append(smallX('Delete row '+(r+1),()=>staged('Row deleted.',()=>{table.rows.splice(r,1)})))});
+  const more=document.createElement('div');more.className='kitchen-note-grid-more';more.append(link('Add a row',addRow));if(columns<KITCHEN_NOTE_MAX.columns)more.append(link('Add a column',()=>{table.head.push('');table.rows.forEach(r=>r.push(''));draw();tableBox.querySelector('[data-at="head:'+columns+'"]')?.focus()}));
+  tableBox.append(head,grid,more);const cells=[...grid.querySelectorAll('.kitchen-note-cell')];cells.forEach(f=>{f.style.height='auto'});const heights=cells.map(f=>f.scrollHeight);cells.forEach((f,i)=>{if(heights[i])f.style.height=heights[i]+2+'px'});
+ }
+ split.onclick=()=>{const made=kitchenNoteTable(text.value);if(made)staged('Made into a table.',()=>{text.value=made.text;table=made.table;grow()})};text.oninput=()=>{grow();offer()};
+ const now=()=>({title:name.value.trim(),text:text.value.replace(/\r/g,'').trim(),table:kitchenNoteTidyTable(table)}),first=JSON.stringify(now());
+ const save=()=>{const next=now();if(!next.title){error.textContent='Give the note a name.';name.focus();return false}
+  const made={id:note?.id||'note-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),title:next.title,text:next.text,...(next.table?{table:next.table}:{}),updatedAt:new Date().toISOString()},list=kitchenNotes(),at=note?list.findIndex(n=>n.id===note.id):-1;
+  if(at>=0)list[at]=made;else list.unshift(made);
+  try{
+   if(meal){const ids=sharedRecipeMembers(meal).map(m=>String(m.id));if(!ids.length||deleteRecipesToBin({ids,reason:'cleanup'})===false)throw Error('The recipe could not be changed.');writeKitchenNotes(list);setGroupPageSectionOpen('notes',true);d.close(false,true);refreshKitchenNotes();showServingUndoToast('“'+ingredientToastName(made.title)+'” is now a kitchen note.',refreshKitchenNotes,()=>openKitchenNote(made.id))}
+   else{const changed=!note||JSON.stringify(next)!==first;d.close(false,true);if(changed)commitKitchenNotes(list);/* the note opens again, so no Undo note under it; the Undo button works */groupHistorySettled.then(()=>openKitchenNote(made.id))}
+   return true;
+  }catch(e){error.textContent=e.message;return false}};
+ let asking=false;d.layer.guard=()=>{if(JSON.stringify(now())===first)return true;if(asking)return false;asking=true;const answered=appDialog('Save changes before closing?',null,'yesnocancel');document.body.lastElementChild.style.zIndex='37000';/* over this window */answered.then(answer=>{asking=false;if(!d.overlay.isConnected||answer===null)return;if(answer)save();else d.close(false,true)});return false};
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const button=(icon,words,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,words);b.onclick=action;actions.append(b)};
+ button('save','Save note',save);if(note)button('delete','Delete note',()=>{const list=kitchenNotes().filter(n=>n.id!==note.id);d.close(false,true);commitKitchenNotes(list,'“'+ingredientToastName(note.title)+'” deleted.')});button('cancel','Cancel',()=>d.close());
+ if(meal){const info=document.createElement('p');info.className='muted kitchen-note-info';info.textContent='Saving takes “'+(meal.name||'Untitled meal')+'” out of your recipes. You can undo it, and the recipe stays in Settings › Deleted recipes for 30 days.';body.append(info)}
+ body.append(label('Name',name),label('Notes',text),split,tableBox);d.panel.append(body,error,actions);draw();grow();if(!note&&!meal)name.focus({preventScroll:true});
+}
+
 // Typing redraws only what is below the bar, so the keyboard stays up.
 function refreshGroupsPageSearch(live){live=live.closest('.groups-page-filter-row')||live;const wrap=live.closest('.master-categories'),tmp=document.createElement('div');renderMasterCategories(tmp);const fresh=tmp.querySelector('.master-categories');if(!wrap||!fresh){renderList();return}const kids=[...fresh.children],at=kids.findIndex(k=>k.classList.contains('groups-page-filter-row'));for(const c of [...wrap.children])if(c!==live)c.remove();kids.slice(0,Math.max(0,at)).forEach(k=>wrap.insertBefore(k,live));kids.slice(at+1).forEach(k=>wrap.append(k));if(!kids.some(k=>k.classList.contains('master-category-card')||k.classList.contains('master-group-section'))&&groupsPageFilter.trim()){const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent='No meals match.';wrap.append(none)}}
 function renderMasterCategories(list){
@@ -5376,18 +5538,19 @@ function renderMasterCategories(list){
  const forced=new Set([recipeBulkMode&&recipeBulkSourceGroup!==null?sectionOf(recipeBulkSourceGroup):null,newRecipeDraftId!==null?(draft=>draft?.cat===''&&draft?.aiRecipe?'ai':draft?.cat===''&&draft?.clippedRecipe?'clipped':sectionOf(draft?.cat??''))(meals.find(m=>m.id===newRecipeDraftId)):null,...[...masterExpandedCategories].filter(cat=>cat!==''&&displayedGroups.includes(cat)).map(sectionOf)].filter(Boolean));
  let searchHits=null;if(q){searchHits=new Map();for(const c of displayedGroups){const l=hitMeals(c,meals.filter(m=>m.cat===c));if(l.length)searchHits.set(c,l)}displayedGroups.splice(0,displayedGroups.length,...displayedGroups.filter(c=>searchHits.has(c)))}
  const groupSections=new Map();requestAnimationFrame(()=>{const h=document.querySelector('#list .master-categories-heading');if(h)document.documentElement.style.setProperty('--groups-heading-h',Math.round(h.getBoundingClientRect().height)+'px');const t=document.querySelector('#list .master-group-section-toggle');if(t)document.documentElement.style.setProperty('--groups-section-h',Math.round(t.getBoundingClientRect().height)+'px')});
- if(sectioned)for(const [key,label]of [['weekly','Weekly meal groups'],['other','Other meal groups'],['ai','AI recipes'],['clipped','Clipped recipes'],['unassigned','Unassigned meals']]){
-  const members=displayedGroups.filter(cat=>sectionOf(cat)===key);if(key==='unassigned'&&!hasUnassigned||key==='clipped'&&!hasClipped||key!=='ai'&&key!=='clipped'&&!members.length)continue;if(q&&(key==='ai'?!(searchHits.get('')||[]).some(m=>m.aiRecipe):key==='clipped'?!(searchHits.get('')||[]).some(clipped):key==='unassigned'?!(searchHits.get('')||[]).some(m=>!m.aiRecipe&&!clipped(m)):!members.length))continue;
+ if(sectioned)for(const [key,label]of [['weekly','Weekly meal groups'],['other','Other meal groups'],['ai','AI recipes'],['clipped','Clipped recipes'],['unassigned','Unassigned meals'],['notes','Kitchen notes']]){
+  const members=displayedGroups.filter(cat=>sectionOf(cat)===key);if(key==='unassigned'&&!hasUnassigned||key==='clipped'&&!hasClipped||key!=='ai'&&key!=='clipped'&&key!=='notes'&&!members.length)continue;const notes=key!=='notes'?[]:!q?kitchenNotes():facetOn?[]:(hits=>[...hits.title,...hits.text])(kitchenNoteHits(q));/* O48 */if(q&&(key==='notes'?!notes.length:key==='ai'?!(searchHits.get('')||[]).some(m=>m.aiRecipe):key==='clipped'?!(searchHits.get('')||[]).some(clipped):key==='unassigned'?!(searchHits.get('')||[]).some(m=>!m.aiRecipe&&!clipped(m)):!members.length))continue;
   const open=!!q||forced.has(key)||groupPageSectionOpen(key),box=document.createElement('section');box.className='master-group-section';box.dataset.groupSection=key;
   const toggle=document.createElement('button');toggle.type='button';toggle.className='master-group-section-toggle';toggle.setAttribute('aria-expanded',String(open));
   toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(open?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/></svg>';
   const name=document.createElement('span');name.className='master-group-section-name';name.textContent=label;
-  const count=document.createElement('span');count.className='master-group-section-count';const n=key==='unassigned'?meals.filter(m=>m.cat===''&&!m.aiRecipe&&!clipped(m)).length:key==='ai'?meals.filter(m=>m.cat===''&&m.aiRecipe).length:key==='clipped'?meals.filter(clipped).length:members.length;count.textContent=key==='unassigned'||key==='ai'||key==='clipped'?n+' '+(n===1?'meal':'meals'):n+' '+(n===1?'group':'groups');
+  const count=document.createElement('span');count.className='master-group-section-count';const n=key==='unassigned'?meals.filter(m=>m.cat===''&&!m.aiRecipe&&!clipped(m)).length:key==='ai'?meals.filter(m=>m.cat===''&&m.aiRecipe).length:key==='clipped'?meals.filter(clipped).length:members.length;count.textContent=key==='notes'?notes.length+(notes.length===1?' note':' notes'):key==='unassigned'||key==='ai'||key==='clipped'?n+' '+(n===1?'meal':'meals'):n+' '+(n===1?'group':'groups');
   toggle.append(name,count);toggle.onclick=()=>{masterExpansionInitialized=true;if(open)for(const cat of members)masterExpandedCategories.delete(cat);/* v491 (her call 14:18): opening a section no longer closes the others; it opens in place */const wasStuck=open&&box.getBoundingClientRect().top<0,tappedTop=toggle.getBoundingClientRect().top;setGroupPageSectionOpen(key,!open);renderList({readOnly:true});
    if(!wasStuck){/* S267: the tapped header stays where it was (the page used to jump to the top) */const stay=()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-tappedTop),behavior:'instant'})};stay();requestAnimationFrame(stay)}
    // Item 21: closing from the pinned header (scrolled inside the section) scrolls back to that header.
    if(wasStuck)requestAnimationFrame(()=>{const head=document.querySelector('.master-group-section[data-group-section="'+key+'"]>.master-group-section-toggle');if(head)window.scrollTo({top:Math.max(0,scrollY+head.getBoundingClientRect().top-8),behavior:'instant'})});};
   const body=document.createElement('div');body.className='master-group-section-body';body.hidden=!open;box.append(toggle,body);wrap.append(box);groupSections.set(key,body);
+  if(key==='notes'&&open)renderKitchenNotes(body,notes,!!q);
   if(key==='ai'&&!hasAiRecipes){const empty=document.createElement('p');empty.className='muted ai-recipes-empty';empty.textContent='No AI recipes yet. Recipes you save from Ask AI appear here.';body.append(empty)}
  }
  for(const category of displayedGroups){ 

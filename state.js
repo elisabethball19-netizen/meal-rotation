@@ -347,6 +347,11 @@ mealPersistence.inspect(validateStartupStorage);
 function startupCore(core){return core&&Array.isArray(core.cats)&&!core.cats.length&&Array.isArray(core.meals)&&!core.meals.length?{...core,cats:['__empty_library__']}:core}
 function validateStartupStorage(data){validateSavedRecords(data,false)}
 // Startup and every replacement share this registry; unknown extension values remain opaque.
+/* O48: Kitchen notes (ui.js) */
+function validateKitchenNotes(list){
+ const strings=v=>Array.isArray(v)&&v.every(x=>typeof x==='string');
+ if(!Array.isArray(list)||list.some(n=>!n||typeof n!=='object'||Array.isArray(n)||typeof n.id!=='string'||!n.id||typeof n.title!=='string'||typeof n.text!=='string'||n.table!=null&&(typeof n.table!=='object'||!strings(n.table.head)||!Array.isArray(n.table.rows)||n.table.rows.some(r=>!strings(r)||r.length!==n.table.head.length)))||new Set(list.map(n=>n.id)).size!==list.length)throw Error('Invalid kitchen notes');
+}
 function validateSavedRecords(data,requireCore=false){
  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),strings=v=>Array.isArray(v)&&v.every(x=>typeof x==='string'),id=v=>typeof v==='string'||Number.isSafeInteger(v),days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
  const parsed={};
@@ -368,6 +373,7 @@ function validateSavedRecords(data,requireCore=false){
  if(Object.hasOwn(parsed,'mealRotationGroceryTextOverridesV1'))validateGroceryTextOverrides(parsed.mealRotationGroceryTextOverridesV1);
  if(Object.hasOwn(parsed,'mealRotationManualGroceriesV1'))validateManualGroceryItems(parsed.mealRotationManualGroceriesV1);
  for(const key of ['mealRotationDeletedRecipesV1','mealRotationRecipeDislikesV1'])if(Object.hasOwn(data,key)){let list;try{list=JSON.parse(data[key])}catch(e){throw Error('Unreadable saved JSON: '+key)}if(!Array.isArray(list)||list.some(x=>!object(x)||typeof x.id!=='string'||typeof x.name!=='string'||key==='mealRotationDeletedRecipesV1'&&(!Array.isArray(x.records)||x.records.some(r=>!object(r)||!object(r.meal)))))throw Error('Invalid saved list: '+key)}
+ if(Object.hasOwn(data,'mealRotationKitchenNotesV1')){let list;try{list=JSON.parse(data.mealRotationKitchenNotesV1)}catch(e){throw Error('Unreadable saved JSON: mealRotationKitchenNotesV1')}validateKitchenNotes(list)}
  if(requireCore&&!Object.hasOwn(data,'mealRotationDataV1'))throw Error('Missing recipe collection');
  if(Object.hasOwn(data,'mealRotationDataV1'))validateBackupCore(startupCore(parsed.mealRotationDataV1));
  if(Object.hasOwn(data,'mealRotationPlansV1'))validateBackupCore({...startupCore(parsed.mealRotationDataV1),mealPlans:parsed.mealRotationPlansV1});
