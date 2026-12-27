@@ -3787,10 +3787,9 @@ body:has(#editor.meal-editor-page>.editor) #test-banner{display:none;}
 #editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection){border-top:0!important;margin:0!important;}
 #editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection)>.settings-group-content{padding:0!important;}
 #editor.meal-editor-page .meal-editor-fixed-open>summary .settings-chevron{display:none!important;}
-/* S347: closer together (her yes 2026-12-27), like Task Planner's windows: 16px above a heading, 6px under it */
 #editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection,.meal-editor-section.meal-editor-fixed-open)>summary,
 #editor.meal-editor-page .meal-group-editor-heading,#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import>.meal-card-import-label{
- font-size:17px!important;--text-base-size:17px;font-weight:600!important;color:#242424!important;padding:8px 0 6px!important;margin:0!important;min-height:34px!important;box-sizing:border-box;display:flex;align-items:center;gap:8px;}
+ font-size:17px!important;--text-base-size:17px;font-weight:600!important;color:#242424!important;padding:16px 0 8px!important;margin:0!important;min-height:44px!important;box-sizing:border-box;display:flex;align-items:center;gap:8px;}
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import{display:flex;align-items:center;justify-content:space-between;padding:0;margin:0 0 4px;}
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import>.meal-card-import-label{padding:0!important;}
 #editor.meal-editor-page .meal-group-editor-heading{padding-right:0!important;}
@@ -3837,7 +3836,7 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 /* S161: full-page editor, recipe link row sits closer to Last cooked and Ingredients */
 #editor.meal-editor-page .recipe-source-row{min-height:32px;margin-top:-8px}
 #editor.meal-editor-page .recipe-source-row .recipe-source-action{min-height:32px!important;height:32px!important}
-#editor.meal-editor-page .recipe-source-row:has(+[hidden]){margin-bottom:-5px}
+#editor.meal-editor-page .recipe-source-row:has(+[hidden]){margin-bottom:-12px}
 /* S162: the scheduled meal rename row fills the card; check and X sit at the right */
 .plan-meal-card:has(.one-time-rename) .plan-card-content{grid-column:2/-1}
 .plan-meal-card:has(.one-time-rename) .plan-card-recipe{flex:1;min-width:0}
@@ -3903,7 +3902,7 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 .preparation-task-dialog .prep-task-fields{padding:3px}
 .name-edit-dialog input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;font-size:16px}
 #editor.meal-editor-page .meal-card-time-field .meal-card-field-button{white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:center;height:100%}
-#editor.meal-editor-page:has(.meal-card-edit-mode:not(.meal-editor-plain-card)) .recipe-source-row{margin-top:8px;margin-bottom:-10px}
+#editor.meal-editor-page:has(.meal-card-edit-mode:not(.meal-editor-plain-card)) .recipe-source-row{margin-top:8px;margin-bottom:-18px}
 /* v817 S168: to-do What to prepare box: no resize grip, scroll bar only when the text is long (JS sets overflow) */
 .prep-task-fields>.make-ahead-description,.make-ahead-task-editor .make-ahead-description{resize:none!important}
 /* v817 S173: no line under the last item of a meal group */
@@ -4283,7 +4282,7 @@ body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inlin
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 4px 14px #0006,0 1px 4px #0003!important;color:#333!important;display:grid;place-items:center}/* v1013 (her ask 2026-12-25 10:46 PM): white, a heavier shadow makes it stand out */
 body:has(.grocery-pick-bar:not([hidden])) #mealBottomNav .add-recipe-fab{visibility:hidden}/* v1042: steps aside for the bar of picked items */
 body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}/* v1042: the end of the Shopping List scrolls clear of the + */
-#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:9px 0 0}/* S348: Import again as close under Tags as the other sections (her red dot 2026-12-27) */
+#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:17px 0 0}/* S348: Import again as close under Tags as the other sections (her red dot 2026-12-27) */
 #editor.meal-editor-page>.editor #editorTagsSection{padding-bottom:0!important}#editor.meal-editor-page>.editor #editorTagsSection .recipe-tag-chips.recipe-tag-chips:not([hidden]){margin-bottom:0!important}
 #editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
 /* v1001 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
