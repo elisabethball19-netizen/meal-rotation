@@ -68,7 +68,7 @@ def run(b, base, name):
     first = groups(); assert 'Shrimp tacos' in first, first; week = {k: v[0] for k, v in first.items()}; assert not any(any(m in v for m in ('Dec', 'Jan')) for v in week.values()), week
     # far ahead, twice, and next week through Plan ahead: the date beside this week's days; the rotation's own picks for next week say nothing
     home(); openit(); field('Dec 31'); p.get_by_label('Search recipes to plan').fill('honey'); p.locator('.plan-ahead-choice').first.click(); save()
-    openit(); field('Jan 8 to 14'); nf().fill('Trip'); choose('2027-01-08', 'shrimp'); choose('2027-01-12', 'shrimp'); choose('2027-01-09', LONG[:30]); save(); before = ev(fixed)
+    openit(); field('Jan 8 to 14'); nf().fill('Trip'); p.locator('.trip-cooks .preference-switch-control').click(); choose('2027-01-08', 'shrimp'); choose('2027-01-12', 'shrimp'); choose('2027-01-09', LONG[:30]); save(); before = ev(fixed)
     now = groups(); print('  ', {k: v for k, v in now.items() if v[0] != week.get(k)}); assert {k for k in now if now[k][0] != week.get(k)} == {'Honey garlic pork chops', 'Shrimp tacos', LONG}, now
     j = lambda name, text: ' '.join(x for x in (week[name], text) if x)
     assert now['Honey garlic pork chops'][0] == j('Honey garlic pork chops', 'Dec 31') and now['Shrimp tacos'][0] == j('Shrimp tacos', 'Jan 8 +1') and now[LONG][0] == j(LONG, 'Jan 9')

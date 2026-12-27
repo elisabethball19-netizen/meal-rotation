@@ -39,6 +39,7 @@ sb.fixture.HOOK += r'''window.d19={
 };'''
 
 
+# Empty trip days in a row are folded into one line; the lines with .away-fold-head open it first
 def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     ev0 = p.evaluate
@@ -68,7 +69,7 @@ def run(browser, name):
     nn = ev('d19.notes()')
     assert '2026-11-26 Company · The cousins · 2 guests' in nn and '2026-11-28 Away · Camping' in nn, nn
     p.screenshot(path=str(OUT / f'{short}-1b-next-week.png'), full_page=True)
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-26"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-26"]').click(); p.wait_for_timeout(300)
     assert top().locator('h3').first.inner_text() == 'You have two guests coming on Thursday (The cousins)'
     nl = top().locator('.calendar-question-links button').all_inner_texts()
     assert nl == ['Scale for 2 more', 'Company meal'], nl
@@ -83,23 +84,23 @@ def run(browser, name):
     nxt = "(()=>{const s=previewMealPlanAdvance(null,null,mealPlans[0].id);return ['Friday','Saturday'].map(d=>calendarDayEntries(s.plan,d,s.entries).map(e=>e.meal.id).join(',')).join('|')})()"
     before_next = ev(nxt)
     assert '' not in before_next.split('|'), ('next week Fri and Sat have meals', before_next)
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-28"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-28"]').click(); p.wait_for_timeout(300)
     btns = top().locator('button.meal-full-action').all_inner_texts()
-    assert btns == ['Leave Saturday empty', 'Leave the whole trip empty'], btns
+    assert btns == ['Leave Saturday empty', 'Leave the whole trip empty', 'Plan meals for this trip'], btns
     top().get_by_role('button', name='Leave the whole trip empty').click(); p.wait_for_timeout(600)
     assert p.locator('.compact-meal-dialog').count() == 0
     assert ev(nxt) == '|', ('next week Fri and Sat empty', ev(nxt))
     assert ev("mealPlans[0].pendingNextWeekV1.emptyDaysV1") == ['Friday', 'Saturday']
     assert ev("d19.mealOn('Friday')") == '2', 'this week untouched'
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-28"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-28"]').click(); p.wait_for_timeout(300)
     btns = top().locator('button.meal-full-action').all_inner_texts()
-    assert btns == ['Restore Saturday’s meal', 'Restore the whole trip’s meals'], btns
+    assert btns == ['Restore Saturday’s meal', 'Restore the whole trip’s meals', 'Plan meals for this trip'], btns
     p.screenshot(path=str(OUT / f'{short}-1c-next-week-restore.png'))
     top().get_by_role('button', name='Restore Saturday’s meal').click(); p.wait_for_timeout(600)
     assert ev(nxt).split('|')[0] == '' and ev(nxt).split('|')[1] == before_next.split('|')[1], ('Saturday back only', ev(nxt))
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev(nxt) == '|', 'Undo empties Saturday again'
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-27"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-27"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Restore the whole trip’s meals').click(); p.wait_for_timeout(600)
     assert ev(nxt) == before_next and ev("mealPlans[0].pendingNextWeekV1") is None, ('both back, nothing left pending', ev(nxt))
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400); p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
@@ -112,7 +113,7 @@ def run(browser, name):
     assert ev("mealPlans[0].pendingNextWeekV1") is None and ev(nxt) == before_next, 'Undo clears it again'
     ev('d19.hand()'); ev('follow126.home()'); p.wait_for_timeout(150)
     # Trip: leave the day empty, the window comes back, Undo brings the meal back
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     assert top().get_attribute('aria-label') == 'Coming up this week'
     assert top().locator('h3').first.inner_text() == 'You’re away on Wednesday (Lake Tahoe)'
     p.screenshot(path=str(OUT / f'{short}-2-trip.png'))
@@ -121,14 +122,14 @@ def run(browser, name):
     assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '', 'both trip days are empty'
     # Her note 2026-12-26 10:19 PM: an empty trip day is one line (suitcase, 'Away · Lake Tahoe', the arrow), no group name or dash
     p.keyboard.press('Escape'); p.wait_for_timeout(200)
-    one = ev("""(()=>{const c=document.querySelector('.plan-meal-card[data-date="2026-11-18"]'),r=c.getBoundingClientRect(),vis=e=>!!e&&getComputedStyle(e).display!=='none';
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); one = ev("""(()=>{const c=document.querySelector('.plan-meal-card[data-date="2026-11-18"]'),r=c.getBoundingClientRect(),vis=e=>!!e&&getComputedStyle(e).display!=='none';
       return {cls:c.classList.contains('trip-empty-card'),group:vis(c.querySelector('.plan-card-group')),dash:vis(c.querySelector('.plan-card-recipe>.mealname')),inRow:!!c.querySelector('.plan-card-recipe>.calendar-day-note'),arrow:!!c.querySelector('.plan-card-recipe>.meal-actions-toggle'),h:Math.round(r.height),
         other:Math.round(document.querySelector('.plan-meal-card.empty-plan-card:not(.trip-empty-card)')?.getBoundingClientRect().height||0)}})()""")
     assert one['cls'] and not one['group'] and not one['dash'] and one['inRow'] and one['arrow'] and one['h'] <= max(one['other'], 71), one
     p.screenshot(path=str(OUT / f'{short}-2a-empty-trip-days.png'), full_page=True)
     # Her note 2026-12-26 10:43 PM: past empty trip days keep the trip line, short like the other past days
     p.clock.set_fixed_time(datetime(2026, 11, 20, 20, tzinfo=timezone.utc)); ev('follow126.home()'); p.wait_for_timeout(300)
-    past = ev("""(()=>{const c=document.querySelector('.plan-meal-card[data-date="2026-11-18"]'),n=c.querySelector('.calendar-day-note'),o=document.querySelector('.plan-meal-card.past-day-collapsed[data-date="2026-11-17"]');
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); past = ev("""(()=>{const c=document.querySelector('.plan-meal-card[data-date="2026-11-18"]'),n=c.querySelector('.calendar-day-note'),o=document.querySelector('.plan-meal-card.past-day-collapsed[data-date="2026-11-17"]');
       return {past:c.classList.contains('past-day-collapsed'),trip:c.classList.contains('trip-empty-card'),note:!!n&&getComputedStyle(n).display!=='none'&&n.textContent,h:Math.round(c.getBoundingClientRect().height),other:Math.round(o?.getBoundingClientRect().height||0),
         busyPast:!!o?.querySelector('.calendar-day-note')}})()""")
     assert past['past'] and past['trip'] and past['note'] == 'Away · Lake Tahoe' and abs(past['h'] - past['other']) <= 4 and not past['busyPast'], past
@@ -138,7 +139,7 @@ def run(browser, name):
     assert p.locator('.plan-meal-card[data-date="2026-11-18"] .expanded-meal-actions').get_by_role('button', name='Choose meal').is_visible(), 'the arrow still opens Choose meal'
     p.locator('.plan-meal-card[data-date="2026-11-18"] .meal-actions-toggle').click(); p.wait_for_timeout(200)
     # Her ask 8:57 PM: restore a day or the whole trip, in case the trip is cancelled
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     btns = top().locator('button').all_inner_texts()
     assert 'Restore Wednesday’s meal' in btns and 'Restore the whole trip’s meals' in btns and 'Leave the whole trip empty' not in btns, btns
     assert top().get_by_text('Nothing is planned that day.').count() == 0, 'no Nothing planned line when the meal can come back'
@@ -148,36 +149,36 @@ def run(browser, name):
     assert ev("d19.mealOn('Wednesday')") == '4' and ev("d19.mealOn('Thursday')") == '5', 'both meals back'
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '', 'one Undo empties both again'
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-19"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-19"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Restore Thursday’s meal').click(); p.wait_for_timeout(600)
     assert ev("d19.mealOn('Wednesday')") == '' and ev("d19.mealOn('Thursday')") == '5', 'just Thursday back'
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Wednesday')") == '4' and ev("d19.mealOn('Thursday')") == '5', 'Undo back to the start'
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Leave Wednesday empty').click(); p.wait_for_timeout(600)
     assert ev("d19.mealOn('Wednesday')") == '', 'Wednesday is empty'
     assert p.locator('.compact-meal-dialog').count() == 0, 'a choice closes the window and leaves her on the week (her note 8:12 PM)'
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     assert top().get_by_role('button', name='Restore Wednesday’s meal').count() == 1 and top().get_by_role('button', name='Restore the whole trip’s meals').count() == 0 and top().get_by_role('button', name='Done').count() == 0, 'reopened: Restore Wednesday (one day cleared, no whole-trip restore); no Done button (the X closes it)'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     assert p.locator('.compact-meal-dialog').count() == 0
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Wednesday')") == '4', 'Undo brings Wednesday\'s meal back'
     # Busy Tuesday (Thai Garlic Pork, no time saved): swap with the easy meal on Friday (25 min); Thursday's Easy tag is on a trip day
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
     links = top().locator('.calendar-question-links button').all_inner_texts()
     assert links == ['Swap with Chili-Garlic Broth Bowls (Fri)', 'Easy meal'], links
     top().get_by_role('button', name='Swap with Chili-Garlic Broth Bowls (Fri)').click(); p.wait_for_timeout(600)
     assert ev("d19.mealOn('Tuesday')") == '2' and ev("d19.mealOn('Friday')") == '3', ('swapped', ev("d19.mealOn('Tuesday')"))
     assert p.locator('.compact-meal-dialog').count() == 0, 'the swap closes the window'
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
     assert 'Chili-Garlic Broth Bowls is already an easy one.' in top().inner_text(), 'after the swap Tuesday is already easy'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(400)
     assert ev("d19.mealOn('Tuesday')") == '3'
     # Easy meal opens the meal picker with Easy meals first (tagged Easy before quick ones)
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Easy meal').click(); p.wait_for_timeout(500)
     picker = p.locator('.weekday-meal-picker')
     assert picker.count() == 1
@@ -191,7 +192,7 @@ def run(browser, name):
     # Company Saturday: Scale for 3 more starts at 1.5 (5 at home + 3 = 1.6, nearest quarter); Apply sets this week's scale
     if top().count() and top().get_attribute('aria-label') == 'Coming up this week':
         top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
     assert top().locator('h3').first.inner_text() == 'You have three guests coming on Saturday (Grandma)'
     ev("d19.hand({days:{'2026-11-21':{company:{id:'c1@2026-11-21',name:'Grandma',start:'2026-11-21',end:'2026-11-21',guests:3},busy:['Soccer','Piano']},'2026-11-17':{dayKind:'busy'}}})")
     assert ev("calendarDaySentence('Saturday',taskCalendarDay('2026-11-21'))") == 'You have three guests coming on Saturday (Grandma), and it’s a busy day' and ev("calendarDaySentence('Tuesday',taskCalendarDay('2026-11-17'))") == 'Tuesday is a busy day'
@@ -208,7 +209,7 @@ def run(browser, name):
     mult = ev("(()=>{const e=calendarDayEntries(mealPlans[0],'Saturday')[0];return planEntryMultiplier(mealPlans[0],e,false)})()")
     assert mult == 1.5, mult
     assert p.locator('.compact-meal-dialog').count() == 0, 'after Scale she is back on the week, the window closed'
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
     top().get_by_role('button', name='Company meal').click(); p.wait_for_timeout(500)
     comp = [t.strip() for t in picker.locator('.calendar-suggest-card .master-category-meals > *').all_inner_texts()]
     assert len(comp) == 2 and any(t.startswith('Crying Tiger') for t in comp) and any(t.startswith('Slow-braised') for t in comp), comp
@@ -377,13 +378,13 @@ def run(browser, name):
     pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     # a trip day's own window offers just that trip's food; a company day's window its snacks; a busy day's nothing
     ev('follow126.home()'); p.wait_for_timeout(200)
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
     assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Trip groceries']
     p.screenshot(path=str(OUT / f'{short}-13-day.png'))
     top().get_by_role('button', name='Trip groceries').click(); p.wait_for_timeout(400)
     assert pick.locator('.event-grocery-part h4').all_inner_texts() == ['Food for Lake Tahoe', 'Trip groceries']
     pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
     assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Company snacks']
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     # 54 items, like her real list: scrolls inside the window, the check stays reachable
@@ -616,7 +617,7 @@ def run(browser, name):
         ev('d19.hand({tripFood:%s})' % bad); ev('openEventGroceries("trip")'); p.wait_for_timeout(200)
         assert pick.locator('.event-grocery-part h4').count() == 0 and pick.locator('.grocery-include-row').count() == 4, bad
         pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(200)
-    p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
+    ev("()=>document.querySelectorAll('.away-fold-head[aria-expanded=false]').forEach(b=>b.click())"); p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
     assert top().locator('.calendar-question-groceries').count() == 0, 'a busy day offers no groceries'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     # Start next week asks about the new week once (each thing once)

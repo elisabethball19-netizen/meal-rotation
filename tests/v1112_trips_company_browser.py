@@ -81,10 +81,10 @@ def run(b, base, name):
     # the name decides at first: the same trip in Task Planner, a word, else Other; the choice shows only once there is a name
     openit(); assert kind() is None if ev("()=>!!document.querySelector('.event-kind-choice')") else True
     field('Dec 26 to 30'); nf().fill(''); assert kind() is None; nf().fill('Idaho'); assert kind() == 'trip'; nf().fill('Balls Visit'); assert kind() == 'company'; nf().fill('Birthday'); assert kind() == 'other'
-    nf().fill('Idaho'); shot('window'); save(); assert tops() == ['Idaho'] and icon('trip') == 'Hide trips' and icon('company') == '' and 'kinds' not in raw(), (tops(), icon('trip'))
+    nf().fill('Idaho'); p.locator('.trip-cooks .preference-switch-control').click(); shot('window'); save(); assert tops() == ['Idaho'] and icon('trip') == 'Hide trips' and icon('company') == '' and 'kinds' not in raw(), (tops(), icon('trip'))
     # one trip keeps its own card, the icon still hides it
     p.locator('#events-trip').click(); p.wait_for_timeout(300); assert tops() == [] and icon('trip') == 'Show trips'; p.locator('#events-trip').click(); p.wait_for_timeout(300); assert tops() == ['Idaho']
-    openit(); field('Jan 15 to 17'); nf().fill('Lake'); assert kind() == 'other'; pick('trip'); nf().fill('Lake Tahoe with everyone and a long name'); assert kind() == 'trip', 'a picked kind stays while the name is typed'; save()
+    openit(); field('Jan 15 to 17'); nf().fill('Lake'); assert kind() == 'other'; pick('trip'); nf().fill('Lake Tahoe with everyone and a long name'); assert kind() == 'trip', 'a picked kind stays while the name is typed'; p.locator('.trip-cooks .preference-switch-control').click(); save()
     assert tops() == ['Trips'] and small('trip') == 'Idaho, Lake Tahoe with everyone and a long name' and raw()['kinds'] == {ev('activePlanId'): {'Lake Tahoe with everyone and a long name': 'trip'}}, (tops(), raw())
     undo(); assert tops() == ['Idaho'] and 'kinds' not in raw(); redo(); assert tops() == ['Trips']
     openit(); field('Jan 4 to 6'); nf().fill('Balls Visit'); save(); assert tops() == ['Trips', 'Balls Visit'] and icon('company') == 'Hide company'
@@ -114,7 +114,7 @@ def run(b, base, name):
     # showing brings the card into view
     p.locator('#events-company').click(); p.wait_for_timeout(300); ev("()=>scrollTo(0,0)"); p.locator('#events-company').click(); p.wait_for_timeout(1200); box = p.locator('.event-group-card[data-kind=company]').bounding_box(); nav = p.locator('#mealBottomNav').bounding_box(); assert box['y'] >= 0 and box['y'] + min(box['height'], 62) <= nav['y'], (box, nav)
     # a new trip while trips are hidden shows them again; an edit that keeps the kind does not
-    ev("()=>scrollTo(0,0)"); p.locator('#events-trip').click(); p.wait_for_timeout(300); openit(); field('Mar 3 to 5'); nf().fill('Beach trip'); save(); assert tops()[0] == 'Trips' and icon('trip') == 'Hide trips'
+    ev("()=>scrollTo(0,0)"); p.locator('#events-trip').click(); p.wait_for_timeout(300); openit(); field('Mar 3 to 5'); nf().fill('Beach trip'); p.locator('.trip-cooks .preference-switch-control').click(); save(); assert tops()[0] == 'Trips' and icon('trip') == 'Hide trips'
     p.locator('#mealBottomNav [data-destination=groups]').click(); p.wait_for_timeout(400); assert icon('trip') == icon('company') == ''; p.locator('#mealBottomNav [data-destination=top]').click(); p.wait_for_timeout(400); assert icon('trip') == 'Hide trips'
     # the top bar fits on one line, also on a small phone and with larger text; the copy link icon may be there too
     for w in (320, 360, 412):
