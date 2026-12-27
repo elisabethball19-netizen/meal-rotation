@@ -19,7 +19,7 @@ sb.fixture.HOOK += r'''window.st={
 NAME = 'Slow-Cooker Cuban Mojo Pork with Quick Pickled Red Onions'
 GEO = '''()=>{const b=document.querySelector('#recipeViewer .recipe-viewer-bar'),r=b.getBoundingClientRect();
  return {bar:[r.left,r.right],icons:[...b.querySelectorAll(':scope>.recipe-toolbar-icon')].filter(x=>x.getClientRects().length).map(x=>{const q=x.getBoundingClientRect(),g=x.querySelector('svg').getBoundingClientRect();return {c:x.className.split(' ')[1]||'close',l:q.left,r:q.right,y:q.top,w:q.width,h:q.height,g:g.width,color:getComputedStyle(x).color}}).sort((a,b)=>a.l-b.l)}}'''
-ORDER = ['close', 'recipe-view-mode', 'recipe-keep-awake', 'recipe-open-recipes', 'recipe-reset', 'recipe-tips', 'recipe-settings-toggle']
+ORDER = ['close', 'recipe-view-mode', 'recipe-keep-awake', 'recipe-open-recipes', 'recipe-kitchen-notes', 'recipe-reset', 'recipe-tips', 'recipe-settings-toggle']
 
 
 def run(browser, name):
