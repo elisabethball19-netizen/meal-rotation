@@ -164,6 +164,7 @@ window.addEventListener('popstate',event=>{
  const destination=event.state?.mealRotationView;
  if(!destination)return;
  if(destination.planId!==activePlanId&&mealPlans.some(p=>p.id===destination.planId))loadMealPlan(destination.planId);
+ if(showTop&&destination.view==='groups')resetStaleRecipesTab();
  showTop=destination.view!=='groups';
  groceryTabActive=destination.view==='grocery';aiTabActive=destination.view==='ai';
  allMealsActive=destination.view==='all';
@@ -189,9 +190,9 @@ function returnToMealsAfterIdle(){
  if(showTop&&!groceryTabActive&&!allMealsActive&&!aiTabActive)return false;
  showTop=true;groceryTabActive=false;aiTabActive=false;allMealsActive=false;menuCat=null;activeTabMenuId=null;render();window.scrollTo(0,0);pushAppViewHistory();return true;
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)markAppActive();else returnToMealsAfterIdle()});
-window.addEventListener('pagehide',markAppActive);
-{let tick=0;for(const type of ['pointerdown','keydown','scroll'])window.addEventListener(type,()=>{const now=Date.now();if(now-tick>30000){tick=now;markAppActive()}},{passive:true,capture:true});markAppActive()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){markAppActive();if(!showTop)markRecipesUsed()}else returnToMealsAfterIdle()});
+window.addEventListener('pagehide',()=>{markAppActive();if(!showTop)markRecipesUsed()});
+{let tick=0;for(const type of ['pointerdown','keydown','scroll'])window.addEventListener(type,()=>{const now=Date.now();if(now-tick>30000){tick=now;markAppActive();if(!showTop)markRecipesUsed()}},{passive:true,capture:true});markAppActive()}
 const displaySectionKey='mrDisplaySectionV1',displaySectionMs=5*60*1000;
 function displaySectionLoad(){try{const saved=JSON.parse(localStorage.getItem(displaySectionKey)||'null');if(saved&&saved.key&&Date.now()-saved.at<displaySectionMs)return saved.key}catch(_){}return null}
 function displaySectionSave(key){try{if(key)localStorage.setItem(displaySectionKey,JSON.stringify({key,at:Date.now()}));else localStorage.removeItem(displaySectionKey)}catch(_){}}
@@ -5343,12 +5344,16 @@ function groupsFacetLine(){
 }
 /* v1054 (O50, her yes 2026-12-26 8:09 PM): tabs on the Recipes page, like Task Planner's Tasks page. Groups is the page as it was, without the filter; All recipes is one
    plain list with the filter and a sort; Kitchen notes (O48) has the reference lists. The tab and the sort are remembered on this phone. */
-const RECIPES_TAB_KEY='mealRotationRecipesTabV1',ALL_RECIPES_SORT_KEY='mealRotationAllRecipesSortV1';
+const RECIPES_TAB_KEY='mealRotationRecipesTabV1',RECIPES_USED_KEY='mealRotationRecipesUsedV1',ALL_RECIPES_SORT_KEY='mealRotationAllRecipesSortV1';
 let recipesEditorHost=false,allRecipesScroll=null;/* openEditor draws the group its recipe is in; where All recipes was before it is drawn again */
 function recipesTabList(){return [['groups','Groups'],['all','All recipes'],['notes','Kitchen notes']]}
 /* the editor, a selection, reordering and the tutorials all work inside the groups, whatever tab is picked */
 function recipesTab(){if(editId!==null||recipesEditorHost||recipeBulkMode||groupReorderState||tourStaging||mealTour&&!mealTour.ending)return 'groups';let tab='';try{tab=localStorage.getItem(RECIPES_TAB_KEY)}catch(e){}return recipesTabList().some(([key])=>key===tab)?tab:'groups'}
-function setRecipesTab(tab){try{localStorage.setItem(RECIPES_TAB_KEY,tab)}catch(e){}}
+function setRecipesTab(tab){try{localStorage.setItem(RECIPES_TAB_KEY,tab)}catch(e){}markRecipesUsed()}
+/* v1064 (O50, her ask 2026-12-27 6:36 AM): an hour or more after the Recipes page was last used, it opens on Groups again; sooner, on the tab it was left on. Checked only when the page is opened, so it never changes under her */
+function markRecipesUsed(){try{localStorage.setItem(RECIPES_USED_KEY,String(Date.now()))}catch(e){}}
+function resetStaleRecipesTab(){let used=0;try{used=Number(localStorage.getItem(RECIPES_USED_KEY))||0}catch(e){}if(Date.now()-used>=IDLE_RETURN_MS)setRecipesTab('groups')}
+resetStaleRecipesTab();
 function recipesTabBar(){
  const now=recipesTab(),bar=document.createElement('div');bar.className='grocery-store-tabs recipes-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Recipes page');
  for(const [key,name]of recipesTabList()){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.recipesTab=key;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(key===now));

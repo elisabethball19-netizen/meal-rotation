@@ -272,7 +272,7 @@ Side rows (S190, S193, S195): a recipe side's icons sit in the same places as it
 Side windows save on the first try even when the card re-draws while the window is open, for example when the phone keyboard closes (S197).
 
 RECIPES PAGE, TABS (v1054-v1058, O50, awaiting phone look)
-- The page title is Recipes on every tab (v1055). Folder tabs under it, as on Task Planner's Tasks page: Groups (the page as before, without the filter), All recipes, and Kitchen notes (O48, below). The tab is remembered on the phone.
+- The page title is Recipes on every tab (v1055). Folder tabs under it, as on Task Planner's Tasks page: Groups (the page as before, without the filter), All recipes, and Kitchen notes (O48, below). The tab is remembered on the phone for an hour after the Recipes page was last used; after that the page opens on Groups (v1064). It never changes while the page is open or on Back from a recipe.
 - All recipes: one plain list, one row per recipe also when it is in several groups; under the name in grey its groups, Paused, stars, total time and last cooked (the last two follow the Display settings, or show while sorting by them). The name opens the recipe, the arrow has the same actions as in the group (no Pin). No tick boxes: selecting several is in the groups.
 - Its title row: Sort (A to Z, most stars, least or most recently cooked, shortest or longest first; what can't be placed goes last), Filter (the same window as before, now 'Filter recipes'), then ⋯ with Tidy up recipes. The sort is remembered, the filter lasts until the app is closed.
 - A spice mix's row looks like the others: the down arrow holds Open recipe, Edit recipe and Groceries, on All recipes (v1058) and in the Mixes group (v1059), where 'Used in' stays under the name.

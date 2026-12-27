@@ -14,7 +14,7 @@ LONG = 'Paused soup with a very long name that wraps onto a second line'
 
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name); tag = name.split('.')[0]
-    ev = lambda code: p.evaluate('c=>v1054.run(c)', code)
+    ev = lambda code: p.evaluate('c=>v1054.run(c)', code.replace('localStorage.', 'testStorage.') if 'test' in name else code)  # the test app keeps its own storage
     tab = lambda key: (p.locator('[data-recipes-tab=%s]' % key).click(), p.wait_for_timeout(300))
     names = lambda: p.locator('.all-recipes-row .master-category-meal-name').all_inner_texts()
     now = lambda: p.locator('.recipes-tabs [aria-selected=true]').inner_text()
@@ -132,6 +132,26 @@ def run(b, name):
     tab('notes'); assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and spot('.recipes-tabs') == was[0]
     assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note' and p.locator('.kitchen-note-row').count() == 7
     ev("(()=>{setRecipesTab('gone');renderList()})()"); p.wait_for_timeout(200); assert now() == 'Groups'
+    # v1064: an hour after the Recipes page was last used it opens on Groups; sooner, on the tab it was left on
+    nav = lambda key: (p.locator('#mealBottomNav [data-destination=%s]' % key).click(), p.wait_for_timeout(400))
+    aged = lambda minutes: ev("localStorage.setItem(RECIPES_USED_KEY,String(Date.now()-%d*60000))" % minutes)
+    for left in ('all', 'notes'):
+        kept = {'all': 'All recipes', 'notes': 'Kitchen notes'}[left]
+        nav('groups'); tab(left); nav('top'); nav('groups'); assert now() == kept
+        nav('grocery'); aged(59); nav('groups'); assert now() == kept, 'under an hour keeps the tab'
+        nav('grocery'); aged(61); nav('groups'); assert now() == 'Groups', 'over an hour opens on Groups'
+    tab('all'); nav('top'); aged(61); p.go_back(); p.wait_for_timeout(500); assert not ev('showTop') and now() == 'Groups', 'Back to Recipes'
+    tab('all'); aged(61); row('Zz filler 09').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300); assert now() == 'All recipes', 'never while she is on the page'
+    row('Zz filler 09').locator('.group-inline-actions button', has_text='Open recipe').click(); p.wait_for_timeout(500); aged(61); p.go_back(); p.wait_for_timeout(500); assert now() == 'All recipes', 'Back from a long cook'
+    # the app closed on All recipes: away over an hour goes to Meals, then Recipes opens on Groups; after a short break nothing moves
+    ev("localStorage.setItem(LAST_ACTIVE_KEY,String(Date.now()-20*60000))"); assert ev('returnToMealsAfterIdle()') is False and now() == 'All recipes'
+    assert ev("localStorage.setItem(LAST_ACTIVE_KEY,String(Date.now()-61*60000)),localStorage.setItem(RECIPES_USED_KEY,String(Date.now()-61*60000)),returnToMealsAfterIdle()") is True; p.wait_for_timeout(300); nav('groups'); assert now() == 'Groups'
+    ev("meals=meals.filter(m=>!m.spiceMix);persist()")  # the made-up mixes above are too bare to load again
+    tab('all'); nav('top'); aged(61); p.reload(); p.wait_for_timeout(1200); nav('groups'); assert now() == 'Groups', 'a fresh start'
+    tab('all'); p.reload(); p.wait_for_timeout(1200)
+    if ev('showTop'): nav('groups')
+    assert now() == 'All recipes', 'a reload within the hour'
+    if 'test' in name: assert not p.evaluate("Object.keys(localStorage).some(k=>/^mealRotation(RecipesTab|RecipesUsed|AllRecipesSort)V1$/.test(k))"), 'the test app must not touch the real app\'s remembered tab'
     # no recipes at all
     ev("(()=>{window.keep=meals;setRecipesTab('all');meals=[];renderList({readOnly:true})})()"); p.wait_for_timeout(200); assert 'No recipes yet.' in p.locator('#list').inner_text(); ev("meals=window.keep;renderList({readOnly:true})")
     assert not errors, errors
