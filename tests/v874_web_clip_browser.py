@@ -74,7 +74,7 @@ def run(b, name):
     p.screenshot(path='/tmp/v874-%s-groups.png' % short, full_page=False)
     # v875: the search list says just 'Clipped recipes' (no Paused: that section has no In rotation / Paused)
     p.locator('.groups-page-search').fill('Lemon Garlic Butter'); p.wait_for_timeout(400)
-    metas = p.locator('.groups-search-result .groups-search-meta').all_text_contents(); assert metas == ['Clipped recipes'], metas
+    metas = p.locator('.groups-search-result:not(.kitchen-note-result) .groups-search-meta').all_text_contents(); assert metas == ['Clipped recipes'], metas
     p.locator('.groups-page-search').fill('Chicken Curry'); p.wait_for_timeout(400)
     metas = p.locator('.groups-search-result .groups-search-meta').all_text_contents(); assert metas and all(' · ' in m for m in metas), metas
     p.screenshot(path='/tmp/v875-%s-search.png' % short)

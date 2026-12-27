@@ -4261,7 +4261,7 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 /* O47: a Shopping List for each store. The tabs look like the meal tabs */
 .grocery-store-tabs{display:flex;align-items:flex-end;gap:4px;margin:0 0 12px;padding:5px 2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:linear-gradient(#b9c0c8,#b9c0c8) left bottom/100% 1px no-repeat}.grocery-store-tabs::-webkit-scrollbar{display:none}
 .grocery-store-tabs .meal-plan-add{align-self:stretch;min-width:44px;min-height:44px;color:inherit;cursor:pointer}.grocery-store-tabs [role=tab]{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-sizing:border-box;flex:none;max-width:60%;min-height:44px;margin:0 0 1px;padding:8px 14px;border:1px solid #bdc5cb;border-bottom:0;border-radius:10px 10px 0 0;background:#eef0f2;box-shadow:0 -1px 3px #23303c15;color:#3a424b;font:inherit;font-size:calc(15px * var(--meal-text-factor,1));line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.grocery-store-tabs [aria-selected=true]{margin-bottom:0;padding-bottom:9px;border-color:#b9c0c8;background:#fff;box-shadow:none;color:#23303c;font-weight:650}
-/* v1054: the tabs on the Recipes page */#list .recipes-tabs{margin:0 0 2px}.recipes-tabs [role=tab]{font-size:calc(15px * min(var(--meal-text-factor,1),1.13))}body:is([data-meal-text-size=large],[data-meal-text-size=extra]) .recipes-tabs [role=tab]{padding-inline:7px}/* three tabs fit, like Task Planner's */.all-recipes-list{border-top:1px solid #eee}.all-recipes-list>.all-recipes-row.master-category-meal{border-bottom:1px solid #eee;padding:7px 0!important}.all-recipes-list .all-recipes-meta{font-size:calc(13px * var(--meal-text-factor,1));line-height:1.4;color:#637080;overflow-wrap:anywhere}.recipes-tab-page .master-expansion-controls{min-height:44px}.recipes-tab-page>.groups-facet-line,.recipes-tab-page>.all-recipes-count{margin:0 2px!important}.recipes-tab-page>.all-recipes-count{display:flex;align-items:center;min-height:32px;font-size:14px}.all-recipes-row .master-meal-info>.shared-meal-name-line{min-height:24px!important}body.hide-action-labels .all-recipes-row.master-category-meal .group-inline-panel>.group-inline-actions.shared-meal-action-grid:first-child{margin-top:0}/* v1056: a mix has no Last cooked line above its icons */
+/* v1054: the tabs on the Recipes page */#list .recipes-tabs{margin:0 0 2px}.recipes-tabs [role=tab]{font-size:calc(15px * min(var(--meal-text-factor,1),1.13))}body:is([data-meal-text-size=large],[data-meal-text-size=extra]) .recipes-tabs [role=tab]{padding-inline:7px}/* three tabs fit, like Task Planner's */.all-recipes-list{border-top:1px solid #eee}.all-recipes-list>.all-recipes-row.master-category-meal{border-bottom:1px solid #eee;padding:7px 0!important}.all-recipes-list .all-recipes-meta{font-size:calc(13px * var(--meal-text-factor,1));line-height:1.4;color:#637080;overflow-wrap:anywhere}.recipes-tab-page .master-expansion-controls{min-height:44px}.recipes-tab-page>.groups-facet-line,.recipes-tab-page>.all-recipes-count{margin:0 2px!important}.recipes-tab-page>.all-recipes-count{display:flex;align-items:center;min-height:32px;font-size:14px}.all-recipes-row .master-meal-info>.shared-meal-name-line{min-height:24px!important}body.hide-action-labels .all-recipes-row.master-category-meal .group-inline-panel>.group-inline-actions.shared-meal-action-grid:first-child{margin-top:0}/* v1058: a mix has no Last cooked line above its icons */
 /* All with store tabs: picked rows */.master-grocery-item:has(>input.grocery-pick:checked),.master-grocery-item:has(>.grocery-checkbox-target>input.grocery-pick:checked){background:#eef5f1;box-shadow:-6px 0 0 #eef5f1,6px 0 0 #eef5f1}.grocery-pick-bar .unassigned-bulk-actions{gap:0}.grocery-pick-bar .unassigned-bulk-actions button{min-width:44px;padding:4px 9px;justify-content:center}.grocery-move-name{min-width:0;overflow-wrap:anywhere}
 .master-grocery-list:not(:has(.grocery-aisle .grocery-fold-items>*)) .grocery-kept-section .grocery-fold-items:empty::before{content:none}/* nothing on this list to drag */
 .grocery-store-tag{flex:none;align-self:flex-start;padding-top:max(4px,calc((44px - 1lh)/2));max-width:34%;margin-left:auto;padding-left:10px;font-size:13px;line-height:1.4;color:#69707d;text-align:right;overflow-wrap:anywhere}.grocery-store-tag+.grocery-row-actions{margin-left:0}.grocery-store-tag+.grocery-row-actions:not(:has(>:not([hidden]))){display:none}
@@ -4269,6 +4269,47 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .grocery-store-row small{display:block;font-size:13.5px;line-height:1.35;color:#69707d}.grocery-store-row{padding:4px 0}
 .grocery-store-pop .grocery-store-note{margin:0}.grocery-store-head{display:flex;align-items:center;gap:10px;min-height:40px}.grocery-store-head>input{flex:none;margin:0}.grocery-store-head>span{flex:1;min-width:0}.grocery-store-head>small{flex:none;font-size:13px;letter-spacing:0;text-transform:none;font-weight:400;color:#69707d}
 .settings-master-list-row[hidden]{display:none!important}.grocery-store-empty{margin:12px 0}.shopping-stores-note{margin:0 0 6px 28px;font-size:14px;color:#69707d}
+/* O48: Kitchen notes */
+.kitchen-note-list{display:flex;flex-direction:column;gap:6px}
+.kitchen-note-row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 12px;border:1px solid #d8dce1;border-radius:12px;background:#fff;color:#242424;font:inherit;text-align:left;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.kitchen-note-row svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:#555;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kitchen-note-row strong,.kitchen-note-row span{min-width:0;overflow-wrap:anywhere;font-size:calc(16px * var(--meal-text-factor, 1))}
+.kitchen-notes-alone{margin-top:28px}.kitchen-notes-alone>div{margin-top:8px}
+.recipe-timer-dialog.bottom-sheet>.kitchen-note-sheet{overflow:hidden}
+.kitchen-note-sheet .sheet-header{flex:none;gap:4px!important}
+.kitchen-note-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 12px}
+.kitchen-note-table-wrap+.kitchen-note-text{margin-top:14px}
+.kitchen-note-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(15px * var(--meal-text-factor, 1));line-height:1.45}
+.kitchen-note-text a{color:#2f6b4d}
+.kitchen-note-table-wrap{overflow-x:auto}
+.kitchen-note-table{width:100%;border-collapse:collapse;font-size:calc(15px * var(--meal-text-factor, 1));line-height:1.35}
+.kitchen-note-table th{text-align:left;vertical-align:bottom;font-size:calc(13px * var(--meal-text-factor, 1));font-weight:700;color:#5c6268;padding:4px 10px 6px 0;border-bottom:1px solid #cfd5dd}
+.kitchen-note-table td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid #e6e8eb;overflow-wrap:break-word}
+.kitchen-note-table th:last-child,.kitchen-note-table td:last-child{padding-right:0}
+.kitchen-note-table td.kitchen-note-short{white-space:nowrap}
+.kitchen-note-label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.kitchen-note-field{width:100%;box-sizing:border-box;min-height:44px;padding:9px 10px;border:1px solid #cfd5dd;border-radius:8px;background:#fff;color:#242424;font:inherit;font-size:16px;font-weight:400;flex:none}
+.kitchen-note-textarea{line-height:1.4;resize:none}
+.kitchen-note-info{margin:0;font-size:14px;line-height:1.4}
+.kitchen-note-link{align-self:flex-start;min-height:44px;padding:6px 2px;border:0;background:transparent;color:#2f6b4d;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.kitchen-note-link[hidden]{display:none}.kitchen-note-split{margin-top:-8px}
+.kitchen-note-grid-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;margin-right:-5px}
+.kitchen-note-grid{display:grid;gap:4px;align-items:start}
+.kitchen-note-cell{width:100%;box-sizing:border-box;min-width:0;min-height:40px;padding:9px 5px;border:1px solid #cfd5dd;border-radius:7px;background:#fff;color:#242424;font:inherit;font-size:15px;line-height:1.35;resize:none;overflow:hidden;overflow-wrap:anywhere}
+.kitchen-note-cell.kitchen-note-cell-head{font-weight:600;font-size:12px;padding:10px 6px;background:#f8f9fa}
+.kitchen-note-field:focus,.kitchen-note-cell:focus{outline:2px solid #3f7a5c;outline-offset:-1px}
+.kitchen-note-x{display:grid;place-items:center;justify-self:center;width:32px;height:40px;padding:0;border:0;background:transparent;color:#555}
+.kitchen-note-x svg{width:20px;height:20px;padding:2px;box-sizing:border-box;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.kitchen-note-grid-more{display:flex;gap:24px}
+.kitchen-note-choices{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#recipeViewer .recipe-toolbar-icon.recipe-kitchen-notes{grid-column:5;justify-self:center}
+#recipeViewer .recipe-viewer-bar:has(>.recipe-kitchen-notes:not([hidden])){grid-template-columns:repeat(7,minmax(0,1fr))}
+#recipeViewer .recipe-viewer-bar:has(>.recipe-kitchen-notes:not([hidden]))>.recipe-reset{grid-column:6}
+#recipeViewer .recipe-viewer-bar:has(>.recipe-kitchen-notes:not([hidden]))>.recipe-settings-toggle{grid-column:7}
+#recipeViewer .recipe-viewer-bar:has(>.recipe-kitchen-notes:not([hidden])):has(>.recipe-tips:not([hidden])){grid-template-columns:repeat(8,minmax(0,1fr))}
+#recipeViewer .recipe-viewer-bar:has(>.recipe-kitchen-notes:not([hidden]))>.recipe-tips{grid-column:7}
+#recipeViewer .recipe-viewer-bar:has(>.recipe-kitchen-notes:not([hidden])):has(>.recipe-tips:not([hidden]))>.recipe-settings-toggle{grid-column:8}
+#recipeViewer:not(.recipe-header-collapsed) .recipe-viewer-bar:has(>.recipe-kitchen-notes:not([hidden]))>button.recipe-toolbar-icon:not(.recipe-current-step){width:min(44px,100%);min-width:0}
 /* O49: Print this week (printweek.js) */
 .meal-plan-title>.plan-print-open{flex:none;margin:-7px -6px -9px auto}.meal-plan-title>.plan-tips-restore:not([hidden])+.plan-print-open{margin-left:0}
 .print-week-panel .print-label{margin:14px 0 2px;font-size:14px;font-weight:650;color:#626970}.print-week-panel .recipe-bulk-choice small{display:block;font-size:13px;color:#69707d}
