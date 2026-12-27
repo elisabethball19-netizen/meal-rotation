@@ -9682,7 +9682,7 @@ function openHelpModal(){
    [art(appIconSvg.book),'Open recipe','See the ingredients and steps.'],
    [art(appIconSvg.rename),'Edit recipe','Permanently change the recipe.'],
    [art(appIconSvg.grocery),'Groceries',groups?'Choose what to buy for the meal.':'Choose what to buy for the meal this week.'],
-   groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, or swap days.'],
+   groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, get an idea, or swap days.'],
    [art(appIconSvg.scale),'Scale','Make more or less.'],
    groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Empty day','Take the meal off that day.'],
    ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
@@ -13494,7 +13494,7 @@ function openPickerSwapDialog(planId,day,cat,meal,week,done){
  const draw=()=>{rows.replaceChildren();for(const t of targets){const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';decorateWeekSwapRow(b,t);b.classList.toggle('week-swap-picked',pick===t);if(!t.disabled)b.setAttribute('aria-pressed',String(pick===t));b.onclick=()=>{pick=t;draw();idle()};rows.append(b)}};draw();d.panel.append(rows);
  servingDialogFooter(d,'Save',()=>{if(!pick)throw Error('Choose a day.');d.close();applyWeekSwap(planId,day,cat,meal,week,pick,done)});const saveBtn=d.panel.querySelector('.serving-dialog-footer button'),idle=()=>{saveBtn.disabled=!pick;saveBtn.style.opacity=pick?'':'.35'};idle();
 }
-function weekSwapButton(run){const b=document.createElement('button');b.type='button';b.className='smallbtn weekday-swap-open';b.setAttribute('aria-label','Swap with another day');b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg.move+'</svg>';b.append(document.createTextNode(' Swap day'));b.onclick=run;return b}
+function weekSwapButton(run,icon='move',text='Swap day'){const b=document.createElement('button');b.type='button';b.className='smallbtn weekday-swap-open';b.setAttribute('aria-label',icon==='move'?'Swap with another day':text);b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg[icon]+'</svg>';b.append(document.createTextNode(' '+text));b.onclick=run;return b}
 function decorateWeekSwapRow(b,t){
   b.classList.add('meal-option-row','week-swap-row');b.style.background=colorForDay(t.day);b.style.borderColor=colorForDay(t.day);const label=document.createElement('strong');label.textContent=t.day+(t.many?' · '+t.cat:'');const name=document.createElement('span');name.textContent=' · '+(t.entry?t.entry.meal.name:'empty');if(!t.entry)name.className='muted';
   /* S125 (v770, her decision 08:13): rows flush left, no check buttons (the colored row is the button) */
@@ -20242,6 +20242,11 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  /* O5 (v777, her 'Go with B' and 09:52): tabs 'Choose a meal' | 'Swap day' (only when another day can swap); Back to pinned stays on Choose a meal */
  /* v860 (D21, her design 2026-12-19): no Choose a meal / Swap days switch; a 'Swap with another day' row at the top opens the swap sheet over this picker (Back returns here) */
  const swapOpen=swapTargets.some(t=>!t.disabled)&&!!(currentMeal||swapTargets.some(t=>t.entry))?weekSwapButton(()=>{if(busy||signature()!==initialSignature)return;openPickerSwapDialog(pickerPlanId,day,swapCat,currentMeal,pickerWeek,close)}):null;
+ /* v1086 (S342, her picture 2026-12-27 9:07 AM): Suggest meal beside Swap day. The check there uses this window's own Save, so questions, Undo and the rotation work as for a tapped meal */
+ const suggestOpen=weekSwapButton(()=>{
+  if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;const date=options.slotContext?.date||cookingLocalDate(cookingDateInWeek(day,mealPlanWeekStart(mealPlans.find(plan=>plan.id===pickerPlanId))));
+  openSuggestMeal(pickerPlanId,day,!options.slotContext&&pickerWeek?shiftPlanDate(date,7):date,pickerWeek,options.cardIdentity,{days:assigned.filter(cat=>cats.includes(cat)),not:currentMeal,later:nextOptions.map(option=>option.meal),use:async meal=>{await groupHistorySettled;if(!overlay.isConnected)return;search.value='';pendingAdd=null;pendingMeal=meal;renderChoices();save.onclick()}});
+ },'dice','Suggest meal');suggestOpen.classList.replace('weekday-swap-open','weekday-suggest-open');pinRow.prepend(suggestOpen);
  if(swapOpen)pinRow.prepend(swapOpen);/* v863 (her 12:41): Swap day and Back to pinned side by side */
  const chooseParts=[...(nextRow.childElementCount?[nextRow]:[]),...(swapRow?[swapRow]:[]),...(pinRow.childElementCount?[pinRow]:[]),search],tabs=document.createElement('div');tabs.className='serving-add-modes weekday-chooser-modes';tabs.setAttribute('role','tablist');tabs.style.cssText='margin:0;flex-shrink:0';
  const drawTabs=()=>{tabs.replaceChildren();for(const [value,label]of [['choose','Choose a meal'],['swap','Swap days']]){const tab=document.createElement('button');tab.type='button';tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(mode===value));tab.textContent=label;tab.onclick=()=>{if(mode===value)return;mode=value;showTop();drawTabs();for(const part of chooseParts)part.style.display=value==='swap'?'none':'';const idle=value==='swap'&&!swapPick;save.disabled=idle;save.style.opacity=idle?'.35':'';list.scrollTop=0;renderChoices();if(value==='choose')scrollToNext()};tabs.append(tab)}};drawTabs();
@@ -22564,10 +22569,13 @@ function suggestFromGroup(value){return value.startsWith('group:')?sequenceGroup
 function suggestUnassigned(m){return m.cat===''&&!m.aiRecipe&&!m.clippedRecipe}
 function suggestMealRole(m){return m.cat||m.upNextStar===true||m.lastCooked?mealDinnerRole(m):dinnerRole(m.name,m.labels||[],m.ingredients)}
 function suggestFromLabel(value){return value==='unassigned'?'Unassigned meals':suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
-function suggestMealPools(planId,date){
- const near=new Set(),from=shiftPlanDate(date,-14),to=shiftPlanDate(date,14),add=m=>{if(m)near.add(sharedRecipeIdentity(m))};
+/* v1086 (S342, her yes 2026-12-27 9:12 AM): also in the window where a day's meal is changed. days = that day's groups, not = the meal it has now, later = meals the window already shows as next.
+   While the app plans the weeks, next week's meals it only lined up by itself may still be suggested for this week (the plan moves on), and paused recipes are left out unless they are pinned. */
+function suggestMealPools(planId,date,{week=0,days=[],not=null,later=[]}={}){
+ const plans=appPlansMeals(),near=new Set(),from=shiftPlanDate(date,-14),to=shiftPlanDate(date,14),add=m=>{if(m)near.add(sharedRecipeIdentity(m))},after=new Set(later.map(sharedRecipeIdentity));add(not);
  for(const plan of mealPlans){
-  try{for(const e of [...recipePlanEntries(plan.id),...(previewMealPlanAdvance(null,null,plan.id)?.entries||[])])if(!e.linkedTo)add(e.meal)}catch(e){}
+  try{const lined=!plans||week;for(const e of [...recipePlanEntries(plan.id),...(lined?previewMealPlanAdvance(null,null,plan.id)?.entries||[]:[])])if(!e.linkedTo)add(e.meal);
+   if(!lined)for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{}))if(!choice.empty&&choice.provenance!=='automatic')add(meals.find(m=>String(m.id)===String(choice.mealId)))}catch(e){}
   for(const p of plannedMealsFor(plan.id))if(p.mealId!=null&&p.date>=from&&p.date<=to)add(meals.find(m=>String(m.id)===String(p.mealId)));
  }
  /* a group that only another meal tab uses (Breakfast) is not suggested here, unless that group is picked by name */
@@ -22581,11 +22589,12 @@ function suggestMealPools(planId,date){
  const put=(value,key,meal)=>{if(!all.has(value)){all.set(value,0);pools.set(value,[])}all.set(value,all.get(value)+1);if(!near.has(key))pools.get(value).push(meal)};
  for(const [key,m]of loose)if(!recipes.has(key))put('unassigned',key,m);
  for(const [key,copies]of recipes){
-  for(const m of copies)put('group:'+(readGroupIdentities()[m.cat]||m.cat),key,m);
-  const usual=copies.find(m=>mine.has(m.cat)||!others.has(m.cat));if(!usual)continue;
-  put('any',key,usual);if(copies.some(m=>recipeIsFavorite(m)||m.upNextStar===true))put('liked',key,usual);put(copies.some(m=>m.lastCooked)?'made':'new',key,usual);
+  const active=plans?copies.filter(m=>recipeStatus(m)==='rotation'):copies,ours=m=>mine.has(m.cat)||!others.has(m.cat);
+  for(const m of active)put('group:'+(readGroupIdentities()[m.cat]||m.cat),key,m);const today=days.map(cat=>active.find(m=>m.cat===cat)).find(Boolean);if(today)put('day',key,today);
+  const pinned=copies.some(m=>m.upNextStar===true),usual=active.find(ours)||pinned&&copies.find(ours);if(!usual)continue;
+  if(pinned||copies.some(recipeIsFavorite))put('liked',key,usual);if(!active.some(ours))continue;put('any',key,usual);put(copies.some(m=>m.lastCooked)?'made':'new',key,usual);
  }
- const rank=m=>{const cooked=m.lastCooked?new Date(m.lastCooked):null;return[company&&!mealHasLabel(m,'company')?1:0,planMealIsRecipeless(m)?1:0,suggestMealRole(m)==='main'?0:1,cooked&&!Number.isNaN(cooked.getTime())&&cookingLocalDate(cooked)>=recent?1:0]};
+ const rank=m=>{const cooked=m.lastCooked?new Date(m.lastCooked):null;return[after.has(sharedRecipeIdentity(m))?1:0,company&&!mealHasLabel(m,'company')?1:0,planMealIsRecipeless(m)?1:0,suggestMealRole(m)==='main'?0:1,cooked&&!Number.isNaN(cooked.getTime())&&cookingLocalDate(cooked)>=recent?1:0]};
  /* sure main dishes first, ones cooked in the last two weeks later; otherwise in a new mixed order each time */
  const order=list=>list.map(meal=>({meal,rank:rank(meal),mix:Math.random()})).sort((a,b)=>{for(let i=0;i<a.rank.length;i++)if(a.rank[i]!==b.rank[i])return a.rank[i]-b.rank[i];return a.mix-b.mix}).map(x=>x.meal);
  return {total:value=>all.get(value)||0,count:value=>pools.get(value)?.length||0,ideas:value=>order(pools.get(value)||[]),groups:masterOrderedGroups(masterDisplayOrder()).map(cat=>['group:'+(readGroupIdentities()[cat]||cat),cat]).filter(([value])=>all.get(value))};
@@ -22594,23 +22603,25 @@ function savedSuggestFrom(pools){
  const saved=localStorage.getItem(SUGGEST_FROM_KEY)||'';if(SUGGEST_FROM.some(([key])=>key===saved)||(saved==='unassigned'||suggestFromGroup(saved))&&pools.total(saved))return saved;
  return pools.count('liked')?'liked':!pools.total('any')&&pools.count('unassigned')?'unassigned':'any';/* her yes 2026-12-26 2:02 PM: someone without favorites or pins starts with Any meal */
 }
-function openSuggestMeal(planId,day,date,week,cardIdentity){
- const pools=suggestMealPools(planId,date),d=recipeBulkDialog('Suggest '+day+"'s meal");d.panel.classList.add('schedule-multiple-panel','suggest-meal-panel');const heading=d.panel.firstElementChild;heading.setAttribute('role','heading');heading.setAttribute('aria-level','2');heading.textContent=day+"'s meal";
- let from=savedSuggestFrom(pools),ideas=pools.ideas(from),at=0,busy=false;
+function openSuggestMeal(planId,day,date,week,cardIdentity,picker=null){
+ const pools=suggestMealPools(planId,date,{week,...picker}),d=recipeBulkDialog('Suggest '+day+"'s meal",null,!!picker);d.panel.classList.add('schedule-multiple-panel','suggest-meal-panel');const heading=d.panel.firstElementChild;heading.setAttribute('role','heading');heading.setAttribute('aria-level','2');heading.textContent=day+"'s meal";
+ /* from the Choose a meal window it starts with the day's own groups each time, so a choice made there is not remembered */
+ const start=!picker?.days.length?'':picker.days.length>1?'day':'group:'+(readGroupIdentities()[picker.days[0]]||picker.days[0]),dayRow=picker?.days.length>1?day+'’s groups':'';
+ let from=start&&pools.count(start)?start:savedSuggestFrom(pools),ideas=pools.ideas(from),at=0,busy=false;
  const icon=(name,size)=>'<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg[name]+'</svg>';
  const body=document.createElement('div');body.className='suggest-meal-body';const idea=document.createElement('div'),name=document.createElement('p'),note=document.createElement('p');idea.className='suggest-meal-idea';idea.setAttribute('role','status');name.className='suggest-meal-name';note.className='suggest-meal-note';idea.append(name,note);
  const another=document.createElement('button');another.type='button';another.className='plan-suggest';another.innerHTML=icon('dice',20);another.append(document.createTextNode('Another idea'));another.onclick=()=>{at=(at+1)%ideas.length;draw()};
- const open=document.createElement('button');open.type='button';open.className='suggest-from-open';const label=document.createElement('span'),value=document.createElement('span');label.textContent='Suggest from:';open.append(label,value);open.insertAdjacentHTML('beforeend',icon('down',18));open.onclick=()=>openSuggestFrom(pools,from,next=>{try{localStorage.setItem(SUGGEST_FROM_KEY,next)}catch(e){}if(next===from)return;from=next;ideas=pools.ideas(from);at=0;draw()});
+ const open=document.createElement('button');open.type='button';open.className='suggest-from-open';const label=document.createElement('span'),value=document.createElement('span');label.textContent='Suggest from:';open.append(label,value);open.insertAdjacentHTML('beforeend',icon('down',18));open.onclick=()=>openSuggestFrom(pools,from,dayRow,next=>{if(!start)try{localStorage.setItem(SUGGEST_FROM_KEY,next)}catch(e){}if(next===from)return;from=next;ideas=pools.ideas(from);at=0;draw()});
  const actions=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';save.type=cancel.type='button';setIconButton(save,'save','Use this meal');setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','alert');
  function draw(){
-  const meal=ideas[at];value.textContent=suggestFromLabel(from);error.textContent='';name.hidden=!meal;save.disabled=!meal;save.style.opacity=meal?'':'.35';another.disabled=ideas.length<2;
+  const meal=ideas[at];value.textContent=from==='day'?dayRow:suggestFromLabel(from);error.textContent='';name.hidden=!meal;save.disabled=!meal;save.style.opacity=meal?'':'.35';another.disabled=ideas.length<2;
   if(meal){name.textContent=meal.name||'Untitled meal';note.textContent=(meal.cat||'Unassigned meals')+' · '+(lastCookedLabel(meal).replace('Last cooked ','Last cooked: ')||'Last cooked: Never')}
-  else note.textContent=pools.total(from)?'Everything here is already planned within two weeks of this day. Try another place below.':from==='any'&&!pools.total('unassigned')?'No meals to suggest yet. Add some recipes first.':'No meals here yet. Try another place below.';
+  else note.textContent=pools.total(from)?'Everything here is already planned close to this day. Try another place below.':from==='any'&&!pools.total('unassigned')?'No meals to suggest yet. Add some recipes first.':'No meals here yet. Try another place below.';
   body.scrollTop=0;
  }
  save.onclick=()=>{
-  const meal=ideas[at];if(busy||!meal)return;busy=true;
+  const meal=ideas[at];if(busy||!meal)return;if(picker){d.close();picker.use(meal);return}busy=true;
   try{
    const taken=(week?previewMealPlanAdvance(null,null,planId)?.entries||[]:recipePlanEntries(planId)).some(e=>e.day===day&&!e.linkedTo&&e.meal);if(activePlanId!==planId||rotationWeekOffset!==week||taken)throw Error('This day changed. Close this and open it again.');
    if(groceryCheckStorageInvalid)throw Error('Saved grocery check states could not be read. Export a backup before repairing this browser data.');
@@ -22620,11 +22631,11 @@ function openSuggestMeal(planId,day,date,week,cardIdentity){
  };
  body.append(idea,another,open);actions.append(save,cancel);d.panel.append(body,error,actions);draw();
 }
-function openSuggestFrom(pools,current,onPick){
- const d=recipeBulkDialog('Suggest from');d.panel.classList.add('schedule-multiple-panel','suggest-from-panel');d.panel.firstElementChild.setAttribute('role','heading');d.panel.firstElementChild.setAttribute('aria-level','2');let picked=current;
+function openSuggestFrom(pools,current,dayRow,onPick){
+ const d=recipeBulkDialog('Suggest from',null,true);d.panel.classList.add('schedule-multiple-panel','suggest-from-panel');d.panel.firstElementChild.setAttribute('role','heading');d.panel.firstElementChild.setAttribute('aria-level','2');let picked=current;
  const list=document.createElement('div');list.className='schedule-multiple-body suggest-from-list';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Suggest from');
  const row=(value,text)=>{const count=pools.count(value),label=document.createElement('label'),radio=document.createElement('input'),words=document.createElement('span'),number=document.createElement('small');label.className='recipe-bulk-choice';radio.type='radio';radio.name='suggest-from';radio.checked=value===current;radio.disabled=!count&&value!==current;label.classList.toggle('is-muted',radio.disabled);radio.onchange=()=>{picked=value};words.textContent=text;number.textContent=count;label.append(radio,words,number);return label};
- for(const [value,text]of SUGGEST_FROM)list.append(row(value,text));
+ if(dayRow)list.append(row('day',dayRow));for(const [value,text]of SUGGEST_FROM)list.append(row(value,text));
  if(pools.groups.length||pools.total('unassigned')){const heading=document.createElement('h4');heading.textContent='Or one group';list.append(heading);for(const [value,cat]of pools.groups)list.append(row(value,cat));if(pools.total('unassigned'))list.append(row('unassigned','Unassigned meals'))}
  const actions=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';save.type=cancel.type='button';setIconButton(save,'save','Save');setIconButton(cancel,'cancel','Cancel');save.onclick=()=>{d.close();onPick(picked)};cancel.onclick=()=>d.close();
  actions.append(save,cancel);d.panel.append(list,actions);
