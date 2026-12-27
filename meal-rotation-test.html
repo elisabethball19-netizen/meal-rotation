@@ -3751,11 +3751,11 @@ body:has(#editor.meal-editor-page>.editor) #test-banner{display:none;}
 #editor.meal-editor-page .meal-card-times>.meal-card-time-field{min-width:0!important;}
 #editor.meal-editor-page .meal-card-times>.time-keyboard-tools{grid-column:3;justify-self:end;align-self:center;margin:0;}
 #editor.meal-editor-page>.editor>.meal-editor-fields{flex:1 0 auto;}
-/* S324: recipe stars. The same deep gray as a filled heart or pin (her note 2026-12-26 8:40 PM, v1052). */
+/* S324: recipe stars. A set star looks like a set Needs Adjusting: pale yellow with an amber outline (rule 6). */
 .recipe-stars{display:flex;align-items:center;min-width:0}
-.recipe-star{display:grid;place-items:center;flex:0 1 36px;width:36px;min-width:0;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;color:#637080;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.recipe-star{display:grid;place-items:center;flex:0 1 36px;width:36px;min-width:0;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;color:#6b7075;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .recipe-star svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
-.recipe-star.is-on svg{fill:currentColor}
+.recipe-star.is-on{color:#a86200}.recipe-star.is-on svg{fill:#ffd866}
 #recipeViewer .recipe-serves-line{flex:0 0 100%;order:8;display:flex;align-items:center;gap:10px;margin:-8px 0 -6px}
 #recipeViewer .recipe-serves-line .recipe-servings{flex:none;order:0;margin:0}
 #recipeViewer .recipe-serves-line .recipe-stars:first-child{margin-left:-6px}
@@ -4195,6 +4195,7 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 /* O47: a Shopping List for each store. The tabs look like the meal tabs */
 .grocery-store-tabs{display:flex;align-items:flex-end;gap:4px;margin:0 0 12px;padding:5px 2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:linear-gradient(#b9c0c8,#b9c0c8) left bottom/100% 1px no-repeat}.grocery-store-tabs::-webkit-scrollbar{display:none}
 .grocery-store-tabs .meal-plan-add{align-self:stretch;min-width:44px;min-height:44px;color:inherit;cursor:pointer}.grocery-store-tabs [role=tab]{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-sizing:border-box;flex:none;max-width:60%;min-height:44px;margin:0 0 1px;padding:8px 14px;border:1px solid #bdc5cb;border-bottom:0;border-radius:10px 10px 0 0;background:#eef0f2;box-shadow:0 -1px 3px #23303c15;color:#3a424b;font:inherit;font-size:calc(15px * var(--meal-text-factor,1));line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.grocery-store-tabs [aria-selected=true]{margin-bottom:0;padding-bottom:9px;border-color:#b9c0c8;background:#fff;box-shadow:none;color:#23303c;font-weight:650}
+/* v1052: the tabs on the Recipes page */#list .recipes-tabs{margin:0 0 2px}.recipes-tabs [role=tab]{font-size:calc(15px * min(var(--meal-text-factor,1),1.13))}body:is([data-meal-text-size=large],[data-meal-text-size=extra]) .recipes-tabs [role=tab]{padding-inline:7px}/* three tabs fit, like Task Planner's */.all-recipes-list{border-top:1px solid #eee}.all-recipes-list>.all-recipes-row.master-category-meal{border-bottom:1px solid #eee;padding:7px 0!important}.all-recipes-list .all-recipes-meta{font-size:calc(13px * var(--meal-text-factor,1));line-height:1.4;color:#637080;overflow-wrap:anywhere}.recipes-tab-page .master-expansion-controls{min-height:44px}.recipes-tab-page>.groups-facet-line,.recipes-tab-page>.all-recipes-count{margin:0 2px!important}.recipes-tab-page>.all-recipes-count{display:flex;align-items:center;min-height:32px;font-size:14px}.all-recipes-row .master-meal-info>.shared-meal-name-line{min-height:24px!important}
 /* All with store tabs: picked rows */.master-grocery-item:has(>input.grocery-pick:checked),.master-grocery-item:has(>.grocery-checkbox-target>input.grocery-pick:checked){background:#eef5f1;box-shadow:-6px 0 0 #eef5f1,6px 0 0 #eef5f1}.grocery-pick-bar .unassigned-bulk-actions{gap:0}.grocery-pick-bar .unassigned-bulk-actions button{min-width:44px;padding:4px 9px;justify-content:center}.grocery-move-name{min-width:0;overflow-wrap:anywhere}
 .master-grocery-list:not(:has(.grocery-aisle .grocery-fold-items>*)) .grocery-kept-section .grocery-fold-items:empty::before{content:none}/* nothing on this list to drag */
 .grocery-store-tag{flex:none;align-self:flex-start;padding-top:max(4px,calc((44px - 1lh)/2));max-width:34%;margin-left:auto;padding-left:10px;font-size:13px;line-height:1.4;color:#69707d;text-align:right;overflow-wrap:anywhere}.grocery-store-tag+.grocery-row-actions{margin-left:0}.grocery-store-tag+.grocery-row-actions:not(:has(>:not([hidden]))){display:none}
@@ -4235,11 +4236,6 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .group-place-nights svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .group-place-note{margin:10px 0 0;font-size:14px}
 .group-night-has{margin-left:auto;padding-left:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6b7280;font-size:13px;font-weight:400}
-/* O49: Print this week (printweek.js) */
-.meal-plan-title>.plan-print-open{flex:none;margin:-7px -6px -9px auto}.meal-plan-title>.plan-tips-restore:not([hidden])+.plan-print-open{margin-left:0}
-.print-week-panel .print-label{margin:14px 0 2px;font-size:14px;font-weight:650;color:#626970}.print-week-panel .recipe-bulk-choice small{display:block;font-size:13px;color:#69707d}
-.print-layout-icon{flex:none;width:28px;height:28px;margin-left:auto;fill:none;stroke:#555;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.print-week-panel .print-shop{display:flex;align-items:center;margin-top:16px}.print-help-text{margin:0 0 8px;font-size:15px;line-height:1.45}ul.print-help-text{padding-left:20px}ul.print-help-text li{margin:6px 0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -6987,8 +6983,8 @@ function mealTodoHandoff(){
  const todos=todayTodoRows(all,0).map(item=>row(item,makeAheadTaskDescription(item,true))),ids=new Set(todos.map(t=>t.id)),upcoming=[];
  for(const raw of all){const item={...raw,due:realPreparationDue(raw)},id=String(item.plan.id)+'|'+item.key;if(item.plan.id!==activePlanId||item.complete||ids.has(id)||!item.due||item.due<=today||item.due>last||stalePrepReminder(item,today))continue;ids.add(id);upcoming.push(row(item,makeAheadTaskDescription(item,false)))}
  upcoming.sort((a,b)=>a.due.localeCompare(b.due)||a.mealDate.localeCompare(b.mealDate));
- let planned=[],print=null;try{planned=mealHandoffMeals(today,last)}catch(_){}try{print=printHandoff()}catch(_){}/* O49 */
- return {app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),today,todos,upcoming,meals:planned,...(print?{print}:{})};
+ let planned=[];try{planned=mealHandoffMeals(today,last)}catch(_){}
+ return {app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),today,todos,upcoming,meals:planned};
 }
 /* v858 (her Today app, her yes 2026-12-19 12:03 PM): the hand-off also carries the meals of today and the next 6 days, every meal tab in
    tab order, as the This Week cards show them: the main meal and its sides (recipe sides after swaps, simple sides; a 'sometimes' side
@@ -8992,7 +8988,7 @@ function showSharedRecipeGroups(meal){
 }
 function openMasterCategories(focusCategory){
  setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;
- if(focusCategory){initializeMasterCategoryExpansion(focusCategory);
+ if(focusCategory){setRecipesTab('groups');/* v1052: the group itself, not the list of all recipes */initializeMasterCategoryExpansion(focusCategory);
   // Arriving at a group from elsewhere: Regulars open, Off menu closed (other sections keep their own state).
   if(cats.includes(focusCategory)){setMasterRecipeSectionOpen(focusCategory,true,true);setMasterRecipeSectionOpen(focusCategory,false,false)}}
  else initializeMasterCategoryExpansion();
@@ -9050,232 +9046,6 @@ document.addEventListener('visibilitychange',()=>{
 });
 // Rendered-page identity is also used to close Settings on navigation.
 let lastRenderedPageKey=null;
-/* Print this week (O49, her ask 2026-12-26): the printer beside the week's title opens a small window (which week, one of three layouts,
-   the shopping list) and the phone's own print screen prints it, or saves it as a PDF. For people who keep a paper planner.
-   Nothing in the plan changes; only the choices are remembered. Task Planner can print the meals with its tasks: it reads the hand-off's
-   'print' field ({from,to,meals,todos}: this week and next week, printWeekMeals). */
-const PRINT_CHOICES_KEY='mealRotationPrintV1';
-function printWeekMeals(from,to){
- const todos=[],seen=new Set();for(const item of scheduledMakeAheadTasks(true)){if(!showMealPlanTabs&&item.plan.id!==activePlanId)continue;const due=realPreparationDue(item),text=String(item.task?.description||'').trim(),id=JSON.stringify([item.plan.id,item.key]);if(!text||!due||due<from||due>to||seen.has(id))continue;seen.add(id);todos.push({due,text:text+(item.scheduled&&item.scheduled!==due&&item.task.leftover!=='freeze'?' (for '+planWeekday(item.scheduled).slice(0,3)+')':''),done:!!item.complete})}
- return {from,to,meals:mealHandoffMeals(from,to),todos};
-}
-/* This week's first day through next week's last, for the tab on screen. */
-function printHandoff(){const from=cookingLocalDate(mealPlanWeekStart(mealPlans.find(p=>p.id===activePlanId)));return printWeekMeals(from,shiftPlanDate(from,13))}
-/* The Shopping List as it stands by store section, without what is already ticked: one list per store. It is drawn off screen on a copy of the
-   saved data, so the week, store and view picked on the page stay as they are. */
-function printShopLists(period){
- const saved=bulkRecipeStorageDraft,was=[groceryPeriod,groceryAddItem,restockShownRaw],lists=[];
- try{
-  bulkRecipeStorageDraft=new Map(Array.from({length:testStorage.length},(_,i)=>{const key=testStorage.key(i);return [key,testStorage.getItem(key)]}));
-  testStorage.setItem(GROCERY_PERIOD_KEY,period);testStorage.setItem(GROCERY_PERIOD_WEEK_KEY,groceryWeekStart());testStorage.setItem('mealRotationHideCheckedGroceriesV1','true');testStorage.removeItem('mealRotationGroceryViewV1');groceryPeriod=period;
-  const stores=groceryStores().length?groceryTabStores():[null];
-  for(const store of stores){
-   if(store)testStorage.setItem(GROCERY_STORE_VIEW_KEY,store.id);
-   const box=document.createElement('div');renderMasterGroceryTab(box);const sections=[];
-   for(const fold of box.querySelectorAll('.grocery-fold')){
-    const items=[...fold.querySelector('.grocery-fold-items').children].map(row=>{if(!row.classList.contains('grocery-merged'))return row.dataset.shopText||row.querySelector('input[type=checkbox]')?.getAttribute('aria-label')||'';
-     const parts=[...row.querySelectorAll('.grocery-merged-amounts>span:not(.grocery-merged-got)')].map(x=>x.textContent);return row.dataset.shopName+(parts.length?': '+parts.join(' + '):'')}).filter(Boolean);
-    if(items.length)sections.push({name:fold.querySelector('.grocery-fold-name').textContent,items});
-   }
-   if(sections.length)lists.push({title:store?store.name+' list':'Shopping list',sections});
-  }
- }finally{bulkRecipeStorageDraft=saved;[groceryPeriod,groceryAddItem,restockShownRaw]=was}
- return lists;
-}
-function printWeekData(offset,{layout='list',shop=true}={}){
- const plan=mealPlans.find(p=>p.id===activePlanId),start=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),offset*7),dates=[0,1,2,3,4,5,6].map(n=>shiftPlanDate(start,n)),short=date=>parseCookingLocalDate(date).toLocaleDateString(undefined,{month:'short',day:'numeric'});
- const {meals:list,todos}=printWeekMeals(start,dates[6]),tabs=new Set(list.map(m=>m.planId)).size>1,plans=showMealPlanTabs?mealPlans:[plan],calendar=readTaskCalendar(),names=plans.map(p=>planNamesFor(p.id,true));
- const days=dates.map(date=>{const day=taskCalendarDay(date,calendar),events=[];if(day?.trip)events.push('Away: '+String(day.trip.name||'Trip'));else{if(day?.company)events.push('Company: '+String(day.company.name||'Visit'));if(Array.isArray(day?.busy))events.push(...day.busy.map(String))}
-  for(const own of names)if(own[date]&&!events.some(e=>e.toLowerCase().includes(own[date].toLowerCase())))events.push(own[date]);
-  return {name:planWeekday(date),date:short(date),meals:list.filter(m=>m.date===date).map(m=>({label:tabs?m.plan:'',name:m.name,sides:m.sides})),events,tasks:todos.filter(t=>t.due===date).map(({text,done})=>({text,done}))}});
- return {layout,title:(offset?'Next':'This')+' week’s '+(tabs?'meals':mealPlanTitleNoun().toLowerCase()),range:short(dates[0])+' – '+short(dates[6]),days,withMeals:true,withTasks:false,
-  also:offset?[]:[...new Set(plans.flatMap(p=>extraMeals(p).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current'):[]};
-}
-function openPrintWeek(){
- let saved={};try{const v=JSON.parse(testStorage.getItem(PRINT_CHOICES_KEY)||'{}');if(v&&typeof v==='object')saved=v}catch(_){}
- const d=recipeBulkDialog('Print'),body=document.createElement('div');d.panel.classList.add('schedule-multiple-panel','print-week-panel');d.panel.firstElementChild.setAttribute('role','heading');d.panel.firstElementChild.setAttribute('aria-level','2');body.className='schedule-multiple-body';
- let week=rotationWeekOffset?1:0,layout=PRINT_LAYOUTS.some(([id])=>id===saved.layout)?saved.layout:'list';
- const group=(name,label,rows,now,pick)=>{const set=document.createElement('div');set.setAttribute('role','radiogroup');set.setAttribute('aria-label',label);for(const [value,text,small,icon]of rows){const row=document.createElement('label'),radio=document.createElement('input'),words=document.createElement('span');row.className='recipe-bulk-choice';radio.type='radio';radio.name=name;radio.value=value;radio.checked=value===now;radio.onchange=()=>pick(value);words.textContent=text;if(small){const s=document.createElement('small');s.textContent=small;words.append(s)}row.append(radio,words);if(icon)row.insertAdjacentHTML('beforeend','<svg class="print-layout-icon" viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>');set.append(row)}return set};
- const title=document.createElement('p');title.className='print-label';title.textContent='Layout';
- const shopRow=document.createElement('label'),shop=document.createElement('input');shopRow.className='settings-display-option print-shop';shop.type='checkbox';shop.className='preference-switch';shop.setAttribute('role','switch');shop.checked=saved.shop!==false;shopRow.append(shop,document.createTextNode('Shopping list'));decoratePreferenceSwitches(shopRow);
- body.append(group('print-week','Week',[[0,'This week'],[1,'Next week']],week,v=>{week=v}),title,group('print-layout','Layout',PRINT_LAYOUTS.map(([id,name,text])=>[id,name,text,PRINT_ICONS[id]]),layout,v=>{layout=v}),shopRow);
- const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
- const actions=document.createElement('div'),go=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';go.type=cancel.type='button';setIconButton(go,'print','Print');setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();
- go.onclick=()=>{try{const choice={layout,shop:shop.checked};if(choice.layout!==saved.layout||choice.shop!==saved.shop)try{testStorage.setItem(PRINT_CHOICES_KEY,JSON.stringify(choice))}catch(_){}const data=printWeekData(week,choice);d.close();setTimeout(()=>printWeek(data,printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
- actions.append(go,cancel);d.panel.append(body,error,actions);
-}
-function printHelp(){
- const d=compactMealDialog('Print another way','Print another way');d.shade.dataset.printHelp='';const p=document.createElement('p'),list=document.createElement('ul');p.className=list.className='print-help-text';p.textContent=PRINT_HELP;for(const step of PRINT_HELP_STEPS){const li=document.createElement('li');li.textContent=step;list.append(li)}d.box.append(p,list);
-}
-
-/* ---------- the printed pages (the same code in Meal Rotation's and Task Planner's print file; change both) ----------
-   printWeek({ layout: 'list' | 'grid' | 'half', title, range, days, also, daily, shop, withMeals })
-   days: 7 × { name: 'Monday', date: 'Dec 28', meals: [{ label, name, sides: [] }], events: ['Trip'], tasks: [{ text, note, done }] }
-   shop: [{ title, sections: [{ name, items: [] }] }]; daily: [{ name, days: [true × 7] }]; also: ['Other meals this week']
-   The pages are put in #printWeek, hidden on screen, and the phone's own print screen prints them. They have no fixed paper size:
-   each fills the page it gets (Letter or A4), and the text grows with the paper's width (--w is 1% of it), so lines break where they
-   were measured. The text shrinks until a page fits; what still doesn't fit goes on another page.
-   A half page is two sideways halves; paper turned sideways turns the upright layouts instead. */
-const PRINT_CSS = `
-#printWeek{display:none}
-#printWeek.is-measuring{display:block;position:fixed;left:-9999px;top:0;visibility:hidden}
-#printWeek,#printWeek *{box-sizing:border-box}
-.pw-page{position:relative;overflow:hidden;background:#fff;color:#111;font-family:system-ui,-apple-system,sans-serif;line-height:1.32;text-align:left}
-.is-measuring .pw-page,.is-measuring .pw-in{width:735px;height:936px}.is-measuring .pw-in{--w:7.35px}
-.is-measuring .pw-side .pw-in{width:975px;height:680px;--w:9.75px}
-.pw-in{display:flex;flex-direction:column;padding:calc(var(--w)*4.8) calc(var(--w)*5.2) calc(var(--w)*4.3);font-size:calc(var(--w)*2.04*var(--k,1))}
-.pw-side .pw-in{flex-direction:row;padding:0;font-size:calc(var(--w)*1.28*var(--k,1))}
-.pw-half{flex:1 1 0;min-width:0;display:flex;flex-direction:column;padding:calc(var(--w)*3) calc(var(--w)*2.9)}
-.pw-half+.pw-half{border-left:1px dashed #999}
-.pw-top{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:1em;padding-bottom:.45em;border-bottom:2px solid #222}
-.pw-top b{font-size:1.6em;line-height:1.15}.pw-top span{flex:none;color:#444}
-.pw-row{flex:1 1 0;min-height:min-content;display:grid;column-gap:1.2em;padding:.65em 0;border-bottom:1px solid #999}
-.pw-row>div{min-width:0;display:flex;flex-direction:column}
-.pw-day b{text-transform:uppercase;letter-spacing:.02em;font-size:.95em}.pw-day span{color:#444;font-size:.9em;white-space:nowrap}
-.pw-meal+.pw-meal{margin-top:.4em}.pw-meal small{display:block;font-size:.78em;color:#444}.pw-meal b{display:block;font-size:1.12em;line-height:1.25;font-weight:650}.pw-meal span{display:block;font-size:.92em;color:#333}
-.pw-event{font-weight:650;font-size:.93em;margin-bottom:.3em}
-.pw-task{display:flex;gap:.6em;margin-bottom:.32em}.pw-task small{font-size:.84em;color:#555;white-space:nowrap}
-.pw-box{flex:none;width:.95em;height:.95em;margin-top:.2em;border:1.3px solid #333;border-radius:2px;position:relative}
-.pw-box.on::after{content:"";position:absolute;left:28%;top:2%;width:35%;height:68%;border:solid #111;border-width:0 1.6px 1.6px 0;transform:rotate(40deg)}
-.pw-lines{flex:1 1 0;display:flex;flex-direction:column;min-height:0}.pw-lines i{flex:1 1 0;display:block;border-bottom:1px solid #bbb}.pw-row .pw-lines i:last-child{border:0}
-.pw-head{font-weight:700;margin:0 0 .4em}
-.pw-daily{flex:none;margin-top:.9em;display:grid;grid-template-columns:1fr repeat(7,2.5em);align-items:center;row-gap:.45em}
-.pw-daily>span{justify-self:center;font-size:.78em;color:#444}.pw-daily .pw-box{justify-self:center;margin:0}.pw-daily .pw-head{margin:0}
-.pw-foot{flex:none;margin-top:.8em}
-.pw-shop{flex:none;display:flex;gap:2.6em;margin-top:1em}.pw-side .pw-shop{gap:1.5em}
-.pw-shop>div{flex:1 1 0;min-width:0}.pw-shop section{margin-bottom:1em}.pw-shop section .pw-head{border-bottom:1px solid #999;padding-bottom:.25em}
-.pw-notes{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:1em}
-.pw-grid{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(min-content,1fr));gap:1.3em 1.2em;margin-top:.9em;font-size:.78em}
-.pw-cell{display:flex;flex-direction:column;min-width:0;min-height:min-content}
-.pw-cell>.pw-name{flex:none;text-align:center;font-size:1.5em;font-weight:700;line-height:1.2}.pw-cell>.pw-date{flex:none;text-align:center;color:#444;font-size:.92em;margin-bottom:.35em}
-.pw-rules{flex:1 1 auto;display:grid;grid-auto-rows:minmax(1.75em,1fr)}
-.pw-rule{display:flex;align-items:flex-end;border-bottom:1px solid #bbb;padding:.2em 0 .12em}.pw-rule>div{min-width:0;display:flex;gap:.5em}.pw-rule .pw-box{width:.85em;height:.85em;margin-top:.22em}
-.pw-rule .pw-box+span{min-width:0;min-height:1.32em;overflow-wrap:anywhere}
-.pw-dinner{flex:none;display:flex;flex-direction:column;justify-content:center;min-height:3.6em;margin-top:.7em;padding:.4em .7em;border:1.4px solid #555;border-radius:.9em;text-align:center}
-.pw-dinner .pw-meal b{font-size:1.04em}.pw-dinner .pw-meal span{font-size:.88em}
-.pw-events{flex:none;min-height:2.9em;padding-top:.35em;text-align:center;font-weight:650;font-size:.95em}
-.pw-in b,.pw-in span,.pw-in div{overflow-wrap:break-word}
-@media print{
-body.pw-printing,html{margin:0!important;padding:0!important;max-width:none!important;width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;display:block!important}
-body.pw-printing>*:not(#printWeek){display:none!important}
-body.pw-printing>#printWeek{display:block!important}
-.pw-page{width:100vw;height:99.8vh;break-after:page;break-inside:avoid}.pw-page:last-child{break-after:auto}
-.pw-in{position:absolute;left:0;top:0;width:100vw;height:99.8vh;--w:1vw}
-}
-@media print and (orientation:portrait){.pw-side .pw-in{width:99.8vh;height:100vw;--w:.998vh;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
-@media print and (orientation:landscape){.pw-page:not(.pw-side) .pw-in{width:99.8vh;height:100vw;--w:.998vh;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}`;
-
-function printEsc(text) { return String(text ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
-function printPages(data, root) {
-  const esc = printEsc, days = data.days, withTasks = data.withTasks !== false;
-  const top = title => `<div class="pw-top"><b>${esc(title)}</b><span>${esc(data.range)}</span></div>`;
-  const meal = m => `<div class="pw-meal">${m.label ? `<small>${esc(m.label)}</small>` : ''}<b>${esc(m.name)}</b>${m.sides.length ? `<span>${m.sides.map(esc).join(', ')}</span>` : ''}</div>`;
-  const box = done => `<span class="pw-box${done ? ' on' : ''}"></span>`;
-  const task = t => `<div class="pw-task">${box(t.done)}<span>${esc(t.text)}${t.note ? ` <small>${esc(t.note)}</small>` : ''}</span></div>`;
-  const events = d => d.events.map(e => `<div class="pw-event">${esc(e)}</div>`).join('');
-  const lines = '<div class="pw-lines"></div>';
-  const notes = '<div class="pw-notes"><p class="pw-head">Notes</p>' + lines + '</div>';
-  const also = data.also?.length ? `<div class="pw-foot"><b>Also this week:</b> ${data.also.map(esc).join(', ')}</div>` : '';
-  const daily = data.daily?.length ? `<div class="pw-daily"><p class="pw-head">Daily tasks</p>${days.map(d => `<span>${esc(d.name.slice(0, 3))}</span>`).join('')}${data.daily.map(t => `<div>${esc(t.name)}</div>${t.days.map(on => on ? '<span class="pw-box"></span>' : '<i></i>').join('')}`).join('')}</div>` : '';
-
-  /* Adds one page, shrinks its text until it fits, and says whether it did. */
-  const add = (html, side, smallest) => {
-    const page = document.createElement('div'); page.className = 'pw-page' + (side ? ' pw-side' : ''); page.innerHTML = `<div class="pw-in">${html}</div>`; root.append(page);
-    const inner = page.firstElementChild, spots = side ? [...inner.children] : [inner];
-    const fits = () => spots.every(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
-    let k = 1; while (!fits() && k > smallest + .001) { k -= .04; inner.style.setProperty('--k', k.toFixed(2)); }
-    return { page, fits: fits() };
-  };
-  /* Splits what doesn't fit over more pages: build(part) makes one page's html from a list of parts. */
-  const spread = (parts, build, side, smallest) => {
-    const made = add(build(parts), side, smallest);
-    if (made.fits || parts.length < 2) return;
-    made.page.remove(); const half = Math.ceil(parts.length / 2);
-    spread(parts.slice(0, half), build, side, smallest); spread(parts.slice(half), build, side, smallest);
-  };
-  const rows = (list, small) => list.map(d => {
-    const day = `<div class="pw-day"><b>${esc(d.name.slice(0, 3))}</b><span>${esc(d.date)}</span></div>`, first = small ? '3.6em' : '4.4em';
-    const meals = `<div>${d.meals.map(meal).join('')}${withTasks ? '' : events(d)}</div>`, tasks = d.tasks.map(task).join('');
-    if (!data.withMeals) return `<div class="pw-row" style="grid-template-columns:${first} ${small ? '1fr' : '1fr 34%'}">${day}<div>${events(d)}${tasks}${small ? lines : ''}</div>${small ? '' : `<div>${lines}</div>`}</div>`;
-    return `<div class="pw-row" style="grid-template-columns:${first} ${small ? '1fr 1fr' : '1fr 1.15fr'}">${day}${meals}<div>${withTasks ? events(d) : ''}${tasks}${lines}</div></div>`;
-  }).join('');
-  const cell = d => `<div class="pw-cell"><div class="pw-name">${esc(d.name)}</div><div class="pw-date">${esc(d.date)}</div>
-    <div class="pw-rules">${[...d.tasks, ...(data.daily || []).filter(t => t.days[days.indexOf(d)]).map(t => ({ text: t.name }))].map(t => `<div class="pw-rule"><div>${box(t.done)}<span>${esc(t.text)}</span></div></div>`).join('')}</div>
-    <div class="pw-dinner">${d.meals.map(meal).join('')}</div><div class="pw-events">${d.events.map(esc).join('<br>')}</div></div>`;
-
-  /* The shopping list: whole sections in two columns, evened out by height; a long section goes on in the next column. */
-  const chunks = list => list.sections.flatMap(s => s.items.map((item, i) => ({ head: s.name, first: !i, item })));
-  const shopHtml = (title, list, blank) => {
-    const block = part => { let out = '', now = null; for (const x of part) { if (x.head !== now) { out += (now === null ? '' : '</section>') + `<section><p class="pw-head">${esc(x.head)}${x.first ? '' : ' (continued)'}</p>`; now = x.head; } out += task({ text: x.item }); } return out + (out ? '</section>' : ''); };
-    // A heading weighs about two lines; the break goes where the columns are closest, at a new section when one is near.
-    const weight = list.map(x => 1 + (x.first ? 2 : 0) + (x.item.length > 34 ? 1 : 0)), total = weight.reduce((a, b) => a + b, 0);
-    let sum = 0, at = list.length, best = Infinity;
-    for (let i = 0; i <= list.length; i++) { const off = Math.abs(total / 2 - sum) + (i < list.length && !list[i].first ? 5 : 0); if (off < best) { best = off; at = i; } sum += weight[i] || 0; }
-    return top(title) + `<div class="pw-shop"><div>${block(list.slice(0, at))}</div><div>${block(list.slice(at))}</div></div>` + (blank ? `<div class="pw-notes"><p class="pw-head">Also buy</p>${lines}</div>` : '');
-  };
-  const shops = data.shop || [];
-
-  if (data.layout === 'half') {
-    // Every half is tried on its own first, so the page can be filled two by two.
-    const halves = [], tryHalf = (parts, build, smallest) => {
-      const made = add(`<div class="pw-half">${build(parts)}</div><div class="pw-half"></div>`, true, smallest); made.page.remove();
-      if (made.fits || parts.length < 2) { halves.push(build(parts)); return; }
-      const mid = Math.ceil(parts.length / 2); tryHalf(parts.slice(0, mid), build, smallest); tryHalf(parts.slice(mid), build, smallest);
-    };
-    tryHalf(days, part => top(data.title) + rows(part, true) + (part.includes(days[6]) ? also : ''), .72);
-    for (const list of shops) tryHalf(chunks(list), part => shopHtml(list.title, part, true), .76);
-    if (daily) halves.push(top('Daily tasks') + daily.replace('>Daily tasks<', '><') + notes);
-    if (halves.length % 2) halves.push(top('Notes') + `<div class="pw-notes" style="margin-top:0">${lines}</div>`);
-    for (let i = 0; i < halves.length; i += 2) add(`<div class="pw-half">${halves[i]}</div><div class="pw-half">${halves[i + 1]}</div>`, true, .6);
-  } else {
-    if (data.layout === 'grid') {
-      const made = add(top(data.title) + `<div class="pw-grid">${days.slice(0, 4).map(cell).join('')}<div class="pw-cell"><div class="pw-name">Notes</div>${also}</div>${days.slice(4).map(cell).join('')}</div>`, false, .68);
-      if (!made.fits) { made.page.remove(); data = { ...data, layout: 'list' }; }
-    }
-    if (data.layout !== 'grid') spread(days, part => top(data.title) + rows(part) + (part.includes(days[6]) ? also + daily : ''), false, .66);
-    for (const list of shops) spread(chunks(list), part => shopHtml(list.title, part, true), false, .8);
-  }
-  /* Blank lines to write on fill the room that is left. */
-  for (const e of root.querySelectorAll('.pw-lines')) { const n = Math.floor(e.clientHeight / 24); e.innerHTML = '<i></i>'.repeat(Math.max(0, n)); }
-  /* The grid's lines and dinner boxes are level across the page: the boxes in a row are as tall as the tallest, and every day has the
-     same number of lines, where a task on two lines of text takes two. */
-  const cells = [...root.querySelectorAll('.pw-cell')].filter(c => c.querySelector('.pw-rules'));
-  for (const group of [cells.slice(0, 4), cells.slice(4)]) {
-    for (const name of ['.pw-dinner', '.pw-events']) { const parts = group.map(c => c.querySelector(name)), tall = Math.max(...parts.map(e => e.offsetHeight)), size = parts[0] && parseFloat(getComputedStyle(parts[0]).fontSize); for (const e of parts) e.style.minHeight = (tall / size).toFixed(2) + 'em'; }
-    const rules = group.map(c => c.querySelector('.pw-rules')); if (!rules.length) continue;
-    const line = parseFloat(getComputedStyle(rules[0]).fontSize) * 1.75, used = rules.map(e => [...e.children].reduce((n, x) => { const size = Math.max(1, Math.ceil((x.lastElementChild.offsetHeight - 2) / line)); x.style.gridRow = 'span ' + size; return n + size; }, 0));
-    const count = Math.max(...used, Math.floor(Math.min(...rules.map(e => e.clientHeight)) / line));
-    rules.forEach((e, i) => { e.style.gridTemplateRows = `repeat(${count},minmax(0,1fr))`; e.insertAdjacentHTML('beforeend', '<div class="pw-rule"><div><span class="pw-box"></span><span></span></div></div>'.repeat(count - used[i])); });
-  }
-}
-/* Opens the phone's print screen. The pages stay until the next tap in the app, because Android draws them again when the paper
-   or the printer is changed. noScreen() runs when the phone never opened its print screen (some installed apps, Chrome on iPhone). */
-function clearPrintedWeek() {
-  document.getElementById('printWeek')?.remove(); document.getElementById('printWeekStyle')?.remove(); document.body.classList.remove('pw-printing');
-  if (clearPrintedWeek.title) { document.title = clearPrintedWeek.title; clearPrintedWeek.title = ''; }
-}
-function printWeek(data, noScreen) {
-  clearPrintedWeek();
-  const style = document.createElement('style'); style.id = 'printWeekStyle'; style.textContent = PRINT_CSS + '@page{margin:0}';
-  const root = document.createElement('div'); root.id = 'printWeek'; root.className = 'is-measuring'; root.setAttribute('aria-hidden', 'true');
-  document.head.append(style); document.body.append(root); printPages(data, root); root.className = '';
-  document.body.classList.add('pw-printing'); clearPrintedWeek.title = document.title; document.title = `${data.title} ${data.range}`;
-  let opened = false; const seen = () => { opened = true; };
-  window.addEventListener('beforeprint', seen, { once: true });
-  const done = event => { if (document.querySelector('[data-print-help]')) return; for (const type of ['pointerdown', 'keydown']) document.removeEventListener(type, done, true); clearPrintedWeek(); };
-  setTimeout(() => { for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, done, true); }, 600);
-  try { window.print(); } catch (_) {}
-  setTimeout(() => { window.removeEventListener('beforeprint', seen); if (!opened && !document.hidden) noScreen(); }, 1500);
-}
-const PRINT_ICONS = {
-  list: '<path d="M5 3h14v18H5z"/><path d="M8 7.5h8M8 12h8M8 16.500h8"/>',
-  grid: '<path d="M5 3h14v18H5zM5 12h14M9.700 3v18M14.300 3v18"/>',
-  half: '<path d="M3 5h18v14H3z"/><path d="M12 5v14" stroke-dasharray="2 2.200"/><path d="M5.700 9h3.600M5.700 12h3.600M5.700 15h3.600"/>'
-};
-const PRINT_LAYOUTS = [['list', 'List', 'Days down the page'], ['grid', 'Grid', 'A box to write in for each day'], ['half', 'Half page', 'Two halves to cut apart']];
-const PRINT_HELP = 'Your phone didn’t open its print screen. Your pages are ready, so try one of these:';
-const PRINT_HELP_STEPS = ['In a browser, open its menu or Share button and tap Print.', 'In the installed app, open this app in Chrome (or Safari on an iPhone) and tap Print there.'];
-/* ---------- end of the printed pages ---------- */
 /* v809: constants the startup recipe reopen needs, declared before any startup code runs */
 const PLANNED_MEALS_KEY='mealRotationPlannedMealsV1',PLANNED_CARDS_KEY='mealRotationPlannedCardsClosedV1';
 const SPICE_MIX_DISMISS_KEY='mealRotationSpiceMixDismissedV1',SPICE_MIX_TIP_KEY='mealRotationSpiceMixTipV1',SPICE_MIX_OPEN_KEY='mealRotationSpiceMixOpenV1',SPICE_MIX_GROUP='Mixes',SPICE_MIX_DEFAULT_BATCHES=8;
@@ -9533,16 +9303,17 @@ function openHelpModal(){
   ['Tap a group name','The small name above a meal is its group. Tap it to open that group.']]:[['Tap an empty day','Choose a meal for it, or type one, like Dinner out. For an idea, tap the day’s down arrow, then Suggest meal.'],
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
   ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
-  ['Print the week',['Tap the printer ',art(appIconSvg.print),' at the top to print this week or next week for a paper planner, or to save it as a PDF. Pick a list, a grid or a half page.']],
   ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],
   ['Add a recipe',['Open Recipes, then tap the ',art(appIconSvg.add),' at the bottom of the page.']],
   bottomBar,
   ['Settings','Change how the app looks and works, and save or restore a backup.'+(aiOn?'':' Turn on Show Ask AI there to get recipe ideas and help from an AI of your choice.'),null,document.querySelector('#settings svg')?.cloneNode(true)]
  ]:[
   ['At the top','',[
-   ...live('.master-filter-groups','Filter','Show only some of your groups or meals.'),
+   ...live('.master-sort-recipes','Sort','Put the list in another order, like shortest first.'),
+   ...live('.master-filter-groups','Filter','Show only some of your recipes, like favorites or quick ones.'),
    ...live('.master-edit-groups','Edit groups','Add, rename, move or delete a group.'),
-   ...live('.master-layout-toggle','More','Reorder your groups, tidy up recipes or see suggested groups.')]],
+   ...live('.master-layout-toggle','More',recipesTab()==='all'?'Tidy up recipes.':'Reorder your groups, tidy up recipes or see suggested groups.')]],
+  ['Tabs',[bold('Groups'),' has your recipes in their meal groups. ',bold('All recipes'),' has every recipe in one list that you can sort and filter.']],
   ['Tap a group',plans?['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']:'Tap a group’s name to see its meals. Pinned meals come first.'],
   ['Move a group','Hold a group’s name, then drag it to the other heading. Or tap the group, then its pencil.'],
   ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' inside an open group adds one to that group.']],
@@ -9587,7 +9358,7 @@ function fitPrompt(){if(!shade.isConnected)return;cancelAnimationFrame(promptFra
 if(kind==='prompt'){window.visualViewport?.addEventListener('resize',fitPrompt);window.visualViewport?.addEventListener('scroll',fitPrompt);fitPrompt();}
 if(field){field.focus({preventScroll:true});field.select();setTimeout(fitPrompt,120);field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();actions.firstChild.click()}}}})}
 const weekCalendarArtwork='<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3M14 14h3M8 18h3M14 18h3"/>';
-const appIconSvg={print:'<path d="M7 9V3.5h10V9"/><path d="M7 17.5H5a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4.5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v6.5H7z"/>'/* O49: Print this week */,dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.7 8.7h.01M15.3 8.7h.01M12 12h.01M8.7 15.3h.01M15.3 15.3h.01" stroke-width="2.6"/>'/* v1029 (S308): Suggest meal */,book:'<path d="M12 6.5C10.3 5 7.6 4.5 3.5 4.5V18c4.1 0 6.8.5 8.5 2 1.7-1.5 4.4-2 8.5-2V4.5c-4.1 0-6.8.5-8.5 2zM12 6.5V20"/>',groupgrid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',filter:'<path d="M3 4h18l-7 8v7l-4 2v-9z"/>','filter-off':'<mask id="filterOffCut"><rect x="-2" y="-2" width="28" height="28" fill="#fff"/><path d="M3 3l18 18" stroke="#000" stroke-width="4.4"/></mask><path d="M3 4h18l-7 8v7l-4 2v-9z" mask="url(#filterOffCut)"/><path d="M3 3l18 18"/>'/* v921: slash cuts a gap in the funnel; v920: struck funnel, like the struck eye (hide) *//* v912: Meal Groups header filter (same funnel as the old Filter groups row) */,'import-list':'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>'/* O31: the recipe Import row's photo icon */,star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',thumb:'<g transform="translate(2.2 2.2) scale(.82)"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></g>',bubble:'<path d="M20.5 11a8.5 7.5 0 0 1-8.500 7.500c-1.200 0-2.300-.2-3.300-.6L4 19.500l1.400-3.600A7.300 7.300 0 0 1 3.500 11a8.500 7.500 0 0 1 17 0z"/><path d="M9.800 9.300a2.200 2.200 0 1 1 3.300 1.900c-.7.400-1.100.800-1.100 1.500M12 15h.01"/>',chef:'<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',fridge:'<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 10.5h14M9 6v1.500M9 13.500V16"/>',link:'<path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>',linespen:'<path d="M3.5 7h9M3.5 12h6M3.5 17h6"/><path d="M12.5 20.5l.7-3 6.6-6.6a1.8 1.8 0 0 1 2.5 2.5l-6.6 6.6z"/><path d="M18 12.5l2.5 2.5"/>',cartx:'<path d="M2.5 3.5h2.2l2.7 11.5h11l2.1-6.5"/><path d="M9 20h.01M17.5 20h.01"/><path d="M10.5 4.5l5 5M15.5 4.5l-5 5"/>','skip-meal':'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9.5 12.5l5 5M14.5 12.5l-5 5"/>','thumb-down':'<g transform="rotate(180 12 12)"><g transform="translate(2.2 2.2) scale(.82)"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></g></g>','restore-meal':'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8.5 15l2.5 2.5 4.5-5"/>',tip:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/>','check-circle':'<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8 5.4-5.6"/>',linked:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',pin:'<path d="M16 9V4l1-1H7l1 1v5l-3 3v2h14v-2Z"/><path d="M12 14v7" fill="none"/>',scale:'<rect x="3" y="13" width="8" height="8" rx="1"/><path d="M3 9V3h18v18h-6M13 11l7-7M14 4h6v6"/>',repeat:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',calendar:weekCalendarArtwork,sparkle:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',grocery:'<path d="M3 3h2l3 12h11l3-9H6M9 20h1M18 20h1"/>','grocery-add':'<path d="M2.5 3.5h2.2l2.7 11.5h11l2.1-6.5"/><path d="M9 20h.01M17.5 20h.01"/><path d="M13 4.5V11M10.5 8.5 13 11l2.5-2.5"/>',settings:'<path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/>','chevrons-down':'<path d="m6 4 6 6 6-6M6 12l6 6 6-6"/>','chevrons-up':'<path d="m6 20 6-6 6 6M6 12l6-6 6 6"/>',left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',save:'<path d="M5 12l5 5L20 7"/>',cancel:'<path d="M5 5l14 14M19 5L5 19"/>',delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',rename:'<path d="M4 20h16M6 16l10-10 3 3-10 10-4 1z"/>',add:'<path d="M12 5v14M5 12h14"/>',move:'<path d="M5 12h14m-6-6 6 6-6 6"/>',pause:'<path d="M9 5v14M15 5v14"/>',hide:'<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.3M6.6 6.7A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',play:'<path d="M7 4.5v15l12-7.5z"/>',shuffle:'<path d="M3 6h3c4 0 6.5 12 11 12h4M3 18h3c4 0 6.5-12 11-12h4M18.5 3.5 21 6l-2.5 2.5M18.5 15.5 21 18l-2.5 2.5"/>'};function setIconButton(b,type,label){b.textContent='';b.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+appIconSvg[type]+'</svg>';b.title=label;b.setAttribute('aria-label',label);b.style.cssText='border:0;background:transparent;color:#444;display:grid;place-items:center;min-width:42px;min-height:42px;padding:6px'}
+const appIconSvg={dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.7 8.7h.01M15.3 8.7h.01M12 12h.01M8.7 15.3h.01M15.3 15.3h.01" stroke-width="2.6"/>'/* v1029 (S308): Suggest meal */,book:'<path d="M12 6.5C10.3 5 7.6 4.5 3.5 4.5V18c4.1 0 6.8.5 8.5 2 1.7-1.5 4.4-2 8.5-2V4.5c-4.1 0-6.8.5-8.5 2zM12 6.5V20"/>',groupgrid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',filter:'<path d="M3 4h18l-7 8v7l-4 2v-9z"/>','filter-off':'<mask id="filterOffCut"><rect x="-2" y="-2" width="28" height="28" fill="#fff"/><path d="M3 3l18 18" stroke="#000" stroke-width="4.4"/></mask><path d="M3 4h18l-7 8v7l-4 2v-9z" mask="url(#filterOffCut)"/><path d="M3 3l18 18"/>'/* v921: slash cuts a gap in the funnel; v920: struck funnel, like the struck eye (hide) *//* v912: Meal Groups header filter (same funnel as the old Filter groups row) */,'import-list':'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>'/* O31: the recipe Import row's photo icon */,star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',thumb:'<g transform="translate(2.2 2.2) scale(.82)"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></g>',bubble:'<path d="M20.5 11a8.5 7.5 0 0 1-8.500 7.500c-1.200 0-2.300-.2-3.300-.6L4 19.500l1.400-3.600A7.300 7.300 0 0 1 3.500 11a8.500 7.500 0 0 1 17 0z"/><path d="M9.800 9.300a2.200 2.200 0 1 1 3.300 1.900c-.7.400-1.100.800-1.100 1.500M12 15h.01"/>',chef:'<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',fridge:'<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 10.5h14M9 6v1.500M9 13.500V16"/>',link:'<path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>',linespen:'<path d="M3.5 7h9M3.5 12h6M3.5 17h6"/><path d="M12.5 20.5l.7-3 6.6-6.6a1.8 1.8 0 0 1 2.5 2.5l-6.6 6.6z"/><path d="M18 12.5l2.5 2.5"/>',cartx:'<path d="M2.5 3.5h2.2l2.7 11.5h11l2.1-6.5"/><path d="M9 20h.01M17.5 20h.01"/><path d="M10.5 4.5l5 5M15.5 4.5l-5 5"/>','skip-meal':'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9.5 12.5l5 5M14.5 12.5l-5 5"/>','thumb-down':'<g transform="rotate(180 12 12)"><g transform="translate(2.2 2.2) scale(.82)"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9Z"/></g></g>','restore-meal':'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8.5 15l2.5 2.5 4.5-5"/>',tip:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/>','check-circle':'<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8 5.4-5.6"/>',linked:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',pin:'<path d="M16 9V4l1-1H7l1 1v5l-3 3v2h14v-2Z"/><path d="M12 14v7" fill="none"/>',scale:'<rect x="3" y="13" width="8" height="8" rx="1"/><path d="M3 9V3h18v18h-6M13 11l7-7M14 4h6v6"/>',repeat:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',calendar:weekCalendarArtwork,sparkle:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',grocery:'<path d="M3 3h2l3 12h11l3-9H6M9 20h1M18 20h1"/>','grocery-add':'<path d="M2.5 3.5h2.2l2.7 11.5h11l2.1-6.5"/><path d="M9 20h.01M17.5 20h.01"/><path d="M13 4.5V11M10.5 8.5 13 11l2.5-2.5"/>',settings:'<path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/>','chevrons-down':'<path d="m6 4 6 6 6-6M6 12l6 6 6-6"/>','chevrons-up':'<path d="m6 20 6-6 6 6M6 12l6-6 6 6"/>',left:'<path d="M15 18l-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',save:'<path d="M5 12l5 5L20 7"/>',cancel:'<path d="M5 5l14 14M19 5L5 19"/>',delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',rename:'<path d="M4 20h16M6 16l10-10 3 3-10 10-4 1z"/>',add:'<path d="M12 5v14M5 12h14"/>',move:'<path d="M5 12h14m-6-6 6 6-6 6"/>',pause:'<path d="M9 5v14M15 5v14"/>',hide:'<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.3M6.6 6.7A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',play:'<path d="M7 4.5v15l12-7.5z"/>',shuffle:'<path d="M3 6h3c4 0 6.5 12 11 12h4M3 18h3c4 0 6.5-12 11-12h4M18.5 3.5 21 6l-2.5 2.5M18.5 15.5 21 18l-2.5 2.5"/>'};function setIconButton(b,type,label){b.textContent='';b.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+appIconSvg[type]+'</svg>';b.title=label;b.setAttribute('aria-label',label);b.style.cssText='border:0;background:transparent;color:#444;display:grid;place-items:center;min-width:42px;min-height:42px;padding:6px'}
   function normalizeSearchText(value){
     return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim().replace(/\s+/g,' ');
   }
@@ -9615,7 +9386,7 @@ function mealMatchesSearch(m,query,withIngredients=false){
 // scroll it to the middle of the screen and flash it. Shared copies go to the first one in a Weekly group.
 function locateRecipeInGroups(meal,land=null){
  const copies=meal.linkGroup?meals.filter(m=>m.linkGroup===meal.linkGroup):[meal],target=copies.find(m=>m.cat&&groupUsesRotation(m.cat))||copies[0]||meal,cat=target.cat&&cats.includes(target.cat)?target.cat:'';
- setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;editId=null;menuCat=null;expandedGroupRecipe=null;masterExpansionInitialized=true;
+ setRecipesTab('groups');setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;editId=null;menuCat=null;expandedGroupRecipe=null;masterExpansionInitialized=true;
  if(cat){const assigned=new Set([weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].flatMap(map=>Object.values(map||{}).flatMap(v=>Array.isArray(v)?v:[v])));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned.has(cat)?'weekly':'other',true);masterExpandedCategories.add(cat);if(groupUsesRotation(cat))setMasterRecipeSectionOpen(cat,recipeStatus(target)==='rotation'?'rotation':'up-next',true)}
  else{setGroupPageSectionOpen(target.aiRecipe?'ai':target.clippedRecipe?'clipped':'unassigned',true);masterExpandedCategories.add('')}/* v874: AI and Clipped recipes open their own section */
  render();
@@ -9675,7 +9446,7 @@ function openMealSearch(saved=null){
   results.style.cssText='overflow-y:auto;min-height:100px;flex:1;overscroll-behavior:contain';
   const selectedRecipes=new Set(recipeBulkMode?[...recipeBulkIds]:[]);let selectedSourceGroup=recipeBulkMode?recipeBulkSourceGroup:null,selectedSubgroup=recipeBulkMode?recipeBulkSubgroup:null;const bulk=document.createElement('button');bulk.type='button';bulk.className='smallbtn';bulk.hidden=true;bulk.setAttribute('aria-label','Bulk actions for selected recipes');
   const updateSelection=()=>{bulk.hidden=!selectedRecipes.size;bulk.textContent='Bulk actions ('+selectedRecipes.size+')'};updateSelection();
-  bulk.onclick=async()=>{if(!selectedRecipes.size)return;closeSearch();await groupHistorySettled;setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;recipeBulkMode=true;recipeBulkIds=new Set(selectedRecipes);recipeBulkSubgroup=selectedSubgroup;beginGroupSelectionHistory();recipeBulkSourceGroup=selectedSourceGroup;recipeBulkFilter={query:input.value,groups:[...selectedGroups]};render()};
+  bulk.onclick=async()=>{if(!selectedRecipes.size)return;closeSearch();await groupHistorySettled;setRecipesTab('groups');setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;recipeBulkMode=true;recipeBulkIds=new Set(selectedRecipes);recipeBulkSubgroup=selectedSubgroup;beginGroupSelectionHistory();recipeBulkSourceGroup=selectedSourceGroup;recipeBulkFilter={query:input.value,groups:[...selectedGroups]};render()};
   function fitSearch(){
     const vv=window.visualViewport;
     if(!vv)return;
@@ -10084,7 +9855,7 @@ function showRecipeImportSelection(items,filename){
   snapshot();cats=nextCats;meals=newMeals;id=nextId;recipeLabelCatalog=[...canonicalLabels.values()];saveRecipeLabelCatalog();active=nextActive;showTop=false;editId=null;menuCat=null;
   expandedCats=[...new Set([...expandedCats,...addedCats])];
   try{testStorage.setItem('mealRotationExpandedCategoriesV1',JSON.stringify(expandedCats))}catch(e){}
-  if(unassigned){masterExpansionInitialized=true;masterExpandedCategories.add('')}
+  if(unassigned){setRecipesTab('groups');masterExpansionInitialized=true;masterExpandedCategories.add('')}
   dialog.navigate=true;dialog.close();render();
   recipeImportNotice('Imported '+added+' recipes across '+addedCats.length+' new groups.'+(unassigned?' '+unassigned+' saved in Unassigned meals.':'')+(enriched?' Added missing details to '+enriched+' existing recipe records.':'')+(skipped?' Skipped '+skipped+' duplicate recipes.':'')+(enrichIds.some(id=>!instructionBlocks(meals.find(m=>m.id===id)?.instructions).some(b=>b.type==='step'))?' Some imports have no reliable cooking instructions yet. Available ingredients were preserved. Supported source URLs will be checked in the background; review any still incomplete recipes before using them.':''),meals.filter(m=>m.recipeImportReferences?.length&&(enrichIds.includes(m.id)||items.some(r=>recipeImportIdentity(r)===m.importSourceId))));
   enrichImportedRecipes(enrichIds);
@@ -12416,7 +12187,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    ['ai','Ask AI',appIconSvg.sparkle,()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=true;editId=null;render()}]
   ];
   document.getElementById('mealBottomNav')?.remove();const nav=document.createElement('nav');nav.id='mealBottomNav';nav.setAttribute('aria-label','Main navigation');document.body.append(nav);
-  if(current==='groups'&&!recipeBulkMode&&!groupReorderState&&(meals.length||cats.some(c=>c!=='Sides'))){/* v1002 (O39): the same + as Task Planner's Quick add, on Recipes only (S318, her ask 2026-12-26 6:51 PM: not on Meals); it stays put, and lives in the bar so it steps aside whenever the bar does */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab';setIconButton(add,'add','Add a recipe');add.onclick=openAddRecipeMenu;nav.append(add)}
+  if(current==='groups'&&!recipeBulkMode&&!groupReorderState&&recipesTab()!=='notes'&&(meals.length||cats.some(c=>c!=='Sides'))){/* v1002 (O39): the same + as Task Planner's Quick add, on Recipes only (S318, her ask 2026-12-26 6:51 PM: not on Meals); it stays put, and lives in the bar so it steps aside whenever the bar does */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab';setIconButton(add,'add','Add a recipe');add.onclick=openAddRecipeMenu;nav.append(add)}
   if(current==='grocery'){/* v1042 (her ask 2026-12-26 5:39 PM): the same + here, for a grocery item; the page's top no longer has one */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab grocery-add-manual';setIconButton(add,'add','Add grocery item');add.onclick=()=>groceryAddItem?.();nav.append(add)}
   const order=['top','all','groups','grocery','ai'];const visibleDestinations=destinations.filter(d=>(d[0]!=='all'||showMealPlanTabs&&mealPlans.length>1)&&(d[0]!=='ai'||typeof aiFeaturesOn!=='function'||aiFeaturesOn())).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   visibleDestinations.forEach(([key,title,art,action])=>{
@@ -16283,13 +16054,13 @@ function openExampleGroupNights(names){
 function openGroupsPageMenu(){
  const dialog=compactMealDialog('Recipes','Recipes page options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal groups options');
  const row=(icon,label,action)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button)};
- const two=groupsLayoutPref()==='two';
- /* v912: Filter groups moved to the header's filter icon */if(typeof showPageTips==='function'&&pageTipsAnyHidden('groups'))row(appIconSvg.tip,'Show tips',()=>showPageTips('groups'));/* v870 (her 1:25 PM): the search bar replaces Search meals here; filtering the page lives here */
- row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column view':'Two column view',()=>{try{testStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
- row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
+ const two=groupsLayoutPref()==='two',inGroups=recipesTab()==='groups';
+ /* v912: Filter groups moved to the header's filter icon */if(inGroups&&typeof showPageTips==='function'&&pageTipsAnyHidden('groups'))row(appIconSvg.tip,'Show tips',()=>showPageTips('groups'));/* v870 (her 1:25 PM): the search bar replaces Search meals here; filtering the page lives here */
+ if(inGroups)row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column view':'Two column view',()=>{try{testStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
+ if(inGroups)row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
  row('<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>','Tidy up recipes',()=>openTidyRecipes());
- row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Suggested groups',()=>openExampleGroups());
- if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
+ if(inGroups)row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Suggested groups',()=>openExampleGroups());
+ if(inGroups&&weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
  centerMoreRows(dialog.box);
 }
 // v468: Tidy up recipes (Meal Groups ⋯): recipes that are only a name, have no steps or look like duplicates.
@@ -18775,7 +18546,7 @@ function drawTour(holes){
  svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,(r.own?'class="meal-tour-own" ':'')+'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity="'+(tour.peek?0:.5)+'" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" '+(r.own?'class="meal-tour-own" ':r[1]>=tour.bar?'':'class="meal-tour-frame" ')+'stroke="'+(r[5]||'#327453')+'" stroke-width="2.5"')).join('');
 }
 function endMealTour(){
- const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=null;window.removeEventListener('resize',placeMealTour);tour.group=false;
+ const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=null;window.removeEventListener('resize',placeMealTour);tour.group=false;tour.ending=true;
  if(tour.recipe){mealTour=null;tour.overlay.remove();document.body.classList.remove('meal-tour-on');const back=[...tour.viewer?.cover.querySelectorAll('.recipe-tip-tour,.recipe-collapse-toggle')||[]].find(el=>el.getClientRects().length)||tour.viewer?.close||document.getElementById('help');back?.focus({preventScroll:true});return}
  ({aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe}=was);expandedGrocerySources.clear();was.sources.forEach(key=>expandedGrocerySources.add(key));tourPage(tour.home);
  masterSectionExpansion.clear();for(const [key,value]of was.sections)masterSectionExpansion.set(key,value);
@@ -18929,7 +18700,7 @@ function groupsPageSearchBox(){
  /* v939-v941 (her notes 2026-12-23 3:22-3:31 PM): a picked group stays closed, lands a little above the middle of the page and is highlighted like a tapped to-do's meal card.
     The page slides only once the phone keyboard has closed; sliding while the page was still growing landed in the wrong place. */
  const viewHeight=()=>window.visualViewport?.height||innerHeight;let fullHeight=viewHeight();
- const leaveSearch=async()=>{closeResults('now');await groupHistorySettled;groupsPageSearch='';/* a filter could hide the group or meal */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};if(!recipeBulkMode)masterExpandedCategories.clear()};
+ const leaveSearch=async()=>{closeResults('now');await groupHistorySettled;groupsPageSearch='';setRecipesTab('groups');if(!recipeBulkMode)masterExpandedCategories.clear()};
  const land=find=>{const until=performance.now()+900,go=()=>{if(viewHeight()<fullHeight-60&&performance.now()<until){setTimeout(go,50);return}requestAnimationFrame(()=>{const el=find();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5))})};go()};
  const goToFoundGroup=async cat=>{await leaveSearch();
   const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;renderList({readOnly:true});
@@ -18983,7 +18754,7 @@ function groupsFacetSummary(){return [...groupsFacets.presets.map(k=>([...GROUP_
 function openGroupsFacetFilter(){
  /* v922 (her ask 2026-12-22 2:38 PM): picks are a draft; the check applies them, the X (and Back) closes without applying; Clear all sits where the top X was */
  let draft={presets:[...groupsFacets.presets],tags:[...groupsFacets.tags]};const draftOn=()=>draft.presets.length>0||draft.tags.length>0;
- const dialog=compactMealDialog('Filter meals','Filter meals',{sheet:true});dialog.box.classList.add('meal-options-compact','groups-facet-dialog');
+ const dialog=compactMealDialog('Filter recipes','Filter recipes',{sheet:true});dialog.box.classList.add('meal-options-compact','groups-facet-dialog');
  const head=dialog.box.querySelector('h3')?.parentElement,topX=head?.querySelector('button');
  const clearAll=document.createElement('button');clearAll.type='button';clearAll.className='text-link groups-facet-clear groups-facet-clear-all';clearAll.textContent='Clear all';clearAll.onclick=()=>{draft={presets:[],tags:[]};paint()};
  if(topX)topX.replaceWith(clearAll);else dialog.box.append(clearAll);
@@ -18994,7 +18765,7 @@ function openGroupsFacetFilter(){
   section('Show',groupFacetPresets(),'presets');
   section('Rating',GROUP_FACET_STARS,'presets');
   const tags=allRecipeLabels();if(tags.length)section('Tags',tags.map(t=>[t,t]),'tags');else{const none=document.createElement('p');none.className='muted recipe-bulk-note';none.textContent='No tags yet. Add tags on a recipe to filter by them.';body.append(none)}
-  if(draftOn()){const count=document.createElement('p');count.className='muted recipe-bulk-note groups-facet-count';const n=meals.filter(m=>!m._scheduledEditorDraft&&groupsFacetMatch(m,draft)).length;count.textContent=n+(n===1?' meal matches.':' meals match.');body.append(count)}
+  if(draftOn()){const count=document.createElement('p');count.className='muted recipe-bulk-note groups-facet-count';const n=allRecipesRows(draft).length;count.textContent=n+(n===1?' recipe matches.':' recipes match.');body.append(count)}
  };
  const actions=document.createElement('div');actions.className='meal-unified-actions groups-facet-actions';
  const apply=document.createElement('button');apply.type='button';setIconButton(apply,'save','Apply filter');apply.onclick=()=>{groupsFacets=draft;dialog.close();renderList({readOnly:true})};
@@ -19003,8 +18774,80 @@ function openGroupsFacetFilter(){
  paint();
 }
 function groupsFacetLine(){
- const line=document.createElement('p');line.className='muted groups-facet-line';const n=meals.filter(m=>!m._scheduledEditorDraft&&groupsFacetMatch(m)).length;
- const edit=document.createElement('button');edit.type='button';edit.className='groups-facet-edit';edit.textContent='Showing '+n+(n===1?' meal':' meals')+': '+groupsFacetSummary()+'.';edit.setAttribute('aria-label','Change filter: '+edit.textContent);edit.onclick=()=>openGroupsFacetFilter();line.append(edit,document.createTextNode(' '));/* v920: tap the line to change the choices */const clear=document.createElement('button');clear.type='button';clear.className='text-link groups-facet-clear';clear.textContent='Clear';clear.onclick=()=>{groupsFacets={presets:[],tags:[]};renderList({readOnly:true})};line.append(clear);return line;
+ const line=document.createElement('p');line.className='muted groups-facet-line';const n=allRecipesRows().length;
+ const edit=document.createElement('button');edit.type='button';edit.className='groups-facet-edit';edit.textContent='Showing '+n+(n===1?' recipe':' recipes')+': '+groupsFacetSummary()+'.';edit.setAttribute('aria-label','Change filter: '+edit.textContent);edit.onclick=()=>openGroupsFacetFilter();line.append(edit,document.createTextNode(' '));/* v920: tap the line to change the choices */const clear=document.createElement('button');clear.type='button';clear.className='text-link groups-facet-clear';clear.textContent='Clear';clear.onclick=()=>{groupsFacets={presets:[],tags:[]};renderList({readOnly:true})};line.append(clear);return line;
+}
+/* v1052 (O49, her yes 2026-12-26 8:09 PM): tabs on the Recipes page, like Task Planner's Tasks page. Groups is the page as it was, without the filter; All recipes is one
+   plain list with the filter and a sort; Kitchen notes shows once renderKitchenNotesTab(list) exists. The tab and the sort are remembered on this phone. */
+const RECIPES_TAB_KEY='mealRotationRecipesTabV1',ALL_RECIPES_SORT_KEY='mealRotationAllRecipesSortV1';
+let recipesEditorHost=false,allRecipesScroll=null;/* openEditor draws the group its recipe is in; where All recipes was before it is drawn again */
+function recipesTabList(){return [['groups','Groups'],['all','All recipes'],...(typeof renderKitchenNotesTab==='function'?[['notes','Kitchen notes']]:[])]}
+/* the editor, a selection, reordering and the tutorials all work inside the groups, whatever tab is picked */
+function recipesTab(){if(editId!==null||recipesEditorHost||recipeBulkMode||groupReorderState||tourStaging||mealTour&&!mealTour.ending)return 'groups';let tab='';try{tab=localStorage.getItem(RECIPES_TAB_KEY)}catch(e){}return recipesTabList().some(([key])=>key===tab)?tab:'groups'}
+function setRecipesTab(tab){try{localStorage.setItem(RECIPES_TAB_KEY,tab)}catch(e){}}
+function recipesTabBar(){
+ const now=recipesTab(),bar=document.createElement('div');bar.className='grocery-store-tabs recipes-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Recipes page');
+ for(const [key,name]of recipesTabList()){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.recipesTab=key;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(key===now));
+  b.onclick=()=>{if(recipeBulkMode)endRecipeBulk(false);if(recipesTab()===key)return;expandedGroupRecipe=null;groupsPageSearch='';setRecipesTab(key);renderList({readOnly:true});window.scrollTo({top:0,behavior:'instant'});document.querySelector('.recipes-tabs [data-recipes-tab="'+key+'"]')?.focus({preventScroll:true})};bar.append(b)}
+ requestAnimationFrame(()=>{const on=bar.querySelector('[aria-selected=true]');if(on)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2});
+ return bar;
+}
+/* The top of the All recipes and Kitchen notes tabs: the title with its icons, then the tabs, on the same spots as on Groups */
+function recipesTabPage(tab,titleText,...icons){
+ const wrap=document.createElement('section');wrap.className='master-categories recipes-tab-page';wrap.dataset.recipesPage=tab;wrap.setAttribute('aria-label',titleText);
+ const heading=document.createElement('div'),title=document.createElement('h2'),controls=document.createElement('div');heading.className='master-categories-heading';title.textContent=titleText;controls.className='master-expansion-controls';controls.append(...icons);heading.append(title,controls);wrap.append(heading,recipesTabBar());return wrap;
+}
+const ALL_RECIPES_SORTS=[['az','A to Z'],['stars','Most stars first'],['oldest','Least recently cooked'],['newest','Most recently cooked'],['short','Shortest first'],['long','Longest first']];
+function allRecipesSort(){let key='';try{key=localStorage.getItem(ALL_RECIPES_SORT_KEY)}catch(e){}return ALL_RECIPES_SORTS.some(([k])=>k===key)?key:'az'}
+/* one row per recipe, also when it is in several groups; the copy in rotation stands for it. What a sort can't place (no stars, never cooked, no time) goes last */
+function allRecipesRows(facets=groupsFacets,sort=allRecipesSort()){
+ const seen=new Map(),live=searchInRotationOrder(),now=Date.now();
+ for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal||m.leftoversCard)continue;const key=sharedRecipeIdentity(m),row=seen.get(key);if(row)row.members.push(m);else seen.set(key,{key,members:[m]})}
+ const rows=[];for(const row of seen.values()){const fits=row.members.filter(m=>groupsFacetMatch(m,facets,now));if(!fits.length)continue;row.meal=[...fits].sort((a,b)=>live(a)-live(b))[0];
+  const cooked=Math.max(...row.members.map(m=>recipeLastCookedTime(m)??-Infinity)),total=mealTotalMinutes(row.meal);row.cooked=Number.isFinite(cooked)?cooked:null;row.total=total>0?total:null;row.stars=starsApply(row.meal)&&recipeStars(row.meal)||null;rows.push(row)}
+ const byName=(a,b)=>String(a.meal.name||'').localeCompare(String(b.meal.name||''),undefined,{sensitivity:'base',numeric:true}),by=(field,dir)=>(a,b)=>(a[field]===null)-(b[field]===null)||(a[field]===null?0:dir*(a[field]-b[field]))||byName(a,b);
+ return rows.sort({stars:by('stars',-1),oldest:by('cooked',1),newest:by('cooked',-1),short:by('total',1),long:by('total',-1)}[sort]||byName);
+}
+function openAllRecipesSort(){
+ const dialog=compactMealDialog('Sort by','Sort recipes',{sheet:true}),now=allRecipesSort();dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('button')?.setAttribute('aria-label','Close sort options');
+ const list=document.createElement('div');list.className='keep-meal-choices';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Sort recipes');
+ for(const [value,label]of ALL_RECIPES_SORTS){const choice=document.createElement('label'),radio=document.createElement('input');choice.className='keep-meal-choice';radio.type='radio';radio.name='all-recipes-sort';radio.value=value;radio.checked=value===now;radio.onclick=()=>dialog.run(()=>{try{localStorage.setItem(ALL_RECIPES_SORT_KEY,value)}catch(e){}renderList({readOnly:true});window.scrollTo({top:0,behavior:'instant'})/* the new order from its start */});choice.append(radio,document.createTextNode(label));list.append(choice)}
+ dialog.box.append(list);
+}
+function allRecipesMeta(row,sort,open){
+ const names=[...new Set(row.members.map(m=>m.cat||(m.aiRecipe?'AI recipes':m.clippedRecipe?'Clipped recipes':'Unassigned')))],bits=[names.join(', ')],m=row.meal;
+ if(m.cat&&groupHasStatuses(m.cat)&&recipeStatus(m)==='up-next')bits.push('Paused');
+ if(row.stars)bits.push('★ '+row.stars);else if(sort==='stars')bits.push('Not rated');
+ if(!open&&row.total!==null&&(timeDisplayPrefs.category.cooking||sort==='short'||sort==='long'))bits.push(time(row.total));
+ if(!open&&(showLastCooked||sort==='oldest'||sort==='newest')){const cooked=lastCookedLabel(row.members.find(x=>recipeLastCookedTime(x)===row.cooked)||m);if(cooked)bits.push(cooked);else if(sort==='oldest'||sort==='newest')bits.push('Never cooked')}
+ const line=document.createElement('div');line.className='all-recipes-meta';bits.forEach((bit,i)=>{if(i)line.append(' · ');const s=document.createElement('span');s.textContent=bit;if(bit.startsWith('★')){s.setAttribute('role','img');s.setAttribute('aria-label',row.stars+(row.stars===1?' star':' stars'))}line.append(s)});return line;
+}
+/* A row is the group page's own row: the name opens the recipe, the arrow its actions */
+function allRecipesRow(row,sort){
+ const m=row.meal,el=document.createElement('div');el.className='master-category-meal all-recipes-row';el.dataset.mealId=String(m.id);bindMealSwipe(el,m);
+ const info=document.createElement('div'),line=document.createElement('div'),name=document.createElement('button');info.className='master-meal-info';line.className='shared-meal-name-line name-line-opens';name.type='button';name.className='master-category-meal-name';name.textContent=m.name||'Untitled meal';name.onclick=()=>openSavedMealRecipe(m,null,captureMealEditorOrigin());
+ line.addEventListener('click',e=>{if(!e.target.closest('button,a,input,.name-badge-tail-word,.group-row-actions'))name.click()});line.append(name);
+ if(m.needsTweaking===true){const flag=needsTweakingIndicator(m);flag.classList.add('group-row-flag');line.classList.add('has-group-flag');line.append(flag)}
+ info.append(line);el.append(info);appendGroupInlineActions(el,info,line,m,m.cat||'');placeNameBadges(line,el);
+ const open=el.classList.contains('group-recipe-expanded');if(!open)info.querySelectorAll('.times,.group-last-cooked').forEach(x=>x.remove());/* they are on the grey line */
+ line.after(allRecipesMeta(row,sort,open));return el;
+}
+function renderAllRecipes(list){
+ const icon=(cls,kind,label,action)=>{const b=document.createElement('button');b.type='button';b.className='iconbtn '+cls;setIconButton(b,kind,label);b.onclick=action;return b},on=groupsFacetsOn(),sort=allRecipesSort();
+ const sorter=icon('master-sort-recipes','more','Sort recipes',openAllRecipesSort);sorter.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h9M3 18h5M18 8v10m0 0-3-3m3 3 3-3"/></svg>';sorter.setAttribute('aria-label','Sort recipes: '+ALL_RECIPES_SORTS.find(([k])=>k===sort)[1]);
+ /* v920: while filtering, the funnel is struck through and one tap turns the filter off; the Showing line reopens the choices */
+ const filter=icon('master-filter-groups',on?'filter-off':'filter',on?'Turn off filter':'Filter recipes',()=>{if(groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}else openGroupsFacetFilter()});filter.setAttribute('aria-pressed',String(on));
+ const wrap=recipesTabPage('all','All Recipes',sorter,filter,icon('master-layout-toggle','more','More options for Recipes',openGroupsPageMenu)),rows=allRecipesRows();wrap.append(groupsPageSearchBox());
+ if(on)wrap.append(groupsFacetLine());else if(rows.length){const count=document.createElement('p');count.className='muted all-recipes-count';count.textContent=rows.length+(rows.length===1?' recipe':' recipes');wrap.append(count)}
+ const box=document.createElement('div');box.className='all-recipes-list';box.append(...rows.map(row=>allRecipesRow(row,sort)));if(!rows.length){const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent=on?'No recipes match.':'No recipes yet.';box.append(none)}
+ wrap.append(box);list.append(wrap);alignRowChecksNow();if(allRecipesScroll!==null){window.scrollTo({top:allRecipesScroll,behavior:'instant'});allRecipesScroll=null}restoreGroupReturnScroll();alignRowChecks();
+}
+/* A recipe just added from the + stays on the tab it was added from */
+function showAddedRecipe(meal){
+ if(recipesTab()!=='all'){locateRecipeInGroups(meal);return}
+ const find=()=>{const row=allRecipesRows().find(r=>r.members.some(m=>String(m.id)===String(meal.id)));return row&&[...document.querySelectorAll('.all-recipes-row')].find(el=>el.dataset.mealId===String(row.meal.id))};
+ if(!find()&&groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const el=find();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5))}));
 }
 function groupsPageFilterBox(){
  const row=document.createElement('div');row.className='groups-page-filter-row';
@@ -19017,16 +18860,16 @@ function openGroupsFilter(){groupsFilterOpen=true;renderList();requestAnimationF
 // Typing redraws only what is below the bar, so the keyboard stays up.
 function refreshGroupsPageSearch(live){live=live.closest('.groups-page-filter-row')||live;const wrap=live.closest('.master-categories'),tmp=document.createElement('div');renderMasterCategories(tmp);const fresh=tmp.querySelector('.master-categories');if(!wrap||!fresh){renderList();return}const kids=[...fresh.children],at=kids.findIndex(k=>k.classList.contains('groups-page-filter-row'));for(const c of [...wrap.children])if(c!==live)c.remove();kids.slice(0,Math.max(0,at)).forEach(k=>wrap.insertBefore(k,live));kids.slice(at+1).forEach(k=>wrap.append(k));if(!kids.some(k=>k.classList.contains('master-category-card')||k.classList.contains('master-group-section'))&&groupsPageFilter.trim()){const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent='No meals match.';wrap.append(none)}}
 function renderMasterCategories(list){
- if(!meals.length&&!cats.some(c=>c!=='Sides')){renderEmptyMealGroups(list);return} // v557: groups made in setup show (empty) before any recipes
+ if(!meals.length&&!cats.some(c=>c!=='Sides')){renderEmptyMealGroups(list);return}{const tab=recipesTab();if(tab==='all'){renderAllRecipes(list);return}if(tab==='notes'){renderKitchenNotesTab(list);return}} // v557: groups made in setup show (empty) before any recipes
  const wrap=document.createElement('section');wrap.className='master-categories';wrap.setAttribute('aria-label','Recipes');
- /* v867 (her ask 2026-12-19 1:09 PM): the task app's Groups search bar; only matching groups show, opened, with just the matching meals */const facetOn=!groupReorderState&&groupsFacetsOn(),q=facetOn?'\u0001facets':groupReorderState||!groupsFilterOpen?'':groupsPageFilter.trim().toLowerCase()/* v913: the preset/tag filter narrows the page the same way */,hitMeals=(c,list)=>facetOn?list.filter(m=>groupsFacetMatch(m)):!q||String(c||'').toLowerCase().includes(q)?list:list.filter(m=>String(m.name||'').toLowerCase().includes(q));
+ /* v867 (her ask 2026-12-19 1:09 PM): the task app's Groups search bar; only matching groups show, opened, with just the matching meals */const q=groupReorderState||!groupsFilterOpen?'':groupsPageFilter.trim().toLowerCase(),hitMeals=(c,list)=>!q||String(c||'').toLowerCase().includes(q)?list:list.filter(m=>String(m.name||'').toLowerCase().includes(q));
  const {featuredColorById,scheduledDaysByMeal,scheduledEntries}=scheduledRecipeHighlights(null,{activePlanBadgesOnly:true});
  const clipped=meal=>meal.cat===''&&!meal.aiRecipe&&meal.clippedRecipe===true&&!meal._scheduledEditorDraft,hasUnassigned=meals.some(meal=>meal.cat===''&&!meal.aiRecipe&&!clipped(meal)),hasAiRecipes=meals.some(meal=>meal.cat===''&&meal.aiRecipe),hasClipped=meals.some(clipped);/* v874 (S220): Clipped recipes section */
  const heading=document.createElement('div');heading.className='master-categories-heading';
  const title=document.createElement('h2');title.textContent=groupReorderState?'Reorder groups':'Recipes';heading.append(title);
  const controls=document.createElement('div');controls.className='master-expansion-controls';
 
- const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Recipes');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn master-search-meals';setIconButton(searchBtn,'search','Search meals');searchBtn.onclick=()=>openMealSearch();/* v616: search is one tap from Meal Groups *//* v904 (her ask 2026-12-21): the group pencil moved from each group card to this header, between + and ⋯; it asks which group */const editGroups=document.createElement('button');editGroups.type='button';editGroups.className='iconbtn master-edit-groups';setIconButton(editGroups,'rename','Edit a group');editGroups.onclick=()=>chooseGroupToEdit(displayedGroups.filter(Boolean),weeklyGroups);/* v912 (her ask 2026-12-21 6:12 PM): a filter icon first in the header; it opens or closes the Filter groups bar (moved out of ⋯) */const filterBtn=document.createElement('button');filterBtn.type='button';filterBtn.className='iconbtn master-filter-groups';/* v920 (her ask 2026-12-22 2:31 PM): while filtering, the funnel is struck through and one tap turns the filter off; the Showing line reopens the choices */setIconButton(filterBtn,groupsFacetsOn()?'filter-off':'filter',groupsFacetsOn()?'Turn off filter':'Filter meals');filterBtn.setAttribute('aria-pressed',String(groupsFacetsOn()));filterBtn.onclick=()=>{if(groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}else openGroupsFacetFilter()};/* v913: opens the preset and tag choices */controls.append(filterBtn,editGroups,layoutBtn);/* v905 (her mark-up 2026-12-21 9:13 AM): the header + is gone; Add a group is the + in Edit which group? *//* v873 (her 1:44 PM): the tips (i) moved into Meal Groups ⋯ as Show tips *//* v867: the search bar below replaces the search icon (Search meals stays in ⋯) */if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('groups-sections-tip','groups',[['Your menu is scheduled from ',{section:'Weekly meal groups'},'. ',{section:'Other meal groups'},' hold everything else, like sides or drinks. Hold a group to drag it from one to the other.']]);if(tip)wrap.append(tip)}if(!groupReorderState){/* v870 (her 1:25 PM): the tip sits above the search bar */wrap.append(groupsFilterOpen?groupsPageFilterBox():groupsPageSearchBox());if(groupsFacetsOn())wrap.append(groupsFacetLine())/* v872 (her 1:36 PM): the filter bar replaces the search bar while open */}if(groupReorderState&&groupReorderState.original!==null&&!groupReorderState.resetDefault){/* v602: back to the size-sorted default; applies on Done */const reset=document.createElement('button');reset.type='button';reset.className='group-reorder-reset';reset.textContent='Reset to default order';reset.onclick=()=>{groupReorderState.resetDefault=true;masterGroupOrder=null;renderList({readOnly:true})};wrap.append(reset)}if(!groupReorderState)appendRotationSetupPrompt(wrap);if(!groupReorderState&&cats.length<3){const box=document.createElement('div');box.className='example-groups-nudge';const lead=document.createElement('p');lead.className='muted';lead.textContent='Not sure how to group your recipes?';const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();box.append(lead,ex);wrap.append(box)}
+ const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Recipes');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn master-search-meals';setIconButton(searchBtn,'search','Search meals');searchBtn.onclick=()=>openMealSearch();/* v616: search is one tap from Meal Groups *//* v904 (her ask 2026-12-21): the group pencil moved from each group card to this header, between + and ⋯; it asks which group */const editGroups=document.createElement('button');editGroups.type='button';editGroups.className='iconbtn master-edit-groups';setIconButton(editGroups,'rename','Edit a group');editGroups.onclick=()=>chooseGroupToEdit(displayedGroups.filter(Boolean),weeklyGroups);controls.append(editGroups,layoutBtn);/* v905 (her mark-up 2026-12-21 9:13 AM): the header + is gone; Add a group is the + in Edit which group? *//* v873 (her 1:44 PM): the tips (i) moved into Meal Groups ⋯ as Show tips *//* v867: the search bar below replaces the search icon (Search meals stays in ⋯) */if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState)wrap.append(recipesTabBar());if(!groupReorderState&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('groups-sections-tip','groups',[['Your menu is scheduled from ',{section:'Weekly meal groups'},'. ',{section:'Other meal groups'},' hold everything else, like sides or drinks. Hold a group to drag it from one to the other.']]);if(tip)wrap.append(tip)}if(!groupReorderState){/* v870 (her 1:25 PM): the tip sits above the search bar */wrap.append(groupsFilterOpen?groupsPageFilterBox():groupsPageSearchBox())/* v872 (her 1:36 PM): the filter bar replaces the search bar while open */}if(groupReorderState&&groupReorderState.original!==null&&!groupReorderState.resetDefault){/* v602: back to the size-sorted default; applies on Done */const reset=document.createElement('button');reset.type='button';reset.className='group-reorder-reset';reset.textContent='Reset to default order';reset.onclick=()=>{groupReorderState.resetDefault=true;masterGroupOrder=null;renderList({readOnly:true})};wrap.append(reset)}if(!groupReorderState)appendRotationSetupPrompt(wrap);if(!groupReorderState&&cats.length<3){const box=document.createElement('div');box.className='example-groups-nudge';const lead=document.createElement('p');lead.className='muted';lead.textContent='Not sure how to group your recipes?';const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();box.append(lead,ex);wrap.append(box)}
 
  // With visible tabs, group headers summarize the actual recipes scheduled
  // across all tabs. With tabs hidden, retain the existing single-plan display.
@@ -19238,7 +19081,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
  }
 
  if(allMealsActive&&!(showMealPlanTabs&&mealPlans.length>1))allMealsActive=false;// Week overview only exists with meal tabs on and 2+ tabs (v578).
- document.body.classList.toggle('overview-without-category-pins',showTop&&(allMealsActive||groceryTabActive));if(!options.readOnly)resetGroceriesForNewTopMeals();document.querySelectorAll('.add-meal-floating').forEach(b=>b.remove());if(!options.readOnly)persist();let list=$('list');restorePlanCardScroll();const categoryRow=document.getElementById('categoryButtons');if(categoryRow&&categoryRow.parentNode!==$('tabs'))$('tabs').append(categoryRow);const editorEl=$('editor');if(editorEl&&list.contains(editorEl))document.body.insertBefore(editorEl,list);list.classList.toggle('top-summary',showTop);list.innerHTML='';if(aiTabActive&&(!showTop||groceryTabActive||allMealsActive))aiTabActive=false;if(aiTabActive&&editId===null){renderAskAiPage(list);addFloatingViewButtons();return}if(!showTop){groceryTabActive=false,aiTabActive=false;allMealsActive=false;addFloatingViewButtons()}if(showTop){if(showTop&&showMealPlanTabs&&!allMealsActive&&!groceryTabActive){
+ document.body.classList.toggle('overview-without-category-pins',showTop&&(allMealsActive||groceryTabActive));if(!options.readOnly)resetGroceriesForNewTopMeals();document.querySelectorAll('.add-meal-floating').forEach(b=>b.remove());if(!options.readOnly)persist();let list=$('list');restorePlanCardScroll();const categoryRow=document.getElementById('categoryButtons');if(categoryRow&&categoryRow.parentNode!==$('tabs'))$('tabs').append(categoryRow);const editorEl=$('editor');if(editorEl&&list.contains(editorEl))document.body.insertBefore(editorEl,list);list.classList.toggle('top-summary',showTop);allRecipesScroll=!showTop&&list.querySelector('[data-recipes-page=all]')?scrollY:null;/* v1052 */list.innerHTML='';if(aiTabActive&&(!showTop||groceryTabActive||allMealsActive))aiTabActive=false;if(aiTabActive&&editId===null){renderAskAiPage(list);addFloatingViewButtons();return}if(!showTop){groceryTabActive=false,aiTabActive=false;allMealsActive=false;addFloatingViewButtons()}if(showTop){if(showTop&&showMealPlanTabs&&!allMealsActive&&!groceryTabActive){
  const tabBar=document.createElement('div');tabBar.className='meal-plan-tabs';tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Meal plans');
  for(const plan of mealPlans){
   const tab=document.createElement('div');tab.className='meal-plan-tab'+(plan.id===activePlanId&&!groceryTabActive&&!allMealsActive?' selected':'');
@@ -19282,7 +19125,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
   tabBar.after(menu);
  }
 }
- if(!allMealsActive&&!groceryTabActive){const title=document.createElement('h2');title.className='view-page-title meal-plan-title';title.textContent=(rotationWeekOffset?'Next Week’s ':'This Week’s ')+mealPlanTitleNoun();{const planAhead=document.createElement('button');planAhead.type='button';planAhead.className='iconbtn plan-ahead-open';setIconButton(planAhead,'calendar','Plan ahead');planAhead.onclick=openPlanAheadDialog;title.classList.add('has-plan-ahead');const printBtn=document.createElement('button');printBtn.type='button';printBtn.className='iconbtn plan-print-open';setIconButton(printBtn,'print','Print');printBtn.onclick=openPrintWeek;/* O49 */const tipsBtn=document.createElement('button');tipsBtn.type='button';tipsBtn.className='iconbtn side-tips-restore plan-tips-restore';setIconButton(tipsBtn,'tip','Show tips');tipsBtn.dataset.tipsPage='meals';tipsBtn.hidden=!(sideTipsAnyHidden()||(typeof pageTipsAnyHidden==='function'&&pageTipsAnyHidden('meals')));tipsBtn.onclick=()=>{if(typeof showPageTips==='function')showPageTips('meals');else setSideTipsHidden(false)};title.append(tipsBtn,printBtn,planAhead)}list.prepend(title);const header=document.createElement('div');header.className='rotation-compact-header';header.append(rotationWeekControls());const sticky=document.createElement('div');sticky.className='meal-controls-sticky';const tabs=list.querySelector(':scope>.meal-plan-tabs');if(tabs&&mealPlans.length>1)sticky.append(tabs);/* v579: a single tab scrolls away with the page */sticky.append(header);list.append(sticky)}
+ if(!allMealsActive&&!groceryTabActive){const title=document.createElement('h2');title.className='view-page-title meal-plan-title';title.textContent=(rotationWeekOffset?'Next Week’s ':'This Week’s ')+mealPlanTitleNoun();{const planAhead=document.createElement('button');planAhead.type='button';planAhead.className='iconbtn plan-ahead-open';setIconButton(planAhead,'calendar','Plan ahead');planAhead.onclick=openPlanAheadDialog;title.classList.add('has-plan-ahead');const tipsBtn=document.createElement('button');tipsBtn.type='button';tipsBtn.className='iconbtn side-tips-restore plan-tips-restore';setIconButton(tipsBtn,'tip','Show tips');tipsBtn.dataset.tipsPage='meals';tipsBtn.hidden=!(sideTipsAnyHidden()||(typeof pageTipsAnyHidden==='function'&&pageTipsAnyHidden('meals')));tipsBtn.onclick=()=>{if(typeof showPageTips==='function')showPageTips('meals');else setSideTipsHidden(false)};title.append(tipsBtn,planAhead)}list.prepend(title);const header=document.createElement('div');header.className='rotation-compact-header';header.append(rotationWeekControls());const sticky=document.createElement('div');sticky.className='meal-controls-sticky';const tabs=list.querySelector(':scope>.meal-plan-tabs');if(tabs&&mealPlans.length>1)sticky.append(tabs);/* v579: a single tab scrolls away with the page */sticky.append(header);list.append(sticky)}
  if(!allMealsActive&&!groceryTabActive&&rotationWeekOffset){renderRotationWeekPreview(list);addFloatingViewButtons();return;}
  if(groceryTabActive){renderGroceryViewToolbar(list);renderMasterGroceryTab(list);addFloatingViewButtons();return;}
 const topControls=document.createElement('div');topControls.className='top-controls';appendMealPlanSettingsGear(topControls);list.append(topControls);placeViewToolbar(topControls);
@@ -21145,7 +20988,7 @@ function openEditor(n,focusNewMeal=false,navigationOrigin=null){
  editId=null;setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;
  masterExpansionInitialized=true;masterExpandedCategories.add(selectedMeal.cat);
  if(selectedMeal.cat)setMasterRecipeSectionOpen(selectedMeal.cat,selectedMeal.spiceMix?spiceMixStatus(selectedMeal):recipeStatus(selectedMeal),true);
- active=selectedMeal.cat;menuCat=null;render();
+ active=selectedMeal.cat;menuCat=null;recipesEditorHost=true;try{render()}finally{recipesEditorHost=false}
  editorCategoryBaseline={newMealId:newRecipeDraftId===selectedMeal.id?selectedMeal.id:null,meals:JSON.stringify(meals.filter(meal=>meal.id!==newRecipeDraftId)),id,selections:testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}',labelCatalog:JSON.stringify(recipeLabelCatalog),labelFilters:JSON.stringify(weekdayRecipeFilters),labelPlans:JSON.stringify(mealPlans)};
  editId=selectedMeal.id;
  editorDraftCategories=[...new Set([selectedMeal.cat,...(selectedMeal.linkGroup?meals.filter(x=>x.linkGroup===selectedMeal.linkGroup):[selectedMeal]).map(x=>x.cat)].filter(Boolean))];
@@ -21579,9 +21422,9 @@ $('save').onclick=async()=>{
   }
   editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
   // Tidy Part 2: when Tidy reopens after a Fill in, skip the scroll-and-highlight so there is no blip before it.
-  if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>locateRecipeInGroups(saved),0);
-  else if(saved&&addedFromMenu&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v1002 (O39): shows where it went */
-  else if(!fromFind&&clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
+  if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>showAddedRecipe(saved),0);
+  else if(saved&&addedFromMenu&&!chooseFirstGroup)setTimeout(()=>showAddedRecipe(saved),0);/* v1002 (O39): shows where it went */
+  else if(!fromFind&&clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>showAddedRecipe(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
   if(fromFind&&saved&&!chooseFirstGroup)setTimeout(()=>showServingUndoToast('Saved to '+(saved.cat||'Clipped recipes'),null,()=>openSavedMealRecipe(saved)),50);
   if(aiNewRecipe)setTimeout(()=>showServingUndoToast('Saved '+(aiNewRecipe.name||'recipe'),null,()=>openSavedMealRecipe(aiNewRecipe)),50);
   if(chooseFirstGroup)chooseGroupForFirstMeal(saved);
@@ -22561,7 +22404,7 @@ function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from
   if(recipeViewer)renderRecipeViewer();
   else if(typeof renderList==='function'){
    // From Meal Groups: open the new Mixes group so a first-time user can see where the mixes went.
-   if(!single&&!tidy){masterExpansionInitialized=true;masterExpandedCategories.add(group);try{setMasterRecipeSectionOpen(group,'all',true);setMasterRecipeSectionOpen(group,'rotation',true);setMasterRecipeSectionOpen(group,'up-next',true)}catch(e){}/* v617: the Mixes group now has In rotation / Paused sections too */}
+   if(!single&&!tidy){setRecipesTab('groups');masterExpansionInitialized=true;masterExpandedCategories.add(group);try{setMasterRecipeSectionOpen(group,'all',true);setMasterRecipeSectionOpen(group,'rotation',true);setMasterRecipeSectionOpen(group,'up-next',true)}catch(e){}/* v617: the Mixes group now has In rotation / Paused sections too */}
    renderList({readOnly:true});
    if(!single&&!tidy){const reveal=()=>{const card=[...document.querySelectorAll('.master-category-card')].find(c=>c.dataset.category===group);card?.scrollIntoView({block:'start'})};requestAnimationFrame(()=>requestAnimationFrame(reveal));setTimeout(reveal,350)/* v609: the closing dialog and a later render could undo the first scroll */}}
   aiToast([n?'Saved '+n+(n===1?' mix':' mixes')+' to '+group+'.':'',report.used?'Used a saved mix for '+report.used+(report.used===1?' recipe.':' recipes.'):''].filter(Boolean).join(' '));

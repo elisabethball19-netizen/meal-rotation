@@ -1752,8 +1752,8 @@ function mealTodoHandoff(){
  const todos=todayTodoRows(all,0).map(item=>row(item,makeAheadTaskDescription(item,true))),ids=new Set(todos.map(t=>t.id)),upcoming=[];
  for(const raw of all){const item={...raw,due:realPreparationDue(raw)},id=String(item.plan.id)+'|'+item.key;if(item.plan.id!==activePlanId||item.complete||ids.has(id)||!item.due||item.due<=today||item.due>last||stalePrepReminder(item,today))continue;ids.add(id);upcoming.push(row(item,makeAheadTaskDescription(item,false)))}
  upcoming.sort((a,b)=>a.due.localeCompare(b.due)||a.mealDate.localeCompare(b.mealDate));
- let planned=[],print=null;try{planned=mealHandoffMeals(today,last)}catch(_){}try{print=printHandoff()}catch(_){}/* O49 */
- return {app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),today,todos,upcoming,meals:planned,...(print?{print}:{})};
+ let planned=[];try{planned=mealHandoffMeals(today,last)}catch(_){}
+ return {app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),today,todos,upcoming,meals:planned};
 }
 /* v858 (her Today app, her yes 2026-12-19 12:03 PM): the hand-off also carries the meals of today and the next 6 days, every meal tab in
    tab order, as the This Week cards show them: the main meal and its sides (recipe sides after swaps, simple sides; a 'sometimes' side

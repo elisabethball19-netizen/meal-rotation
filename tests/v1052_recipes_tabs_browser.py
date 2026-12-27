@@ -1,0 +1,117 @@
+"""O49 (her yes 2026-12-26 8:09 PM Boise): tabs on the Recipes page, like Task Planner's Tasks page. Groups has no filter; All recipes is one plain list with
+search, filter and sort. Both app files at 360px: which icons each tab has, one row per recipe with its groups in grey, every sort (what can't be placed is
+last), the tab and sort remembered after a reload, the row's arrow and actions, Edit recipe closed with X, Save, Back and Delete (same tab, same place),
+Undo, a recipe added from the +, what opens a group lands on Groups, selection, reordering, the tutorials and help, long names and an empty app,
+and the slot for Kitchen notes. Nothing is saved with the recipes.
+Run: python3 tests/v1052_recipes_tabs_browser.py  (shots in /tmp/v1052)"""
+import sys, os; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
+from playwright.sync_api import sync_playwright
+import sides_batch127_browser as sb
+sb.fixture.HOOK += r'''window.v1052={run:code=>eval(code)};'''
+OUT = Path(os.environ.get('V1052_OUT', '/tmp/v1052')); OUT.mkdir(parents=True, exist_ok=True)
+LONG = 'Paused soup with a very long name that wraps onto a second line'
+
+
+def run(b, name):
+    c, p, errors, _ = sb.open_page(b, name); tag = name.split('.')[0]
+    ev = lambda code: p.evaluate('c=>v1052.run(c)', code)
+    tab = lambda key: (p.locator('[data-recipes-tab=%s]' % key).click(), p.wait_for_timeout(300))
+    names = lambda: p.locator('.all-recipes-row .master-category-meal-name').all_inner_texts()
+    now = lambda: p.locator('.recipes-tabs [aria-selected=true]').inner_text()
+    row = lambda text: p.locator('.all-recipes-row', has_text=text).first
+    grey = lambda text: row(text).locator('.all-recipes-meta').inner_text()
+    ev("""(()=>{const m=id=>meals.find(x=>x.id===id);for(const x of meals){x.total='';x.prep='';x.cook='';x.lastCooked=null}
+      Object.assign(m(1),{total:'25',linkGroup:'shared-1'});m(2).total='45';m(3).favorite=true;m(4).total='200';
+      meals.push({id:50,name:'%s',cat:'Rice',rotation:false,recipeStatus:'up-next',ingredients:[]},{id:51,name:'Loose recipe',cat:'',rotation:false,ingredients:[]},{...m(1),id:52,cat:'Potatoes'},
+       {id:53,name:'Leftovers',cat:'Rice',leftoversCard:true,ingredients:[]},{id:54,name:'Ghost',cat:'Rice',temporaryMeal:true,ingredients:[]});id=60;
+      for(let i=0;i<30;i++)meals.push({id:id++,name:'Zz filler '+String(i).padStart(2,'0'),cat:'Vegetables',rotation:true,ingredients:['1 egg'],instructions:['Mix']});
+      persist();openMasterCategories()})()""" % LONG); p.wait_for_timeout(500)
+    one, two, four = ev("[1,2,4].map(i=>meals.find(m=>m.id===i).name)")
+    icons = lambda: [b.get_attribute('class').split()[-1] for b in p.locator('.master-expansion-controls button').all()]
+    # Groups: the page as it was, without the filter
+    assert p.locator('.recipes-tabs [role=tab]').all_inner_texts() == ['Groups', 'All recipes'] and now() == 'Groups'
+    assert icons() == ['master-edit-groups', 'master-layout-toggle'] and p.locator('.master-category-card').count() >= 3
+    spot = lambda sel: [round(v) for v in p.locator(sel).first.bounding_box().values()]
+    was = spot('.recipes-tabs'), spot('.master-layout-toggle'); more = p.locator('.master-layout-toggle')
+    more.click(); p.wait_for_timeout(300); assert p.get_by_role('button', name='Reorder groups').is_visible(); p.go_back(); p.wait_for_timeout(400)
+    # All recipes: nothing jumps; one row per recipe; not the Leftovers card or a one-time meal
+    ev('quietSeed()'); saved = ev('JSON.stringify(meals)'); tab('all'); assert now() == 'All recipes' and p.locator('.master-categories-heading h2').inner_text() == 'All Recipes'
+    assert (spot('.recipes-tabs'), spot('.master-layout-toggle')) == was and p.locator('.master-category-card').count() == 0
+    assert icons() == ['master-sort-recipes', 'master-filter-groups', 'master-layout-toggle']
+    n = names(); assert n == sorted(n, key=str.casefold) and n.count(one) == 1 and 'Leftovers' not in n and 'Ghost' not in n and len(n) == ev("allRecipesRows().length"), n
+    assert p.locator('.all-recipes-count').inner_text() == '%d recipes' % len(n)
+    assert grey(one).startswith('Rice, Potatoes') and grey('Loose recipe').startswith('Unassigned') and 'Paused' in grey(LONG) and 'Paused' not in grey(two), [grey(x) for x in (one, LONG, two)]
+    assert p.evaluate('document.documentElement.scrollWidth') == 360; p.screenshot(path=str(OUT / (tag + '-all.png')))
+    more.click(); p.wait_for_timeout(300); assert p.get_by_role('button', name='Tidy up recipes').is_visible() and p.get_by_role('button', name='Reorder groups').count() == 0; p.go_back(); p.wait_for_timeout(400)
+
+    assert ev('JSON.stringify(meals)') == saved, 'looking changes nothing'
+    # every sort; what it can't place goes last, A to Z
+    ev("editMealCookedDate&&[[1,'2026-11-01'],[2,'2026-09-01'],[4,'2026-11-10']].forEach(([i,d])=>{const m=meals.find(x=>x.id===i);for(const x of sharedRecipeMembers(m)){x.lastCooked=d;x.lastCookedDate=d;x.lastCookedAt=new Date(d+'T12:00').getTime()}});renderList()")
+    def sort(label):
+        p.locator('.master-sort-recipes').click(); p.wait_for_timeout(300); p.locator('.keep-meal-choice', has_text=label).click(); p.wait_for_timeout(350); assert p.locator('.bottom-sheet').count() == 0
+        return names()
+    cooked = ev("allRecipesRows(groupsFacets,'az').filter(r=>r.cooked!==null).length"); assert cooked == 3, cooked
+    assert sort('Least recently cooked')[:3] == [two, one, four] and names()[3:] == sorted(names()[3:], key=str.casefold); assert 'Never cooked' in grey('Loose recipe')
+    assert sort('Most recently cooked')[:3] == [four, one, two] and ev("allRecipesRows(groupsFacets,'newest').slice(0,3).map(r=>r.meal.id).join()") == '4,1,2'
+    ev("[[2,5],[4,3],[1,3]].forEach(([i,n])=>{for(const x of sharedRecipeMembers(meals.find(m=>m.id===i)))x.starRating=n});renderList()"); assert sort('Most stars first')[:3] == [two, one, four] and '★ 5' in grey(two) and 'Not rated' in grey('Loose recipe'), (names()[:3], grey(two))
+    assert sort('Shortest first')[:3] == [one, two, four] and '25m' in grey(one) and '3h 20m' in grey(four), (names()[:3], grey(four))
+    assert sort('Longest first')[:3] == [four, two, one]
+    p.locator('.master-sort-recipes').click(); p.wait_for_timeout(300); assert p.locator('.keep-meal-choice input:checked').get_attribute('value') == 'long'; p.screenshot(path=str(OUT / (tag + '-sort.png'))); p.go_back(); p.wait_for_timeout(400)
+    assert ev("recipesTab()+allRecipesSort()") == 'alllong' and sort('A to Z') == n
+    assert ev("[RECIPES_TAB_KEY,ALL_RECIPES_SORT_KEY].map(k=>localStorage.getItem(k)).join()") == 'all,az'
+
+    # the row: the name opens the recipe, Back returns to the same place; the arrow holds the same actions as in the group
+    p.evaluate('window.scrollTo(0,900)'); p.wait_for_timeout(200); y = p.evaluate('scrollY'); r = row('Zz filler 09')
+    r.locator('.master-category-meal-name').click(); p.wait_for_timeout(600); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(600)
+    assert now() == 'All recipes' and abs(p.evaluate('scrollY') - y) < 2
+    t0 = r.locator('.master-category-meal-name').bounding_box()['y']; r.locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
+    assert abs(r.locator('.master-category-meal-name').bounding_box()['y'] - t0) < 1, ('the name stays put as the row opens', t0, r.locator('.master-category-meal-name').bounding_box()['y'], y, p.evaluate('scrollY'))
+    acts = r.locator('.group-inline-actions .group-action-label').all_inner_texts(); assert {'Open recipe', 'Edit recipe', 'Schedule', 'Groceries', 'Scale', 'Pause', 'Favorite', 'Adjust'} <= set(acts), acts
+    p.screenshot(path=str(OUT / (tag + '-open.png')))
+    r.locator('.group-inline-actions button', has_text='Pause').click(); p.wait_for_timeout(500); assert now() == 'All recipes' and 'Paused' in grey('Zz filler 09')
+    p.locator('#undo').click(); p.wait_for_timeout(500); assert now() == 'All recipes' and 'Paused' not in grey('Zz filler 09')
+
+    # Edit recipe from here: X, Save, the phone's Back and Delete all come back to this list, in place
+    def edit(text):
+        ev("expandedGroupRecipe=null;renderList();document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())"); q = row(text); q.scroll_into_view_if_needed(); q.locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
+        q.locator('.group-inline-actions button', has_text='Edit recipe').click(); p.wait_for_timeout(700); assert p.locator('#editor #name').count() == 1; return ev('mealEditorReturnScroll')
+    def back_here(top): p.wait_for_timeout(700); assert ev('editId') is None and now() == 'All recipes' and abs(p.evaluate('scrollY') - top) < 40, (now(), top, p.evaluate('scrollY'))
+    top = edit('Zz filler 12'); p.locator('#cancel').click(); back_here(top)
+    top = edit('Zz filler 12'); p.go_back(); back_here(top)
+    top = edit('Zz filler 12'); ev("$('name').value='Zz filler 12 renamed';$('name').dispatchEvent(new Event('input',{bubbles:true}))"); p.locator('#save').click(); back_here(top); assert 'Zz filler 12 renamed' in names()
+    p.locator('#undo').click(); p.wait_for_timeout(500); assert 'Zz filler 12' in names() and now() == 'All recipes'
+
+    # the + from this tab: the new recipe is shown here, also when a filter would hide it
+    ev("groupsFacets={presets:['favorite'],tags:[]};renderList()"); p.wait_for_timeout(300); assert len(names()) == 1
+    ev("(()=>{addRecipeToGroup('Rice');addRecipeMenuDraft=newRecipeDraftId})()"); p.wait_for_timeout(700); assert p.locator('#editor #name').count() == 1
+    ev("$('name').value='Brand new dish';$('name').dispatchEvent(new Event('input',{bubbles:true}))"); p.locator('#save').click(); p.wait_for_timeout(1200)
+    assert now() == 'All recipes' and 'Brand new dish' in names() and not ev('groupsFacetsOn()'), names()
+    b0 = row('Brand new dish').bounding_box(); assert 0 <= b0['y'] < 740, b0
+
+    # what opens a group lands on Groups; the bottom bar keeps the tab that was picked
+    ev("openMasterCategories('Potatoes')"); p.wait_for_timeout(600); assert now() == 'Groups' and p.locator('.master-category-open').get_attribute('data-category') == 'Potatoes'
+    tab('all'); p.locator('#mealBottomNav [data-destination=grocery]').click(); p.wait_for_timeout(400); p.locator('#mealBottomNav [data-destination=groups]').click(); p.wait_for_timeout(400); assert now() == 'All recipes'
+    ev("locateRecipeInGroups(meals.find(m=>m.id===51))"); p.wait_for_timeout(600); assert now() == 'Groups' and p.locator('.unassigned-row[data-meal-id="51"]').is_visible()
+    # a selection stays inside its group, then the picked tab is back; the same for reordering
+    tab('all'); ev("setRecipesTab('all');beginRecipeBulk(meals.find(m=>m.id===2),'Rice')"); p.wait_for_timeout(400); assert now() == 'Groups' and p.locator('#recipeBulkToolbar').is_visible()
+    ev("endRecipeBulk()"); p.wait_for_timeout(500); assert now() == 'All recipes' and p.locator('#recipeBulkToolbar').count() == 0
+    # tutorials play on Groups and put the tab back
+    ev("startMealTour('picked')"); p.wait_for_timeout(900); assert ev('!!mealTour&&recipesTab()') == 'groups'; ev("endMealTour()"); p.wait_for_timeout(500); assert now() == 'All recipes'
+    # help on each tab names what is on it
+    for key, has, hasnt in (('all', 'Sort', 'Edit groups'), ('groups', 'Edit groups', 'Sort')):
+        tab(key); p.locator('#help').click(); p.wait_for_timeout(400); text = p.locator('.help-icon-row b').all_inner_texts(); assert has in text and hasnt not in text and 'Tabs' in p.locator('.help-heading').all_inner_texts(), text
+        p.screenshot(path=str(OUT / (tag + '-help-' + key + '.png'))); p.keyboard.press('Escape'); p.wait_for_timeout(200); ev("document.querySelector('.help-heading')?.closest('[role=dialog],.overlay,[style*=fixed]')?.remove()"); p.wait_for_timeout(200)
+    # Kitchen notes: its tab shows once its page exists; the recipes' + is not on it
+    ev("window.renderKitchenNotesTab=l=>l.append(recipesTabPage('notes','Kitchen Notes'));renderList()"); p.wait_for_timeout(200); assert p.locator('.recipes-tabs [role=tab]').count() == 3; tab('notes')
+    assert now() == 'Kitchen notes' and p.locator('.add-recipe-fab').count() == 0 and spot('.recipes-tabs') == was[0]
+    ev("delete window.renderKitchenNotesTab;renderList()"); p.wait_for_timeout(200); assert now() == 'Groups', 'a tab that is gone falls back to Groups'
+    # no recipes at all
+    ev("(()=>{window.keep=meals;setRecipesTab('all');meals=[];renderList({readOnly:true})})()"); p.wait_for_timeout(200); assert 'No recipes yet.' in p.locator('#list').inner_text(); ev("meals=window.keep;renderList({readOnly:true})")
+    assert not errors, errors
+    print('PASS', name, 'v1052'); c.close()
+
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    for n in ['index.html', 'meal-rotation-test.html']: run(b, n)
+    b.close()
