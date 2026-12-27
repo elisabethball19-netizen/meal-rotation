@@ -1346,6 +1346,18 @@ function recipeFavoriteButton(meal){
  b.onclick=e=>{e.preventDefault();e.stopPropagation();const current=meals.find(m=>String(m.id)===String(meal.id));if(current)toggleRecipeFavorite(current)};
  for(const event of ['pointerdown','pointerup','touchstart','touchend','dblclick'])b.addEventListener(event,e=>e.stopPropagation());return b;
 }
+/* S324 (her ask 2026-12-26 8:02 PM): one to five stars per recipe, mainly for filtering. They never change which meals get planned (the heart does).
+   starRating is 1 to 5, or missing when not rated; shared by a recipe's copies in other groups. */
+function recipeStars(meal){const n=Number(meal?.starRating);return Number.isInteger(n)&&n>=1&&n<=5?n:0}
+function starsApply(meal){return !!meal&&!meal.spiceMix&&!meal.leftoversCard&&!meal.temporaryMeal&&!meal.deletedRecipe}
+function starRow(value,onPick){
+ const row=document.createElement('div');row.className='recipe-stars';row.setAttribute('role','group');
+ const paint=n=>{value=n;row.dataset.stars=String(n);row.setAttribute('aria-label',n?'Rated '+n+(n===1?' star':' stars'):'Not rated yet');[...row.querySelectorAll('.recipe-star')].forEach((b,i)=>{const at=i+1,label=at===n?'Clear the '+n+(n===1?' star':' stars')+' rating':'Rate '+at+(at===1?' star':' stars');b.classList.toggle('is-on',at<=n);b.setAttribute('aria-pressed',String(at===n));b.setAttribute('aria-label',label);b.title=label})};
+ for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.className='recipe-star';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';b.onclick=e=>{e.preventDefault();e.stopPropagation();onPick(i===value?0:i)};row.append(b)}
+ row.paint=paint;paint(value);return row;
+}
+function rateRecipe(meal,stars){snapshot();assignSharedRecipeFields(meal,{starRating:stars||undefined});persist();renderList();if(recipeViewer)recipeViewer.contentChanged=true}
+function recipeViewStars(meal){const id=String(meal.id),current=()=>meals.find(m=>String(m.id)===id);if(!starsApply(meal)||!current())return null;const row=starRow(recipeStars(current()),n=>{const now=current();if(!now)return;rateRecipe(now,n);row.paint(recipeStars(current()))});return row}
 function bindRecipePersonalName(name,meal,showFavorite=true){
  const target=name.parentElement?.classList.contains('recipe-name-with-timer')?name.parentElement:name;
  const wrap=document.createElement('span');wrap.className='recipe-personal-name';target.replaceWith(wrap);wrap.append(target);if(showFavorite&&recipeIsFavorite(meal))wrap.append(recipeFavoriteButton(meal));
@@ -3628,13 +3640,13 @@ function openExampleGroupNights(names){
 function openGroupsPageMenu(){
  const dialog=compactMealDialog('Recipes','Recipes page options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close meal groups options');
  const row=(icon,label,action)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button)};
- const two=groupsLayoutPref()==='two';
- /* v912: Filter groups moved to the header's filter icon */if(typeof showPageTips==='function'&&pageTipsAnyHidden('groups'))row(appIconSvg.tip,'Show tips',()=>showPageTips('groups'));/* v870 (her 1:25 PM): the search bar replaces Search meals here; filtering the page lives here */
- row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column view':'Two column view',()=>{try{localStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
- row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
+ const two=groupsLayoutPref()==='two',inGroups=recipesTab()==='groups';
+ /* v912: Filter groups moved to the header's filter icon */if(inGroups&&typeof showPageTips==='function'&&pageTipsAnyHidden('groups'))row(appIconSvg.tip,'Show tips',()=>showPageTips('groups'));/* v870 (her 1:25 PM): the search bar replaces Search meals here; filtering the page lives here */
+ if(inGroups)row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column view':'Two column view',()=>{try{localStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
+ if(inGroups)row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
  row('<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>','Tidy up recipes',()=>openTidyRecipes());
- row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Suggested groups',()=>openExampleGroups());
- if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
+ if(inGroups)row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Suggested groups',()=>openExampleGroups());
+ if(inGroups&&weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
  centerMoreRows(dialog.box);
 }
 // v468: Tidy up recipes (Meal Groups ⋯): recipes that are only a name, have no steps or look like duplicates.
@@ -5240,7 +5252,7 @@ function groupsPageSearchBox(){
  /* v939-v941 (her notes 2026-12-23 3:22-3:31 PM): a picked group stays closed, lands a little above the middle of the page and is highlighted like a tapped to-do's meal card.
     The page slides only once the phone keyboard has closed; sliding while the page was still growing landed in the wrong place. */
  const viewHeight=()=>window.visualViewport?.height||innerHeight;let fullHeight=viewHeight();
- const leaveSearch=async()=>{closeResults('now');await groupHistorySettled;groupsPageSearch='';/* a filter could hide the group or meal */if(groupsFacetsOn())groupsFacets={presets:[],tags:[]};if(!recipeBulkMode)masterExpandedCategories.clear()};
+ const leaveSearch=async()=>{closeResults('now');await groupHistorySettled;groupsPageSearch='';setRecipesTab('groups');if(!recipeBulkMode)masterExpandedCategories.clear()};
  const land=find=>{const until=performance.now()+900,go=()=>{if(viewHeight()<fullHeight-60&&performance.now()<until){setTimeout(go,50);return}requestAnimationFrame(()=>{const el=find();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5))})};go()};
  const goToFoundGroup=async cat=>{await leaveSearch();
   const assigned=[weekdayCategories,...mealPlans.map(p=>p.weekdayCategories)].some(map=>Object.values(map||{}).flat().includes(cat));setGroupPageSectionOpen(groupUsesRotation(cat)||assigned?'weekly':'other',true);masterExpansionInitialized=true;renderList({readOnly:true});
@@ -5274,6 +5286,7 @@ function groupsPageSearchBox(){
    Screen state only. groupsFacetMatch is a plain test so other pages could reuse it. */
 let groupsFacets={presets:[],tags:[]};
 const GROUP_FACET_PRESETS=[['never','Never cooked'],['quick','Quick (30 minutes or less)'],['stale','Not cooked in 2+ months'],['favorite','Favorites'],['tweak','Needs tweaking'],['rotation','In rotation'],['paused','Paused']];
+const GROUP_FACET_STARS=[['stars4','4 stars and up'],['stars3','3 stars and up'],['unrated','Not rated yet']];/* S324: one at a time */
 function groupFacetPresets(){return appPlansMeals()?GROUP_FACET_PRESETS:GROUP_FACET_PRESETS.filter(([key])=>key!=='rotation'&&key!=='paused')}
 function groupsFacetsOn(){return groupsFacets.presets.length>0||groupsFacets.tags.length>0}
 function groupsFacetMatch(meal,f=groupsFacets,now=Date.now()){
@@ -5284,27 +5297,29 @@ function groupsFacetMatch(meal,f=groupsFacets,now=Date.now()){
   if(p==='quick'){const t=mealTotalMinutes(meal);if(!(t!=null&&t>0&&t<=30))return false}
   if(p==='favorite'&&!members.some(recipeIsFavorite))return false;
   if(p==='tweak'&&meal.needsTweaking!==true)return false;
+  if(p==='stars4'&&!(starsApply(meal)&&recipeStars(meal)>=4)||p==='stars3'&&!(starsApply(meal)&&recipeStars(meal)>=3)||p==='unrated'&&!(starsApply(meal)&&!recipeStars(meal)))return false;
   if(p==='rotation'&&(meal.spiceMix?spiceMixStatus(meal):recipeStatus(meal))!=='rotation')return false;
   if(p==='paused'&&(meal.spiceMix?spiceMixStatus(meal):recipeStatus(meal))!=='up-next')return false;
  }
  for(const t of f.tags)if(!(Array.isArray(meal.labels)&&meal.labels.some(l=>labelKey(l)===labelKey(t))))return false;
  return true;
 }
-function groupsFacetSummary(){return [...groupsFacets.presets.map(k=>(GROUP_FACET_PRESETS.find(x=>x[0]===k)||[k,k])[1]),...groupsFacets.tags].join(', ')}
+function groupsFacetSummary(){return [...groupsFacets.presets.map(k=>([...GROUP_FACET_PRESETS,...GROUP_FACET_STARS].find(x=>x[0]===k)||[k,k])[1]),...groupsFacets.tags].join(', ')}
 function openGroupsFacetFilter(){
  /* v922 (her ask 2026-12-22 2:38 PM): picks are a draft; the check applies them, the X (and Back) closes without applying; Clear all sits where the top X was */
  let draft={presets:[...groupsFacets.presets],tags:[...groupsFacets.tags]};const draftOn=()=>draft.presets.length>0||draft.tags.length>0;
- const dialog=compactMealDialog('Filter meals','Filter meals',{sheet:true});dialog.box.classList.add('meal-options-compact','groups-facet-dialog');
+ const dialog=compactMealDialog('Filter recipes','Filter recipes',{sheet:true});dialog.box.classList.add('meal-options-compact','groups-facet-dialog');
  const head=dialog.box.querySelector('h3')?.parentElement,topX=head?.querySelector('button');
  const clearAll=document.createElement('button');clearAll.type='button';clearAll.className='text-link groups-facet-clear groups-facet-clear-all';clearAll.textContent='Clear all';clearAll.onclick=()=>{draft={presets:[],tags:[]};paint()};
  if(topX)topX.replaceWith(clearAll);else dialog.box.append(clearAll);
  const body=document.createElement('div');body.className='groups-facet-body';dialog.box.append(body);
  const paint=()=>{body.replaceChildren();clearAll.style.visibility=draftOn()?'':'hidden';
-  const section=(title,items,list)=>{if(!items.length)return;const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;const chips=document.createElement('div');chips.className='ai-ingredient-chips groups-facet-chips';for(const [value,text]of items){const b=document.createElement('button');b.type='button';b.className='ai-ingredient-chip';b.textContent=text;const on=draft[list].some(x=>list==='tags'?labelKey(x)===labelKey(value):x===value);b.setAttribute('aria-pressed',String(on));b.onclick=()=>{draft={...draft,[list]:on?draft[list].filter(x=>list==='tags'?labelKey(x)!==labelKey(value):x!==value):[...draft[list],value]};paint()};chips.append(b)}body.append(h,chips)};
+  const section=(title,items,list)=>{if(!items.length)return;const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;const chips=document.createElement('div');chips.className='ai-ingredient-chips groups-facet-chips';for(const [value,text]of items){const b=document.createElement('button');b.type='button';b.className='ai-ingredient-chip';b.textContent=text;const on=draft[list].some(x=>list==='tags'?labelKey(x)===labelKey(value):x===value);b.setAttribute('aria-pressed',String(on));b.onclick=()=>{draft={...draft,[list]:on?draft[list].filter(x=>list==='tags'?labelKey(x)!==labelKey(value):x!==value):[...draft[list].filter(x=>!(list==='presets'&&GROUP_FACET_STARS.some(([k])=>k===value)&&GROUP_FACET_STARS.some(([k])=>k===x))),value]};paint()};chips.append(b)}body.append(h,chips)};
   {/* v920 (her mark-up 2:32 PM): 'Tap to choose.' at the top; no 'must match every choice' line */const tip=document.createElement('p');tip.className='muted recipe-bulk-note groups-facet-tip';tip.textContent='Tap to choose.';body.append(tip)}
   section('Show',groupFacetPresets(),'presets');
+  section('Rating',GROUP_FACET_STARS,'presets');
   const tags=allRecipeLabels();if(tags.length)section('Tags',tags.map(t=>[t,t]),'tags');else{const none=document.createElement('p');none.className='muted recipe-bulk-note';none.textContent='No tags yet. Add tags on a recipe to filter by them.';body.append(none)}
-  if(draftOn()){const count=document.createElement('p');count.className='muted recipe-bulk-note groups-facet-count';const n=meals.filter(m=>!m._scheduledEditorDraft&&groupsFacetMatch(m,draft)).length;count.textContent=n+(n===1?' meal matches.':' meals match.');body.append(count)}
+  if(draftOn()){const count=document.createElement('p');count.className='muted recipe-bulk-note groups-facet-count';const n=allRecipesRows(draft).length;count.textContent=n+(n===1?' recipe matches.':' recipes match.');body.append(count)}
  };
  const actions=document.createElement('div');actions.className='meal-unified-actions groups-facet-actions';
  const apply=document.createElement('button');apply.type='button';setIconButton(apply,'save','Apply filter');apply.onclick=()=>{groupsFacets=draft;dialog.close();renderList({readOnly:true})};
@@ -5313,8 +5328,80 @@ function openGroupsFacetFilter(){
  paint();
 }
 function groupsFacetLine(){
- const line=document.createElement('p');line.className='muted groups-facet-line';const n=meals.filter(m=>!m._scheduledEditorDraft&&groupsFacetMatch(m)).length;
- const edit=document.createElement('button');edit.type='button';edit.className='groups-facet-edit';edit.textContent='Showing '+n+(n===1?' meal':' meals')+': '+groupsFacetSummary()+'.';edit.setAttribute('aria-label','Change filter: '+edit.textContent);edit.onclick=()=>openGroupsFacetFilter();line.append(edit,document.createTextNode(' '));/* v920: tap the line to change the choices */const clear=document.createElement('button');clear.type='button';clear.className='text-link groups-facet-clear';clear.textContent='Clear';clear.onclick=()=>{groupsFacets={presets:[],tags:[]};renderList({readOnly:true})};line.append(clear);return line;
+ const line=document.createElement('p');line.className='muted groups-facet-line';const n=allRecipesRows().length;
+ const edit=document.createElement('button');edit.type='button';edit.className='groups-facet-edit';edit.textContent='Showing '+n+(n===1?' recipe':' recipes')+': '+groupsFacetSummary()+'.';edit.setAttribute('aria-label','Change filter: '+edit.textContent);edit.onclick=()=>openGroupsFacetFilter();line.append(edit,document.createTextNode(' '));/* v920: tap the line to change the choices */const clear=document.createElement('button');clear.type='button';clear.className='text-link groups-facet-clear';clear.textContent='Clear';clear.onclick=()=>{groupsFacets={presets:[],tags:[]};renderList({readOnly:true})};line.append(clear);return line;
+}
+/* v1054 (O50, her yes 2026-12-26 8:09 PM): tabs on the Recipes page, like Task Planner's Tasks page. Groups is the page as it was, without the filter; All recipes is one
+   plain list with the filter and a sort; Kitchen notes shows once renderKitchenNotesTab(list) exists. The tab and the sort are remembered on this phone. */
+const RECIPES_TAB_KEY='mealRotationRecipesTabV1',ALL_RECIPES_SORT_KEY='mealRotationAllRecipesSortV1';
+let recipesEditorHost=false,allRecipesScroll=null;/* openEditor draws the group its recipe is in; where All recipes was before it is drawn again */
+function recipesTabList(){return [['groups','Groups'],['all','All recipes'],...(typeof renderKitchenNotesTab==='function'?[['notes','Kitchen notes']]:[])]}
+/* the editor, a selection, reordering and the tutorials all work inside the groups, whatever tab is picked */
+function recipesTab(){if(editId!==null||recipesEditorHost||recipeBulkMode||groupReorderState||tourStaging||mealTour&&!mealTour.ending)return 'groups';let tab='';try{tab=localStorage.getItem(RECIPES_TAB_KEY)}catch(e){}return recipesTabList().some(([key])=>key===tab)?tab:'groups'}
+function setRecipesTab(tab){try{localStorage.setItem(RECIPES_TAB_KEY,tab)}catch(e){}}
+function recipesTabBar(){
+ const now=recipesTab(),bar=document.createElement('div');bar.className='grocery-store-tabs recipes-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Recipes page');
+ for(const [key,name]of recipesTabList()){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.recipesTab=key;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(key===now));
+  b.onclick=()=>{if(recipeBulkMode)endRecipeBulk(false);if(recipesTab()===key)return;expandedGroupRecipe=null;groupsPageSearch='';setRecipesTab(key);renderList({readOnly:true});window.scrollTo({top:0,behavior:'instant'});document.querySelector('.recipes-tabs [data-recipes-tab="'+key+'"]')?.focus({preventScroll:true})};bar.append(b)}
+ requestAnimationFrame(()=>{const on=bar.querySelector('[aria-selected=true]');if(on)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2});
+ return bar;
+}
+/* The top of the All recipes and Kitchen notes tabs: the title with its icons, then the tabs, on the same spots as on Groups */
+function recipesTabPage(tab,titleText,...icons){
+ const wrap=document.createElement('section');wrap.className='master-categories recipes-tab-page';wrap.dataset.recipesPage=tab;wrap.setAttribute('aria-label',titleText);
+ const heading=document.createElement('div'),title=document.createElement('h2'),controls=document.createElement('div');heading.className='master-categories-heading';title.textContent='Recipes';/* v1055: the page keeps its name on every tab, her words */controls.className='master-expansion-controls';controls.append(...icons);heading.append(title,controls);wrap.append(heading,recipesTabBar());return wrap;
+}
+const ALL_RECIPES_SORTS=[['az','A to Z'],['stars','Most stars first'],['oldest','Least recently cooked'],['newest','Most recently cooked'],['short','Shortest first'],['long','Longest first']];
+function allRecipesSort(){let key='';try{key=localStorage.getItem(ALL_RECIPES_SORT_KEY)}catch(e){}return ALL_RECIPES_SORTS.some(([k])=>k===key)?key:'az'}
+/* one row per recipe, also when it is in several groups; the copy in rotation stands for it. What a sort can't place (no stars, never cooked, no time) goes last */
+function allRecipesRows(facets=groupsFacets,sort=allRecipesSort()){
+ const seen=new Map(),live=searchInRotationOrder(),now=Date.now();
+ for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal||m.leftoversCard)continue;const key=sharedRecipeIdentity(m),row=seen.get(key);if(row)row.members.push(m);else seen.set(key,{key,members:[m]})}
+ const rows=[];for(const row of seen.values()){const fits=row.members.filter(m=>groupsFacetMatch(m,facets,now));if(!fits.length)continue;row.meal=[...fits].sort((a,b)=>live(a)-live(b))[0];
+  const cooked=Math.max(...row.members.map(m=>recipeLastCookedTime(m)??-Infinity)),total=mealTotalMinutes(row.meal);row.cooked=Number.isFinite(cooked)?cooked:null;row.total=total>0?total:null;row.stars=starsApply(row.meal)&&recipeStars(row.meal)||null;rows.push(row)}
+ const byName=(a,b)=>String(a.meal.name||'').localeCompare(String(b.meal.name||''),undefined,{sensitivity:'base',numeric:true}),by=(field,dir)=>(a,b)=>(a[field]===null)-(b[field]===null)||(a[field]===null?0:dir*(a[field]-b[field]))||byName(a,b);
+ return rows.sort({stars:by('stars',-1),oldest:by('cooked',1),newest:by('cooked',-1),short:by('total',1),long:by('total',-1)}[sort]||byName);
+}
+function openAllRecipesSort(){
+ const dialog=compactMealDialog('Sort by','Sort recipes',{sheet:true}),now=allRecipesSort();dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('button')?.setAttribute('aria-label','Close sort options');
+ const list=document.createElement('div');list.className='keep-meal-choices';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Sort recipes');
+ for(const [value,label]of ALL_RECIPES_SORTS){const choice=document.createElement('label'),radio=document.createElement('input');choice.className='keep-meal-choice';radio.type='radio';radio.name='all-recipes-sort';radio.value=value;radio.checked=value===now;radio.onclick=()=>dialog.run(()=>{try{localStorage.setItem(ALL_RECIPES_SORT_KEY,value)}catch(e){}renderList({readOnly:true});window.scrollTo({top:0,behavior:'instant'})/* the new order from its start */});choice.append(radio,document.createTextNode(label));list.append(choice)}
+ dialog.box.append(list);
+}
+function allRecipesMeta(row,sort,open){
+ const names=[...new Set(row.members.map(m=>m.cat||(m.aiRecipe?'AI recipes':m.clippedRecipe?'Clipped recipes':'Unassigned')))],bits=[names.join(', ')],m=row.meal;
+ if(m.cat&&groupHasStatuses(m.cat)&&recipeStatus(m)==='up-next')bits.push('Paused');
+ if(row.stars)bits.push('★ '+row.stars);else if(sort==='stars')bits.push('Not rated');
+ if(!open&&row.total!==null&&(timeDisplayPrefs.category.cooking||sort==='short'||sort==='long'))bits.push(time(row.total));
+ if(!open&&(showLastCooked||sort==='oldest'||sort==='newest')){const cooked=lastCookedLabel(row.members.find(x=>recipeLastCookedTime(x)===row.cooked)||m);if(cooked)bits.push(cooked);else if(sort==='oldest'||sort==='newest')bits.push('Never cooked')}
+ const line=document.createElement('div');line.className='all-recipes-meta';bits.forEach((bit,i)=>{if(i)line.append(' · ');const s=document.createElement('span');s.textContent=bit;if(bit.startsWith('★')){s.setAttribute('role','img');s.setAttribute('aria-label',row.stars+(row.stars===1?' star':' stars'))}line.append(s)});return line;
+}
+/* A row is the group page's own row: the name opens the recipe, the arrow its actions */
+function allRecipesRow(row,sort){
+ const m=row.meal,el=document.createElement('div');el.className='master-category-meal all-recipes-row';el.dataset.mealId=String(m.id);bindMealSwipe(el,m);
+ const info=document.createElement('div'),line=document.createElement('div'),name=document.createElement('button');info.className='master-meal-info';line.className='shared-meal-name-line name-line-opens';name.type='button';name.className='master-category-meal-name';name.textContent=m.name||'Untitled meal';name.onclick=()=>openSavedMealRecipe(m,null,captureMealEditorOrigin());
+ line.addEventListener('click',e=>{if(!e.target.closest('button,a,input,.name-badge-tail-word,.group-row-actions'))name.click()});line.append(name);
+ if(m.needsTweaking===true){const flag=needsTweakingIndicator(m);flag.classList.add('group-row-flag');line.classList.add('has-group-flag');line.append(flag)}
+ info.append(line);el.append(info);appendGroupInlineActions(el,info,line,m,m.cat||'');placeNameBadges(line,el);
+ const open=el.classList.contains('group-recipe-expanded');if(!open)info.querySelectorAll('.times,.group-last-cooked').forEach(x=>x.remove());/* they are on the grey line */
+ line.after(allRecipesMeta(row,sort,open));return el;
+}
+function renderAllRecipes(list){
+ const icon=(cls,kind,label,action)=>{const b=document.createElement('button');b.type='button';b.className='iconbtn '+cls;setIconButton(b,kind,label);b.onclick=action;return b},on=groupsFacetsOn(),sort=allRecipesSort();
+ const sorter=icon('master-sort-recipes','more','Sort recipes',openAllRecipesSort);sorter.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h9M3 18h5M18 8v10m0 0-3-3m3 3 3-3"/></svg>';sorter.setAttribute('aria-label','Sort recipes: '+ALL_RECIPES_SORTS.find(([k])=>k===sort)[1]);
+ /* v920: while filtering, the funnel is struck through and one tap turns the filter off; the Showing line reopens the choices */
+ const filter=icon('master-filter-groups',on?'filter-off':'filter',on?'Turn off filter':'Filter recipes',()=>{if(groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}else openGroupsFacetFilter()});filter.setAttribute('aria-pressed',String(on));
+ const wrap=recipesTabPage('all','All recipes',sorter,filter,icon('master-layout-toggle','more','More options for Recipes',openGroupsPageMenu)),rows=allRecipesRows();wrap.append(groupsPageSearchBox());
+ if(on)wrap.append(groupsFacetLine());else if(rows.length){const count=document.createElement('p');count.className='muted all-recipes-count';count.textContent=rows.length+(rows.length===1?' recipe':' recipes');wrap.append(count)}
+ const box=document.createElement('div');box.className='all-recipes-list';box.append(...rows.map(row=>allRecipesRow(row,sort)));if(!rows.length){const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent=on?'No recipes match.':'No recipes yet.';box.append(none)}
+ wrap.append(box);list.append(wrap);alignRowChecksNow();if(allRecipesScroll!==null){window.scrollTo({top:allRecipesScroll,behavior:'instant'});allRecipesScroll=null}restoreGroupReturnScroll();alignRowChecks();
+}
+/* A recipe just added from the + stays on the tab it was added from */
+function showAddedRecipe(meal){
+ if(recipesTab()!=='all'){locateRecipeInGroups(meal);return}
+ const find=()=>{const row=allRecipesRows().find(r=>r.members.some(m=>String(m.id)===String(meal.id)));return row&&[...document.querySelectorAll('.all-recipes-row')].find(el=>el.dataset.mealId===String(row.meal.id))};
+ if(!find()&&groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const el=find();if(el)highlightPageCard(el,bringPageCardIntoView(el,.38,.5))}));
 }
 function groupsPageFilterBox(){
  const row=document.createElement('div');row.className='groups-page-filter-row';
@@ -5487,16 +5574,16 @@ function openKitchenNoteEditor(note,meal=null){
 // Typing redraws only what is below the bar, so the keyboard stays up.
 function refreshGroupsPageSearch(live){live=live.closest('.groups-page-filter-row')||live;const wrap=live.closest('.master-categories'),tmp=document.createElement('div');renderMasterCategories(tmp);const fresh=tmp.querySelector('.master-categories');if(!wrap||!fresh){renderList();return}const kids=[...fresh.children],at=kids.findIndex(k=>k.classList.contains('groups-page-filter-row'));for(const c of [...wrap.children])if(c!==live)c.remove();kids.slice(0,Math.max(0,at)).forEach(k=>wrap.insertBefore(k,live));kids.slice(at+1).forEach(k=>wrap.append(k));if(!kids.some(k=>k.classList.contains('master-category-card')||k.classList.contains('master-group-section'))&&groupsPageFilter.trim()){const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent='No meals match.';wrap.append(none)}}
 function renderMasterCategories(list){
- if(!meals.length&&!cats.some(c=>c!=='Sides')){renderEmptyMealGroups(list);return} // v557: groups made in setup show (empty) before any recipes
+ if(!meals.length&&!cats.some(c=>c!=='Sides')){renderEmptyMealGroups(list);return}{const tab=recipesTab();if(tab==='all'){renderAllRecipes(list);return}if(tab==='notes'){renderKitchenNotesTab(list);return}} // v557: groups made in setup show (empty) before any recipes
  const wrap=document.createElement('section');wrap.className='master-categories';wrap.setAttribute('aria-label','Recipes');
- /* v867 (her ask 2026-12-19 1:09 PM): the task app's Groups search bar; only matching groups show, opened, with just the matching meals */const facetOn=!groupReorderState&&groupsFacetsOn(),q=facetOn?'\u0001facets':groupReorderState||!groupsFilterOpen?'':groupsPageFilter.trim().toLowerCase()/* v913: the preset/tag filter narrows the page the same way */,hitMeals=(c,list)=>facetOn?list.filter(m=>groupsFacetMatch(m)):!q||String(c||'').toLowerCase().includes(q)?list:list.filter(m=>String(m.name||'').toLowerCase().includes(q));
+ /* v867 (her ask 2026-12-19 1:09 PM): the task app's Groups search bar; only matching groups show, opened, with just the matching meals */const q=groupReorderState||!groupsFilterOpen?'':groupsPageFilter.trim().toLowerCase(),hitMeals=(c,list)=>!q||String(c||'').toLowerCase().includes(q)?list:list.filter(m=>String(m.name||'').toLowerCase().includes(q));
  const {featuredColorById,scheduledDaysByMeal,scheduledEntries}=scheduledRecipeHighlights(null,{activePlanBadgesOnly:true});
  const clipped=meal=>meal.cat===''&&!meal.aiRecipe&&meal.clippedRecipe===true&&!meal._scheduledEditorDraft,hasUnassigned=meals.some(meal=>meal.cat===''&&!meal.aiRecipe&&!clipped(meal)),hasAiRecipes=meals.some(meal=>meal.cat===''&&meal.aiRecipe),hasClipped=meals.some(clipped);/* v874 (S220): Clipped recipes section */
  const heading=document.createElement('div');heading.className='master-categories-heading';
  const title=document.createElement('h2');title.textContent=groupReorderState?'Reorder groups':'Recipes';heading.append(title);
  const controls=document.createElement('div');controls.className='master-expansion-controls';
 
- const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Recipes');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn master-search-meals';setIconButton(searchBtn,'search','Search meals');searchBtn.onclick=()=>openMealSearch();/* v616: search is one tap from Meal Groups *//* v904 (her ask 2026-12-21): the group pencil moved from each group card to this header, between + and ⋯; it asks which group */const editGroups=document.createElement('button');editGroups.type='button';editGroups.className='iconbtn master-edit-groups';setIconButton(editGroups,'rename','Edit a group');editGroups.onclick=()=>chooseGroupToEdit(displayedGroups.filter(Boolean),weeklyGroups);/* v912 (her ask 2026-12-21 6:12 PM): a filter icon first in the header; it opens or closes the Filter groups bar (moved out of ⋯) */const filterBtn=document.createElement('button');filterBtn.type='button';filterBtn.className='iconbtn master-filter-groups';/* v920 (her ask 2026-12-22 2:31 PM): while filtering, the funnel is struck through and one tap turns the filter off; the Showing line reopens the choices */setIconButton(filterBtn,groupsFacetsOn()?'filter-off':'filter',groupsFacetsOn()?'Turn off filter':'Filter meals');filterBtn.setAttribute('aria-pressed',String(groupsFacetsOn()));filterBtn.onclick=()=>{if(groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}else openGroupsFacetFilter()};/* v913: opens the preset and tag choices */controls.append(filterBtn,editGroups,layoutBtn);/* v905 (her mark-up 2026-12-21 9:13 AM): the header + is gone; Add a group is the + in Edit which group? *//* v873 (her 1:44 PM): the tips (i) moved into Meal Groups ⋯ as Show tips *//* v867: the search bar below replaces the search icon (Search meals stays in ⋯) */if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('groups-sections-tip','groups',[['Your menu is scheduled from ',{section:'Weekly meal groups'},'. ',{section:'Other meal groups'},' hold everything else, like sides or drinks. Hold a group to drag it from one to the other.']]);if(tip)wrap.append(tip)}if(!groupReorderState){/* v870 (her 1:25 PM): the tip sits above the search bar */wrap.append(groupsFilterOpen?groupsPageFilterBox():groupsPageSearchBox());if(groupsFacetsOn())wrap.append(groupsFacetLine())/* v872 (her 1:36 PM): the filter bar replaces the search bar while open */}if(groupReorderState&&groupReorderState.original!==null&&!groupReorderState.resetDefault){/* v602: back to the size-sorted default; applies on Done */const reset=document.createElement('button');reset.type='button';reset.className='group-reorder-reset';reset.textContent='Reset to default order';reset.onclick=()=>{groupReorderState.resetDefault=true;masterGroupOrder=null;renderList({readOnly:true})};wrap.append(reset)}if(!groupReorderState)appendRotationSetupPrompt(wrap);if(!groupReorderState&&cats.length<3){const box=document.createElement('div');box.className='example-groups-nudge';const lead=document.createElement('p');lead.className='muted';lead.textContent='Not sure how to group your recipes?';const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();box.append(lead,ex);wrap.append(box)}
+ const layoutBtn=document.createElement('button');layoutBtn.type='button';layoutBtn.className='iconbtn master-layout-toggle';setIconButton(layoutBtn,'more','More options for Recipes');layoutBtn.onclick=openGroupsPageMenu;wrap.dataset.groupsLayout=groupsLayoutPref();const searchBtn=document.createElement('button');searchBtn.type='button';searchBtn.className='iconbtn master-search-meals';setIconButton(searchBtn,'search','Search meals');searchBtn.onclick=()=>openMealSearch();/* v616: search is one tap from Meal Groups *//* v904 (her ask 2026-12-21): the group pencil moved from each group card to this header, between + and ⋯; it asks which group */const editGroups=document.createElement('button');editGroups.type='button';editGroups.className='iconbtn master-edit-groups';setIconButton(editGroups,'rename','Edit a group');editGroups.onclick=()=>chooseGroupToEdit(displayedGroups.filter(Boolean),weeklyGroups);controls.append(editGroups,layoutBtn);/* v905 (her mark-up 2026-12-21 9:13 AM): the header + is gone; Add a group is the + in Edit which group? *//* v873 (her 1:44 PM): the tips (i) moved into Meal Groups ⋯ as Show tips *//* v867: the search bar below replaces the search icon (Search meals stays in ⋯) */if(groupReorderState){controls.replaceChildren();for(const [icon,label,commit]of [['save','Finish reordering groups',true],['cancel','Cancel reordering groups',false]]){const button=document.createElement('button');button.type='button';button.className='iconbtn';setIconButton(button,icon,label);if(commit){button.append(document.createTextNode('Done'));button.classList.add('group-reorder-done')}button.onclick=()=>finishGroupReorder(commit);controls.append(button)}}heading.append(controls);wrap.append(heading);if(!groupReorderState)wrap.append(recipesTabBar());if(!groupReorderState&&typeof pageTip==='function'){/* v839 (O27) */const tip=pageTip('groups-sections-tip','groups',[['Your menu is scheduled from ',{section:'Weekly meal groups'},'. ',{section:'Other meal groups'},' hold everything else, like sides or drinks. Hold a group to drag it from one to the other.']]);if(tip)wrap.append(tip)}if(!groupReorderState){/* v870 (her 1:25 PM): the tip sits above the search bar */wrap.append(groupsFilterOpen?groupsPageFilterBox():groupsPageSearchBox())/* v872 (her 1:36 PM): the filter bar replaces the search bar while open */}if(groupReorderState&&groupReorderState.original!==null&&!groupReorderState.resetDefault){/* v602: back to the size-sorted default; applies on Done */const reset=document.createElement('button');reset.type='button';reset.className='group-reorder-reset';reset.textContent='Reset to default order';reset.onclick=()=>{groupReorderState.resetDefault=true;masterGroupOrder=null;renderList({readOnly:true})};wrap.append(reset)}if(!groupReorderState)appendRotationSetupPrompt(wrap);if(!groupReorderState&&cats.length<3){const box=document.createElement('div');box.className='example-groups-nudge';const lead=document.createElement('p');lead.className='muted';lead.textContent='Not sure how to group your recipes?';const ex=document.createElement('button');ex.type='button';ex.className='example-groups-prompt';ex.textContent='Show me some examples';ex.onclick=()=>openExampleGroups();box.append(lead,ex);wrap.append(box)}
 
  // With visible tabs, group headers summarize the actual recipes scheduled
  // across all tabs. With tabs hidden, retain the existing single-plan display.
@@ -5709,7 +5796,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
  }
 
  if(allMealsActive&&!(showMealPlanTabs&&mealPlans.length>1))allMealsActive=false;// Week overview only exists with meal tabs on and 2+ tabs (v578).
- document.body.classList.toggle('overview-without-category-pins',showTop&&(allMealsActive||groceryTabActive));if(!options.readOnly)resetGroceriesForNewTopMeals();document.querySelectorAll('.add-meal-floating').forEach(b=>b.remove());if(!options.readOnly)persist();let list=$('list');restorePlanCardScroll();const categoryRow=document.getElementById('categoryButtons');if(categoryRow&&categoryRow.parentNode!==$('tabs'))$('tabs').append(categoryRow);const editorEl=$('editor');if(editorEl&&list.contains(editorEl))document.body.insertBefore(editorEl,list);list.classList.toggle('top-summary',showTop);list.innerHTML='';if(aiTabActive&&(!showTop||groceryTabActive||allMealsActive))aiTabActive=false;if(aiTabActive&&editId===null){renderAskAiPage(list);addFloatingViewButtons();return}if(!showTop){groceryTabActive=false,aiTabActive=false;allMealsActive=false;addFloatingViewButtons()}if(showTop){if(showTop&&showMealPlanTabs&&!allMealsActive&&!groceryTabActive){
+ document.body.classList.toggle('overview-without-category-pins',showTop&&(allMealsActive||groceryTabActive));if(!options.readOnly)resetGroceriesForNewTopMeals();document.querySelectorAll('.add-meal-floating').forEach(b=>b.remove());if(!options.readOnly)persist();let list=$('list');restorePlanCardScroll();const categoryRow=document.getElementById('categoryButtons');if(categoryRow&&categoryRow.parentNode!==$('tabs'))$('tabs').append(categoryRow);const editorEl=$('editor');if(editorEl&&list.contains(editorEl))document.body.insertBefore(editorEl,list);list.classList.toggle('top-summary',showTop);allRecipesScroll=!showTop&&list.querySelector('[data-recipes-page=all]')?scrollY:null;/* v1054 */list.innerHTML='';if(aiTabActive&&(!showTop||groceryTabActive||allMealsActive))aiTabActive=false;if(aiTabActive&&editId===null){renderAskAiPage(list);addFloatingViewButtons();return}if(!showTop){groceryTabActive=false,aiTabActive=false;allMealsActive=false;addFloatingViewButtons()}if(showTop){if(showTop&&showMealPlanTabs&&!allMealsActive&&!groceryTabActive){
  const tabBar=document.createElement('div');tabBar.className='meal-plan-tabs';tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','Meal plans');
  for(const plan of mealPlans){
   const tab=document.createElement('div');tab.className='meal-plan-tab'+(plan.id===activePlanId&&!groceryTabActive&&!allMealsActive?' selected':'');
@@ -5753,7 +5840,7 @@ function renderList(options={}){mealSlotDragCleanup?.();mealSlotDragCleanup=null
   tabBar.after(menu);
  }
 }
- if(!allMealsActive&&!groceryTabActive){const title=document.createElement('h2');title.className='view-page-title meal-plan-title';title.textContent=(rotationWeekOffset?'Next Week’s ':'This Week’s ')+mealPlanTitleNoun();{const planAhead=document.createElement('button');planAhead.type='button';planAhead.className='iconbtn plan-ahead-open';setIconButton(planAhead,'calendar','Plan ahead');planAhead.onclick=openPlanAheadDialog;title.classList.add('has-plan-ahead');const tipsBtn=document.createElement('button');tipsBtn.type='button';tipsBtn.className='iconbtn side-tips-restore plan-tips-restore';setIconButton(tipsBtn,'tip','Show tips');tipsBtn.dataset.tipsPage='meals';tipsBtn.hidden=!(sideTipsAnyHidden()||(typeof pageTipsAnyHidden==='function'&&pageTipsAnyHidden('meals')));tipsBtn.onclick=()=>{if(typeof showPageTips==='function')showPageTips('meals');else setSideTipsHidden(false)};title.append(tipsBtn,planAhead)}list.prepend(title);const header=document.createElement('div');header.className='rotation-compact-header';header.append(rotationWeekControls());const sticky=document.createElement('div');sticky.className='meal-controls-sticky';const tabs=list.querySelector(':scope>.meal-plan-tabs');if(tabs&&mealPlans.length>1)sticky.append(tabs);/* v579: a single tab scrolls away with the page */sticky.append(header);list.append(sticky)}
+ if(!allMealsActive&&!groceryTabActive){const title=document.createElement('h2');title.className='view-page-title meal-plan-title';title.textContent=(rotationWeekOffset?'Next Week’s ':'This Week’s ')+mealPlanTitleNoun();{const planAhead=document.createElement('button');planAhead.type='button';planAhead.className='iconbtn plan-ahead-open';setIconButton(planAhead,'calendar','Plan ahead');planAhead.onclick=openPlanAheadDialog;title.classList.add('has-plan-ahead');const printBtn=document.createElement('button');printBtn.type='button';printBtn.className='iconbtn plan-print-open';setIconButton(printBtn,'print','Print');printBtn.onclick=openPrintWeek;/* O49 */const tipsBtn=document.createElement('button');tipsBtn.type='button';tipsBtn.className='iconbtn side-tips-restore plan-tips-restore';setIconButton(tipsBtn,'tip','Show tips');tipsBtn.dataset.tipsPage='meals';tipsBtn.hidden=!(sideTipsAnyHidden()||(typeof pageTipsAnyHidden==='function'&&pageTipsAnyHidden('meals')));tipsBtn.onclick=()=>{if(typeof showPageTips==='function')showPageTips('meals');else setSideTipsHidden(false)};title.append(tipsBtn,printBtn,planAhead)}list.prepend(title);const header=document.createElement('div');header.className='rotation-compact-header';header.append(rotationWeekControls());const sticky=document.createElement('div');sticky.className='meal-controls-sticky';const tabs=list.querySelector(':scope>.meal-plan-tabs');if(tabs&&mealPlans.length>1)sticky.append(tabs);/* v579: a single tab scrolls away with the page */sticky.append(header);list.append(sticky)}
  if(!allMealsActive&&!groceryTabActive&&rotationWeekOffset){renderRotationWeekPreview(list);addFloatingViewButtons();return;}
  if(groceryTabActive){renderGroceryViewToolbar(list);renderMasterGroceryTab(list);addFloatingViewButtons();return;}
 const topControls=document.createElement('div');topControls.className='top-controls';appendMealPlanSettingsGear(topControls);list.append(topControls);placeViewToolbar(topControls);
@@ -7547,7 +7634,7 @@ function openEditor(n,focusNewMeal=false,navigationOrigin=null){
  editId=null;setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;
  masterExpansionInitialized=true;masterExpandedCategories.add(selectedMeal.cat);
  if(selectedMeal.cat)setMasterRecipeSectionOpen(selectedMeal.cat,selectedMeal.spiceMix?spiceMixStatus(selectedMeal):recipeStatus(selectedMeal),true);
- active=selectedMeal.cat;menuCat=null;render();
+ active=selectedMeal.cat;menuCat=null;recipesEditorHost=true;try{render()}finally{recipesEditorHost=false}
  editorCategoryBaseline={newMealId:newRecipeDraftId===selectedMeal.id?selectedMeal.id:null,meals:JSON.stringify(meals.filter(meal=>meal.id!==newRecipeDraftId)),id,selections:localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}',labelCatalog:JSON.stringify(recipeLabelCatalog),labelFilters:JSON.stringify(weekdayRecipeFilters),labelPlans:JSON.stringify(mealPlans)};
  editId=selectedMeal.id;
  editorDraftCategories=[...new Set([selectedMeal.cat,...(selectedMeal.linkGroup?meals.filter(x=>x.linkGroup===selectedMeal.linkGroup):[selectedMeal]).map(x=>x.cat)].filter(Boolean))];
@@ -7946,6 +8033,7 @@ $('save').onclick=async()=>{
   const nextMakeAhead=$('recipeMakeAhead').readDraft();if(!$('recipeMakeAhead').validDraft()){await showAppMessage('Enter a valid reminder time: positive hours or days, or 0 days for the same day (up to 36600 days).');revealMealEditorField($('recipeMakeAhead'));return}
   const next={...m,name:$('name').value.trim()||'Untitled meal',prep:prepValue,total:totalValue,marinate:marinateValue,cook:cookValue,url:$('url').value.trim(),ingredientImportUrl,ingredients:nextIngredients,instructions:nextInstructions,notes:nextNotes,linkedMealIds:[...linkedMealDraft],serveWith:[...serveWithDraft]};{const tagSec=$('editorTagsSection'),nextTags=tagSec?.readTags?tagSec.readTags():null;if(nextTags&&JSON.stringify(nextTags)!==JSON.stringify(recipeLabels(m)))next.labels=nextTags}/* v558: tags */if(simpleSidesDraft.length||Object.hasOwn(m,'simpleSides'))next.simpleSides=copySimpleSides(simpleSidesDraft);if(JSON.stringify(servingDraft.sides)!==initialServeRules){const rules=servingDraft.sides.filter(side=>side.always!==false).map(side=>side.type==='fixed'?{id:side.id,type:'fixed',recipeId:String(side.mealId||side.recipeId),always:true}:side.type==='rotating'?{id:side.id,type:'rotating',groupIds:[...side.groupIds],always:true}:{id:side.id,type:'simple',name:side.name,ingredients:copySimpleSides(side.ingredients),always:true});validateServingSides(m,rules.map(rule=>chooseServingRule(mealPlans.find(p=>p.id===activePlanId),{meal:m},rule)));if(servingDefinitionSignature(rules)!==servingDefinitionSignature(servingRules(m)))next.serveWithEntriesV1=rules}
   if(servingsValue===null)delete next.servings;else next.servings=servingsValue;
+  if($('starRating')){const stars=Number($('starRating').value)||0;if(stars!==recipeStars(m)){if(stars)next.starRating=stars;else delete next.starRating}}/* S324 */
   if(next.url!==String(m.url||'')){next.originalRecipeUrl=next.url;next.recipeSourceHidden=!next.url}
   if(nextIngredientLinks.length||Array.isArray(m.ingredientStepLinks))next.ingredientStepLinks=nextIngredientLinks;
   if(importedRecipeDetailsDraft?.recipeImportReferences?.length||$('recipeInstructions').recipeImportReferences?.length)next.recipeImportReferences=mergeRecipeImportReferences(m.recipeImportReferences||[],importedRecipeDetailsDraft?.recipeImportReferences||[],$('recipeInstructions').recipeImportReferences||[]);if(importedRecipeDetailsDraft?.originalRecipeUrl)next.originalRecipeUrl=importedRecipeDetailsDraft.originalRecipeUrl;
@@ -7980,9 +8068,9 @@ $('save').onclick=async()=>{
   }
   editorCategoryBaseline=null;editorDraftCategories=null;editId=null;restoreMealEditorScroll();
   // Tidy Part 2: when Tidy reopens after a Fill in, skip the scroll-and-highlight so there is no blip before it.
-  if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>locateRecipeInGroups(saved),0);
-  else if(saved&&addedFromMenu&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v1002 (O39): shows where it went */
-  else if(!fromFind&&clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>locateRecipeInGroups(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
+  if(aiReturn&&saved&&!chooseFirstGroup&&!(typeof tidyFillReturnPending!=='undefined'&&tidyFillReturnPending))setTimeout(()=>showAddedRecipe(saved),0);
+  else if(saved&&addedFromMenu&&!chooseFirstGroup)setTimeout(()=>showAddedRecipe(saved),0);/* v1002 (O39): shows where it went */
+  else if(!fromFind&&clippedNew&&saved?.cat===''&&saved.clippedRecipe&&!chooseFirstGroup)setTimeout(()=>showAddedRecipe(saved),0);/* v874 (S220): a saved clip is shown under Clipped recipes */
   if(fromFind&&saved&&!chooseFirstGroup)setTimeout(()=>showServingUndoToast('Saved to '+(saved.cat||'Clipped recipes'),null,()=>openSavedMealRecipe(saved)),50);
   if(aiNewRecipe)setTimeout(()=>showServingUndoToast('Saved '+(aiNewRecipe.name||'recipe'),null,()=>openSavedMealRecipe(aiNewRecipe)),50);
   if(chooseFirstGroup)chooseGroupForFirstMeal(saved);
@@ -8018,7 +8106,10 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
  for(const [id,title,caption]of [['prep','Prep time','prep'],['totaltime','Total time','total'],['marinate','Marinate time','marinate'],['servings','Servings','serves']]){
   const input=$(id);root.querySelector('label[for="'+id+'"]')?.remove();const slot=document.createElement('span');slot.className='meal-card-time-field';const button=document.createElement('button');button.type='button';button.className='meal-card-field-button';button.setAttribute('aria-label','Edit '+title.toLowerCase());slot.append(button,input);times.append(slot);bind(input,button,title,caption);
  }
- root.querySelector('.time-editor-grid')?.remove();const keyboard=root.querySelector('.time-keyboard-tools');keyboard?.addEventListener('pointerdown',event=>{if(event.target.closest('button'))event.preventDefault()});
+ root.querySelector('.time-editor-grid')?.remove();
+ {/* S324: stars in the empty space beside 'serves'; a draft until the check, like every other field. Not on an AI version about to replace a recipe (the recipe keeps its own). */
+  if(mealEditorIsPage()&&starsApply(meal)&&!meal.aiReplacesRecipeId){const input=document.createElement('input');input.type='hidden';input.id='starRating';input.value=String(recipeStars(meal)||'');const row=starRow(recipeStars(meal),n=>{input.value=String(n||'');row.paint(n)});row.classList.add('meal-card-stars');row.append(input);times.append(row)}}
+ const keyboard=root.querySelector('.time-keyboard-tools');keyboard?.addEventListener('pointerdown',event=>{if(event.target.closest('button'))event.preventDefault()});
  const cooked=info.querySelector('.meal-last-cooked');info.replaceChildren(nameSlot,times);
  // v435: on a new, empty recipe, import the whole recipe from a link, a photo or the camera.
  const importRow=document.createElement('div');importRow.className='meal-card-import';
@@ -8117,6 +8208,7 @@ function editorHasPendingChanges(){
    (byId('marinate')?.value.trim()||'')!==String(meal.marinate||'')||
    (byId('servings')?.value.trim()||'')!==String(meal.servings??'')||
    (byId('url')?.value.trim()||'')!==String(meal.url||'')||
+   !!byId('starRating')&&(Number(byId('starRating').value)||0)!==recipeStars(meal)||
    (!!byId('editorTagsSection')?.readTags&&JSON.stringify(byId('editorTagsSection').readTags())!==JSON.stringify(recipeLabels(meal)))||
    (byId('recipeInstructions')?.value||'')!==instructionEditorText(meal.instructions)||
    (byId('recipeNotes')?.value||'')!==String(meal.notes||'')||
@@ -8986,7 +9078,7 @@ function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from
   if(recipeViewer)renderRecipeViewer();
   else if(typeof renderList==='function'){
    // From Meal Groups: open the new Mixes group so a first-time user can see where the mixes went.
-   if(!single&&!tidy){masterExpansionInitialized=true;masterExpandedCategories.add(group);try{setMasterRecipeSectionOpen(group,'all',true);setMasterRecipeSectionOpen(group,'rotation',true);setMasterRecipeSectionOpen(group,'up-next',true)}catch(e){}/* v617: the Mixes group now has In rotation / Paused sections too */}
+   if(!single&&!tidy){setRecipesTab('groups');masterExpansionInitialized=true;masterExpandedCategories.add(group);try{setMasterRecipeSectionOpen(group,'all',true);setMasterRecipeSectionOpen(group,'rotation',true);setMasterRecipeSectionOpen(group,'up-next',true)}catch(e){}/* v617: the Mixes group now has In rotation / Paused sections too */}
    renderList({readOnly:true});
    if(!single&&!tidy){const reveal=()=>{const card=[...document.querySelectorAll('.master-category-card')].find(c=>c.dataset.category===group);card?.scrollIntoView({block:'start'})};requestAnimationFrame(()=>requestAnimationFrame(reveal));setTimeout(reveal,350)/* v609: the closing dialog and a later render could undo the first scroll */}}
   aiToast([n?'Saved '+n+(n===1?' mix':' mixes')+' to '+group+'.':'',report.used?'Used a saved mix for '+report.used+(report.used===1?' recipe.':' recipes.'):''].filter(Boolean).join(' '));

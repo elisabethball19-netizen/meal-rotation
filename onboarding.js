@@ -1098,7 +1098,7 @@ function drawTour(holes){
  svg.innerHTML='<mask id="mealTourMask"><rect width="100%" height="100%" fill="#fff"/>'+holes.map(r=>shape(r,(r.own?'class="meal-tour-own" ':'')+'fill="#000"')).join('')+'</mask><rect width="100%" height="100%" fill="#000" fill-opacity="'+(tour.peek?0:.5)+'" mask="url(#mealTourMask)"/>'+holes.map(r=>shape(r,'fill="none" '+(r.own?'class="meal-tour-own" ':r[1]>=tour.bar?'':'class="meal-tour-frame" ')+'stroke="'+(r[5]||'#327453')+'" stroke-width="2.5"')).join('');
 }
 function endMealTour(){
- const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=null;window.removeEventListener('resize',placeMealTour);tour.group=false;
+ const tour=mealTour;if(!tour)return;const was=tour.before;tour.watch.disconnect();clearTimeout(tour.wait);tour.slide=null;window.removeEventListener('resize',placeMealTour);tour.group=false;tour.ending=true;
  if(tour.recipe){mealTour=null;tour.overlay.remove();document.body.classList.remove('meal-tour-on');const back=[...tour.viewer?.cover.querySelectorAll('.recipe-tip-tour,.recipe-collapse-toggle')||[]].find(el=>el.getClientRects().length)||tour.viewer?.close||document.getElementById('help');back?.focus({preventScroll:true});return}
  ({aiTastesOpen,aiPasteOpen,aiOpenCard,aiOpenCardTouched,aiCardRecipe,expandedGroupRecipe}=was);expandedGrocerySources.clear();was.sources.forEach(key=>expandedGrocerySources.add(key));tourPage(tour.home);
  masterSectionExpansion.clear();for(const [key,value]of was.sections)masterSectionExpansion.set(key,value);
