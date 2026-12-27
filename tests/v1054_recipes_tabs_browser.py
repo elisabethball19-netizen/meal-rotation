@@ -101,6 +101,33 @@ def run(b, name):
     for key, has, hasnt in (('all', 'Sort', 'Edit groups'), ('groups', 'Edit groups', 'Sort')):
         tab(key); p.locator('#help').click(); p.wait_for_timeout(400); text = p.locator('.help-icon-row b').all_inner_texts(); assert has in text and hasnt not in text and 'Tabs' in p.locator('.help-heading').all_inner_texts(), text
         p.screenshot(path=str(OUT / (tag + '-help-' + key + '.png'))); p.keyboard.press('Escape'); p.wait_for_timeout(200); ev("document.querySelector('.help-heading')?.closest('[role=dialog],.overlay,[style*=fixed]')?.remove()"); p.wait_for_timeout(200)
+    # v1058: a mix has the same arrow and height as the other rows; its cart and pencil are behind it. In its group they stay on the row
+    ev("""(()=>{for(const [i,n] of [[900,'Blackened fish mix'],[901,'Taco seasoning mix with a very long name that wraps']])meals.push({id:i,name:n,cat:'Mixes',rotation:true,ingredients:['1 tsp salt','2 tsp cumin'],instructions:[],spiceMix:{version:1,source:'',sourceName:'',lines:[]}});persist();renderList()})()"""); p.wait_for_timeout(300); tab('all')
+    tall = lambda text: row(text).bounding_box()['height']; arrow = lambda text: row(text).locator('.group-recipe-toggle').bounding_box()['x']
+    assert tall('Blackened fish mix') == tall('Zz filler 09') and arrow('Blackened fish mix') == arrow('Zz filler 09') and row('Blackened fish mix').locator('button').count() == 2, (arrow('Blackened fish mix'), arrow('Zz filler 09'), row('Blackened fish mix').inner_html())
+    for hidden in (False, True):
+        ev("document.body.classList.toggle('hide-action-labels',%s)" % str(hidden).lower())
+        for text in ('Taco seasoning mix', 'Blackened fish mix'):
+            q = row(text); q.locator('.group-recipe-toggle').click(); p.wait_for_timeout(300); q = row(text); assert q.locator('.group-inline-actions button').evaluate_all('l=>l.map(b=>b.getAttribute("aria-label"))') == ['Open recipe', 'Edit recipe', 'Groceries']
+            assert p.evaluate('document.documentElement.scrollWidth') <= 360 and p.locator('.group-inline-panel').count() == 1
+        p.screenshot(path=str(OUT / (tag + '-mix-%s.png' % ('icons' if hidden else 'labels'))))
+    ev("document.body.classList.remove('hide-action-labels')")
+    row('Blackened fish mix').locator('.group-inline-actions button', has_text='Groceries').click(); p.wait_for_timeout(400); assert p.locator('.add-to-groceries-dialog').count() == 1; p.go_back(); p.wait_for_timeout(400); assert p.locator('.add-to-groceries-dialog').count() == 0
+    if not row('Blackened fish mix').locator('.group-inline-panel').count(): row('Blackened fish mix').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)  # an action closes the row, as on every recipe
+    row('Blackened fish mix').locator('.group-inline-actions button', has_text='Open recipe').click(); p.wait_for_timeout(500); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(500); assert now() == 'All recipes'
+    top = edit('Blackened fish mix'); p.locator('#cancel').click(); back_here(top)
+    row('Blackened fish mix').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
+    if row('Blackened fish mix').locator('.group-inline-panel').count(): row('Blackened fish mix').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
+    assert row('Blackened fish mix').locator('.group-inline-panel').count() == 0
+    # v1058: All recipes searches recipes only; Groups finds groups too
+    ev("document.querySelectorAll('.toast-dismiss').forEach(x=>x.click())")
+    for key, words, hits in (('all', 'Search recipes', 0), ('groups', 'Search recipes or groups', 1)):
+        tab(key); box = p.locator('.groups-page-search'); assert box.get_attribute('placeholder') == words == box.get_attribute('aria-label'); box.fill('potatoes'); p.wait_for_timeout(300); assert p.locator('.groups-search-group').count() == hits
+        box.fill('safe cooking'); p.wait_for_timeout(300); assert p.locator('.kitchen-note-result').count() == hits  # notes only outside All recipes
+        box.fill('qqq'); p.wait_for_timeout(300); assert p.locator('.groups-search-none').inner_text() == ('No matching recipes.' if key == 'all' else 'No matching meals or groups.')
+        box.fill('blackened'); p.wait_for_timeout(300); assert p.locator('.groups-search-result').count() == 1; p.screenshot(path=str(OUT / (tag + '-search-%s.png' % key)))
+        p.locator('.groups-search-clear').click(); p.wait_for_timeout(500)
+    tab('all'); p.locator('.groups-page-search').fill('blackened'); p.wait_for_timeout(300); p.locator('.groups-search-result').click(); p.wait_for_timeout(600); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(600); assert now() == 'All recipes'; ev("groupsPageSearch='';renderList()"); tab('groups')
     # Kitchen notes (O48): the same title and tabs in the same place; the + adds a note there; a tab this version doesn't know falls back to Groups
     tab('notes'); assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and spot('.recipes-tabs') == was[0]
     assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note' and p.locator('.kitchen-note-row').count() == 6
@@ -108,7 +135,7 @@ def run(b, name):
     # no recipes at all
     ev("(()=>{window.keep=meals;setRecipesTab('all');meals=[];renderList({readOnly:true})})()"); p.wait_for_timeout(200); assert 'No recipes yet.' in p.locator('#list').inner_text(); ev("meals=window.keep;renderList({readOnly:true})")
     assert not errors, errors
-    print('PASS', name, 'v1054'); c.close()
+    print('PASS', name, 'v1058'); c.close()
 
 
 with sync_playwright() as pw:
