@@ -139,7 +139,7 @@ def run(b, base, name):
     openit(); field('Dec 30'); p.get_by_label('Search recipes to plan').fill('Ham dinner'); p.locator('.plan-ahead-custom').click(); p.get_by_label('Groceries for this one-time meal').fill('1 ham'); save()
     assert week(1)['Wednesday'] == 'Ham dinner' and n0['Wednesday'] not in week(1).values()
     groc = ev("getGroceryContributions(false,'next').map(s=>s.line+'|'+s.mealName)"); assert '1 ham|Ham dinner' in groc and not any(n0['Wednesday'] in g for g in groc), groc
-    assert p.locator('.planned-ahead-card .plan-span-name').inner_text() == 'Ham dinner'
+    assert p.locator('.planned-ahead-card').count() == 0, 'a dinner in next week shows on its day only (S350)'
     ev('()=>{rotationWeekOffset=1;renderList()}'); cardx = p.locator('.plan-meal-card[data-schedule-day=Wednesday]'); assert cardx.locator('.mealname').inner_text() == 'Ham dinner'
     cardx.locator('.meal-actions-toggle').click(); p.wait_for_timeout(300)
     cardx.scroll_into_view_if_needed(); shot('next-week-card')

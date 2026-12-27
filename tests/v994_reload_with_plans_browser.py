@@ -17,5 +17,5 @@ with sync_playwright() as pw:
         pre='mealRotationTestSandboxV1:'
         p.evaluate("pre=>{for(const k of Object.keys(window.localStorage))if(k.startsWith('mealRotation'))window.localStorage.setItem(pre+k,window.localStorage.getItem(k))}",pre) if 'test' in f else None
         for turn in (1,2):
-            p.goto(u+f);p.wait_for_timeout(1200);t=p.evaluate('document.body.innerText');assert 'needs recovery' not in t and p.locator('.planned-ahead-card .plan-span-name').count()>=5,(f,turn,t[-600:])
+            p.goto(u+f);p.wait_for_timeout(1200);t=p.evaluate('document.body.innerText');assert 'needs recovery' not in t and p.locator('.planned-ahead-card .plan-span-name').count()>=4,(f,turn,t[-600:])
         print('PASS',f)
