@@ -5347,7 +5347,7 @@ function recipesTabBar(){
 /* The top of the All recipes and Kitchen notes tabs: the title with its icons, then the tabs, on the same spots as on Groups */
 function recipesTabPage(tab,titleText,...icons){
  const wrap=document.createElement('section');wrap.className='master-categories recipes-tab-page';wrap.dataset.recipesPage=tab;wrap.setAttribute('aria-label',titleText);
- const heading=document.createElement('div'),title=document.createElement('h2'),controls=document.createElement('div');heading.className='master-categories-heading';title.textContent=titleText;controls.className='master-expansion-controls';controls.append(...icons);heading.append(title,controls);wrap.append(heading,recipesTabBar());return wrap;
+ const heading=document.createElement('div'),title=document.createElement('h2'),controls=document.createElement('div');heading.className='master-categories-heading';title.textContent='Recipes';/* v1055: the page keeps its name on every tab, her words */controls.className='master-expansion-controls';controls.append(...icons);heading.append(title,controls);wrap.append(heading,recipesTabBar());return wrap;
 }
 const ALL_RECIPES_SORTS=[['az','A to Z'],['stars','Most stars first'],['oldest','Least recently cooked'],['newest','Most recently cooked'],['short','Shortest first'],['long','Longest first']];
 function allRecipesSort(){let key='';try{key=localStorage.getItem(ALL_RECIPES_SORT_KEY)}catch(e){}return ALL_RECIPES_SORTS.some(([k])=>k===key)?key:'az'}
@@ -5389,7 +5389,7 @@ function renderAllRecipes(list){
  const sorter=icon('master-sort-recipes','more','Sort recipes',openAllRecipesSort);sorter.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h9M3 18h5M18 8v10m0 0-3-3m3 3 3-3"/></svg>';sorter.setAttribute('aria-label','Sort recipes: '+ALL_RECIPES_SORTS.find(([k])=>k===sort)[1]);
  /* v920: while filtering, the funnel is struck through and one tap turns the filter off; the Showing line reopens the choices */
  const filter=icon('master-filter-groups',on?'filter-off':'filter',on?'Turn off filter':'Filter recipes',()=>{if(groupsFacetsOn()){groupsFacets={presets:[],tags:[]};renderList({readOnly:true})}else openGroupsFacetFilter()});filter.setAttribute('aria-pressed',String(on));
- const wrap=recipesTabPage('all','All Recipes',sorter,filter,icon('master-layout-toggle','more','More options for Recipes',openGroupsPageMenu)),rows=allRecipesRows();wrap.append(groupsPageSearchBox());
+ const wrap=recipesTabPage('all','All recipes',sorter,filter,icon('master-layout-toggle','more','More options for Recipes',openGroupsPageMenu)),rows=allRecipesRows();wrap.append(groupsPageSearchBox());
  if(on)wrap.append(groupsFacetLine());else if(rows.length){const count=document.createElement('p');count.className='muted all-recipes-count';count.textContent=rows.length+(rows.length===1?' recipe':' recipes');wrap.append(count)}
  const box=document.createElement('div');box.className='all-recipes-list';box.append(...rows.map(row=>allRecipesRow(row,sort)));if(!rows.length){const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent=on?'No recipes match.':'No recipes yet.';box.append(none)}
  wrap.append(box);list.append(wrap);alignRowChecksNow();if(allRecipesScroll!==null){window.scrollTo({top:allRecipesScroll,behavior:'instant'});allRecipesScroll=null}restoreGroupReturnScroll();alignRowChecks();

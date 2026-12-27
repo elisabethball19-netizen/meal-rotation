@@ -35,7 +35,7 @@ def run(b, name):
     was = spot('.recipes-tabs'), spot('.master-layout-toggle'); more = p.locator('.master-layout-toggle')
     more.click(); p.wait_for_timeout(300); assert p.get_by_role('button', name='Reorder groups').is_visible(); p.go_back(); p.wait_for_timeout(400)
     # All recipes: nothing jumps; one row per recipe; not the Leftovers card or a one-time meal
-    ev('quietSeed()'); saved = ev('JSON.stringify(meals)'); tab('all'); assert now() == 'All recipes' and p.locator('.master-categories-heading h2').inner_text() == 'All Recipes'
+    ev('quietSeed()'); saved = ev('JSON.stringify(meals)'); tab('all'); assert now() == 'All recipes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes'
     assert (spot('.recipes-tabs'), spot('.master-layout-toggle')) == was and p.locator('.master-category-card').count() == 0
     assert icons() == ['master-sort-recipes', 'master-filter-groups', 'master-layout-toggle']
     n = names(); assert n == sorted(n, key=str.casefold) and n.count(one) == 1 and 'Leftovers' not in n and 'Ghost' not in n and len(n) == ev("allRecipesRows().length"), n
@@ -103,7 +103,7 @@ def run(b, name):
         p.screenshot(path=str(OUT / (tag + '-help-' + key + '.png'))); p.keyboard.press('Escape'); p.wait_for_timeout(200); ev("document.querySelector('.help-heading')?.closest('[role=dialog],.overlay,[style*=fixed]')?.remove()"); p.wait_for_timeout(200)
     # Kitchen notes: its tab shows once its page exists; the recipes' + is not on it
     ev("window.renderKitchenNotesTab=l=>l.append(recipesTabPage('notes','Kitchen Notes'));renderList()"); p.wait_for_timeout(200); assert p.locator('.recipes-tabs [role=tab]').count() == 3; tab('notes')
-    assert now() == 'Kitchen notes' and p.locator('.add-recipe-fab').count() == 0 and spot('.recipes-tabs') == was[0]
+    assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and p.locator('.add-recipe-fab').count() == 0 and spot('.recipes-tabs') == was[0]
     ev("delete window.renderKitchenNotesTab;renderList()"); p.wait_for_timeout(200); assert now() == 'Groups', 'a tab that is gone falls back to Groups'
     # no recipes at all
     ev("(()=>{window.keep=meals;setRecipesTab('all');meals=[];renderList({readOnly:true})})()"); p.wait_for_timeout(200); assert 'No recipes yet.' in p.locator('#list').inner_text(); ev("meals=window.keep;renderList({readOnly:true})")
