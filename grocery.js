@@ -463,7 +463,7 @@ function installShoppingListDragging(rows,refresh){
    if(d.from){const box=d.from.getBoundingClientRect();if(y>=box.top&&y<box.bottom){unlight(d);d.closed=null;for(const s of aisles())s.classList.remove('grocery-drop-into');const body=d.from.querySelector('.grocery-merged-items');if(d.row.parentElement!==body)body.insertBefore(d.row,d.next);return}}
    const all=aisles();let into=all[0];for(const s of all){const box=head(s).getBoundingClientRect();if(y>=box.top+(items(s).hidden?0:box.height/2))into=s}
    /* a closed section lights up and takes the item when let go; until then nothing shifts under the finger */d.closed=into!==d.row.closest('.grocery-aisle')&&items(into).hidden?into:null;for(const s of all)s.classList.toggle('grocery-drop-into',s===d.closed);if(d.closed){unlight(d);return}
-   /* S344 (her phone 2026-12-27: no green outline): the row under the finger stays where it is, so it can be aimed at. Resting on it lights it up; resting between two rows opens the gap there */
+   /* S345 (her phone 2026-12-27: no green outline): the row under the finger stays where it is, so it can be aimed at. Resting on it lights it up; resting between two rows opens the gap there */
    const body=items(into),next=before([...body.children].filter(r=>r!==d.row),y),put=at=>{if(d.row.parentElement!==body||d.row.nextElementSibling!==at)body.insertBefore(d.row,at)},now=performance.now();
    if(d.merge){const box=d.merge.getBoundingClientRect();if(d.merge.isConnected&&y>box.top-8&&y<box.bottom+8)return;unlight(d)}
    const over=[...body.children].find(r=>{if(r===d.row)return false;const box=r.getBoundingClientRect();return y>=box.top&&y<box.bottom});if(!over){d.over=null;d.slot=undefined;put(next);return}

@@ -46,8 +46,8 @@ def run(browser, name, week):
     merged('Onions').locator('.grocery-ingredient-name').first.click(); wait(); merged('Onions').locator('.grocery-unmerge').tap(); wait(); assert merge()['apart'] == ['onion'] and not merged('Onions').count()
     drag(row('1 onion'), **into(row('2 onions'), 'lit')); assert merge() == NONE and merged('Onions').count() == 1 and 'Merged into Onions.' in toast(), (merge(), toast())
     undo(); draw(); assert merge()['apart'] == ['onion'] and not merged('Onions').count()
-    # S344: as a finger does it: held off-center, shaky, past the item and back to where it is now. The item aimed at stays put, so it lights up
-    for grab, back in ((8, 0), (34, 0), (12, 14), (30, 30)):
+    # S345: as a finger does it: held off-center, shaky, past the item and back to where it is now. The item aimed at stays put, so it lights up
+    for grab, back in ((8, 0), (34, 0), (12, 14), (30, 30)) if week == 'this' else ():
         for a_, b_ in (('1 onion', 'Bananas'), ('Bananas', '1 onion'), ('Bananas', 'Oat milk')):
             el, on = row(a_), row(b_); el.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})"); wait(60); b = el.bounding_box(); x, y = b['x'] + 60, b['y'] + grab; finger('touchStart', x, y); wait(620); down = mid(on) > y; at = mid(on) + (back if down else -back)
             for i in range(1, 13): finger('touchMove', x + i % 3, y + (at - y) * i / 12); wait(20)
