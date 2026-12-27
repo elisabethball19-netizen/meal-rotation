@@ -55,7 +55,7 @@ def run(b, base, name):
     top = p.locator('.ingredient-master-select'); look2 = lambda: top.evaluate("e=>{const r=e.getBoundingClientRect(),w=e.firstChild;return [e.innerText,getComputedStyle(w).backgroundColor,Math.round(r.right),Math.round(r.y),r.height>=44,Math.round(w.getBoundingClientRect().right)]}")
     on = look2(); assert on[:2] == ['Done', GREEN] and on[4], on
     dialog().locator('.ingredient-master-pick').first.click(); top.click(); wait(); off = look2(); assert off[:2] == ['Select', 'rgba(0, 0, 0, 0)'] and off[2:] == on[2:] and not p.locator('.ingredient-master-pick').count() and p.locator('.ingredient-master-selbar').is_hidden(), (on, off)
-    assert off[5] == round(p.locator('.ingredient-master-search').bounding_box()['x'] + p.locator('.ingredient-master-search').bounding_box()['width']) - 5, off  # S365: ends where the section switches end
+    assert off[5] == round(p.locator('.ingredient-master-search').bounding_box()['x'] + p.locator('.ingredient-master-search').bounding_box()['width']) - 5, off  # S366: ends where the section switches end
     # S363: with the tip closed, the info icon sits as close to Select as to Done
     dialog().locator('.tip-x').first.click(); wait(); gap = lambda: p.evaluate("()=>{const h=document.querySelector('.ingredient-master-head');const w=h.querySelector('.ingredient-master-select>span'),g=document.createRange();g.selectNodeContents(w);return Math.round((w.innerText==='Done'?w:g).getBoundingClientRect().left-h.querySelector('.tip-restore svg').getBoundingClientRect().right)}")
     first = gap(); top.click(); wait(); assert 6 <= first <= 12 and abs(gap() - first) <= 1, (first, gap()); top.click(); wait()
