@@ -3417,7 +3417,7 @@ function placeViewToolbar(controls){
  if(tabBar){const tabMenu=document.querySelector('#list .meal-plan-menu');if(tabMenu){tabBar.after(tabMenu);tabMenu.after(controls)}else tabBar.after(controls);if(categoryRow)controls.after(categoryRow)}
  else document.querySelector('#list')?.prepend(controls);
 }
-// Groceries More menu (2026-11-24): Select all / Deselect all and Expand all / Collapse all live here; the week, Filter and the eye stay on the toolbar.
+// Groceries More menu (2026-11-24): Select all / Deselect all and Expand all / Collapse all live here; Filter and the eye stay in the title row, the week on the line below (S330).
 let groceryMenuState=null;
 // S265: the week line on the Shopping List opens these three choices.
 function openGroceryWeekMenu(pick){
