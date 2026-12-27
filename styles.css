@@ -4268,3 +4268,8 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .grocery-store-row small{display:block;font-size:13.5px;line-height:1.35;color:#69707d}.grocery-store-row{padding:4px 0}
 .grocery-store-pop .grocery-store-note{margin:0}.grocery-store-head{display:flex;align-items:center;gap:10px;min-height:40px}.grocery-store-head>input{flex:none;margin:0}.grocery-store-head>span{flex:1;min-width:0}.grocery-store-head>small{flex:none;font-size:13px;letter-spacing:0;text-transform:none;font-weight:400;color:#69707d}
 .settings-master-list-row[hidden]{display:none!important}.grocery-store-empty{margin:12px 0}.shopping-stores-note{margin:0 0 6px 28px;font-size:14px;color:#69707d}
+/* O49: Print this week (printweek.js) */
+.meal-plan-title>.plan-print-open{flex:none;margin:-7px -6px -9px auto}.meal-plan-title>.plan-tips-restore:not([hidden])+.plan-print-open{margin-left:0}
+.print-week-panel .print-label{margin:14px 0 2px;font-size:14px;font-weight:650;color:#626970}.print-week-panel .recipe-bulk-choice small{display:block;font-size:13px;color:#69707d}
+.print-layout-icon{flex:none;width:28px;height:28px;margin-left:auto;fill:none;stroke:#555;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.print-week-panel .print-shop{display:flex;align-items:center;margin-top:16px}.print-help-text{margin:0 0 8px;font-size:15px;line-height:1.45}ul.print-help-text{padding-left:20px}ul.print-help-text li{margin:6px 0}
