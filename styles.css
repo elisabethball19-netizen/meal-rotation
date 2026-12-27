@@ -4260,6 +4260,10 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 #list .away-fold-actions{display:flex;flex-wrap:wrap;gap:8px;padding:2px 9px 10px}#list .away-fold-actions button{flex:1 1 auto;margin:0}
 #list.top-summary>.top-recipe-wrap.plan-meal-card.away-fold-day.away-fold-day{display:none!important}
 .trip-cooks{margin:2px 0 4px}
+/* S368: recipes saved with a trip, without a day */
+.trip-recipes>h4{margin:10px 0 0;padding:0 4px 6px;font-size:calc(12px * var(--meal-text-factor,1));font-weight:600;color:#5a6672;text-transform:uppercase;letter-spacing:.4px}
+.trip-recipes .plan-span-row{padding-left:4px}.trip-recipes .plan-ahead-actions{padding-left:4px!important}
+#list .planned-ahead-card .plan-ahead-item+.trip-recipes{border-top:1px solid #d9e2db}
 /* S282, S295: Measurements (Scale window) and the line above Ingredients */
 .recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-title{margin:0 0 4px}.recipe-scale-units-choices>label:last-child{border-bottom:0!important}.recipe-scale-units-choices small{display:block;margin-top:2px;font-size:14px;color:#626262}
 #recipeViewer .recipe-units-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px;margin:0;padding-left:0;padding-right:0}
