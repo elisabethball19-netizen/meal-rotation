@@ -97,7 +97,7 @@ def run(browser, name):
     # expand and collapse all, by-meal view, bad data, backup field
     p.get_by_role('button', name='More grocery options').click(); wait(); p.get_by_role('button', name='Expand all', exact=True).click(); wait(); assert merged('Limes').locator('.grocery-merged-items').is_visible()
     ev("%s.setItem('mealRotationGroceryViewV1','meal')" % st); draw(); assert not p.locator('.grocery-merged').count(); p.get_by_role('button', name='More grocery options').click(); wait(); mb = p.get_by_role('button', name='Merge items', exact=True); assert mb.is_disabled(), mb.evaluate('e=>e.outerHTML'); p.go_back(); wait()
-    assert ev("groceryMergeRecord({apart:[1,'',null],groups:[null,{id:'a'},{id:'b',name:'x',keys:[]}]})") == {'apart': [], 'groups': []}
+    assert ev("groceryMergeRecord({apart:[1,'',null],groups:[null,{id:'a'},{id:'b',name:'x',keys:[]}]})") == {'apart': [], 'out': [], 'groups': []}
     assert not errors, errors; print('PASS', name); c.close()
 
 

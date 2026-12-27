@@ -15,7 +15,8 @@ const SHELL_FILES = [
 const SHELL_URLS = new Set(SHELL_FILES.map(path => new URL(path, self.registration.scope).href));
 
 /* S336: a page opens with one version's files, all new or all saved, and its number is the one of those files. The host (GitHub Pages) can hand out an
-   older copy of a file for about ten minutes after an update, so files are asked for under an address with the version in it. Every push needs its own number. */
+   older copy of a file for about ten minutes after an update, and does so whatever is after the ? in its address. It stamps the files of one update within a few
+   seconds of each other (Last-Modified), and updates are at least half a minute apart: a wider gap means the files do not belong together. Every push needs its own number. */
 const PAGE_FILES = {
   'index.html': ['./index.html', './styles.css', './state.js', './import-export.js', './recipes.js', './rotation.js',
     './grocery.js', './onboarding.js', './serving.js', './printweek.js', './ui.js', './pwa.js'],
@@ -31,24 +32,31 @@ async function fetchFile(url, version, cache) {
   return response;
 }
 
-// The number that is live now; '' when there is no answer.
+const madeAt = response => Date.parse(response.headers.get('Last-Modified') || '');
+function checkOneUpdate(times) {
+  const known = times.filter(Number.isFinite);
+  if (known.length && Math.max(...known) - Math.min(...known) > 20000) throw new Error('Files of two updates');
+}
+
+// The number that is live now and when it was made; no version when there is no answer.
 async function liveVersion() {
   try {
     const response = await Promise.race([fetch(VERSION_URL + '?now=' + Date.now(), { cache: 'no-store' }), wait(3000, 'Offline')]);
-    return (response.ok && (await response.text()).match(/SHELL_VERSION\s*=\s*'(v\d+)'/)?.[1]) || '';
-  } catch (_) { return ''; }
+    return { version: (response.ok && (await response.text()).match(/SHELL_VERSION\s*=\s*'(v\d+)'/)?.[1]) || '', made: madeAt(response) };
+  } catch (_) { return { version: '', made: NaN }; }
 }
 
 // What the page being opened gets: {version, files: Map(address -> file)}; no files = this worker's saved ones.
 let opened = null;
 async function openPage(page) {
-  const version = await liveVersion();
+  const { version, made } = await liveVersion();
   if (version) {
     try {
       const files = await Promise.race([Promise.all(PAGE_FILES[page].map(async path => {
         const url = fileUrl(path), response = await fetchFile(url, version, 'no-cache');
-        return [url, { body: await response.blob(), type: response.headers.get('Content-Type') || '' }];
+        return [url, { body: await response.blob(), type: response.headers.get('Content-Type') || '', made: madeAt(response) }];
       })), wait(version === SHELL_VERSION ? 4000 : 10000, 'Slow connection')]);
+      checkOneUpdate([made, ...files.map(([, file]) => file.made)]);
       return { version, files: new Map(files) };
     } catch (_) {}
   }
@@ -59,6 +67,10 @@ const asResponse = file => new Response(file.body, { headers: { 'Content-Type': 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const files = await Promise.all(SHELL_FILES.map(async path => [fileUrl(path), await fetchFile(fileUrl(path), SHELL_VERSION, 'reload')]));
+    // Files that do not belong to this version are not saved; the browser tries again the next time the app opens.
+    const live = await liveVersion();
+    if (live.version !== SHELL_VERSION) throw new Error('Another version is live');
+    checkOneUpdate([live.made, ...files.map(([, response]) => madeAt(response))]);
     const cache = await caches.open(CACHE_NAME);
     await Promise.all(files.map(([url, response]) => cache.put(url, response)));
   })());
@@ -106,7 +118,7 @@ self.addEventListener('fetch', event => {
     if (file) return asResponse(file);
     if (page && !page.files) { const saved = await cache.match(canonical); if (saved) return saved; }
     // Icons and manifests, or a file asked for after the browser put this worker to sleep.
-    try { return await fetchFile(canonical, page?.version || await liveVersion() || SHELL_VERSION, 'no-cache'); }
+    try { return await fetchFile(canonical, page?.version || SHELL_VERSION, 'no-cache'); }
     catch (_) { return (await cache.match(canonical)) || Response.error(); }
   })());
 });
