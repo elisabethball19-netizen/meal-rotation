@@ -339,3 +339,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-27 2:00 PM Pacific S364: search in Smorgas Board finds grocery sections by name too, like Smorgas Chored (her yes). Built v1111.
 - 2026-12-27 2:09 PM Pacific S367: a trip asks 'Plan meals for this trip', off to start; off, its days say Away and fold into one line, with no card under the week. WHY: trips like visiting family have no planned meals, so their cards were wasted space (her words). She wants to revisit it after some use. This settles the dash on empty trip days.
 - 2026-12-27 2:12 PM Pacific S368: a trip holds recipes without a day, like Other meals does for the week (her yes). WHY: banana bread for the drive belongs to the trip, not to a day.
+- 2026-12-27 4:24 PM (her time) S351: the bottom bar goes back to the whole outline goose (she doesn't like the goose head there; the trial of 12:48 PM is over). App icons unchanged. Built v1116.
