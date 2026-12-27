@@ -743,7 +743,7 @@ function showRecipeTips(){
 function appendRecipeTopTip(dest){
  if(tourStaging||recipeViewer?.linkEdit)return;
  const host=document.createElement('div'),go=document.createElement('button');host.className='recipe-top-tip';go.type='button';go.className='recipe-tip-tour';go.textContent='Show me around';go.onclick=()=>startMealTour('recipe');
- dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view and keeping your screen on. Scale and more are there too, under ⋯. ',go]));syncRecipeTips();
+ dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view and keeping your screen on, or ⋯ for Scale and more. ',go]));syncRecipeTips();
 }
 function appendRecipeStepsTip(dest,timers=true){
  const head=dest.lastElementChild;if(tourStaging||!head||!head.classList.contains('recipe-section-head'))return;
@@ -951,7 +951,7 @@ async function startMealTour(name='look'){collapsedGroceryMeals.clear();/* S290:
  });
 }
 /* *words* in a card's text are bold. An icon button is drawn as it looks in the app (v974, her check): *?* *⚙* *⋯* *+* *✎*, and with icon-only meal cards the icon stands before a button's name */
-const TOUR_ICONS={'?':['Help','#help'],'⚙':['Settings','#settings'],'⋯':['More','[aria-label="More grocery options"]'],'+':['Add','add'],'✎':['Edit','rename'],'timer':['Timer','.meal-tour-recipe .recipe-step-timer'],'more tools':['Show recipe tools','.meal-tour-recipe .recipe-collapse-toggle'],'recipe options':['Recipe options','.meal-tour-recipe .recipe-more'],'screen light':['Keep screen awake','.meal-tour-recipe .recipe-keep-awake'],'split view':['Split View','.meal-tour-recipe .recipe-view-mode'],'ticked':['Hide checked groceries','.grocery-header-icons .top-action-icon']};
+const TOUR_ICONS={'?':['Help','#help'],'⚙':['Settings','#settings'],'⋯':['More','[aria-label="More grocery options"]'],'+':['Add','add'],'✎':['Edit','rename'],'timer':['Timer','.meal-tour-recipe .recipe-step-timer'],'more tools':['Show recipe tools','.meal-tour-recipe .recipe-collapse-toggle'],'recipe options':['Recipe options','.meal-tour-recipe .recipe-more'],'screen light':['Keep screen awake','.meal-tour-recipe .recipe-keep-awake'],'split view':['Split View','.meal-tour-recipe .recipe-view-mode'],'ticked':['Hide checked groceries','.grocery-title-actions .top-action-icon']};
 function tourIcon(label,from){
  const svg=typeof from==='string'?document.createElementNS('http://www.w3.org/2000/svg','svg'):from.cloneNode(true);if(typeof from==='string')svg.innerHTML=appIconSvg[from];
  const look=typeof from==='string'?null:getComputedStyle(from);svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','meal-tour-icon');svg.style.fill=look?.fill||'none';svg.style.stroke=look?.stroke||'currentColor';

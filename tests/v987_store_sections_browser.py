@@ -40,7 +40,7 @@ def run(browser, name):
     p.get_by_role('button', name='Hide checked groceries').click(); p.wait_for_timeout(300); assert 'Frozen' not in heads()
     p.get_by_role('button', name='Show checked groceries').click(); p.wait_for_timeout(300); assert 'Frozen' in heads()
     # S285: the eye shows only while something is ticked, live, without moving the filter; what is hidden can always come back
-    eye, funnel = p.locator('.grocery-header-icons > .top-action-icon'), p.locator('.grocery-choose-meals')
+    eye, funnel = p.locator('.grocery-title-actions > .top-action-icon'), p.locator('.grocery-choose-meals')
     for view in ('Group by meal', 'Show as one list'):
         assert eye.is_visible(); at = funnel.bounding_box()['x']
         p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert eye.is_hidden() and funnel.bounding_box()['x'] == at, view

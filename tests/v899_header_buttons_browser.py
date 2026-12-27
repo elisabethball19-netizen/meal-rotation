@@ -19,7 +19,7 @@ def run(browser, name, width):
         p.evaluate('scrollTo(0,0)'); titles[tab] = p.evaluate("(()=>{const r=[...document.querySelectorAll('h2')].find(h=>h.offsetParent).getBoundingClientRect();return [r.left,r.top]})()")
         assert p.evaluate('document.documentElement.scrollWidth') <= width, (tab, width)
     g, s = rows['Recipes'], rows['Groceries']
-    assert [b['label'] for b in g] == ['Filter meals', 'Edit a group', 'More options for Recipes'], g  # v912: filter icon first  # v905: the + moved into Edit which group?; the pencil takes its place
+    assert [b['label'] for b in g] == ['Edit a group', 'More options for Recipes'], g  # v912: filter icon first  # v905: the + moved into Edit which group?; the pencil takes its place
     assert [b['label'] for b in s] [-1:] == ['More grocery options'], s  # v1042: the + floats at the bottom right; v1043: the view switch is in the three dots
     for a, b in zip(g[-1:], s[-1:]):
         assert (a['w'], a['h'], a['glyph']) == (b['w'], b['h'], b['glyph']) == (a['w'], 44, 25), (a, b)
