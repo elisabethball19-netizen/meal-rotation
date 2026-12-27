@@ -66,7 +66,7 @@ def run(b, name):
     rights = ev('''()=>['#recipeMakeAhead .todo-header-add svg','.meal-group-picker-button svg','.tags-header-add svg','#recipeNotes'].map(q=>Math.round(document.querySelector(q).getBoundingClientRect().right))''')
     assert len(set(rights)) == 1, rights
     hs = ev('''()=>['#recipeMakeAhead>summary','.meal-group-editor-heading','details[data-editor-section=tags]>summary'].map(q=>Math.round(document.querySelector(q).getBoundingClientRect().height))''')
-    assert hs == [34, 34, 34], hs  # S346: 16px above a heading, 6px under it
+    assert hs == [34, 34, 34], hs  # S347: 16px above a heading, 6px under it
     ev("document.querySelector('details[data-editor-section=tags]').scrollIntoView({block:'end'})"); p.wait_for_timeout(200)
     p.screenshot(path='/tmp/v878-%s-page.png' % short)
     dlg = p.get_by_role('dialog', name='Add tags')

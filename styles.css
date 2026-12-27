@@ -3815,7 +3815,7 @@ body:has(#editor.meal-editor-page>.editor){overflow:hidden;}
 #editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection){border-top:0!important;margin:0!important;}
 #editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection)>.settings-group-content{padding:0!important;}
 #editor.meal-editor-page .meal-editor-fixed-open>summary .settings-chevron{display:none!important;}
-/* S346: closer together (her yes 2026-12-27), like Task Planner's windows: 16px above a heading, 6px under it */
+/* S347: closer together (her yes 2026-12-27), like Task Planner's windows: 16px above a heading, 6px under it */
 #editor.meal-editor-page :is(#recipeMakeAhead,#editorNotesSection,#editorIngredientsSection,#editorInstructionsSection,.meal-editor-section.meal-editor-fixed-open)>summary,
 #editor.meal-editor-page .meal-group-editor-heading,#editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import>.meal-card-import-label{
  font-size:17px!important;--text-base-size:17px;font-weight:600!important;color:#242424!important;padding:8px 0 6px!important;margin:0!important;min-height:34px!important;box-sizing:border-box;display:flex;align-items:center;gap:8px;}
