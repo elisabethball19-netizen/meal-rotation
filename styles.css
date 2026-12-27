@@ -3781,11 +3781,11 @@ body:has(#editor.meal-editor-page>.editor){overflow:hidden;}
 #editor.meal-editor-page .meal-card-times>.meal-card-time-field{min-width:0!important;}
 #editor.meal-editor-page .meal-card-times>.time-keyboard-tools{grid-column:3;justify-self:end;align-self:center;margin:0;}
 #editor.meal-editor-page>.editor>.meal-editor-fields{flex:1 0 auto;}
-/* S324: recipe stars. A set star looks like a set Needs Adjusting: pale yellow with an amber outline (rule 6). */
+/* S324: recipe stars. The same deep gray as a filled heart or pin (her note 2026-12-26 8:40 PM, v1052). */
 .recipe-stars{display:flex;align-items:center;min-width:0}
-.recipe-star{display:grid;place-items:center;flex:0 1 36px;width:36px;min-width:0;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;color:#6b7075;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.recipe-star{display:grid;place-items:center;flex:0 1 36px;width:36px;min-width:0;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;color:#637080;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .recipe-star svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
-.recipe-star.is-on{color:#a86200}.recipe-star.is-on svg{fill:#ffd866}
+.recipe-star.is-on svg{fill:currentColor}
 #recipeViewer .recipe-serves-line{flex:0 0 100%;order:8;display:flex;align-items:center;gap:10px;margin:-8px 0 -6px}
 #recipeViewer .recipe-serves-line .recipe-servings{flex:none;order:0;margin:0}
 #recipeViewer .recipe-serves-line .recipe-stars:first-child{margin-left:-6px}
