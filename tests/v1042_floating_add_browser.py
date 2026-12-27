@@ -1,4 +1,4 @@
-"""S315: the Shopping List's floating +. Both app files at 320 and 360px: same place and look as the + on Meals, no + in the title row, stays put while scrolling,
+"""S315: the Shopping List's floating +. Both app files at 320 and 360px: same place and look as the + on Recipes, no + in the title row, stays put while scrolling,
 nothing under it at the end of the page in either view, opens Add grocery item (save, X, Back), hidden while items are picked on the All tab, there on an empty list,
 and the Groceries tutorial points at it with its card above it.
 Run: python3 tests/v1042_floating_add_browser.py (shots in /tmp/v1042)"""
@@ -35,10 +35,10 @@ def run(b, base, name, width):
     look = lambda: p.evaluate("()=>{const b=document.querySelector('.add-recipe-fab'),r=b.getBoundingClientRect(),s=getComputedStyle(b);return [r.x,r.y,r.width,r.height,s.backgroundColor,s.boxShadow,s.color]}")
     if name == 'index.html': ev('quickStartSampleWeek()'); wait(900); run.sample = ev('captureBackupStorage()')
     no = p.get_by_text('Not now', exact=True); no.count() and no.first.click()
-    meals_plus = look(); p.locator('[data-destination=grocery]').tap(); wait(400)
-    assert look() == meals_plus and fab.count() == 1 and fab.get_attribute('aria-label') == 'Add grocery item'
+    assert fab.count() == 0, 'S318: none on Meals'; p.locator('[data-destination=groups]').tap(); wait(400); recipes_plus = look(); p.locator('[data-destination=grocery]').tap(); wait(400)
+    assert look() == recipes_plus and fab.count() == 1 and fab.get_attribute('aria-label') == 'Add grocery item'
     assert p.locator('.grocery-title-actions>button').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['More grocery options']; shot('top')
-    end(); assert look() == meals_plus and p.evaluate(UNDER) == [], p.evaluate(UNDER); shot('end')
+    end(); assert look() == recipes_plus and p.evaluate(UNDER) == [], p.evaluate(UNDER); shot('end')
     fab.tap(); wait(300); field.fill('Paper towels'); p.get_by_role('button', name='Save grocery item').tap(); wait(400); assert towels.count() == 1
     fab.tap(); wait(300); field.fill('Napkins'); p.get_by_role('button', name='Cancel', exact=True).tap(); wait(300); fab.tap(); wait(300); p.go_back(); wait(300)
     assert not p.locator('[role=dialog]').count() and ev('groceryTabActive') and not p.locator('.master-grocery-item', has_text='Napkins').count()

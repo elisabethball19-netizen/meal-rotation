@@ -4198,7 +4198,7 @@ body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inlin
 .name-line-opens{cursor:pointer}
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 4px 14px #0006,0 1px 4px #0003!important;color:#333!important;display:grid;place-items:center}/* v1013 (her ask 2026-12-25 10:46 PM): white, a heavier shadow makes it stand out */
 body:has(.grocery-pick-bar:not([hidden])) #mealBottomNav .add-recipe-fab{visibility:hidden}/* v1042: steps aside for the bar of picked items */
-body:has(.add-recipe-fab.on-meals,.grocery-add-manual) #list::after{content:"";display:block;height:50px}/* v1007: the end of Meals scrolls clear of the + (Other meals has its own +) */
+body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}/* v1042: the end of the Shopping List scrolls clear of the + */
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:22px 0 0}
 #editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
 /* v1001 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
@@ -9289,7 +9289,7 @@ function openHelpModal(){
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
   ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
   ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],
-  ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add a new recipe to one of your groups.']],
+  ['Add a recipe',['Open Recipes, then tap the ',art(appIconSvg.add),' at the bottom of the page.']],
   bottomBar,
   ['Settings','Change how the app looks and works, and save or restore a backup.'+(aiOn?'':' Turn on Show Ask AI there to get recipe ideas and help from an AI of your choice.'),null,document.querySelector('#settings svg')?.cloneNode(true)]
  ]:[
@@ -12151,7 +12151,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    ['ai','Ask AI',appIconSvg.sparkle,()=>{showTop=true;allMealsActive=false;groceryTabActive=false;aiTabActive=true;editId=null;render()}]
   ];
   document.getElementById('mealBottomNav')?.remove();const nav=document.createElement('nav');nav.id='mealBottomNav';nav.setAttribute('aria-label','Main navigation');document.body.append(nav);
-  if((current==='groups'||current==='top')&&!recipeBulkMode&&!groupReorderState&&(meals.length||cats.some(c=>c!=='Sides'))){/* v1002 (O39): the same + as Task Planner's Quick add, on Recipes and (v1007, her ask 2026-12-25 10:03 PM) Meals; it stays put, and lives in the bar so it steps aside whenever the bar does */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab'+(current==='top'?' on-meals':'');setIconButton(add,'add','Add a recipe');add.onclick=openAddRecipeMenu;nav.append(add)}
+  if(current==='groups'&&!recipeBulkMode&&!groupReorderState&&(meals.length||cats.some(c=>c!=='Sides'))){/* v1002 (O39): the same + as Task Planner's Quick add, on Recipes only (S318, her ask 2026-12-26 6:51 PM: not on Meals); it stays put, and lives in the bar so it steps aside whenever the bar does */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab';setIconButton(add,'add','Add a recipe');add.onclick=openAddRecipeMenu;nav.append(add)}
   if(current==='grocery'){/* v1042 (her ask 2026-12-26 5:39 PM): the same + here, for a grocery item; the page's top no longer has one */const add=document.createElement('button');add.type='button';add.className='iconbtn add-recipe-fab grocery-add-manual';setIconButton(add,'add','Add grocery item');add.onclick=()=>groceryAddItem?.();nav.append(add)}
   const order=['top','all','groups','grocery','ai'];const visibleDestinations=destinations.filter(d=>(d[0]!=='all'||showMealPlanTabs&&mealPlans.length>1)&&(d[0]!=='ai'||typeof aiFeaturesOn!=='function'||aiFeaturesOn())).sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));
   visibleDestinations.forEach(([key,title,art,action])=>{

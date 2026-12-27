@@ -36,7 +36,7 @@ def run(b, base, name, sample):
     def save(n):
         had = count(); p.locator('#save').tap(); wait(500); p.locator('.recipe-bulk-dialog label', has_text='Sheet Pan').first.tap(); p.get_by_label('Apply selected groups').tap(); wait(1000)
         assert ev('()=>meals.at(-1).name+"|"+meals.at(-1).cat') == n + '|Sheet Pan' and count() == had and p.get_by_text(n, exact=True).first.is_visible(), n
-    for page in ('Recipes', 'Meals'):
+    for page in ('Recipes',):  # S318: Meals has no + any more
         tab(page); link('Fast' + page, 0); opened('Fast' + page); save('Fast' + page)
         tab(page); link('Slow' + page, 2500); opened('Slow' + page, 2500); save('Slow' + page)
         tab(page); p.evaluate('window.warnNow=true'); link('Warned' + page); p.get_by_role('button', name='OK', exact=True).tap(); p.evaluate('window.warnNow=false'); opened('Warned' + page); save('Warned' + page)

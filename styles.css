@@ -4208,7 +4208,7 @@ body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inlin
 .name-line-opens{cursor:pointer}
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 4px 14px #0006,0 1px 4px #0003!important;color:#333!important;display:grid;place-items:center}/* v1013 (her ask 2026-12-25 10:46 PM): white, a heavier shadow makes it stand out */
 body:has(.grocery-pick-bar:not([hidden])) #mealBottomNav .add-recipe-fab{visibility:hidden}/* v1042: steps aside for the bar of picked items */
-body:has(.add-recipe-fab.on-meals,.grocery-add-manual) #list::after{content:"";display:block;height:50px}/* v1007: the end of Meals scrolls clear of the + (Other meals has its own +) */
+body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}/* v1042: the end of the Shopping List scrolls clear of the + */
 #editor.meal-editor-page>.editor>.meal-editor-fields>.meal-card-import.import-again{margin:22px 0 0}
 #editor.meal-editor-page .import-again-hint{margin:2px 0 14px;font-size:14px}
 /* v1001 (O45): moving a meal group between Weekly and Other (drop heading, drop spot, Show under, nights, pencil on the open group) */
