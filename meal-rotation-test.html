@@ -11785,19 +11785,19 @@ function groceryStoreItems(lines){const store=readIngredientMaster(),ids=new Set
 /* Store in Edit grocery item and Add grocery item, one per item. Adding from All starts at the store the item was given last time. lines() = what is being edited; next(more) = the record to save, or null when nothing changed */
 let groceryStoreRadios=0;
 function groceryStorePicker(lines,adding=false){
- const stores=groceryStores();if(!stores.length)return null;const view=groceryStoreView(stores),node=document.createElement('div'),label=document.createElement('p'),choice=document.createElement('div'),weekRow=document.createElement('label'),week=document.createElement('input'),group='grocery-store-'+(++groceryStoreRadios);node.className='grocery-store-pick';
+ const stores=groceryStores();if(!stores.length)return null;const view=groceryStoreView(stores),node=document.createElement('div'),label=document.createElement('p'),choice=document.createElement('div'),weekRow=document.createElement('label'),always=document.createElement('input'),alwaysText=document.createElement('span'),group='grocery-store-'+(++groceryStoreRadios);node.className='grocery-store-pick';
  const usual=()=>{const now=lines();return now.length?groceryStoresFor(now,{any:true})[0]:stores[0].id},had=!adding&&groceryStoresFor(lines())[0]!==usual();let touched=false,picked=adding?view||usual():groceryStoresFor(lines())[0];
  label.className='grocery-section-label';label.textContent='Store';choice.className='grocery-store-choice';choice.setAttribute('role','radiogroup');choice.setAttribute('aria-label','Store');
- weekRow.className='settings-display-option grocery-store-week';week.type='checkbox';week.className='preference-switch';week.setAttribute('role','switch');week.checked=had;weekRow.append(week,document.createTextNode(groceryPeriod==='next'?'Just next week':groceryPeriod==='both'?'Just these two weeks':'Just this week'));decoratePreferenceSwitches(weekRow);
+ weekRow.className='settings-display-option grocery-store-week';always.type='checkbox';always.className='preference-switch';always.setAttribute('role','switch');always.checked=!had;/* S339 (her note 2026-12-27 9:03 AM): off = only for the week on screen */weekRow.append(always,alwaysText);decoratePreferenceSwitches(weekRow);
  const radios=groceryTabStores().map(s=>{const row=document.createElement('label'),radio=document.createElement('input'),name=document.createElement('span');radio.type='radio';radio.name=group;radio.value=s.id;name.textContent=s.name;radio.onchange=()=>{if(!radio.checked)return;touched=true;picked=s.id;sync()};row.append(radio,name);choice.append(row);return radio});
- const sync=()=>{if(adding&&!touched&&!view)picked=usual();for(const radio of radios)radio.checked=radio.value===picked;weekRow.hidden=!lines().length||picked===usual()};
+ const sync=()=>{if(adding&&!touched&&!view)picked=usual();for(const radio of radios)radio.checked=radio.value===picked;weekRow.hidden=!lines().length||picked===usual();alwaysText.textContent='Always at '+stores.find(s=>s.id===picked).name};
  node.append(label,choice,weekRow);sync();
  return {node,sync,next(more=[]){
-  const own=lines();if(!own.length)return null;const only=week.checked&&picked!==usual();if(picked===groceryStoresFor(own)[0]&&(adding||only===had))return null;
+  const own=lines();if(!own.length)return null;const only=!always.checked&&picked!==usual();const now=groceryStoresFor(own)[0];if(picked===now&&only===(now!==usual()))return null;
   const shop=groceryShop(),items=[...new Set([...groceryStoreItems(own),...more.map(l=>groceryStoreItem(l.text,l.original))])],of={...shop.stores.of},weeks={...shop.stores.week},shown=groceryShownWeeks(),old=cookingLocalDate(new Date(Date.now()-35*864e5));
   for(const item of items){const kept=Object.fromEntries(Object.entries(weeks[item]||{}).filter(([w])=>w>=old&&!shown.includes(w)));if(only)for(const w of shown)kept[w]=[picked];else of[item]=[picked];if(Object.keys(kept).length)weeks[item]=kept;else delete weeks[item]}
   return {...shop,stores:{...shop.stores,of,week:weeks}}},
-  message:name=>name+' is now on your '+stores.find(s=>s.id===picked).name+' list'+(week.checked&&picked!==usual()?groceryPeriod==='next'?' next week':groceryPeriod==='both'?' for these two weeks':' this week':'')+'.'};
+  message:name=>name+' is now on your '+stores.find(s=>s.id===picked).name+' list'+(!always.checked&&picked!==usual()?groceryPeriod==='next'?' next week':groceryPeriod==='both'?' for these two weeks':' this week':'')+'.'};
 }
 /* Her ask 2026-12-26 4:12 PM: with store tabs, All is for sorting, not for shopping. A tick there picks the row and never marks it bought (what is bought on a store's tab stays crossed out);
    the bar at the bottom moves the picked ones to a store or takes them off this week's list. Without store tabs the list ticks as always. */
