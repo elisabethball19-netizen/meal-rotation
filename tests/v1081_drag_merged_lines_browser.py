@@ -1,13 +1,13 @@
-"""S337: a line dragged out of an opened merged Shopping List row is on its own; unmerged lines of one food drag apart and stay where they are put; the lines of an opened row stand close together.
-Real touch input (CDP), this week and next week, both app files. Run: python3 tests/v1080_drag_merged_lines_browser.py"""
+"""S338: a line dragged out of an opened merged Shopping List row is on its own; unmerged lines of one food drag apart and stay where they are put; the lines of an opened row stand close together.
+Real touch input (CDP), this week and next week, both app files. Run: python3 tests/v1081_drag_merged_lines_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h1080={x:src=>eval(src)};"
-OUT = Path('/tmp/v1080'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += "window.h1081={x:src=>eval(src)};"
+OUT = Path('/tmp/v1081'); OUT.mkdir(exist_ok=True)
 A = ['1 onion', '1 tbsp lime juice', '1 lb ground beef']
 B = ['3 limes', '1 cup milk']
 
@@ -15,7 +15,7 @@ B = ['3 limes', '1 cup milk']
 def run(browser, name, week):
     app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name, height=800); cdp = c.new_cdp_session(p)
-    ev = lambda code: p.evaluate('h1080.x(%s)' % json.dumps(code)); wait = lambda ms=250: p.wait_for_timeout(ms)
+    ev = lambda code: p.evaluate('h1081.x(%s)' % json.dumps(code)); wait = lambda ms=250: p.wait_for_timeout(ms)
     def draw(): ev("showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;renderList({readOnly:true})"); wait(100)
     def finger(kind, x=0, y=0): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind in ('touchEnd', 'touchCancel') else [{'x': x, 'y': y}]})
     def drag(el, to_y, end='touchEnd', pic=None):
