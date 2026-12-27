@@ -3057,7 +3057,7 @@ function openCalendarQuestions(onlyDate=null){
    if(first&&whole.length>1)full('Leave the whole trip empty',()=>leave(whole));
    if(isCleared&&!planned)full('Restore '+day+'’s meal',()=>restore(day));/* her ask 8:57 PM: in case the trip is cancelled */
    if(first&&back.length>1)full('Restore the whole trip’s meals',()=>restore(back));
-   if(one)for(const [words,action]of tripLinks(plan.id,ownTripOn(plan.id,date),d.trip).slice(-1))full(words,action);/* S367 */
+   if(one)for(const [words,action]of tripLinks(plan.id,ownTripOn(plan.id,date),d.trip).filter(([w])=>w!==EVENT_GROCERY_TITLE.trip&&(w!=='Add a recipe'||date>=today||String(d.trip.end||'')>=today)))full(words,action);/* S367, S368: Trip groceries is at the top already */
    if(!planned&&!isCleared)line(one?'Nothing is planned that day.':'Nothing planned.','muted calendar-question-hint');
    if((planned||whole.length>1)&&!tripsShown.hinted){tripsShown.hinted=true;line('The meals come back after you’re back.','muted calendar-question-hint')}
    continue;
@@ -3104,25 +3104,8 @@ function appendCalendarDayNotes(list,plan){
   if(d.trip&&card.classList.contains('empty-plan-card')&&rec){card.classList.add('trip-empty-card');rec.insertBefore(note,rec.querySelector('.meal-actions-toggle'));continue}
   (card.querySelector('.plan-card-content')||card).append(note);
  }
- foldAwayDays(list,plan,h,trips);
 }
-/* S367: two or more empty days in a row on the same trip fold into one line, 'Wed 23 – Sun 27, Away · Idaho', which opens to the day cards. Today stays its own card, and
-   so do the days of a trip whose meals are planned. */
-var awayFoldsOpen=awayFoldsOpen||new Set();/* var: the first page draw runs before this line */
-function awayFoldLabel(from,to){const one=date=>planWeekday(date).slice(0,3)+' '+Number(date.slice(8));return one(from)+' – '+one(to)}
-function foldAwayDays(list,plan,h,trips){
- awayFoldsOpen=awayFoldsOpen||new Set(); const today=cookingLocalDate(new Date()),days=[];for(const card of list.querySelectorAll(':scope>.plan-meal-card[data-date]')){let d=days.at(-1);if(d?.date!==card.dataset.date)days.push(d={date:card.dataset.date,cards:[]});d.cards.push(card)}
- const runs=[];for(const d of days){const own=ownTripOn(plan.id,d.date,trips),trip=taskCalendarDay(d.date,h)?.trip||null,away=d.date!==today&&!own?.cooks&&d.cards[0].classList.contains('trip-empty-card')&&d.cards.every(c=>c.classList.contains('empty-plan-card')),name=away?String(trip?trip.name||'Trip':own?.name||'').trim():'';if(!away){runs.push(null);continue}const run=runs.at(-1);if(run&&run.name===name&&shiftPlanDate(run.to,1)===d.date){run.to=d.date;run.cards.push(...d.cards);run.own=run.own||own;run.trip=run.trip||trip}else runs.push({name,from:d.date,to:d.date,cards:[...d.cards],own,trip})}
- for(const run of runs){if(!run||run.from===run.to)continue;
-  const key=plan.id+'|'+run.name+'|'+run.from,past=run.to<today,box=document.createElement('section'),head=document.createElement('button'),bands=document.createElement('span'),text=document.createElement('span'),small=document.createElement('small'),name=document.createElement('span'),label=document.createElement('span'),dates=[];for(let x=run.from;x<=run.to;x=shiftPlanDate(x,1))dates.push(x);
-  box.className='away-fold'+(past?' is-past':'');box.dataset.from=run.from;box.dataset.to=run.to;head.type='button';head.className='away-fold-head';bands.className='away-fold-days';bands.style.background='linear-gradient(to bottom,'+dates.map((x,i)=>colorForDay(planWeekday(x))+' '+(100*i/dates.length).toFixed(2)+'% '+(100*(i+1)/dates.length).toFixed(2)+'%').join(',')+')';
-  text.className='away-fold-text';small.textContent=awayFoldLabel(run.from,run.to);name.className='away-fold-name';label.textContent='Away · '+run.name;const icon=run.cards[0].querySelector('.calendar-day-note svg');if(icon)name.append(icon.cloneNode(true));name.append(label);text.append(small,name);head.append(bands,text);head.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg.down+'</svg>');box.append(head);
-  const acts=document.createElement('div');acts.className='away-fold-actions';for(const [words,action]of past?[]:tripLinks(plan.id,run.own,run.trip)){const b=document.createElement('button');b.type='button';b.className='smallbtn';b.textContent=words;b.onclick=action;acts.append(b)}if(acts.childElementCount)box.append(acts);
-  if(run.cards.some(c=>c.classList.contains('plan-card-expanded')))awayFoldsOpen.add(key);
-  const draw=()=>{const open=awayFoldsOpen.has(key);head.setAttribute('aria-expanded',String(open));acts.hidden=!open;acts.style.display=open?'':'none';for(const c of run.cards)c.classList.toggle('away-fold-day',!open)};
-  head.onclick=()=>{if(!awayFoldsOpen.delete(key))awayFoldsOpen.add(key);draw()};draw();run.cards[0].before(box)}
-}
-// What an Away line leads to: the trip's food for the shopping list, and the window where the trip is edited or gets meals.
+// What a trip's days lead to: the trip's food for the shopping list, and the window where the trip is edited or gets meals.
 function tripLinks(planId,own,trip){
  const today=cookingLocalDate(new Date()),out=[];if(eventGroceriesOn('trip'))out.push([EVENT_GROCERY_TITLE.trip,()=>openEventGroceries('trip',{tripId:trip?String(trip.id):null,visitId:null})]);
  out.push(['Add a recipe',()=>pickTripRecipe(value=>{let group=own,names=null;if(!own){/* a trip only Task Planner knows: it gets its name here too, its days stay as they are */const free=planNamesFor(planId);let from=String(trip.start||today),to=String(trip.end||from);if(from<today)from=today;if(to<from)to=from;names={...free};for(let x=from;x<=to;x=shiftPlanDate(x,1))if(!names[x])names[x]=String(trip.name||'Trip').trim()||'Trip';group=planNameGroups(names).find(g=>g.name===(String(trip.name||'Trip').trim()||'Trip')&&g.to>=from)||null;if(!group)return}saveTripRecipes(planId,group,[...(own?tripRecipes(planId,own):[]),newTripRecipe(value)],names)})]);

@@ -81,7 +81,6 @@ def run(b, base, name):
     pick = lambda k: p.locator(f'.event-kind-choice input[value={k}]').check()
     def full(label): p.set_viewport_size({'width': 360, 'height': 1350}); tidy(); ev("()=>{scrollTo(0,0);document.activeElement?.blur()}"); p.wait_for_timeout(300); assert ev('document.documentElement.scrollWidth') <= 360; p.screenshot(path=str(OUT / f'{tag}-{label}.png')); p.set_viewport_size({'width': 360, 'height': 740})
     ev("()=>{showLastCooked=false;resumeWeekSlot(['Monday','Thursday','Friday','Saturday'],null,true);history.length=0;renderList()}")
-    folds = lambda: ev("()=>[...document.querySelectorAll('.away-fold')].map(f=>[f.querySelector('small').textContent,f.querySelector('.away-fold-name').textContent,f.querySelector('.away-fold-head').getAttribute('aria-expanded')])")
     days = lambda: ev("()=>[...document.querySelectorAll('#list>.plan-meal-card')].filter(c=>c.getClientRects().length).map(c=>c.dataset.scheduleDay.slice(0,3)+(c.classList.contains('trip-empty-card')?' away':c.classList.contains('empty-plan-card')?' empty':''))")
     cooks = lambda: ev("()=>{const l=document.querySelector('.trip-cooks');return l.hidden?null:l.querySelector('input').checked}")
     week = lambda w: (ev("w=>{rotationWeekOffset=w;renderList({readOnly:true})}", w), p.wait_for_timeout(150))
@@ -101,7 +100,7 @@ def run(b, base, name):
     openit(); field('Dec 26 to 27'); nf().fill('Idaho'); assert p.locator('.plan-ahead-dialog .trip-recipes').count() == 1 and not p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); pick('trip'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible()
     addrow('.plan-ahead-dialog'); shot('picker'); pickr('banana'); shot('window'); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200); assert saved() == [] and names() == {}
     openit(); field('Dec 26 to 27'); nf().fill('Idaho'); pick('trip'); addrow('.plan-ahead-dialog'); pickr('banana'); save()
-    assert saved() == [['Idaho', '2026-12-27', '902', '']] and tops() == ['Idaho'] and recs() == ['Banana bread'] and folds()[0][0] == 'Sat 26 – Sun 27' and icon('trip') == 'Hide trips', (saved(), tops(), recs(), folds())
+    assert saved() == [['Idaho', '2026-12-27', '902', '']] and tops() == ['Idaho'] and recs() == ['Banana bread'] and p.locator('#list>.trip-empty-card').count() == 2 and icon('trip') == 'Hide trips', (saved(), tops(), recs())
     undo(); assert saved() == [] and tops() == []; redo(); assert recs() == ['Banana bread']; full('card')
     p.reload(); p.wait_for_timeout(900); ev("()=>{showLastCooked=false;renderList()}"); assert recs() == ['Banana bread']
     week(1); assert recs() == ['Banana bread'], 'on Next week too, until the trip is over'; week(0)
@@ -116,7 +115,7 @@ def run(b, base, name):
     note.locator('.spice-mix-notice-yes').click(); p.wait_for_timeout(400); got = [x for x in manual() if x not in had]; assert got == [['3 bananas', 'Banana bread'], ['Pretzels', ''], ['Raisins', '']], got; assert note.count() == 0 and [x[3] for x in saved()] == ['added', 'added']; shot('shopping-added')
     undo(); assert manual() == had and note.count() == 1; note.locator('.spice-mix-tip-close').click(); p.wait_for_timeout(300); assert note.count() == 0 and manual() == had and [x[3] for x in saved()] == ['no', 'no']; undo(); assert note.count() == 1; shop(False)
     # new days and a new name keep them; switching meals on shows the days too; two trips share the card
-    p.locator('#list .planned-ahead-title').first.click(); p.wait_for_timeout(250); nf().fill('Grandma in Idaho'); field('Jan 8 to 10'); save(); assert [x[:2] for x in saved()] == [['Grandma in Idaho', '2027-01-10']] * 2 and tops() == ['Grandma in Idaho'] and folds() == [], (saved(), tops(), folds())
+    p.locator('#list .planned-ahead-title').first.click(); p.wait_for_timeout(250); nf().fill('Grandma in Idaho'); field('Jan 8 to 10'); save(); assert [x[:2] for x in saved()] == [['Grandma in Idaho', '2027-01-10']] * 2 and tops() == ['Grandma in Idaho'] and p.locator('#list>.trip-empty-card').count() == 0, (saved(), tops())
     p.locator('#list .planned-ahead-title').first.click(); p.wait_for_timeout(250); p.locator('.trip-cooks .preference-switch-control').click(); save(); assert cards()[0][3] == ['Choose a meal'] * 3 + ['Banana bread', 'typed snack mix', 'Add a recipe'], cards(); full('with-days')
     openit(); field('Feb 5 to 7'); nf().fill('Grandma in Idaho'); assert kind() == 'trip'; save(); assert len(saved()) == 2 and tops() == ['Grandma in Idaho'], (saved(), tops()); assert ev("()=>Object.values(readPlannedMeals().cook)[0]") == {'Grandma in Idaho@2027-01-10': True, 'Grandma in Idaho@2027-02-07': False}, 'the second trip of that name has its own answer'
     openit(); field('Mar 5 to 7'); nf().fill('Camping'); addrow('.plan-ahead-dialog'); pickr('shrimp'); save(); assert tops() == ['Trips'] and small('trip') == 'Grandma in Idaho, Camping'; ev("()=>document.querySelectorAll('.event-group-title,.event-group-item .planned-ahead-fold').forEach(b=>b.click())"); full('two-trips')
@@ -126,8 +125,8 @@ def run(b, base, name):
     # a deleted recipe is simply gone from the trip
     # a trip only Task Planner knows: Add a recipe on its Away line; the meals of its days are not touched
     ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);renderList()}}"); tr = {'id': 't@1', 'name': 'Boise', 'start': '2026-12-24', 'end': '2026-12-29'}; cal({f'2026-12-{d}': {'trip': tr} for d in range(24, 30)}); ev("()=>leaveWeekEmpty(['Thursday','Friday'],null,true)"); m = (menu(), menu(1))
-    p.locator('.away-fold-head').click(); shot('away'); txt = p.locator('.away-fold-actions button').all_inner_texts(); assert txt == ['Trip groceries', 'Add a recipe', 'Plan meals for this trip'], txt
-    p.locator('.away-fold-actions button', has_text='Add a recipe').click(); p.wait_for_timeout(200); pickr('banana'); assert saved() == [['Boise', '2026-12-29', '902', '']] and (menu(), menu(1)) == m and recs() == ['Banana bread'] and folds()[0][1] == 'Away · Boise', (saved(), menu(), folds())
+    p.locator('#list>.plan-meal-card[data-schedule-day=Friday] .calendar-day-note').click(); p.wait_for_timeout(300); shot('away'); txt = p.locator('.calendar-questions-dialog button.smallbtn').all_inner_texts(); assert txt[0] == 'Trip groceries' and txt[-2:] == ['Add a recipe', 'Plan meals for this trip'], txt
+    p.locator('.calendar-questions-dialog button', has_text='Add a recipe').click(); p.wait_for_timeout(200); pickr('banana'); assert saved() == [['Boise', '2026-12-29', '902', '']] and (menu(), menu(1)) == m and recs() == ['Banana bread'], (saved(), menu())
     full('away-card'); undo(); assert saved() == [] and names() == {}
     # it is in a backup
     redo(); assert 'recipes' in ev('()=>JSON.stringify(captureBackupStorage())')
