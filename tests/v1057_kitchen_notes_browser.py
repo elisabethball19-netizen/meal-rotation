@@ -99,7 +99,7 @@ def run(b, base, name):
         if stop: shot('6-drag')
         send('touchEnd', y1); wait(500)
     was = rows(); drag(0, 2, stop=True); now = rows(); assert now == [was[1], was[2], was[0]] + was[3:], now
-    assert titles() == now and not p.locator('.kitchen-note-sheet').count(); toast(); wait(300); assert rows() == was
+    assert titles() == now and not p.locator('.kitchen-note-sheet').count() and not p.locator('.serving-undo-toast').count(), 'no pop-up after a move'; p.locator('#undo').click(); wait(300); assert rows() == was; p.locator('#redo').click(); wait(300); assert rows() == now; p.locator('#undo').click(); wait(300); assert rows() == was
     drag(0, 2, hold=50); assert titles() == was, 'a swipe scrolls'
 
     # delete, Undo, bring back

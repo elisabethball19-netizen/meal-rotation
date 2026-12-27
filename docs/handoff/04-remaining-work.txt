@@ -208,7 +208,7 @@ CURRENT PHONE TEST (failures wait here until the checklist is done)
   13. S320 Edit a recipe far down the Recipes page with the keyboard open, then save: does the page stay put?
   14. S324 Stars on Edit recipe and on the recipe page: easy to tap the one you mean?
   15. O49 Tap the printer beside the week's title in the installed app, then Print: does the phone's print screen open, and does Save as PDF give the pages? (Task Planner O22 too; the one thing the test browser can't show.)
-  16. O48 Kitchen notes tab: hold a note and drag it, smooth? Edit a table in a note with the keyboard open: easy?
+  16. O48 Kitchen notes tab (dragging a note: PASS 2026-12-27 6:54 AM Boise, its pop-up removed in v1066): edit a table in a note with the keyboard open: easy?
   Later, her word, no date: first-time setup in the test app both ways (O28, O38), then O33 bulk cooking in that same test week.
   Older, still open: S284 anything under the wrong store section; S278 read-through of Meal Groups, Groceries and Ask AI help; S279 erase and start over on the phone of the person she shared the app with; S280 the green tap line in the tutorials; O32 'Leave the whole trip empty'; S294 short trip days on Meals.
   Passed 2026-12-25 evening: dragging and folding on the Shopping List, the eye, the floating +, dragging a group, planning several days with a name. Passed 2026-12-26 8:28 AM: S288, S292, S293, O36.
