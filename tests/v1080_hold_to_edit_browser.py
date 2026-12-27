@@ -1,13 +1,13 @@
-"""S332: hold any item and let go to edit it, on every page. Moving the finger, an icon, an action button and a tap keep what they did. Real touch input (CDP), both app files.
-Run: python3 tests/v1075_hold_to_edit_browser.py"""
+"""S337: hold any item and let go to edit it, on every page. Moving the finger, an icon, an action button and a tap keep what they did. Real touch input (CDP), both app files.
+Run: python3 tests/v1080_hold_to_edit_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += "window.h1075={x:src=>eval(src)};"
-OUT = Path('/tmp/v1075'); OUT.mkdir(exist_ok=True)
+sb.fixture.HOOK += "window.h1080={x:src=>eval(src)};"
+OUT = Path('/tmp/v1080'); OUT.mkdir(exist_ok=True)
 DATA = 'JSON.stringify([meals,mealPlans.map(p=>[p.id,p.name,p.weekdayCategories]),cats])'
 LONG = 'Slow Roasted Boneless Pork Shoulder with Charred Chimichurri and Pickled Onions'
 
@@ -16,7 +16,7 @@ def run(browser, name):
     app = name.split('.')[0]; st = 'testStorage' if 'test' in name else 'localStorage'
     c, p, errors, _ = sb.open_page(browser, name, height=800)
     cdp = c.new_cdp_session(p)
-    ev = lambda code: p.evaluate('h1075.x(%s)' % json.dumps(code))
+    ev = lambda code: p.evaluate('h1080.x(%s)' % json.dumps(code))
     wait = lambda n=300: p.wait_for_timeout(n)
     shot = lambda n: (wait(), p.screenshot(path=str(OUT / ('%s-%s.png' % (app, n)))))
     def finger(kind, x=0, y=0): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y}]})
@@ -130,7 +130,9 @@ def run(browser, name):
     item = p.locator('.grocery-aisle .grocery-ingredient-name').first; hold(item); assert top() == 'Edit grocery item', top(); leave()
     shop('meal'); h = p.locator('.grocery-meal-title').first; edits(h, h.evaluate("e=>e.lastChild.textContent"), 'meal heading', keep='meal-heading-held')
     shop('combined'); ev("openStoreOrder(()=>{})"); wait(); r = p.locator('.store-order-row span').first; hold(p.locator('.store-order-row').first, dx=90); assert top() == 'Edit section', top(); leave()
-    ev("saveGroceryShop({...groceryShop(),stores:{...groceryShop().stores,list:[{id:'store-0',name:'Walmart'},{id:'store-1',name:'Costco'}]}})"); shop('combined'); ev("openGroceryStores(()=>{})"); wait(); hold(p.locator('.grocery-store-row').nth(1)); assert top() == 'Edit store' and 'Costco' in value(), top(); leave()
+    ev("saveGroceryShop({...groceryShop(),stores:{...groceryShop().stores,list:[{id:'store-0',name:'Walmart'},{id:'store-1',name:'Costco'}]}})"); shop('combined'); p.click('#settings'); wait(500); g = p.locator('details', has=p.locator('[data-store-tabs]')).last; g.evaluate('e=>{e.open=true}'); before = p.locator('.grocery-store-row input').evaluate_all('x=>x.map(e=>e.checked)')
+    hold(p.locator('.grocery-store-row', has_text='Costco'), keep='store-held', dx=60); assert top() == 'Edit store' and 'Costco' in value(), (top(), value()); p.go_back(); wait(); assert p.locator('.grocery-store-row input').evaluate_all('x=>x.map(e=>e.checked)') == before, 'its tick stays'
+    ev("document.getElementById('settings').click()"); wait(); leave(); shop('combined')
     ev("openIngredientMaster()"); wait(); hold(p.locator('.ingredient-master-cat-toggle').first, keep='master-held'); assert top() == 'Edit section', top(); p.go_back(); wait(); leave()
     assert not errors, errors
     c.close(); print('ok', name)

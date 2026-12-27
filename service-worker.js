@@ -1,5 +1,5 @@
 /* Bump this version when changing the offline app shell. */
-const SHELL_VERSION = 'v1075';
+const SHELL_VERSION = 'v1080';
 const CACHE_PREFIX = `meal-rotation-shell:${self.registration.scope}:`;
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 const SHELL_FILES = [
@@ -14,12 +14,53 @@ const SHELL_FILES = [
 ];
 const SHELL_URLS = new Set(SHELL_FILES.map(path => new URL(path, self.registration.scope).href));
 
+/* S336: a page opens with one version's files, all new or all saved, and its number is the one of those files. The host (GitHub Pages) can hand out an
+   older copy of a file for about ten minutes after an update, so files are asked for under an address with the version in it. Every push needs its own number. */
+const PAGE_FILES = {
+  'index.html': ['./index.html', './styles.css', './state.js', './import-export.js', './recipes.js', './rotation.js',
+    './grocery.js', './onboarding.js', './serving.js', './printweek.js', './ui.js', './pwa.js'],
+  'meal-rotation-test.html': ['./meal-rotation-test.html', './pwa.js']
+};
+const VERSION_URL = new URL('./service-worker.js', self.registration.scope).href;
+const fileUrl = path => new URL(path, self.registration.scope).href;
+const wait = (ms, signal) => new Promise((_, reject) => setTimeout(() => reject(new Error(signal)), ms));
+
+async function fetchFile(url, version, cache) {
+  const response = await fetch(url + '?v=' + version, { cache });
+  if (!response.ok || response.type === 'opaque') throw new Error('App file unavailable');
+  return response;
+}
+
+// The number that is live now; '' when there is no answer.
+async function liveVersion() {
+  try {
+    const response = await Promise.race([fetch(VERSION_URL + '?now=' + Date.now(), { cache: 'no-store' }), wait(3000, 'Offline')]);
+    return (response.ok && (await response.text()).match(/SHELL_VERSION\s*=\s*'(v\d+)'/)?.[1]) || '';
+  } catch (_) { return ''; }
+}
+
+// What the page being opened gets: {version, files: Map(address -> file)}; no files = this worker's saved ones.
+let opened = null;
+async function openPage(page) {
+  const version = await liveVersion();
+  if (version) {
+    try {
+      const files = await Promise.race([Promise.all(PAGE_FILES[page].map(async path => {
+        const url = fileUrl(path), response = await fetchFile(url, version, 'no-cache');
+        return [url, { body: await response.blob(), type: response.headers.get('Content-Type') || '' }];
+      })), wait(version === SHELL_VERSION ? 4000 : 10000, 'Slow connection')]);
+      return { version, files: new Map(files) };
+    } catch (_) {}
+  }
+  return { version: SHELL_VERSION, files: null };
+}
+const asResponse = file => new Response(file.body, { headers: { 'Content-Type': file.type } });
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
+    const files = await Promise.all(SHELL_FILES.map(async path => [fileUrl(path), await fetchFile(fileUrl(path), SHELL_VERSION, 'reload')]));
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(SHELL_FILES.map(path => new Request(
-      new URL(path, self.registration.scope), { cache: 'reload' }
-    )));
+    await Promise.all(files.map(([url, response]) => cache.put(url, response)));
   })());
   // Let an existing editing session finish before a new worker takes over.
 });
@@ -38,36 +79,34 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   // Only cache this app's static shell, never imports, backups, or other sites.
   const canonical = new URL(url.pathname, url.origin).href;
+  // The number at the top of the page is that of the files it was opened with.
+  if (canonical === VERSION_URL && opened) {
+    event.respondWith(opened.then(page => new Response("const SHELL_VERSION = '" + page.version + "';", { headers: { 'Content-Type': 'text/javascript' } })));
+    return;
+  }
   if (!SHELL_URLS.has(canonical)) return;
 
-  // Revalidate the HTTP cache too; an online response may otherwise be stale.
-  const network = fetch(event.request, { cache: 'no-cache' }).then(async response => {
-    if (!response.ok || response.type === 'opaque') throw new Error('App file unavailable');
-    // Serve the current file even if storage is full or unavailable.
-    try {
+  if (event.request.mode === 'navigate') {
+    const page = canonical === fileUrl('./meal-rotation-test.html') ? 'meal-rotation-test.html' : 'index.html', opening = opened = openPage(page);
+    // Keep the saved app current when a file changed under the same number.
+    event.waitUntil(opening.then(async ({ version, files }) => {
+      if (!files || version !== SHELL_VERSION) return;
       const cache = await caches.open(CACHE_NAME);
-      await cache.put(canonical, response.clone());
-    } catch (_) {}
-    return response;
-  });
-  // Attach background work while the fetch event is still being dispatched.
-  event.waitUntil(network.then(() => {}, () => {}));
+      await Promise.all([...files].map(([address, file]) => cache.put(address, asResponse(file))));
+    }).catch(() => {}));
+    event.respondWith(opening.then(async ({ files }) => {
+      if (files) return asResponse(files.get(fileUrl('./' + page)));
+      return (await (await caches.open(CACHE_NAME)).match(fileUrl('./' + page))) || fetch(event.request);
+    }));
+    return;
+  }
+
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    if (event.request.mode === 'navigate') {
-      // A stalled connection should not keep an installed offline app on a blank screen.
-      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Offline fallback')), 4000));
-      try { return await Promise.race([network, timeout]); }
-      catch (_) {
-        const saved = await cache.match(canonical);
-        if (saved) {
-          return saved;
-        }
-        return network;
-      }
-    }
-    try { return await network; }
+    const cache = await caches.open(CACHE_NAME), page = opened && await opened, file = page?.files?.get(canonical);
+    if (file) return asResponse(file);
+    if (page && !page.files) { const saved = await cache.match(canonical); if (saved) return saved; }
+    // Icons and manifests, or a file asked for after the browser put this worker to sleep.
+    try { return await fetchFile(canonical, page?.version || await liveVersion() || SHELL_VERSION, 'no-cache'); }
     catch (_) { return (await cache.match(canonical)) || Response.error(); }
   })());
 });
-

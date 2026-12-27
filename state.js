@@ -837,12 +837,14 @@ function fillIngredientText(el,line,multiplier,meal){
 const groceryQuantityUnits={cup:'cup',cups:'cup',tbsp:'tbsp',tablespoon:'tbsp',tablespoons:'tbsp',tsp:'tsp',teaspoon:'tsp',teaspoons:'tsp',g:'g',gram:'g',grams:'g',kg:'kg',oz:'oz',ounce:'oz',ounces:'oz',lb:'lb',lbs:'lb',pound:'lb',pounds:'lb',ml:'ml',l:'l',liter:'l',litre:'l',clove:'clove',cloves:'clove',piece:'piece',pieces:'piece',sprig:'sprig',sprigs:'sprig'};
 // Batch 2: shopping-list wording only (recipes are never changed; user-edited grocery names win).
 // Drops parentheticals and non-shopping phrases; keeps prep words such as minced, frozen, shredded.
+/* '1 cup cooked, chopped bacon': before the comma there is an amount and how it is prepared, but no food yet, so nothing may be cut there */
+function groceryOnlyDescribes(text){return !text.toLowerCase().replace(/[\d\s\u00bc-\u00be\u2150-\u215e\u2013\/.~-]+/g,' ').replace(/\b(?:cups?|c|tbsps?|tablespoons?|tsps?|teaspoons?|lbs?|pounds?|oz|ounces?|g|grams?|kg|ml|l|to|or|and|about|of|a|an|heaping|small|medium|large|extra|thick|thin|whole|raw|ripe|dry|dried|fresh|freshly|frozen|cooked|uncooked|precooked|pre|finely|roughly|thinly|coarsely|lightly|very|cut|chopped|diced|minced|sliced|grated|shredded|crushed|peeled|trimmed|halved|quartered|cubed|torn|julienned|mashed|melted|softened|beaten|drained|rinsed|thawed|cored|seeded|deveined|toasted|roasted|boneless|skinless|bone in|skin on|lean)\b/g,' ').replace(/\./g,' ').trim()}
 function groceryShoppingText(line){
  const original=String(line??'');
  let t=original.replace(/\*+/g,''),prevT;do{prevT=t;t=t.replace(/\s*\([^()]*\)/g,'').replace(/\s*\[[^\[\]]*\]/g,'')}while(t!==prevT);
  t=t.replace(/(?:\s*[,;]|\s+-)?\s*\b(?:see\s+(?:the\s+)?(?:recipe\s+)?notes?(?:\s+below)?|divided|to\s+taste|(?:for|as)\s+(?:a\s+|the\s+)?garnish(?:ing)?|(?:for|to)\s+serv(?:e|ing)|as\s+needed|plus\s+(?:more|extra)(?:\s+(?:for|to|as)\s+[a-z ]+)?)\b\.?/gi,'');
  t=t.replace(/\s*,(?:\s*,)+/g,',').replace(/^[\s,;:-]+|[\s,;:-]+$/g,'').replace(/\s{2,}/g,' ').trim();
- if(groceryAutoCleanOn()){const comma=t.indexOf(',');if(comma>0&&/^(?:(?:finely|roughly|thinly|coarsely|freshly|lightly|very)\s+)?(?:cut|chopped|diced|minced|sliced|grated|shredded|crushed|peeled|trimmed|halved|quartered|cubed|torn|julienned|mashed|melted|softened|beaten|drained|rinsed|thawed|cored|seeded|deveined|patted\s+dry|at\s+room\s+temperature|room\s+temperature)\b/i.test(t.slice(comma+1).trim()))t=t.slice(0,comma).trim()}
+ if(groceryAutoCleanOn()){const comma=t.indexOf(',');if(comma>0&&!groceryOnlyDescribes(t.slice(0,comma))&&/^(?:(?:finely|roughly|thinly|coarsely|freshly|lightly|very)\s+)?(?:cut|chopped|diced|minced|sliced|grated|shredded|crushed|peeled|trimmed|halved|quartered|cubed|torn|julienned|mashed|melted|softened|beaten|drained|rinsed|thawed|cored|seeded|deveined|patted\s+dry|at\s+room\s+temperature|room\s+temperature)\b/i.test(t.slice(comma+1).trim()))t=t.slice(0,comma).trim()}
  return ingredientSizeText(t||original.trim());
 }
 const GROCERY_AUTO_CLEAN_KEY='mealRotationAutoCleanGroceryV1';

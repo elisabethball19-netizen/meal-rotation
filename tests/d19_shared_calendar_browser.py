@@ -225,7 +225,7 @@ def run(browser, name):
     p.click('#settings'); p.wait_for_timeout(400)
     p.locator('[data-settings-group=groceries] > summary').click(); p.wait_for_timeout(200)
     rows = [t.strip() for t in p.locator('.settings-master-list-row').all_inner_texts()]
-    assert rows == ['Master grocery list', 'Stores', 'Trip groceries', 'Company snacks'], rows
+    assert rows == ['Master grocery list', 'Trip groceries', 'Company snacks'], rows
     p.locator('[data-event-groceries=trip]').click(); p.wait_for_timeout(400)
     dlg = pick = p.locator('.event-grocery-window')
     rows_of = lambda: [' '.join(t.split()) for t in dlg.locator('.grocery-include-row').all_inner_texts()]
