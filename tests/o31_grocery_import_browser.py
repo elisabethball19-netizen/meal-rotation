@@ -33,7 +33,7 @@ URLS = []
 
 def open_import(p):
     """v867: + pop-up > photo icon goes straight to the AI (a new page opens); coming back to the app opens the paste box."""
-    p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)  # v864: in the + pop-up
+    p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)  # v864: in the + pop-up
     p.evaluate("window.__opened=[];window.open=u=>{__opened.push(u);return {}}")  # stand-in for the AI app opening
     p.locator('.grocery-import-open').click(); p.wait_for_function('__opened.some(Boolean)', timeout=3500)
     URLS.append(unquote(p.evaluate('__opened.filter(Boolean).at(-1)||""')))
@@ -57,7 +57,7 @@ def run(browser, name):
     assert any('chicken' in line and not done for line, done in master), master
     before = ev('o31.items()')
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
-    assert title == ['Add grocery item', 'More grocery options'], title  # v899: + then ⋯, like Meal Groups (was v864): tips and Import a list left the title row
+    assert title == ['More grocery options'], title  # v1042: the + floats at the bottom right: tips and Import a list left the title row
     # v864: Show tips is in the ⋯ menu, muted until a Groceries tip is closed
     p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
     assert p.get_by_role('button', name='Show tips').is_disabled(); p.get_by_label('Close grocery options').click(); p.wait_for_timeout(400)
@@ -69,7 +69,7 @@ def run(browser, name):
         p.screenshot(path=str(OUT / (tag + '-menu-tips.png'))); p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
         assert p.locator('#list').get_by_role('button', name='Hide this tip').count() >= 1, 'tip back'
     # v864: the + pop-up holds Import a list (not when editing an item)
-    p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)
+    p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     p.screenshot(path=str(OUT / (tag + '-add-popup.png')))
     assert p.locator('.grocery-import-open').count() == 1; p.keyboard.press('Escape'); p.wait_for_timeout(300)
     sizes = p.locator('.grocery-title-actions > button:not([hidden]) svg').evaluate_all('xs=>xs.map(x=>[Math.round(x.getBoundingClientRect().width),Math.round(x.getBoundingClientRect().top)])')
@@ -139,7 +139,7 @@ def run(browser, name):
     assert ev('o31.items()') == before
     # another AI chosen in Ask AI settings names that AI
     if ev("o31.setAi('chatgpt')") == 'chatgpt':  # the test page keeps its storage to itself, so it cannot change the AI
-        p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)
+        p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
         assert 'have ChatGPT read' in p.locator('[data-page-tip="grocery-import-tip"]').inner_text(); p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
         d = open_import(p); assert URLS[-1].startswith('https://chatgpt.com'), URLS[-1]
         assert "Request copied. Paste it into ChatGPT." in p.locator('#aiToast').inner_text()
@@ -152,15 +152,15 @@ def run(browser, name):
     ev('o31.pending(4*36e5)'); p.reload(); p.wait_for_timeout(2500); assert p.locator('.grocery-import-dialog').count() == 0, 'an old wait is ignored'
     # v867: the closable tip in the + pop-up, back with Show tips
     ev('o31.groc()'); p.wait_for_timeout(500)
-    p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)
+    p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     tip = p.locator('[role=dialog][aria-label="Add grocery item"] [data-page-tip="grocery-import-tip"]')
     assert tip.count() == 1 and 'Select the photo icon to have' in tip.inner_text() and 'read and import your grocery list.' in tip.inner_text(), tip.all_inner_texts()
     tip.get_by_role('button', name='Hide this tip').click(); p.wait_for_timeout(300); assert tip.count() == 0
     p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
-    p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)
+    p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     assert tip.count() == 0, 'stays closed'; p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
     p.get_by_label('More grocery options').click(); p.wait_for_timeout(400); p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
-    p.locator('.grocery-title-actions').get_by_role('button', name='Add grocery item').click(); p.wait_for_timeout(400)
+    p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     assert tip.count() == 1, 'Show tips brings it back'; p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click()
     assert not errors, errors
     c.close()

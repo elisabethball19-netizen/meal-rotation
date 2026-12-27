@@ -61,7 +61,8 @@ def run(browser, name):
         p.screenshot(path=str(OUT / ('%s-%s-%s%d.png' % (app, label, which.split()[0], i)))); card, bar = g['card'], g['nav']; where = (which, i, label, g)
         assert card['b'] <= bar['t'] and card['t'] >= 0 and card['l'] >= 0 and card['r'] <= g['w'] and g['wide'] <= g['w'] and g['dialogs'] == 1 and g['focus'] == 'mealTourTitle', where
         lit = [h for h in g['holes'] if h['t'] < bar['t'] - 10]; assert lit, where
-        for h in lit: assert h['b'] <= card['t'] and h['t'] >= 0 and h['b'] - h['t'] > 20 and h['r'] - h['l'] > 30, where
+        # v1042: a floating + to tap is lit below the card
+        for h in lit: assert (h['b'] <= card['t'] or h['t'] >= card['b']) and h['t'] >= 0 and h['b'] - h['t'] > 20 and h['r'] - h['l'] > 30, where
         assert p.evaluate(RING), ('ring', where)
         # v983: a screen that asks for a tap has a quiet Skip this step; only one with nothing to tap has the green button
         green = p.locator('.meal-tour-card .onboarding-primary'); asks = p.locator('.meal-tour-tap').count(); words = p.locator('.onboarding-next').inner_text()
