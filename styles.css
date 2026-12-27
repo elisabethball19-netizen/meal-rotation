@@ -4285,7 +4285,7 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .kitchen-note-table th{text-align:left;vertical-align:bottom;font-size:calc(13px * var(--meal-text-factor, 1));font-weight:700;color:#5c6268;padding:4px 10px 6px 0;border-bottom:1px solid #cfd5dd}
 .kitchen-note-table td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid #e6e8eb;overflow-wrap:break-word}
 .kitchen-note-table th:last-child,.kitchen-note-table td:last-child{padding-right:0}
-.kitchen-note-table td.kitchen-note-short{white-space:nowrap}
+.kitchen-note-table td.kitchen-note-short{white-space:nowrap}.kitchen-note-table tr:has(>:nth-child(4))>:not(:last-child){padding-right:7px}
 .kitchen-note-label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
 .kitchen-note-field{width:100%;box-sizing:border-box;min-height:44px;padding:9px 10px;border:1px solid #cfd5dd;border-radius:8px;background:#fff;color:#242424;font:inherit;font-size:16px;font-weight:400;flex:none}
 .kitchen-note-textarea{line-height:1.4;resize:none}

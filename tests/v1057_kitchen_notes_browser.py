@@ -58,14 +58,14 @@ def run(b, base, name):
     # ready-made notes, not saved until something changes
     tab = lambda name: (p.locator('.recipes-tabs').get_by_role('tab', name=name, exact=True).tap(), wait(400))
     assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a recipe' and not p.locator('.kitchen-note-list').count(); tab('Kitchen notes')
-    starters = rows(); assert len(starters) == 6 and stored() is None, starters
+    starters = rows(); assert len(starters) == 7 and stored() is None, starters
     assert p.locator('.add-recipe-fab').count() == 1 and p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note'
     tab('All recipes'); assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a recipe'; tab('Kitchen notes')
     shot('1-tab')
     for t in starters:
-        open_note(t); assert p.locator('.kitchen-note-table tbody tr').count() > 8
+        open_note(t); assert p.locator('.kitchen-note-table tbody tr').count() > 3
         wide = p.evaluate("()=>{const w=document.querySelector('.kitchen-note-table-wrap');return w.scrollWidth-w.clientWidth}"); assert wide <= 0, (t, 'table fits', wide)
-        shot('2-' + t.split()[0].strip(',')); parts = p.locator('.kitchen-note-body').evaluate("e=>[...e.children].map(x=>x.matches('.kitchen-note-table-wrap')?'table':/^Sources?:/.test(x.textContent)?'source':'text')"); assert parts in (['text', 'table', 'source'], ['table', 'source']), (t, parts)
+        shot('2-' + t.split()[0].strip(',')); parts = p.locator('.kitchen-note-body').evaluate("e=>[...e.children].map(x=>x.matches('.kitchen-note-table-wrap')?'table':/^(Sources?|Tips):/.test(x.textContent)?'source':'text')"); assert parts in (['text', 'table', 'source'], ['table', 'source']), (t, parts)
         swipe(); shot('2b-' + t.split()[0].strip(',')); p.go_back(); wait(350); assert not p.locator('.kitchen-note-sheet').count()
     assert not ev('showTop'), 'Back only closes the note'
 
@@ -76,7 +76,7 @@ def run(b, base, name):
     p.locator('[data-at="0:0"]').fill('225°F'); button('Delete column Old recipes say').tap(); wait(200); toast(); wait(200); assert p.locator('.kitchen-note-cell-head').count() == 3
     button('Delete column Old recipes say').tap(); wait(150); button('Delete row 9').tap(); wait(150); button('Save note').tap(); wait(600)
     assert p.locator('.kitchen-note-sheet .kitchen-note-table tbody tr').count() == 8 and p.locator('.kitchen-note-sheet th').count() == 2, 'back to the note'
-    p.go_back(); wait(350); assert 'Oven temps' in rows() and len(json.loads(stored())) == 6
+    p.go_back(); wait(350); assert 'Oven temps' in rows() and len(json.loads(stored())) == 7
     p.locator('#undo').click(); wait(300); assert 'Oven temperatures' in rows() and stored() is None; p.locator('#redo').click(); wait(300); assert 'Oven temps' in rows()
     open_note('Oven temps'); button('Edit note').tap(); wait(400); p.locator('[data-note-title]').fill('Nope'); button('Cancel').tap(); wait(300); button('No').tap(); wait(400); assert 'Oven temps' in rows() and not p.locator('.kitchen-note-editor').count()
 
@@ -105,7 +105,7 @@ def run(b, base, name):
     # delete, Undo, bring back
     open_note('Common'); button('Edit note').tap(); wait(400); button('Delete note').tap(); wait(500); assert 'Common substitutions' not in rows(); toast(); wait(300); assert 'Common substitutions' in rows()
     open_note('Common'); button('Edit note').tap(); wait(400); button('Delete note').tap(); wait(500)
-    p.reload(); wait(900); assert 'Common substitutions' not in titles() and len(titles()) == 6, 'a deleted one stays deleted'
+    p.reload(); wait(900); assert 'Common substitutions' not in titles() and len(titles()) == 7, 'a deleted one stays deleted'
     if ev('showTop'): p.locator('#mealBottomNav').get_by_role('button', name='Recipes', exact=True).tap(); wait(400)
     button('More options for Kitchen notes').tap(); wait(350); shot('6b-more'); p.get_by_text('Bring back deleted ready-made notes').tap(); wait(500); assert titles()[-1] == 'Common substitutions' and not p.locator('.master-layout-toggle').count()
 
@@ -148,6 +148,14 @@ def run(b, base, name):
     old = "()=>{const l=JSON.parse(JSON.stringify(KITCHEN_STARTER_NOTES));for(const n of [l[2],l[4]])n.table.rows[0][0]='1 tablespoon';l[4].updatedAt='2026-12-27T04:00:00.000Z';writeKitchenNotes(l.reverse())}"
     ev(old); assert ev("()=>['starter-measures','starter-swaps'].map(i=>kitchenNotes().find(n=>n.id===i).table.rows[0][0])") == ['1 tbsp', '1 tablespoon'] and titles() == starters[::-1]
     assert all(ev("q=>kitchenNoteHits(q).text.some(n=>n.id==='starter-measures')", q) for q in ('tablespoon', 'quarts', 'tbsp', 'liter'))
+    ev('d=>{restoreBackupStorage(d)}', {k: v for k, v in data.items() if k != KEY})
+    # the note added later: in a list saved before it, once, last; deleted it stays gone, also after other changes; bring it back; Undo
+    key = "(typeof testStorage==='undefined'?localStorage:testStorage)"; late = 'Slow cooker, Instant Pot and stovetop times'
+    ev("()=>{%s.setItem('%s',JSON.stringify([{id:'mine',title:'Mine',text:'x',updatedAt:'2026-12-27T04:00:00.000Z'},KITCHEN_STARTER_NOTES[3]]))}" % (key, KEY)); assert titles() == ['Mine', 'Oven temperatures', late]
+    ev("()=>{commitKitchenNotes(kitchenNotes().reverse())}"); assert titles() == [late, 'Oven temperatures', 'Mine']
+    ev("()=>{commitKitchenNotes(kitchenNotes().filter(n=>n.id!=='starter-methods'))}"); assert titles() == ['Oven temperatures', 'Mine']; ev("()=>{commitKitchenNotes(kitchenNotes().reverse())}"); assert titles() == ['Mine', 'Oven temperatures']
+    ev('d=>{restoreBackupStorage(d)}', ev('captureBackupStorage()')); assert late not in titles() and ev("()=>kitchenStartersGone().length") == 6 and not ev("()=>kitchenNoteHits('slow cooker').title.length")
+    ev("()=>{commitKitchenNotes([...kitchenNotes(),...kitchenStartersGone()])}"); assert titles().count(late) == 1 and len(titles()) == 8
     ev('d=>{restoreBackupStorage(d)}', {k: v for k, v in data.items() if k != KEY})
     # the line splitter
     split = lambda s: ev('s=>{const r=kitchenNoteTable(s);return r&&[r.text,r.table.head,r.table.rows]}', s)

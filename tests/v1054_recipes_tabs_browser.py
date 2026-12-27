@@ -130,7 +130,7 @@ def run(b, name):
     tab('all'); p.locator('.groups-page-search').fill('blackened'); p.wait_for_timeout(300); p.locator('.groups-search-result').click(); p.wait_for_timeout(600); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(600); assert now() == 'All recipes'; ev("groupsPageSearch='';renderList()"); tab('groups')
     # Kitchen notes (O48): the same title and tabs in the same place; the + adds a note there; a tab this version doesn't know falls back to Groups
     tab('notes'); assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and spot('.recipes-tabs') == was[0]
-    assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note' and p.locator('.kitchen-note-row').count() == 6
+    assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note' and p.locator('.kitchen-note-row').count() == 7
     ev("(()=>{setRecipesTab('gone');renderList()})()"); p.wait_for_timeout(200); assert now() == 'Groups'
     # no recipes at all
     ev("(()=>{window.keep=meals;setRecipesTab('all');meals=[];renderList({readOnly:true})})()"); p.wait_for_timeout(200); assert 'No recipes yet.' in p.locator('#list').inner_text(); ev("meals=window.keep;renderList({readOnly:true})")
