@@ -74,7 +74,7 @@ def run(browser, name):
     assert bar, 'selection bar fits at 360px'
     for size in [True, False]:  # her note 2026-12-19 8:05 PM: the X ran into Split; check with the largest text too
         ev('o2.large(%s)' % ('true' if size else 'false')); p.wait_for_timeout(200)
-        gaps = ev("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),b=r('.ingredient-master-selbar'),d=r('.ingredient-master-dialog>div'),c=r('.ingredient-master-selaction[aria-label=Combine]'),sp=r('.ingredient-master-selaction[aria-label=Split]'),x=r('.ingredient-master-selend');return [b.left-d.left,d.right-b.right,sp.left-c.right,x.left-sp.right]})()")
+        gaps = ev("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),b=r('.ingredient-master-selbar'),d=r('.ingredient-master-dialog>div'),c=r('.ingredient-master-selaction[aria-label=Combine]'),sp=r('.ingredient-master-selaction[aria-label=Split]');return [b.left-d.left,d.right-b.right,sp.left-c.right]})()")
         assert min(gaps) >= 4, gaps
         if size:
             shot(p, name, '1-select-xlarge')
@@ -84,7 +84,7 @@ def run(browser, name):
     assert not str(ev('window.history.state?.mealRotationGroupDialog||""')).startswith('group-popup'), 'no step left behind'
     # leaving Select with its X takes its Back step away too: the next Back closes the list
     dlg.locator('.ingredient-master-select').click(); p.wait_for_timeout(150)
-    dlg.locator('.ingredient-master-selend').click(); p.wait_for_timeout(300)
+    dlg.locator('.ingredient-master-select').click(); p.wait_for_timeout(300)
     p.go_back(); p.wait_for_timeout(400)
     assert dlg.count() == 0, 'Back after X closes the list'
     ev('o2.open()'); p.wait_for_timeout(400)
@@ -126,7 +126,7 @@ def run(browser, name):
     # S225: Select stays on with nothing picked, ready for the next clean-up
     assert dlg.locator('.ingredient-master-selbar').is_visible() and dlg.locator('.ingredient-master-head > strong').inner_text() == '0 selected'
     assert dlg.locator('.ingredient-master-row input.ingredient-master-pick').count() == 1
-    dlg.locator('.ingredient-master-selend').click(); p.wait_for_timeout(150)
+    dlg.locator('.ingredient-master-select').click(); p.wait_for_timeout(150)
     # shopping list: cups add up under the combined name, oz sits next to them
     shop = ev('o2.shop()')
     assert '3 cups cremini mushrooms' in shop and '8 oz cremini mushrooms' in shop, shop
@@ -171,7 +171,7 @@ def run(browser, name):
     assert '1 cup cheddar and mozzarella cheese' in ev('o2.shop()'), 'the line shows as written'
     search(p, 'cheese')
     assert dlg.locator('.ingredient-master-selbar').is_visible(), 'S225'
-    dlg.locator('.ingredient-master-selend').click(); p.wait_for_timeout(150)
+    dlg.locator('.ingredient-master-select').click(); p.wait_for_timeout(150)
     rows = ev('o2.rows()')
     assert 'Cheddar cheese | Split from Cheddar and mozzarella cheese' in rows and 'Mozzarella cheese | Split from Cheddar and mozzarella cheese' in rows, rows
     shot(p, name, '5-split-done')
@@ -201,7 +201,7 @@ def run(browser, name):
     assert ev("o2.keys('1 tomato, diced')") != ['tomato'] and ev("o2.keys('2 tomatoes')") == ['tomato']
     search(p, 'tomato')
     assert any(r.startswith('Diced tomatoes fresh | Split from Tomatoes') for r in ev('o2.rows()')), ev('o2.rows()')
-    dlg.locator('.ingredient-master-selend').click(); p.wait_for_timeout(150)
+    dlg.locator('.ingredient-master-select').click(); p.wait_for_timeout(150)
     dlg.locator('button[aria-label=Cancel]').last.click(); p.wait_for_timeout(300)
 
     # survives a reload; a backup round trip keeps the records

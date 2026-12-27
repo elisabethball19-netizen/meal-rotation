@@ -3572,7 +3572,7 @@ body .master-category-meal .group-inline-actions.shared-meal-action-grid>.inline
 .ingredient-master-head>strong{flex:1 1 auto;min-width:0}
 .ingredient-master-head>.tip-restore{position:static;flex:none;margin:0}
 .recipe-bulk-dialog .tip-has-restore .ingredient-master-head>strong{padding-right:0}
-.ingredient-master-select[aria-pressed="true"]{color:#3f7a5c}
+.ingredient-master-select[aria-pressed="true"]{color:#3f7a5c}/* S357: picking on = the same circle filled green */.ingredient-master-select[aria-pressed="true"] svg circle{fill:#3f7a5c}.ingredient-master-select[aria-pressed="true"] svg path{stroke:#fff}
 .ingredient-master-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
 .ingredient-master-note{border:0;background:none;padding:2px 0 0;margin:0;font:inherit;font-size:13px;line-height:1.3;color:#4a5563;text-align:left;cursor:pointer}
 .ingredient-master-undo{flex:none!important;margin-left:auto;width:36px!important;height:36px!important;color:#4a5563}

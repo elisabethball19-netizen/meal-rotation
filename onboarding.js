@@ -559,7 +559,7 @@ function renderOnboardingWelcome(){
   else copy.textContent=!groups.length?'Your own recipes cover every night.':rows.some(r=>r.on)?'The checked ones will be added. Uncheck any you don’t want, then tap Finish.':'Select any you want to add, then tap Finish.';card.append(copy);
   if(rows.length){
    const bar=document.createElement('div');bar.className='setup-starter-bar';const all=document.createElement('button'),none=document.createElement('button');
-   for(const [b,on,text]of [[all,true,'Select all recipes'],[none,false,'Deselect all recipes']]){b.type='button';b.className='iconbtn';b.innerHTML=grocerySelectionIcon(on);b.title=text;b.setAttribute('aria-label',text);b.onclick=()=>{for(const r of rows)obFlow.starters.set(r.key,on);renderOnboardingWelcome()}}
+   for(const [b,on,text]of [[all,true,'Select all recipes'],[none,false,'Deselect all recipes']]){b.type='button';b.className='iconbtn';b.innerHTML=grocerySelectionIcon(on,true);b.title=text;b.setAttribute('aria-label',text);b.onclick=()=>{for(const r of rows)obFlow.starters.set(r.key,on);renderOnboardingWelcome()}}
    bar.append(all,none);card.append(bar);
    const list=document.createElement('div');list.className='recipe-bulk-choice-list onboarding-themes setup-starters';
    for(const g of groups){const head=document.createElement('p');head.className='group-ideas-kind';head.textContent=(g.label||g.name)+(g.days.length?' · '+g.days.map(d=>d.slice(0,3)).join(', '):'');list.append(head);
