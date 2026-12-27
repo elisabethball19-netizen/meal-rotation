@@ -59,8 +59,9 @@ def run(b, base, name):
     # S363: with the tip closed, the info icon sits as close to Select as to Done
     dialog().locator('.tip-x').first.click(); wait(); gap = lambda: p.evaluate("()=>{const h=document.querySelector('.ingredient-master-head');const w=h.querySelector('.ingredient-master-select>span'),g=document.createRange();g.selectNodeContents(w);return Math.round((w.innerText==='Done'?w:g).getBoundingClientRect().left-h.querySelector('.tip-restore svg').getBoundingClientRect().right)}")
     first = gap(); top.click(); wait(); assert 6 <= first <= 12 and abs(gap() - first) <= 1, (first, gap()); top.click(); wait()
-    top.click(); wait(); bar = p.evaluate("()=>{const r=e=>e.getBoundingClientRect(),q=s=>document.querySelector(s);return [r(q('.ingredient-master-selbar')).width-r(q('.ingredient-master-search')).width,...[...document.querySelectorAll('.ingredient-master-selaction')].map(e=>r(e).width),r(q('.ingredient-master-selaction')).height]}")
-    assert abs(bar[0]) < 1 and abs(bar[1] - bar[2]) < 1 and bar[3] >= 52, bar; top.click(); wait()
+    # S370: the Combine / Split bar has the size and place of the Recipes page's picking bar
+    top.click(); wait(); bar = p.evaluate("()=>{const r=e=>e.getBoundingClientRect(),b=document.querySelector('.ingredient-master-selbar'),d=document.querySelector('.ingredient-master-dialog>div');return [r(b).height,r(d).bottom-r(b).bottom,Math.abs((r(b).left+r(b).right)-(r(d).left+r(d).right)),r(b).width]}")
+    assert 56 <= bar[0] <= 60 and 8 <= bar[1] <= 12 and bar[2] <= 2 and bar[3] < 200, bar; top.click(); wait()
     top.click(); wait(); assert look2()[0] == 'Done' and '0 selected' in dialog().inner_text(); p.go_back(); wait(); assert look2()[0] == 'Select' and dialog().count(); p.go_back(); wait(); assert not dialog().count()
     # Unassigned meals and the recipes in a group
     p.reload(); p.wait_for_timeout(900)
