@@ -719,9 +719,9 @@ function renderPlanMealCard(plan,entry,{preview=false,linked=[],tasks=null}={}){
  const {day,cat,meal,linkedTo}=entry,card=document.createElement('section');card.className='top-recipe-wrap plan-meal-card'+(!meal?' empty-plan-card':'')+(preview?' preview-plan-card':'');card.style.background=colorForDay(day);card.dataset.scheduleDay=day;card.dataset.cardIdentity=planCardIdentity(plan,entry);if(meal?.deletedRecipe)card.classList.add('plan-meal-deleted');/* v593 */
  if(!preview){card.dataset.weekRow='true';card.dataset.displayKey=scheduleDisplayKey(entry)}
  const date=meal?scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar):entry.temporaryEmpty?parseCookingLocalDate(emptyWeekSlotContext(plan,day,cat).date):cookingDateInWeek(day,mealPlanWeekStart(plan));card.dataset.date=cookingLocalDate(date);
- const stamp=document.createElement('button');stamp.type='button';const own=!appPlansMeals(),pickDay=()=>{keepPlanCardScroll();openWeekdayMealChooser(day,null,meal||null,true,{...(preview?{futurePlan:plan}:{}),slotContext:!preview&&entry.temporaryEmpty?emptyWeekSlotContext(plan,day,cat):null,occurrenceKey:meal?simpleSideOccurrenceKey(plan,entry):null,cardIdentity:card.dataset.cardIdentity})};/* O38 */stamp.onclick=()=>own?pickDay():openRecurringDayEditor(day);stamp.setAttribute('aria-label',(own?'Choose a meal for ':'Meal groups for ')+day);stamp.className='plan-date';stamp.title=date.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});const weekday=document.createElement('strong');weekday.textContent=day.slice(0,3).toUpperCase();const number=document.createElement('span');number.textContent=date.getDate();stamp.append(weekday,number);card.append(stamp);
+ const stamp=document.createElement('button');stamp.type='button';const own=!appPlansMeals(),pickDay=()=>{keepPlanCardScroll();openWeekdayMealChooser(day,null,meal||null,true,{...(preview?{futurePlan:plan}:{}),slotContext:!preview&&entry.temporaryEmpty?emptyWeekSlotContext(plan,day,cat):null,occurrenceKey:meal?simpleSideOccurrenceKey(plan,entry):null,cardIdentity:card.dataset.cardIdentity})};/* O38 */stamp.onclick=()=>own?pickDay():openRecurringDayEditor(day);stamp.setAttribute('aria-label',(own?'Choose a meal for ':'Meal groups for ')+day);stamp.className='plan-date';stamp.title=date.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});const weekday=document.createElement('strong');weekday.textContent=day.slice(0,3).toUpperCase();const number=document.createElement('span');number.textContent=date.getDate();stamp.append(weekday,number);card.append(stamp);holdToEdit(stamp,()=>stamp.click());if(!meal)holdToEdit(card,()=>stamp.click());/* S344: a day, and an empty day's card, open the day's own window */
  const body=document.createElement('div');body.className='mealbody plan-card-content';card.append(body);
- const eventLabel=planEventLabel(plan.id,card.dataset.date);if(cat&&cat!=='@day'&&!own){const group=document.createElement(preview?'div':'button');group.className='top-meal-category plan-card-group';const groupName=pairedMainGroup(plan,day,cat)?meal?.cat||cat:cat;
+ const eventLabel=planEventLabel(plan.id,card.dataset.date);if(cat&&cat!=='@day'&&!own){const group=document.createElement(preview?'div':'button');group.className='top-meal-category plan-card-group';const groupName=pairedMainGroup(plan,day,cat)?meal?.cat||cat:cat;if(cats.includes(groupName))holdToEdit(group,()=>openMasterCategoryEditMenu(groupName));/* S344 */
   // All of the weekday's main groups, active first ("Rice · Soup"); visual order isn't rotation priority.
   const rawGroups=plan.weekdayCategories?.[day],daySeq=Object.values(plan.alternatingGroupsV1||{}).find(s=>s.day===day),dayGroups=[...(Array.isArray(rawGroups)?rawGroups:[rawGroups]),...(daySeq?daySeq.groups.map(sequenceGroup):[])].filter(g=>g&&cats.includes(g)&&!pairedMainGroup(plan,day,g));const labelGroups=[groupName,...dayGroups.filter(g=>g!==groupName)].filter((g,i,all)=>all.indexOf(g)===i);
   if(preview||labelGroups.length<2){group.textContent=labelGroups.join(' · ');if(!preview){group.type='button';group.setAttribute('aria-label','Open '+groupName+' group in Recipes');group.onclick=()=>navigateAfterSettings(()=>openMasterCategories(groupName))}}
@@ -866,7 +866,7 @@ function renderAllMealsOverview(list){
     const dishes=dishesFor(plan,date);
     if(!dishes.length){const none=document.createElement('span');none.className='days-none';none.textContent='—';meals_.append(none)}
     for(const {source,entry,night} of dishes){if(night){const left=document.createElement(night.meal?'button':'span');if(night.meal){left.type='button';left.onclick=()=>openSavedMealRecipe(night.meal)}left.className='mealname days-mealname';left.textContent='Leftovers: '+night.name;holdToEditRecipe(left,night.meal);meals_.append(left);continue}const name=document.createElement('button');name.type='button';name.className='mealname days-mealname';name.dataset.mealId=String(entry.meal.id);name.textContent=(entry.batchExtra?'Also cook: ':'')+entry.meal.name;holdToEditRecipe(name,entry.meal);name.onclick=()=>openSavedMealRecipe(entry.meal,source.preview?pendingContext(source.plan,entry):cookingContext(source.plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo));meals_.append(name);
-     for(const side of simpleSidesForEntry(source.plan,entry)){const simple=document.createElement('div');simple.className='days-side';simple.textContent=side.name;meals_.append(simple)}}
+     for(const side of simpleSidesForEntry(source.plan,entry)){const simple=document.createElement('div');simple.className='days-side';simple.textContent=side.name;holdToEdit(simple,()=>renamePlannedSide(source.plan,entry,side,source.preview?1:0));/* S344 */meals_.append(simple)}}
     row.append(tab,meals_);box.append(row);
    }
    const due=tasks.filter(item=>(date===today?(item.due<=today&&!(item.due<today&&item.complete)):item.due===date)).sort((a,b)=>Number(a.complete)-Number(b.complete)||a.due.localeCompare(b.due));
@@ -2866,24 +2866,26 @@ function pinSvgMarkup(filled,size){return '<svg viewBox="-3 -3 30 30" width="'+s
 /* v731 (S40): with the action labels hidden, holding an icon names it (reuses the app's toast); the release does not trigger the action */
 /* S340 (her ask 2026-12-27 8:28 AM Boise): hold any item on any page and let go to edit it, with the same hold as the Shopping List (S307): 550 ms, a short buzz,
    the same light look, and nothing happens once the finger moves, so hold and move still drags. A row names its window with holdToEdit(row,open); the nearest one under
-   the finger wins, and holdToEdit(row,null) marks a row that has nothing to edit. Icons, links and the opened row's action buttons keep what they do. */
-const HOLD_EDIT_NAMES='.mealname,.master-category-meal-name,.master-category-title,.inline-side-name,.plan-span-name,.planned-ahead-title,.cooking-item,.grocery-meal-title,.ingredient-master-cat-toggle,.name-badge-tail-word';
+   the finger wins, and holdToEdit(row,null) marks a row that has nothing to edit. Icons, links and the opened row's action buttons keep what they do.
+   S344 (her ask 2026-12-27 9:18 AM: it worked in some places only): a resting finger drifts, and 8px of it cancelled real holds. It now has 16px before and after the look
+   comes; a real scroll still cancels (pointercancel), and once a drag has lifted a row it is a drag. A row's arrow and its last cooked date are part of it. */
+const HOLD_EDIT_NAMES='[aria-expanded]:not([aria-haspopup]),.meal-options-last-cooked,.mealname,.master-category-meal-name,.master-category-title,.inline-side-name,.plan-span-name,.planned-ahead-title,.cooking-item,.grocery-meal-title,.ingredient-master-cat-toggle,.name-badge-tail-word';
 function holdToEdit(el,edit){el.holdEdit=edit;if(edit)el.classList.add('hold-edit');return el}
 /* the recipe editor, where the row's own Edit recipe is offered; first = what has to be saved or closed before it opens */
 function holdToEditRecipe(el,meal,first=null){return holdToEdit(el,meal&&!meal.deletedRecipe&&!meal.leftoversCard&&!meal.temporaryMeal?async()=>{await first?.();if(meals.some(m=>String(m.id)===String(meal.id)))openEditor(meal.id,false,captureMealEditorOrigin())}:null)}
 (function installHoldToEdit(){
- let press=null,quiet=0;
+ let press=null,quiet=0;const dragging=()=>!!document.querySelector('.master-group-drag-ghost,.master-group-dragging,.recipe-tab-dragging,[class*="drag-ghost"]');
  const holderOf=target=>{if(!target?.closest||recipeBulkMode||groupReorderState||tourStaging)return null;let row=target;while(row&&!('holdEdit' in row))row=row.parentElement;
   if(!row?.holdEdit||target.closest('input,textarea,select,a[href],[contenteditable="true"]')||target.closest('.shared-meal-action-grid,.preference-switch,.organize-drag-handle'))return null;
   const button=target.closest('button,[role="button"]');return !button||button===row||button.contains(row)||button.matches(HOLD_EDIT_NAMES)?row:null};
  const stop=()=>{if(!press)return null;const was=press;press=null;clearTimeout(was.timer);was.row.classList.remove('hold-edit-held');return was};
  document.addEventListener('pointerdown',e=>{quiet=0;stop();if(!e.isPrimary||e.button!==0)return;const row=holderOf(e.target);if(!row)return;
-  const mine=press={row,id:e.pointerId,x:e.clientX,y:e.clientY,scroll:scrollY,held:false};mine.timer=setTimeout(()=>{if(press!==mine)return;if(Math.abs(scrollY-mine.scroll)>3||!row.isConnected){stop();return}mine.held=true;row.classList.add('hold-edit-held');navigator.vibrate?.(15)},550)},true);
+  const mine=press={row,id:e.pointerId,x:e.clientX,y:e.clientY,nowX:e.clientX,nowY:e.clientY,far:0,scroll:scrollY,held:false};mine.timer=setTimeout(()=>{if(press!==mine)return;if(Math.abs(scrollY-mine.scroll)>3||!row.isConnected){stop();return}mine.held=true;if(mine.far>8){/* every drag has given up by now */mine.x=mine.nowX;mine.y=mine.nowY;mine.far=0}row.classList.add('hold-edit-held');navigator.vibrate?.(15)},550)},true);
  document.addEventListener('touchstart',e=>{if(e.touches.length>1)stop()},{capture:true,passive:true});
- document.addEventListener('pointermove',e=>{if(press&&e.pointerId===press.id&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)stop()},true);
+ document.addEventListener('pointermove',e=>{if(!press||e.pointerId!==press.id)return;press.nowX=e.clientX;press.nowY=e.clientY;press.far=Math.max(press.far,Math.hypot(e.clientX-press.x,e.clientY-press.y));if(press.far>16)stop()},true);
  document.addEventListener('pointercancel',stop,true);window.addEventListener('blur',stop);
  /* the row's own gestures finish first, then its window opens */
- document.addEventListener('pointerup',e=>{if(!press||e.pointerId!==press.id)return;const was=stop();if(!was.held)return;quiet=Date.now()+700;setTimeout(()=>{if(was.row.isConnected)was.row.holdEdit?.()},0)},true);
+ document.addEventListener('pointerup',e=>{if(!press||e.pointerId!==press.id)return;const was=stop();if(!was.held||was.far>8&&dragging())return;quiet=Date.now()+700;setTimeout(()=>{if(was.row.isConnected)was.row.holdEdit?.()},0)},true);
  window.addEventListener('click',e=>{if(e.isTrusted&&Date.now()<quiet){quiet=0;e.preventDefault();e.stopImmediatePropagation()}},true);
  document.addEventListener('contextmenu',e=>{if(press)e.preventDefault()},true);
 })();
@@ -3229,7 +3231,7 @@ function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
  const row=(item,own)=>{const label=document.createElement(editOnly?'div':'label');label.className='grocery-include-row';label.style.cssText='display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;touch-action:pan-y';
   if(editOnly)label.style.minHeight='44px';else{const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.className='preference-switch grocery-include-switch';cb.setAttribute('aria-label','Include '+item.name);cb.checked=on.has(same(item.name));cb.style.cssText='flex:0 0 auto';cb.onchange=()=>{const key=same(item.name);cb.checked?on.add(key):on.delete(key);/* the same food on two trips is one item */for(const other of list.querySelectorAll('input.grocery-include-switch'))if(other.dataset.key===key)other.checked=cb.checked};cb.dataset.key=same(item.name);label.append(cb)}
   const text=document.createElement('span');text.textContent=item.name;text.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere;cursor:pointer';
-  if(own){text.setAttribute('role','button');text.setAttribute('aria-label','Change '+item.name);text.tabIndex=0;const run=e=>{e.preventDefault();e.stopPropagation();edit(item)};text.onclick=run;text.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')run(e)}}
+  if(own){text.setAttribute('role','button');text.setAttribute('aria-label','Change '+item.name);text.tabIndex=0;const run=e=>{e.preventDefault();e.stopPropagation();edit(item)};text.onclick=run;text.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')run(e)};holdToEdit(label,()=>edit(item));/* S344 */}
   label.append(text);list.append(label)};
  /* a part's switch listens to its own signal, not the list it sits in (redrawing itself there would never end) */
  let signal=null;const stores=new Map();list.addEventListener('change',()=>signal?.dispatchEvent(new Event('change')));
@@ -5552,7 +5554,7 @@ function openKitchenNotesMenu(){
 /* from a recipe: pick a note, read it over the recipe */
 function openKitchenNotesList(){
  const dialog=compactMealDialog('Kitchen notes','Kitchen notes',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');
- for(const note of kitchenNotes())kitchenNoteRow(dialog.box,dialog,kitchenNoteIcon,note.title,()=>openKitchenNote(note.id));
+ for(const note of kitchenNotes()){kitchenNoteRow(dialog.box,dialog,kitchenNoteIcon,note.title,()=>openKitchenNote(note.id));holdToEdit(dialog.box.lastElementChild,()=>{dialog.close?.();openKitchenNoteEditor(note)});/* S344 */}
 }
 /* v1060 (her screenshot 2026-12-26 9:22 PM): the explanation is above the table; where it comes from (a last 'Source:' line or link) stays below it, and so does everything from a 'Tips:' line on */
 function kitchenNoteParts(note){const text=note.text||'';if(!note.table)return [text,''];const m=text.match(/(?:^|\n)\s*(Tips:[^]*)$/i)||text.match(/(?:^|\n)\s*((?:Sources?:[^\n]*|https?:\/\/\S+)\s*)$/i);return m?[text.slice(0,m.index).trim(),m[1].trim()]:[text,'']}
@@ -8869,7 +8871,7 @@ function openPlanAheadDialog(from='',to=from){if(typeof from!=='string')from='';
    const open=openRow===item,wrap=document.createElement('div');wrap.className='plan-ahead-item';const row=document.createElement('div');row.className='plan-span-row';row.dataset.date=date;
    const name=document.createElement('button');name.type='button';name.className='plan-span-name';name.textContent=plannedMealName(item);const b=document.createElement('button');b.type='button';b.className='iconbtn plan-ahead-chevron right-chevron';setIconButton(b,'down',(open?'Hide':'Show')+' options for '+dateLabel(date));
    for(const x of [b,name])x.setAttribute('aria-expanded',String(open));name.onclick=b.onclick=()=>{openRow=open?null:item;drawSpan();drawList()};
-   row.append(planDayChip(date),name,b);wrap.append(row);if(open)wrap.append(rowActions(item));spanBox.append(wrap)}}
+   row.append(planDayChip(date),name,b);holdToEdit(row,()=>openPlanMealPicker(planId,item.date,draft,value=>{putPlannedMeal(draft,item.date,value);openRow=null;draw()}));/* S344: its Change meal */wrap.append(row);if(open)wrap.append(rowActions(item));spanBox.append(wrap)}}
  // Shop early.
  const shopBox=document.createElement('div');shopBox.className='plan-ahead-shop-box';
  const shopLabel=document.createElement('label');shopLabel.className='settings-display-option plan-ahead-shop';const shop=document.createElement('input');shop.type='checkbox';shop.setAttribute('role','switch');shop.className='preference-switch';shopLabel.append(shop,document.createTextNode('Shop early'));
@@ -8891,7 +8893,7 @@ function openPlanAheadDialog(from='',to=from){if(typeof from!=='string')from='';
    const text=document.createElement('button');text.type='button';text.className='plan-ahead-text';text.setAttribute('aria-expanded',String(open));
    const w=document.createElement('span');w.className='plan-ahead-date';w.textContent=dateLabel(item.date);const meal=document.createElement('span');meal.className='plan-ahead-meal';meal.textContent=nameOf(item);if(item.shopEarly){const tag=document.createElement('small');tag.className='plan-ahead-tag';tag.textContent=' · groceries '+(item.shopFrom?dateLabel(item.shopFrom):'a week early');meal.append(tag)}text.append(w,meal);
    const chev=document.createElement('button');chev.type='button';chev.className='iconbtn plan-ahead-chevron';setIconButton(chev,'down',(open?'Hide':'Show')+' options for '+dateLabel(item.date));chev.classList.add('right-chevron');chev.setAttribute('aria-expanded',String(open));
-   text.onclick=chev.onclick=()=>{openRow=open?null:item;drawList()};row.append(text,chev);wrap.append(row);
+   text.onclick=chev.onclick=()=>{openRow=open?null:item;drawList()};row.append(text,chev);holdToEdit(row,()=>openPlanMealPicker(planId,item.date,draft,value=>{putPlannedMeal(draft,item.date,value);openRow=null;draw()}));/* S344: its Change meal */wrap.append(row);
    if(open)wrap.append(rowActions(item));
    list.append(wrap)}}}
  // Form state.

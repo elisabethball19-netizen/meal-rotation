@@ -423,11 +423,11 @@ function installGroceryDragging(root,{pick,start,place,drop,cancel,hold=()=>{},s
  const lift=()=>{const d=g;d.phase='drag';const box=d.row.getBoundingClientRect();d.offset=Math.max(8,Math.min(box.height-8,d.startY-box.top));d.height=box.height;const ghost=d.row.cloneNode(true);ghost.classList.remove('grocery-drag-held');ghost.classList.add('master-group-drag-ghost','grocery-drag-ghost');ghost.setAttribute('aria-hidden','true');ghost.inert=true;for(const node of [ghost,...ghost.querySelectorAll('[id]')])node.removeAttribute('id');
   ghost.style.cssText='position:fixed;left:'+(box.left-6)+'px;top:'+box.top+'px;width:'+(box.width+12)+'px;height:'+box.height+'px';d.ghost=ghost;d.row.classList.remove('grocery-drag-held');d.row.classList.add('master-group-dragging');document.body.append(ghost);start?.(d);
   let last=0;const frame=now=>{if(g!==d)return;const part=Math.min(40,last?now-last:16.7)/16.7;last=now;const area=scroller?.getBoundingClientRect()||{top:0,bottom:innerHeight},speed=d.y<area.top+65?-Math.min(14,(area.top+65-d.y)/3):d.y>area.bottom-65?Math.min(14,(d.y-area.bottom+65)/3):0;if(speed)(scroller||window).scrollBy({top:speed*part,behavior:'instant'});ghost.style.top=Math.max(4,Math.min(innerHeight-d.height-4,d.y-d.offset))+'px';place(d);d.frame=requestAnimationFrame(frame)};d.frame=requestAnimationFrame(frame)};
- const begin=(target,x,y,id)=>{if(g)finish(false);const found=pick(target);if(!found)return;const d=g={...found,x,startY:y,y,id,phase:'wait',events:new AbortController()};const signal=d.events.signal,held=()=>{if(g!==d)return;d.phase='held';d.row.classList.add('grocery-drag-held');if(!d.now)navigator.vibrate?.(15)};
+ const begin=(target,x,y,id)=>{if(g)finish(false);const found=pick(target);if(!found)return;const d=g={...found,x,startY:y,y,id,phase:'wait',events:new AbortController()};const signal=d.events.signal,held=()=>{if(g!==d)return;d.phase='held';if(d.nowX!==undefined){d.x=d.nowX;d.startY=d.y=d.nowY}d.row.classList.add('grocery-drag-held');if(!d.now)navigator.vibrate?.(15)};
   if(d.now)held();else{const from=scrollY;d.timer=setTimeout(()=>{if(g===d&&d.phase==='wait'){if(Math.abs(scrollY-from)>3)finish(false);else held()}},550)}
   window.addEventListener('blur',()=>finish(false),{signal});window.addEventListener('resize',()=>finish(false),{signal});document.addEventListener('visibilitychange',()=>finish(false),{signal});document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false)}},{capture:true,signal});
   if(id==='mouse'){document.addEventListener('pointermove',e=>move(e.clientX,e.clientY,e),{capture:true,signal});document.addEventListener('pointerup',()=>finish(true),{capture:true,signal});document.addEventListener('pointercancel',()=>finish(false),{capture:true,signal})}};
- const move=(x,y,e)=>{const d=g;if(!d)return;const far=Math.hypot(x-d.x,y-d.startY)>8;if(d.phase==='wait'){if(far)finish(false);return}if(e.cancelable===false&&d.id!=='mouse'){finish(false);return}e.preventDefault();d.y=y;if(d.phase==='held'&&far)lift()};
+ const move=(x,y,e)=>{const d=g;if(!d)return;const far=Math.hypot(x-d.x,y-d.startY)>8;if(d.phase==='wait'){d.nowX=x;d.nowY=y;/* S344: a resting finger drifts */if(Math.hypot(x-d.x,y-d.startY)>16)finish(false);return}if(e.cancelable===false&&d.id!=='mouse'){finish(false);return}e.preventDefault();d.y=y;if(d.phase==='held'&&far)lift()};
  const touch=e=>[...e.changedTouches].find(t=>t.identifier===g?.id),signal=stop.signal;
  root.addEventListener('touchstart',e=>{if(e.touches.length!==1){finish(false);return}const t=e.changedTouches[0];begin(e.target,t.clientX,t.clientY,t.identifier)},{passive:true,signal});
  root.addEventListener('touchmove',e=>{const t=touch(e);if(t)move(t.clientX,t.clientY,e)},{passive:false,signal});
@@ -599,7 +599,7 @@ function manualGroceryRow(item,refresh,inSection=false){
   row.addEventListener('pointerdown',()=>{held=false},true);row.addEventListener('keydown',()=>{held=false},true);
   const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';const words=document.createElement('span');words.textContent=item.text;text.append(words);let timer=null,start=null,held=false;
   text.addEventListener('pointerdown',event=>{if(event.button!==0)return;held=false;start={x:event.clientX,y:event.clientY};clearTimeout(timer);timer=setTimeout(()=>{if(row.closest('.grocery-aisle'))return;/* O40: there a hold lifts the row; let go without moving to edit */held=true;openManualGroceryEditor(item,refresh)},550)});
-  text.addEventListener('pointermove',event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10){clearTimeout(timer);start=null}});for(const event of ['pointerup','pointercancel','pointerleave'])text.addEventListener(event,()=>{clearTimeout(timer);start=null});
+  text.addEventListener('pointermove',event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>16){clearTimeout(timer);start=null}});for(const event of ['pointerup','pointercancel','pointerleave'])text.addEventListener(event,()=>{clearTimeout(timer);start=null});
   text.addEventListener('contextmenu',event=>event.preventDefault());row.addEventListener('click',event=>{if(held){event.preventDefault();event.stopImmediatePropagation();held=false}},true);
   const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.text,refresh,groceryLinkStore([item])):null;
   const pencil=document.createElement('button');pencil.type='button';pencil.className='iconbtn grocery-item-edit manual-grocery-edit';setIconButton(pencil,'rename','Edit '+item.text);pencil.onclick=event=>{event.preventDefault();event.stopPropagation();openManualGroceryEditor(item,refresh)};
@@ -656,7 +656,7 @@ function appendRestockGroceries(rows,refresh){
   const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.name);check.onchange=()=>{try{setRestockTicks([item],check.checked);refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
   const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';const words=document.createElement('span');words.textContent=item.name;text.append(words);
   const actions=document.createElement('span');actions.className='grocery-row-actions';const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.name,refresh,groceryLinkStore([{text:item.name}])):null;if(shop)actions.append(shop);
-  const tag=groceryStoreTag([{text:item.name}]);row.append(check,text,...(tag?[tag]:[]),actions);fold.body.append(row);
+  const tag=groceryStoreTag([{text:item.name}]);row.append(check,text,...(tag?[tag]:[]),actions);holdToEdit(row,()=>aiToast('This one comes from Task Planner. Edit it there.',{plain:true}));/* S344 */fold.body.append(row);
  }
  fold.draw();rows.append(fold.section);
 }
@@ -924,7 +924,7 @@ function openGroceryContributionEditor(line,refresh){
 function bindGroceryTextPress(name,line,refresh){
  let timer=null,start=null,held=false;name.style.touchAction='pan-y';name.style.userSelect='none';
  name.addEventListener('pointerdown',e=>{if(e.button!==0)return;held=false;start={x:e.clientX,y:e.clientY,scroll:scrollY};timer=setTimeout(()=>{if(start&&Math.abs(scrollY-start.scroll)<3)held=true},550)});
- name.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){clearTimeout(timer);start=null;held=false}});
+ name.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>16){clearTimeout(timer);start=null;held=false}});
  name.addEventListener('pointerup',e=>{clearTimeout(timer);if(start&&held){e.preventDefault();e.stopPropagation();openGroceryTextEditor(line,refresh)}start=null});
  for(const type of ['pointercancel','pointerleave'])name.addEventListener(type,()=>{clearTimeout(timer);start=null;held=false});
  name.addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopImmediatePropagation()}},true);name.oncontextmenu=e=>e.preventDefault();
@@ -1141,7 +1141,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
      const detail=document.createElement('span');detail.className='grocery-contribution';
      if(occurrences.length>1){const cb=document.createElement('input');cb.type='checkbox';cb.checked=parts.every(x=>grocerySourceChecked(x));cb.indeterminate=!cb.checked&&parts.some(x=>grocerySourceChecked(x)||groceryCheckedAmount(x)?.lo>0);cb.setAttribute('aria-label','Check '+contribution.mealName);cb.onchange=()=>changeCheck({contributions:parts,baseKey:contribution.baseKey,checkKeys:parts.flatMap(x=>x.checkKeys||[])},cb.checked);detail.append(cb)}
      const link=document.createElement('button');link.type='button';link.className='grocery-recipe-link';link.dataset.mealId=String(contribution.mealId);link.dataset.planId=contribution.planId;link.dataset.day=contribution.day;link.dataset.grocerySourceId=contribution.id;link.textContent=contribution.mealName+(typeof scaleBadgeText==='function'&&scaleBadgeText(contribution.multiplier)?' '+scaleBadgeText(contribution.multiplier):'');
-     link.onclick=()=>openGroceryRecipeSource(contribution);detail.append(link);source.append(detail);
+     link.onclick=()=>openGroceryRecipeSource(contribution);holdToEditRecipe(link,meals.find(m=>String(m.id)===String(contribution.mealId)));/* S344 */detail.append(link);source.append(detail);
     }
     const expandedKey=groceryTextKey(line);source.hidden=!expanded.has(expandedKey);
     /* v681 (her design): no chevron; tapping the name opens the recipe links and the edit pencil */
