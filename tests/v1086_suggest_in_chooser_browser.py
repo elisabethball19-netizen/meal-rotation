@@ -1,7 +1,7 @@
-"""v1085 (S341): 'Suggest meal' beside Swap day in the window where a day's meal is chosen, at 360px in both app files. The app plans the weeks: starts with the day's group(s) (also two groups),
+"""v1086 (S342): 'Suggest meal' beside Swap day in the window where a day's meal is chosen, at 360px in both app files. The app plans the weeks: starts with the day's group(s) (also two groups),
 leaves out the day's meal, the rest of that week, paused recipes (pinned ones come under Favorites and pinned) and planned dates nearby, the next one in line comes last; This week and Next week; the choice in
 Suggest from is not kept; X and Back return to the window; an unassigned meal; Undo, Redo, reload, backup. Picking your own meals: a planned day and an empty one, the choice is kept, nothing twice.
-Run: python3 tests/v1085_suggest_in_chooser_browser.py (shots in /tmp/v1085)"""
+Run: python3 tests/v1086_suggest_in_chooser_browser.py (shots in /tmp/v1086)"""
 import json, sys, threading
 from datetime import datetime, timezone
 from functools import partial
@@ -9,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path('/tmp/v1085'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1086'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
 
 

@@ -20216,7 +20216,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  /* O5 (v777, her 'Go with B' and 09:52): tabs 'Choose a meal' | 'Swap day' (only when another day can swap); Back to pinned stays on Choose a meal */
  /* v860 (D21, her design 2026-12-19): no Choose a meal / Swap days switch; a 'Swap with another day' row at the top opens the swap sheet over this picker (Back returns here) */
  const swapOpen=swapTargets.some(t=>!t.disabled)&&!!(currentMeal||swapTargets.some(t=>t.entry))?weekSwapButton(()=>{if(busy||signature()!==initialSignature)return;openPickerSwapDialog(pickerPlanId,day,swapCat,currentMeal,pickerWeek,close)}):null;
- /* v1085 (S341, her picture 2026-12-27 9:07 AM): Suggest meal beside Swap day. The check there uses this window's own Save, so questions, Undo and the rotation work as for a tapped meal */
+ /* v1086 (S342, her picture 2026-12-27 9:07 AM): Suggest meal beside Swap day. The check there uses this window's own Save, so questions, Undo and the rotation work as for a tapped meal */
  const suggestOpen=weekSwapButton(()=>{
   if(busy||!overlay.isConnected||activePlanId!==pickerPlanId||rotationWeekOffset!==pickerWeek||signature()!==initialSignature)return;const date=options.slotContext?.date||cookingLocalDate(cookingDateInWeek(day,mealPlanWeekStart(mealPlans.find(plan=>plan.id===pickerPlanId))));
   openSuggestMeal(pickerPlanId,day,!options.slotContext&&pickerWeek?shiftPlanDate(date,7):date,pickerWeek,options.cardIdentity,{days:assigned.filter(cat=>cats.includes(cat)),not:currentMeal,later:nextOptions.map(option=>option.meal),use:async meal=>{await groupHistorySettled;if(!overlay.isConnected)return;search.value='';pendingAdd=null;pendingMeal=meal;renderChoices();save.onclick()}});
@@ -22543,7 +22543,7 @@ function suggestFromGroup(value){return value.startsWith('group:')?sequenceGroup
 function suggestUnassigned(m){return m.cat===''&&!m.aiRecipe&&!m.clippedRecipe}
 function suggestMealRole(m){return m.cat||m.upNextStar===true||m.lastCooked?mealDinnerRole(m):dinnerRole(m.name,m.labels||[],m.ingredients)}
 function suggestFromLabel(value){return value==='unassigned'?'Unassigned meals':suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
-/* v1085 (S341, her yes 2026-12-27 9:12 AM): also in the window where a day's meal is changed. days = that day's groups, not = the meal it has now, later = meals the window already shows as next.
+/* v1086 (S342, her yes 2026-12-27 9:12 AM): also in the window where a day's meal is changed. days = that day's groups, not = the meal it has now, later = meals the window already shows as next.
    While the app plans the weeks, next week's meals it only lined up by itself may still be suggested for this week (the plan moves on), and paused recipes are left out unless they are pinned. */
 function suggestMealPools(planId,date,{week=0,days=[],not=null,later=[]}={}){
  const plans=appPlansMeals(),near=new Set(),from=shiftPlanDate(date,-14),to=shiftPlanDate(date,14),add=m=>{if(m)near.add(sharedRecipeIdentity(m))},after=new Set(later.map(sharedRecipeIdentity));add(not);
