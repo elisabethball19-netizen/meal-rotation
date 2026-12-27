@@ -84,6 +84,8 @@ def run(b, base, name):
     pick('Next week'); assert names() == order and seen()[0] == 'Monday Dec 28' and seen()[6] == 'Sunday Jan 3', seen(); pick('Tuesday'); p.go_back(); p.wait_for_timeout(400); assert not d.count() and ev('captureState()') == base_state, 'Back'
     # this week: names the meal it replaces, saves with a note and Undo
     had = on('2026-12-26'); openit(905); pick('Saturday'); assert rows()[5][2] == 'Replaces ' + had, rows(); shot('this-picked'); save(); assert on('2026-12-26') == 'Shrimp tacos' and 'Scheduled for Saturday' in toast().inner_text(); undo(); assert on('2026-12-26') == had
+    past = lambda: d.locator('.schedule-day>label').evaluate_all('x=>x.filter(l=>Number(getComputedStyle(l.querySelector(".schedule-day-pill")).opacity)<1).map(l=>l.querySelector(".schedule-day-pill").textContent)')
+    openit(905); assert past() == order[:4], past(); pick('Tuesday'); assert past() == ['Monday', 'Wednesday', 'Thursday'], past(); shot('past'); pick('Next week'); assert not d.locator('.is-past').count(); d.get_by_label('Cancel scheduling').click(); p.wait_for_timeout(300)
     # a day of this week that is already past can still be ticked; it goes onto that past day, with Undo
     had = on('2026-12-22'); openit(905); pick('Tuesday'); print('past day', rows()[1]); save(); print('past saved', on('2026-12-22'), toast().inner_text(), ev('meals.find(m=>m.id===905).lastCooked')); assert on('2026-12-22') == 'Shrimp tacos'; undo(); assert on('2026-12-22') == had
     # next week: several days in one Undo step; the note names the old meals; the chosen days then read Already planned
