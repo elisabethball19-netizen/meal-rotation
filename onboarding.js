@@ -743,7 +743,7 @@ function showRecipeTips(){
 function appendRecipeTopTip(dest){
  if(tourStaging||recipeViewer?.linkEdit)return;
  const host=document.createElement('div'),go=document.createElement('button');host.className='recipe-top-tip';go.type='button';go.className='recipe-tip-tour';go.textContent='Show me around';go.onclick=()=>startMealTour('recipe');
- dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view and keeping your screen on. Scale and more are there too, under ⋯. ',go]));syncRecipeTips();
+ dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view and keeping your screen on, or ⋯ for Scale and more. ',go]));syncRecipeTips();
 }
 function appendRecipeStepsTip(dest,timers=true){
  const head=dest.lastElementChild;if(tourStaging||!head||!head.classList.contains('recipe-section-head'))return;

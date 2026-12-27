@@ -67,6 +67,13 @@ def run(b, url, name):
     menu(); p.get_by_label('Close recipe options').click(); p.wait_for_timeout(500); assert not sheet.count() and open_page()
     menu(); p.keyboard.press('Escape'); p.wait_for_timeout(500); assert not sheet.count() and open_page()
 
+    # tools closed: the same menu in one tap; Back, a row and the stars work, and the tools stay closed
+    for i in (901, 905):
+        ev('()=>{closeRecipeViewer()}'); p.wait_for_timeout(400); ev('i=>{openSavedMealRecipe(meals.find(m=>m.id===i),null,null)}', i); p.wait_for_timeout(500); shot(f'closed-{i}')
+        g = p.locator('.recipe-collapsed-bar>*, .recipe-viewer-bar>button').evaluate_all('x=>x.map(e=>[e.className,e.getBoundingClientRect()]).filter(e=>e[1].width).map(([c,r])=>[c,r.left,r.right,(r.top+r.bottom)/2])'); print(g)
+        assert max(x[2] for x in g) <= 360 and max(x[3] for x in g) - min(x[3] for x in g) <= 1.5, g
+        slim = p.locator('.recipe-collapsed-more'); slim.click(); p.wait_for_timeout(350); assert labels() == ALL, labels(); shot(f'closed-menu-{i}'); back(); assert open_page() and not sheet.count()
+        slim.click(); p.wait_for_timeout(350); sheet.locator('.more-option-row', has_text='Scale recipe').click(); p.wait_for_timeout(600); assert p.locator('.recipe-scale-window').count() == 1; back(); assert open_page() and slim.is_visible() and not p.locator('.recipe-scale-window').count()
     # stars: the menu stays open, a second tap clears, the choice is saved
     view(905); menu(); sheet.get_by_label('Rate 4 stars').click(); p.wait_for_timeout(200); assert sheet.count() == 1 and meal(905, 'starRating') == 4 and sheet.locator('.recipe-star.is-on').count() == 4; shot('menu-stars')
     sheet.get_by_label('Clear the 4 stars rating').click(); assert meal(905, 'starRating') is None; sheet.get_by_label('Rate 5 stars').click(); back(); assert open_page()

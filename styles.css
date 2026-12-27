@@ -3486,6 +3486,7 @@ body.recipe-bulk-select .master-categories .master-category-meal.group-recipe-ex
 #recipeViewer .recipe-header{align-items:flex-start}#recipeViewer .recipe-header h1{flex:1 1 0}
 #recipeViewer .recipe-title-actions{gap:0;margin:calc((32.5px*var(--meal-text-factor,1) - 44px)/2) -11px calc((32.5px*var(--meal-text-factor,1) - 44px)/2) 0}
 #recipeViewer.recipe-split .recipe-title-actions{margin-block:-8.25px}
+#recipeViewer .recipe-collapsed-more{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px 0;padding:0;border:0;border-radius:8px;background:transparent;color:#333;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#recipeViewer .recipe-collapsed-more svg{width:25px;height:25px;pointer-events:none}#recipeViewer .recipe-collapsed-more:active{background:#e3efe7}#recipeViewer .recipe-collapsed-more+.recipe-collapse-toggle{margin-left:-8px}
 .recipe-options-sheet .recipe-favorite>svg{flex:0 0 20px;width:20px!important;height:20px;margin:0 2px}.recipe-options-sheet .recipe-favorite.is-set>svg{fill:#637080;stroke:#637080}
 .recipe-options-sheet .recipe-adjust-icon.is-set>svg{color:#b07808}.recipe-options-sheet .recipe-adjust-icon.is-set circle{fill:#fff3c4}
 .recipe-options-sheet .recipe-rating-row{padding-block:4px!important}.recipe-rating-row>.recipe-stars{flex:1;justify-content:flex-end;margin-right:-6px}
