@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Meal Rotation Test</title>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>Smorgas Board Test</title>
 <link rel="manifest" href="./manifest-test.webmanifest"/>
 <meta name="theme-color" content="#ffffff"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-<meta name="apple-mobile-web-app-title" content="Meal Rotation Test"/>
+<meta name="apple-mobile-web-app-title" content="Smorgas Test"/>
 <link rel="apple-touch-icon" href="./icons/test-apple-touch-icon.png"/>
 <link rel="icon" type="image/x-icon" href="./icons/test-favicon.ico"/>
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/test-icon-32.png"/>
@@ -4570,7 +4570,7 @@ function createMealPersistence(provider){
   if(actions)recoveryActions=actions;if(!recovery||!recoveryActions)return;
   let cover=document.getElementById('mealDataRecovery');if(cover)return;
   cover=document.createElement('section');cover.id='mealDataRecovery';cover.setAttribute('role','alertdialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-labelledby','mealRecoveryTitle');cover.style.cssText='position:fixed;inset:0;z-index:50000;background:#fff;color:#242424;overflow:auto;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start';
-  const panel=document.createElement('div');panel.style.cssText='width:100%;max-width:520px;margin-block:auto;flex-shrink:0';const title=document.createElement('h1');title.id='mealRecoveryTitle';title.textContent='Saved data needs recovery';title.style.fontSize='24px';const detail=document.createElement('p');detail.textContent='Meal Rotation could not read its saved data. Automatic saving is paused to protect recoverable information. Export your data before restoring a backup or starting fresh.';const status=document.createElement('p');status.id='mealRecoveryStatus';status.setAttribute('role','status');status.style.overflowWrap='anywhere';status.textContent=readError?.message||'';
+  const panel=document.createElement('div');panel.style.cssText='width:100%;max-width:520px;margin-block:auto;flex-shrink:0';const title=document.createElement('h1');title.id='mealRecoveryTitle';title.textContent='Saved data needs recovery';title.style.fontSize='24px';const detail=document.createElement('p');detail.textContent='Smorgas Board could not read its saved data. Automatic saving is paused to protect recoverable information. Export your data before restoring a backup or starting fresh.';const status=document.createElement('p');status.id='mealRecoveryStatus';status.setAttribute('role','status');status.style.overflowWrap='anywhere';status.textContent=readError?.message||'';
   const controls=document.createElement('div');controls.style.cssText='display:flex;gap:10px;flex-wrap:wrap';
   const restore=button('Restore Backup',()=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json,*/*';input.onchange=async()=>{const file=input.files?.[0];if(!file)return;restore.disabled=fresh.disabled=true;try{const backup=JSON.parse(await file.text()),data=recoveryActions.normalize(backup);recoveryActions.validateCore(backup);recoveryActions.validate(data);const photoWarnings=await recipePhotoStorage.restore(backup);replace(data);recipePhotoNotice(photoWarnings)}catch(e){status.textContent='Backup was not restored: '+e.message}finally{restore.disabled=fresh.disabled=false}};input.click()});
   const fresh=button('Start Fresh',()=>{if(panel.querySelector('[data-start-fresh-confirm]'))return;const confirmation=document.createElement('div');confirmation.dataset.startFreshConfirm='true';const text=document.createElement('p');text.textContent='Starting fresh will delete this app’s saved recipes, plans, and settings in this browser. Export Data for Recovery first if you may need them.';confirmation.append(text,button('Confirm Start Fresh',()=>{try{startFresh()}catch(e){status.textContent=e.message}}),button('Cancel Start Fresh',()=>confirmation.remove()));panel.append(confirmation)});
@@ -6845,8 +6845,8 @@ function showSharedRecipe(item,link=''){
  const foot=document.createElement('div');foot.className='shared-recipe-foot';const button=(label,cls,run)=>{const b=add('button',label,cls,foot);b.type='button';b.onclick=run};
  const save=async()=>{d.close();await groupHistorySettled;saveSharedRecipe(item)};
  if(link&&sharedLinkNeedsCopy()){
-  add('p','Is Meal Rotation on your Home Screen? Tap Copy for the app. Then in the app, tap + on Recipes and Paste text.','muted',foot);
-  button('Save here','onboarding-secondary',save);button('Copy for the app','onboarding-primary',async()=>aiToast(await copyAskAiText(link)?'Copied. Now open Meal Rotation from your Home Screen.':'Could not copy the recipe.'));
+  add('p','Is Smorgas Board on your Home Screen? Tap Copy for the app. Then in the app, tap + on Recipes and Paste text.','muted',foot);
+  button('Save here','onboarding-secondary',save);button('Copy for the app','onboarding-primary',async()=>aiToast(await copyAskAiText(link)?'Copied. Now open Smorgas Board from your Home Screen.':'Could not copy the recipe.'));
  }else{button('Not now','onboarding-secondary',()=>d.close());button('Save to my recipes','onboarding-primary',save)}
  d.box.append(body,foot);return d;
 }
@@ -6862,7 +6862,7 @@ async function openSharedLink(text){
 async function sendRecipeLink(meal,link){
  const url=await link,name=String(meal.name||'Recipe').trim(),copy=async()=>aiToast(await copyAskAiText(url)?'Link copied. Paste it into a message.':'Could not copy the link.');
  if(typeof navigator.share!=='function')return copy();
- try{await navigator.share({title:name,text:name+'\nOpen it in Meal Rotation:',url})}catch(e){if(e?.name!=='AbortError')await copy()}
+ try{await navigator.share({title:name,text:name+'\nOpen it in Smorgas Board:',url})}catch(e){if(e?.name!=='AbortError')await copy()}
 }
 function shareRecipe(meal){
  const from=document.activeElement,link=shareRecipeLink(meal),d=compactMealDialog('Share recipe','Share recipe',{sheet:true});d.box.classList.add('meal-options-compact','share-recipe-sheet');d.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');d.box.querySelector('button')?.setAttribute('aria-label','Close share recipe');
@@ -12301,7 +12301,7 @@ function appendRestockGroceries(rows,refresh){
   const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.name);check.onchange=()=>{try{setRestockTicks([item],check.checked);refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
   const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';const words=document.createElement('span');words.textContent=item.name;text.append(words);
   const actions=document.createElement('span');actions.className='grocery-row-actions';const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.name,refresh,groceryLinkStore([{text:item.name}])):null;if(shop)actions.append(shop);
-  const tag=groceryStoreTag([{text:item.name}]);row.append(check,text,...(tag?[tag]:[]),actions);holdToEdit(row,()=>aiToast('This one comes from Task Planner. Edit it there.',{plain:true}));/* S344 */fold.body.append(row);
+  const tag=groceryStoreTag([{text:item.name}]);row.append(check,text,...(tag?[tag]:[]),actions);holdToEdit(row,()=>aiToast('This one comes from Smorgas Chored. Edit it there.',{plain:true}));/* S344 */fold.body.append(row);
  }
  fold.draw();rows.append(fold.section);
 }
@@ -16188,7 +16188,7 @@ function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
  const title=EVENT_GROCERY_TITLE[kind],overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.className='event-grocery-window';overlay.style.cssText='position:fixed;inset:0;background:#0008;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
  const box=document.createElement('div');box.style.cssText='background:white;color:#222;border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 30px #0004';
  const heading=document.createElement('h3');heading.textContent=title;heading.style.marginTop='0';
- const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent=editOnly?(kind==='trip'?'Things you buy before a trip. Once Task Planner has a trip, add them to your shopping list from the ⋯ menu there.':'Snacks to have in when company comes. Once Task Planner has company planned, add them to your shopping list from the ⋯ menu there.'):'Switch off what you don’t need to buy. The check on its Shopping List card adds the rest. New items stay in your '+title+' list'+(kind==='trip'&&coming.length?' and on your trip’s packing list':'')+'.';
+ const purpose=document.createElement('p');purpose.className='muted grocery-purpose-note';purpose.textContent=editOnly?(kind==='trip'?'Things you buy before a trip. Once Smorgas Chored has a trip, add them to your shopping list from the ⋯ menu there.':'Snacks to have in when company comes. Once Smorgas Chored has company planned, add them to your shopping list from the ⋯ menu there.'):'Switch off what you don’t need to buy. The check on its Shopping List card adds the rest. New items stay in your '+title+' list'+(kind==='trip'&&coming.length?' and on your trip’s packing list':'')+'.';
  const list=document.createElement('div');list.className='event-grocery-items';list.style.cssText='overflow-y:auto;min-height:0;flex:1 1 auto';
  const rest=()=>items.filter(i=>!inTrip.has(same(i.name))),shown=()=>[...trips.flatMap(t=>t.items),...rest()];
  const flip=(rows,states)=>{const next=new Map();rows.forEach((r,i)=>next.set(same(r.name),states[i]));for(const [key,value]of next)value?on.add(key):on.delete(key);render()};
@@ -17711,7 +17711,7 @@ function groceriesSettingsGroup(){
  group.content.append(row);
  const eventSwitches=[];/* D19: Trip groceries and Company snacks (her ask 2026-12-20 4:35 PM) */
  for(const [kind,path] of [['trip','<path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 11v5M15 11v5"/>'],['company','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>']]){const r=document.createElement('button');r.type='button';r.className='settings-master-list-row';r.dataset.eventGroceries=kind;r.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+EVENT_GROCERY_TITLE[kind]+'</span>';r.onclick=()=>openEventGroceries(kind,{editOnly:true});r.hidden=!eventGroceriesOn(kind);
-  const label=document.createElement('label'),check=document.createElement('input');label.className='settings-display-option';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=eventGroceriesOn(kind);check.onchange=()=>{try{testStorage.setItem(EVENT_GROCERIES_ON_KEY,JSON.stringify({...eventGroceriesPicks(),[kind]:check.checked}))}catch(e){}r.hidden=!check.checked;renderList({readOnly:true})};label.append(check,document.createTextNode('Offer '+EVENT_GROCERY_TITLE[kind].toLowerCase()+(kind==='trip'?' when Task Planner has a trip':' when Task Planner has company')));eventSwitches.push(label);group.content.append(r)}
+  const label=document.createElement('label'),check=document.createElement('input');label.className='settings-display-option';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=eventGroceriesOn(kind);check.onchange=()=>{try{testStorage.setItem(EVENT_GROCERIES_ON_KEY,JSON.stringify({...eventGroceriesPicks(),[kind]:check.checked}))}catch(e){}r.hidden=!check.checked;renderList({readOnly:true})};label.append(check,document.createTextNode('Offer '+EVENT_GROCERY_TITLE[kind].toLowerCase()+(kind==='trip'?' when Smorgas Chored has a trip':' when Smorgas Chored has company')));eventSwitches.push(label);group.content.append(r)}
  /* O47, S332 */group.content.append(...groceryStoresSetting(()=>{renderList({readOnly:true});const links=group.content.querySelector('.shopping-store-options');if(links){links.previousElementSibling.remove();links.remove();populateShoppingLinksSetting(group.content);decoratePreferenceSwitches(group.content)}}));
  group.content.append(...eventSwitches);
  populateAutoCleanGrocerySetting(group.content);populateShoppingLinksSetting(group.content);
@@ -18687,7 +18687,7 @@ async function finishOnboardingSetup(){
  if(obFinishing)return;obFinishing=true;try{await saveOnboardingSetup()}finally{obFinishing=false}
 }
 async function saveOnboardingSetup(){
- clearObDraft();/* the half-done copy makes room for the real one */if(!setupHasRoom()){const kept=saveObDraft();await showAppMessage('There isn’t enough room on this device to save '+(obFlow.imported?.length?'these '+obFlow.imported.length+' recipes':'your setup')+'. Nothing was saved, and nothing you had before was changed.'+(kept?' Your setup is still here.':' Keep this page open so you don’t lose your setup.')+(typeof TEST_PREFIX==='string'?' To start over with fewer recipes, tap Reset Test App.':' Other apps from the same web address share this room, such as Task Planner and the test app.'));return}
+ clearObDraft();/* the half-done copy makes room for the real one */if(!setupHasRoom()){const kept=saveObDraft();await showAppMessage('There isn’t enough room on this device to save '+(obFlow.imported?.length?'these '+obFlow.imported.length+' recipes':'your setup')+'. Nothing was saved, and nothing you had before was changed.'+(kept?' Your setup is still here.':' Keep this page open so you don’t lose your setup.')+(typeof TEST_PREFIX==='string'?' To start over with fewer recipes, tap Reset Test App.':' Other apps from the same web address share this room, such as Smorgas Chored and the test app.'));return}
  const starterGroups=obStarterGroups();let starterIds=[];
  const own=obOwn(),week=own?new Map(obFlow.week):new Map(),cook=obCook(),themes=obSetupThemes(),picks=new Map([...obPicks()].filter(([,d])=>cook.includes(d)));
  const plan=obFlow.imported?.length?setupImportPlan():null,autos=plan?plan.autoUse:['Breakfast','Lunch'];
@@ -18949,7 +18949,7 @@ function tourSteps(name){
    after:{split:false,picture:()=>tourPicture(()=>card('Groceries')()[0].click()),items:panel,text:'Turn items on or off for this week. Next time, the master list decides again.',...gear}},
   {page:cooking?'top':'grocery',picture:()=>tourSettings('groceries',copy=>copy.querySelectorAll('[data-settings-group="groceries"] label.settings-display-option').forEach(label=>label.classList.add('tour-lit'))),items:picture('.tour-lit'),row:true,title:'Set it up once',text:'*Settings > Groceries* tidies the wording and can link each item to your store.'}];
  if(name==='ai')return [
-  {page:'ai',picture:()=>tourSettings('ai',copy=>{const group=copy.querySelector('[data-settings-group="ai"] .settings-group-content');group?.classList.add('tour-lit')}),items:picture('.tour-lit'),title:'Choose your AI',text:'Turn on Ask AI in *Settings*, then pick the AI app you already use. Meal Rotation writes the request, and your AI answers it.'},
+  {page:'ai',picture:()=>tourSettings('ai',copy=>{const group=copy.querySelector('[data-settings-group="ai"] .settings-group-content');group?.classList.add('tour-lit')}),items:picture('.tour-lit'),title:'Choose your AI',text:'Turn on Ask AI in *Settings*, then pick the AI app you already use. Smorgas Board writes the request, and your AI answers it.'},
   {page:'ai',items:all('.ask-ai-page .ai-job-card'),title:'Ask for ideas or help',text:'Get new recipes, use up what’s in your fridge, or change a recipe you have.',
    tap:()=>aiCard('fridge').querySelector('button'),tryText:'Try tapping *What’s in my fridge*.',after:{set:()=>{aiOpenCard='fridge'},slide:()=>aiCard('fridge'),items:()=>[aiCard('fridge')],text:'Type what you have, and your AI suggests what to make with it.'}},
   {page:'ai',items:all('.ai-tastes'),title:'Say it once',text:'Your AI should know what your family likes and can’t eat.',tap:()=>document.querySelector('.ai-tastes-toggle'),tryText:'Try tapping *Family tastes*.',

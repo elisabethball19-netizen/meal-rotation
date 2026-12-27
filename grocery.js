@@ -657,7 +657,7 @@ function appendRestockGroceries(rows,refresh){
   const check=document.createElement('input');check.type='checkbox';check.checked=item.checked;check.setAttribute('aria-label',item.name);check.onchange=()=>{try{setRestockTicks([item],check.checked);refresh()}catch(e){check.checked=item.checked;showAppMessage(e.message)}};
   const text=document.createElement('span');text.className='grocery-item-details manual-grocery-text';const words=document.createElement('span');words.textContent=item.name;text.append(words);
   const actions=document.createElement('span');actions.className='grocery-row-actions';const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(item.name,refresh,groceryLinkStore([{text:item.name}])):null;if(shop)actions.append(shop);
-  const tag=groceryStoreTag([{text:item.name}]);row.append(check,text,...(tag?[tag]:[]),actions);holdToEdit(row,()=>aiToast('This one comes from Task Planner. Edit it there.',{plain:true}));/* S344 */fold.body.append(row);
+  const tag=groceryStoreTag([{text:item.name}]);row.append(check,text,...(tag?[tag]:[]),actions);holdToEdit(row,()=>aiToast('This one comes from Smorgas Chored. Edit it there.',{plain:true}));/* S344 */fold.body.append(row);
  }
  fold.draw();rows.append(fold.section);
 }

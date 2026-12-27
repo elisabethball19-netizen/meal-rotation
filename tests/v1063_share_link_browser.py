@@ -42,7 +42,7 @@ def run(b, name):
     p.locator('#recipeViewer .recipe-more').click(); p.wait_for_timeout(300); btn('Share recipe').click(); p.wait_for_timeout(300); btn('Close share recipe').click(); p.wait_for_timeout(500); assert sheet.count() == 0 and ev('!!recipeViewer')
     tap('Send as text'); d = p.evaluate('__shared.pop()'); assert 'url' not in d and 'Marinate' in d['text'] and '2 lb chicken thighs' in d['text']
     tap('Send a link'); d = p.evaluate('__shared.pop()'); link = d['url']
-    assert d['title'] == LONG and d['text'] == LONG + '\nOpen it in Meal Rotation:' and link.startswith(base + '?shared=1#d') and link.endswith('z'), d
+    assert d['title'] == LONG and d['text'] == LONG + '\nOpen it in Smorgas Board:' and link.startswith(base + '?shared=1#d') and link.endswith('z'), d
     raw = zlib.decompress(base64.urlsafe_b64decode(link.split('#d')[1][:-1] + '==='), -15).decode(); assert not any(x in raw for x in ['private-tag', 'starRating', '2026-11-01', 'favorite']), raw
     p.evaluate("__mode='AbortError'"); tap('Send a link'); assert p.evaluate('__clip') == '', 'cancelled: nothing'
     p.evaluate("__mode='NotAllowedError'"); tap('Send a link'); assert p.evaluate('__clip') == link and 'Link copied' in p.locator('#aiToast').inner_text()
@@ -69,8 +69,8 @@ def run(b, name):
     p.evaluate("document.getElementById('redo').click()"); p.wait_for_timeout(500); assert count() == n + 1; p.reload(); p.wait_for_timeout(1500); assert count() == n + 1, 'kept after a reload'
     go(link); assert 'You already have this recipe. Saving adds' in card.inner_text(); shot('4-already'); btn('Not now').click(); p.wait_for_timeout(500)
     # other ways in: the phone's Share menu, Website link, Paste text (a whole message), Edit recipe's paste
-    go(base + '?share-text=' + quote(LONG + '\nOpen it in Meal Rotation: ' + link)); assert card.count() == 1; btn('Not now').click(); p.wait_for_timeout(500)
-    for method, label, value in [('website', 'Website link', link), ('text', 'Recipe text', LONG + '\nOpen it in Meal Rotation:\n' + link + '\nSent from my phone')]:
+    go(base + '?share-text=' + quote(LONG + '\nOpen it in Smorgas Board: ' + link)); assert card.count() == 1; btn('Not now').click(); p.wait_for_timeout(500)
+    for method, label, value in [('website', 'Website link', link), ('text', 'Recipe text', LONG + '\nOpen it in Smorgas Board:\n' + link + '\nSent from my phone')]:
         ev("openRecipeImportSourcePicker('%s',true,true)" % method); p.wait_for_timeout(400); p.get_by_label(label, exact=True).last.fill(value); btn('Review recipe').click(); p.wait_for_timeout(900)
         assert card.count() == 1 and p.locator('.recipe-import-popup').count() == 0, method; p.go_back(); p.wait_for_timeout(600); assert card.count() == 0 and count() == n + 1, method
     ev("openRecipeImportSourcePicker('text',true,true)"); p.wait_for_timeout(300); p.get_by_label('Recipe text', exact=True).last.fill(link[:-30]); btn('Review recipe').click(); p.wait_for_timeout(500)
