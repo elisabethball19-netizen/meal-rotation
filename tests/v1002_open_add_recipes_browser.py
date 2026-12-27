@@ -2,7 +2,7 @@
 The whole name line and Open recipe (first in the arrow menu; not on one-time meals) open a recipe on Meals and Recipes; the Recipes page's floating +
 (place, stays while scrolling, hidden on Meals, while selecting, on an empty app) and its Add a recipe rows, each opened, X and Back; Save with no group asks
 (X keeps the draft open and saves nothing, none ticked = Unassigned), In rotation, Undo and Redo; the + inside a group does not ask;
-Edit recipe's import row is on top for a new or partly filled recipe and at the bottom as Import again on a complete one.
+Edit recipe's import row is on top for a new recipe and at the bottom of every saved one, as Import again when it is complete (S322).
 Run: python3 tests/v1002_open_add_recipes_browser.py (shots in /tmp/v1002)"""
 import json
 import threading
@@ -106,14 +106,19 @@ def run(b, base, name):
     assert last() == ['Filed Lentil Soup', 'Quick Pasta', True], last()
 
     # the + inside a group already knows its group
-    ev("()=>addRecipeToGroup('Sheet Pan',null,true)"); wait(700); p.locator('#name').fill('Inside group'); p.locator('#save').tap(); wait(900); assert ask.count() == 0 and last()[:2] == ['Inside group', 'Sheet Pan'], last()
+    ev("()=>addRecipeToGroup('Sheet Pan',null,true)"); wait(700); assert p.evaluate("()=>!!(document.querySelector('#editor .meal-card-import').compareDocumentPosition(document.querySelector('#name'))&4)"), 'on top while new'; p.locator('#name').fill('Inside group'); p.locator('#save').tap(); wait(900); assert ask.count() == 0 and last()[:2] == ['Inside group', 'Sheet Pan'], last()
 
-    # Import again only on a complete recipe
+    # the import row is at the bottom of every saved recipe; Import again only on a complete one
     def importer(find):
         ev('()=>{openEditor(meals.find(m=>m.name===%s).id,false)}' % json.dumps(find)); wait(900)
         r = p.evaluate("()=>{const i=document.querySelector('#editor .meal-card-import'),n=document.querySelector('#ingredients');return [i.classList.contains('import-again'),i.querySelector('.meal-card-import-label').textContent,!!(i.compareDocumentPosition(n)&4)]}"); return r
-    assert importer('Inside group') == [False, 'Import recipe', True] or importer('Inside group')[0] is False
-    p.go_back(); wait(700)
+    assert importer('Inside group') == [True, 'Import recipe', False]
+    p.locator('#editor .import-again').scroll_into_view_if_needed(); assert p.get_by_text('Fills in what’s missing.').is_visible(); shot('import-unfinished')
+    p.get_by_role('button', name='Paste a whole recipe').tap(); wait(400); d = p.locator('[role=dialog][aria-label="Paste recipe"]'); d.locator('textarea').fill(TEXT); d.get_by_role('button', name='Import pasted recipe').tap(); wait(900)
+    if p.locator('.whole-import-dialog').count(): p.get_by_role('button', name='Cancel import').tap(); wait(400)
+    else: assert 'lemon' in p.locator('#ingredients').input_value()
+    p.go_back(); wait(700); leave = p.locator('[role=dialog]', has_text='Save meal changes before closing?')
+    if leave.count(): leave.locator('button').nth(1).tap(); wait(700)
     assert importer('Lemon Garlic Chicken') == [True, 'Import again', False]
     p.locator('#editor .import-again').scroll_into_view_if_needed(); shot('import-again')
     p.get_by_role('button', name='Paste a whole recipe').tap(); wait(400); d = p.locator('[role=dialog][aria-label="Paste recipe"]'); d.locator('textarea').fill(TEXT.replace('1 lemon', '3 lemons')); d.get_by_role('button', name='Import pasted recipe').tap(); wait(600)

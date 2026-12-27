@@ -4203,7 +4203,7 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-title{margin:0 0 4px}.recipe-scale-units-choices>label:last-child{border-bottom:0!important}.recipe-scale-units-choices small{display:block;margin-top:2px;font-size:14px;color:#626262}
 #recipeViewer .recipe-units-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px;margin:0;padding-left:0;padding-right:0}
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
-/* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; Import again waits at the bottom of a finished recipe */
+/* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; the import row waits at the bottom of every saved recipe (v1049) */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
 .name-line-opens{cursor:pointer}
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 4px 14px #0006,0 1px 4px #0003!important;color:#333!important;display:grid;place-items:center}/* v1013 (her ask 2026-12-25 10:46 PM): white, a heavier shadow makes it stand out */
