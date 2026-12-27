@@ -1,6 +1,6 @@
 """v956 (O33): bulk cooking. Days set to Leftovers eat what the last cooking night made.
 Both app files at 360px: which night eats what, amounts and Shopping List, extra recipes, freeze and defrost to-dos, next week and rolling over,
-'Eat it on' circles in each day's own color, sizes changed by hand, Skip / Restore / Change meal, Next recipe, Bad leftovers, Undo, reload, odd saved data.
+'Eat the leftovers on' circles in each day's own color, sizes changed by hand, Skip / Restore / Change meal, Next recipe, Bad leftovers, Undo, reload, odd saved data.
 Run: python3 tests/v956_bulk_cooking_browser.py [index.html|meal-rotation-test.html] (360px shots in /tmp/v956)"""
 import sys
 from datetime import datetime, timezone
@@ -34,6 +34,7 @@ sb.fixture.HOOK += r'''window.bk={
  roll:()=>{moveOn=advanceMealPlanWeek(null,false,false,null,null,false);return bk.now()},order:()=>meals.filter(m=>m.cat==='Rice').map(m=>m.name.split(' ')[1]),
  color:d=>colorForDay(d),empty:(d)=>{leaveWeekEmpty([d],null,true);bk.show()},back:d=>{resumeWeekSlot([d],null,true);bk.show()},
  junk:v=>{const p=bk.plan();p.leftoverDaysV1=v;p.leftoverPicksV1=v;p.leftoverExtrasV1=v;p.leftoverCarryV1=v;saveActiveMealPlan();persist();renderList();return bk.now()},
+ stale:()=>{applyLeftoverPicks(leftoverLivePlan(activePlanId),false,{Sunday:'1'});for(const d of weekdays)applyDayGroupSequence(d,[groupIdentity('Rice',true)]);bk.show()},
  next1:()=>{rotationWeekOffset=1;renderList({readOnly:true})},edit:id=>{bk.show();openEditor(id,false)},bad:id=>meals.find(x=>x.id===id).badLeftovers===true
 };let moveOn;'''
 register(sb.fixture)
@@ -78,12 +79,16 @@ def run(b, name):
     # the scale window: each day's own color; the size follows the nights; one Undo step
     ev('bk.show()'); expand('Monday'); card('Monday').get_by_role('button', name='Scale', exact=True).click(); wait(); circle = lambda d: p.locator('.leftover-day-circle[aria-label=%s]' % d); size = p.get_by_label('Other multiplier')
     on = lambda: p.locator('.leftover-day-circle[aria-pressed=true]').evaluate_all('e=>e.map(x=>x.textContent)')
-    assert on() == ['Mon', 'Tue', 'Wed'] and size.input_value() == '3' and circle('Monday').is_disabled(); shot('scale')
-    for d in ('Monday', 'Tuesday', 'Wednesday'): assert circle(d).evaluate('(e,c)=>{const x=document.createElement("i");x.style.background=c;return e.style.background===x.style.background}', ev('d=>bk.color(d)', d)), d
-    assert circle('Friday').evaluate('e=>getComputedStyle(e).backgroundColor') == 'rgb(255, 255, 255)'; assert len({ev('d=>bk.color(d)', d) for d in ('Monday', 'Tuesday', 'Wednesday')}) == 3
+    assert on() == ['Tue', 'Wed'] and size.input_value() == '3' and circle('Monday').is_disabled(); assert p.locator('.leftover-eat-label').inner_text() == 'Eat the leftovers on'; shot('scale')
+    for d in ('Tuesday', 'Wednesday'): assert circle(d).evaluate('(e,c)=>{const x=document.createElement("i");x.style.background=c;return e.style.background===x.style.background}', ev('d=>bk.color(d)', d)), d
+    assert circle('Friday').evaluate('e=>getComputedStyle(e).backgroundColor') == 'rgb(255, 255, 255)'; assert len({ev('d=>bk.color(d)', d) for d in ('Tuesday', 'Wednesday')}) == 2
     box = p.locator('.leftover-day-circle').evaluate_all('e=>e.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})'); assert all(x[0] == x[1] and x[0] >= 34 for x in box), box
-    circle('Friday').click(); assert size.input_value() == '4'; circle('Tuesday').click(); assert size.input_value() == '3' and on() == ['Mon', 'Wed', 'Fri']; circle('Tuesday').click(); circle('Friday').click(); assert on() == ['Mon', 'Tue', 'Wed'] and size.input_value() == '3'
+    circle('Friday').click(); assert size.input_value() == '4'; circle('Tuesday').click(); assert size.input_value() == '3' and on() == ['Wed', 'Fri']; circle('Tuesday').click(); circle('Friday').click(); assert on() == ['Tue', 'Wed'] and size.input_value() == '3'
     p.get_by_role('button', name='Cancel', exact=True).last.click(); wait(); assert now() == saved
+    # S334: the row is only there in a week with leftovers nights, not after the last one went back to a group with an old pick still saved
+    ev('bk.stale()'); wait(); assert not now()['nights'] and ev('bk.top().leftoverPicksV1'), now()
+    expand('Monday'); card('Monday').locator('.shared-meal-actions').get_by_role('button', name='Scale', exact=True).click(); wait(); assert size.count() and p.locator('.leftover-eat-on').count() == 0; p.get_by_role('button', name='Cancel', exact=True).last.click(); wait()
+    ev('bk.seed()'); ev("bk.set({Monday:'Rice',Thursday:'Soup'})"); wait(); assert now() == saved, now()
     def scale(day, taps=(), value=None, week=True):
         ev('bk.show()'); expand(day); card(day).locator('.shared-meal-actions').get_by_role('button', name='Scale', exact=True).click(); wait()
         for d in taps: circle(d).click()
