@@ -728,7 +728,7 @@ function installRecipeTabReordering(view){
    for(const node of drag.ghost.querySelectorAll('[id]'))node.removeAttribute('id');drag.ghost.removeAttribute('data-recipe-tab-key');
    drag.ghost.style.cssText='position:fixed;top:'+box.top+'px;left:'+box.left+'px;width:'+box.width+'px;height:'+box.height+'px;z-index:8;pointer-events:none';view.cover.append(drag.ghost);item.classList.add('recipe-tab-dragging');
    if(source==='pointer')strip.setPointerCapture(pointer);drag.frame=requestAnimationFrame(frame);
-  },550);
+  },holdMs());
  };
  const move=(x,y)=>{
   const drag=gesture;if(!drag)return;const dx=x-drag.startX,dy=y-drag.startY;
@@ -1671,10 +1671,10 @@ function clearRecipeLinkGestures(view){
 function bindRecipeStepLongPress(view,button,token){
  if(!view.linkGestureEvents)view.linkGestureEvents=new AbortController();
  const signal=view.linkGestureEvents.signal;let timer=null,start=null,held=false,moved=false;
- const stop=()=>{clearTimeout(timer);view.linkGestureTimers?.delete(timer);timer=null};
+ const stop=()=>{clearTimeout(timer);view.linkGestureTimers?.delete(timer);timer=null;button.classList.remove('hold-edit-held')};
  button.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;stop();start={x:e.clientX,y:e.clientY};held=false;moved=false;
-  timer=setTimeout(()=>{held=true;view.linkGestureTimers?.delete(timer);view.suppressLinkGestureClick=true;beginRecipeLinkEdit(view,token)},550);view.linkGestureTimers.add(timer);
+  timer=setTimeout(()=>{held=true;view.linkGestureTimers?.delete(timer);view.suppressLinkGestureClick=true;button.classList.add('hold-edit-held');navigator.vibrate?.(15);/* S346: opens on letting go */},holdMs());view.linkGestureTimers.add(timer);
  },{signal});
  button.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>16){moved=true;held=false;stop()}},{signal,passive:true});
  button.addEventListener('pointerup',e=>{
@@ -1683,7 +1683,7 @@ function bindRecipeStepLongPress(view,button,token){
   held=false;
  },{signal});
  button.addEventListener('pointerleave',()=>{stop();start=null;held=false},{signal});
- button.addEventListener('pointercancel',()=>{stop();start=null;held=false},{signal});
+ button.addEventListener('pointercancel',()=>{stop();if(held)view.suppressLinkGestureClick=false;start=null;held=false},{signal});
  button.addEventListener('contextmenu',e=>e.preventDefault(),{signal});
 }
 function buildRecipeLinkIngredient(view,item,meal,multiplier,session){
@@ -2132,7 +2132,7 @@ function editPreparationTask(item){
 }
 function bindPreparationTaskPress(row,item){
  let timer=null,start=null,held=false;const stop=()=>{clearTimeout(timer);timer=null};
- row.addEventListener('pointerdown',event=>{if(event.button!==0)return;stop();held=false;start=null;if(event.target.closest('input'))return;start={x:event.clientX,y:event.clientY};timer=setTimeout(()=>{held=true},550)});
+ row.addEventListener('pointerdown',event=>{if(event.button!==0)return;stop();held=false;start=null;if(event.target.closest('input'))return;start={x:event.clientX,y:event.clientY};timer=setTimeout(()=>{held=true},holdMs())});
  row.addEventListener('pointermove',event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>16){stop();start=null}});
  row.addEventListener('pointerup',event=>{stop();if(start&&held){event.preventDefault();event.stopPropagation();editPreparationTask(item)}start=null});
  for(const event of ['pointercancel','pointerleave'])row.addEventListener(event,()=>{stop();start=null});
