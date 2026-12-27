@@ -12,12 +12,13 @@ let lowerOpenGroups=new Set();
 let activeTabMenuId=null;
 function captureSettingsDraft(){
  saveActiveMealPlan();
- return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,showLastCooked,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,manualRecipeOrdering,showMealPlanTabs,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes,plannedMeals:localStorage.getItem(PLANNED_MEALS_KEY)/* S317 */});
+ return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,holdTime:holdTime(),showLastCooked,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,manualRecipeOrdering,showMealPlanTabs,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes,plannedMeals:localStorage.getItem(PLANNED_MEALS_KEY)/* S317 */});
 }
 function restoreSettingsDraft(json){
  if(!json)return;
  const state=JSON.parse(json);if(state.familyTastes)saveFamilyTastes(state.familyTastes);if(Object.hasOwn(state,'plannedMeals')){if(state.plannedMeals===null)localStorage.removeItem(PLANNED_MEALS_KEY);else localStorage.setItem(PLANNED_MEALS_KEY,state.plannedMeals)}
  makeAheadDisplayPrefs.showMakeAheadReminders=state.showMakeAheadReminders!==false;for(const key of ['automaticMarinating','automaticDefrost','automaticSourdough'])if(typeof state[key]==='boolean')makeAheadDisplayPrefs[key]=state[key];saveMakeAheadDisplayPrefs();
+ if(state.holdTime)setHoldTime(state.holdTime);
  if(['normal','large','extra'].includes(state.mealTextSize)){mealTextSize=state.mealTextSize;localStorage.setItem(mealTextSizeKey,mealTextSize);applyMealTextSize()}
  weekdayCategories=JSON.parse(JSON.stringify(state.weekdayCategories));weekdayMealOverrides={...state.weekdayMealOverrides};weekdayRecipeFilters=JSON.parse(JSON.stringify(state.weekdayRecipeFilters||{}));
  weekdayColors={...state.weekdayColors};pinnedCats=[...state.pinnedCats];expandedCats=[...state.expandedCats];
@@ -99,7 +100,7 @@ window.addEventListener('popstate',event=>{
 },true);
 function bindGroupControlLabel(button){
  let timer=null,tip=null,start=null,held=false;const clear=()=>{clearTimeout(timer);tip?.remove();tip=null};
- button.addEventListener('pointerdown',e=>{if(e.button!==0)return;clear();held=false;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{held=true;tip=document.createElement('div');tip.className='group-control-label';tip.setAttribute('role','tooltip');tip.textContent=button.getAttribute('aria-label');const box=button.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-150,box.left))+'px';tip.style.top=Math.min(innerHeight-40,box.bottom+5)+'px';document.body.append(tip)},550)});
+ button.addEventListener('pointerdown',e=>{if(e.button!==0)return;clear();held=false;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{held=true;tip=document.createElement('div');tip.className='group-control-label';tip.setAttribute('role','tooltip');tip.textContent=button.getAttribute('aria-label');const box=button.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-150,box.left))+'px';tip.style.top=Math.min(innerHeight-40,box.bottom+5)+'px';document.body.append(tip)},holdMs())});
  button.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){clear();start=null}});button.addEventListener('pointerup',()=>{clearTimeout(timer);setTimeout(clear,900)});button.addEventListener('pointercancel',clear);button.addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopImmediatePropagation()}clear()},true);button.addEventListener('contextmenu',e=>e.preventDefault());
 }
 const groupDialogStack=[];let groupHistoryClosing=false,groupSelectionExitPending=false,groupHistorySettled=Promise.resolve(),resolveGroupHistory=null;
@@ -828,7 +829,7 @@ function planCardDetails(plan,entry,preview=false,tasks=null){
 function bindMealNamePress(name,entry,context=null){
  const meal=meals.find(meal=>String(meal.id)===String(entry.meal.id))||entry.meal;let timer=null,start=null,held=false;
  name.style.touchAction='pan-y';name.style.userSelect='none';
- name.onpointerdown=e=>{if(e.button!==0)return;held=false;start={x:e.clientX,y:e.clientY,scroll:scrollY};timer=setTimeout(()=>{if(start&&Math.abs(scrollY-start.scroll)<3)held=true},550)};
+ name.onpointerdown=e=>{if(e.button!==0)return;held=false;start={x:e.clientX,y:e.clientY,scroll:scrollY};timer=setTimeout(()=>{if(start&&Math.abs(scrollY-start.scroll)<3)held=true},holdMs())};
  name.onpointermove=e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){clearTimeout(timer);start=null;held=false}};
  name.onpointerup=e=>{clearTimeout(timer);if(start&&held){e.preventDefault();/* Inline actions replace the old held-name editor. */}start=null};
  for(const event of ['pointerleave','pointercancel'])name.addEventListener(event,()=>{clearTimeout(timer);start=null;held=false});
@@ -1029,7 +1030,11 @@ const sizeWrap=document.createElement('div');sizeWrap.className='meal-text-size-
 const sizeLabel=document.createElement('span');sizeLabel.className='meal-text-size-label';sizeLabel.textContent='Text Size';
 const sizeSet=document.createElement('fieldset');sizeSet.className='text-size-options';sizeSet.setAttribute('aria-label','Text Size');
 for(const [value,label] of [['normal','Normal'],['large','Large'],['extra','Extra Large']]){const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='mealTextSize';radio.value=value;radio.checked=mealTextSize===value;radio.onchange=()=>{if(!radio.checked)return;mealTextSize=value;localStorage.setItem(mealTextSizeKey,mealTextSize);applyMealTextSize()};row.append(radio,document.createTextNode(label));sizeSet.append(row)}
-sizeWrap.append(sizeLabel,sizeSet);subs.general.content.prepend(sizeWrap);
+sizeWrap.append(sizeLabel,sizeSet);
+const holdWrap=document.createElement('div');holdWrap.className='meal-text-size-setting hold-time-setting';{const label=document.createElement('span');label.className='meal-text-size-label';label.textContent='Hold time';const set=document.createElement('fieldset');set.className='text-size-options';set.setAttribute('aria-label','Hold time');
+ for(const [value,text]of [['short','Short'],['medium','Medium'],['long','Long']]){const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='holdTime';radio.value=value;radio.checked=holdTime()===value;radio.onchange=()=>{if(radio.checked)setHoldTime(value)};row.append(radio,document.createTextNode(text));set.append(row)}
+ holdWrap.append(label,set,holdTryBox())}
+subs.general.content.prepend(sizeWrap,holdWrap);
 subs.refresh();const groceriesGroup=groceriesSettingsGroup();panel.append(groceriesGroup,displayGroup.details,aiGroup.details);/* v958: Groceries is its own section */
 recipeBulkBackupAPI={capture:captureBackupStorage,validate:validateBackupStorage,restore:restoreBackupStorage};
 let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
@@ -1293,7 +1298,7 @@ function renderMenu(){let box=$('catmenu');if(!box)return;box.innerHTML='';if(!s
     stopTimer();pressActive=true;ingredientHeld=false;
     // Recognize the long press, but don't create the popup beneath a finger
     // that is still pressed. That could start a second ingredient-row gesture.
-    timer=setTimeout(()=>{if(pressActive)ingredientHeld=true},550);
+    timer=setTimeout(()=>{if(pressActive)ingredientHeld=true},holdMs());
   });
   name.addEventListener('pointerup',e=>{
     stopTimer();
@@ -1833,7 +1838,7 @@ function bindWeekMealGestures(row,name,day,entry,openRecipe,openEmpty=null){
  const begin=(e,x,y,source,id)=>{
   if(press||e.target.closest('button,input,a,select')&&!e.target.closest('.mealname,.top-meal-inline-category'))return;
   press={x,y,source,id,phase:'pending',scroll:scrollY,ordered:null,onName:!!e.target.closest('.mealname')};
-  const current=press;current.timer=setTimeout(()=>{if(press===current&&Math.abs(scrollY-current.scroll)<3)current.phase='held'},550);
+  const current=press;current.timer=setTimeout(()=>{if(press===current&&Math.abs(scrollY-current.scroll)<3)current.phase='held'},holdMs());
  };
  const move=(e,x,y)=>{
   if(!press)return;const distance=Math.hypot(x-press.x,y-press.y);
@@ -2803,7 +2808,7 @@ function rollExtraMeals(plans){
 function installExtraMealDragging(card,plan){
  const rows=card.querySelector('.inline-side-rows');if(!rows)return;let g=null,suppress=false;
  const point=e=>e.touches?.[0]||e.changedTouches?.[0]||e;
- const start=e=>{if(e.button>0||g)return;const row=e.target.closest('.extra-meal-row');if(!row||e.target.closest('.extra-meal-pin,.extra-meal-pin-mark,.extra-meal-remove,.side-arrow-toggle,input,.inline-side-body'))return;const p=point(e);g={row,x:p.clientX,y:p.clientY,phase:'wait',timer:setTimeout(()=>{if(!g||g.phase!=='wait')return;g.phase='drag';const r=row.getBoundingClientRect();const ghost=row.cloneNode(true);ghost.classList.add('master-group-drag-ghost','extra-meal-ghost');ghost.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;z-index:13000;pointer-events:none;background:#eef3ef;border-radius:8px';document.body.append(ghost);g.ghost=ghost;g.dy=g.y-r.top;row.classList.add('master-group-dragging');navigator.vibrate?.(15)},450)}};
+ const start=e=>{if(e.button>0||g)return;const row=e.target.closest('.extra-meal-row');if(!row||e.target.closest('.extra-meal-pin,.extra-meal-pin-mark,.extra-meal-remove,.side-arrow-toggle,input,.inline-side-body'))return;const p=point(e);g={row,x:p.clientX,y:p.clientY,phase:'wait',timer:setTimeout(()=>{if(!g||g.phase!=='wait')return;g.phase='drag';const r=row.getBoundingClientRect();const ghost=row.cloneNode(true);ghost.classList.add('master-group-drag-ghost','extra-meal-ghost');ghost.style.cssText='position:fixed;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;z-index:13000;pointer-events:none;background:#eef3ef;border-radius:8px';document.body.append(ghost);g.ghost=ghost;g.dy=g.y-r.top;row.classList.add('master-group-dragging');navigator.vibrate?.(15)},holdMs())}};
  const move=e=>{if(!g)return;const p=point(e);if(g.phase==='wait'){if(Math.abs(p.clientX-g.x)>8||Math.abs(p.clientY-g.y)>8){clearTimeout(g.timer);g=null}return}if(e.cancelable)e.preventDefault();g.ghost.style.top=(p.clientY-g.dy)+'px';
   const others=[...rows.querySelectorAll(':scope>.extra-meal-row')].filter(r=>r!==g.row);let before=null;for(const r of others){const b=r.getBoundingClientRect();if(p.clientY<b.top+b.height/2){before=r;break}}if(before)rows.insertBefore(g.row,before);else rows.append(g.row)};
  const end=()=>{if(!g)return;clearTimeout(g.timer);const drag=g;g=null;if(drag.phase!=='drag')return;drag.ghost.remove();drag.row.classList.remove('master-group-dragging');suppress=true;setTimeout(()=>{suppress=false},400);
@@ -2864,6 +2869,12 @@ function setSlotPin(plan,item,on){
 }
 function pinSvgMarkup(filled,size){return '<svg viewBox="-3 -3 30 30" width="'+size+'" height="'+size+'" fill="'+(filled?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 12)"><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/><path d="M12 17v5" fill="none"/></g></svg>'}/* v731 (S59): the same pin as the meal cards */
 /* v731 (S40): with the action labels hidden, holding an icon names it (reuses the app's toast); the release does not trigger the action */
+/* S346: a spot in Settings to try the hold time; nothing opens */
+function holdTryBox(){const box=document.createElement('button');box.type='button';box.className='hold-try';const usual='Hold here to try it';box.textContent=usual;let timer=null,back=null,held=false,on=false;
+ const say=text=>{clearTimeout(back);box.textContent=text;back=setTimeout(()=>{box.textContent=usual},1600)};
+ box.onpointerdown=()=>{clearTimeout(back);clearTimeout(timer);box.textContent=usual;held=false;on=true;timer=setTimeout(()=>{held=true;box.classList.add('hold-edit-held');box.textContent='Now let go';navigator.vibrate?.(15)},holdMs())};
+ const end=done=>{if(!on)return;on=false;clearTimeout(timer);box.classList.remove('hold-edit-held');if(done)say(held?'That was a hold':'That was a tap');else box.textContent=usual};
+ box.onpointerup=()=>end(true);box.onpointercancel=()=>end(false);box.oncontextmenu=e=>e.preventDefault();return box}
 /* S340 (her ask 2026-12-27 8:28 AM Boise): hold any item on any page and let go to edit it, with the same hold as the Shopping List (S307): 550 ms, a short buzz,
    the same light look, and nothing happens once the finger moves, so hold and move still drags. A row names its window with holdToEdit(row,open); the nearest one under
    the finger wins, and holdToEdit(row,null) marks a row that has nothing to edit. Icons, links and the opened row's action buttons keep what they do.
@@ -2880,7 +2891,7 @@ function holdToEditRecipe(el,meal,first=null){return holdToEdit(el,meal&&!meal.d
   const button=target.closest('button,[role="button"]');return !button||button===row||button.contains(row)||button.matches(HOLD_EDIT_NAMES)?row:null};
  const stop=()=>{if(!press)return null;const was=press;press=null;clearTimeout(was.timer);was.row.classList.remove('hold-edit-held');return was};
  document.addEventListener('pointerdown',e=>{quiet=0;stop();if(!e.isPrimary||e.button!==0)return;const row=holderOf(e.target);if(!row)return;
-  const mine=press={row,id:e.pointerId,x:e.clientX,y:e.clientY,nowX:e.clientX,nowY:e.clientY,far:0,scroll:scrollY,held:false};mine.timer=setTimeout(()=>{if(press!==mine)return;if(Math.abs(scrollY-mine.scroll)>3||!row.isConnected){stop();return}mine.held=true;if(mine.far>8){/* every drag has given up by now */mine.x=mine.nowX;mine.y=mine.nowY;mine.far=0}row.classList.add('hold-edit-held');navigator.vibrate?.(15)},550)},true);
+  const mine=press={row,id:e.pointerId,x:e.clientX,y:e.clientY,nowX:e.clientX,nowY:e.clientY,far:0,scroll:scrollY,held:false};mine.timer=setTimeout(()=>{if(press!==mine)return;if(Math.abs(scrollY-mine.scroll)>3||!row.isConnected){stop();return}mine.held=true;if(mine.far>8){/* every drag has given up by now */mine.x=mine.nowX;mine.y=mine.nowY;mine.far=0}row.classList.add('hold-edit-held');navigator.vibrate?.(15)},holdMs())},true);
  document.addEventListener('touchstart',e=>{if(e.touches.length>1)stop()},{capture:true,passive:true});
  document.addEventListener('pointermove',e=>{if(!press||e.pointerId!==press.id)return;press.nowX=e.clientX;press.nowY=e.clientY;press.far=Math.max(press.far,Math.hypot(e.clientX-press.x,e.clientY-press.y));if(press.far>16)stop()},true);
  document.addEventListener('pointercancel',stop,true);window.addEventListener('blur',stop);
@@ -2892,7 +2903,7 @@ function holdToEditRecipe(el,meal,first=null){return holdToEdit(el,meal&&!meal.d
 (function installActionNameTip(){
  const sel='.shared-meal-action-grid>button,.side-action-grid>button,.group-inline-actions>button';let timer=null,start=null,fired=false;
  const cancel=()=>{clearTimeout(timer);timer=null},active=target=>document.body.classList.contains('hide-action-labels')&&target?.closest?.(sel);
- document.addEventListener('pointerdown',e=>{fired=false;cancel();if(e.pointerType==='mouse')return;const btn=active(e.target);if(!btn)return;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{timer=null;const name=(btn.querySelector(':scope>span')?.textContent||btn.getAttribute('aria-label')||btn.title||'').trim();if(name){fired=true;aiToast(name,{plain:true})}},450)},true);
+ document.addEventListener('pointerdown',e=>{fired=false;cancel();if(e.pointerType==='mouse')return;const btn=active(e.target);if(!btn)return;start={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{timer=null;const name=(btn.querySelector(':scope>span')?.textContent||btn.getAttribute('aria-label')||btn.title||'').trim();if(name){fired=true;aiToast(name,{plain:true})}},holdMs())},true);
  document.addEventListener('pointermove',e=>{if(timer&&start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>8)cancel()},true);
  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{cancel();if(fired)setTimeout(()=>document.getElementById('aiToast')?.remove(),900)},true);/* the name goes about 1 s after release */
  document.addEventListener('click',e=>{if(fired){fired=false;e.stopPropagation();e.preventDefault()}},true);
@@ -3510,7 +3521,7 @@ function moveMasterCategoryMeal(m,direction,singleStep){
 }
 function bindMasterCategoryMove(button,m,direction,onMove=singleStep=>moveMasterCategoryMeal(m,direction,singleStep)){
  let timer=null,held=false;
- button.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;held=false;clearTimeout(timer);timer=setTimeout(()=>{held=true},500)});
+ button.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;held=false;clearTimeout(timer);timer=setTimeout(()=>{held=true},holdMs())});
  button.addEventListener('pointerup',e=>{clearTimeout(timer);if(held){e.preventDefault();e.stopPropagation();onMove(true)}});
  ['pointercancel','pointerleave'].forEach(ev=>button.addEventListener(ev,()=>clearTimeout(timer)));
  button.addEventListener('click',e=>{if(held){e.preventDefault();e.stopImmediatePropagation();held=false;return}onMove(false)},true);
@@ -4895,7 +4906,7 @@ function installUpNextDragging(wrap){
  const begin=(target,x,y,source,id)=>{
   suppressClick=false;const row=eligible(target);if(!row)return;
   const drag={row,source,id,startX:x,startY:y,y,previousY:y,scroll:scrollY,phase:target.closest('.organize-drag-handle')?'held':'pending'};gesture=drag;
-  drag.timer=setTimeout(()=>{if(gesture===drag&&drag.phase==='pending')drag.phase=Math.abs(scrollY-drag.scroll)>3?'scroll':'held'},550);
+  drag.timer=setTimeout(()=>{if(gesture===drag&&drag.phase==='pending')drag.phase=Math.abs(scrollY-drag.scroll)>3?'scroll':'held'},holdMs());
  };
  const move=(x,y,event)=>{
   const drag=gesture;if(!drag)return;const distance=Math.hypot(x-drag.startX,y-drag.startY);
@@ -5813,7 +5824,7 @@ function bindTabGestures(button,id,bar,{ids:savedIds,save,manage,redraw}){
  const edge=()=>{if(!press?.drag)return;const box=bar.getBoundingClientRect(),delta=press.x<box.left+35?-8:press.x>box.right-35?8:0;if(delta){bar.scrollLeft+=delta;reorderAt(press.x)}frame=requestAnimationFrame(edge)};
  const finish=(event,cancel=false)=>{if(!press)return;const {held,drag,ids}=press;reset();if(held){mealSlotSuppressClickUntil=performance.now()+450;if(event?.cancelable)event.preventDefault();event?.stopPropagation()}if(cancel){if(held)redraw();return}if(drag){save(ids);redraw()}else if(held)requestAnimationFrame(()=>{if(button.isConnected)manage()})};
  const move=(event,x,y)=>{if(!press)return;press.x=x;const dx=x-press.startX,dy=y-press.startY;if(!press.held){if(Math.hypot(dx,dy)>10)reset();return}if(event.cancelable)event.preventDefault();if(!press.drag&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){press.drag=true;bar.querySelector('[data-tab="'+id+'"]').style.opacity='.6';edge()}if(press.drag)reorderAt(x)};
- const begin=(event,x,y,touchId=null)=>{if(press)return;events=new AbortController();press={x,startX:x,startY:y,held:false,drag:false,ids:savedIds(),touchId,pointerId:event.pointerId};press.timer=setTimeout(()=>{if(!press)return;press.held=true;if(touchId===null)bar.setPointerCapture?.(event.pointerId)},550);
+ const begin=(event,x,y,touchId=null)=>{if(press)return;events=new AbortController();press={x,startX:x,startY:y,held:false,drag:false,ids:savedIds(),touchId,pointerId:event.pointerId};press.timer=setTimeout(()=>{if(!press)return;press.held=true;if(touchId===null)bar.setPointerCapture?.(event.pointerId)},holdMs());
   if(touchId!==null){
    // Native touch events keep their original target while Android transfers/cancels
    // implicit pointer capture. They also let ordinary swipes scroll before the hold.
@@ -6456,16 +6467,16 @@ function shoppingLinkNode(text,refresh=()=>renderList(),store){
  const name=shoppingSearchName(text);if(!shoppingLinksOn()||!name)return null;
  const storeName=store?store.name:shoppingStoreName(),at=storeName?' at '+storeName:'',saved=shoppingProducts()[shoppingProductKey(name,store)],a=document.createElement('a');a.className='iconbtn grocery-shopping-link'+(saved?' has-product':'');a.href=saved||shoppingSearchUrl(name,store);a.target='_blank';a.rel='noopener noreferrer';
  a.setAttribute('aria-label',saved?'Open your usual '+name+at+'. Press and hold to change.':'Find '+name+at+'. Press and hold to save your usual product.');a.title=saved?'Your usual product (press and hold to change)':'Find'+at+' (press and hold to save a product)';
- let timer=null,held=false,start=null;
+ let timer=null,held=false,start=null,ready=false;
  const openEditor=()=>{if(held)return;held=true;clearTimeout(timer);openShoppingProductEditor(name,refresh,store)};
- const begin=(x,y)=>{held=false;start={x,y};clearTimeout(timer);timer=setTimeout(openEditor,500)};
- const cancel=()=>{clearTimeout(timer);start=null};
+ const begin=(x,y)=>{held=false;start={x,y};clearTimeout(timer);timer=setTimeout(()=>{ready=true;a.classList.add('hold-edit-held');navigator.vibrate?.(15)},holdMs())};
+ const cancel=()=>{clearTimeout(timer);start=null;ready=false;a.classList.remove('hold-edit-held')},release=event=>{const open=ready;cancel();if(open){if(event.cancelable)event.preventDefault();openEditor()}};/* S346: it opens on letting go, so a scroll that starts with a rest opens nothing */
  a.addEventListener('touchstart',event=>{const t=event.touches[0];begin(t.clientX,t.clientY)},{passive:true});
- a.addEventListener('touchmove',event=>{const t=event.touches[0];if(start&&Math.hypot(t.clientX-start.x,t.clientY-start.y)>10)cancel()},{passive:true});
- a.addEventListener('touchend',cancel);a.addEventListener('touchcancel',()=>clearTimeout(timer));
+ a.addEventListener('touchmove',event=>{const t=event.touches[0];if(start&&Math.hypot(t.clientX-start.x,t.clientY-start.y)>16)cancel()},{passive:true});
+ a.addEventListener('touchend',release,{passive:false});a.addEventListener('touchcancel',cancel);
  a.addEventListener('mousedown',event=>{if(event.button===0)begin(event.clientX,event.clientY)});
- a.addEventListener('mouseup',cancel);a.addEventListener('mouseleave',cancel);
- a.addEventListener('contextmenu',event=>{event.preventDefault();openEditor()});
+ a.addEventListener('mouseup',release);a.addEventListener('mouseleave',cancel);
+ a.addEventListener('contextmenu',event=>{event.preventDefault();if(!start)openEditor()});
  a.draggable=false;a.addEventListener('dragstart',event=>event.preventDefault());
  a.addEventListener('click',event=>{event.stopPropagation();if(held){event.preventDefault();held=false}});
  a.innerHTML=saved?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 11.6V20h14v-8.4"/><path d="M10 20v-4.5h4V20"/></svg>';return a;
@@ -6605,7 +6616,7 @@ function openTopIngredientChooser(meal,options={}){
         if(e.target===cb||(e.pointerType==='mouse'&&e.button!==0))return;
         sx=e.clientX;sy=e.clientY;tracking=true;held=false;
         cancelHold();
-        holdTimer=setTimeout(()=>{if(!tracking)return;held=true;tracking=false;editGroceryIngredient(index,line)},550);
+        holdTimer=setTimeout(()=>{if(!tracking)return;held=true;tracking=false;editGroceryIngredient(index,line)},holdMs());
       },{passive:true});
       label.addEventListener('pointermove',e=>{
         if(tracking&&(Math.abs(e.clientX-sx)>12||Math.abs(e.clientY-sy)>12))cancelHold();

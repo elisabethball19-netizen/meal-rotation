@@ -450,6 +450,12 @@ weekdayColors={...weekdayColorDefaults};saveWeekdayColors();
 // Meal-plan tabs: keep this plan's weekday selection and individual meal overrides separate.
 
 // Saved globally, independently of recipes and meal-plan tabs.
+/* S346 (her ask 2026-12-27 9:31 AM: tap hold times are too long for her): how long a hold takes, for every hold in the app. Settings > Display > General > Hold time.
+   Task Planner reads and writes the same key, so one choice counts in both apps; it stays with the phone, not in backups. */
+const HOLD_TIME_KEY='sharedHandoffV1:holdTime',HOLD_TIMES={short:300,medium:550,long:800};
+function holdTime(){try{const v=localStorage.getItem(HOLD_TIME_KEY);return HOLD_TIMES[v]?v:'medium'}catch(e){return 'medium'}}
+function holdMs(){return HOLD_TIMES[holdTime()]}
+function setHoldTime(value){if(HOLD_TIMES[value])localStorage.setItem(HOLD_TIME_KEY,value)}
 const mealTextSizeKey='mealRotationTextSizeV1';
 let mealTextSize=localStorage.getItem(mealTextSizeKey)||'normal';
 if(!['normal','large','extra'].includes(mealTextSize))mealTextSize='normal';
@@ -775,7 +781,7 @@ function installMasterGroupDragging(wrap,reset){
  };
  const begin=(target,x,y,source,id)=>{
   suppressClick=false;const card=eligible(target);if(!card||editId!==null||document.querySelector('[role="dialog"]'))return;
-  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending',blocked:weekdayLocked(card.parentElement,card)};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),550);
+  const drag={card,category:card.dataset.category,source,id,startX:x,startY:y,y,previousY:y,originalScroll:scrollY,phase:'pending',blocked:weekdayLocked(card.parentElement,card)};gesture=drag;if(target.closest('.organize-drag-handle'))activate(drag);else drag.timer=setTimeout(()=>activate(drag),holdMs());
  };
  const move=(x,y,event)=>{
   const drag=gesture;if(!drag)return;
