@@ -39,7 +39,7 @@ def run(browser, name):
     more = p.get_by_role('button', name='More grocery options'); group = p.get_by_role('button', name='Group by meal', exact=True); one = p.get_by_role('button', name='Show as one list', exact=True)
     assert p.locator('.grocery-title-actions>button').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Add grocery item', 'More grocery options']
     before = p.get_by_role('button', name='Add grocery item').bounding_box()
-    assert not group.count(); more.click(); wait(); shot('menu-one-list'); group.click(); wait(); assert not p.locator('#aiToast').count() and not sheet.count()  # S315: in the three dots
+    assert not group.count(); more.click(); wait(); shot('menu-one-list'); group.click(); wait(); assert not p.locator('#aiToast').count() and not sheet.count()  # S316: in the three dots
     assert get('mealRotationGroceryViewV1') == 'meal' and p.locator('.grocery-meal-section').count() > 0 and p.get_by_role('button', name='Add grocery item').bounding_box() == before
     shot('by-meal'); draw(); assert p.locator('.grocery-meal-section').count() > 0
     more.click(); assert 'store icon' not in sheet.inner_text().lower() and 'Group by' not in sheet.inner_text() and one.is_visible(); shot('menu')
