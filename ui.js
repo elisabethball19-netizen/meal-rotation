@@ -5350,7 +5350,7 @@ function recipesTabList(){return [['groups','Groups'],['all','All recipes'],['no
 /* the editor, a selection, reordering and the tutorials all work inside the groups, whatever tab is picked */
 function recipesTab(){if(editId!==null||recipesEditorHost||recipeBulkMode||groupReorderState||tourStaging||mealTour&&!mealTour.ending)return 'groups';let tab='';try{tab=localStorage.getItem(RECIPES_TAB_KEY)}catch(e){}return recipesTabList().some(([key])=>key===tab)?tab:'groups'}
 function setRecipesTab(tab){try{localStorage.setItem(RECIPES_TAB_KEY,tab)}catch(e){}markRecipesUsed()}
-/* v1064 (O50, her ask 2026-12-27 6:36 AM): an hour or more after the Recipes page was last used, it opens on Groups again; sooner, on the tab it was left on. Checked only when the page is opened, so it never changes under her */
+/* v1066 (O50, her ask 2026-12-27 6:36 AM): an hour or more after the Recipes page was last used, it opens on Groups again; sooner, on the tab it was left on. Checked only when the page is opened, so it never changes under her */
 function markRecipesUsed(){try{localStorage.setItem(RECIPES_USED_KEY,String(Date.now()))}catch(e){}}
 function resetStaleRecipesTab(){let used=0;try{used=Number(localStorage.getItem(RECIPES_USED_KEY))||0}catch(e){}if(Date.now()-used>=IDLE_RETURN_MS)setRecipesTab('groups')}
 resetStaleRecipesTab();
