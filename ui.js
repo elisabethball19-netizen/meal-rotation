@@ -3329,7 +3329,6 @@ function openGroceryMoreMenu(expandAll,expandState){
  const open=expandState?expandState():{allOpen:false,allClosed:false};
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
  row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
- row('<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>','Master grocery list',()=>openIngredientMaster());/* v668 */
  row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),localStorage.getItem('mealRotationGroceryViewV1')==='meal'||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S310: only the one-list view merges */
  row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store sections',()=>openStoreOrder(()=>renderList({readOnly:true})));/* O40 */
  if(removedGroceriesShown().length)row('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','Put back removed items',()=>putBackRemovedGroceries(()=>renderList({readOnly:true})));/* S307 */
@@ -4578,7 +4577,7 @@ function howWasItAfterAiAdjust(original){if(original?.triedFeedbackV1?.answer!==
 function howWasItAiLines(){const seen=new Set(),out=[];for(const m of meals){const f=m.triedFeedbackV1,k=String(m.name||'').trim().toLowerCase();if(!f||f.answer==='no'||!k||seen.has(k))continue;seen.add(k);out.push([String(f.date||''),'- '+m.name+': '+({loved:'loved it',keep:'liked it',adjust:'good, but needs changes'}[f.answer]||'tried it')+(f.note?' ('+f.note+')':'')])}return out.sort((a,b)=>b[0].localeCompare(a[0])).slice(0,20).map(x=>x[1])}
 function removeRecipeDislike(dislikeId){snapshot();writeRecipeBinList('mealRotationRecipeDislikesV1',recipeDislikes().filter(item=>item.id!==dislikeId))}
 /* Settings > Groceries (v958, her ask 2026-12-24): the grocery lists (they were Settings > Master lists, her ask 2026-12-20) and then the
-   grocery settings (they were in Display). A list opens the same window as Groceries > More; that window saves on its own check, so
+   grocery settings (they were in Display). The master grocery list and Stores are only here (out of the Shopping List's three dots, her asks 2026-12-26); each window saves on its own check, so
    Settings' own check and X don't touch it. */
 function groceriesSettingsGroup(){
  const group=makeSettingsGroup('groceries','Groceries');

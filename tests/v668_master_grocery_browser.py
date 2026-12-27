@@ -143,10 +143,11 @@ def run(browser, name):
     # a scheduled meal gets it on its groceries too, without a second note (the item is already on the master list)
     ev("mg.setSaved(2,['1 cup rice','1 lb chicken'])"); ev("mg.addLine(2,'2 limes')"); p.wait_for_timeout(1500)
     assert '2 limes' in ev('mg.uses(2)') and p.locator('#aiToast').count() == 0, ev('mg.uses(2)')
-    # Groceries ... menu has the entry
+    # it is in Settings > Groceries, no longer in the Groceries ... menu
     ev('mg.groceries()'); p.wait_for_timeout(400)
     p.get_by_role('button', name='More grocery options').first.click(); p.wait_for_timeout(300)
-    entry = p.get_by_role('button', name='Master grocery list')
+    entry = p.get_by_role('button', name='Master grocery list'); assert entry.count() == 0
+    p.go_back(); p.wait_for_timeout(700); p.click('#settings'); p.wait_for_timeout(300); p.locator('[data-settings-group=groceries] > summary').click(); p.wait_for_timeout(200)
     assert entry.count() == 1
     shot(p, name, '4-menu')
     entry.click(); p.wait_for_timeout(400)

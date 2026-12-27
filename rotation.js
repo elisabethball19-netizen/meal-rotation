@@ -1233,7 +1233,7 @@ function openHelpModal(){
   ['Tap a section name','Tap a name like Produce to close that section, and again to open it.'],
   ['Your store’s sections',['When items are in store sections, hold an item or a section name and drag it. The app remembers the order. Tap ',art(appIconSvg.more),' and Store sections to add, rename or delete one.']],
   ['More than one store',['In Settings, open Groceries, then Stores, and name the stores you shop at. Your list then has a tab for each store, and each tab has its own sections. To move one item, hold it and pick its store. To move several, tick them on the All tab. The app remembers them for next time.']],
-  ['Master grocery list',['Tap ',art(appIconSvg.more),' to find it. Choose once which ingredients you buy and which you always have at home.']],
+  ['Master grocery list','In Settings, open Groceries to find it. Choose once which ingredients you buy and which you always have at home.'],
   ['Store links','Turn them on in Settings, under Groceries, to look up each item at your store.']
  ]:page==='ai'?[
   ['Choose your AI','In Settings, under Ask AI, pick the AI app you use.'],
