@@ -1676,7 +1676,7 @@ function bindRecipeStepLongPress(view,button,token){
   if(e.button!==0)return;stop();start={x:e.clientX,y:e.clientY};held=false;moved=false;
   timer=setTimeout(()=>{held=true;view.linkGestureTimers?.delete(timer);view.suppressLinkGestureClick=true;beginRecipeLinkEdit(view,token)},550);view.linkGestureTimers.add(timer);
  },{signal});
- button.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){moved=true;held=false;stop()}},{signal,passive:true});
+ button.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>16){moved=true;held=false;stop()}},{signal,passive:true});
  button.addEventListener('pointerup',e=>{
   stop();if(!start)return;start=null;
   if(held||moved){e.preventDefault();e.stopPropagation();view.suppressLinkGestureClick=true;if(held&&!moved)beginRecipeLinkEdit(view,token)}
@@ -2133,7 +2133,7 @@ function editPreparationTask(item){
 function bindPreparationTaskPress(row,item){
  let timer=null,start=null,held=false;const stop=()=>{clearTimeout(timer);timer=null};
  row.addEventListener('pointerdown',event=>{if(event.button!==0)return;stop();held=false;start=null;if(event.target.closest('input'))return;start={x:event.clientX,y:event.clientY};timer=setTimeout(()=>{held=true},550)});
- row.addEventListener('pointermove',event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10){stop();start=null}});
+ row.addEventListener('pointermove',event=>{if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>16){stop();start=null}});
  row.addEventListener('pointerup',event=>{stop();if(start&&held){event.preventDefault();event.stopPropagation();editPreparationTask(item)}start=null});
  for(const event of ['pointercancel','pointerleave'])row.addEventListener(event,()=>{stop();start=null});
  row.addEventListener('click',event=>{if(held){event.preventDefault();event.stopImmediatePropagation();held=false}},true);
