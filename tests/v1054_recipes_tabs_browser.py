@@ -2,7 +2,7 @@
 search, filter and sort. Both app files at 360px: which icons each tab has, one row per recipe with its groups in grey, every sort (what can't be placed is
 last), the tab and sort remembered after a reload, the row's arrow and actions, Edit recipe closed with X, Save, Back and Delete (same tab, same place),
 Undo, a recipe added from the +, what opens a group lands on Groups, selection, reordering, the tutorials and help, long names and an empty app,
-and the slot for Kitchen notes. Nothing is saved with the recipes.
+and the Kitchen notes tab. Nothing is saved with the recipes.
 Run: python3 tests/v1054_recipes_tabs_browser.py  (shots in /tmp/v1054)"""
 import sys, os; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
@@ -29,7 +29,7 @@ def run(b, name):
     one, two, four = ev("[1,2,4].map(i=>meals.find(m=>m.id===i).name)")
     icons = lambda: [b.get_attribute('class').split()[-1] for b in p.locator('.master-expansion-controls button').all()]
     # Groups: the page as it was, without the filter
-    assert p.locator('.recipes-tabs [role=tab]').all_inner_texts() == ['Groups', 'All recipes'] and now() == 'Groups'
+    assert p.locator('.recipes-tabs [role=tab]').all_inner_texts() == ['Groups', 'All recipes', 'Kitchen notes'] and now() == 'Groups'
     assert icons() == ['master-edit-groups', 'master-layout-toggle'] and p.locator('.master-category-card').count() >= 3
     spot = lambda sel: [round(v) for v in p.locator(sel).first.bounding_box().values()]
     was = spot('.recipes-tabs'), spot('.master-layout-toggle'); more = p.locator('.master-layout-toggle')
@@ -101,10 +101,10 @@ def run(b, name):
     for key, has, hasnt in (('all', 'Sort', 'Edit groups'), ('groups', 'Edit groups', 'Sort')):
         tab(key); p.locator('#help').click(); p.wait_for_timeout(400); text = p.locator('.help-icon-row b').all_inner_texts(); assert has in text and hasnt not in text and 'Tabs' in p.locator('.help-heading').all_inner_texts(), text
         p.screenshot(path=str(OUT / (tag + '-help-' + key + '.png'))); p.keyboard.press('Escape'); p.wait_for_timeout(200); ev("document.querySelector('.help-heading')?.closest('[role=dialog],.overlay,[style*=fixed]')?.remove()"); p.wait_for_timeout(200)
-    # Kitchen notes: its tab shows once its page exists; the recipes' + is not on it
-    ev("window.renderKitchenNotesTab=l=>l.append(recipesTabPage('notes','Kitchen Notes'));renderList()"); p.wait_for_timeout(200); assert p.locator('.recipes-tabs [role=tab]').count() == 3; tab('notes')
-    assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and p.locator('.add-recipe-fab').count() == 0 and spot('.recipes-tabs') == was[0]
-    ev("delete window.renderKitchenNotesTab;renderList()"); p.wait_for_timeout(200); assert now() == 'Groups', 'a tab that is gone falls back to Groups'
+    # Kitchen notes (O48): the same title and tabs in the same place; the + adds a note there; a tab this version doesn't know falls back to Groups
+    tab('notes'); assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and spot('.recipes-tabs') == was[0]
+    assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note' and p.locator('.kitchen-note-row').count() == 6
+    ev("(()=>{setRecipesTab('gone');renderList()})()"); p.wait_for_timeout(200); assert now() == 'Groups'
     # no recipes at all
     ev("(()=>{window.keep=meals;setRecipesTab('all');meals=[];renderList({readOnly:true})})()"); p.wait_for_timeout(200); assert 'No recipes yet.' in p.locator('#list').inner_text(); ev("meals=window.keep;renderList({readOnly:true})")
     assert not errors, errors

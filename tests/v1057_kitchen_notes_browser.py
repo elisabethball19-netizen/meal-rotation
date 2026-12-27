@@ -1,6 +1,6 @@
-"""O48: Kitchen notes on the Recipes page, both app files at 360px: the six ready-made ones, reading, editing, tables, deleting, adding, holding to move, search,
+"""O48: the Kitchen notes tab on the Recipes page, both app files at 360px: the six ready-made ones, reading, editing, tables, deleting, adding, holding to move, search,
 opening from a recipe, a recipe turned into a note, Undo and Redo, Back, unsaved changes, backups, and that a note is never counted as a recipe.
-Run: python3 tests/v1049_kitchen_notes_browser.py [folder for screenshots]"""
+Run: python3 tests/v1057_kitchen_notes_browser.py [folder for screenshots]"""
 import json
 import sys
 import threading
@@ -46,10 +46,12 @@ def run(b, base, name):
     p.locator('#mealBottomNav').get_by_role('button', name='Recipes', exact=True).tap(); wait(500)
 
     # ready-made notes, not saved until something changes
-    head = p.locator('[data-group-section=notes]>.master-group-section-toggle'); assert head.locator('.master-group-section-count').inner_text() == '6 notes'
-    assert ev("()=>document.querySelector('.master-group-section:last-of-type').dataset.groupSection") == 'notes', 'last on the page'
-    head.tap(); wait(400); starters = rows(); assert len(starters) == 6 and stored() is None, starters
-    p.evaluate('scrollTo(0,99999)'); shot('1-section')
+    tab = lambda name: (p.locator('.recipes-tabs').get_by_role('tab', name=name, exact=True).tap(), wait(400))
+    assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a recipe' and not p.locator('.kitchen-note-list').count(); tab('Kitchen notes')
+    starters = rows(); assert len(starters) == 6 and stored() is None, starters
+    assert p.locator('.add-recipe-fab').count() == 1 and p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note'
+    tab('All recipes'); assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a recipe'; tab('Kitchen notes')
+    shot('1-tab')
     for t in starters:
         open_note(t); assert p.locator('.kitchen-note-table tbody tr').count() > 8
         wide = p.evaluate("()=>{const w=document.querySelector('.kitchen-note-table-wrap');return w.scrollWidth-w.clientWidth}"); assert wide <= 0, (t, 'table fits', wide)
@@ -111,10 +113,10 @@ def run(b, base, name):
     assert ev("()=>!JSON.stringify([meals,mealPlans]).includes('Internal Temps')&&!getGroceryContributions(true,'both').some(g=>/Internal/.test(g.mealName))"), 'never a recipe'
 
     # search: a note named like the search first, one that mentions it after the recipes
-    find = p.get_by_label('Search recipes or groups', exact=True); find.fill('chicken'); wait(300); found = p.locator('.groups-search-results button.groups-search-result'); kinds = found.evaluate_all("l=>l.map(e=>e.dataset.kitchenNote?'note':e.dataset.group?'group':'meal')"); shot('10-search')
+    find = p.get_by_label('Search recipes or notes', exact=True); find.fill('chicken'); wait(300); found = p.locator('.groups-search-results button.groups-search-result'); kinds = found.evaluate_all("l=>l.map(e=>e.dataset.kitchenNote?'note':e.dataset.group?'group':'meal')"); shot('10-search')
     first = kinds.index('note'); assert 'meal' not in kinds[:first] and kinds[-1] == 'note' and 'meal' in kinds, kinds
     p.locator('.groups-search-results .kitchen-note-result').first.tap(); wait(600); assert p.locator('.kitchen-note-sheet h3').inner_text() == 'Chicken Internal Temps'; p.go_back(); wait(400); assert not ev('showTop') and depth() == 0
-    ev("()=>{groupsPageSearch='';groupsFilterOpen=true;groupsPageFilter='flaxseed';renderList()}"); wait(200); assert rows() == ['Common substitutions']; ev("()=>{groupsPageFilter='zzz';renderList()}"); assert not p.locator('[data-group-section=notes]').count(); ev("()=>{groupsPageFilter='';groupsFilterOpen=false;renderList()}")
+    ev("()=>{groupsPageSearch='';renderList()}")
     ev("()=>{showTop=true;render();openMealSearch()}"); wait(300); p.get_by_label('Search meal names').fill('oven temps'); wait(200); p.locator('.kitchen-note-result').tap(); wait(600); assert p.locator('.kitchen-note-sheet').count(); p.go_back(); wait(400); assert not p.locator('.kitchen-note-sheet').count()
 
     # from a recipe, over it; the recipe stays
@@ -129,6 +131,7 @@ def run(b, base, name):
 
     # backup: saved and restored with the notes; one from before notes has the ready-made ones; a damaged one is refused
     data = ev('captureBackupStorage()'); assert json.loads(data[KEY])[0]['title'] == 'Chicken Internal Temps'; ev('()=>{writeKitchenNotes([])}'); assert titles() == [], 'all deleted stays empty'
+    ev("()=>{showTop=false;setMasterCategoriesView(true);setRecipesTab('notes');render()}"); wait(300); assert p.get_by_text('No kitchen notes yet. Tap the + to add one.').is_visible()
     ev('()=>{syncKitchenNotesButton()}'); ev('d=>{restoreBackupStorage(d)}', data); assert titles()[0] == 'Chicken Internal Temps'
     for damaged in ('{}', '[{"id":"a"}]', '[{"id":"a","title":"a","text":"","table":{"head":["x"],"rows":[["1","2"]]}}]', 'x'):
         assert ev('d=>{try{validateBackupStorage(d);return false}catch(e){return true}}', {**data, KEY: damaged}), damaged
@@ -139,7 +142,7 @@ def run(b, base, name):
     assert split('145-150°F (63-66°C) – 9 min\n165°F (74°C)0 sec')[2][0] == ['145-150°F', '63-66°C', '9 min'] and split('1 cup = 240 ml\nhi\n1 tbsp = 15 ml')[0] == 'hi'
     assert split('Mix the flour.\nBake until brown.') is None and split('') is None and split('See http://a.b/c: d\nSee http://a.b/c: e') is None
     # long and odd words stay inside the screen and are only text
-    ev("()=>{writeKitchenNotes([{id:'x',title:'Supercalifragilisticexpialidocious<b>'.repeat(3),text:'<img src=x onerror=alert(1)>'+'w'.repeat(200),table:{head:['','',''],rows:[['W'.repeat(60),'b','c']]}}]);showTop=false;setMasterCategoriesView(true);setGroupPageSectionOpen('notes',true);render()}"); wait(300)
+    ev("()=>{writeKitchenNotes([{id:'x',title:'Supercalifragilisticexpialidocious<b>'.repeat(3),text:'<img src=x onerror=alert(1)>'+'w'.repeat(200),table:{head:['','',''],rows:[['W'.repeat(60),'b','c']]}}]);showTop=false;setMasterCategoriesView(true);setRecipesTab('notes');render()}"); wait(300)
     assert p.evaluate('document.documentElement.scrollWidth') <= 360; ev("()=>{openKitchenNote('x')}"); wait(350); assert not p.locator('.kitchen-note-sheet img').count() and p.evaluate("()=>{const e=document.querySelector('.kitchen-note-body');return e.scrollWidth<=e.clientWidth}")
     assert not errors, errors; c.close(); print('PASS', name)
 

@@ -4274,7 +4274,6 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .kitchen-note-row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 12px;border:1px solid #d8dce1;border-radius:12px;background:#fff;color:#242424;font:inherit;text-align:left;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .kitchen-note-row svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:#555;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kitchen-note-row strong,.kitchen-note-row span{min-width:0;overflow-wrap:anywhere;font-size:calc(16px * var(--meal-text-factor, 1))}
-.kitchen-note-row.kitchen-note-add{margin-top:6px;border-color:transparent;background:transparent}
 .kitchen-notes-alone{margin-top:28px}.kitchen-notes-alone>div{margin-top:8px}
 .recipe-timer-dialog.bottom-sheet>.kitchen-note-sheet{overflow:hidden}
 .kitchen-note-sheet .sheet-header{flex:none;gap:4px!important}
