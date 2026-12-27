@@ -141,5 +141,5 @@ def run(browser, name):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        for name in ('index.html', 'meal-rotation-test.html'): run(b, name)
+        for name in sys.argv[1:] or ('index.html', 'meal-rotation-test.html'): run(b, name)
         b.close()
