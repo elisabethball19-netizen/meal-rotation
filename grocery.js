@@ -215,7 +215,7 @@ function removeGroceryPicks(picks,refresh){
 }
 /* Stores, in Settings > Groceries */
 const GROCERY_STORES_ICON='<path d="M3.5 9 5 4h14l1.5 5"/><path d="M3.5 9a2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.8 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 11.6V20h14v-8.4"/><path d="M10 20v-4.5h4V20"/>';
-/* S331 (her ask 2026-12-27 7:59 AM): the Display store tabs switch, and under it a short list of common stores to tick, her own ones and Add a store. The rows never change places. */
+/* S332 (her ask 2026-12-27 7:59 AM): the Display store tabs switch, and under it a short list of common stores to tick, her own ones and Add a store. The rows never change places. */
 const COMMON_GROCERY_STORES=['Walmart','Costco','WinCo','Target','Kroger','Fred Meyer','Albertsons','Safeway'];
 let groceryStoresRedraw=null;/* a store added or moved on the Shopping List shows here too */
 function groceryStoresSetting(refresh){

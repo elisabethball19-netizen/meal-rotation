@@ -1,5 +1,5 @@
-"""S331: Settings > Groceries > Display store tabs: off hides the tabs and keeps everything, common stores to tick, Add a store, unticking remembers a store, Undo, reload, older records.
-Both app files. Run: python3 tests/v1073_store_tabs_switch_browser.py"""
+"""S332: Settings > Groceries > Display store tabs: off hides the tabs and keeps everything, common stores to tick, Add a store, unticking remembers a store, Undo, reload, older records.
+Both app files. Run: python3 tests/v1074_store_tabs_switch_browser.py"""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
 sb.fixture.HOOK += "window.h1071={x:src=>eval(src)};"
-OUT = Path('/tmp/v1073'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1074'); OUT.mkdir(exist_ok=True)
 COMMON = ['Walmart', 'Costco', 'WinCo', 'Target', 'Kroger', 'Fred Meyer', 'Albertsons', 'Safeway']
 TYPED = ['Milk', 'Baby spinach', '2 lb bacon', 'Paper towels']
 
