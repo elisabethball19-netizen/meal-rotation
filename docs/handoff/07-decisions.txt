@@ -341,3 +341,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-27 2:12 PM Pacific S368: a trip holds recipes without a day, like Other meals does for the week (her yes). WHY: banana bread for the drive belongs to the trip, not to a day.
 - 2026-12-27 3:26 PM Pacific S369: Away days are not folded into one line; each keeps its own weekday-colored card (she really dislikes the fold). Reverses that part of S367; do not propose it again.
 - 2026-12-27 4:24 PM (her time) S351: the bottom bar goes back to the whole outline goose (she doesn't like the goose head there; the trial of 12:48 PM is over). App icons unchanged. Built v1116.
+- 2026-12-27 3:33 PM Pacific S370: picking bars in both apps take the size and bottom place of the Recipes page's bar, not the full-width one. Built v1118.
