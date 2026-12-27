@@ -952,7 +952,7 @@ function showSharedRecipeGroups(meal){
  shade.onclick=e=>{if(e.target===shade)shade.remove()};shade.append(panel);document.body.append(shade);close.focus();
 }
 function openMasterCategories(focusCategory){
- if(showTop)resetStaleRecipesTab();markRecipesUsed();/* v1066 */
+ if(showTop)resetStaleRecipesTab();markRecipesUsed();/* v1067 */
  setMasterCategoriesView(true);showTop=false;groceryTabActive=false,aiTabActive=false;allMealsActive=false;
  if(focusCategory){setRecipesTab('groups');/* v1054: the group itself, not the list of all recipes */initializeMasterCategoryExpansion(focusCategory);
   // Arriving at a group from elsewhere: Regulars open, Off menu closed (other sections keep their own state).

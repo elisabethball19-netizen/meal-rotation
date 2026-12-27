@@ -132,7 +132,7 @@ def run(b, name):
     tab('notes'); assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and spot('.recipes-tabs') == was[0]
     assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note' and p.locator('.kitchen-note-row').count() == 7
     ev("(()=>{setRecipesTab('gone');renderList()})()"); p.wait_for_timeout(200); assert now() == 'Groups'
-    # v1066: an hour after the Recipes page was last used it opens on Groups; sooner, on the tab it was left on
+    # v1067: an hour after the Recipes page was last used it opens on Groups; sooner, on the tab it was left on
     nav = lambda key: (p.locator('#mealBottomNav [data-destination=%s]' % key).click(), p.wait_for_timeout(400))
     aged = lambda minutes: ev("localStorage.setItem(RECIPES_USED_KEY,String(Date.now()-%d*60000))" % minutes)
     for left in ('all', 'notes'):

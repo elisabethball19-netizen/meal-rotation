@@ -5350,7 +5350,7 @@ function recipesTabList(){return [['groups','Groups'],['all','All recipes'],['no
 /* the editor, a selection, reordering and the tutorials all work inside the groups, whatever tab is picked */
 function recipesTab(){if(editId!==null||recipesEditorHost||recipeBulkMode||groupReorderState||tourStaging||mealTour&&!mealTour.ending)return 'groups';let tab='';try{tab=localStorage.getItem(RECIPES_TAB_KEY)}catch(e){}return recipesTabList().some(([key])=>key===tab)?tab:'groups'}
 function setRecipesTab(tab){try{localStorage.setItem(RECIPES_TAB_KEY,tab)}catch(e){}markRecipesUsed()}
-/* v1066 (O50, her ask 2026-12-27 6:36 AM): an hour or more after the Recipes page was last used, it opens on Groups again; sooner, on the tab it was left on. Checked only when the page is opened, so it never changes under her */
+/* v1067 (O50, her ask 2026-12-27 6:36 AM): an hour or more after the Recipes page was last used, it opens on Groups again; sooner, on the tab it was left on. Checked only when the page is opened, so it never changes under her */
 function markRecipesUsed(){try{localStorage.setItem(RECIPES_USED_KEY,String(Date.now()))}catch(e){}}
 function resetStaleRecipesTab(){let used=0;try{used=Number(localStorage.getItem(RECIPES_USED_KEY))||0}catch(e){}if(Date.now()-used>=IDLE_RETURN_MS)setRecipesTab('groups')}
 resetStaleRecipesTab();
@@ -5461,7 +5461,7 @@ function kitchenNotes(){const fresh=JSON.parse(JSON.stringify(KITCHEN_STARTER_NO
 /* v1061: a late ready-made note missing from her list was deleted; its mark stays in the saved list so it does not come back */
 function writeKitchenNotes(list){list=[...list,...KITCHEN_STARTER_NOTES.filter(s=>s.late&&!list.some(n=>n.id===s.id)).map(s=>({id:s.id,title:s.title,text:'',deleted:true}))];validateKitchenNotes(list);tipStorage().setItem(KITCHEN_NOTES_KEY,JSON.stringify(list))}
 /* one Undo step; message shows the Undo note */
-function commitKitchenNotes(list,message='',open=null){snapshot();writeKitchenNotes(list);refreshKitchenNotes();if(message)showServingUndoToast(message,refreshKitchenNotes,open)}
+function commitKitchenNotes(list,message='',open=null){snapshot();writeKitchenNotes(list);refreshKitchenNotes();if(message)showServingUndoToast(message,refreshKitchenNotes,open);else document.querySelector('.serving-undo-toast')?.remove()/* an older note's Undo no longer fits */}
 function refreshKitchenNotes(){syncKitchenNotesButton();if(!showTop&&masterCategoriesView&&editId===null)renderList({readOnly:true})}
 /* the notes button in the recipe page's tools */
 function syncKitchenNotesButton(){const any=kitchenNotes().length>0;document.querySelectorAll('.recipe-kitchen-notes').forEach(b=>{b.hidden=!any})}
@@ -5517,7 +5517,7 @@ function renderKitchenNotes(body,notes){
  const order=()=>[...list.children].map(r=>r.dataset.kitchenNote);
  installGroceryDragging(list,{pick:target=>{const row=target.closest('.kitchen-note-row');return row&&list.children.length>1?{row}:null},
   place:d=>{const y=d.y-d.offset+d.height/2,next=[...list.children].filter(r=>r!==d.row).find(r=>{const box=r.getBoundingClientRect();return y<box.top+box.height/2})||null;if(d.row.nextElementSibling!==next)list.insertBefore(d.row,next)},
-  drop:()=>{const ids=order(),now=kitchenNotes();if(ids.join('\n')===now.map(n=>n.id).join('\n'))return;const moved=ids.map(id=>now.find(n=>n.id===id)).filter(Boolean);if(moved.length!==now.length){refreshKitchenNotes();return}commitKitchenNotes(moved,'Notes rearranged.')},
+  drop:()=>{const ids=order(),now=kitchenNotes();if(ids.join('\n')===now.map(n=>n.id).join('\n'))return;const moved=ids.map(id=>now.find(n=>n.id===id)).filter(Boolean);if(moved.length!==now.length){refreshKitchenNotes();return}commitKitchenNotes(moved)/* v1066 (her ask 2026-12-27 6:54 AM): no pop-up; the Undo arrow puts it back */},
   cancel:refreshKitchenNotes});
 }
 function kitchenNoteRow(box,dialog,icon,label,action){const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(async()=>{await groupHistorySettled;await action()});box.append(button);return button}
