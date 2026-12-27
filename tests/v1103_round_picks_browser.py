@@ -51,11 +51,12 @@ def run(b, base, name):
     ev('()=>openScheduleMealDialog(meals[0])'); wait(); assert dialog().locator('input[type=radio]:checked').evaluate('e=>getComputedStyle(e).backgroundColor') != GREEN; close()
     ev('()=>openIngredientMaster()'); wait(); p.locator('.ingredient-master-cat-toggle').first.click(); wait(); assert dialog().locator('input.preference-switch').first.evaluate('e=>e.offsetWidth>e.offsetHeight')
     p.locator('.ingredient-master-select').click(); wait(); picks(dialog(), '.ingredient-master-row', 'Master grocery list')
-    # S357: the round button at the top starts picking, stays where it is filled green, and ends it; so does Back, before it closes the window
-    top = p.locator('.ingredient-master-select'); look2 = lambda: top.evaluate("e=>{const c=e.querySelector('svg circle'),r=e.getBoundingClientRect();return [e.getAttribute('aria-pressed'),getComputedStyle(c).fill,Math.round(r.x),Math.round(r.y)]}")
-    on = look2(); assert on[:2] == ['true', GREEN] and not dialog().get_by_role('button', name='Stop selecting').count() > 1, on
-    dialog().locator('.ingredient-master-pick').first.click(); top.click(); wait(); off = look2(); assert off[:2] == ['false', 'none'] and off[2:] == on[2:] and not p.locator('.ingredient-master-pick').count() and p.locator('.ingredient-master-selbar').is_hidden(), (on, off)
-    top.click(); wait(); assert look2()[0] == 'true' and '0 selected' in dialog().inner_text(); p.go_back(); wait(); assert look2()[0] == 'false' and dialog().count(); p.go_back(); wait(); assert not dialog().count()
+    # S358: Select starts picking and becomes a green Done in the same spot, which ends it; so does Back, before it closes the window
+    top = p.locator('.ingredient-master-select'); look2 = lambda: top.evaluate("e=>{const r=e.getBoundingClientRect(),w=e.firstChild;return [e.innerText,getComputedStyle(w).backgroundColor,Math.round(r.right),Math.round(r.y),r.height>=44,Math.round(w.getBoundingClientRect().right)]}")
+    on = look2(); assert on[:2] == ['Done', GREEN] and on[4], on
+    dialog().locator('.ingredient-master-pick').first.click(); top.click(); wait(); off = look2(); assert off[:2] == ['Select', 'rgba(0, 0, 0, 0)'] and off[2:] == on[2:] and not p.locator('.ingredient-master-pick').count() and p.locator('.ingredient-master-selbar').is_hidden(), (on, off)
+    assert off[5] == round(p.locator('.ingredient-master-search').bounding_box()['x'] + p.locator('.ingredient-master-search').bounding_box()['width']), off
+    top.click(); wait(); assert look2()[0] == 'Done' and '0 selected' in dialog().inner_text(); p.go_back(); wait(); assert look2()[0] == 'Select' and dialog().count(); p.go_back(); wait(); assert not dialog().count()
     # Unassigned meals and the recipes in a group
     p.reload(); p.wait_for_timeout(900)
     ev("()=>{showTop=false;allMealsActive=true;aiTabActive=false;groceryTabActive=false;editId=null;renderList({readOnly:true})}"); wait()
