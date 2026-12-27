@@ -1,0 +1,156 @@
+RELEASE PLAN: GETTING THE SMORGAS APPS INTO THE APP STORES
+Written 2026-12-27 at Elisabeth's request ("document it for future reference"). A plan only: nothing here is started, bought, signed up for or approved to build. Each step waits for her go.
+Covers Smorgas Board (this repo), Smorgas Chored and Smorgas Today (both in the task-planner repo). The full plan lives only here; the other repo points to it.
+(E) = Elisabeth has to do it herself. (C) = Claude can do it. (E+C) = together.
+Store rules change. The facts and sources at the end carry the date they were read; read those pages again before spending money.
+
+THE SHORT VERSION
+- Google Play first, with Smorgas Board only. Then Chored and Today. Apple is a separate, later choice.
+- Cost to start on Google Play: $25 once, plus about $11 to $15 a year if she buys a web address. A trademark filing is optional, $350 or more. Apple: $99 every year.
+- Rough length for Google Play: at least 14 days of testing plus up to about a week of review after it. The preparation comes before that.
+- Decide the web address BEFORE the first store test. It is the one choice that is painful to change later (part B).
+- On Android the three apps can keep sharing trips and meals. As three separate iPhone apps they could not (part D).
+
+
+A. DECISIONS FOR ELISABETH, IN THIS ORDER
+1. (E) Free or paid? This plan assumes free, no ads, no accounts. If anything is sold, Google shows her full home address in the store, and GitHub's free hosting is not allowed for an online business.
+2. (E) Is she fine with her legal name, country and a developer email being public on Google Play? A personal account shows them. Use an email address made for the apps, not her own. An organization account is the alternative and needs a registered business.
+3. (E) Final names, after the trademark check (C1).
+4. (E) The web address (B1).
+5. (E) The Chored icon. She picked the headscarf goose on 2026-12-27 knowing that it looks feminine. For strangers the question is whether it says "housework is women's work", or reads as something other than a cleaning scarf. Ask a few testers what they see before the store icon is final. The hard hat was the runner-up; its drawback is that it says construction.
+
+
+B. THE WEB ADDRESS AND EVERYONE'S SAVED DATA (read this before touching anything)
+
+How it works today
+- All three apps and their test versions live at one web address: elisabethball19-netizen.github.io (/meal-rotation/, /task-planner/, /task-planner/today/).
+- A browser keeps saved data per web address, not per app. So all three share one storage. That is why trips, meals, to-dos and Restock can pass between them, and why clearing the site data of one app wipes all of them.
+- There is no copy on a server. The phone and the backup files are all there is.
+
+What it means
+- A different web address starts EMPTY. Recipes, tasks and settings do not follow; people have to bring a backup.
+- The three apps must stay on ONE address, in folders (smorgasapps.com/board, /chored, /today). Never board.smorgasapps.com and chored.smorgasapps.com: those count as different addresses and would stop the sharing.
+- A Google Play app made this way is a frame around the web address. The address is built into it, so moving after release means every user starts empty or restores a backup.
+- The github.io address is usable, but it shows her account name, and GitHub's rules do not allow it as free hosting for an online business.
+
+B1. (E) RECOMMENDED: buy one address for all three before the first store test, and use it only for the public release. The github.io address stays as it is, as the workshop: her own phone, the test apps and today's friends carry on there with nothing to move, and daily pushes to main never reach strangers. smorgasapps.com suits three apps best. It, smorgasboardapp.com and smorgasapp.com were free on 2026-12-27; check again, and check the trademark first (C1).
+B2. (C) Set up the public copy on its own hosting (for example Cloudflare Pages, on her existing Cloudflare account), updated only when she says "release". (E) Connect the address, about 15 minutes.
+B3. DO NOT add the new address as a "custom domain" in the GitHub Pages settings of the existing repos. GitHub is expected to send visitors of the old address on to the new one, and then nobody can open the old app to save a backup. (GitHub's help pages do not spell this out, so it is unconfirmed. Try it on a throwaway repo first if it is ever wanted.)
+B4. (C) Things in the code tied to the old address, to change in the public copy:
+  - today/today.js: MEAL_APP_URL holds the full github.io address.
+  - Her recipe-reader Worker only answers the github.io address; the new one must be added to its script. (E) pastes the new script in Cloudflare.
+  - Manifest ids, start addresses and scopes, if the folder names change.
+  - Shared recipe links carry the address they were sent from. The reader accepts a link from any address when pasted, but a tapped old link opens the old address, so keep the old address running.
+B5. (C) Moving someone from the old address to the store app: Save backup in EACH app at the old address, then Restore in each app at the new one, Smorgas Board first. Write it as a short in-app guide. Test with a copy of a real backup. Do not remove the old apps until every app's data has been seen in the new place.
+B6. If she decides to stay on github.io instead: Google needs a small file at the very top of the address (/.well-known/assetlinks.json), not inside /meal-rotation/. That takes one extra repo named elisabethball19-netizen.github.io. It does not exist today (the top of the address answers "not found").
+
+
+C. BEFORE ANY STORE: MAKE IT READY FOR STRANGERS
+C1. (C, then E) Name check. Claude searches the free USPTO trademark search, both app stores and the web for Smorgas, Smorgas Board, Smorgas Chored and Smorgas Today. Known so far: Smorg (smorg.io, Activaite Ltd, meal plans, recipes and shopping lists for health coaches) is the closest clash; MealBoard is another. If it looks close, an hour with a trademark lawyer is worth more than filing blind. Filing is optional: $350 per class, and software plus an online service can be two classes.
+C2. (C) Short recipe links, O52 in 04-remaining-work.txt. Her decision: this comes before any public release. Copies are kept 90 days. Free limits today: 1,000 saves and 100,000 reads a day, 1 GB. (E) about 10 minutes in Cloudflare.
+C3. (C) First-time setup, tested as a stranger, in every app, starting with nothing: Smorgas Board with no recipes, both setup answers (plan for me / I pick my own), phone Back at each step, no Smorgas Chored installed. Her own test-app run is still owed (first-time setup, then bulk cooking). Chored and Today need the same pass. Today on its own shows very little, so it needs a clear "get Board or Chored first" screen.
+C4. (C) Backups. The data lives only on the phone, so a lost phone or cleared Chrome data loses everything.
+  - Check that saving and restoring a backup file works inside the store version.
+  - Say plainly in setup that the data is only on this phone. Both apps already remind people; check that the reminders fire in the store version.
+  - Each app has its own backup file. Consider one "Back up all Smorgas apps" button, since they share one storage.
+  - Not in a backup, on purpose: the sharing between apps (it rebuilds itself), the Hold time choice and the copy link icon.
+  - All three apps share one storage limit, commonly about 5 MB per address. Measure a large real library and see what happens near the limit.
+C5. (C) The copy link icon only Elisabeth sees. Seven taps on the version number turn it on for anyone who finds them. It is harmless (it copies a public link), but Apple bans hidden features and its reviewers look for them. Recommended: leave it out of the public copy and keep it in the workshop copy. If it stays, it should copy the store link. Leave the test apps out of the public copy as well.
+C6. (C drafts, E approves) Privacy policy: a web page (not a PDF), linked in the store and inside each app, with a contact email. Both stores require it even if nothing is collected. It must be true to what the code does today:
+  - No accounts, no ads. Recipes and tasks stay on the phone.
+  - Importing a recipe from a website can send that page's address to her Cloudflare Worker and to r.jina.ai, a third party.
+  - Reading a photo of a recipe downloads the text reader from cdn.jsdelivr.net.
+  - Ask AI and the grocery store links open other companies' sites with what the person chose to send.
+  - Short links (C2) keep a locked copy online for 90 days.
+  Go through the code again when writing it. Google's Data safety form must say the same thing.
+C7. (C) Things that are fine for friends but not for the public:
+  - r.jina.ai allows 20 requests a minute without a key, and the page does not say whether business use is allowed. Her own Worker should carry the load, with r.jina.ai as a spare or gone.
+  - Put the photo text reader in the app's own files instead of loading it from another site. This matters most for Apple.
+  - Read the Kitchen notes (cooking times, safe temperatures) once more against official food safety pages, and add a line that they are a guide.
+  - Check that the starter recipes and notes are in our own words, and that store names (Walmart, Costco and others) appear only as plain text, no logos.
+  - A way to report a problem: the email from A2.
+C8. (E+C) A release routine: work goes to main as now, she tries it on her phone, and only "release" copies it to the public address. A bad push then never reaches strangers.
+
+
+D. HOW THE APPS SHARE TRIPS AND MEALS ONCE THEY COME FROM A STORE
+
+Android (Google Play)
+- The store app runs inside the phone's browser and uses that browser's storage. Three store apps on the same web address therefore keep sharing, with no extra work, and they share with the same address opened in Chrome.
+- For someone already using that exact address in Chrome, their recipes should simply be there in the store app. On a new address they are not (part B).
+- The catch: it depends on the browser. If the phone's default browser is not Chrome, the store app may run in that one, with separate storage. Someone who installed from Chrome could open the store app and find it empty, and changing the default browser later could look like lost data. Test it (E5) and put it in Help.
+- Clearing Chrome's site data also clears the store apps' data.
+
+iPhone (App Store)
+- Each store app has its own closed box of storage. Smorgas Board and Smorgas Chored as two apps could not see each other: no trips on the meal calendar, no meal to-dos, no Restock items on the Shopping List, and Today would be empty.
+- Recommended if Apple ever happens: ONE iPhone app called Smorgas with all three inside. They would share one box, so everything keeps working, and it is a stronger case with Apple than three thin apps. The other way is extra iPhone-only code that passes data between apps.
+- Installed from Safari today, a Home Screen app already keeps its data apart from Safari. Whether two Home Screen apps can see each other was not confirmed; test on a real iPhone before promising it to iPhone friends.
+
+
+E. GOOGLE PLAY, STEP BY STEP (Smorgas Board first)
+E1. (E) Open a Google Play developer account, personal: $25 once, by card, not refunded if the details are wrong. She must be 18 or older, use her legal name, and may be asked for a government ID and a credit card in that name. She also confirms on a real Android phone with the Play Console app. Claude must not do this for her or see the ID.
+E2. (E+C) Choose the permanent app ids, for example com.smorgasapps.board, .chored and .today. They can never change once published.
+E3. (C) Make the app package with PWABuilder or Bubblewrap (both free; PWABuilder uses Bubblewrap). Needed:
+  - Android 16 (API level 36) as the target, required since 2026-08-31. It goes up every year, so expect to rebuild and upload each app about once a year.
+  - Icons with a safe margin ("maskable"). The manifests only have the plain kind now, so Android could shrink the goose or crop its hat.
+  - Each app limited to its own folder, so Smorgas Board does not grab links meant for Chored.
+  - The signing key made here must be kept for good. (E) Store the key file and its password somewhere private, with a second copy. NEVER in these repos: they are public.
+E4. (C) Put assetlinks.json at the top of the web address. ONE file lists all three apps, with the fingerprint of the key GOOGLE signs with (Play Console shows it) as well as our own. If it is wrong, the app shows a browser address bar.
+E5. (E+C) Try it on her phone through the internal testing track first; the Data safety form is not needed there. Check: no address bar, data present, backup save and restore, a shared recipe link opens the app, sharing a web page to Smorgas Board, the Groceries and Packing icon shortcuts, printing, Ask AI and back, offline, phone Back. Then on a phone whose default browser is not Chrome. Save a backup of every app first.
+E6. (C drafts, E approves) Store page: icon 512 x 512, banner 1024 x 500, 2 to 8 phone screenshots (4 or more, at least 1080 px wide, is better), short and full description, privacy policy link, Data safety form, content rating, target age. Use made-up example recipes in the pictures, never her own data. Choose 13 and older so that the rules for children's apps don't apply.
+E7. (E) Closed test: at least 12 people opted in for 14 days in a row. Someone who leaves early does not count, so invite 15 to 20. They need Android phones and Google accounts. Friends who already use the app are good candidates, but the test version starts empty for them if the address is new (B5).
+E8. (E+C) During the test: ask testers to use every part and keep a list of what they say and what was fixed. Google asks about both.
+E9. (E) Apply for production in Play Console. Claude drafts the answers. Review is usually 7 days or less.
+E10. (E) Publish. Start with the United States only.
+E11. (C) Afterwards: ordinary changes reach people through the web address without a new upload. A new upload is needed for the app's name, icon, id, address or yearly Android target.
+E12. Then Chored, then Today. Google's page speaks of a closed test "for their app", so plan on 12 testers for 14 days again for each; the same people can do it. Publish Today last, because it needs the others.
+   Worth deciding here: one Google app, "Smorgas", holding all three would mean one test, one store page and one yearly update. It loses the three icons she likes. Three apps is the current plan because that is how she built and uses them.
+
+
+F. APPLE, A LATER CHOICE
+Decide only after Google Play shows that people want it. iPhone users can add the web app from Safari for free meanwhile.
+F1. (E) Apple Developer Program: $99 every year; her Apple Account needs two-factor sign-in. Her legal name is shown as the seller. If she stops paying, plan on the app leaving the store.
+F2. (E+C) Building needs a Mac with Xcode, her own, borrowed or rented online. Claude can prepare the project but cannot build or submit it from here. Look up rental prices then.
+F3. The main risk is refusal. Apple wants more than "a repackaged website", and an app must work without needing another one installed. PWABuilder's iPhone packaging calls itself a preview and promises nothing about approval. Before paying, plan real iPhone features, such as phone reminders, a widget and the share menu, and one combined app (part D).
+F4. (C) Will need iPhone-only work or testing: saving and opening backup files, printing, keeping the screen awake, sharing a page into the app, links opening the app, photo reading, no hidden features (C5), and asking before recipe addresses go to a third party (C6).
+F5. (E) TestFlight test on real iPhones, then review.
+
+
+G. PAID SERVICES THAT DO IT ALL: NOT RECOMMENDED
+MobiLoud starts at $1,199 a month on a yearly term ($1,499 month to month). Median starts at $7,200 a year for the plan that includes publishing; its cheaper plans leave publishing to her. She would still need the store accounts, the 12 testers, the privacy policy and the name check.
+
+
+H. ORDER OF WORK WHEN SHE SAYS GO
+1. Decisions A1 to A3 and the name check C1.
+2. Web address and public copy (B1, B2, B4).
+3. Short links, first-time setup, backups, privacy policy, the rest of C.
+4. Developer account (E1); do this early, since the ID check can take time.
+5. Package and phone check (E2 to E5).
+6. Store page, closed test, production (E6 to E10).
+7. Chored, then Today (E12). Then decide on Apple (F).
+
+
+FACTS AND SOURCES (date = when the copy of the page was read)
+- Google Play account, $25 once, age, ID, device check: https://support.google.com/googleplay/android-developer/answer/6112435 (2026-12-27)
+- 12 testers for 14 days in a row, personal accounts made after 2023-11-13, review usually 7 days or less: https://support.google.com/googleplay/android-developer/answer/14151465 (2026-12-24)
+- What Google shows publicly about a developer: https://support.google.com/googleplay/android-developer/answer/13628312 (2026-12-24)
+- Data safety form (closed tests need it, internal tests don't): https://support.google.com/googleplay/android-developer/answer/10787469 (2026-12-27)
+- Privacy policy for every app: https://support.google.com/googleplay/android-developer/answer/10144311 (2026-12-21)
+- Android 16 target since 2026-08-31: https://support.google.com/googleplay/android-developer/answer/11926878 (2026-12-26)
+- Store pictures: https://support.google.com/googleplay/android-developer/answer/9866151 (2026-12-24)
+- Android developer verification: Google Play apps are mostly registered automatically; other installs are being limited country by country, worldwide planned for 2027. The page does not mention apps installed from Chrome, so check this again: https://developer.android.com/developer-verification (2026-12-26)
+- Store apps made this way "share cookies and storage with the user's main Chrome profile"; they show browser controls if the address check fails: https://chromium.googlesource.com/chromium/src/+/main/components/webapps/docs/android_architecture.md (2026-12-27)
+- Which browser runs it: https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities (2026-12-27)
+- assetlinks.json sits at the top of each address: https://developer.chrome.com/docs/android/trusted-web-activity/multi-origin (2026-12-27)
+- PWABuilder and Bubblewrap: https://web.dev/articles/pwas-in-app-stores (2026-12-27)
+- Apple account, $99 a year, legal name as seller: https://developer.apple.com/support/enrollment/ (2026-12-27)
+- Apple review rules 4.2 (more than a website), 4.2.3 (works without another app), 2.5.2 (own storage area), 2.5.19 (no hidden features), 5.1.1 and 5.1.2 (privacy): https://developer.apple.com/app-store/review/guidelines/ (2026-12-27)
+- PWABuilder for iPhone needs a Mac with Xcode, no promise of approval (article from 2021): https://blog.pwabuilder.com/posts/publish-your-pwa-to-the-ios-app-store/ (2026-12-27)
+- iPhone Home Screen apps are kept apart from Safari: https://webkit.org/tracking-prevention/ (2026-12-26)
+- Trademark, $350 per class: https://www.uspto.gov/trademarks/trademark-fee-information (2026-12-27)
+- .com wholesale cost $11.17 a year; shops add a little: https://www.openprovider.com/blog/com-price-increase-domain-resellers (2026-12-26)
+- GitHub Pages limits, not for online businesses: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits (2026-10-27)
+- Cloudflare storage for short links: https://developers.cloudflare.com/kv/platform/limits/ (2026-12-27); hosting: https://developers.cloudflare.com/pages/platform/limits/ (2026-12-27)
+- r.jina.ai, 20 a minute without a key: https://jina.ai/reader/ (2026-12-26)
+- MobiLoud: https://www.mobiloud.com/pricing (2026-12-27). Median: https://median.co/pricing (2026-12-26)
+
+Not confirmed, test or look up when the time comes: what GitHub does with the old address (B3), which browser the store app picks on a phone with another default browser (D), whether two iPhone Home Screen apps share storage (D), the storage limit of about 5 MB (C4), a separate closed test for each app (E12), Mac rental prices (F2).
