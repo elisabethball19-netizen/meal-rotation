@@ -89,11 +89,11 @@ def run(browser, name):
     mix = ev("mixT.get('Shrimp Taco Mix')")
     assert mix and mix['cat'] == 'Mixes' and mix['ingredients'] == ['1 tsp chili powder', '1 tsp ground cumin', '½ tsp garlic powder', '½ tsp smoked paprika', '½ tsp salt'], mix
     assert mix['spiceMix']['source'].startswith('recipe:') and mix['instructions'][0]['text'] == 'Use about 1 tbsp per batch of Shrimp Tacos.', mix
-    # the Mixes group opens by itself and scrolls into view; its row is just the name and a pencil; no Find recipes link
+    # the Mixes group opens by itself and scrolls into view; its row is just the name and the arrow; no Find recipes link
     mg = p.locator('.master-category-card[data-category="Mixes"]')
     assert mg.count() == 1 and mg.locator('.master-category-meal').count() == 1 and mg.is_visible(), 'Mixes group open after saving'
     row = mg.locator('.master-category-meal').first
-    assert row.locator('.spice-mix-row-edit').is_visible() and 'Last cooked' not in row.inner_text() and row.locator('.group-recipe-toggle').count() == 0
+    assert row.locator('.group-recipe-toggle').is_visible() and row.locator('button').count() == 2 and 'Last cooked' not in row.inner_text()  # v1059: the arrow, no loose icons
     assert mg.locator('.find-recipes-link').count() == 0 and 'Find recipes' not in mg.inner_text()
     # v609: still open and on screen a moment later (a later render must not close it); names flush left
     p.wait_for_timeout(900)

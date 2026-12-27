@@ -1,5 +1,5 @@
 """O48: the Kitchen notes tab on the Recipes page, both app files at 360px: the six ready-made ones, reading, editing, tables, deleting, adding, holding to move, search,
-opening from a recipe, a recipe turned into a note, Undo and Redo, Back, unsaved changes, backups, and that a note is never counted as a recipe.
+opening from a recipe, a pasted chart made into a table, Undo and Redo, Back, unsaved changes, backups, and that a note is never counted as a recipe.
 Run: python3 tests/v1057_kitchen_notes_browser.py [folder for screenshots]"""
 import json
 import sys
@@ -81,7 +81,7 @@ def run(b, base, name):
     open_note('Oven temps'); button('Edit note').tap(); wait(400); p.locator('[data-note-title]').fill('Nope'); button('Cancel').tap(); wait(300); button('No').tap(); wait(400); assert 'Oven temps' in rows() and not p.locator('.kitchen-note-editor').count()
 
     # a new note whose lines become a table
-    button('Add a note').tap(); wait(350); shot('4-add'); p.get_by_text('Write a note', exact=True).tap(); wait(500); button('Save note').tap(); wait(150); assert p.get_by_text('Give the note a name.').count()
+    assert not p.locator('.master-layout-toggle').count(); button('Add a note').tap(); wait(500); shot('4-add'); assert p.locator('.kitchen-note-editor').count(), 'the + opens a new note at once'; button('Save note').tap(); wait(150); assert p.get_by_text('Give the note a name.').count()
     p.locator('[data-note-title]').fill('Egg times'); area = p.locator('.kitchen-note-textarea'); area.fill('Start in boiling water.'); assert not p.locator('.kitchen-note-split').is_visible()
     area.fill('Start in boiling water.\nSoft: 6 minutes\nJammy: 8 minutes\nHard: 11 minutes\nhttps://example.com/eggs'); p.locator('.kitchen-note-split').tap(); wait(250)
     assert p.locator('.kitchen-note-cell').count() == 8 and area.input_value() == 'Start in boiling water.\nhttps://example.com/eggs'
@@ -107,19 +107,14 @@ def run(b, base, name):
     open_note('Common'); button('Edit note').tap(); wait(400); button('Delete note').tap(); wait(500)
     p.reload(); wait(900); assert 'Common substitutions' not in titles() and len(titles()) == 6, 'a deleted one stays deleted'
     if ev('showTop'): p.locator('#mealBottomNav').get_by_role('button', name='Recipes', exact=True).tap(); wait(400)
-    button('Add a note').tap(); wait(350); p.get_by_text('Bring back deleted ready-made notes').tap(); wait(500); assert titles()[-1] == 'Common substitutions'
+    button('More options for Kitchen notes').tap(); wait(350); shot('6b-more'); p.get_by_text('Bring back deleted ready-made notes').tap(); wait(500); assert titles()[-1] == 'Common substitutions' and not p.locator('.master-layout-toggle').count()
 
-    # a recipe becomes a note
-    count = ev('()=>meals.length'); button('Add a note').tap(); wait(350); p.get_by_text('Turn a recipe into a note').tap(); wait(500); p.get_by_label('Search recipes', exact=True).fill('chicken int'); wait(200); shot('7-pick')
-    p.locator('.kitchen-note-choices .groups-search-result').tap(); wait(600); shot('8-turn')
+    # her chart pasted into a new note: one tap makes it a table; numbered lines too
+    count = ev('()=>meals.length'); button('Add a note').tap(); wait(500); p.locator('[data-note-title]').fill('Chicken Internal Temps'); area.fill('\n'.join(TEMPS)); shot('7-paste'); p.locator('.kitchen-note-split').tap(); wait(250); shot('8-table')
     cell = lambda at: p.locator(f'[data-at="{at}"]').input_value()
     assert [cell('head:%d' % i) for i in range(3)] == ['Fahrenheit', 'Celsius', 'Time'] and [cell('1:%d' % i) for i in range(3)] == ['153°F', '67.2°C', '1.3 minutes']
-    assert ev('()=>meals.length') == count, 'nothing happens before Save'; button('Cancel').tap(); wait(400); assert ev('()=>meals.length') == count and 'Chicken Internal Temps' not in titles()
-    button('Add a note').tap(); wait(350); p.get_by_text('Turn a recipe into a note').tap(); wait(500); p.locator('.kitchen-note-choices [data-meal-id="%s"]' % ev('()=>String(meals.find(m=>m.name.startsWith("Chicken Int")).id)')).tap(); wait(600)
-    p.locator('.kitchen-note-textarea').fill(''); button('Save note').tap(); wait(700)
-    assert ev('()=>meals.length') == count - 1 and titles()[0] == 'Chicken Internal Temps' and ev('()=>deletedRecipes()[0].name') == 'Chicken Internal Temps'
-    toast(); wait(400); assert ev('()=>meals.length') == count and 'Chicken Internal Temps' not in titles() and not ev('()=>deletedRecipes().length'), 'one Undo puts both back'
-    p.locator('#redo').click(); wait(400); assert ev('()=>meals.length') == count - 1 and titles()[0] == 'Chicken Internal Temps'
+    button('Save note').tap(); wait(600); p.go_back(); wait(350); assert ev('()=>meals.length') == count and titles()[0] == 'Chicken Internal Temps'
+    ev("()=>{meals=meals.filter(m=>!m.name.startsWith('Chicken Int'));persist()}")
     open_note('Chicken Internal'); assert p.locator('.kitchen-note-sheet tbody tr').count() == 6; shot('9-chicken'); p.go_back(); wait(350)
     assert ev("()=>!JSON.stringify([meals,mealPlans]).includes('Internal Temps')&&!getGroceryContributions(true,'both').some(g=>/Internal/.test(g.mealName))"), 'never a recipe'
 
@@ -158,6 +153,7 @@ def run(b, base, name):
     split = lambda s: ev('s=>{const r=kitchenNoteTable(s);return r&&[r.text,r.table.head,r.table.rows]}', s)
     assert split('a\tb\nc\td') == ['', ['', ''], [['a', 'b'], ['c', 'd']]] and split('| A | B |\n|---|---|\n| 1 | 2 |') == ['', ['A', 'B'], [['1', '2']]]
     assert split('145-150°F (63-66°C) – 9 min\n165°F (74°C)0 sec')[2][0] == ['145-150°F', '63-66°C', '9 min'] and split('1 cup = 240 ml\nhi\n1 tbsp = 15 ml')[0] == 'hi'
+    assert split('1. 150°F (65.6°C)3 minutes\n2. 153°F (67.2°C)1.3 minutes')[2][1] == ['153°F', '67.2°C', '1.3 minutes']
     assert split('Mix the flour.\nBake until brown.') is None and split('') is None and split('See http://a.b/c: d\nSee http://a.b/c: e') is None
     # long and odd words stay inside the screen and are only text
     ev("()=>{writeKitchenNotes([{id:'x',title:'Supercalifragilisticexpialidocious<b>'.repeat(3),text:'<img src=x onerror=alert(1)>'+'w'.repeat(200),table:{head:['','',''],rows:[['W'.repeat(60),'b','c']]}}]);showTop=false;setMasterCategoriesView(true);setRecipesTab('notes');render()}"); wait(300)

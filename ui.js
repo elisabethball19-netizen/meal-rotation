@@ -4898,19 +4898,19 @@ function groupMealTimes(info,meal,expanded){
  if((expanded||prefs.marinate)&&String(meal.marinate||'').trim()){const value=displayMarinateTime(meal.marinate);if(value)parts.push(value+' marinate')}
  if(parts.length){const line=document.createElement('div'),flow=document.createElement('span');line.className='times';flow.className='time-flow';/* v744 (S79): each time is a segment; CSS draws the dot between them and hides it on a wrapped line */for(const part of parts){if(flow.childNodes.length)flow.append(document.createTextNode(' '));const segment=document.createElement('span');segment.className='time-segment';segment.textContent=part;flow.append(segment)}line.append(flow);info.append(line)}
 }
-/* v1058 (O50, her circle 2026-12-26 9:04 PM): on All recipes a mix has the same down arrow as every other recipe, with its cart and pencil behind it. In the Mixes group the two icons stay on the row */
-function appendAllRecipesMixActions(row,nameLine,meal,key,open){
- const controls=document.createElement('div'),toggle=document.createElement('button');controls.className='group-row-actions';row.dataset.groupHasStatus='false';toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+(meal.name||'mix'));toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));
- toggle.onclick=e=>{e.preventDefault();e.stopPropagation();if(typeof commitGroupServingDrafts==='function')commitGroupServingDrafts();groupReturnScroll=scrollY;expandedGroupRecipe=open?null:key;renderList({readOnly:true})};controls.append(toggle);nameLine.append(controls);if(!open)return;
- const panel=document.createElement('div'),actions=document.createElement('div'),names=spiceMixUserNames(meal);panel.className='group-inline-panel';actions.className='group-inline-actions shared-meal-action-grid';
- if(names.length>1){const used=document.createElement('div');used.className='muted spice-mix-row-used';used.textContent='Used in: '+names.join(', ');panel.append(used)}
+/* v1058-v1059 (O50, her circle 2026-12-26 9:04 PM): a mix has the same down arrow as every other recipe, with its cart and pencil behind it, on All recipes and in the Mixes group. In the group 'Used in' stays on the closed row (v794) */
+function appendMixRowActions(row,nameLine,meal,key,open){
+ const inList=row.classList.contains('all-recipes-row'),names=spiceMixUserNames(meal);if(!inList)row.classList.add('spice-mix-row');
+ const controls=document.createElement('div'),toggle=document.createElement('button');controls.className='group-row-actions';row.dataset.groupHasStatus='false';toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+(meal.name||'mix'));toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode&&recipeOrganizeKind!=='select';
+ toggle.onclick=e=>{e.preventDefault();e.stopPropagation();if(typeof commitGroupServingDrafts==='function')commitGroupServingDrafts();groupReturnScroll=scrollY;expandedGroupRecipe=open?null:key;renderList({readOnly:true})};controls.append(toggle);nameLine.append(controls);let used=null;if(names.length>1&&(open||!inList)){used=document.createElement('div');used.className='muted spice-mix-row-used';used.textContent='Used in: '+names.join(', ');if(!inList)nameLine.after(used)}if(!open)return;
+ const panel=document.createElement('div'),actions=document.createElement('div');panel.className='group-inline-panel';actions.className='group-inline-actions shared-meal-action-grid';
+ if(used&&inList)panel.append(used);
  for(const [title,icon,action]of [['Open recipe','book',()=>openSavedMealRecipe(meal,null,captureMealEditorOrigin())],['Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())],['Groceries','grocery',()=>openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id))]]){const button=document.createElement('button'),label=document.createElement('span');button.type='button';button.className='meal-inline-action';setIconButton(button,icon,title);button.style.cssText='';label.className='group-action-label';label.textContent=title;button.append(label);button.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(action,key)};actions.append(button)}
  panel.append(actions);row.append(panel);
 }
 function appendGroupInlineActions(row,info,nameLine,meal,category){
  const key=groupRecipeKey(meal,category),open=expandedGroupRecipe===key&&!(recipeBulkMode&&recipeOrganizeKind!=='select');/* v653: an open card stays open (and selectable) while meals are ticked */if(!meal.spiceMix&&(recipeStatus(meal)==='rotation'||row.dataset.upNextStar!==undefined))row.dataset.heartRoom='1';row.classList.toggle('group-recipe-expanded',open);
- if(meal.spiceMix&&row.classList.contains('all-recipes-row')){appendAllRecipesMixActions(row,nameLine,meal,key,open);return}
- if(meal.spiceMix){/* v608: a mix row is just the name and a pencil */row.classList.add('spice-mix-row');row.classList.remove('group-recipe-expanded');const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';const pen=document.createElement('button');pen.type='button';pen.className='iconbtn spice-mix-row-edit';setIconButton(pen,'rename','Edit '+(meal.name||'mix'));pen.disabled=recipeBulkMode;pen.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openEditor(meal.id,false,captureMealEditorOrigin()),key)};const cart=document.createElement('button');cart.type='button';cart.className='iconbtn spice-mix-row-groceries';setIconButton(cart,'grocery','Groceries for '+(meal.name||'mix'));/* v823 (S181): the same grocery icon as everywhere else */cart.disabled=recipeBulkMode;cart.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(()=>openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id)),key)};controls.append(cart,pen);nameLine.append(controls);{const names=spiceMixUserNames(meal);if(names.length>1){const used=document.createElement('div');used.className='muted spice-mix-row-used';used.textContent='Used in: '+names.join(', ');nameLine.after(used)}}/* v794 */return}
+ if(meal.spiceMix){appendMixRowActions(row,nameLine,meal,key,open);return}
  groupMealTimes(info,meal,open);
  const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+meal.name);toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode&&recipeOrganizeKind!=='select';/* v654: an open card keeps its chevron while meals are ticked */toggle.onclick=e=>{e.preventDefault();e.stopPropagation();if(typeof commitGroupServingDrafts==='function')commitGroupServingDrafts();groupReturnScroll=scrollY;expandedGroupRecipe=open?null:key;renderList({readOnly:true})};controls.append(toggle);nameLine.append(controls);
@@ -5444,7 +5444,7 @@ const KITCHEN_STARTER_NOTES=[
   table:{head:['Grain','Water','Time','Makes'],rows:[['White rice, long grain','2 cups','15 min','3 cups'],['Jasmine rice','1¾ cups','15–20 min','3 cups'],['Basmati rice','1½ cups','15–20 min','3 cups'],['Brown rice','2½ cups','45 min','3–4 cups'],['Wild rice','3 cups','45–55 min','3½ cups'],['Quinoa','2 cups','12–15 min','3 cups'],['Bulgur','2 cups','10–12 min','3 cups'],['Barley, hulled','3 cups','45–60 min','3½ cups'],['Millet','2½ cups','20 min','4 cups'],['Steel-cut oats','4 cups','20 min','4 cups']]}}
 ];
 function kitchenNotesSaved(){try{const list=JSON.parse(tipStorage().getItem(KITCHEN_NOTES_KEY)||'null');validateKitchenNotes(list);return list}catch(e){return null}}
-/* v1059: a saved ready-made note she never edited (no updatedAt) shows today's wording, so better wording reaches phones that already saved the list */
+/* v1060: a saved ready-made note she never edited (no updatedAt) shows today's wording, so better wording reaches phones that already saved the list */
 function kitchenNotes(){const fresh=JSON.parse(JSON.stringify(KITCHEN_STARTER_NOTES));return kitchenNotesSaved()?.map(n=>!n.updatedAt&&fresh.find(s=>s.id===n.id)||n)||fresh}
 function writeKitchenNotes(list){validateKitchenNotes(list);tipStorage().setItem(KITCHEN_NOTES_KEY,JSON.stringify(list))}
 /* one Undo step; message shows the Undo note */
@@ -5464,7 +5464,7 @@ function kitchenNoteSearchRow(note,action){const b=document.createElement('butto
 /* Turns lines into rows and columns: tabs, |, a temperature with its Celsius run into the next words ('153°F (67.2°C)1.3 minutes'), =, dashes, colons, wide spaces.
    Lines that don't fit stay as text. Returns null when fewer than two lines line up. */
 function kitchenNoteSplitLine(line){
- const clean=cells=>cells.map(c=>c.trim()),t=line.match(/^(\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*°?\s*F)\s*\(\s*(\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*°?\s*C)\s*\)\s*[:=–—|-]?\s*(\S.*)?$/i);
+ const clean=cells=>cells.map(c=>c.trim()),t=line.match(/^(?:\d+[.)]\s+|[-•*]\s+)?(\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*°?\s*F)\s*\(\s*(\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*°?\s*C)\s*\)\s*[:=–—|-]?\s*(\S.*)?$/i);
  if(line.includes('\t'))return ['tab',clean(line.split(/\t+/))];
  if(line.includes('|')){const cells=clean(line.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|'));return cells.every(c=>/^:?-*:?$/.test(c))?['rule',[]]:['bar',cells]}
  if(t)return ['temp',clean([t[1],t[2],t[3]||''])];
@@ -5485,15 +5485,13 @@ function kitchenNoteTidyTable(table){
  if(!table)return null;const cell=c=>String(c??'').replace(/\s+/g,' ').trim().slice(0,KITCHEN_NOTE_MAX.cell);let head=(table.head||[]).map(cell),rows=table.rows.map(r=>r.map(cell)).filter(r=>r.some(Boolean));if(!rows.length)return null;
  const keep=head.map((h,i)=>!!h||rows.some(r=>r[i])),pick=r=>r.filter((c,i)=>keep[i]);return {head:pick(head),rows:rows.map(pick)};
 }
-function kitchenNoteFromRecipe(meal){
- const steps=instructionBlocks(meal.instructions).map(b=>String(b.text||'').trim()).filter(Boolean),items=(meal.ingredients||[]).map(x=>String(x).trim()).filter(Boolean),notes=String(meal.notes||'').trim(),link=recipeOriginalUrl(meal);
- const both=items.length&&steps.length,text=[items.length?(both?'Ingredients\n':'')+items.join('\n'):'',steps.length?(both?'Steps\n':'')+steps.join('\n'):'',notes,link].filter(Boolean).join('\n\n'),split=kitchenNoteTable(text),whole=split&&split.table.rows.length>2&&split.share>=.5;
- return {title:String(meal.name||'').trim().slice(0,KITCHEN_NOTE_MAX.title),text:(whole?split.text:text).slice(0,KITCHEN_NOTE_MAX.text),table:whole?split.table:null};
-}
 
 /* The Kitchen notes tab; the floating + adds a note here (addFloatingViewButtons in grocery.js) */
 function renderKitchenNotesTab(list){
- const wrap=recipesTabPage('notes','Kitchen notes'),notes=kitchenNotes();wrap.append(groupsPageSearchBox());
+ const notes=kitchenNotes(),icons=[];
+ /* v1060: ⋯ only while a ready-made note is deleted; it holds the way to get it back */
+ if(kitchenStartersGone().length){const more=document.createElement('button');more.type='button';more.className='iconbtn master-layout-toggle';setIconButton(more,'more','More options for Kitchen notes');more.onclick=openKitchenNotesMenu;icons.push(more)}
+ const wrap=recipesTabPage('notes','Kitchen notes',...icons);wrap.append(groupsPageSearchBox());
  if(notes.length)renderKitchenNotes(wrap,notes);else{const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent='No kitchen notes yet. Tap the + to add one.';wrap.append(none)}
  list.append(wrap);
 }
@@ -5510,19 +5508,17 @@ function renderKitchenNotes(body,notes){
   cancel:refreshKitchenNotes});
 }
 function kitchenNoteRow(box,dialog,icon,label,action){const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;button.onclick=()=>dialog.run(async()=>{await groupHistorySettled;await action()});box.append(button);return button}
-function openAddKitchenNote(){
- const dialog=compactMealDialog('Add a note','Add a note',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');
- kitchenNoteRow(dialog.box,dialog,appIconSvg.rename,'Write a note',()=>openKitchenNoteEditor(null));
- if(kitchenNoteRecipes().length)kitchenNoteRow(dialog.box,dialog,appIconSvg.book,'Turn a recipe into a note',openRecipeToNotePicker);
- const missing=KITCHEN_STARTER_NOTES.filter(s=>!kitchenNotes().some(n=>n.id===s.id));
- if(missing.length)kitchenNoteRow(dialog.box,dialog,appIconSvg.repeat,'Bring back deleted ready-made notes',()=>commitKitchenNotes([...kitchenNotes(),...JSON.parse(JSON.stringify(missing))],missing.length===1?'“'+missing[0].title+'” is back.':missing.length+' ready-made notes are back.'));
+function kitchenStartersGone(){const now=kitchenNotes();return KITCHEN_STARTER_NOTES.filter(s=>!now.some(n=>n.id===s.id))}
+function openKitchenNotesMenu(){
+ const missing=kitchenStartersGone(),dialog=compactMealDialog('Kitchen notes','More options for Kitchen notes',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');
+ kitchenNoteRow(dialog.box,dialog,appIconSvg.repeat,'Bring back deleted ready-made notes',()=>commitKitchenNotes([...kitchenNotes(),...JSON.parse(JSON.stringify(missing))],missing.length===1?'“'+missing[0].title+'” is back.':missing.length+' ready-made notes are back.'));
 }
 /* from a recipe: pick a note, read it over the recipe */
 function openKitchenNotesList(){
  const dialog=compactMealDialog('Kitchen notes','Kitchen notes',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');
  for(const note of kitchenNotes())kitchenNoteRow(dialog.box,dialog,kitchenNoteIcon,note.title,()=>openKitchenNote(note.id));
 }
-/* v1059 (her screenshot 2026-12-26 9:22 PM): the explanation is above the table; where it comes from (a last 'Source:' line or link) stays below it */
+/* v1060 (her screenshot 2026-12-26 9:22 PM): the explanation is above the table; where it comes from (a last 'Source:' line or link) stays below it */
 function kitchenNoteParts(note){const text=note.text||'';if(!note.table)return [text,''];const m=text.match(/(?:^|\n)\s*((?:Sources?:[^\n]*|https?:\/\/\S+)\s*)$/i);return m?[text.slice(0,m.index).trim(),m[1].trim()]:[text,'']}
 /* an amount and its unit stay on one line */
 function kitchenNoteCell(text){return text.replace(/fl oz/g,'fl\u00a0oz').replace(/([\d¼½¾⅓⅔⅛⅜⅝⅞]) (?=(?:tsp|tbsp|fl|oz|lb|pt|qt|gal|L|g|kg|ml|cups?)\b)/g,'$1\u00a0')}
@@ -5541,18 +5537,9 @@ function openKitchenNote(id){
  const close=dialog.box.querySelector('.sheet-header button'),edit=document.createElement('button');edit.type='button';edit.className='kitchen-note-edit';setIconButton(edit,'rename','Edit note');edit.style.cssText+=';width:44px;height:44px;flex:0 0 44px';edit.onclick=()=>dialog.run(async()=>{await groupHistorySettled;openKitchenNoteEditor(note)});close.before(edit);
  dialog.box.append(kitchenNoteBody(note));
 }
-/* recipes that can become a note: one row for a recipe shared by several groups; not Leftovers or spice mixes, which other parts rely on */
-function kitchenNoteRecipes(){const seen=new Set();return meals.filter(m=>{if(m.leftoversCard||m.spiceMix||m.temporaryMeal||m._scheduledEditorDraft)return false;const key=sharedRecipeIdentity(m);if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'}))}
-function openRecipeToNotePicker(){
- const d=recipeBulkDialog('Turn a recipe into a note',null,true),input=document.createElement('input'),list=document.createElement('div'),actions=document.createElement('div'),cancel=document.createElement('button');d.overlay.classList.add('kitchen-note-picker');
- input.type='search';input.className='kitchen-note-field';input.placeholder='Search recipes';input.setAttribute('aria-label','Search recipes');input.autocomplete='off';list.className='kitchen-note-choices';
- const all=kitchenNoteRecipes(),draw=()=>{list.replaceChildren();const q=normalizeSearchText(input.value),shown=all.filter(m=>!q||mealMatchesSearch(m,q,false));for(const meal of shown){const b=document.createElement('button');b.type='button';b.className='groups-search-result';b.dataset.mealId=String(meal.id);const name=document.createElement('span'),meta=document.createElement('span');name.className='groups-search-name';name.textContent=meal.name||'Untitled meal';meta.className='groups-search-meta';meta.textContent=[...new Set(sharedRecipeMembers(meal).map(m=>m.cat||'Unassigned meals'))].join(', ');b.append(name,meta);b.onclick=async()=>{d.close();await groupHistorySettled;openKitchenNoteEditor(null,meal)};list.append(b)}
-  if(!shown.length){const none=document.createElement('p');none.className='muted';none.textContent='No matching recipes.';list.append(none)}};
- input.oninput=()=>{draw();list.scrollTop=0};actions.className='meal-unified-actions';cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();actions.append(cancel);d.panel.append(input,list,actions);draw();
-}
-/* note = null for a new one; meal = the recipe that becomes the note when it is saved */
-function openKitchenNoteEditor(note,meal=null){
- const from=meal?kitchenNoteFromRecipe(meal):note||{title:'',text:'',table:null},title=meal?'Turn into a note':note?'Edit note':'New note',d=recipeBulkDialog(title,null,true);d.overlay.classList.add('kitchen-note-editor');
+/* note = null for a new one */
+function openKitchenNoteEditor(note){
+ const from=note||{title:'',text:'',table:null},title=note?'Edit note':'New note',d=recipeBulkDialog(title,null,true);d.overlay.classList.add('kitchen-note-editor');
  const body=document.createElement('div');body.className='group-edit-body';const label=(text,field)=>{const l=document.createElement('label');l.className='kitchen-note-label';l.append(text,field);return l};
  const name=document.createElement('input');name.type='text';name.className='kitchen-note-field';name.maxLength=KITCHEN_NOTE_MAX.title;name.value=from.title;name.setAttribute('data-note-title','');
  const text=document.createElement('textarea');text.className='kitchen-note-field kitchen-note-textarea';text.maxLength=KITCHEN_NOTE_MAX.text;text.value=from.text;
@@ -5582,15 +5569,13 @@ function openKitchenNoteEditor(note,meal=null){
   const made={id:note?.id||'note-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),title:next.title,text:next.text,...(next.table?{table:next.table}:{}),updatedAt:new Date().toISOString()},list=kitchenNotes(),at=note?list.findIndex(n=>n.id===note.id):-1;
   if(at>=0)list[at]=made;else list.unshift(made);
   try{
-   if(meal){const ids=sharedRecipeMembers(meal).map(m=>String(m.id));if(!ids.length||deleteRecipesToBin({ids,reason:'cleanup'})===false)throw Error('The recipe could not be changed.');writeKitchenNotes(list);setRecipesTab('notes');d.close(false,true);refreshKitchenNotes();showServingUndoToast('“'+ingredientToastName(made.title)+'” is now a kitchen note.',refreshKitchenNotes,()=>openKitchenNote(made.id))}
-   else{const changed=!note||JSON.stringify(next)!==first;d.close(false,true);if(changed)commitKitchenNotes(list);/* the note opens again, so no Undo note under it; the Undo button works */groupHistorySettled.then(()=>openKitchenNote(made.id))}
+   const changed=!note||JSON.stringify(next)!==first;d.close(false,true);if(changed)commitKitchenNotes(list);/* the note opens again, so no Undo note under it; the Undo button works */groupHistorySettled.then(()=>openKitchenNote(made.id))
    return true;
   }catch(e){error.textContent=e.message;return false}};
  let asking=false;d.layer.guard=()=>{if(JSON.stringify(now())===first)return true;if(asking)return false;asking=true;const answered=appDialog('Save changes before closing?',null,'yesnocancel');document.body.lastElementChild.style.zIndex='37000';/* over this window */answered.then(answer=>{asking=false;if(!d.overlay.isConnected||answer===null)return;if(answer)save();else d.close(false,true)});return false};
  const actions=document.createElement('div');actions.className='meal-unified-actions';const button=(icon,words,action)=>{const b=document.createElement('button');b.type='button';setIconButton(b,icon,words);b.onclick=action;actions.append(b)};
  button('save','Save note',save);if(note)button('delete','Delete note',()=>{const list=kitchenNotes().filter(n=>n.id!==note.id);d.close(false,true);commitKitchenNotes(list,'“'+ingredientToastName(note.title)+'” deleted.')});button('cancel','Cancel',()=>d.close());
- if(meal){const info=document.createElement('p');info.className='muted kitchen-note-info';info.textContent='Saving takes “'+(meal.name||'Untitled meal')+'” out of your recipes. You can undo it, and the recipe stays in Settings › Deleted recipes for 30 days.';body.append(info)}
- body.append(label('Name',name),label('Notes',text),split,tableBox);d.panel.append(body,error,actions);draw();grow();if(!note&&!meal)name.focus({preventScroll:true});
+ body.append(label('Name',name),label('Notes',text),split,tableBox);d.panel.append(body,error,actions);draw();grow();if(!note)name.focus({preventScroll:true});
 }
 
 // Typing redraws only what is below the bar, so the keyboard stays up.

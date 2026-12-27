@@ -101,7 +101,7 @@ def run(b, name):
     for key, has, hasnt in (('all', 'Sort', 'Edit groups'), ('groups', 'Edit groups', 'Sort')):
         tab(key); p.locator('#help').click(); p.wait_for_timeout(400); text = p.locator('.help-icon-row b').all_inner_texts(); assert has in text and hasnt not in text and 'Tabs' in p.locator('.help-heading').all_inner_texts(), text
         p.screenshot(path=str(OUT / (tag + '-help-' + key + '.png'))); p.keyboard.press('Escape'); p.wait_for_timeout(200); ev("document.querySelector('.help-heading')?.closest('[role=dialog],.overlay,[style*=fixed]')?.remove()"); p.wait_for_timeout(200)
-    # v1058: a mix has the same arrow and height as the other rows; its cart and pencil are behind it. In its group they stay on the row
+    # v1058: a mix has the same arrow and height as the other rows; its cart and pencil are behind it. The Mixes group does the same (v617, v1059)
     ev("""(()=>{for(const [i,n] of [[900,'Blackened fish mix'],[901,'Taco seasoning mix with a very long name that wraps']])meals.push({id:i,name:n,cat:'Mixes',rotation:true,ingredients:['1 tsp salt','2 tsp cumin'],instructions:[],spiceMix:{version:1,source:'',sourceName:'',lines:[]}});persist();renderList()})()"""); p.wait_for_timeout(300); tab('all')
     tall = lambda text: row(text).bounding_box()['height']; arrow = lambda text: row(text).locator('.group-recipe-toggle').bounding_box()['x']
     assert tall('Blackened fish mix') == tall('Zz filler 09') and arrow('Blackened fish mix') == arrow('Zz filler 09') and row('Blackened fish mix').locator('button').count() == 2, (arrow('Blackened fish mix'), arrow('Zz filler 09'), row('Blackened fish mix').inner_html())
