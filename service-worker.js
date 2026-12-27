@@ -1,5 +1,5 @@
 /* Bump this version when changing the offline app shell. */
-const SHELL_VERSION = 'v1077';
+const SHELL_VERSION = 'v1079';
 const CACHE_PREFIX = `meal-rotation-shell:${self.registration.scope}:`;
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 const SHELL_FILES = [
@@ -14,7 +14,7 @@ const SHELL_FILES = [
 ];
 const SHELL_URLS = new Set(SHELL_FILES.map(path => new URL(path, self.registration.scope).href));
 
-/* S334: a page opens with one version's files, all new or all saved, and its number is the one of those files. The host (GitHub Pages) can hand out an
+/* S336: a page opens with one version's files, all new or all saved, and its number is the one of those files. The host (GitHub Pages) can hand out an
    older copy of a file for about ten minutes after an update, so files are asked for under an address with the version in it. Every push needs its own number. */
 const PAGE_FILES = {
   'index.html': ['./index.html', './styles.css', './state.js', './import-export.js', './recipes.js', './rotation.js',

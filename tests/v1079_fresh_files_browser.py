@@ -1,5 +1,5 @@
-"""S334: right after an update the host can hand out the new version file and older app files (GitHub Pages keeps copies for about ten minutes).
-A page never opens with the new number over old code; offline and a failing connection still open the saved app. Run: python3 tests/v1077_fresh_files_browser.py"""
+"""S336: right after an update the host can hand out the new version file and older app files (GitHub Pages keeps copies for about ten minutes).
+A page never opens with the new number over old code; offline and a failing connection still open the saved app. Run: python3 tests/v1079_fresh_files_browser.py"""
 import re, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
