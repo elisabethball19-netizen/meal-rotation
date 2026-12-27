@@ -759,7 +759,7 @@ function installMasterGroupDragging(wrap,reset){
   if(gesture!==drag||drag.phase!=='pending'||!wrap.isConnected)return;
   clearTimeout(drag.timer);if(Math.abs(scrollY-drag.originalScroll)>3){drag.phase='scroll';return}
   const dropKey=dropKeyFor(drag.card.parentElement,drag.category);
-  if(drag.blocked&&!dropKey){drag.phase='scroll';suppressClick=true;if(typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.');return}
+  if(drag.blocked&&!dropKey){drag.phase='blocked';suppressClick=true;return}/* S340: a hold edits the group; the reason shows once she tries to drag it */
   drag.parent=drag.card.parentElement;drag.phase='drag';suppressClick=true;drag.nodes=cardsIn(drag.parent);drag.before=drag.nodes.map(card=>card.dataset.category);drag.order=[...drag.before];drag.focus=document.activeElement;
   const box=drag.card.getBoundingClientRect(),header=drag.card.querySelector('.master-category-header'),head=header.getBoundingClientRect();
   drag.height=head.height+2;drag.left=box.left;drag.width=box.width;drag.offset=Math.max(8,Math.min(drag.height/2,drag.startY-head.top));
@@ -780,6 +780,7 @@ function installMasterGroupDragging(wrap,reset){
  const move=(x,y,event)=>{
   const drag=gesture;if(!drag)return;
   if(drag.phase==='pending'&&(Math.hypot(x-drag.startX,y-drag.startY)>8||event.cancelable===false)){clearTimeout(drag.timer);drag.phase='scroll'}
+  if(drag.phase==='blocked'&&Math.hypot(x-drag.startX,y-drag.startY)>8){drag.phase='scroll';if(typeof aiToast==='function')aiToast('Groups with a weekday follow their weekday order.')}
   if(drag.phase!=='drag')return; // The browser owns ordinary vertical swipes.
   if(event.cancelable===false){end(true);return}
   event.preventDefault();event.stopPropagation();if(!drag.moved&&Math.hypot(x-drag.startX,y-drag.startY)<8)return;drag.moved=true;const delta=y-drag.previousY;if(delta)drag.direction=Math.sign(delta);drag.previousY=y;drag.y=y;
@@ -1245,6 +1246,7 @@ function openHelpModal(){
  ]:top?[
   ['Meal tabs',showMealPlanTabs?'Tap a tab, like Lunch or Dinner, to see its week. Hold a tab to rename, move or delete it.':'Turn on Use multiple meal tabs in Settings to plan breakfast or lunch too.'],
   ['Tap a meal',tapMeal,mealRows(false)],
+  ['Edit with a hold','Hold a meal or a side, then let go, to edit it.'],
   ...(plans?[['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
   ['Tap a group name','The small name above a meal is its group. Tap it to open that group.']]:[['Tap an empty day','Choose a meal for it, or type one, like Dinner out. For an idea, tap the day’s down arrow, then Suggest meal.'],
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
@@ -1262,10 +1264,11 @@ function openHelpModal(){
    ...live('.master-layout-toggle','More',recipesTab()==='notes'?'Bring back deleted ready-made notes.':recipesTab()==='all'?'Tidy up recipes.':'Reorder your groups, tidy up recipes or see suggested groups.')]],
   ['Tabs',[bold('Groups'),' has your recipes in their meal groups. ',bold('All recipes'),' has every recipe in one list that you can sort and filter. ',bold('Kitchen notes'),' has lists you look up while cooking.']],
   ['Tap a group',plans?['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']:'Tap a group’s name to see its meals. Pinned meals come first.'],
+  ['Edit with a hold','Hold a meal, a group’s name or a note, then let go, to edit it.'],
   ['Move a group','Hold a group’s name, then drag it to the other heading. Or tap the group, then its pencil.'],
   ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' inside an open group adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
-  ['Kitchen notes','Lists you look up while cooking, like temperatures and substitutions, are on the Kitchen notes tab. Tap a note to read or change it, and hold it to move it. The + at the bottom of the page adds one. In a recipe, the notebook at the top opens them.'],
+  ['Kitchen notes','Lists you look up while cooking, like temperatures and substitutions, are on the Kitchen notes tab. Tap a note to read or change it. Hold it to edit it, or hold and drag to move it. The + at the bottom of the page adds one. In a recipe, the notebook at the top opens them.'],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
   ['Shared meals','A meal can be in more than one group. If you edit it in one, it may change in the others too.'],
   ['Last cooked','The last day you cooked the meal. Tap it to change the date.'],

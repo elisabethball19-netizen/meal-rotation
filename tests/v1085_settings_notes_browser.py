@@ -1,5 +1,5 @@
-"""S340: every note under a switch in Settings sits the same distance below its words, lined up with them, in one size and color.
-Run: python3 tests/v1084_settings_notes_browser.py [index.html|meal-rotation-test.html]"""
+"""S341: every note under a switch in Settings sits the same distance below its words, lined up with them, in one size and color.
+Run: python3 tests/v1085_settings_notes_browser.py [index.html|meal-rotation-test.html]"""
 import sys
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
