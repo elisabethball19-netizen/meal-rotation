@@ -4203,7 +4203,7 @@ function updateRecipeBulkSelectionHeader(){
 }
 function openRecipeBulkGroups(){
  const ids=bulkRecipeSelected().map(m=>String(m.id));if(!ids.length)return;
- try{chooseBulkGroups(null,change=>{if(bulkGroupChangePending(ids,change)){const note=bulkGroupOutcomeText(ids,change);applyRecipeBulk(ids,{}, {bulkGroups:change});endRecipeBulk();if(note)showServingUndoToast(note)/* v1077 (S334): with Undo, at the top like the others */}})}catch(err){/* v655: never fail silently */aiToast('Move could not open: '+(err&&err.message||err))}
+ try{chooseBulkGroups(null,change=>{if(bulkGroupChangePending(ids,change)){const note=bulkGroupOutcomeText(ids,change);applyRecipeBulk(ids,{}, {bulkGroups:change});endRecipeBulk();if(note)showServingUndoToast(note)/* v1080 (S337): with Undo, at the top like the others */}})}catch(err){/* v655: never fail silently */aiToast('Move could not open: '+(err&&err.message||err))}
 }
 /* v654: the one-time "touch and hold" tip is gone (Manual reorder is in the Sort menu) */
 /* v652: the checkbox sits level with the name line (like the pin and chevron), one line or several */
@@ -4224,7 +4224,7 @@ function appendRowSelectCheck(row,meal,category,hidden=false){const box=document
 function rowSelectAllButton(category,list,label,header=false){const button=document.createElement('button');button.type='button';button.className='iconbtn group-organize '+(header?'group-header-select':'group-section-organize group-section-select');button.innerHTML=grocerySelectionIcon(true);button.title='Select all';button.setAttribute('aria-label','Select all '+label+' meals');if(header)bindGroupControlLabel(button);button.onclick=e=>{e.preventDefault();e.stopPropagation();const first=list.find(m=>!m.temporaryMeal&&!m._scheduledEditorDraft);if(!first)return;keepRowInPlace(mealRowSelector(first),()=>{beginRecipeBulk(first,category);if(recipeBulkMode)selectExpandedBulkRecipes()})};return button}
 /* v652: starting or ending selection re-draws the page; keep the row she touched where it was */
 function mealRowSelector(meal){return '.master-categories .master-category-meal[data-meal-id="'+CSS.escape(String(meal.id))+'"]'}
-/* v1077 (S334): Undo and Redo redraw the page, which sent it to the top. What is on screen stays where it was, also when a meal comes back above it. */
+/* v1080 (S337): Undo and Redo redraw the page, which sent it to the top. What is on screen stays where it was, also when a meal comes back above it. */
 function keepPageOnUndo(action){
  const page=()=>{const v=appViewSnapshot();return [v.view,v.planId,rotationWeekOffset].join()},was=page(),y=scrollY,atTop=(document.getElementById('undo')?.getBoundingClientRect().bottom??1)>0;
  const parts=()=>[...document.querySelectorAll('#list [data-meal-id],#list [data-category],#list [data-group-section],#list [data-key],#list [data-aisle]')],name=el=>[el.closest('[data-group-section]')?.dataset.groupSection,el.closest('[data-category]')?.dataset.category,el.closest('[data-aisle]')?.dataset.aisle,el.dataset.mealId,el.dataset.key].join('|');

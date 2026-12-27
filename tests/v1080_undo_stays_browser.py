@@ -1,6 +1,6 @@
-"""S334: moving or copying meals to a group shows the usual message at the top, with Undo; Undo and Redo (the icons, the slim bar's icons and the
+"""S337: moving or copying meals to a group shows the usual message at the top, with Undo; Undo and Redo (the icons, the slim bar's icons and the
 message's Undo) leave the page where it was, with the same sections open, on Recipes (Groups, All recipes), Meals, Next week and Groceries.
-Every drawn frame after the tap is recorded. Both app files, about 500 recipes, real taps. Run: python3 tests/v1077_undo_stays_browser.py (shots in /tmp/v1077)"""
+Every drawn frame after the tap is recorded. Both app files, about 500 recipes, real taps. Run: python3 tests/v1080_undo_stays_browser.py (shots in /tmp/v1080)"""
 import json
 import threading
 from functools import partial
@@ -8,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
-OUT = Path('/tmp/v1077'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1080'); OUT.mkdir(exist_ok=True)
 CHROME = next((p for p in ('/opt/pw-browsers/chromium', '/usr/bin/chromium') if Path(p).is_file()), None)
 SEED = '''()=>{const gs=cats.filter(c=>groupHasStatuses(c));for(let i=0;i<480;i++)meals.push({id:id++,name:'Meal '+i+(i%3?'':' with a very long name that wraps over two lines'),cat:gs[i%gs.length],rotation:i%4<2,prep:10,cook:20,total:30,url:'',ingredients:['1 egg'],instructions:['Mix']});
  for(let k=0;k<14;k++){cats.push('Extra '+k);meals.push({id:id++,name:'E'+k,cat:'Extra '+k,rotation:true,prep:'',cook:'',total:'',url:'',ingredients:['1 egg'],instructions:['Mix']})}persist()}'''
