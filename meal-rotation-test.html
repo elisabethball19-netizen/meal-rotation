@@ -2083,6 +2083,8 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 .plan-meal-card .plan-linked-names>span{display:block;padding-left:8px!important;margin-left:0!important;font-weight:400!important;color:#242424}
 /* Shared modal scroll lock: no scroll chaining from dialog lists to the page behind */
 [aria-modal="true"],[aria-modal="true"] *,dialog[open],dialog[open] *{overscroll-behavior:contain}
+/* v1070 (her phone 2026-12-27 7:47 AM): a swipe that starts on a box to type in scrolls the window; the window itself still keeps it from the page */
+:is([aria-modal="true"],dialog[open]) :is(input,textarea){overscroll-behavior-y:auto}
 /* Sort by steps reads as a button */
 .recipe-link-sort{display:inline-flex!important;align-items:center;min-height:36px;padding:4px 14px!important;border:1px solid #9fb0c3!important;border-radius:18px!important;background:#fff!important;color:#2b4a3b!important;font-weight:600}
 /* Link Steps: show the whole ingredient list (no hidden inner scroll box) */
@@ -4219,7 +4221,7 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .kitchen-note-table td.kitchen-note-short{white-space:nowrap}.kitchen-note-table tr:has(>:nth-child(4))>:not(:last-child){padding-right:7px}
 .kitchen-note-label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
 .kitchen-note-field{width:100%;box-sizing:border-box;min-height:44px;padding:9px 10px;border:1px solid #cfd5dd;border-radius:8px;background:#fff;color:#242424;font:inherit;font-size:16px;font-weight:400;flex:none}
-.kitchen-note-textarea{line-height:1.4;resize:none}
+.kitchen-note-textarea{line-height:1.4;resize:none;overflow:hidden}
 .kitchen-note-link{align-self:flex-start;min-height:44px;padding:6px 2px;border:0;background:transparent;color:#2f6b4d;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left}
 .kitchen-note-link[hidden]{display:none}.kitchen-note-split{margin-top:-8px}
 .kitchen-note-grid-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;margin-right:-5px}
@@ -19389,8 +19391,9 @@ function openKitchenNoteEditor(note){
  const tableBox=document.createElement('div');tableBox.className='kitchen-note-grid-box';let table=from.table?JSON.parse(JSON.stringify(from.table)):null;
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const staged=(message,change)=>{const was=JSON.stringify(table),words=text.value;change();draw();showStagedUndoToast(message,d.overlay,()=>{table=JSON.parse(was);text.value=words;draw();grow()})};
- const grow=()=>{text.style.height='auto';text.style.height=Math.min(320,Math.max(96,text.scrollHeight+2))+'px'},offer=()=>{split.hidden=!!table||!kitchenNoteTable(text.value)};
- const cellField=(value,label,set,at)=>{const f=document.createElement('textarea');f.rows=1;f.className='kitchen-note-cell';f.maxLength=KITCHEN_NOTE_MAX.cell;f.value=value;f.setAttribute('aria-label',label);f.dataset.at=at;const fit=()=>{f.style.height='auto';if(f.scrollHeight)f.style.height=f.scrollHeight+2+'px'};f.fit=fit;f.oninput=()=>{if(f.value.includes('\n'))f.value=f.value.replace(/\n+/g,' ');set(f.value);fit()};
+ /* v1070: the boxes show all their text, so there is one thing to scroll. Measuring must not move the window; typing at the end keeps the last line in view */const sized=(box,least)=>{const at=body.scrollTop;box.style.height='auto';if(box.scrollHeight)box.style.height=Math.max(least,box.scrollHeight+2)+'px';body.scrollTop=at;if(document.activeElement===box&&box.selectionEnd===box.value.length)body.scrollTop+=Math.max(0,box.getBoundingClientRect().bottom+4-body.getBoundingClientRect().bottom)};
+ const grow=()=>sized(text,96),offer=()=>{split.hidden=!!table||!kitchenNoteTable(text.value)};
+ const cellField=(value,label,set,at)=>{const f=document.createElement('textarea');f.rows=1;f.className='kitchen-note-cell';f.maxLength=KITCHEN_NOTE_MAX.cell;f.value=value;f.setAttribute('aria-label',label);f.dataset.at=at;const fit=()=>sized(f,0);f.oninput=()=>{if(f.value.includes('\n'))f.value=f.value.replace(/\n+/g,' ');set(f.value);fit()};
   f.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const all=[...tableBox.querySelectorAll('.kitchen-note-cell')],next=all[all.indexOf(f)+1];if(next)next.focus();else addRow()};return f};
  const smallX=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='kitchen-note-x';b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">'+appIconSvg.cancel+'</svg>';b.setAttribute('aria-label',label);b.onclick=action;return b};
  const addRow=()=>{if(table.rows.length>=KITCHEN_NOTE_MAX.rows){error.textContent='A table can have up to '+KITCHEN_NOTE_MAX.rows+' rows.';return}table.rows.push(table.head.map(()=>''));draw();tableBox.querySelector('[data-at="'+(table.rows.length-1)+':0"]')?.focus()};

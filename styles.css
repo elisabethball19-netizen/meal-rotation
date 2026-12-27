@@ -2227,6 +2227,8 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 .plan-meal-card .plan-linked-names>span{display:block;padding-left:8px!important;margin-left:0!important;font-weight:400!important;color:#242424}
 /* Shared modal scroll lock: no scroll chaining from dialog lists to the page behind */
 [aria-modal="true"],[aria-modal="true"] *,dialog[open],dialog[open] *{overscroll-behavior:contain}
+/* v1070 (her phone 2026-12-27 7:47 AM): a swipe that starts on a box to type in scrolls the window; the window itself still keeps it from the page */
+:is([aria-modal="true"],dialog[open]) :is(input,textarea){overscroll-behavior-y:auto}
 /* Sort by steps reads as a button */
 .recipe-link-sort{display:inline-flex!important;align-items:center;min-height:36px;padding:4px 14px!important;border:1px solid #9fb0c3!important;border-radius:18px!important;background:#fff!important;color:#2b4a3b!important;font-weight:600}
 /* Link Steps: show the whole ingredient list (no hidden inner scroll box) */
@@ -4285,7 +4287,7 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .kitchen-note-table td.kitchen-note-short{white-space:nowrap}.kitchen-note-table tr:has(>:nth-child(4))>:not(:last-child){padding-right:7px}
 .kitchen-note-label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
 .kitchen-note-field{width:100%;box-sizing:border-box;min-height:44px;padding:9px 10px;border:1px solid #cfd5dd;border-radius:8px;background:#fff;color:#242424;font:inherit;font-size:16px;font-weight:400;flex:none}
-.kitchen-note-textarea{line-height:1.4;resize:none}
+.kitchen-note-textarea{line-height:1.4;resize:none;overflow:hidden}
 .kitchen-note-link{align-self:flex-start;min-height:44px;padding:6px 2px;border:0;background:transparent;color:#2f6b4d;font:inherit;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left}
 .kitchen-note-link[hidden]{display:none}.kitchen-note-split{margin-top:-8px}
 .kitchen-note-grid-head{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;margin-right:-5px}

@@ -89,6 +89,22 @@ def run(b, base, name):
     assert p.locator('.kitchen-note-sheet tbody tr').count() == 4 and p.locator('.kitchen-note-sheet a').get_attribute('href') == 'https://example.com/eggs'
     p.go_back(); wait(350); assert rows()[0] == 'Egg times'
 
+    # keyboard up (a low window): a finger that starts on any box scrolls the editor, a tap types there, and new lines at the end stay in view
+    open_note('Cooking rice'); button('Edit note').tap(); wait(500); p.locator('[data-at="0:1"]').tap(); p.set_viewport_size({'width': 360, 'height': 430}); wait(400); shot('5b-keyboard')
+    form = p.locator('.kitchen-note-editor .group-edit-body'); top = lambda: form.evaluate('e=>e.scrollTop'); view = form.bounding_box()
+    def finger(x, y0, y1):
+        send = lambda kind, y: touch.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y}]}); send('touchStart', y0)
+        for i in range(1, 11): send('touchMove', y0 + (y1 - y0) * i / 10); wait(16)
+        send('touchEnd', y1); wait(300)
+    for sel in ('[data-at="4:1"]', '[data-at="head:0"]', '.kitchen-note-textarea', '[data-note-title]'):
+        p.evaluate("s=>document.querySelector('.kitchen-note-editor '+s).scrollIntoView({block:'center'})", sel); wait(150); r = p.locator('.kitchen-note-editor ' + sel).bounding_box(); y = r['y'] + r['height'] / 2
+        was = top(); finger(r['x'] + 25, y, y - 90); down = top(); assert down > was + 40, (sel, was, down); finger(r['x'] + 25, y, y + 90); assert top() < down - 40, sel
+    p.locator('[data-at="3:1"]').tap(); assert p.evaluate("()=>document.activeElement.dataset.at") == '3:1'
+    area.evaluate("e=>{e.focus();e.setSelectionRange(e.value.length,e.value.length)}")
+    for _ in range(8): p.keyboard.press('Enter'); p.keyboard.type('more')
+    r = area.bounding_box(); assert r['y'] + r['height'] <= view['y'] + view['height'] + 1 and area.evaluate('e=>e.scrollHeight<=e.clientHeight+1'), (r, view)
+    p.set_viewport_size({'width': 360, 'height': 740}); wait(300); button('Cancel').tap(); wait(300); button('No').tap(); wait(400)
+
     # hold and drag; a swipe or a tap moves nothing
     box = p.locator('.kitchen-note-list')
     def drag(frm, to, hold=700, stop=False):
