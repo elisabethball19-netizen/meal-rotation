@@ -8539,22 +8539,21 @@ function tripRecipeSection(list,done,{days,put,staged=false}){
    const rename=()=>openNameDialog('Rename',item.name,value=>{if(value&&value!==item.name){item.name=value;done(list);draw()}});if(!staged)if(meal)holdToEditRecipe(row,meal);else holdToEdit(row,rename);
    if(open){const x=document.createElement('button');x.type='button';x.className='iconbtn inline-side-trash';setIconButton(x,'cancel','Take '+label+' off the trip');x.onclick=e=>{e.preventDefault();e.stopPropagation();keepPlanCardScroll();list.splice(at(item),1);setOpen(null);done(list,label+' is off the trip');draw()};heading.append(x);
     const body=document.createElement('div'),grid=document.createElement('div');body.className='inline-side-body';grid.className='serving-icon-row side-action-grid shared-meal-action-grid';
-    const change=makeServingButton('Change recipe','shuffle',()=>pickTripRecipe(null,list.filter(r=>r!==item),value=>{const i=at(item);if(i<0)return;const next={...newTripRecipe(value),id:item.id};if(String(next.mealId??'')===String(item.mealId??'')&&(next.name??'')===(item.name??''))return;list[i]=next;done(list);draw()},{title:'Change '+label,save:'Use this recipe'}));
-    const day=makeServingButton('Choose a day','calendar',()=>openTripDayChoice(label,days(),date=>{if(!date)return;const sized=!!meal&&extraScale(item)!==1;list.splice(at(item),1);setOpen(null);put(meal||{custom:true,name:item.name,ingredients:item.ingredients},date,list);draw();if(sized)showServingUndoToast(label+' is planned at its usual size')}));
+    const day=makeServingButton('Reschedule','calendar',()=>openTripDayChoice(label,days(),date=>{if(!date)return;const sized=!!meal&&extraScale(item)!==1;list.splice(at(item),1);setOpen(null);put(meal||{custom:true,name:item.name,ingredients:item.ingredients},date,list);draw();if(sized)showServingUndoToast(label+' is planned at its usual size')}));
     const shop=makeServingButton('Groceries','grocery',()=>staged?openTripRecipeGroceries(item,()=>done(list)):meal?openTopIngredientChooser(meal):openSimpleSideGroceries({name:item.name,ingredients:[...(item.ingredients||[]).map(text=>({text})),...(item.off||[]).map(text=>({text,off:true}))]},next=>{const on=next.filter(i=>i.off!==true).map(i=>i.text),off=next.filter(i=>i.off===true).map(i=>i.text);if(on.length)item.ingredients=on;else delete item.ingredients;if(off.length)item.off=off;else delete item.off;done(list)}));
     if(meal&&!staged){const labelled=typeof actionLabelsOn!=='function'||actionLabelsOn(),edit=makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())),scale=makeServingButton('Scale','scale',()=>openRecipeScaleWindow({meal,current:extraScale(item),oneMeal:true,noSwitches:true,onApply:value=>{if(value===1)delete item.scale;else item.scale=value;done(list);return true}})),ai=typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null,[,adjust]=servingPersonalButtons(meal);
      body.append(groupServingSideDetails(meal));if(extraScale(item)!==1){const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='Scaled '+extraScale(item)+'×';body.append(note)}
-     grid.append(...[makeServingButton('Open recipe','book',()=>openSavedMealRecipe(meal)),edit,...(labelled?[change,shop,scale,day,ai,adjust]:[change,shop,ai,day,scale,adjust])].filter(Boolean))}
-    else grid.append(...(meal?[change,shop,day]:[makeServingButton('Rename','rename',rename),change,shop,day]));
+     grid.append(...[makeServingButton('Open recipe','book',()=>openSavedMealRecipe(meal)),edit,...(labelled?[shop,scale,day,ai,adjust]:[shop,ai,day,scale,adjust])].filter(Boolean))}
+    else grid.append(...(meal?[shop,day]:[makeServingButton('Rename','rename',rename),shop,day]));
     body.append(grid);row.append(body)}
    rows.append(row)}};
  draw();return box;
 }
-// Search or browse like a side; then its day, unless `days` is left out.
-function pickTripRecipe(days,list,onPick,opts={}){
+// Search or browse like a side; then its day.
+function pickTripRecipe(days,list,onPick){
  return openAddSideDialog({id:'__trip_recipe__',name:''},null,list.filter(r=>r.mealId!=null).map(r=>String(r.mealId)),side=>{
-  const value=side.type==='simple'?{custom:true,name:String(side.name||'').trim()}:meals.find(m=>String(m.id)===String(side.mealId));if(!value?.name)return;if(days)openTripDayChoice(value.name,days(),date=>onPick(value,date));else onPick(value,'');
- },null,{title:'Add a recipe for the trip',simpleNote:'as just a name',placeholder:'Search recipes or type a name',empty:'Type a name to find a recipe, or add just a name.',groups:()=>masterOrderedGroups([...cats]).filter(cat=>meals.some(m=>m.cat===cat)),noMix:true,save:'Add recipe',...opts});
+  const value=side.type==='simple'?{custom:true,name:String(side.name||'').trim()}:meals.find(m=>String(m.id)===String(side.mealId));if(!value?.name)return;openTripDayChoice(value.name,days(),date=>onPick(value,date));
+ },null,{title:'Add a recipe for the trip',simpleNote:'as just a name',placeholder:'Search recipes or type a name',empty:'Type a name to find a recipe, or add just a name.',groups:()=>masterOrderedGroups([...cats]).filter(cat=>meals.some(m=>m.cat===cat)),noMix:true,save:'Add recipe'});
 }
 function openTripRecipeGroceries(item,done){
  const meal=item.mealId==null?null:meals.find(m=>String(m.id)===String(item.mealId));if(meal){openPlanGroceries(activePlanId,{mealId:item.mealId,date:cookingLocalDate(new Date())},()=>{});return}
@@ -8926,7 +8925,7 @@ function savePlannedMeals(planId,draft,names=null,gone=[]/* S299: days gone by t
 function plannedMealActions(item,run){
  const acts=document.createElement('div');acts.className='plan-ahead-actions';const name=plannedMealName(item),icon=(kind,label,action)=>{const b=document.createElement('button');b.type='button';b.className='iconbtn plan-ahead-act';setIconButton(b,kind,label);b.onclick=action;acts.append(b);return b};
  icon('shuffle','Change meal for '+planDateLabel(item.date),run.change);if(item.mealId==null)icon('rename','Rename '+name,()=>run.rename(acts));
- icon('grocery','Groceries for '+name,run.groceries);if(run.day)icon('calendar','Choose a day for '+name,run.day);icon('delete','Delete plan for '+planDateLabel(item.date),run.remove);return acts;
+ icon('grocery','Groceries for '+name,run.groceries);if(run.day)icon('calendar','Reschedule '+name,run.day);icon('delete','Delete plan for '+planDateLabel(item.date),run.remove);return acts;
 }
 // Meals page, under the week: dinners planned for after the week that is showing. The name opens the recipe, the arrow its options.
 var plannedAheadOpen=null;/* var: the first page draw runs before this line, and a let stopped the app from opening (v994) */

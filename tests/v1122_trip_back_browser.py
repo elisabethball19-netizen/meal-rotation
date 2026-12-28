@@ -106,7 +106,7 @@ def run(b, base, name):
     dayrows = lambda: ev("()=>[...document.querySelectorAll('.trip-day-choice .schedule-day')].map(r=>[r.querySelector('input').value,r.querySelector('input').checked,r.querySelector('input').disabled,r.querySelector('.schedule-day-note')?.textContent||''])")
     acts = lambda d: ev("d=>[...document.querySelectorAll('#list>.plan-meal-card[data-schedule-day='+d+'] .shared-meal-action-grid button')].filter(x=>x.getClientRects().length).map(x=>x.innerText)", d)
     arrow = lambda d: (p.locator(f'#list>.plan-meal-card[data-schedule-day={d}] .meal-actions-toggle').click(), p.wait_for_timeout(450))
-    dayact = lambda d: (p.locator(f'#list>.plan-meal-card[data-schedule-day={d}] .shared-meal-action-grid button', has_text='Choose a day').click(), p.wait_for_timeout(250))
+    dayact = lambda d: (p.locator(f'#list>.plan-meal-card[data-schedule-day={d}] .shared-meal-action-grid button', has_text='Reschedule').click(), p.wait_for_timeout(250))
     # a trip planned here, with usual meals under it, meals off: made with nothing on it, its card has the +; a day, another day, next week, back to none
     p.clock.set_fixed_time(datetime(2026, 12, 23, 19, tzinfo=timezone.utc)); cal({}); ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);resumeWeekSlot(orderedDays(),null,true);history.length=0;renderList()}}"); assert menu() == m0 and tops() == []
     openit(); field('Dec 25 to 29'); nf().fill('Idaho'); pick('trip'); save(); assert tops() == ['Idaho'] and recs() == []; full('empty-card'); a0, a1 = menu(), menu(1); assert len(a0) == len(m0) - 3 and days()[4:] == ['Fri away', 'Sat away', 'Sun away'], (a0, days())
@@ -116,14 +116,14 @@ def run(b, base, name):
         dayact('Saturday'); p.locator('.trip-day-choice input[value="2026-12-29"]').check(); okd(); assert toast() == title + ' moved to Tue, Dec 29', toast()
         assert menu() == a0 and any(x.startswith('Tuesday' + title) for x in menu(1)), (menu(), menu(1)); week(1)
         if not acts('Tuesday'): arrow('Tuesday')
-        assert acts('Tuesday').count('Choose a day') == 1, acts('Tuesday'); dayact('Tuesday'); assert dayrows()[-1][1], dayrows(); p.locator('.trip-day-choice input[value=""]').check(); okd(); week(0)
+        assert acts('Tuesday').count('Reschedule') == 1, acts('Tuesday'); dayact('Tuesday'); assert dayrows()[-1][1], dayrows(); p.locator('.trip-day-choice input[value=""]').check(); okd(); week(0)
         assert menu() == a0 and not any(x[:3] in ('Mon', 'Tue') for x in menu(1)) and plans() == [] and recs()[-1] == title, (menu(1), a1, plans(), recs())
     # next week's day left empty by hand is empty again too; so is one whose planned meal is deleted in its window
     ev("()=>{setNextWeekEmptyDays(activePlanId,['Tuesday'],true);history.length=0;renderList()}"); e1 = menu(1); addrow('#list'); pickd('shrimp', '2026-12-29'); okd(); assert menu(1) != e1; week(1)
     if not acts('Tuesday'): arrow('Tuesday')
     dayact('Tuesday'); p.locator('.trip-day-choice input[value=""]').check(); okd(); week(0); assert menu(1) == e1, (menu(1), e1); p.get_by_label('Actions for Shrimp tacos').click(); p.wait_for_timeout(300); p.get_by_label('Take Shrimp tacos off the trip').click(); p.wait_for_timeout(300)
     # in its window: a meal's Choose a day; nothing saved until the check
-    addrow('#list'); pickd('shrimp', '2026-12-27'); okd(); ev("()=>openPlanAheadDialog('2026-12-25','2026-12-29',true)"); p.wait_for_timeout(250); p.locator('.plan-span .plan-span-row[data-date="2026-12-27"] .plan-span-name').click(); p.wait_for_timeout(150); shot('window'); p.get_by_label('Choose a day for Shrimp tacos').click(); p.wait_for_timeout(200); p.locator('.trip-day-choice input[value=""]').check(); okd()
+    addrow('#list'); pickd('shrimp', '2026-12-27'); okd(); ev("()=>openPlanAheadDialog('2026-12-25','2026-12-29',true)"); p.wait_for_timeout(250); p.locator('.plan-span .plan-span-row[data-date="2026-12-27"] .plan-span-name').click(); p.wait_for_timeout(150); shot('window'); p.get_by_label('Reschedule Shrimp tacos').click(); p.wait_for_timeout(200); p.locator('.trip-day-choice input[value=""]').check(); okd()
     assert rows() == [] and p.locator('.plan-ahead-dialog .trip-recipes .inline-side-name').all_inner_texts() == ['Honey garlic pork chops', 'typed jerky', 'Shrimp tacos'] and len(plans()) == 1; save(); assert menu() == a0 and recs()[-1] == 'Shrimp tacos' and plans() == [], (menu(), recs())
     # a trip never answered, on because of its one meal: that day goes Away, its other days keep their meals
     ev(f"()=>{{const id=activePlanId;{store}.removeItem(PLANNED_MEALS_KEY);resumeWeekSlot(orderedDays(),null,true);{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{[id]:[{{id:'x',date:'2026-12-26',mealId:'902'}}]}},names:{{[id]:{{'2026-12-25':'Idaho','2026-12-26':'Idaho','2026-12-27':'Idaho'}}}},kinds:{{[id]:{{Idaho:'trip'}}}}}}));applyPlannedMeals(id);renderList()}}"); assert 'SaturdayBanana bread' in menu(), menu(); b0 = menu()
@@ -132,16 +132,16 @@ def run(b, base, name):
     # a planned day that belongs to no trip has no such button
     ev("()=>{const d=[];putPlannedMeal(d,'2026-12-25',{id:903});savePlannedMeals(activePlanId,d,{})}"); 
     if not acts('Friday'): arrow('Friday')
-    assert 'FridayHoney garlic pork chops' in menu() and 'Choose a day' not in acts('Friday')
+    assert 'FridayHoney garlic pork chops' in menu() and 'Reschedule' not in acts('Friday') and 'Empty day' in acts('Friday')
     # her Idaho trip from Smorgas Chored, on its last day (Sunday), every day left empty; banana bread added without a day from the Away line
     ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);resumeWeekSlot(orderedDays(),null,true);renderList()}}")
     p.clock.set_fixed_time(datetime(2026, 12, 28, 1, tzinfo=timezone.utc)); home = {'id': 't@2', 'name': 'Idaho', 'start': '2026-12-21', 'end': '2026-12-27'}; cal({f'2026-12-{d}': {'trip': home} for d in range(21, 28)})
     ev("()=>{leaveWeekEmpty(orderedDays(),null,true);history.length=0;renderList()}"); was, was1 = menu(), menu(1); assert was == [] and tops() == [], (was, tops())
     p.locator('#list>.plan-meal-card[data-schedule-day=Sunday] .calendar-day-note').click(); p.wait_for_timeout(300); p.locator('.calendar-questions-dialog button', has_text='Add a recipe').click(); p.wait_for_timeout(200); pickd('banana'); okd(); assert recs() == ['Banana bread'] and tops() == ['Idaho']
     # it gets Sunday: the card and its + stay; Sunday's card can take it back
-    p.get_by_label('Actions for Banana bread').click(); p.wait_for_timeout(300); p.locator('.trip-recipes button', has_text='Choose a day').click(); p.wait_for_timeout(200); p.locator('.trip-day-choice input[value="2026-12-27"]').check(); shot('choose'); okd()
+    p.get_by_label('Actions for Banana bread').click(); p.wait_for_timeout(300); p.locator('.trip-recipes button', has_text='Reschedule').click(); p.wait_for_timeout(200); p.locator('.trip-day-choice input[value="2026-12-27"]').check(); shot('choose'); okd()
     assert menu() == ['SundayBanana bread'] and tops() == ['Idaho'] and recs() == [] and p.locator('#list .trip-recipe-add').is_visible(), (menu(), tops()); full('sunday')
-    arrow('Sunday'); assert acts('Sunday').count('Choose a day') == 1, acts('Sunday'); full('sunday-open')
+    arrow('Sunday'); assert acts('Sunday').count('Reschedule') == 1 and 'Empty day' not in acts('Sunday'), acts('Sunday'); full('sunday-open')
     gap = ev("()=>{const c=document.querySelector('.plan-card-expanded'),d=c.querySelector('.plan-date').getBoundingClientRect(),a=c.querySelector('.shared-meal-actions');return d.right-1-(a.getBoundingClientRect().left+parseFloat(getComputedStyle(a,'::before').left))}"); assert abs(gap) < .01, gap
     dayact('Sunday'); assert dayrows() == [['', False, False, ''], ['2026-12-27', True, False, '']], dayrows(); shot('back'); assert ev("()=>[...document.querySelectorAll('.trip-day-choice .recipe-bulk-choice')].every(x=>getComputedStyle(x).borderRadius==='0px')")
     okd(); assert menu() == ['SundayBanana bread']  # the same day again changes nothing

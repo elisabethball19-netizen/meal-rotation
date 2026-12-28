@@ -114,8 +114,8 @@ def run(b, base, name):
     # on the card: X adds nothing; a day; later a day for one without; its typed groceries go along; one Undo each
     addrow('#list'); pickd('typed snack mix'); p.locator('.trip-day-choice').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200); assert len(saved()) == 1
     addrow('#list'); pickd('typed snack mix'); okd(); p.get_by_label('Actions for typed snack mix').click(); p.locator('.trip-recipes button', has_text='Groceries').click(); p.wait_for_timeout(200); groc_typed('Pretzels'); p.wait_for_timeout(300)
-    if not p.locator('.trip-recipes button', has_text='Choose a day').count(): p.get_by_label('Actions for typed snack mix').click()
-    full('options'); p.locator('.trip-recipes button', has_text='Choose a day').click(); p.wait_for_timeout(200); p.locator('.trip-day-choice input[value="2026-12-25"]').check(); okd()
+    if not p.locator('.trip-recipes button', has_text='Reschedule').count(): p.get_by_label('Actions for typed snack mix').click()
+    full('options'); p.locator('.trip-recipes button', has_text='Reschedule').click(); p.wait_for_timeout(200); p.locator('.trip-day-choice input[value="2026-12-25"]').check(); okd()
     assert recs() == ['Banana bread'] and days()[3:] == ['Thu away', 'Fri', 'Sat', 'Sun away'] and [x.get('ingredients') for x in ev('plannedMealsFor()') if x['date'] == '2026-12-25'] == [['Pretzels']], (recs(), days()); undo(); assert recs() == ['Banana bread', 'typed snack mix'] and days()[4] == 'Fri away'
     # a trip only Task Planner knows, some days left empty by hand: the day gets the meal, no other day changes, no rows for empty days
     ev("()=>savePlannedMeals(activePlanId,[],{})"); ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);renderList()}}"); assert menu() == m0
