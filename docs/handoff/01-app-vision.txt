@@ -1,5 +1,6 @@
 APP VISION
-Updated: 2026-11-15
+Updated: 2026-12-27 (names and companion apps; goals unchanged since 2026-11-15)
+Name on screen: Smorgas Board. The repo, addresses and storage keep the name Meal Rotation.
 Scope: lasting product goals; not an implementation-status report.
 
 PURPOSE
@@ -28,7 +29,7 @@ DESIGN PRINCIPLES
 SUCCESS
 A user can create/import recipes, organize groups, assign weekdays, start the next meal plan, see useful advance prep, shop from an accurate list, and cook from readable instructions with little ongoing management.
 
-Approved presentation direction (2026-11-15; implementation pending): users need not understand rotation mechanics. Describe the outcome as My Meal Plan / Start next week. Prefer a clear default over adding display settings. Optional editable examples can become the user's collection through normal use; no separate collection-management or merge workflow. Preparation focuses on advance needs such as defrosting/marinating, not detailed manual task authoring.
+Presentation direction (approved 2026-11-15, built since): users need not understand rotation mechanics. Describe the outcome as My Meal Plan / Start next week. Prefer a clear default over adding display settings. Optional editable examples can become the user's collection through normal use; no separate collection-management or merge workflow. Preparation focuses on advance needs such as defrosting/marinating, not detailed manual task authoring.
 
 PRODUCT BOUNDARY
 Reference recipes such as cleaners or play-doh can live in groups excluded from meal rotation. Avoid separate application areas unless necessary.
@@ -39,3 +40,6 @@ PROJECT SEPARATION
 The original app is an active modular Android PWA:
 https://github.com/elisabethball19-netizen/meal-rotation
 A separate fresh rebuild was also discussed and initialization files created. Its repository and implementation status are unconfirmed here. Never treat the rebuild as replacing the original, or apply original-app fixes to it, without explicit direction.
+
+COMPANION APPS
+Smorgas Chored (household tasks, called Task Planner in code) and Smorgas Today (today's meal and tasks on one page) are separate apps in https://github.com/elisabethball19-netizen/task-planner. No shared code; they pass small read-only lists to each other on the same phone (keys starting sharedHandoffV1:). Releasing them in the app stores: 10-release-plan.txt.

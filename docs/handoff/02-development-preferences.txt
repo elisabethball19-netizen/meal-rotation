@@ -1,5 +1,5 @@
 DEVELOPMENT AND HANDOFF PREFERENCES
-Updated: 2026-12-18
+Updated: 2026-12-27
 
 WORKFLOW (2026-11-21): implementation is done directly by Claude (chat or Claude Code), pushing to main as CLAUDE.md says; Codex is no longer used. Discussion and opinion questions stay discussion until the user gives an explicit go-ahead. Keep the docs lean: docs/handoff/04-remaining-work.txt is a short active list; finished history lives in docs/archive/ (never read unless asked). PHONE-TEST FAILURES (2026-11-21): log failed checks in 04 under the batch and fix them together in one pass after the whole checklist is done, not one by one (only a blocking failure is fixed at once). When a batch is built and phone-tested, move its entries from 04 to the archive instead of letting 04 grow.
 
@@ -51,11 +51,11 @@ Habits, not features. They cost almost nothing if the app never launches in a st
 - Do NOT add accounts, a server, a hub or speculative abstraction layers now.
 
 HANDOFF SYSTEM
-Root AGENTS.md is the short entry point.
+Root CLAUDE.md is the entry point and holds her standing rules (AGENTS.md is a shorter copy for other tools).
 docs/handoff/01-app-vision.txt = lasting goals.
 docs/handoff/02-development-preferences.txt = collaboration/work rules.
 docs/handoff/03-app-experience.txt = latest accepted product behavior.
-docs/handoff/04-remaining-work.txt = open items, one line each (06 UI rules, 07 decisions, 08 unconfirmed/older notes, docs/archive = history).
+docs/handoff/04-remaining-work.txt = open items, one line each (06 UI rules, 07 decisions, 08 unconfirmed/older notes, 09 test triage of 2026-12-17, 10 app store release plan, docs/archive = history).
 
 Read only relevant documents for small tasks; don't repeatedly load the full history.
 Documents hold lasting decisions. GitHub issues hold precise implementation batches.

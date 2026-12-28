@@ -1,5 +1,10 @@
-# meal-rotation
-Personal meal rotation app
+# Smorgas Board (meal-rotation)
+A meal planner that rotates your own recipes through the week, builds the shopping list and says what to prepare ahead. On screen the app is **Smorgas Board** (since 2026-12-27); this repository, the web address, storage and backups keep the name Meal Rotation. Its companions, **Smorgas Chored** (household tasks) and **Smorgas Today**, are in [task-planner](https://github.com/elisabethball19-netizen/task-planner).
+
+- Regular app: `index.html`. Test app with its own storage: `meal-rotation-test.html`.
+- No build step: plain HTML, CSS and JavaScript. Working rules: [CLAUDE.md](CLAUDE.md). What is open: [docs/handoff/04-remaining-work.txt](docs/handoff/04-remaining-work.txt). How the app behaves now: [docs/handoff/03-app-experience.txt](docs/handoff/03-app-experience.txt).
+
+The sections below were written feature by feature and use the names of their time. Today *My Rotation* and *My Meal Plan* are **Meals**, *Meal Groups* is the **Recipes** page, *Groceries* is the **Shopping List**, *Ideas* are **Paused** recipes, and *Weekly Overview* is gone. Where a section and the files above differ, the files above are right.
 
 ## Read and cook recipes
 
@@ -107,7 +112,7 @@ Weekday/date tap and **Settings → Weekly schedule** edit the same ordered, che
 
 **Scale Recipe** uses a compact preset grid, **Other**, **Remember** and applicable **Scale linked recipe** switches, both off on opening, then check/X. All changes stay pending until check; Back/outside cancels. Remember saves a future default while retaining other scheduled amounts; linked scaling uses the same multiplier for the actual direct attached recipes only. Originals remain unchanged.
 
-Overview is available with meal tabs off and uses the active plan's saved week and actual occurrences; recipe names open their exact context. Today's To-Do filters actual local task due dates. #126's scoped follow-up is code-checked and awaiting phone acceptance. See [focused evidence and limitations](tests/followup126_test_report.md). The exact Tuesday saved-data case still needs the phone's read-only meal-date diagnostic.
+Overview is available with meal tabs off and uses the active plan's saved week and actual occurrences; recipe names open their exact context. Today's To-Do filters actual local task due dates. For #126 see [focused evidence and limitations](tests/followup126_test_report.md).
 
 ## Updates and deployment
 
@@ -118,6 +123,8 @@ When changing the offline shell, increment `SHELL_VERSION` in `service-worker.js
 For local development, serve the checkout with an HTTP server, such as `python3 -m http.server 8000`, and open it on localhost. Installation and service workers require HTTPS in production; opening an HTML file directly still runs the app without offline installation support.
 
 ## Official app artwork
+
+Since 2026-12-27 the icon is a white goose in a chef's hat; the test app's has a gold frame. It is made by `scripts/make_icons.py` in the task-planner repository. The original artwork below is kept for reference.
 
 `icons/meal-rotation-original.png` preserves the supplied PNG byte for byte. The regular PNG icons are uniform, uncropped resizes with transparency retained: 16, 32, 48, 180 (Apple), 192, and 512 pixels. The ICO favicon contains 16, 32, and 48 pixel images. The test icon places the unchanged artwork inside an amber surround so the two installations are distinguishable. Manifest icons use `purpose: any`; this artwork is not declared safe for maskable cropping. Launcher presentation is controlled by the device, and existing installed icons may take time to refresh.
 
