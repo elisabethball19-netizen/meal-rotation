@@ -352,3 +352,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-27 6:29 PM Pacific S377: 'Reschedule' instead of 'Choose a day' for a trip's recipes; no Empty day on a trip meal's card and no Change recipe under For the trip (her marks). Sides keep Change side.
 - 2026-12-28 1:07 PM Pacific S378: a short appointment earlier in the day no longer brings up an easier dinner (her yes). Claude's choices: any part between 4 and 7 PM, 3 hours or more, or All day still does.
 - 2026-12-28 1:34 PM Pacific S379: All recipes has no three dots; she tidies up recipes from the Groups tab (her words).
+- 2026-12-28 1:24 PM Pacific: radio circles are her general preference for a choice that stays picked, but Edit group's 'Show under' and a to-do's Hours / Days stay buttons (her marks on the pictures).
