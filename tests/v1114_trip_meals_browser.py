@@ -55,7 +55,7 @@ def run(b, base, name):
     day = lambda d: p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
 
     names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
-    cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name')].map(x=>x.textContent)])")
+    cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name,.trip-recipes .inline-side-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
     def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .plan-ahead-custom' if 'typed' in text else '.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(200)
     empty = 'Choose a meal'
@@ -116,11 +116,11 @@ def run(b, base, name):
     ev("()=>openWeekdayMealChooser('Friday',getDayCategories('Friday')[0],null,false,{})"); p.wait_for_timeout(200); ev("()=>document.querySelectorAll('[role=dialog]').forEach(x=>x.querySelector('[aria-label=Close],[aria-label=Cancel]')?.click())"); p.wait_for_timeout(200)
     openit(); field('Feb 5 to 9'); nf().fill('Camping'); assert cooks() is False; save(); assert tops() == [] and icon('trip') == ''
     openit(); p.locator('.plan-name-head', has_text='Camping').click(); p.wait_for_timeout(200); assert cooks() is False and nf().input_value() == 'Camping'; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
-    ev("()=>{const l=plannedMealsFor().map(x=>({...x}));putPlannedMeal(l,'2027-02-06',meals.find(m=>m.id===902));savePlannedMeals(activePlanId,l)}"); assert cards() == [['Camping', 'Fri, Feb 5 – Tue, Feb 9', 'true', ['Baked ziti', 'Add a recipe']]], cards()
+    ev("()=>{const l=plannedMealsFor().map(x=>({...x}));putPlannedMeal(l,'2027-02-06',meals.find(m=>m.id===902));savePlannedMeals(activePlanId,l)}"); assert cards() == [['Camping', 'Fri, Feb 5 – Tue, Feb 9', 'true', ['Baked ziti']]], cards()
     ev("()=>{const l=plannedMealsFor().map(x=>({...x}));savePlannedMeals(activePlanId,[],{})}"); assert tops() == []
     # an older trip without an answer: with a planned meal it keeps its card, without one it has none, and its meals are never taken off
     ev(f"()=>{{const id=activePlanId;{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{}},names:{{[id]:{{'2026-12-26':'Camping trip','2026-12-27':'Camping trip'}}}}}}));applyPlannedMeals();renderList()}}"); assert menu() == m0 and away() == [] and tops() == []
-    ev(f"()=>{{const id=activePlanId;{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{[id]:[{{id:'x',date:'2027-01-09',mealId:'902'}}]}},names:{{[id]:{{'2027-01-08':'Camping trip','2027-01-09':'Camping trip'}}}}}}));renderList()}}"); assert cards() == [['Camping trip', 'Fri, Jan 8 – Sat, Jan 9', 'true', ['Choose a meal', 'Baked ziti', 'Add a recipe']]], cards()
+    ev(f"()=>{{const id=activePlanId;{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{[id]:[{{id:'x',date:'2027-01-09',mealId:'902'}}]}},names:{{[id]:{{'2027-01-08':'Camping trip','2027-01-09':'Camping trip'}}}}}}));renderList()}}"); assert cards() == [['Camping trip', 'Fri, Jan 8 – Sat, Jan 9', 'true', ['Choose a meal', 'Baked ziti']]], cards()
     ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);renderList()}}")
     # a trip from Task Planner: nothing is taken off by itself, its empty days are a card each; a day's window leads to that trip's food and to planning it
     tr = {'id': 't@1', 'name': 'Idaho', 'start': '2026-12-21', 'end': '2026-12-30'}; cal({f'2026-12-{d}': {'trip': tr} for d in range(21, 31)}); ev('()=>renderList()'); assert away() == [] and menu() == m0

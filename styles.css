@@ -4262,9 +4262,11 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .plan-ahead-list .plan-ahead-meal{color:#242424}.plan-ahead-list>.is-single .plan-ahead-meal{font-weight:600}
 .plan-ahead-list>.plan-ahead-item:not(.is-single){padding-left:14px}
 /* S368: recipes saved with a trip, without a day */
-.trip-recipes>h4{margin:10px 0 0;padding:0 4px 6px;font-size:calc(12px * var(--meal-text-factor,1));font-weight:600;color:#5a6672;text-transform:uppercase;letter-spacing:.4px}
-.trip-recipes .plan-span-row{padding-left:4px}.trip-recipes .plan-ahead-actions{padding-left:4px!important}
-#list .planned-ahead-card .plan-ahead-item+.trip-recipes{border-top:1px solid #d9e2db}
+/* S375: the same box as Sides on a meal, in the trip's card and in its window */
+#list .trip-recipes .inline-sides-header>strong,.plan-ahead-dialog .trip-recipes .inline-sides-header>strong{font-weight:700}.trip-recipes .inline-side-row>.inline-side-heading{gap:8px}.trip-recipes .inline-side-row>.inline-side-heading>.iconbtn,.trip-recipes .inline-side-row>.inline-side-heading>.side-arrow-toggle{margin:0!important}.trip-recipes .inline-side-row:has(>.inline-side-body)>.inline-side-heading>.iconbtn,.trip-recipes .inline-side-row:has(>.inline-side-body)>.inline-side-heading>.side-arrow-toggle{margin:1px 0 -14px!important}.trip-recipes .inline-side-row>.inline-side-body{padding-left:36px!important}/* the Other meals rows' tighter arrow and indent don't apply here */
+.trip-recipes.serving-sides-box{margin:6px 0 4px;padding:2px 10px 4px;border-radius:10px;background:#ffffff8c}
+.plan-ahead-dialog .trip-recipes.serving-sides-box{background:#eef3ef}
+.plan-meal-card>.plan-date{border-radius:0}/* S375: the line beside the date is straight; rounded corners curled its ends */
 /* S282, S295: Measurements (Scale window) and the line above Ingredients */
 .recipe-scale-units{margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e2e2e2;font-size:16px}.recipe-scale-units-title{margin:0 0 4px}.recipe-scale-units-choices>label:last-child{border-bottom:0!important}.recipe-scale-units-choices small{display:block;margin-top:2px;font-size:14px;color:#626262}
 #recipeViewer .recipe-units-line{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;margin:0 0 2px;padding:0 2px;font-size:14px;color:#626262}#recipeViewer .recipe-units-line .recipe-version-link{font-size:14px;margin:0;padding-left:0;padding-right:0}
