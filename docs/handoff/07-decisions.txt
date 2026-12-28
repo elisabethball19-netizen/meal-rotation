@@ -346,3 +346,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-27 3:31 PM Pacific S372: no 'Other days' heading in Plan ahead; single days look like events (she did not like the old format; the new one is Claude's proposal).
 - 2026-12-27 3:48 PM Pacific S373: past days on Meals are condensed again (she liked that); changes S362, whose one height stays for today, later days and the cards under the week.
 - 2026-12-27 3:49 PM Pacific S374: no Planned list in Plan ahead while one trip, event or date is open (her cross-out).
+- 2026-12-27 (her word) S305, S306: 'Empty day' keeps its name for good; the trial of 2026-12-26 is over.
