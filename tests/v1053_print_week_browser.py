@@ -87,11 +87,12 @@ def run(b, base, name, width):
     # two stores, a trip, Other meals and three tabs with long names
     ev("(()=>{const s=groceryShop();saveGroceryShop({...s,stores:{...s.stores,list:[{id:'store-a',name:'WinCo'},{id:'store-b',name:'Costco'}],tabs:['store-a','store-b'],rules:{...s.stores.rules,produce:['store-b']}}})})()")
     start = ev("cookingLocalDate(mealPlanWeekStart(mealPlans[0]))")
-    ev(f"{store}.setItem('sharedHandoffV1:taskCalendar',JSON.stringify({{app:'task-planner',version:1,days:{{'{start}':{{company:{{id:'c',name:'Grandma & Grandpa'}}}}}}}}))")
+    ev(f"{store}.setItem('sharedHandoffV1:taskCalendar',JSON.stringify({{app:'task-planner',version:1,days:{{'{start}':{{company:{{id:'c',name:'Grandma & Grandpa'}},busy:['CT scan'],plans:['Dentist at nine','CT scan']}}}}}}))")
+    assert ev("[calendarDayBusy({busy:['x']}),calendarDayBusy({plans:['x']}),calendarDayHasNote({plans:['x']})].join()") == 'true,false,false'  # S378
     ev(f"mealPlans[0].extraMealsV1=[{{id:'extra-1',name:'Pancakes'}}];meals.find(m=>String(m.id)===String(mealHandoffMeals('{start}','{start}')[0].mealId)).name='{LONG}'")
     lists = ev("printShopLists('current')"); assert [x['title'] for x in lists] == ['WinCo list', 'Costco list'], [x['title'] for x in lists]
     for layout, pages in (('list', 3), ('grid', 3), ('half', 2)):
-        ask(layout); words = text(); assert all(w in words for w in ('Company: Grandma & Grandpa', 'Pancakes', LONG, 'WinCo list', 'Costco list')), words[:300]
+        ask(layout); words = text(); assert all(w in words for w in ('Company: Grandma & Grandpa', 'Dentist at nine', 'CT scan', 'Pancakes', LONG, 'WinCo list', 'Costco list')), words[:300]
         assert p.evaluate(CUT) == 0 and p.locator('.pw-page').count() == pages and pdf(f'full-{layout}') == pages; done()
     # a crowded week: all of it is printed, on more pages when it has to be
     for layout in ('list', 'grid', 'half'):

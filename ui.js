@@ -2962,7 +2962,7 @@ function pinIconNode(label){const span=document.createElement('span');span.class
 function clearedSlotMeal(plan,item){const slot=weekSchedule(plan).slots?.[temporarySlotKey(item.day,item.cat)];if(!slot||slot.kind!=='empty')return null;return underlyingSlotMeal(plan,item.day,item.cat)?.meal||null}
 /* D19 shared calendar (her answers 2026-12-20 4:32-4:39 PM, thread 'Plan shared calendar and trips home'). Task Planner is the
    only place trips, company and busy days are entered; it writes the read-only hand-off 'sharedHandoffV1:taskCalendar' (Task
-   Planner O20: {app:'task-planner',version:1,today,from,to,days:{date:{trip,company:{guests},busy:[names],dayKind}},household,
+   Planner O20: {app:'task-planner',version:1,today,from,to,days:{date:{trip,company:{guests},busy:[names],plans:[names],dayKind}},household,
    packingFood}). Meal Rotation never writes it. (1) Start next week then asks about the new week in one window; anything added
    later shows as a small note on that day's card that opens the same window for the day. (2) Away: the day can be left empty
    and its meals come back after (the rotation waits). (3) Company dinners: Scale for N more, a Company meal (tagged Company)
