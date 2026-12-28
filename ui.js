@@ -3774,6 +3774,7 @@ function tidyNameSuggestion(name){
  s=s.replace(/\s+[–—-]\s+([A-Za-z]{6,})\s*$/,(m,w)=>w===w.toUpperCase()||/recipe|eats|kitchen|blog|cook/i.test(w)?'':m);
  s=s.replace(/\s+recipe(?:\s+by\s+[\w'&. ]+)?\s*$/i,'');
  s=s.replace(/\s+recipe(?=\s*\()/i,'');
+ s=s.replace(/(?<!\b(?:family|secret|favou?rite|own|['’]s))\s+recipe(?=\s+(?:with|without|using)\s|\s*[:–—-]\s)/i,'');/* v1128: in the middle too */
  s=s.replace(/\s*!+\s*$/,'').replace(/\s*!+\)/g,')');
  s=tidyHowTo(s.replace(/\s{2,}/g,' ').trim());
  return s&&s!==orig?s:'';
@@ -3795,6 +3796,16 @@ function tidyStrongName(name){
  // What a cut uncovered at the end ("Bread Recipe" before a bracket) gets the light clean-up too.
  s=tidyNameSuggestion(s)||s;
  return s!==orig?s:'';
+}
+// v1128 (S382, her ask 2026-12-28): useful words a clean-up takes out of a name are offered as tags. Each is [tag, how names write it];
+// a tag she already has under another spelling (Instapot, dairy free) is used instead of a second one.
+const TIDY_NAME_TAGS=[['Instant Pot',/\b(?:insta(?:nt)?[\s-]?pot|pressure[\s-]cooker)\b/i],['Slow cooker',/\b(?:slow[\s-]?cooker|crock[\s-]?pot)\b/i],['Air fryer',/\bair[\s-]?(?:fryer|fried)\b/i],['Sheet pan',/\bsheet[\s-]?pan\b/i],['One pot',/\bone[\s-](?:pot|pan)\b/i],['Dutch oven',/\bdutch[\s-]oven\b/i],
+ ...['Dairy','Gluten','Soy','Nut','Egg','Sugar','Grain','Oil'].map(x=>[x+'-free',new RegExp('\\b'+x+'s?[\\s-]?free\\b','i')]),
+ ['No yeast',/\b(?:no[\s-]yeast|yeast[\s-]free)\b/i],['No-knead',/\bno[\s-]knead\b/i],['No-bake',/\bno[\s-]bake\b/i],['Vegan',/\bvegan\b/i],['Vegetarian',/\bvegetarian\b/i],['Keto',/\bketo\b/i],['Paleo',/\bpaleo\b/i],['Whole30',/\bwhole\s?30\b/i],['Low-carb',/\blow[\s-]carb\b/i],['High-protein',/\bhigh[\s-]protein\b/i],
+ ['Diabetic-friendly',/\bdiabetic(?:[\s-]friendly)?\b/i],['Kid-friendly',/\bkid(?:s|'s|’s)?[\s-]friendly\b/i],['Freezer-friendly',/\bfreezer(?:[\s-]friendly)?\b/i],['Make-ahead',/\bmake[\s-]ahead\b/i],['Healthy',/\bhealthy\b/i],['Easy',/\beasy\b/i],['Quick',/\bquick\b/i],['Spicy',/\bspicy\b/i]];
+function tidyNameTags(meal,name){
+ if(meal.spiceMix)return [];const old=String(meal.name||''),same=(label,re)=>re.test(label)&&!String(label).replace(re,'').trim(),have=recipeLabels(meal);
+ return TIDY_NAME_TAGS.filter(([,re])=>re.test(old)&&!re.test(name)&&!have.some(l=>same(l,re))).map(([tag,re])=>allRecipeLabels().find(l=>same(l,re))||tag);
 }
 const TIDY_KEEP_NAMES_KEY='mealRotationTidyKeepNamesV1';
 function tidyKeptNames(){try{const v=JSON.parse(localStorage.getItem(TIDY_KEEP_NAMES_KEY)||'[]');return new Set(Array.isArray(v)?v:[])}catch(e){return new Set()}}
@@ -4043,10 +4054,10 @@ function openTidyRecipes(state={}){
   // A name typed by hand stays in the list, whichever level is on.
   if(list!==strong){const there=new Set(list.map(id));list.push(...strong.filter(x=>!there.has(id(x))&&names.get(id(x))?.typed));list.sort((a,b)=>String(a.m.name).localeCompare(String(b.m.name)))}
   page.body.replaceChildren();page.d.panel.querySelector('.tidy-names-bar')?.remove();if(list.length||strong.length)page.body.append(nameLevels(page));if(!list.length){done(page);return}
-  const pick=x=>{const k=id(x);if(!names.has(k))names.set(k,{on:true,value:x.sug,typed:false});const p=names.get(k);if(!p.typed)p.value=x.sug;return p};
+  const pick=x=>{const k=id(x);if(!names.has(k))names.set(k,{on:true,value:x.sug,typed:false,noTags:new Set()});const p=names.get(k);if(!p.typed)p.value=x.sug;return p},tagsOf=(m,p)=>tidyNameTags(m,p.value).filter(tag=>!p.noTags.has(tag));
   const box=document.createElement('div');box.className='unassigned-checklist';const bar=document.createElement('div');bar.className='tidy-names-bar';
-  const go=button('','tidy-rename-all',()=>{const chosen=list.map(x=>[x.m,pick(x)]).filter(([,p])=>p.on).map(([m,p])=>[m,p.value.replace(/\s+/g,' ').trim()]).filter(([m,name])=>name&&name!==m.name);if(!chosen.length)return;
-   const before=captureState();try{for(const [m,name]of chosen)assignSharedRecipeFields(m,{name});snapshot(before);persist()}catch(e){restoreState(JSON.parse(before));showAppMessage('Rename could not be completed: '+e.message);return}renderList({readOnly:true});tidyChanged(session,chosen.length===1?'Renamed to '+chosen[0][1]:chosen.length+' recipes renamed')});
+  const go=button('','tidy-rename-all',()=>{const chosen=list.map(x=>[x.m,pick(x)]).filter(([,p])=>p.on).map(([m,p])=>[m,p.value.replace(/\s+/g,' ').trim(),tagsOf(m,p)]).filter(([m,name])=>name&&name!==m.name);if(!chosen.length)return;
+   const before=captureState();try{for(const [m,name,tags]of chosen)assignSharedRecipeFields(m,tags.length?{name,labels:[...recipeLabels(m),...tags]}:{name});snapshot(before);persist()}catch(e){restoreState(JSON.parse(before));showAppMessage('Rename could not be completed: '+e.message);return}renderList({readOnly:true});{const added=chosen.reduce((n,c)=>n+c[2].length,0);tidyChanged(session,(chosen.length===1?'Renamed to '+chosen[0][1]:chosen.length+' recipes renamed')+(added?', '+added+(added===1?' tag':' tags')+' added':''))}});
   const ticks=[true,false].map(on=>{const b=document.createElement('button');b.type='button';b.className='iconbtn spice-mix-all';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>'+(on?'<path d="M7.8 12.4l2.9 2.9 5.6-6.1"/>':'')+'</svg>';b.setAttribute('aria-label',on?'Select all names':'Deselect all names');b.onclick=()=>{for(const x of list)pick(x).on=on;page.draw()};return b});
   const sync=()=>{const n=list.filter(x=>pick(x).on).length;go.textContent=n?'Rename '+n:'Rename';go.disabled=!n;ticks[0].disabled=n===list.length;ticks[1].disabled=!n};
   for(const x of list){const m=x.m,p=pick(x),r=document.createElement('div');r.className='tidy-row tidy-name-row';r.dataset.mealId=String(m.id);
@@ -4054,7 +4065,9 @@ function openTidyRecipes(state={}){
    const text=document.createElement('span');text.className='tidy-row-text';const old=document.createElement('small');old.className='tidy-meta tidy-old-name';old.textContent=m.name;const shown=document.createElement('span');shown.className='tidy-new-name';shown.textContent=p.value;text.append(old,shown);label.append(check,text);
    const pen=document.createElement('button');pen.type='button';pen.className='iconbtn tidy-edit-name';setIconButton(pen,'rename','Edit new name for '+m.name);pen.onclick=()=>openNameDialog('New name',p.value,value=>{p.value=value;p.on=p.typed=true;page.draw()});
    const keep=button('Keep this name','tidy-keep-name',()=>{const v=tidyKeptNames();v.add(x.key+'|'+m.name);tidyChanged(session,'Name kept',tidyStored(TIDY_KEEP_NAMES_KEY,[...v]))});keep.setAttribute('aria-label','Keep the name '+m.name);
-   const show=()=>{keep.hidden=p.on;r.classList.toggle('tidy-name-off',!p.on)};check.onchange=()=>{p.on=check.checked;show();sync()};show();r.append(label,pen,keep);box.append(r)}
+   const offered=tidyNameTags(m,p.value),tags=document.createElement('div');tags.className='tidy-name-tags';if(offered.length){const word=document.createElement('small');word.className='tidy-meta';word.textContent=offered.length===1?'Add tag':'Add tags';tags.append(word)}
+   for(const tag of offered){const b=document.createElement('button'),chip=document.createElement('span');b.type='button';b.className='tidy-name-tag';chip.className='recipe-tag-chip';b.setAttribute('aria-label','Add tag '+tag+' to '+m.name);b.append(chip);const paint=()=>{const on=!p.noTags.has(tag);b.setAttribute('aria-pressed',String(on));chip.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(on?'M5 12.5l4.5 4.5L19 7.5':'M12 5v14M5 12h14')+'"/></svg>';chip.append(tag)};b.onclick=()=>{p.noTags.has(tag)?p.noTags.delete(tag):p.noTags.add(tag);paint()};paint();tags.append(b)}
+   const show=()=>{keep.hidden=p.on;tags.hidden=!p.on||!offered.length;r.classList.toggle('tidy-name-off',!p.on)};check.onchange=()=>{p.on=check.checked;show();sync()};show();r.append(label,pen,tags,keep);box.append(r)}
   bar.append(...ticks,go);page.body.append(box);page.d.panel.append(bar);sync()};
  const drawGroups=page=>{const list=tidyUnassignedRecipes().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));page.body.replaceChildren();
   if(list.length&&cats.length&&typeof sendUnassignedGroupsToAi==='function'&&tidyAiOn())page.body.append(button('Suggest groups with AI','tidy-sort-ai',async()=>{storeReturn(null,0);await leave();sendUnassignedGroupsToAi(list)}));
