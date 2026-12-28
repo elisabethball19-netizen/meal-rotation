@@ -9,7 +9,7 @@ import sides_batch127_browser as sb  # noqa: E402
 import tidy_recipes_browser  # noqa: E402,F401
 import how_was_it_browser  # noqa: E402,F401
 from tidy_part2_more_browser import open_tidy  # noqa: E402
-sb.fixture.HOOK += r'''window.t3={light:n=>tidyNameSuggestion(n),strong:n=>tidyStrongName(n),level:()=>tidyNameLevel(),clear:()=>{meals.length=0;persist()},all:()=>Object.fromEntries(tidyRenames('strong').map(x=>[x.m.name,x.sug])),names:()=>meals.map(m=>m.name).sort(),backup:()=>JSON.stringify(captureBackupStorage())};'''
+sb.fixture.HOOK += r'''window.t3={light:n=>tidyNameSuggestion(n),strong:n=>tidyStrongName(n),level:()=>tidyNameLevel(),clear:()=>{meals.length=0;persist()},all:()=>Object.fromEntries(tidyRenames('strong').map(x=>[x.m.name,x.sug])),at:l=>Object.fromEntries(tidyRenames(l).map(x=>[x.m.name,x.sug])),names:()=>meals.map(m=>m.name).sort(),backup:()=>JSON.stringify(captureBackupStorage())};'''
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 STRONG = {
     'Sample Pan Loaf- No Waiting!': 'Sample Pan Loaf',
@@ -22,6 +22,12 @@ STRONG = {
     'Parsnips (Pan Fried)': '', 'Fondue - Melted Test Cheese': '', 'Tart Shell (2)': '', 'Stuffed Cabbage - 2': '',
     'Instant Pot - Beef Stew': '', '20-Minute Test Peas': '', 'Low- and High-Protein Bars': '', 'Борщ': '', '(Easy)': '', '': '',
 }
+HOW_TO = {  # S381: the same on both levels
+    'HOW TO MAKE TEST PUTTY': 'Test Putty', 'How to Make the Best Sample Fudge Recipe': 'Best Sample Fudge', 'How to Cook Test Barley Perfectly Every Time': 'Test Barley',
+    'How to Roast Parsnips in the Oven': 'Oven Roasted Parsnips', 'How to Grill Corn in Foil': 'Grilled Corn in Foil', 'How to Air-Fry Test Tofu': 'Air Fried Test Tofu',
+    'How to Boil an Egg!': 'Boiled Egg', 'How to Cook and Serve a Test Crab': 'Cook and Serve a Test Crab', 'How to Bake Test Potatoes': 'Bake Test Potatoes',
+    'How to make crêpes': 'Crêpes', 'How to Cook with Cast Iron': 'Cook with Cast Iron', 'How to': '', 'Show to Cook Peas': '',
+}
 STEP = [{'type': 'step', 'text': 'Cook.'}]
 
 
@@ -29,6 +35,13 @@ def run(browser, name):
     c, p, errors, prefix = sb.open_page(browser, name)
     for n, want in STRONG.items():
         got = p.evaluate('n=>t3.strong(n)', n); assert got == want, (n, got, want)
+    for n, want in HOW_TO.items():
+        got = p.evaluate('n=>[t3.light(n),t3.strong(n)]', n); assert got == [want, want], (n, got, want)
+    p.evaluate('t3.clear()')
+    for n in ['Test Relish', 'How to Make Test Relish', 'How to Make Test Chutney']:
+        p.evaluate('o=>tidyT.add(o)', {'name': n, 'ingredients': ['x'], 'instructions': STEP})
+    for level in ('light', 'strong'):
+        assert p.evaluate('l=>t3.at(l)', level) == {'How to Make Test Chutney': 'Test Chutney'}, 'a How to name never takes the name of another recipe'
     assert p.evaluate("t3.light('Example Bean Cake (nut-free!)')") == 'Example Bean Cake (nut-free)', 'Light is unchanged'
     add = lambda n, **o: p.evaluate('o=>tidyT.add(o)', {'name': n, 'ingredients': ['x'], 'instructions': STEP, **o})
     p.evaluate('t3.clear()')

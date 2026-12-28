@@ -3751,6 +3751,18 @@ function mergeRecipesAsVersions(originalId,updatedId){
  if(history.at(-1)!==top)history[history.length-1]=before;else snapshot(before);
  persist();
 }
+// v1127 (S381, her ask 2026-12-28): "How to" goes, on both levels. A plain make or cook goes with it; a verb that says how it is cooked
+// stays the way she wrote one herself (Roast X in the Oven = Oven Roasted X). Any other verb just loses the "How to".
+function tidyHowTo(name){
+ const m=String(name).match(/^how\s+to\s+(\S.*)$/i);if(!m)return name;
+ const cap=v=>v.charAt(0).toUpperCase()+v.slice(1),plain=m[1].match(/^(?:make|cook|prepare)\s+(?!(?:and|or|with|in|on|for|from|without|it|&)(?:\s|$)|&)(.+)$/i);
+ const noArticle=v=>v.replace(/^(?:the|an?|your|some)\s+(?=\S)/i,'');
+ if(plain)return cap(noArticle(plain[1]).replace(/(\S)\s+(?:perfectly(?:\s+every\s+time)?|every\s+time|the\s+right\s+way)(?=\s*(?:\(|[!.]*$))/i,'$1'));
+ const done={roast:'Roasted',grill:'Grilled',steam:'Steamed',boil:'Boiled',smoke:'Smoked',poach:'Poached',braise:'Braised',pickle:'Pickled',toast:'Toasted',fry:'Fried','air fry':'Air Fried','pan fry':'Pan Fried','deep fry':'Deep Fried','stir fry':'Stir Fried',saute:'Sautéed','sauté':'Sautéed',caramelize:'Caramelized'},verb=m[1].match(/^((?:(?:air|pan|deep|stir)[ -])?[\p{L}]+)\s+(?!(?:and|or|with|in|on|for|from|without|it)\s|&)(.+)$/iu),how=verb&&done[verb[1].toLowerCase().replace('-',' ')];
+ if(!how)return cap(m[1]);
+ let place='';const food=noArticle(verb[2]).replace(/\s+in\s+(?:the|an?|your)\s+(oven|slow cooker|crock ?pot|instant pot|pressure cooker|air fryer|skillet)(?=\s*(?:\(|[!.]*$))/i,(x,p)=>{place=p.replace(/(^|\s)[a-z]/g,c=>c.toUpperCase())+' ';return ''});
+ return place+how+' '+cap(food);
+}
 // Tidy Part 2 option 3 (2026-11-30): local name clean-up suggestions (no AI). Only clutter is removed: a trailing
 // 'Recipe', website names, filler brackets (photos/video/favorite...), all caps, trailing '!'.
 function tidyNameSuggestion(name){
@@ -3763,7 +3775,7 @@ function tidyNameSuggestion(name){
  s=s.replace(/\s+recipe(?:\s+by\s+[\w'&. ]+)?\s*$/i,'');
  s=s.replace(/\s+recipe(?=\s*\()/i,'');
  s=s.replace(/\s*!+\s*$/,'').replace(/\s*!+\)/g,')');
- s=s.replace(/\s{2,}/g,' ').trim();
+ s=tidyHowTo(s.replace(/\s{2,}/g,' ').trim());
  return s&&s!==orig?s:'';
 }
 // v1126 (S380, her ask 2026-12-28): how much Names to clean up removes. Light is tidyNameSuggestion alone; Strong also drops what
@@ -3925,8 +3937,8 @@ function tidyAiOn(){return typeof aiFeaturesOn!=='function'||aiFeaturesOn()}
 function tidyRenames(level=tidyNameLevel()){
  const kept=tidyKeptNames(),seen=new Set(),all=[];
  for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);const fits=v=>m.spiceMix&&!/\bmix$/i.test(v)?'':v;/* v937: a mix never takes its recipe's plain name */all.push({m,key:k,sug:fits(tidyNameSuggestion(m.name)),strong:level==='strong'?fits(tidyStrongName(m.name)):''})}
- // Strong never gives two recipes the same name: such a recipe keeps its light suggestion.
- if(level==='strong'){const low=v=>String(v||'').trim().toLowerCase(),uses=new Map();for(const x of all)for(const v of new Set([x.m.name,x.sug,x.strong].map(low)))if(v)uses.set(v,(uses.get(v)||0)+1);for(const x of all)if(x.strong&&uses.get(low(x.strong))===1)x.sug=x.strong}
+ // Strong, and dropping "How to", never give two recipes the same name: Strong falls back to the light suggestion, a "How to" name stays.
+ {const low=v=>String(v||'').trim().toLowerCase(),uses=new Map();for(const x of all)for(const v of new Set([x.m.name,x.sug,x.strong].map(low)))if(v)uses.set(v,(uses.get(v)||0)+1);for(const x of all){if(x.strong&&uses.get(low(x.strong))===1)x.sug=x.strong;else if(/^how\s+to\s/i.test(x.m.name)&&uses.get(low(x.sug))>1)x.sug=''}}
  return all.filter(x=>x.sug&&!kept.has(x.key+'|'+x.m.name)).map(({m,key,sug})=>({m,key,sug})).sort((a,b)=>String(a.m.name).localeCompare(String(b.m.name)));
 }
 // v943: how a duplicate set differs, by food rather than by line: foods only one recipe has, and foods they share in
@@ -4023,7 +4035,7 @@ function openTidyRecipes(state={}){
  // Names: every row starts ticked; unticked ones stay in the list, or 'Keep this name' takes them off it for good.
  const names=new Map();
  const nameLevels=page=>{const set=document.createElement('fieldset');set.className='tidy-name-levels';const legend=document.createElement('legend');legend.textContent='How much to remove';set.append(legend);
-  for(const [value,title,help]of [['light','Light','“Recipe”, website names and “!”'],['strong','Strong','Also notes in (brackets), words after a dash and other alphabets']]){const row=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='tidyNameLevel';radio.value=value;radio.checked=tidyNameLevel()===value;
+  for(const [value,title,help]of [['light','Light','“Recipe”, “How to”, website names and “!”'],['strong','Strong','Also notes in (brackets), words after a dash and other alphabets']]){const row=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='tidyNameLevel';radio.value=value;radio.checked=tidyNameLevel()===value;
    const text=document.createElement('span'),name=document.createElement('span'),sub=document.createElement('small');name.textContent=title;sub.className='tidy-meta';sub.textContent=help;text.append(name,sub);row.append(radio,text);set.append(row);
    radio.onchange=()=>{if(!radio.checked)return;try{localStorage.setItem(TIDY_NAME_LEVEL_KEY,value)}catch(e){}tidyDrawAll(session);page.body.querySelector('.tidy-name-levels input:checked')?.focus({preventScroll:true})}}
   return set};
