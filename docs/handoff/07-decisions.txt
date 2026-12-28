@@ -348,3 +348,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-27 3:49 PM Pacific S374: no Planned list in Plan ahead while one trip, event or date is open (her cross-out).
 - 2026-12-27 (her word) S305, S306: 'Empty day' keeps its name for good; the trial of 2026-12-26 is over.
 - 2026-12-27 about 5:55 PM Pacific S375: 'For the trip' keeps its heading and looks and works like Sides (her words; replaces her cross-out of the heading a minute earlier).
+- 2026-12-27 6:07 PM Pacific S376: a trip always has a way to add a recipe without a day, and a recipe on a day can go back to no day. Changes S367/S368: the card of a trip without meals no longer goes away when it is empty.

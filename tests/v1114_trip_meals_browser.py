@@ -95,7 +95,7 @@ def run(b, base, name):
     openit(); field('Dec 25 to 29'); nf().fill('Birthday'); assert cooks() is None; nf().fill('Visit to Boise'); assert cooks() is None; pick('trip'); assert cooks() is False and rows() == []
     shot('window-off'); p.locator('.trip-cooks .preference-switch-control').click(); assert cooks() is True and len(rows()) == 5; shot('window-on'); p.locator('.trip-cooks .preference-switch-control').click(); assert rows() == []
     n = len(ev('()=>history')) if False else None; save()
-    assert days() == ['Mon', 'Tue', 'Wed', 'Thu', 'Fri away', 'Sat away', 'Sun away'] and p.locator('.away-fold').count() == 0 and p.locator('#list>.plan-meal-card[data-schedule-day=Friday] .calendar-day-note').inner_text() == 'Away · Visit to Boise' and tops() == [] and icon('trip') == '', (days(), tops())
+    assert days() == ['Mon', 'Tue', 'Wed', 'Thu', 'Fri away', 'Sat away', 'Sun away'] and p.locator('.away-fold').count() == 0 and p.locator('#list>.plan-meal-card[data-schedule-day=Friday] .calendar-day-note').inner_text() == 'Away · Visit to Boise' and tops() == ['Visit to Boise'] and icon('trip') != '', (days(), tops())
     full('this'); week(1); assert days() == ['Mon away', 'Tue away', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], days(); full('next')
     assert len(menu(1)) == len(m1) - 2 and groc('next') < g1, (menu(1), groc('next'), g1)
     week(0); undo(); assert away() == [] and menu() == m0 and menu(1) == m1 and names() == {}; redo(); assert len(away()) == 3 and names() != {}
@@ -104,22 +104,22 @@ def run(b, base, name):
     p.locator('#list>.plan-meal-card[data-schedule-day=Saturday] .meal-actions-toggle').click(); p.wait_for_timeout(300); full('day-open'); p.locator('#list>.plan-meal-card[data-schedule-day=Saturday] .meal-actions-toggle').click()
     ask('Friday'); assert cooks() is False and dlg().locator('strong').first.inner_text() == 'Edit Visit to Boise'; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
     ev("()=>{const l=plannedMealsFor().map(x=>({...x}));putPlannedMeal(l,'2026-12-26',meals.find(m=>m.id===902));savePlannedMeals(activePlanId,l)}"); p.wait_for_timeout(300)
-    assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and 'SaturdayBaked ziti' in menu() and tops() == [], (days(), menu(), tops()); full('one-meal')
+    assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and 'SaturdayBaked ziti' in menu() and tops() == ['Visit to Boise'], (days(), menu(), tops()); full('one-meal')
     p.reload(); p.wait_for_timeout(900); ev("()=>{showLastCooked=false;renderList()}"); assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and cooks_saved(ev) == {'Visit to Boise@2026-12-29': False}
     # a single Away day opens the trip's window; switched on, the usual meals are back and the card shows
     p.locator('#list>.plan-meal-card[data-schedule-day=Sunday] .calendar-day-note').click(); p.wait_for_timeout(250); assert dlg().locator('strong').first.inner_text() == 'Edit Visit to Boise' and rows() == [['2026-12-26', 'Baked ziti']]
     p.locator('.trip-cooks .preference-switch-control').click(); save(); assert not any('away' in x or 'empty' in x for x in days()) and tops() == ['Visit to Boise'] and icon('trip') == 'Hide trips' and len(menu(1)) == len(m1), (days(), tops(), menu(1))
-    undo(); assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and tops() == []
+    undo(); assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and tops() == ['Visit to Boise']
     # deleted: every day has its usual meal again
     p.locator('#list>.plan-meal-card[data-schedule-day=Sunday] .calendar-day-note').click(); p.wait_for_timeout(250); trash().click(); p.wait_for_timeout(400); assert menu() == m0 and menu(1) == m1 and away() == [], (menu(), m0); assert ev(f"()=>{store}.getItem(PLANNED_MEALS_KEY)") is None
     # a hand-picked meal stays on a no trip; a trip far ahead has no card, unless a planned meal has nowhere else to show; it is in the Planned list
     ev("()=>openWeekdayMealChooser('Friday',getDayCategories('Friday')[0],null,false,{})"); p.wait_for_timeout(200); ev("()=>document.querySelectorAll('[role=dialog]').forEach(x=>x.querySelector('[aria-label=Close],[aria-label=Cancel]')?.click())"); p.wait_for_timeout(200)
-    openit(); field('Feb 5 to 9'); nf().fill('Camping'); assert cooks() is False; save(); assert tops() == [] and icon('trip') == ''
+    openit(); field('Feb 5 to 9'); nf().fill('Camping'); assert cooks() is False; save(); assert tops() == ['Camping'] and icon('trip') != ''
     openit(); p.locator('.plan-name-head', has_text='Camping').click(); p.wait_for_timeout(200); assert cooks() is False and nf().input_value() == 'Camping'; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
     ev("()=>{const l=plannedMealsFor().map(x=>({...x}));putPlannedMeal(l,'2027-02-06',meals.find(m=>m.id===902));savePlannedMeals(activePlanId,l)}"); assert cards() == [['Camping', 'Fri, Feb 5 – Tue, Feb 9', 'true', ['Baked ziti']]], cards()
     ev("()=>{const l=plannedMealsFor().map(x=>({...x}));savePlannedMeals(activePlanId,[],{})}"); assert tops() == []
     # an older trip without an answer: with a planned meal it keeps its card, without one it has none, and its meals are never taken off
-    ev(f"()=>{{const id=activePlanId;{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{}},names:{{[id]:{{'2026-12-26':'Camping trip','2026-12-27':'Camping trip'}}}}}}));applyPlannedMeals();renderList()}}"); assert menu() == m0 and away() == [] and tops() == []
+    ev(f"()=>{{const id=activePlanId;{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{}},names:{{[id]:{{'2026-12-26':'Camping trip','2026-12-27':'Camping trip'}}}}}}));applyPlannedMeals();renderList()}}"); assert menu() == m0 and away() == [] and tops() == ['Camping trip']
     ev(f"()=>{{const id=activePlanId;{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{[id]:[{{id:'x',date:'2027-01-09',mealId:'902'}}]}},names:{{[id]:{{'2027-01-08':'Camping trip','2027-01-09':'Camping trip'}}}}}}));renderList()}}"); assert cards() == [['Camping trip', 'Fri, Jan 8 – Sat, Jan 9', 'true', ['Choose a meal', 'Baked ziti']]], cards()
     ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);renderList()}}")
     # a trip from Task Planner: nothing is taken off by itself, its empty days are a card each; a day's window leads to that trip's food and to planning it
@@ -136,7 +136,7 @@ def run(b, base, name):
     undo(); assert len(away()) == 7
     # Start next week with a no trip further on: that week's days are left empty when it becomes next week, in the same Undo step
     cal({}); ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);resumeWeekSlot(orderedDays(),null,true);renderList()}}")
-    openit(); field('Jan 6 to 8'); nf().fill('Visit'); pick('trip'); save(); assert tops() == [] and len(menu(1)) == len(m1); before = (menu(), menu(1))
+    openit(); field('Jan 6 to 8'); nf().fill('Visit'); pick('trip'); save(); assert 'Visit' in tops() and len(menu(1)) == len(m1); before = (menu(), menu(1))
     p.clock.set_fixed_time(datetime(2026, 12, 28, 19, tzinfo=timezone.utc)); ev('()=>{rotationWeekOffset=0;renderList()}'); p.wait_for_timeout(300); p.get_by_role('button', name='Start next week', exact=True).first.click(); p.wait_for_timeout(300); p.locator('.start-next-week-dialog').get_by_role('button', name='Start next week →').click(); p.wait_for_timeout(900); tidy()
     week(1); assert away() == ['Wed', 'Thu', 'Fri'], days(); week(0); undo(); assert (menu(), menu(1)) == before, 'one Undo brings the week back'
     # your own weeks: nothing is emptied, a chosen meal stays
