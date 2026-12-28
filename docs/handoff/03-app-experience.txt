@@ -320,3 +320,4 @@ NEW 2026-12-27 (one line each; how it works and its test are under the S number 
 - Trips and company on Meals: two or more share a Trips or Company card, the icons at the top hide them (S365). 'Plan meals for this trip' is off to start: its days say Away, each on its own card (S367, S369). A trip holds recipes without a day, and one can get a day when it is added (S368, S371).
 - Days gone by on Meals are short, 44px; today, coming days and the cards under the week share one height (S362, S373).
 - Shopping List search finds sections by name (S364).
+- Tidy up recipes > Names to clean up (v1126): 'How much to remove', Light or Strong, remembered and in the backup. Nothing is renamed until Rename; a typed or kept name wins on both levels. With Light finished, the job stays listed while Strong would still shorten something.

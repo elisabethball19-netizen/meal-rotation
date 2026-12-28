@@ -3766,6 +3766,24 @@ function tidyNameSuggestion(name){
  s=s.replace(/\s{2,}/g,' ').trim();
  return s&&s!==orig?s:'';
 }
+// v1126 (S380, her ask 2026-12-28): how much Names to clean up removes. Light is tidyNameSuggestion alone; Strong also drops what
+// she crossed out: notes in brackets, words after a dash and the name repeated in another alphabet. A cut that would leave
+// a single word, only a way of cooking or lose a number that tells two recipes apart is not made.
+const TIDY_NAME_LEVEL_KEY='mealRotationTidyNameLevelV1';
+function tidyNameLevel(){try{return localStorage.getItem(TIDY_NAME_LEVEL_KEY)==='strong'?'strong':'light'}catch(e){return 'light'}}
+function tidyStrongName(name){
+ const orig=String(name||''),tidy=v=>v.replace(/\(\s*\)|\[\s*\]/g,' ').replace(/\s{2,}/g,' ').replace(/\s+([,.;:!?)])/g,'$1').replace(/^[\s,;:–—-]+|[\s,;:–—-]+$/g,'').replace(/^\(([^()]*)\)$/,'$1'),words=v=>(v.match(/[\p{L}\p{M}]{2,}/gu)||[]).length;
+ let s=tidyNameSuggestion(orig)||orig;
+ const method=v=>/^(?:(?:easy|best|the|healthy|quick|homemade|instant|pressure|slow|crock|pot|crockpot|cooker|air|fryer|sheet|pan|one|dutch|oven|baked|grilled|roasted|smoked|vegan|keto|paleo|whole30|recipe)\b[\s-]*)+$/i.test(v),cut=(next,least)=>{next=tidy(next);if(next!==s&&words(next)>=least&&!method(next))s=next};
+ cut(s.replace(/(?:(?!\p{Script=Latin}|\p{Script=Common}|\p{Script=Inherited})\p{L}[\p{M}ー]*)+(?:[\s·・]+(?=(?!\p{Script=Latin}|\p{Script=Common}|\p{Script=Inherited})\p{L}))?/gu,' '),1);
+ let open=s;for(let last='';last!==open;){last=open;open=open.replace(/\s*(?:\([^()]*\)|\[[^[\]]*\])/g,m=>/^[\s([]*\d+[\s)\]]*$/.test(m)?m:' ')}
+ cut(open,2);
+ const dash=s.match(/^(.*?\S)(?:\s+[–—-]\s*|[–—-]\s+|—)(?!(?:and|or|to)\b)(\S.*)$/i);
+ if(dash&&!/^\d+$/.test(dash[2]))cut(dash[1],2);
+ // What a cut uncovered at the end ("Bread Recipe" before a bracket) gets the light clean-up too.
+ s=tidyNameSuggestion(s)||s;
+ return s!==orig?s:'';
+}
 const TIDY_KEEP_NAMES_KEY='mealRotationTidyKeepNamesV1';
 function tidyKeptNames(){try{const v=JSON.parse(localStorage.getItem(TIDY_KEEP_NAMES_KEY)||'[]');return new Set(Array.isArray(v)?v:[])}catch(e){return new Set()}}
 // Tidy: Group ideas viewer (view only). The last AI answer is kept so it can be looked at again.
@@ -3904,10 +3922,12 @@ function tidySetInfo(set){
 const TIDY_BACK_SVG='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
 const TIDY_UNDO_SVG='<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-2"/></svg>';
 function tidyAiOn(){return typeof aiFeaturesOn!=='function'||aiFeaturesOn()}
-function tidyRenames(){
- const kept=tidyKeptNames(),seen=new Set(),out=[];
- for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);const sug=tidyNameSuggestion(m.name);if(m.spiceMix&&!/\bmix$/i.test(sug))continue;/* v937: a mix never takes its recipe's plain name */if(sug&&!kept.has(k+'|'+m.name))out.push({m,key:k,sug})}
- return out.sort((a,b)=>String(a.m.name).localeCompare(String(b.m.name)));
+function tidyRenames(level=tidyNameLevel()){
+ const kept=tidyKeptNames(),seen=new Set(),all=[];
+ for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);const fits=v=>m.spiceMix&&!/\bmix$/i.test(v)?'':v;/* v937: a mix never takes its recipe's plain name */all.push({m,key:k,sug:fits(tidyNameSuggestion(m.name)),strong:level==='strong'?fits(tidyStrongName(m.name)):''})}
+ // Strong never gives two recipes the same name: such a recipe keeps its light suggestion.
+ if(level==='strong'){const low=v=>String(v||'').trim().toLowerCase(),uses=new Map();for(const x of all)for(const v of new Set([x.m.name,x.sug,x.strong].map(low)))if(v)uses.set(v,(uses.get(v)||0)+1);for(const x of all)if(x.strong&&uses.get(low(x.strong))===1)x.sug=x.strong}
+ return all.filter(x=>x.sug&&!kept.has(x.key+'|'+x.m.name)).map(({m,key,sug})=>({m,key,sug})).sort((a,b)=>String(a.m.name).localeCompare(String(b.m.name)));
 }
 // v943: how a duplicate set differs, by food rather than by line: foods only one recipe has, and foods they share in
 // different amounts. The same food in the same amount is left out, however it is worded.
@@ -3961,10 +3981,10 @@ function tidyCurtain(){
 }
 function openTidyRecipes(state={}){
  const session=state.session||{stack:[]};session.pages=[];
- const jobs=()=>{const f=tidyFindings(),same=f.duplicates.filter(s=>tidySetInfo(s).identical).length,unassigned=tidyUnassignedRecipes().length;
-  return [['dups','Possible duplicates',same?same+(same===1?' is an exact copy':' are exact copies'):'Recipes that look alike',f.duplicates.length],['empty','Just a name','No ingredients or steps yet',f.empty.length],['steps','Missing steps','Has ingredients, but no steps',f.noSteps.length],['names','Names to clean up','Drops extra words, such as “Recipe”',tidyRenames().length],['groups','Unassigned meals',cats.length&&tidyAiOn()?'Get a suggested group for each':'Recipes that are not in a group',unassigned],['mixes','Spice mixes to save','Seasonings you could mix in bulk',spiceMixFindings().found.length]].filter(j=>j[3])};
+ const jobs=()=>{const f=tidyFindings(),same=f.duplicates.filter(s=>tidySetInfo(s).identical).length,unassigned=tidyUnassignedRecipes().length,light=tidyRenames().length,strong=light?0:tidyRenames('strong').length;
+  return [['dups','Possible duplicates',same?same+(same===1?' is an exact copy':' are exact copies'):'Recipes that look alike',f.duplicates.length],['empty','Just a name','No ingredients or steps yet',f.empty.length],['steps','Missing steps','Has ingredients, but no steps',f.noSteps.length],['names','Names to clean up',light||!strong?'Drops extra words, such as “Recipe”':'Strong would shorten '+strong+' more',light,strong],['groups','Unassigned meals',cats.length&&tidyAiOn()?'Get a suggested group for each':'Recipes that are not in a group',unassigned],['mixes','Spice mixes to save','Seasonings you could mix in bulk',spiceMixFindings().found.length]].filter(j=>j[3]||j[4])};
  const main=tidyPage('Tidy up recipes',session,page=>{const list=jobs();page.body.replaceChildren();
-  for(const [key,title,help,count]of list){const b=document.createElement('button');b.type='button';b.className='tidy-job';b.dataset.job=key;b.setAttribute('aria-label',title+', '+count);const text=document.createElement('span');text.className='tidy-job-text';const name=document.createElement('strong');name.textContent=title;const sub=document.createElement('small');sub.textContent=help;text.append(name,sub);const n=document.createElement('span');n.className='tidy-job-count';n.textContent=count;const arrow=document.createElement('span');arrow.className='tidy-job-arrow';arrow.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';b.append(text,n,arrow);b.onclick=()=>openJob(key);page.body.append(b)}
+  for(const [key,title,help,count]of list){const b=document.createElement('button');b.type='button';b.className='tidy-job';b.dataset.job=key;b.setAttribute('aria-label',title+', '+(count||help));const text=document.createElement('span');text.className='tidy-job-text';const name=document.createElement('strong');name.textContent=title;const sub=document.createElement('small');sub.textContent=help;text.append(name,sub);const n=document.createElement('span');n.className='tidy-job-count';n.textContent=count;n.hidden=!count;const arrow=document.createElement('span');arrow.className='tidy-job-arrow';arrow.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';b.append(text,n,arrow);b.onclick=()=>openJob(key);page.body.append(b)}
   const note=document.createElement('p');note.className=list.length?'muted tidy-foot':'tidy-none';note.textContent=list.length?'Deleted recipes stay in Settings › Deleted recipes for 30 days.':'Nothing to tidy right now.';page.body.append(note)});
  const allCopies=ids=>{const keys=new Set(meals.filter(m=>ids.includes(String(m.id))).map(sharedRecipeIdentity));return meals.filter(m=>keys.has(sharedRecipeIdentity(m))).map(m=>String(m.id))};
  const removeOne=m=>{const name=m.name||'Untitled meal';try{if(deleteRecipesToBin({ids:allCopies([String(m.id)]),reason:'cleanup'})===false)return;renderList({readOnly:true});tidyChanged(session,'Deleted '+name)}catch(e){showAppMessage('Delete could not be completed: '+e.message)}};
@@ -4002,8 +4022,16 @@ function openTidyRecipes(state={}){
    tag.append(acts);page.body.append(box)}};
  // Names: every row starts ticked; unticked ones stay in the list, or 'Keep this name' takes them off it for good.
  const names=new Map();
- const drawNames=page=>{const list=tidyRenames();page.body.replaceChildren();page.d.panel.querySelector('.tidy-names-bar')?.remove();if(!list.length){done(page);return}
-  const pick=x=>{const k=x.key+'|'+x.m.name;if(!names.has(k))names.set(k,{on:true,value:x.sug,editing:false});return names.get(k)};
+ const nameLevels=page=>{const set=document.createElement('fieldset');set.className='tidy-name-levels';const legend=document.createElement('legend');legend.textContent='How much to remove';set.append(legend);
+  for(const [value,title,help]of [['light','Light','“Recipe”, website names and “!”'],['strong','Strong','Also notes in (brackets), words after a dash and other alphabets']]){const row=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='tidyNameLevel';radio.value=value;radio.checked=tidyNameLevel()===value;
+   const text=document.createElement('span'),name=document.createElement('span'),sub=document.createElement('small');name.textContent=title;sub.className='tidy-meta';sub.textContent=help;text.append(name,sub);row.append(radio,text);set.append(row);
+   radio.onchange=()=>{if(!radio.checked)return;try{localStorage.setItem(TIDY_NAME_LEVEL_KEY,value)}catch(e){}tidyDrawAll(session);page.body.querySelector('.tidy-name-levels input:checked')?.focus({preventScroll:true})}}
+  return set};
+ const drawNames=page=>{const id=x=>x.key+'|'+x.m.name,strong=tidyRenames('strong'),list=tidyNameLevel()==='strong'?strong:tidyRenames();
+  // A name typed by hand stays in the list, whichever level is on.
+  if(list!==strong){const there=new Set(list.map(id));list.push(...strong.filter(x=>!there.has(id(x))&&names.get(id(x))?.typed));list.sort((a,b)=>String(a.m.name).localeCompare(String(b.m.name)))}
+  page.body.replaceChildren();page.d.panel.querySelector('.tidy-names-bar')?.remove();if(list.length||strong.length)page.body.append(nameLevels(page));if(!list.length){done(page);return}
+  const pick=x=>{const k=id(x);if(!names.has(k))names.set(k,{on:true,value:x.sug,typed:false});const p=names.get(k);if(!p.typed)p.value=x.sug;return p};
   const box=document.createElement('div');box.className='unassigned-checklist';const bar=document.createElement('div');bar.className='tidy-names-bar';
   const go=button('','tidy-rename-all',()=>{const chosen=list.map(x=>[x.m,pick(x)]).filter(([,p])=>p.on).map(([m,p])=>[m,p.value.replace(/\s+/g,' ').trim()]).filter(([m,name])=>name&&name!==m.name);if(!chosen.length)return;
    const before=captureState();try{for(const [m,name]of chosen)assignSharedRecipeFields(m,{name});snapshot(before);persist()}catch(e){restoreState(JSON.parse(before));showAppMessage('Rename could not be completed: '+e.message);return}renderList({readOnly:true});tidyChanged(session,chosen.length===1?'Renamed to '+chosen[0][1]:chosen.length+' recipes renamed')});
@@ -4012,7 +4040,7 @@ function openTidyRecipes(state={}){
   for(const x of list){const m=x.m,p=pick(x),r=document.createElement('div');r.className='tidy-row tidy-name-row';r.dataset.mealId=String(m.id);
    const label=document.createElement('label');label.className='tidy-name-pick';const check=document.createElement('input');check.type='checkbox';check.className='spice-mix-tick';check.checked=p.on;check.setAttribute('aria-label','Rename '+m.name);
    const text=document.createElement('span');text.className='tidy-row-text';const old=document.createElement('small');old.className='tidy-meta tidy-old-name';old.textContent=m.name;const shown=document.createElement('span');shown.className='tidy-new-name';shown.textContent=p.value;text.append(old,shown);label.append(check,text);
-   const pen=document.createElement('button');pen.type='button';pen.className='iconbtn tidy-edit-name';setIconButton(pen,'rename','Edit new name for '+m.name);pen.onclick=()=>openNameDialog('New name',p.value,value=>{p.value=value;p.on=true;page.draw()});
+   const pen=document.createElement('button');pen.type='button';pen.className='iconbtn tidy-edit-name';setIconButton(pen,'rename','Edit new name for '+m.name);pen.onclick=()=>openNameDialog('New name',p.value,value=>{p.value=value;p.on=p.typed=true;page.draw()});
    const keep=button('Keep this name','tidy-keep-name',()=>{const v=tidyKeptNames();v.add(x.key+'|'+m.name);tidyChanged(session,'Name kept',tidyStored(TIDY_KEEP_NAMES_KEY,[...v]))});keep.setAttribute('aria-label','Keep the name '+m.name);
    const show=()=>{keep.hidden=p.on;r.classList.toggle('tidy-name-off',!p.on)};check.onchange=()=>{p.on=check.checked;show();sync()};show();r.append(label,pen,keep);box.append(r)}
   bar.append(...ticks,go);page.body.append(box);page.d.panel.append(bar);sync()};
