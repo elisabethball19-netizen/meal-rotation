@@ -32,17 +32,16 @@ def run(b, name):
     assert p.locator('.recipes-tabs [role=tab]').all_inner_texts() == ['Groups', 'All recipes', 'Kitchen notes'] and now() == 'Groups'
     assert icons() == ['master-edit-groups', 'master-layout-toggle'] and p.locator('.master-category-card').count() >= 3
     spot = lambda sel: [round(v) for v in p.locator(sel).first.bounding_box().values()]
-    was = spot('.recipes-tabs'), spot('.master-layout-toggle'); more = p.locator('.master-layout-toggle')
-    more.click(); p.wait_for_timeout(300); assert p.get_by_role('button', name='Reorder groups').is_visible(); p.go_back(); p.wait_for_timeout(400)
+    was = spot('.recipes-tabs'); more = p.locator('.master-layout-toggle')
+    more.click(); p.wait_for_timeout(300); assert p.get_by_role('button', name='Reorder groups').is_visible() and p.get_by_role('button', name='Tidy up recipes').is_visible(); p.go_back(); p.wait_for_timeout(400)
     # All recipes: nothing jumps; one row per recipe; not the Leftovers card or a one-time meal
     ev('quietSeed()'); saved = ev('JSON.stringify(meals)'); tab('all'); assert now() == 'All recipes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes'
-    assert (spot('.recipes-tabs'), spot('.master-layout-toggle')) == was and p.locator('.master-category-card').count() == 0
-    assert icons() == ['master-sort-recipes', 'master-filter-groups', 'master-layout-toggle']
+    assert spot('.recipes-tabs') == was and p.locator('.master-category-card').count() == 0
+    assert icons() == ['master-sort-recipes', 'master-filter-groups'], 'v1125: no three dots here'
     n = names(); assert n == sorted(n, key=str.casefold) and n.count(one) == 1 and 'Leftovers' not in n and 'Ghost' not in n and len(n) == ev("allRecipesRows().length"), n
     assert p.locator('.all-recipes-count').inner_text() == '%d recipes' % len(n)
     assert grey(one).startswith('Rice, Potatoes') and grey('Loose recipe').startswith('Unassigned') and 'Paused' in grey(LONG) and 'Paused' not in grey(two), [grey(x) for x in (one, LONG, two)]
     assert p.evaluate('document.documentElement.scrollWidth') == 360; p.screenshot(path=str(OUT / (tag + '-all.png')))
-    more.click(); p.wait_for_timeout(300); assert p.get_by_role('button', name='Tidy up recipes').is_visible() and p.get_by_role('button', name='Reorder groups').count() == 0; p.go_back(); p.wait_for_timeout(400)
 
     assert ev('JSON.stringify(meals)') == saved, 'looking changes nothing'
     # every sort; what it can't place goes last, A to Z
@@ -129,7 +128,7 @@ def run(b, name):
         p.locator('.groups-search-clear').click(); p.wait_for_timeout(500)
     tab('all'); p.locator('.groups-page-search').fill('blackened'); p.wait_for_timeout(300); p.locator('.groups-search-result').click(); p.wait_for_timeout(600); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(600); assert now() == 'All recipes'; ev("groupsPageSearch='';renderList()"); tab('groups')
     # Kitchen notes (O48): the same title and tabs in the same place; the + adds a note there; a tab this version doesn't know falls back to Groups
-    tab('notes'); assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and spot('.recipes-tabs') == was[0]
+    tab('notes'); assert now() == 'Kitchen notes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes' and spot('.recipes-tabs') == was
     assert p.locator('.add-recipe-fab').get_attribute('aria-label') == 'Add a note' and p.locator('.kitchen-note-row').count() == 7
     ev("(()=>{setRecipesTab('gone');renderList()})()"); p.wait_for_timeout(200); assert now() == 'Groups'
     # v1068: an hour after the Recipes page was last used it opens on Groups; sooner, on the tab it was left on
