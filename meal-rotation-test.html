@@ -3930,7 +3930,6 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 .add-to-groceries-dialog .add-to-groceries-note{display:block;margin-top:3px;font-size:12px;font-weight:600;color:#327453}
 
 /* v855 (S198): Add a photo = centered pop-up, two buttons side by side, icon over label */
-.compact-meal-dialog .photo-ready-send{display:block;width:100%;min-height:44px;margin-top:12px;font-size:16px}.photo-ready-dialog img{display:block;max-width:100%;max-height:45vh;margin:4px auto 0;border-radius:9px}
 .photo-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}.compact-meal-dialog .photo-source-action{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:88px;padding:12px 8px;text-align:center;font-size:16px;line-height:1.2;color:inherit}.photo-source-action svg{flex:0 0 auto}
 
 /* v1050 (S323, her phone 2026-12-26): icons and labels sit in the middle of their button, so the green press box is centred on them (they sat at its top edge;
@@ -11776,7 +11775,7 @@ function openManualGroceryEditor(item=null,refresh=()=>renderList()){
   if(shopNext){if(item)saveGroceryShop(shopNext,said,refresh);else{if(!readIngredientMaster())saveIngredientMaster({version:1,rules:10,items:{}});saveIngredientMaster({...readIngredientMaster(),shop:shopNext})}}});
  if(item)action('delete',"Remove from this week's list",()=>{/* S307: off this week's list, with Undo; one that repeats is back next week, and Repeat weekly is what stops it */const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();saveManualGroceryItems(before.manualGroceriesUndo.filter(record=>record.id!==item.id));snapshot(JSON.stringify(before));showServingUndoToast(ingredientToastName(item.text)+" removed from this week's list."+(existingTemplate?.repeat?" It's back next week.":''))});
  action('cancel','Cancel',()=>{});actions.lastElementChild.onclick=d.close;
- field.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click()}};const importRow=item?null:document.createElement('button');if(importRow){/* v864 (her note 2026-12-19 12:48 PM): Import a list lives in the + pop-up */importRow.type='button';importRow.className='iconbtn grocery-import-open';setIconButton(importRow,'import-list','Import a list');/* v866 (her note 12:59 PM): an icon level with the title, at the right */const heading=d.panel.querySelector(':scope > strong');if(heading){const head=document.createElement('div');head.className='grocery-add-head';heading.replaceWith(head);head.append(heading,importRow)}importRow.onclick=()=>openGroceryPhotoImport(d)/* S391 */}
+ field.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click()}};const importRow=item?null:document.createElement('button');if(importRow){/* v864 (her note 2026-12-19 12:48 PM): Import a list lives in the + pop-up */importRow.type='button';importRow.className='iconbtn grocery-import-open';setIconButton(importRow,'import-list','Import a list');/* v866 (her note 12:59 PM): an icon level with the title, at the right */const heading=d.panel.querySelector(':scope > strong');if(heading){const head=document.createElement('div');head.className='grocery-add-head';heading.replaceWith(head);head.append(heading,importRow)}importRow.onclick=()=>{d.close(false,true);askAiForGroceryList()}/* v867: straight to her AI */}
  const tip=!item&&typeof pageTip==='function'?pageTip('grocery-import-tip',['Select the photo icon to have '+(typeof aiTargetName==='function'?aiTargetName():'Claude')+' read and import your grocery list.'],true):null;/* v867 (her words 2026-12-19 1:05 PM): closable; Show tips in the ⋯ menu brings it back */
  d.panel.append(...(tip?[tip]:[]),field,repeatLabel,...(at?[at.node]:[]),error,actions);fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
@@ -12474,33 +12473,7 @@ function groceryImportPending(){try{const v=JSON.parse(testStorage.getItem(GROCE
 function setGroceryImportPending(on){try{if(on)testStorage.setItem(GROCERY_IMPORT_PENDING_KEY,JSON.stringify({at:Date.now()}));else testStorage.removeItem(GROCERY_IMPORT_PENDING_KEY)}catch(_){}}
 async function askAiForGroceryList(){setGroceryImportPending(true);const mine=groceryImportPending()?.at;let note='';try{note=await sendAiRequest(GROCERY_IMPORT_REQUEST)}catch(_){note='Could not open '+(typeof aiTargetName==='function'?aiTargetName():'your AI')+'.'}if(note&&typeof aiToast==='function')aiToast(note);
  setTimeout(()=>{if(!document.hidden&&groceryImportPending()?.at===mine)resumeGroceryImport()},4000)/* the AI did not open (blocked): show the paste box here; only for this same request */}
-/* S391 (her ask 2026-12-28 6:29 PM): the photo icon asks Open camera / Choose photo first, then hands the photo and the request to her AI through the phone's share list.
-   Without file sharing (most computers) it opens the AI as before and the photo is attached there. */
-function canSendPhotos(){try{return typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[new File(['x'],'list.jpg',{type:'image/jpeg'})]})}catch(_){return false}}
-let groceryPhotoSending=false;/* the share list is open: coming back from the camera must not open the paste box yet */
-function openGroceryPhotoImport(d){
- if(!canSendPhotos()){d.close(false,true);askAiForGroceryList();return}
- setGroceryImportPending(false);document.activeElement?.blur?.();
- const pick=camera=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;input.className='grocery-photo-input';if(camera)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.remove();if(!file)return;d.close(false,true);sendGroceryPhoto(file)};d.panel.append(input);input.click()};
- openPhotoSourceMenu(()=>pick(true),()=>pick(false));
-}
-async function sendGroceryPhoto(file,tapped=false){
- const name=aiTargetName(),data={files:[file],text:GROCERY_IMPORT_REQUEST};if(!navigator.canShare(data)){showAppMessage('This photo can’t be sent. Try another one.');return}
- if(groceryPhotoSending)return;groceryPhotoSending=true;
- try{const copied=await copyAskAiText(GROCERY_IMPORT_REQUEST);setGroceryImportPending(true);const mine=groceryImportPending()?.at,sent=navigator.share(data);
-  aiToast('Choose '+(aiTargetKey()==='copy'?'your AI app':name)+' to send the photo.'+(copied?' If the request is not filled in, paste it.':''));await sent;
-  setTimeout(()=>{if(!document.hidden&&groceryImportPending()?.at===mine)resumeGroceryImport()},4000)
- }catch(error){setGroceryImportPending(false);document.getElementById('aiToast')?.remove();
-  if(error?.name==='AbortError')return;/* she closed the share list */
-  if(error?.name==='NotAllowedError'&&!tapped)openGroceryPhotoReady(file);/* the camera took longer than the phone lets a tap count: one more tap sends it */
-  else showAppMessage('Could not send the photo. '+(error?.message||''))
- }finally{groceryPhotoSending=false}
-}
-function openGroceryPhotoReady(file){
- const d=compactMealDialog('Photo ready','Photo ready');d.box.classList.add('photo-ready-dialog');const url=URL.createObjectURL(file),img=document.createElement('img');img.alt='Your grocery list';img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
- const send=document.createElement('button');send.type='button';send.className='smallbtn ai-primary photo-ready-send';send.textContent='Send to '+aiTargetName();send.onclick=()=>d.run(()=>{sendGroceryPhoto(file,true)});d.box.append(img,send);
-}
-function resumeGroceryImport(){if(document.hidden||groceryPhotoSending||!groceryImportPending()||document.querySelector('.grocery-import-dialog'))return;if(typeof mealPersistence!=='undefined'&&(mealPersistence.recovery||mealPersistence.paused))return;
+function resumeGroceryImport(){if(document.hidden||!groceryImportPending()||document.querySelector('.grocery-import-dialog'))return;if(typeof mealPersistence!=='undefined'&&(mealPersistence.recovery||mealPersistence.paused))return;
  setGroceryImportPending(false);if(typeof groceryTabActive!=='undefined'&&!groceryTabActive){showTop=true;groceryTabActive=true;allMealsActive=false;aiTabActive=false;editId=null;render()}openGroceryListImport(()=>renderList({readOnly:true}))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(resumeGroceryImport,250)});window.addEventListener('pageshow',()=>setTimeout(resumeGroceryImport,1200));
 function openGroceryListImport(refresh=()=>renderList()){

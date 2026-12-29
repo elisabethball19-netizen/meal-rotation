@@ -3962,7 +3962,6 @@ body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-
 .add-to-groceries-dialog .add-to-groceries-note{display:block;margin-top:3px;font-size:12px;font-weight:600;color:#327453}
 
 /* v855 (S198): Add a photo = centered pop-up, two buttons side by side, icon over label */
-.compact-meal-dialog .photo-ready-send{display:block;width:100%;min-height:44px;margin-top:12px;font-size:16px}.photo-ready-dialog img{display:block;max-width:100%;max-height:45vh;margin:4px auto 0;border-radius:9px}
 .photo-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}.compact-meal-dialog .photo-source-action{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:88px;padding:12px 8px;text-align:center;font-size:16px;line-height:1.2;color:inherit}.photo-source-action svg{flex:0 0 auto}
 
 /* v1050 (S323, her phone 2026-12-26): icons and labels sit in the middle of their button, so the green press box is centred on them (they sat at its top edge;
