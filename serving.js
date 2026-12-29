@@ -280,7 +280,7 @@ function sideSkipRange(session){const source=session.target?servingSource(sessio
 function openSkipSide(session,name,childId,range,done){
  openSkipChoice(name,range?[session.target?.week?'Just next week':'Just this week',()=>setSideWeekSkips(session.parent.id,childId,[...sideWeekSkips(session.parent.id,childId),range])]:null,()=>setLinkSometimes(session.parent.id,childId,true),done);
 }
-/* S392: the same window for a side and for a pinned Other meal */
+/* S393: the same window for a side and for a pinned Other meal */
 function openSkipChoice(name,week,always,done){
  const d=recipeBulkDialog('Skip '+name,null,true);d.overlay.classList.add('skip-side-dialog');
  const choice=(label,run)=>{const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';b.textContent=label;b.onclick=()=>{d.close();keepPlanCardScroll();run();done()};d.panel.append(b)};

@@ -2772,7 +2772,7 @@ function addExtraMeal(plan){
 function extraMealGrocerySources(plan,selected){
  const out=[];const start=mealPlanWeekStart(plan),end=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6));
  for(const item of extraMeals(plan)){
-  if(item.skipped)continue;/* S392 */
+  if(item.skipped)continue;/* S393 */
   const recipe=extraMealRecipe(item),meal=recipe||{id:'extra:'+item.id,name:item.name||'Meal',ingredients:(item.ingredients||[]).filter(x=>x.off!==true).map(x=>x.text),temporaryMeal:true};
   if(recipe&&typeof masterGroceryExcludedMealKeys!=='undefined'&&masterGroceryExcludedMealKeys.has(groceryMealKey(plan,recipe)))continue;
   const occurrence=JSON.stringify(['extra',String(plan.id),item.id,String(meal.id),end]),multiplier=recipe?extraScale(item):1;
@@ -2815,7 +2815,7 @@ function removeExtraMeal(plan,item){
  if(typeof showServingUndoToast==='function')showServingUndoToast(extraMealName(item)+' removed');
 }
 function toggleExtraMealPin(plan,item){extraMealsSnapshot();const list=extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const next={...x};if(next.pinned)delete next.pinned;else next.pinned=true;return next});saveExtraMeals(plan,list);renderList({readOnly:true})}
-/* S392 (her ask 2026-12-28 6:49 PM): skip a pinned Other meal, with Skip side's window. item.skipped='week' ends on Start next week, 'until' lasts until Restore meal.
+/* S393 (her ask 2026-12-28 6:49 PM): skip a pinned Other meal, with Skip side's window. item.skipped='week' ends on Start next week, 'until' lasts until Restore meal.
    A skipped meal keeps its pin and place, shows struck through, and its groceries (and its group's extras) stay off the Shopping List. */
 let extraMealRestored=null;
 function setExtraMealSkip(plan,item,skipped){

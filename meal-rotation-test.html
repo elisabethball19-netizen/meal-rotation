@@ -12724,7 +12724,7 @@ function getGroceryContributions(allPlans=false,period='rotation',withRemoved=fa
    }
   }
  }
- if(typeof extraMealGrocerySources==='function'&&period!=='next'&&period!=='none'){migrateExtraMealGroceries();for(const plan of mealPlans){if(!allPlans&&!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;if(!allPlans&&showMealPlanTabs&&mealPlans.length>1&&masterGroceryExcludedPlanIds.has(String(plan.id)))continue;result.push(...extraMealGrocerySources(plan,selected));const start=mealPlanWeekStart(plan),end=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6));for(const item of extraMeals(plan)){if(item.skipped)continue;/* S392 */const recipe=extraMealRecipe(item);if(recipe&&!masterGroceryExcludedMealKeys.has(groceryMealKey(plan,recipe)))extraTriggers.push({plan,cats:groceryExtraCats(recipe),scheduledDate:end,preview:false})}/* O25: an Other meal's groups count for its week */}}/* v762 (S109): Other meals */
+ if(typeof extraMealGrocerySources==='function'&&period!=='next'&&period!=='none'){migrateExtraMealGroceries();for(const plan of mealPlans){if(!allPlans&&!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;if(!allPlans&&showMealPlanTabs&&mealPlans.length>1&&masterGroceryExcludedPlanIds.has(String(plan.id)))continue;result.push(...extraMealGrocerySources(plan,selected));const start=mealPlanWeekStart(plan),end=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6));for(const item of extraMeals(plan)){if(item.skipped)continue;/* S393 */const recipe=extraMealRecipe(item);if(recipe&&!masterGroceryExcludedMealKeys.has(groceryMealKey(plan,recipe)))extraTriggers.push({plan,cats:groceryExtraCats(recipe),scheduledDate:end,preview:false})}/* O25: an Other meal's groups count for its week */}}/* v762 (S109): Other meals */
  // Plan ahead "Shop early": from its chosen date, a planned meal's groceries join the list until its week is covered.
  if(typeof plannedMealsFor==='function'){const today=cookingLocalDate(new Date()),covered=new Set(result.map(s=>s.scheduledDate));
   const seenPlans=new Set();for(const {plan:shown}of groceryPeriodSchedules(period)){const plan=mealPlans.find(p=>p.id===shown.id)||shown;if(seenPlans.has(plan.id))continue;seenPlans.add(plan.id);if(!allPlans&&!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;
@@ -15858,7 +15858,7 @@ function addExtraMeal(plan){
 function extraMealGrocerySources(plan,selected){
  const out=[];const start=mealPlanWeekStart(plan),end=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6));
  for(const item of extraMeals(plan)){
-  if(item.skipped)continue;/* S392 */
+  if(item.skipped)continue;/* S393 */
   const recipe=extraMealRecipe(item),meal=recipe||{id:'extra:'+item.id,name:item.name||'Meal',ingredients:(item.ingredients||[]).filter(x=>x.off!==true).map(x=>x.text),temporaryMeal:true};
   if(recipe&&typeof masterGroceryExcludedMealKeys!=='undefined'&&masterGroceryExcludedMealKeys.has(groceryMealKey(plan,recipe)))continue;
   const occurrence=JSON.stringify(['extra',String(plan.id),item.id,String(meal.id),end]),multiplier=recipe?extraScale(item):1;
@@ -15901,7 +15901,7 @@ function removeExtraMeal(plan,item){
  if(typeof showServingUndoToast==='function')showServingUndoToast(extraMealName(item)+' removed');
 }
 function toggleExtraMealPin(plan,item){extraMealsSnapshot();const list=extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const next={...x};if(next.pinned)delete next.pinned;else next.pinned=true;return next});saveExtraMeals(plan,list);renderList({readOnly:true})}
-/* S392 (her ask 2026-12-28 6:49 PM): skip a pinned Other meal, with Skip side's window. item.skipped='week' ends on Start next week, 'until' lasts until Restore meal.
+/* S393 (her ask 2026-12-28 6:49 PM): skip a pinned Other meal, with Skip side's window. item.skipped='week' ends on Start next week, 'until' lasts until Restore meal.
    A skipped meal keeps its pin and place, shows struck through, and its groceries (and its group's extras) stay off the Shopping List. */
 let extraMealRestored=null;
 function setExtraMealSkip(plan,item,skipped){
@@ -24103,7 +24103,7 @@ function sideSkipRange(session){const source=session.target?servingSource(sessio
 function openSkipSide(session,name,childId,range,done){
  openSkipChoice(name,range?[session.target?.week?'Just next week':'Just this week',()=>setSideWeekSkips(session.parent.id,childId,[...sideWeekSkips(session.parent.id,childId),range])]:null,()=>setLinkSometimes(session.parent.id,childId,true),done);
 }
-/* S392: the same window for a side and for a pinned Other meal */
+/* S393: the same window for a side and for a pinned Other meal */
 function openSkipChoice(name,week,always,done){
  const d=recipeBulkDialog('Skip '+name,null,true);d.overlay.classList.add('skip-side-dialog');
  const choice=(label,run)=>{const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';b.textContent=label;b.onclick=()=>{d.close();keepPlanCardScroll();run();done()};d.panel.append(b)};
