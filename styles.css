@@ -2181,7 +2181,7 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 .unassigned-float .unassigned-bulk-actions button{display:flex!important;width:auto!important;height:auto!important;flex-direction:row!important;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border-radius:999px;font-size:14px;color:inherit}
 .unassigned-float .unassigned-bulk-actions button svg{width:20px;height:20px}
 .unassigned-bulk-tick{display:flex;gap:4px;padding:2px 0 6px}
-.unassigned-row{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px}.unassigned-row .unassigned-name{flex:1 1 auto;min-width:0;text-align:left}.unassigned-row .unassigned-edit{flex:none;margin-left:auto}
+.unassigned-row{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px}.unassigned-row .unassigned-name{flex:1 1 auto;min-width:0;text-align:left}.master-categories .unassigned-row>.unassigned-check .check:checked{opacity:1}
 .unassigned-check{display:flex;align-items:center;justify-content:center;min-width:32px;min-height:44px}
 #recipeBulkToolbar{background:#fff!important;border-top:2px solid #8fa0b3!important;box-shadow:0 -4px 14px #2633423a!important}
 #recipeBulkToolbar button[aria-label="Done"]{font-weight:inherit!important;color:inherit!important}

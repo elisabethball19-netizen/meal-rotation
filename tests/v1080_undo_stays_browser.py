@@ -36,7 +36,7 @@ def run(b, base, name):
     nav = lambda label: (p.locator('#mealBottomNav').get_by_role('button', name=label, exact=True).tap(), wait(600)); nav('Recipes'); toast = p.locator('.serving-undo-toast')
     ROW = lambda i: f'#list [data-group-section=unassigned] .unassigned-row[data-meal-id="{i}"]'
     ev("()=>{for(const k of ['weekly','other','ai','clipped'])setGroupPageSectionOpen(k,k==='weekly');setGroupPageSectionOpen('unassigned',true);renderList()}"); wait(300)
-    ids = ev("()=>meals.filter(m=>m.cat==='').map(m=>String(m.id))"); shape = lambda: ev("()=>[...document.querySelectorAll('#list [aria-expanded]')].map(e=>e.getAttribute('aria-expanded')).join()")
+    ids = ev("()=>meals.filter(m=>m.cat==='').map(m=>String(m.id))"); shape = lambda: ev("()=>[...document.querySelectorAll('#list [aria-expanded]:not(.group-recipe-toggle)')].map(e=>e.getAttribute('aria-expanded')).join()")
 
     def act(label, sel, tap, off=2):  # what is on screen stays put in every frame
         want = p.evaluate("s=>s?Math.round(document.querySelector(s).getBoundingClientRect().top):Math.round(scrollY)", sel); open_ = shape()

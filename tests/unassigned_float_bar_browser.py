@@ -1,4 +1,4 @@
-"""v446: AI recipes / Unassigned keep checkboxes and pencils; select all / none sit at the top with no box; Move / Delete
+"""v446: AI recipes / Unassigned keep checkboxes (an arrow since v1145, before that a pencil); select all / none sit at the top with no box; Move / Delete
 float at the bottom (pill, like a group's select mode) only while something is selected.
 Run: python3 -m http.server 8765 (repo root), then python3 tests/unassigned_float_bar_browser.py"""
 import asyncio, os
@@ -23,8 +23,8 @@ async def check(page_name, browser):
     await ev("""()=>{const host=document.createElement('div');host.id='uhost';document.body.prepend(host);
       renderUnassignedChecklist(host,Array.from({length:30},(_,i)=>({id:900+i,cat:'',name:'Meal '+i})),new Set())}""")
     await pg.wait_for_timeout(200)
-    r = await pg.evaluate("""()=>{const h=document.getElementById('uhost');return {tickFirst:h.firstElementChild.className,tickInBar:!!h.querySelector('.unassigned-bulk-bar .unassigned-bulk-tick'),barLast:h.lastElementChild.classList.contains('unassigned-float'),hidden:h.querySelector('.unassigned-float').hidden,pencils:h.querySelectorAll('.unassigned-edit').length,checks:h.querySelectorAll('.unassigned-row input.check').length}}""")
-    assert r == {'tickFirst': 'unassigned-bulk-tick', 'tickInBar': False, 'barLast': True, 'hidden': True, 'pencils': 30, 'checks': 30}, r
+    r = await pg.evaluate("""()=>{const h=document.getElementById('uhost');return {tickFirst:h.firstElementChild.className,tickInBar:!!h.querySelector('.unassigned-bulk-bar .unassigned-bulk-tick'),barLast:h.lastElementChild.classList.contains('unassigned-float'),hidden:h.querySelector('.unassigned-float').hidden,arrows:h.querySelectorAll('.group-recipe-toggle').length,checks:h.querySelectorAll('.unassigned-row input.check').length}}""")
+    assert r == {'tickFirst': 'unassigned-bulk-tick', 'tickInBar': False, 'barLast': True, 'hidden': True, 'arrows': 30, 'checks': 30}, r
     await pg.locator('#uhost .unassigned-row input.check').nth(2).check(); await pg.wait_for_timeout(100)
     r = await pg.evaluate("""()=>{const b=document.querySelector('#uhost .unassigned-float'),s=getComputedStyle(b),m=b.querySelector('.unassigned-move');return {hidden:b.hidden,text:b.querySelector('.unassigned-bulk-count').textContent,pos:s.position,radius:s.borderTopLeftRadius,dir:getComputedStyle(m).flexDirection,moveOn:!m.disabled,del:!!b.querySelector('.unassigned-delete')}}""")
     assert r['hidden'] is False and r['text'] == '1 selected' and r['pos'] == 'sticky' and r['radius'] == '999px' and r['dir'] == 'row' and r['moveOn'] and r['del'], r

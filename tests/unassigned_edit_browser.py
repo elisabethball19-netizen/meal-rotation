@@ -1,4 +1,4 @@
-"""Unassigned recipes are editable (2026-11-19): each flat Unassigned row has an Edit pencil; tapping the name still opens the recipe.
+"""Unassigned recipes are editable (2026-11-19): each Unassigned row's arrow has Edit recipe (v1145, before that a pencil); tapping the name still opens the recipe.
 
 Run: python3 tests/unassigned_edit_browser.py   (screenshots in /tmp/unassigned)
 """
@@ -26,7 +26,8 @@ def run(browser, name):
     rows = p.locator('.unassigned-row')
     assert rows.count() >= 2, rows.count()
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-list.png')))
-    p.get_by_role('button', name='Edit Loose Recipe A', exact=True).click()
+    p.get_by_role('button', name='Recipe actions for Loose Recipe A', exact=True).click()
+    p.locator('.unassigned-row').get_by_role('button', name='Edit recipe', exact=True).click()
     p.wait_for_timeout(400)
     assert p.evaluate('ua.editorOpen()')
     p.evaluate('''()=>{const i=[...document.querySelectorAll("input,textarea")].find(x=>x.value==="Loose Recipe A");i.value="Loose Recipe A edited";i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}))}''')
@@ -39,7 +40,7 @@ def run(browser, name):
     assert p.locator('.recipe-viewer, [aria-label*="Loose Recipe B"]').count() >= 1, 'name tap should open the recipe'
     assert not errors, errors
     c.close()
-    print('PASS', name, 'Unassigned rows: Edit pencil edits in place; name opens recipe', flush=True)
+    print('PASS', name, 'Unassigned rows: Edit recipe edits in place; name opens recipe', flush=True)
 
 
 if __name__ == '__main__':
