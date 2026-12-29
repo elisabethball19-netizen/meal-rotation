@@ -32,7 +32,18 @@ with sync_playwright() as pw:
         def skip(i, how): btn(i, 'Skip meal').click(); p.wait_for_timeout(300); dialog.get_by_role('button', name=how, exact=True).click(); p.wait_for_timeout(500)
         assert set(p.evaluate('h1139.bought()')) == {'a', 'b'}
         toggle('a'); order = row('a').locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.textContent.trim())'); print(order)
-        assert order[-3:-1] == ['Unpin', 'Skip meal'], order
+        assert order[-3:] == ['Unpin', 'Adjust', 'Skip meal'], order
+        # S397: pinning and unpinning moves no button, labels on and off, recipe and typed meal
+        spots = lambda i: row(i).evaluate("r=>{const o=r.getBoundingClientRect();return Object.fromEntries([...r.querySelectorAll('.side-action-grid>button')].map(b=>{const q=b.querySelector('svg').getBoundingClientRect(),n=(b.getAttribute('aria-label')||b.textContent).trim().replace('Unpin','Pin');return [n,[Math.round(q.left-o.left),Math.round(q.top-o.top)]]}))}")
+        for icons in (False, True):
+            p.evaluate('h1139.icons(%s)' % str(icons).lower()); p.wait_for_timeout(300)
+            for i in ('a', 'b'):
+                if row(i).locator('.side-action-grid').count() == 0: toggle(i)
+                on = spots(i); row(i).locator('.extra-meal-pin-action').click(); p.wait_for_timeout(300); off = spots(i)
+                p.screenshot(path=str(OUT / ('%s-pin-%s-%s.png' % (tag, i, icons))))
+                assert 'Skip meal' in on and on.pop('Skip meal') and on == off, (icons, i, on, off)
+                row(i).locator('.extra-meal-pin-action').click(); p.wait_for_timeout(300)
+        p.evaluate('h1139.icons(false)'); toggle('a')
         # Cancel, and phone Back, change nothing
         btn('a', 'Skip meal').click(); p.wait_for_timeout(300); assert 'Ruby Berry' in dialog.inner_text()
         p.screenshot(path=str(OUT / (tag + '-1-window.png'))); dialog.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)

@@ -2880,7 +2880,7 @@ function appendExtraMealsCard(list,plan){
    const scale=makeServingButton('Scale','scale',()=>openExtraMealScale(plan,item)),ai=typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null;
    const [,adjust]=servingPersonalButtons(meal),labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
    grid.append(makeServingButton('Open recipe','book',()=>openRecipeViewer(meal)),makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),...(labelled?[scale,ai]:[ai,scale]).filter(Boolean));
-   grid.append(...[pin,skip,adjust].filter(Boolean));/* v767 (her decision 07:42): no Favorite on Other meals (favorites are for rotation scheduling); Pin takes its place */
+   grid.append(...[pin,adjust,skip].filter(Boolean));/* S397: Skip meal last, so pinning moves nothing *//* v767 (her decision 07:42): no Favorite on Other meals (favorites are for rotation scheduling); Pin takes its place */
    if(typeof groupServingSideDetails==='function')body.append(groupServingSideDetails(meal));/* times and Last cooked, like a side */
    if(extraScale(item)!==1){const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='Scaled '+extraScale(item)+'×';body.append(note)}
    body.append(grid);if(skipNote)body.append(skipNote);row.append(body)}
