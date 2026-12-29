@@ -4407,7 +4407,7 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 
 /* S386 (her note 2026-12-28): a row's line runs straight to both ends. Everything tappable has rounded corners for its press shade, and they curled the line up; drawn as a border image it stays straight while the shade stays rounded (Task Planner's S154). A new tappable row with a line under it goes here. */
 .master-group-section-toggle{border-image:linear-gradient(#d5dce4,#d5dce4) 1}
-.master-grocery-item,.group-extra-item{border-image:linear-gradient(#eee,#eee) 1}
+.master-grocery-item,.group-extra-item,.grocery-include-row{border-image:linear-gradient(#eee,#eee) 1}
 .groups-search-ingredients{border-image:linear-gradient(#e6e9ed,#e6e9ed) 1}
 .recipe-open-choice,.bulk-group-section-head{border-image:linear-gradient(#e5e8eb,#e5e8eb) 1}
 .serving-group-choice,.serving-tick-row{border-image:linear-gradient(#e6e9ee,#e6e9ee) 1}

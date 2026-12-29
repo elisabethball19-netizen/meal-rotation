@@ -854,6 +854,7 @@ function groceryNonIngredientLine(line){
  const t=String(line??'').trim();if(!t)return true;
  if(/^(?:to\s+)?serv(?:e|ing)\s+(?:with|suggestions?|ideas?)\b/i.test(t)||/^(?:optional\s+)?(?:garnish(?:es)?|toppings?)\s*:?$/i.test(t))return true;
  if(groceryAutoCleanOn()&&/^[^\d\u00bc-\u00be\u2150-\u215e]{1,40}:$/.test(t)&&t.split(/\s+/).length<=5)return true;
+ if(syncIngredientHeading(t)||/^for\s+the(?:\s+[a-z&'-]+){1,4}\s*:?$/i.test(t)||/^for\s+(?:serving|garnish(?:ing)?|topping)\s*:?$/i.test(t))return true;/* S395: a recipe's own part heading ('For the topping', 'Sauce') */
  if(/^[A-Z][A-Z&'-]{3,}$/.test(t))return true;/* v623: a one-word all-caps line (SHRIMP) is a section heading */
  return /^[^a-z\d]+$/.test(t)&&/[A-Z]/.test(t)&&/\s|:$/.test(t.trim());
 }
