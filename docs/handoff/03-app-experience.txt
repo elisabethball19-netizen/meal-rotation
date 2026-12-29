@@ -304,7 +304,7 @@ Only while 'Plan my meals for me' is off: an opened empty day shows Suggest meal
 
 ALSO NEW 2026-12-26 (phone check closed 2026-12-27)
 - Scale > Measurements (v1015, S295): Same as the recipe / Change only cups and spoons to grams (pounds and ounces stay the same) / Change everything to grams / Change everything to cups and ounces. A teaspoon or less stays a spoon.
-- Empty day (v1026, S305, S306): the day card's button that was 'Skip meal'; she likes the name, it stays for good (2026-12-27); it works on every Next week day. 'Skip side' and 'Restore meal' keep their names.
+- Empty day (v1026, S305, S306): the day card's button that was 'Skip meal'; she likes the name, it stays for good (2026-12-27); it works on every Next week day. 'Skip side' and 'Restore meal' keep their names. On a pinned meal it lasts one week on every day, group or not (S389, v1135): Start next week shows 'Cleared this week' with the pin and brings the meal back; to stop it for good, unpin it first.
 - Unassigned meals (v1023, S302): a meal is there only while it has no group, so it can be moved to a group but not copied. The name is Unassigned everywhere.
 - Ask AI recipes (v1032, S311): 'Written by AI' (the starting choice) or 'From websites', which lists real recipes with Open page and Import. Nothing is added until it is imported; imported ones start Paused.
 - Setup's first question starts on 'Yes, plan my week', marked as recommended and changeable later in Settings (v1027, O38).

@@ -13660,7 +13660,7 @@ function applyPendingWeek(plan,pending=plan.pendingNextWeekV1){
  for(const choice of Object.values(pending.choices||{})){
   const cat=choice.groupId==='@day'?null:sequenceGroup(choice.groupId),meal=meals.find(m=>String(m.id)===choice.mealId);if(!meal&&!choice.empty)continue;
   if(!cat&&choice.groupId!=='@day')continue;
-  if(!cat&&choice.empty){/* v1026 (S305): only the skipped meal goes; another one carried over to that day stays */if(String(plan.occasionalMeals?.[choice.day])===choice.mealId){plan.occasionalMeals={...plan.occasionalMeals};delete plan.occasionalMeals[choice.day]}if(String(weekSchedule(plan).slots[temporarySlotKey(choice.day,null)]?.meal?.id)===choice.mealId)clearTemporarySlot(plan,choice.day,null);continue}
+  if(!cat&&choice.empty){/* v1026 (S305): only the skipped meal goes; another one carried over to that day stays */if(String(plan.occasionalMeals?.[choice.day])===choice.mealId){recordOccasionalPinSwap(plan,choice.day,null);/* S389 */plan.occasionalMeals={...plan.occasionalMeals};delete plan.occasionalMeals[choice.day]}if(String(weekSchedule(plan).slots[temporarySlotKey(choice.day,null)]?.meal?.id)===choice.mealId){if(dayPinHolds(plan,choice.day,choice.mealId))editableWeekSchedule(plan).slots[temporarySlotKey(choice.day,null)]=emptiedSlot(plan,choice.day,null);else clearTemporarySlot(plan,choice.day,null)}continue}
   if(!cat){plan.occasionalMeals={...(plan.occasionalMeals||{}),[choice.day]:choice.mealId};if(!appPlansMeals())clearTemporarySlot(plan,choice.day,null);continue}
   const key=weekdaySlotKey(choice.day,cat);if(!(plan.weekdayCategories[choice.day]||[]).includes(cat)){if(choice.provenance==='automatic'||choice.empty/* v1026: a skip never adds a group to the day */)continue;plan.weekdayCategories[choice.day]=[...(plan.weekdayCategories[choice.day]||[]).filter(group=>cats.includes(group)),cat]}
   clearTemporarySlot(plan,choice.day,cat);plan.weekdayMealOverrides={...plan.weekdayMealOverrides,[key]:choice.mealId};plan.cycleRetainedSlots={...plan.cycleRetainedSlots,[key]:choice.mealId};plan.cycleSlotChoices={...plan.cycleSlotChoices,[key]:{mealId:choice.mealId,parentId:'',retain:true,substitution:choice.provenance!=='automatic',empty:!!choice.empty}};
@@ -13983,7 +13983,7 @@ function openWeekdayCard(day){
  shade.append(panel);shade.onclick=e=>{if(e.target===shade)shade.remove()};shade.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();shade.remove()}};document.body.append(shade);
 }
 function removeOccasionalMeal(day,occurrence=null){
- const before=captureGroceryCheckStates(),plan=mealPlans.find(plan=>plan.id===activePlanId),undo=JSON.parse(captureState());if(occurrence)undo.skippedCookingState=captureSkippedCookingState(plan,occurrence);snapshot(JSON.stringify(undo));const id=plan.occasionalMeals?.[day];delete plan.occasionalMeals?.[day];
+ const before=captureGroceryCheckStates(),plan=mealPlans.find(plan=>plan.id===activePlanId),undo=JSON.parse(captureState());if(occurrence)undo.skippedCookingState=captureSkippedCookingState(plan,occurrence);snapshot(JSON.stringify(undo));const id=plan.occasionalMeals?.[day];recordOccasionalPinSwap(plan,day,null);/* S389: a pinned meal is off for this week only */if(plan.occasionalSwapsV1&&String(plan.occasionalSwapsV1[day])===String(id)&&!dayPinHolds(plan,day,id)){const next={...plan.occasionalSwapsV1};delete next[day];plan.occasionalSwapsV1=next}delete plan.occasionalMeals?.[day];
  for(const [key,choice] of Object.entries(plan.cycleSlotChoices||{}))if(key.startsWith(day+'::')&&choice.occasional&&String(choice.mealId)===String(id)){delete weekdayMealOverrides[key];delete plan.cycleRetainedSlots?.[key];delete plan.cycleSlotChoices[key]}
  saveWeekdayMealOverrides();reconcileRotatedGroceryChecks(before,[]);persist();renderList();if(occurrence)finishSkippedCookingUndo(undo);
 }
@@ -14738,7 +14738,7 @@ function changeTemporaryWeek(update,occurrence=null){
 function leaveWeekEmpty(dayArg,cat=null,wholeDay=false){/* D19: wholeDay can take several days (Leave the whole trip empty), one Undo step */
  return changeTemporaryWeek(plan=>{
   if(wholeDay)emptyWholeDays(plan,[].concat(dayArg));
-  else editableWeekSchedule(plan).slots[temporarySlotKey(dayArg,cat)]=emptyWeekSlotRecord(plan,dayArg,cat);
+  else editableWeekSchedule(plan).slots[temporarySlotKey(dayArg,cat)]=emptiedSlot(plan,dayArg,cat);
  });
 }
 /* Whole days left empty, the meals kept underneath (no Undo step of its own: callers make it). Also used by Start next week for
@@ -14748,13 +14748,13 @@ function emptyWholeDays(plan,days){
  for(const day of days){
   const entries=getDisplayedWeekdayMealsForPlan(plan,null,null,null,true).filter(entry=>entry.day===day),raw=plan.weekdayCategories?.[day],groups=(Array.isArray(raw)?raw:[raw]).filter(group=>cats.includes(group));
   const independent=entries.filter(entry=>entry.linkedTo==null);const keys=new Set([...groups.map(group=>temporarySlotKey(day,group)),...independent.map(entry=>temporarySlotKey(day,entry.cat)),...Object.keys(state.slots).filter(key=>key.startsWith(day+'::')&&(key===temporarySlotKey(day,null)||groups.some(group=>key===temporarySlotKey(day,group))))]);
-  if(!keys.size)keys.add(temporarySlotKey(day,null));for(const key of keys){const split=key.indexOf('::');state.slots[key]=emptyWeekSlotRecord(plan,key.slice(0,split),key.slice(split+2))}
+  if(!keys.size)keys.add(temporarySlotKey(day,null));for(const key of keys){const split=key.indexOf('::');state.slots[key]=emptiedSlot(plan,key.slice(0,split),key.slice(split+2))}
  }
 }
 /* v775: a day left empty by Swap day (or with nothing to plan) gets its planned meal back */
 function emptyChoiceRestorable(plan,day,cat){const c=plan?.cycleSlotChoices?.[weekdaySlotKey(day,cat)];return !!c&&c.empty===true&&!c.mealId}
 function restoreEmptyChoice(planId,day,cat){servingTransaction(()=>{const plan=mealPlans.find(p=>p.id===planId),key=weekdaySlotKey(day,cat),next={...(plan.cycleSlotChoices||{})};delete next[key];plan.cycleSlotChoices=next});expandedPlanCards.clear();renderList({readOnly:true})}
-function resumeWeekSlot(day,cat=null,wholeDay=false){/* D19: wholeDay can take several days (Restore the whole trip's meals), one Undo step */const days=[].concat(day);return changeTemporaryWeek(plan=>{for(const key of Object.keys(weekSchedule(plan).slots))if(wholeDay?days.some(d=>key.startsWith(d+'::')):key===temporarySlotKey(day,cat)){restoreEmptySlotCalendar(plan,weekSchedule(plan).slots[key]);delete plan.weekSchedule.slots[key]}})}
+function resumeWeekSlot(day,cat=null,wholeDay=false){/* D19: wholeDay can take several days (Restore the whole trip's meals), one Undo step */const days=[].concat(day);return changeTemporaryWeek(plan=>{for(const key of Object.keys(weekSchedule(plan).slots))if(wholeDay?days.some(d=>key.startsWith(d+'::')):key===temporarySlotKey(day,cat)){const slot=weekSchedule(plan).slots[key];restoreEmptySlotCalendar(plan,slot);if(slot.clearedPinnedMeal)plan.weekSchedule.slots[key]={kind:'once',meal:slot.clearedPinnedMeal};else delete plan.weekSchedule.slots[key]}})}
 function saveOneTimeMeal(day,cat,name,ingredients=[],existingId=null,details={}){
  const clean=String(name||'').trim();if(!clean)return false;
  return changeTemporaryWeek(plan=>{editableWeekSchedule(plan).slots[temporarySlotKey(day,cat)]={kind:'once',meal:{...details,id:existingId||'once-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),name:clean,cat:cat||'@day',rotation:false,temporaryMeal:true,ingredients:ingredients.map(line=>String(line).trim()).filter(Boolean)}}});
@@ -14891,6 +14891,9 @@ function openUnscheduledGroupActions(day,cat){
  compactMealButton(dialog,slotEmptyLabel(day,cat),()=>leaveWeekEmpty(day,cat));
  dialog.box.querySelector('button')?.focus();
 }
+/* S389: a pinned one-time meal (typed, so it has no recipe to come back from) goes along with its emptied day */
+function emptiedSlot(plan,day,cat){const prior=weekSchedule(plan).slots[temporarySlotKey(day,cat)],item=emptyWeekSlotRecord(plan,day,cat);if(prior?.kind==='once'&&prior.meal&&dayPinHolds(plan,day,prior.meal.id))item.clearedPinnedMeal=prior.meal;return item}
+function dayPinHolds(plan,day,id){return id!=null&&Object.entries(plan?.pinnedMealsV1||{}).some(([k,v])=>k.startsWith(day+'::')&&String(v)===String(id))}
 function emptyWeekSlotRecord(plan,day,cat){
  const previous=weekSchedule(plan).slots[temporarySlotKey(day,cat)];if(previous?.kind==='empty')return previous;
  const base=queueWeekEntries(plan),parents=base.filter(entry=>entry.day===day&&(cat==='@day'||cat==null||entry.cat===cat)),entries=cycleAffectedEntries(base,parents,plan),calendar={occurrences:{},assignedOn:{},assignedAt:{},slots:{}};
@@ -15943,9 +15946,14 @@ function appendExtraMealsCard(list,plan){
    occasionalSwapsV1 gives the pinned meal back on Start next week (restorePinnedClears), and Change meal offers 'Back to pinned'. */
 function occasionalPinnedMeal(plan,day){const prev=String(plan?.occasionalSwapsV1?.[day]??''),ids=Object.entries(plan?.pinnedMealsV1||{}).filter(([k])=>k.startsWith(day+'::')).map(([,v])=>String(v)).sort((a,b)=>Number(b===prev)-Number(a===prev));return ids.map(id=>meals.find(m=>String(m.id)===id&&!m.deletedRecipe)).find(Boolean)||null}
 function recordOccasionalPinSwap(plan,day,meal){const prev=plan.occasionalMeals?.[day];if(prev==null||String(prev)===String(meal?.id)||Object.hasOwn(plan.occasionalSwapsV1||{},day))return;if(!Object.entries(plan.pinnedMealsV1||{}).some(([k,v])=>k.startsWith(day+'::')&&String(v)===String(prev)))return;plan.occasionalSwapsV1={...(plan.occasionalSwapsV1||{}),[day]:String(prev)}}
+/* S389: the day's pinned meal is off this week and comes back on Start next week */
+function pinnedDayCleared(plan,day){
+ if(Object.keys(plan?.pinnedMealsV1||{}).some(key=>{const [d,cat]=key.split('::');return d===day&&!!clearedPinnedEntry(plan,{day,cat})}))return true;
+ const id=plan?.occasionalSwapsV1?.[day];return id!=null&&plan.occasionalMeals?.[day]==null&&dayPinHolds(plan,day,id)&&weekSchedule(plan).slots[temporarySlotKey(day,null)]?.kind!=='once';
+}
 function restorePinnedClears(plan){
  let changed=false;
- const swaps=Object.entries(plan?.occasionalSwapsV1||{}),back=appPlansMeals()||swaps.some(([day])=>occasionalPinnedMeal(plan,day));/* S314 */for(const [day,id]of back?swaps:[]){const next={...(plan.occasionalMeals||{})};if(id==null)delete next[day];else next[day]=id;plan.occasionalMeals=next;changed=true}if(plan?.occasionalSwapsV1){delete plan.occasionalSwapsV1;changed=true}/* O18 (v770): a day-level meal swapped for one week comes back */
+ const swaps=Object.entries(plan?.occasionalSwapsV1||{}),back=appPlansMeals()||swaps.some(([day])=>occasionalPinnedMeal(plan,day));/* S314 */for(const [day,id]of back?swaps:[]){const next={...(plan.occasionalMeals||{})};if(id==null)delete next[day];else next[day]=id;plan.occasionalMeals=next;if(id!=null&&weekSchedule(plan).slots[temporarySlotKey(day,null)]?.kind==='empty')clearTemporarySlot(plan,day,null);changed=true}if(plan?.occasionalSwapsV1){delete plan.occasionalSwapsV1;changed=true}/* O18 (v770): a day-level meal swapped for one week comes back */
  for(const key of Object.keys(plan?.pinnedSwapsV1||{})){const [day,cat]=key.split('::');const rec=pinnedSwapRecord(plan,day,cat);if(rec&&pinnedSwapMeal(rec)){applyPinnedSwapBack(plan,day,cat,rec);changed=true}else{const next={...plan.pinnedSwapsV1};delete next[key];if(Object.keys(next).length)plan.pinnedSwapsV1=next;else delete plan.pinnedSwapsV1;changed=true}}
  for(const key of Object.keys(plan?.pinnedMealsV1||{})){const [day,cat]=key.split('::');if(!day)continue;const back=clearedPinnedEntry(plan,{day,cat});if(back){const slots=editableWeekSchedule(plan).slots;if(back.restore)slots[temporarySlotKey(day,cat)]=back.restore;else delete slots[temporarySlotKey(day,cat)];changed=true}}
  return changed;
@@ -16412,7 +16420,7 @@ function openRotateOptions(allTabs=false,auto=false){
   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;
   label.className='start-week-choice';label.style.background=colorForDay(item.day);const recipe=document.createElement('span');recipe.textContent=item.dayPlaceholder?(item.occasionalName||'—'):item.emptyWeek||String(item.meal.id).startsWith('empty:')?'Empty meal':item.meal.name;const weekday=document.createElement('span');weekday.className='start-week-choice-day';weekday.textContent=item.day.slice(0,3).toUpperCase();const rowPlan=mealPlans.find(p=>p.id===item.planId);const pinItem=item.dayPlaceholder&&item.occasionalItem?item.occasionalItem:item,canPin=(!item.dayPlaceholder||!!item.occasionalItem)&&!!slotPinMealId(pinItem)&&!!rowPlan;/* v731 (S58): a pinned one-off stays on the menu */const pin=document.createElement('button');pin.type='button';pin.className='start-week-pin';const paintPin=()=>{const on=canPin&&slotPinned(rowPlan,pinItem);pin.setAttribute('aria-pressed',String(on));pin.setAttribute('aria-label',(on?'Unpin ':'Pin ')+(pinItem.meal.name||'meal')+' on '+item.day);pin.title=on?'Pinned: stays on next week\u2019s menu':'Pin this meal to keep it next week';pin.style.opacity=on?'1':'.45';label.style.opacity=on?'.6':'1';pin.innerHTML=pinSvgMarkup(on,22);check.disabled=on;if(on)check.checked=false};pin.innerHTML=pinSvgMarkup(false,22);pin.style.cssText='border:0;background:transparent;color:#2b3340;min-width:30px;min-height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation';pin.onclick=event=>{event.preventDefault();event.stopPropagation();const turningOff=slotPinned(rowPlan,pinItem);setSlotPin(rowPlan,pinItem,!turningOff);paintPin();if(turningOff&&!item.dayPlaceholder)check.checked=true;renderList({readOnly:true})};if(canPin)label.classList.add('has-pin');label.append(check,recipe,...(canPin?[pin]:[]),weekday);list.append(label);if(canPin)paintPin();
   {const hidden=!canPin&&rowPlan&&item.emptyWeek&&!clearedPinnedEntry(rowPlan,item)&&clearedSlotMeal(rowPlan,item);if(hidden){recipe.textContent='Cleared this week';item.carryMealId=String(hidden.id)}}
-  {const back=!canPin&&rowPlan&&clearedPinnedEntry(rowPlan,item);if(back){recipe.textContent='Cleared this week';recipe.after(pinIconNode('Pinned: back next week'));label.classList.add('has-pin');label.style.opacity='.6';check.checked=false;check.disabled=true}}
+  {const back=!canPin&&rowPlan&&(clearedPinnedEntry(rowPlan,item)||(item.dayPlaceholder&&!item.occasionalName||item.emptyWeek&&item.cat==='@day')&&pinnedDayCleared(rowPlan,item.day)/* S389 */);if(back){recipe.textContent='Cleared this week';recipe.after(pinIconNode('Pinned: back next week'));label.classList.add('has-pin');label.style.opacity='.6';check.checked=false;check.disabled=true}}
   {/* v647: a pinned day swapped this week keeps its slot; the pinned meal comes back next week */const swap=rowPlan&&!item.linkedTo&&!item.emptyWeek&&item.cat&&item.cat!=='@day'&&pinnedSwapRecord(rowPlan,item.day,item.cat),pm=swap&&pinnedSwapMeal(swap);if(pm){const note=document.createElement('small');note.className='start-week-pin-back';note.textContent='Pinned '+pm.name+' is back next week';note.style.cssText='display:block;font-size:12.5px;color:#5c6670';recipe.append(note);label.classList.add('has-pin');check.checked=false;check.disabled=true}}if(item.dayPlaceholder){check.checked=false;check.disabled=true}else boxes.push({item,check});
  }
  if(!shown.length){const empty=document.createElement('p');empty.textContent=appPlansMeals()?'No scheduled meals are ready to replace.':'No meals were planned this week.';list.append(empty)}
@@ -16440,8 +16448,9 @@ function openRotateOptions(allTabs=false,auto=false){
   for(const plan of plans)for(const choice of Object.values(plan.pendingNextWeekV1?.choices||{})){if(choice.provenance!=='automatic')continue;const box=boxes.find(x=>keptBox(x)&&(!allTabs||x.item.planId===plan.id)&&x.item.day===choice.day&&(x.item.cat===sequenceGroup(choice.groupId)));if(!box)continue;const id=box.item.carryMealId||(box.item.emptyWeek?null:String(box.item.meal.id));if(id){choice.mealId=id;choice.provenance='manual';choice.empty=false}}
   before.autoMoveUndo=autoMoveUndoState();const autoMoved=runAutoMoveOffMenu();const autoChanged=JSON.stringify(autoMoveUndoState())!==JSON.stringify(before.autoMoveUndo);
   testStorage.setItem(ROTATE_MARK_COOKED_KEY,String(cooked.checked));d.close();
+  const pinsBack=!appPlansMeals()&&plans.some(plan=>orderedDays().some(day=>pinnedDayCleared(plan,day)));/* S389: picked by hand, 'everything' would take the pinned meal off with the cooked ones */
   for(const plan of plans)if(restorePinnedClears(plan)&&plan.id===activePlanId)saveActiveMealPlan(); // v442: pinned meals cleared this week come back
-  advanceMealPlanWeek(boxes.every(selectedBox)?null:slots,allTabs,cooked.checked,retained,before);
+  advanceMealPlanWeek(boxes.every(selectedBox)&&!pinsBack?null:slots,allTabs,cooked.checked,retained,before);
   // Unticked cleared days start the new week cleared again (same Undo step: Undo restores the saved before-state).
   for(const box of clearAgain){const plan=mealPlans.find(p=>p.id===box.item.planId)||mealPlans.find(p=>p.id===activePlanId);try{editableWeekSchedule(plan).slots[temporarySlotKey(box.item.day,box.item.cat)]=emptyWeekSlotRecord(plan,box.item.day,box.item.cat);if(plan.id===activePlanId)saveActiveMealPlan(false)}catch(e){}}
   if(clearAgain.length){persist();renderList({readOnly:true})}
