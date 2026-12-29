@@ -93,7 +93,7 @@ with sync_playwright() as pw:
         p.screenshot(path=str(OUT / (tag + '-2b-swap-picked.png')))
         save(d); p.wait_for_timeout(700)
         now = E(); assert ['Wednesday','Tacos','9301','Taco 1'] in [x for x in now] or [x for x in now if x[0]=='Wednesday'][0][2] == '9301', now
-        assert p.locator('.serving-undo-toast').count() == 1
+        assert p.locator('.serving-undo-toast').count() == 0
         p.evaluate('h777.undo()'); p.wait_for_timeout(500); assert E() == start, E()
         # 5 day with no group and no meal: nothing outlined
         p.evaluate('h777.choose("Tuesday","@day")'); p.wait_for_timeout(400); d = opened(p)
@@ -139,6 +139,6 @@ with sync_playwright() as pw:
         p.screenshot(path=str(OUT / (tag + '-9-pin-closed.png')))
         mark.click(); p.wait_for_timeout(400)
         assert not p.evaluate('h777.pinned()') and p.locator('.extra-meal-row .serving-action-grid, .extra-meal-row .inline-side-body').count() == 0, 'unpinned, row stays closed'
-        p.locator('.serving-undo-toast .toast-undo').first.click(); p.wait_for_timeout(400); assert p.evaluate('h777.pinned()'), 'Undo'
+        p.evaluate("document.getElementById('undo').click()"); p.wait_for_timeout(400); assert p.evaluate('h777.pinned()'), 'Undo'
         print(name, 'OK'); c.close()
     b.close()

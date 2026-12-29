@@ -69,9 +69,9 @@ with sync_playwright() as pw:
         assert dict(p.evaluate('h766.dates()'))['Friday'] == friday.isoformat(), (p.evaluate('h766.dates()'), friday)  # this week's Friday
         assert p.evaluate('h766.queue()') == queue0, 'rotation order unchanged'
         assert p.evaluate('h766.next()') == next0, ('next week unchanged', next0, p.evaluate('h766.next()'))
-        assert p.locator('.serving-undo-toast').count() == 1
+        assert p.locator('.serving-undo-toast').count() == 0
         p.screenshot(path=str(OUT / (tag + '-3-swapped.png')))
-        p.locator('.serving-undo-toast .toast-undo').first.click(); p.wait_for_timeout(700)
+        p.evaluate("document.getElementById('undo').click()"); p.wait_for_timeout(700)
         assert E() == start, E()
         assert p.evaluate('h766.scale("Wednesday","9201")') == 2 and p.evaluate('h766.checked("Wednesday","9201")') == 1
         # move to an empty day

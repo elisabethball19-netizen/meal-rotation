@@ -8892,7 +8892,7 @@ function openScheduleMealDialog(meal,fromPlan=null){
    const decision=duplicates.length?await confirmDuplicateMealChoice(meal,duplicates,targets[0]):{replace:null};await groupHistorySettled;if(!d.overlay.isConnected)return;if(!decision)return;
    const replaceFuture=[];for(const info of futureDuplicateInfo(plan,meal).filter(info=>info.provenance!=='automatic')){const answer=await confirmDuplicateMealChoice(meal,[{...info.entry,weekLabel:'next week'}],targets[0]);if(!answer||!d.overlay.isConnected)return;if(answer.replace)replaceFuture.push(pendingChoiceKey(info.entry.day,info.entry.cat))}
    if(stamp!==signature()||requestPlan!==planId||rotationWeekOffset!==0)throw Error('The scheduled meals changed. Reopen scheduling.');
-   applyRecipeBulk([String(meal.id)],{}, {scheduleMeals:{targets,replaceFuture,replacement:decision.replace?simpleSideOccurrenceKey(plan,decision.replace):null,week}});rotationWeekOffset=shownWeek;if(shownWeek)renderList({readOnly:true});d.close();showServingUndoToast(targets.length===1?'Scheduled for '+targets[0].day:'Scheduled for '+targets.length+' days')}
+   applyRecipeBulk([String(meal.id)],{}, {scheduleMeals:{targets,replaceFuture,replacement:decision.replace?simpleSideOccurrenceKey(plan,decision.replace):null,week}});rotationWeekOffset=shownWeek;if(shownWeek)renderList({readOnly:true});d.close();clearUndoNote()}
    // v514: a recipe that is not in rotation may never have had its groceries chosen, so pick them right after scheduling.
    if(offMenu&&typeof openTopIngredientChooser==='function'&&!(typeof ingredientMasterActive==='function'&&ingredientMasterActive())){/* v668: the master grocery list chooses */await groupHistorySettled;const current=meals.find(m=>String(m.id)===String(meal.id));if(current){openTopIngredientChooser(current);const chooser=recipeViewer&&document.querySelector('[role=dialog][aria-label="Edit groceries"]');if(chooser)chooser.style.zIndex='30050'/* above the recipe page */}}
   }catch(problem){error.textContent=problem.message}finally{busy=false;rotationWeekOffset=shownWeek;if(d.overlay.isConnected)update()}
@@ -11148,7 +11148,7 @@ function openRecipeVersionDialog(meal,onDone){
     const save=()=>{try{renameRecipeVersion(meal,n,input.value);editing=null;draw();onDone?.()}catch(e){error.textContent=e.message}};
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};row.append(input,icon('save','Save name',save),icon('cancel','Cancel',()=>{editing=null;draw()}));list.append(row);setTimeout(()=>input.focus({preventScroll:true}),0);continue}
    const label=document.createElement('label');label.className='ai-version-pick';const radio=document.createElement('input');radio.type='radio';radio.name='recipe-version-default';radio.checked=n===nums.def;
-   radio.onchange=()=>{if(n===nums.def)return;const was=recipeVersionLabel(meal,n);leave(()=>{switchRecipeVersion(meal);showServingUndoToast(was+' is now the default',refreshViewerAfterUndo)})};
+   radio.onchange=()=>{if(n===nums.def)return;const was=recipeVersionLabel(meal,n);leave(()=>{switchRecipeVersion(meal);clearUndoNote()})};
    const name=document.createElement('span');name.className='ai-version-name';name.textContent=recipeVersionLabel(meal,n);label.append(radio,name);
    row.append(label,icon('rename','Rename '+recipeVersionLabel(meal,n,true),()=>{editing=n;draw()}),icon('delete','Delete '+recipeVersionLabel(meal,n,true),()=>{const was=recipeVersionLabel(meal,n);leave(()=>{if(n===nums.def)discardRecipeVersion(meal);else deleteOtherRecipeVersion(meal);showServingUndoToast(was+' deleted',refreshViewerAfterUndo)})}));list.append(row)}};
  draw();d.panel.append(heading,list,error);
@@ -11388,7 +11388,7 @@ function renderAiSuggestionCard(inline=false){
   else if(value==='save'){saveAiSuggestionMeal(item);used();closeCard();showServingUndoToast('Saved to AI recipes')}
   else if(value==='pin'){const meal=saveAiSuggestionMeal(item);used();pinAiSuggestionMeal(meal,ok,done=>{closeCard();showServingUndoToast(done?(appPlansMeals()?'Pinned to the top of Paused':'Pinned'):'Saved to AI recipes')})}
   else if(value==='try'){const meal=saveAiSuggestionMeal(item);used();closeCard();openScheduleMealDialog(meal)}
-  else if(value==='later'){const s=aiSuggestState(),last=!s.queue.length;if(s.current)s.queue.push(s.current);s.current=null;saveAiSuggestState(s);aiSuggestChoice='';aiSuggestRecipeOpen=false;renderList({readOnly:true});aiToast(last?'This is your last idea, so it stays.':'It’ll come back after the others.')}
+  else if(value==='later'){const s=aiSuggestState(),last=!s.queue.length;if(s.current)s.queue.push(s.current);s.current=null;saveAiSuggestState(s);aiSuggestChoice='';aiSuggestRecipeOpen=false;renderList({readOnly:true});if(last)aiToast('This is your last idea, so it stays.')}
   else if(value==='no'){const s=aiSuggestState();s.rejected=[...s.rejected,item.name].slice(-80);s.current=null;saveAiSuggestState(s);closeCard();aiToast('Got it. Ideas like this won’t come again.')}};
  const cancel=document.createElement('button');cancel.type='button';cancel.className='iconbtn ai-suggest-cancel';setIconButton(cancel,'cancel','Close');cancel.onclick=closeCard;
  const row=document.createElement('div');row.className='ai-suggest-confirm meal-unified-actions';row.append(ok,cancel);card.append(row);{const line=aiIdeaGroupsLine();if(line)card.append(line)}
@@ -11771,14 +11771,14 @@ function openManualGroceryEditor(item=null,refresh=()=>renderList()){
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');const actions=document.createElement('div');actions.className='meal-unified-actions';
  function action(kind,label,change){const button=document.createElement('button');button.type='button';setIconButton(button,kind,label);button.onclick=()=>{try{if(change()===false)return;d.close();refresh()}catch(e){error.textContent='Could not save grocery item: '+e.message}};actions.append(button);return button}
  const at=groceryStorePicker(()=>{const text=item?.text||field.value.trim();return text?[{text}]:[]},!item);/* O47 */if(at&&!item)field.addEventListener('input',at.sync);
- const save=action('save','Save grocery item',()=>{const text=field.value.trim();if(!text)return false;const current=manualGroceryItems(),shopNext=at?.next([{text}]),said=shopNext&&at.message(ingredientToastName(text));if(item&&!current.some(record=>record.id===item.id))throw Error('This item was removed.');
+ const save=action('save','Save grocery item',()=>{const text=field.value.trim();if(!text)return false;const current=manualGroceryItems(),shopNext=at?.next([{text}]);if(item&&!current.some(record=>record.id===item.id))throw Error('This item was removed.');
   // Repeat weekly keeps one small template; the item is re-added unchecked on each Start next week.
   let templates=regularGroceryItems().filter(template=>template.id!==item?.regularId),regularId;
   if(repeatSwitch.checked){regularId=existingTemplate?.id||newGroceryId('regular');templates=[...templates,{id:regularId,name:text,amount:'',repeat:true}]}
   testStorage.setItem(REGULAR_GROCERIES_KEY,JSON.stringify(templates));
   const withRepeat=record=>{const {regularId:_old,...rest}=record;return regularId?{...rest,text,regularId}:{...rest,text}};
   saveManualGroceryItems(item?current.map(record=>record.id===item.id?withRepeat(record):record):[...current,withRepeat({id:crypto.randomUUID?.()||'manual-'+Date.now()+'-'+Math.random().toString(36).slice(2),checked:false})]);
-  if(shopNext){if(item)saveGroceryShop(shopNext,said,refresh);else{if(!readIngredientMaster())saveIngredientMaster({version:1,rules:10,items:{}});saveIngredientMaster({...readIngredientMaster(),shop:shopNext})}}});
+  if(shopNext){if(item)saveGroceryShop(shopNext);else{if(!readIngredientMaster())saveIngredientMaster({version:1,rules:10,items:{}});saveIngredientMaster({...readIngredientMaster(),shop:shopNext})}}});
  if(item)action('delete',"Remove from this week's list",()=>{/* S307: off this week's list, with Undo; one that repeats is back next week, and Repeat weekly is what stops it */const before=JSON.parse(captureState());before.manualGroceriesUndo=manualGroceryItems();saveManualGroceryItems(before.manualGroceriesUndo.filter(record=>record.id!==item.id));snapshot(JSON.stringify(before));showServingUndoToast(ingredientToastName(item.text)+" removed from this week's list."+(existingTemplate?.repeat?" It's back next week.":''))});
  action('cancel','Cancel',()=>{});actions.lastElementChild.onclick=d.close;
  field.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();save.click()}};const importRow=item?null:document.createElement('button');if(importRow){/* v864 (her note 2026-12-19 12:48 PM): Import a list lives in the + pop-up */importRow.type='button';importRow.className='iconbtn grocery-import-open';setIconButton(importRow,'import-list','Import a list');/* v866 (her note 12:59 PM): an icon level with the title, at the right */const heading=d.panel.querySelector(':scope > strong');if(heading){const head=document.createElement('div');head.className='grocery-add-head';heading.replaceWith(head);head.append(heading,importRow)}importRow.onclick=()=>{d.close(false,true);askAiForGroceryList()}/* v867: straight to her AI */}
@@ -11917,8 +11917,7 @@ function groceryStorePicker(lines,adding=false){
   const own=lines();if(!own.length)return null;const only=!always.checked&&picked!==usual();const now=groceryStoresFor(own)[0];if(picked===now&&only===(now!==usual()))return null;
   const shop=groceryShop(),items=[...new Set([...groceryStoreItems(own),...more.map(l=>groceryStoreItem(l.text,l.original))])],of={...shop.stores.of},weeks={...shop.stores.week},shown=groceryShownWeeks(),old=cookingLocalDate(new Date(Date.now()-35*864e5));
   for(const item of items){const kept=Object.fromEntries(Object.entries(weeks[item]||{}).filter(([w])=>w>=old&&!shown.includes(w)));if(only)for(const w of shown)kept[w]=[picked];else of[item]=[picked];if(Object.keys(kept).length)weeks[item]=kept;else delete weeks[item]}
-  return {...shop,stores:{...shop.stores,of,week:weeks}}},
-  message:name=>name+' is now on your '+stores.find(s=>s.id===picked).name+' list'+(!always.checked&&picked!==usual()?groceryPeriod==='next'?' next week':groceryPeriod==='both'?' for these two weeks':' this week':'')+'.'};
+  return {...shop,stores:{...shop.stores,of,week:weeks}}}};
 }
 /* Her ask 2026-12-26 4:12 PM: with store tabs, All is for sorting, not for shopping. A tick there picks the row and never marks it bought (what is bought on a store's tab stays crossed out);
    the bar at the bottom moves the picked ones to a store or takes them off this week's list. Without store tabs the list ticks as always. */
@@ -11952,7 +11951,7 @@ function openGroceryMove(lines,refresh){
 function moveGroceriesTo(lines,to,count,refresh){
  const shop=groceryShop(),of={...shop.stores.of},week={...shop.stores.week},shown=groceryShownWeeks();
  for(const item of groceryStoreItems(lines)){of[item]=[to.id];const kept=Object.fromEntries(Object.entries(week[item]||{}).filter(([w])=>!shown.includes(w)));if(Object.keys(kept).length)week[item]=kept;else delete week[item]}
- if(!saveGroceryShop({...shop,stores:{...shop.stores,of,week}},count+(count===1?' item':' items')+' moved to '+to.name+'.',refresh))return;groceryPicked.clear();refresh();
+ if(!saveGroceryShop({...shop,stores:{...shop.stores,of,week}}))return;groceryPicked.clear();refresh();
 }
 function removeGroceryPicks(picks,refresh){
  const parts=picks.flatMap(u=>u.parts),sources=parts.flatMap(p=>p.sources||[]),typed=new Set(parts.map(p=>p.typed).filter(Boolean)),gone=picks.filter(u=>u.parts.some(p=>!p.restock)).length;if(!gone)return;
@@ -12037,12 +12036,12 @@ function openGroceryStore(id,after){
  const save=()=>{const name=field.value.trim().replace(/\s+/g,' '),low=name.toLowerCase();if(!name){say('Type the store\u2019s name.');field.focus();return}
   if(low==='all'){say('Pick another name.');field.focus();return}if(stores.list.some(s=>s.id!==id&&s.name.toLowerCase()===low)){say(name+' is already a store.');field.focus();return}
   let list=id?stores.list.map(s=>s.id===id?{id,name}:s):[...stores.list,{id:self,name}];
-  if(main?.checked){done({...shop,stores:{...stores,list:[list.find(s=>s.id===id),...list.filter(s=>s.id!==id)]}},name+' is your main store now.');return}
+  if(main?.checked){done({...shop,stores:{...stores,list:[list.find(s=>s.id===id),...list.filter(s=>s.id!==id)]}},'');return}
   const of={...stores.of},rules={...stores.rules},week={...stores.week};let changed=!id||name!==stores.list[at].name;
   for(const [s,h]of heads)if(h.on!==h.start){changed=true;const store=to(h.was,h.on);if(store===mainId)delete rules[s];else rules[s]=[store]}
   for(const e of entries){const rule=rules[e.section]?.[0]||mainId,store=to(e.was,e.on);if(e.on!==e.start){changed=true;for(const x of e.ids)delete week[x]/* a choice for one week gives way */}
    if(e.on===e.start&&!e.own&&store===rule)continue;if(e.on===e.start&&e.own&&!heads.get(e.section))continue;for(const x of e.ids)if(store===rule)delete of[x];else{of[x]=[store];names[x]=names[x]||e.name}}
-  if(!changed){d.close();return}done({...shop,names,stores:{...stores,list,of,rules,week}},id?name+' saved.':name+' added.')};
+  if(!changed){d.close();return}done({...shop,names,stores:{...stores,list,of,rules,week}},'')};
  const bar=document.createElement('div');bar.className='meal-unified-actions ingredient-master-actions';const button=(kind,label,run,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;setIconButton(b,kind,label);b.onclick=run;bar.append(b)};
  button('save','Save store',save,'example-groups-add ingredient-master-save');
  if(id)button('delete','Delete store',()=>{const {next,more}=groceryStoreDropped(shop,id),list=next.stores.list;done(next,stores.list[at].name+' deleted.'+(list.length?' Its items are on your '+list[0].name+' list now.':''),more)});
@@ -12088,7 +12087,7 @@ function groceryFamilyName(store,family){const key=family.split('|')[0],item=sto
 /* similar items that are not merged stay next to each other: a line with no place of its own goes after the last one of its kind ('yellow onion' after 'onion') */
 function groceryNearSimilar(list,spot,kind){const out=[];for(const x of [...list].sort((a,b)=>spot(a)===spot(b)?0:spot(a)-spot(b))){let at=-1;const mine=kind(x);if(spot(x)===Infinity&&mine)out.forEach((y,i)=>{if(kind(y)===mine)at=i});if(at<0)out.push(x);else out.splice(at+1,0,x)}return out}
 function groceryKind(family,key){return String(family||key||'').split('|')[0].replace(/^text:/,'').split(' ').pop()}
-function unmergeGroceries(place,name,refresh){const shop=groceryShop(),merge=shop.merge,next=place.group?{...merge,groups:merge.groups.filter(g=>g.id!==place.group.id)}:{...merge,apart:[...merge.apart,place.family]};if(saveGroceryShop({...shop,merge:next},name+' unmerged.',refresh))refresh()}
+function unmergeGroceries(place,name,refresh){const shop=groceryShop(),merge=shop.merge,next=place.group?{...merge,groups:merge.groups.filter(g=>g.id!==place.group.id)}:{...merge,apart:[...merge.apart,place.family]};if(saveGroceryShop({...shop,merge:next},'',refresh))refresh()}
 /* S319 (her ask 2026-12-26 7:12 PM Boise): lines from the same recipe stand together, and only the last of them names it. A line for several recipes keeps its own names, they have ticks. */
 function groceryRecipesTogether(members){
  const from=new Map(),blocks=new Map();for(const row of members){const links=[...row.querySelectorAll('.grocery-recipe-link')],id=links.length===1?(links[0].dataset.mealId||row.groceryManual?.recipeId||'')+'|'+links[0].textContent:row;from.set(row,id);if(!blocks.has(id))blocks.set(id,[]);blocks.get(id).push(row)}
@@ -12147,7 +12146,7 @@ function openGroceryMerge(refresh){
   for(const n of names){const l=document.createElement('label'),r=radio(),s=document.createElement('span');l.className='recipe-bulk-choice';r.checked=n===choice;r.onchange=()=>{if(r.checked)choice=n};s.textContent=n;l.append(r,s);box.append(l)}
   const own=document.createElement('label'),ownRadio=radio(),typed=document.createElement('input');own.className='recipe-bulk-choice ingredient-master-own';ownRadio.setAttribute('aria-label','Type a name');typed.type='text';typed.maxLength=60;typed.className='manual-grocery-field';typed.placeholder='Type a name';typed.setAttribute('aria-label','Type a name');ownRadio.onchange=()=>{if(ownRadio.checked){choice='';typed.focus()}};typed.onfocus=()=>{ownRadio.checked=true;choice=''};own.append(ownRadio,typed);box.append(own);
   const error=document.createElement('p');error.className='ingredient-master-error';error.setAttribute('role','alert');error.hidden=true;typed.oninput=()=>{error.hidden=true};
-  const save=()=>{const chosen=choice||typed.value.trim().replace(/\s+/g,' ');if(!chosen){error.textContent='Type a name, or pick one of the names.';error.hidden=false;typed.focus();return}const next=groceryMergePicks(picks,all,chosen);pd.close(false,true);groupHistorySettled.then(()=>{d.close(false,true);return groupHistorySettled}).then(()=>{if(saveGroceryShop({...groceryShop(),merge:next},'Merged into '+chosen+'.',refresh))refresh()})/* one Back step at a time */};
+  const save=()=>{const chosen=choice||typed.value.trim().replace(/\s+/g,' ');if(!chosen){error.textContent='Type a name, or pick one of the names.';error.hidden=false;typed.focus();return}const next=groceryMergePicks(picks,all,chosen);pd.close(false,true);groupHistorySettled.then(()=>{d.close(false,true);return groupHistorySettled}).then(()=>{if(saveGroceryShop({...groceryShop(),merge:next},'',refresh))refresh()})/* one Back step at a time */};
   typed.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};const yes=document.createElement('button'),back=document.createElement('button'),actions=document.createElement('div');yes.type=back.type='button';yes.className='example-groups-add ingredient-master-save';setIconButton(yes,'save','Merge');setIconButton(back,'cancel','Cancel');back.onclick=()=>pd.close();yes.onclick=save;actions.className='meal-unified-actions ingredient-master-actions';actions.append(yes,back);pd.panel.append(box,error,actions)};
  draw();sync();d.panel.append(note,search,list,bar);dismissibleTip(d.panel,note,'grocery-merge-note');
 }
@@ -12236,7 +12235,7 @@ function installShoppingListDragging(rows,refresh){
    if(!d.from&&to===from&&shown.join('\n')===was){settle();return}
    const moved={...shop.moved},names={...shop.names},own=d.row.shopRows||[d.row],home=d.row.shopItem&&shop.moved[d.row.shopItem]||groceryAisleDefault(d.row.dataset.shopText,d.row.dataset.shopOriginal,shop);if(to!==from||d.from&&to!==home)for(const row of own){delete moved[row.dataset.shopKey];if(home!==to){moved[row.dataset.shopKey]=to;names[row.dataset.shopKey]=row.dataset.shopName}}/* S310: a merged row moves with all its items */
    const order=groceryPlace(shop.order,shown,key).filter(k=>k===key||!own.some(row=>row.dataset.shopKey===k));order.splice(order.indexOf(key)+1,0,...new Set(own.map(row=>row.dataset.shopKey).filter(k=>k!==key)));
-   saveGroceryShop(groceryShopPut({order,moved,names,...(d.from?{merge:{...shop.merge,out:[...new Set([...shop.merge.out,key])]}}:{})}),to===from?d.from?d.row.dataset.shopName+' unmerged.':'':d.row.dataset.shopName+' now goes under '+into.querySelector('.grocery-fold-name').textContent+'.');settle()},
+   saveGroceryShop(groceryShopPut({order,moved,names,...(d.from?{merge:{...shop.merge,out:[...new Set([...shop.merge.out,key])]}}:{})}));settle()},
   cancel:settle,
   hold:d=>{if(d.whole)openGrocerySection(d.section.dataset.aisle,refresh,groceryStoreView());/* S340 */else d.row.groceryEdit?.()}
  });
@@ -12263,7 +12262,7 @@ function openGrocerySection(id=null,after=()=>{},at=''){
   /* adding: the sections that are not on the list now, also the app's own that were deleted, go on it with one tap */
   const onList=new Set([...shop.shown,...[...found.values()].filter(e=>e.week).map(e=>e.cat)]),away=id?[]:[...groceryUsualSections(shop.own)].filter(s=>!onList.has(s)&&!(shop.gone.includes(s)&&used(titleOf(s))&&s.startsWith('own-')));
   if(away.length){const label=document.createElement('p'),back=document.createElement('div');label.className='grocery-section-label';label.textContent='Or put one of these on your list';back.className='grocery-section-back';
-   for(const one of away){const name=titleOf(one),b=document.createElement('button');b.type='button';b.className='store-order-reset store-section-add';b.innerHTML=grocerySectionPlus;b.append(name);b.setAttribute('aria-label','Put '+name+' on my list');b.onclick=()=>{const gone=shop.gone.includes(one);if(gone&&used(name)){say(name+' is already a section.');return}collapsedGroceryMeals.delete('section:'+one);const moved={...shop.moved},from=gone&&[groceryShop(store),...Object.values(shop.stores.at)].find(l=>l.sections.includes(one));/* another list's section comes with what she put in it there */if(from)for(const [key,s]of Object.entries(from.moved))if(s===one&&!moved[key])moved[key]=one;done({gone:shop.gone.filter(s=>s!==one),sections:gone?beforeOther(one):shop.sections,shown:[...shop.shown,one],moved},name+' is on your list now.',one)};back.append(b)}
+   for(const one of away){const name=titleOf(one),b=document.createElement('button');b.type='button';b.className='store-order-reset store-section-add';b.innerHTML=grocerySectionPlus;b.append(name);b.setAttribute('aria-label','Put '+name+' on my list');b.onclick=()=>{const gone=shop.gone.includes(one);if(gone&&used(name)){say(name+' is already a section.');return}collapsedGroceryMeals.delete('section:'+one);const moved={...shop.moved},from=gone&&[groceryShop(store),...Object.values(shop.stores.at)].find(l=>l.sections.includes(one));/* another list's section comes with what she put in it there */if(from)for(const [key,s]of Object.entries(from.moved))if(s===one&&!moved[key])moved[key]=one;done({gone:shop.gone.filter(s=>s!==one),sections:gone?beforeOther(one):shop.sections,shown:[...shop.shown,one],moved},'',one)};back.append(b)}
    keepRow.before(label,back);field.addEventListener('input',()=>{label.hidden=back.hidden=!!field.value.trim()})/* a name of their own: these make room */}
   const spot=new Map(shop.sections.map((s,i)=>[s,i])),all=[...found.values()].sort((a,b)=>Number(was.has(b.key))-Number(was.has(a.key))||spot.get(a.cat)-spot.get(b.cat)||a.name.localeCompare(b.name));
   const label=document.createElement('p');label.className='grocery-section-label';label.textContent='What goes in it?';const search=document.createElement('input');search.type='search';search.className='manual-grocery-field';search.maxLength=80;search.placeholder='Search or add an ingredient';search.setAttribute('aria-label','Search or add an ingredient');const list=document.createElement('div');list.className='recipe-bulk-choice-list grocery-section-items';
@@ -12284,12 +12283,12 @@ function openGrocerySection(id=null,after=()=>{},at=''){
   if(used(name)){say(name+' is already a section.');field.focus();return}
   const kept=id?shop.shown.includes(id):false,shownNext=next=>keep.checked?[...new Set([...shop.shown,next])]:shop.shown.filter(s=>s!==next);
   if(!mine){if(name===title&&keep.checked===kept){d.close();return}const base=INGREDIENT_MASTER_CATEGORIES.find(c=>c[0]===id)[1],catNames={...(store?.catNames||{})};if(!place){if(name===base)delete catNames[id];else catNames[id]=name}if(keep.checked&&!kept)collapsedGroceryMeals.delete('section:'+id);
-   done({shown:shownNext(id),...rename(name)},name!==title?'Renamed to '+name+'.':keep.checked?name+' stays on your list.':name+' shows only when it has items.',id,{catNames});return}
+   done({shown:shownNext(id),...rename(name)},'',id,{catNames});return}
   if(own&&name===title&&keep.checked===kept&&picked.size===was.size&&[...was].every(key=>picked.has(key))){d.close();return}
   const again=id?null:shop.gone.find(s=>lower(titleOf(s))===lower(name))/* typing the name of a deleted section brings that one back */,next=id||again||'own-'+(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)),moved={...shop.moved},names={...shop.names};for(const key of was)if(!picked.has(key))delete moved[key];for(const key of picked){moved[key]=next;names[key]=nameOf.get(key)?.name}
   collapsedGroceryMeals.delete('section:'+next);
   /* what she puts in a store's section is bought at that store */const of={...shop.stores.of},week={...shop.stores.week};if(place)for(const key of picked){const e=nameOf.get(key);if(!was.has(key)&&e&&!here(e))for(const item of groceryStoreItems([e])){of[item]=[at];delete week[item];names[item]=names[item]||e.name}}
-  done({sections:id?shop.sections:beforeOther(next),moved,names,shown:shownNext(next),gone:shop.gone.filter(s=>s!==next),own:id||again?shop.own:[...shop.own,{id:next,name}],...(id?rename(name):{}),stores:{...(id&&rename(name).stores||shop.stores),of,week}},id?name+' saved.':name+' added.',next)};
+  done({sections:id?shop.sections:beforeOther(next),moved,names,shown:shownNext(next),gone:shop.gone.filter(s=>s!==next),own:id||again?shop.own:[...shop.own,{id:next,name}],...(id?rename(name):{}),stores:{...(id&&rename(name).stores||shop.stores),of,week}},'',next)};
  const bar=document.createElement('div');bar.className='meal-unified-actions ingredient-master-actions';const button=(kind,label,run,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;setIconButton(b,kind,label);b.onclick=run;bar.append(b)};
  button('save','Save section',save,'example-groups-add ingredient-master-save');
  if(id&&id!=='other')button('delete','Delete section',()=>done({gone:[...shop.gone,id],shown:shop.shown.filter(s=>s!==id),sections:shop.sections.filter(s=>s!==id),moved:Object.fromEntries(Object.entries(shop.moved).filter(([,s])=>s!==id))},title+' deleted.'+(!own?' Its items are under Other now.':was.size?' Its items are back in their usual sections.':''),null));
@@ -12645,7 +12644,7 @@ function removeGroceryLineFromWeek(line,refresh){
 function removedGroceriesShown(){const sources=getGroceryContributions(false,groceryPeriod,true),gone=removedGrocerySources(sources);return sources.filter(source=>gone.has(source.id))}
 function putBackRemovedGroceries(refresh){
  const sources=removedGroceriesShown();if(!sources.length)return;const before=captureState(),list=groceryRemovals(),records=new Set(removedGrocerySources(getGroceryContributions(false,groceryPeriod,true),list).values());
- try{saveGroceryRemovals(list.filter(record=>!records.has(record)))}catch(e){showAppMessage(e.message);return}snapshot(before);const count=getMasterGroceryItems(sources).size;refresh();showServingUndoToast(count+(count===1?' item':' items')+' put back on '+groceryWeekWords(sources)+'.');
+ try{saveGroceryRemovals(list.filter(record=>!records.has(record)))}catch(e){showAppMessage(e.message);return}snapshot(before);const count=getMasterGroceryItems(sources).size;refresh();clearUndoNote();
 }
 function groceryRemoveButton(line,dialog,error,refresh){const button=document.createElement('button');button.type='button';setIconButton(button,'delete',"Remove from "+groceryWeekWords(line.contributions||[]));button.onclick=()=>{try{const run=()=>{dialog.close();refresh()};removeGroceryLineFromWeek(line,run)}catch(e){error.textContent='Could not remove this item: '+e.message}};return button}
 /* O47: wording and store changed together are one Undo step */
@@ -12659,7 +12658,7 @@ function openGroceryTextEditor(line,refresh){
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save grocery item');setIconButton(cancel,'cancel','Cancel');
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const own={text:line.line,original:line.contributions?.[0]?.original||''},at=groceryStorePicker(()=>[own]);/* O47 */
- save.onclick=()=>{const text=field.value.trim();if(!text){error.textContent='Enter a grocery item.';field.focus();return}try{const shopNext=at?.next([{text,original:own.original}]),said=shopNext&&at.message(ingredientToastName(text));if(shopNext&&text===line.line&&!toggle?.input.checked){d.close();if(saveGroceryShop(shopNext,said,refresh))refresh();return}const records=groceryTextOverrides(),updates=[];delete records[groceryTextKey(line)];const entered=groceryQuantityParts(text),total=groceryQuantityParts(line.line);
+ save.onclick=()=>{const text=field.value.trim();if(!text){error.textContent='Enter a grocery item.';field.focus();return}try{const shopNext=at?.next([{text,original:own.original}]);if(shopNext&&text===line.line&&!toggle?.input.checked){d.close();if(saveGroceryShop(shopNext))refresh();return}const records=groceryTextOverrides(),updates=[];delete records[groceryTextKey(line)];const entered=groceryQuantityParts(text),total=groceryQuantityParts(line.line);
  for(const source of line.contributions||[]){const original=groceryQuantityParts(groceryContributionText(source));let wording=text;
  if(entered&&total&&original&&total.lo>0){const ratio=entered.lo/total.lo,amount=formatRecipeQuantity(original.lo*ratio)+(original.hi!==original.lo?'–'+formatRecipeQuantity(original.hi*ratio):'');wording=amount+' '+(entered.unit?entered.unit+' ':'')+entered.name}
  if(toggle?.input.checked&&groceryRecipeUpdatable(source)){updates.push({source,text:wording});delete records[JSON.stringify([source.id])]}else records[JSON.stringify([source.id])]={text:wording,multiplier:source.multiplier||1};}const before0=captureState(),selBefore=groceryRecipeSnapshot();if(updates.length)applyGroceryRecipeUpdates(updates);testStorage.setItem(GROCERY_TEXT_OVERRIDES_KEY,JSON.stringify(records));if(updates.length)persist();const before=groceryStoreUndo(updates.length?groceryRecipeUndoState(before0,selBefore):before0,shopNext);snapshot(before);d.close();refresh()}catch(e){error.textContent=e.message}};
@@ -12674,7 +12673,7 @@ function openGroceryContributionEditor(line,refresh){
  const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save grocery item');setIconButton(cancel,'cancel','Cancel');
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const own={text:line.line,original:line.contributions?.[0]?.original||''},at=groceryStorePicker(()=>[own]);/* O47 */
- save.onclick=()=>{const empty=fields.find(([,field])=>!field.value.trim());if(empty){error.textContent='Enter a grocery item.';empty[1].focus();return}try{const shopNext=at?.next(),said=shopNext&&at.message(ingredientToastName(line.line));if(shopNext&&fields.every(([source,field,toggle])=>!toggle?.input.checked&&field.value.trim()===groceryContributionText(source))){d.close();if(saveGroceryShop(shopNext,said,refresh))refresh();return}const records=groceryTextOverrides();delete records[groceryTextKey(line)];
+ save.onclick=()=>{const empty=fields.find(([,field])=>!field.value.trim());if(empty){error.textContent='Enter a grocery item.';empty[1].focus();return}try{const shopNext=at?.next();if(shopNext&&fields.every(([source,field,toggle])=>!toggle?.input.checked&&field.value.trim()===groceryContributionText(source))){d.close();if(saveGroceryShop(shopNext))refresh();return}const records=groceryTextOverrides();delete records[groceryTextKey(line)];
   const updates=[];for(const [source,field,toggle]of fields){const text=field.value.trim();if(toggle?.input.checked){updates.push({source,text});delete records[JSON.stringify([source.id])];continue}if(text===groceryContributionText(source))continue;records[JSON.stringify([source.id])]={text,multiplier:source.multiplier||1}}
   const before0=captureState(),selBefore=groceryRecipeSnapshot();if(updates.length)applyGroceryRecipeUpdates(updates);testStorage.setItem(GROCERY_TEXT_OVERRIDES_KEY,JSON.stringify(records));if(updates.length)persist();const before=groceryStoreUndo(updates.length?groceryRecipeUndoState(before0,selBefore):before0,shopNext);snapshot(before);d.close();refresh()}catch(e){error.textContent=e.message}};
  cancel.onclick=d.close;actions.append(save,groceryRemoveButton(line,d,error,refresh),cancel);d.panel.append(list,note,...(at?[at.node]:[]),error,actions);dismissibleTip(d.panel,note,'grocery-wording-note');fitOneTimeMealViewport(d.overlay,d.panel);fields[0]?.[1].focus({preventScroll:true});
@@ -13285,7 +13284,6 @@ function openIngredientMaster(options={}){
    saveIngredientMaster({version:1,rules:10,items});if(Object.keys(changedSelections).length)testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));
   }catch(e){showAppMessage('The master grocery list could not be saved. '+e.message);return}
   d.close();if(typeof renderList==='function'&&typeof groceryTabActive!=='undefined'&&groceryTabActive)renderList({readOnly:true});else if(options.fromSettings&&typeof renderList==='function')renderList();/* opened from Settings: a full render would hide the open Settings panel; closing Settings renders */else if(typeof render==='function')render();
-  if(typeof aiToast==='function')aiToast('Master grocery list saved.');
  };
  /* closing by back or tapping outside works like X: new items stay New */
  const actions=document.createElement('div');actions.className='meal-unified-actions ingredient-master-actions';actions.append(ok,no);
@@ -13631,7 +13629,7 @@ function weekMealCarry(plan,moves){
  };
 }
 /* O5 (v777): one swap step and one row look, used by the Swap sheet and the Change meal 'Swap day' tab */
-function applyWeekSwap(planId,day,cat,meal,week,t,done){if(activePlanId!==planId||rotationWeekOffset!==week||!meal&&!t.entry)return;if(!swapDayGroups(mealPlans.find(p=>p.id===planId),day).length)cat='@day';const own={day,cat,entry:meal?{meal}:null},[a,to]=meal?[own,t]:[t,own];if(week)swapNextWeekMeals(planId,a,to);else swapWeekMeals(planId,a,to);expandedPlanCards.clear();done?.();renderList({readOnly:true});showServingUndoToast(meal&&t.entry?'Meals swapped':(meal||t.entry.meal).name+' moved to '+to.day)}
+function applyWeekSwap(planId,day,cat,meal,week,t,done){if(activePlanId!==planId||rotationWeekOffset!==week||!meal&&!t.entry)return;if(!swapDayGroups(mealPlans.find(p=>p.id===planId),day).length)cat='@day';const own={day,cat,entry:meal?{meal}:null},[a,to]=meal?[own,t]:[t,own];if(week)swapNextWeekMeals(planId,a,to);else swapWeekMeals(planId,a,to);expandedPlanCards.clear();done?.();renderList({readOnly:true});clearUndoNote()}
 function openWeekSwapPicker(planId,day,cat,meal,week,done){
  const targets=weekSwapTargets(planId,day,cat,meal?meal.id:null,week);if(!targets.length)return;
  const dialog=compactMealDialog('Swap with another day',meal?'Swap '+meal.name+' with another day':'Move a meal to '+day,{sheet:true});dialog.box.classList.add('meal-options-compact','week-swap-dialog');
@@ -15965,7 +15963,7 @@ function appendExtraMealsCard(list,plan){
   /* v767 (her request 07:41): like a side, the X shows only on an opened row; Pin/Unpin is one of the opened row's actions */
   const on=!!item.pinned,pin=makeServingButton(on?'Unpin':'Pin','rename',()=>toggleExtraMealPin(plan,item));pin.classList.add('extra-meal-pin-action');pin.setAttribute('aria-pressed',String(on));{const svg=pin.querySelector('svg');if(svg)svg.outerHTML=pinSvgMarkup(on,22)}
   const x=document.createElement('button');x.type='button';x.className='iconbtn inline-side-trash extra-meal-remove';setIconButton(x,'cancel','Remove '+extraMealName(item));x.onclick=e=>{e.preventDefault();e.stopPropagation();keepPlanCardScroll();removeExtraMeal(plan,item)};
-  if(editing){/* S120: while renaming, the pin turns into a check that saves */const ok=document.createElement('button');ok.type='button';ok.className='iconbtn extra-meal-pin extra-meal-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();name.dispatchEvent(new Event('blur'))};heading.append(ok,x)}else if(open)heading.append(x);else if(on){/* v767 (her request 07:44): a pinned meal shows a filled pin at the far right while closed; an unpinned one shows nothing */const mark=document.createElement('button');mark.type='button';mark.className='extra-meal-pin-mark';mark.setAttribute('aria-label','Unpin '+(item.name||'meal'));mark.innerHTML=pinSvgMarkup(true,20);/* v779 (her 10:35): tap the pin to unpin without opening the row */mark.onclick=e=>{e.preventDefault();e.stopPropagation();toggleExtraMealPin(plan,item);showServingUndoToast('Unpinned '+(item.name||'meal'))};heading.append(mark)}row.append(heading);
+  if(editing){/* S120: while renaming, the pin turns into a check that saves */const ok=document.createElement('button');ok.type='button';ok.className='iconbtn extra-meal-pin extra-meal-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();name.dispatchEvent(new Event('blur'))};heading.append(ok,x)}else if(open)heading.append(x);else if(on){/* v767 (her request 07:44): a pinned meal shows a filled pin at the far right while closed; an unpinned one shows nothing */const mark=document.createElement('button');mark.type='button';mark.className='extra-meal-pin-mark';mark.setAttribute('aria-label','Unpin '+(item.name||'meal'));mark.innerHTML=pinSvgMarkup(true,20);/* v779 (her 10:35): tap the pin to unpin without opening the row */mark.onclick=e=>{e.preventDefault();e.stopPropagation();toggleExtraMealPin(plan,item);clearUndoNote()};heading.append(mark)}row.append(heading);
   if(open&&!meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';grid.append(makeServingButton('Edit side','rename',renameThis),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),...[pin,skip].filter(Boolean));/* v764 (S117): exactly a simple side's actions */body.append(grid);if(skipNote)body.append(skipNote);row.append(body)}/* S113 */
   if(open&&meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';
    /* same order as the week card without Change and Skip: labelled Edit, Groceries / Scale, Ask AI / Favorite, Adjust; icons-only Edit, Groceries, Ask AI / Scale, Favorite, Adjust */
@@ -16297,7 +16295,7 @@ function addEventFood(e){
  answered[key]={at:new Date().toISOString(),name:e.name,food:[...new Set([...record.food,...decided])],decided,on:[],off:[],open:false};
  const undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;undo.eventNoticesUndo=eventNoticeAnswers();
  try{snapshot(JSON.stringify(undo));saveManualGroceryItems([...before.filter(i=>!off.includes(eventFoodKey(i.text))).map(i=>adopt.has(i.id)?{...i,event:{kind:e.kind,id:e.id,name:e.name}}:i),...add.map(text=>({id:newGroceryId('manual'),text,checked:false,...(e.id?{event:{kind:e.kind,id:e.id,name:e.name}}:{})}))]);saveEventNoticeAnswers(answered)}catch(error){showAppMessage('Could not save. '+error.message);return}
- renderList({readOnly:true});const count=n=>n===1?'1 item':n+' items';if(add.length||off.length)showServingUndoToast(add.length?count(add.length)+' added to groceries'+(off.length?', '+off.length+' taken off':''):count(off.length)+' taken off groceries');
+ renderList({readOnly:true});clearUndoNote();
 }
 /* all = also those more than two weeks off */
 function comingEvents(all=false){
@@ -16436,7 +16434,7 @@ function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
    if(changed){const v=eventGroceryStore();v.lists[kind]={items,seeded:true};saveEventGroceryStore(v)}
    if(touched||sends.length){const undo=JSON.parse(captureState());undo.eventNoticesUndo=noticesBefore;if(linked)undo.tripFoodAddsUndo=packBefore;snapshot(JSON.stringify(undo));/* one Undo step */saveEventNoticeAnswers(answered);sendTripFood(sends)}
    renderList({readOnly:true});
-   const packed=trip&&pack.length;if(touched)showServingUndoToast('List saved'+(packed?', '+(pack.length===1?'1 item':pack.length+' items')+' added to your '+trip.name+' packing list':'')+(waiting&&!groceryTabActive?'. Add it from your Shopping List.':''));
+   const packed=trip&&pack.length;if(touched&&!packed&&!(waiting&&!groceryTabActive))clearUndoNote();else if(touched)showServingUndoToast('List saved'+(packed?', '+(pack.length===1?'1 item':pack.length+' items')+' added to your '+trip.name+' packing list':'')+(waiting&&!groceryTabActive?'. Add it from your Shopping List.':''));
   }catch(error){showAppMessage('Could not save. '+error.message)}};
  save.onclick=()=>{if(input.value.trim())add();finish()};
  let asking=false;const requestClose=async()=>{if(!input.value.trim()){overlay.remove();return}if(asking)return;asking=true;try{const keep=await askAddTypedIngredient(input.value.trim());if(!overlay.isConnected||keep===null)return;if(keep){add();finish()}else overlay.remove()}finally{asking=false}};
@@ -16800,7 +16798,7 @@ function openExampleGroups(){
 }
 function openExampleGroupNights(names){
  // v535: every night is offered except nights that already hold two separate meals; on a night that has a group, the new group takes turns with it.
- const done=()=>{renderList({readOnly:true});aiToast('Added '+names.length+(names.length===1?' group':' groups')+'.')};
+ const done=()=>renderList({readOnly:true});
  const plan=mealPlans.find(p=>p.id===activePlanId),ids=readGroupIdentities();
  const nightInfo=day=>{const seq=Object.values(plan?.alternatingGroupsV1||{}).find(x=>x.day===day);const groups=seq?seq.groups.map(sequenceGroup).filter(Boolean):getDayCategories(day).filter(c=>cats.includes(c)&&groupUsesRotation(c));
   const legacy=plan&&getDisplayedWeekdayMealsForPlan(plan).filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)).length>1;return {day,groups,legacy}};
@@ -19809,7 +19807,7 @@ function kitchenNoteRow(box,dialog,icon,label,action){const button=document.crea
 function kitchenStartersGone(){const now=kitchenNotes();return KITCHEN_STARTER_NOTES.filter(s=>!now.some(n=>n.id===s.id))}
 function openKitchenNotesMenu(){
  const missing=kitchenStartersGone(),dialog=compactMealDialog('Kitchen notes','More options for Kitchen notes',{sheet:true,stepFirst:true});dialog.box.classList.add('meal-options-compact');
- kitchenNoteRow(dialog.box,dialog,appIconSvg.repeat,'Bring back deleted ready-made notes',()=>commitKitchenNotes([...kitchenNotes(),...JSON.parse(JSON.stringify(missing))],missing.length===1?'“'+missing[0].title+'” is back.':missing.length+' ready-made notes are back.'));
+ kitchenNoteRow(dialog.box,dialog,appIconSvg.repeat,'Bring back deleted ready-made notes',()=>commitKitchenNotes([...kitchenNotes(),...JSON.parse(JSON.stringify(missing))]));
 }
 /* from a recipe: pick a note, read it over the recipe */
 function openKitchenNotesList(){
@@ -22784,7 +22782,7 @@ function openTripMealDay(planId,{item,group},scale=1){
   /* a trip that was never answered and has no other meal to come counts as one without meals; its other days stay as they are */
   const today=cookingLocalDate(new Date()),none=savedTripCooks(planId,group.name,group.to)===null&&!draft.some(p=>p.date>=group.from&&p.date<=group.to&&p.date>=today);
   keepPlanCardScroll();savePlannedMeals(planId,draft,null,[],{name:group.name,recipes:list,on:group.to,was:group,cooks:none?false:null,keep:none?{...group,except:item.date}:null});
-  showServingUndoToast(date?label+' moved to '+planDateLabel(date):label+' is back under For the trip');
+  clearUndoNote();
  },item.date);
 }
 function saveTripRecipes(planId,group,list,names=null){keepPlanCardScroll();return savePlannedMeals(planId,plannedMealsFor(planId).map(p=>({...p})),names,[],{name:group.name,recipes:list,on:group.to,was:group})}
@@ -22836,10 +22834,10 @@ function tripRecipeNotices(){
  return out.sort((a,b)=>a.group.from.localeCompare(b.group.from));
 }
 function answerTripRecipes(notice,shop){
- const undo=JSON.parse(captureState());undo.plannedMealsUndo=testStorage.getItem(PLANNED_MEALS_KEY);const ids=new Set(notice.items.map(i=>i.id)),v=readPlannedMeals();let count=0;
- if(shop==='added'){const before=manualGroceryItems();undo.manualGroceriesUndo=before;const added=notice.items.flatMap(item=>{const meal=item.mealId==null?null:meals.find(m=>String(m.id)===String(item.mealId));return tripRecipeLines(item).map(line=>({id:newGroceryId('manual'),text:meal?scaleRecipeIngredient(line,extraScale(item)):line,checked:false,...(meal?{recipeId:String(meal.id),recipeName:meal.name||''}:{})}))});count=added.length;
+ const undo=JSON.parse(captureState());undo.plannedMealsUndo=testStorage.getItem(PLANNED_MEALS_KEY);const ids=new Set(notice.items.map(i=>i.id)),v=readPlannedMeals();
+ if(shop==='added'){const before=manualGroceryItems();undo.manualGroceriesUndo=before;const added=notice.items.flatMap(item=>{const meal=item.mealId==null?null:meals.find(m=>String(m.id)===String(item.mealId));return tripRecipeLines(item).map(line=>({id:newGroceryId('manual'),text:meal?scaleRecipeIngredient(line,extraScale(item)):line,checked:false,...(meal?{recipeId:String(meal.id),recipeName:meal.name||''}:{})}))});
   try{saveManualGroceryItems([...before,...added])}catch(error){showAppMessage('Could not save. '+error.message);return}}
- v.recipes[String(notice.planId)]=v.recipes[String(notice.planId)].map(r=>ids.has(r.id)?{...r,shop}:r);testStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v));snapshot(JSON.stringify(undo));renderList({readOnly:true});if(count)showServingUndoToast((count===1?'1 item':count+' items')+' added to groceries');
+ v.recipes[String(notice.planId)]=v.recipes[String(notice.planId)].map(r=>ids.has(r.id)?{...r,shop}:r);testStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v));snapshot(JSON.stringify(undo));renderList({readOnly:true});clearUndoNote();
 }
 function tripRecipeNoticeCard(notice){
  const box=document.createElement('div'),p=document.createElement('span'),acts=document.createElement('div'),ok=document.createElement('button'),x=document.createElement('button'),words=notice.items.map(plannedMealName);box.className='spice-mix-tip spice-mix-notice event-notice trip-recipe-notice';p.className='spice-mix-tip-text';p.append('Add ingredients for ');
@@ -23121,7 +23119,7 @@ function scheduleRecipeOn(meal,planId,dates){
  const draft=plannedMealsFor(planId).map(p=>({...p}));for(const date of dates)putPlannedMeal(draft,date,{id:meal.id});savePlannedMeals(planId,draft);
  const last=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(mealPlans.find(p=>p.id===planId))),13),now=plannedMealsFor(planId),failed=dates.filter(date=>date<=last&&now.find(p=>p.date===date)?.applied!==date);
  if(failed.length){document.getElementById('undo')?.click();showAppMessage('Could not schedule this recipe for '+failed.map(date=>planDateLabel(date,false)).join(' and ')+'. Nothing was changed.');return false}
- showServingUndoToast(dates.length===1?'Scheduled for '+planDateLabel(dates[0],false):'Scheduled for '+dates.length+' days');return true;
+ clearUndoNote();return true;
 }
 /* S300: the days a recipe can go on under Planned trips: the events planned ahead on Meals, then Task Planner's trips and company days no event covers. */
 function plannedTripDays(planId){
@@ -24006,6 +24004,8 @@ function dismissibleToast(toast,close=()=>toast.remove()){
  toast.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopImmediatePropagation()}},true);/* a swipe that starts on Undo is not a tap on Undo */
 }
 let servingToastTimer=null;
+/* S396 (her ask 2026-12-28 9:05 PM): only a message that says something she can't see shows; the Undo arrow takes the rest back. An older note's Undo no longer fits, so it goes. */
+function clearUndoNote(){document.querySelector('.serving-undo-toast')?.remove();clearTimeout(servingToastTimer)}
 function showServingUndoToast(message,afterUndo=null,openAction=null,undoBase=null){document.querySelector('.serving-undo-toast')?.remove();clearTimeout(servingToastTimer);const toast=document.createElement('div');toast.className='serving-undo-toast';toast.setAttribute('role','status');const text=document.createElement('span');text.textContent=message;const undo=document.createElement('button');undo.type='button';undo.textContent='Undo';const depth=history.length;undo.onclick=()=>{toast.remove();clearTimeout(servingToastTimer);if(undoBase!==null&&history.length>undoBase&&history.length-undoBase<=3){/* v741 (S65): undo back to where the save started, even if the screen added a step meanwhile */for(let n=0;n<3&&history.length>undoBase;n++)document.getElementById('undo')?.click();afterUndo?.()}else if(history.length===depth){document.getElementById('undo')?.click();afterUndo?.()}};if(openAction){const open=document.createElement('button');open.type='button';open.className='serving-toast-open';open.textContent='Open';open.onclick=()=>{toast.remove();clearTimeout(servingToastTimer);openAction()};toast.append(text,open,undo)}else toast.append(text,undo);undo.classList.add('toast-undo');dismissibleToast(toast,()=>{toast.remove();clearTimeout(servingToastTimer)});document.body.append(toast);toast.inert=false;for(const delay of [0,150,600])setTimeout(()=>{if(toast.isConnected)toast.inert=false},delay);servingToastTimer=setTimeout(()=>toast.remove(),openAction?8000:5000);if(typeof stackAppToasts==='function')stackAppToasts()/* v926: a note already up moves above the Undo toast instead of covering it */}
 /* v927 (her pick 2026-12-23): deleting happens at once with Undo. For something deleted inside a window that is not saved yet: Undo puts it back in the window, and the note goes away with the window. */
 function showStagedUndoToast(message,owner,restore){showServingUndoToast(message);const toast=document.querySelector('.serving-undo-toast');toast.classList.add('staged-undo-toast');toast.querySelector('.toast-undo').onclick=()=>{toast.remove();clearTimeout(servingToastTimer);if(owner.isConnected)restore()};const watch=setInterval(()=>{if(!toast.isConnected)clearInterval(watch);else if(!owner.isConnected){clearInterval(watch);toast.remove()}},150)}

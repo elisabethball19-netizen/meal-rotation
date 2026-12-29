@@ -278,8 +278,8 @@ def run(browser, name):
     assert ev('d19.manual()') == ['Milk'], 'the shopping list is untouched'
     p.screenshot(path=str(OUT / f'{short}-8b-toast.png'))
     assert 'List saved, 2 items added to your Lake Tahoe packing list. Add it from your Shopping List.' in toast(), toast()
-    put_(); assert ev('d19.manual()') == ['Milk', 'Trail mix', 'Apples'] and '2 items added to groceries' in toast(), ev('d19.manual()')
-    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(300)
+    put_(); assert ev('d19.manual()') == ['Milk', 'Trail mix', 'Apples'] and p.locator('.serving-undo-toast').count()==0, ev('d19.manual()')
+    p.evaluate("document.getElementById('undo').click()"); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk'] and len(ev('eventNotices(false)')) == 1, 'Undo takes them off and the card waits again'
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert ev('eventNotices(false)') == [] and not any(a['tripId'] for a in ev('tripFoodAdds()')), 'and the next Undo the saved list'
     ev('saveManualGroceryItems([...manualGroceryItems(),{id:"m2",text:"trail mix",checked:true}])')
@@ -295,8 +295,8 @@ def run(browser, name):
     flip('Trail mix'); flip('Apples'); pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk', 'trail mix'] and 'List saved, 1 item added to your Lake Tahoe packing list' in toast(), (ev('d19.manual()'), toast())
     ev('openEventGroceries("trip")'); p.wait_for_timeout(300); assert sw('Apples').is_checked() and not sw('Trail mix').is_checked(), 'the switches are remembered'; pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
-    put_(); assert ev('d19.manual()') == ['Milk', 'Apples'] and '1 item added to groceries, 1 taken off' in toast(), (ev('d19.manual()'), toast())
-    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(300)
+    put_(); assert ev('d19.manual()') == ['Milk', 'Apples'] and p.locator('.serving-undo-toast').count()==0, ev('d19.manual()')
+    p.evaluate("document.getElementById('undo').click()"); p.wait_for_timeout(300)
     assert ev('d19.manual()') == ['Milk', 'trail mix'], 'one Undo puts both back'
     ev('d19.st().removeItem("mealRotationEventNoticesV1");d19.st().removeItem("sharedHandoffV1:tripFoodAdds")')
     # v915 (S242, her ask 2026-12-22 8:20 AM): the same window as Edit groceries. Company snacks: add, rename, delete, X, typed-but-not-added
@@ -394,7 +394,7 @@ def run(browser, name):
     seen = save.evaluate("b=>{const r=b.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return b.contains(h)&&r.bottom<=innerHeight}")
     assert seen, 'the check stays in view without scrolling'
     save.click(); p.wait_for_timeout(500)
-    put_(); assert len(ev('d19.manual()')) == 56 and '54 items added' in toast()
+    put_(); assert len(ev('d19.manual()')) == 56 and p.locator('.serving-undo-toast').count()==0
     for _ in range(2): p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(200)
     assert len(ev('d19.manual()')) == 2
     # S244 (her ask 2026-12-22 2:18 PM): food added here goes back to Task Planner's packing lists
@@ -604,7 +604,7 @@ def run(browser, name):
     # switched off and saved, then the card's check takes it off the shopping list; with nothing switched on the check opens the list
     ev("saveManualGroceryItems([{id:'m1',text:'Milk',checked:false},{id:'b',text:'Cuties',checked:false,event:{kind:'trip',id:'t1@2026-11-18',name:'Lake Tahoe'}}])"); ev(shop); view('meal')
     open_(',{tripId:"%s"}' % T1); assert ons() == ['Cuties']; flip('Cuties'); save_(); assert 'Cuties' in ev('d19.manual()') and notes_()[0].startswith('Update food for Lake Tahoe'), notes_()
-    yes('Update food for Lake Tahoe'); assert ev('d19.manual()') == ['Milk'] and '1 item taken off groceries' in toast() and T not in notes_() and heads() == [], notes_()
+    yes('Update food for Lake Tahoe'); assert ev('d19.manual()') == ['Milk'] and p.locator('.serving-undo-toast').count()==0 and T not in notes_() and heads() == [], notes_()
     view('combined'); yes_g = p.get_by_role('button', name='Add snacks for Grandma'); ev("(()=>{const v=d19.store();v.lists.company.items=[];d19.st().setItem('mealRotationEventGroceriesV1',JSON.stringify(v))})();render()"); yes_g.click(); p.wait_for_timeout(300)
     assert pick.get_attribute('aria-label') == 'Company snacks', 'an empty list opens so she can fill it'; cancel_()
     food_(['Apples', 'Kiwis']); ev(shop); p.wait_for_timeout(200); assert T in notes_()

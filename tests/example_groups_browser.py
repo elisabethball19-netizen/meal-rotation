@@ -47,7 +47,7 @@ def run(browser, name):
     assert p.evaluate(f"eg.day('{free[0]}')") == ['Tacos'], p.evaluate(f"eg.day('{free[0]}')")
     seq = p.evaluate(f"eg.seq('{taken}')")
     assert seq and 'Fish' in seq and held[0] in seq, (seq, held)
-    assert 'Added 3 groups' in p.locator('body').inner_text()
+    assert 'Added 3 groups' not in p.locator('body').inner_text()
     assert not errors, errors
     c.close(); print('PASS', name, 'v533 example groups', flush=True)
 

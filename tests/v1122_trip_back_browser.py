@@ -113,7 +113,7 @@ def run(b, base, name):
     for what, title in (('honey', 'Honey garlic pork chops'), ('typed jerky', 'typed jerky')):
         addrow('#list'); pickd(what, '2026-12-26'); okd(); assert 'Saturday' + title in menu() and len(menu()) == len(a0) + 1, menu()
         if not acts('Saturday'): arrow('Saturday')
-        dayact('Saturday'); p.locator('.trip-day-choice input[value="2026-12-29"]').check(); okd(); assert toast() == title + ' moved to Tue, Dec 29', toast()
+        dayact('Saturday'); p.locator('.trip-day-choice input[value="2026-12-29"]').check(); okd(); assert p.locator('.serving-undo-toast').count()==0
         assert menu() == a0 and any(x.startswith('Tuesday' + title) for x in menu(1)), (menu(), menu(1)); week(1)
         if not acts('Tuesday'): arrow('Tuesday')
         assert acts('Tuesday').count('Reschedule') == 1, acts('Tuesday'); dayact('Tuesday'); assert dayrows()[-1][1], dayrows(); p.locator('.trip-day-choice input[value=""]').check(); okd(); week(0)
@@ -146,7 +146,7 @@ def run(b, base, name):
     dayact('Sunday'); assert dayrows() == [['', False, False, ''], ['2026-12-27', True, False, '']], dayrows(); shot('back'); assert ev("()=>[...document.querySelectorAll('.trip-day-choice .recipe-bulk-choice')].every(x=>getComputedStyle(x).borderRadius==='0px')")
     okd(); assert menu() == ['SundayBanana bread']  # the same day again changes nothing
     if not acts('Sunday'): arrow('Sunday')
-    dayact('Sunday'); p.locator('.trip-day-choice input[value=""]').check(); okd(); assert toast() == 'Banana bread is back under For the trip', toast(); full('no-day')
+    dayact('Sunday'); p.locator('.trip-day-choice input[value=""]').check(); okd(); assert p.locator('.serving-undo-toast').count()==0; full('no-day')
     assert menu() == was and menu(1) == was1 and recs() == ['Banana bread'] and days()[6] == 'Sun away' and plans() == [], (menu(), recs(), days(), plans())
     undo(); assert menu() == ['SundayBanana bread'] and recs() == []; redo(); assert menu() == was and recs() == ['Banana bread']
     p.reload(); p.wait_for_timeout(900); ev("()=>{showLastCooked=false;renderList()}"); assert menu() == was and recs() == ['Banana bread'] and days()[6] == 'Sun away'

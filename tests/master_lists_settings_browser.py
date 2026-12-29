@@ -112,13 +112,9 @@ def run(browser, name):
     assert ev("document.querySelector('.ingredient-master-dialog').getBoundingClientRect().height") <= 421, 'once on top again, the list follows the keyboard'
     p.set_viewport_size(vp); p.wait_for_timeout(300)
     assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'} and ev('ml.depth()') == depth + 1, 'saved in the list, one Undo step'
-    p.locator('.serving-undo-toast .toast-undo').filter(has_text='Undo').click(); p.wait_for_timeout(400)
-    assert not ev("ml.store().catNames"), ('the toast Undo takes the name back', ev("ml.store().catNames"))
-    names = [x.strip() for x in dlg.locator('.ingredient-master-cat-name').all_inner_texts()]
-    assert 'Produce' in names, ('the open list shows the old name again', names)
-    head.locator('.ingredient-master-cat-toggle').click() if dlg.locator('.ingredient-master-cat-rename').count() == 0 else None
-    p.wait_for_timeout(200); dlg.locator('.ingredient-master-cat-rename').first.click(); p.wait_for_timeout(300)
-    box = p.locator('[role=dialog] input[type=text]').last; box.fill('Fruit & veg'); box.press('Enter'); p.wait_for_timeout(400)
+    ev("document.getElementById('undo').click()"); p.wait_for_timeout(400)
+    assert not ev("ml.store().catNames"), ('Undo takes the name back', ev("ml.store().catNames"))
+    ev("document.getElementById('redo').click()"); p.wait_for_timeout(400)
     assert ev("ml.store().catNames") == {'produce': 'Fruit & veg'}
     # a name another section has is refused
     dlg.locator('.ingredient-master-cat').filter(has_text='Pantry').locator('.ingredient-master-cat-toggle').click(); p.wait_for_timeout(200)

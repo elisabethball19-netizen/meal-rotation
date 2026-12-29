@@ -77,7 +77,7 @@ def run(browser, name):
     assert p.locator('.grocery-section-pop').count() == 1; p.locator('.grocery-section-pop').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
     # into another section: it stays there from then on, also in the master grocery list; the note has Undo
     p.evaluate("document.documentElement.scrollTop=0"); drag(row('Frozen peas'), above(row('Milk'))); assert text('dairy') == ['Frozen peas', 'Milk'] and 'frozen' not in heads(), (heads(), text('dairy'))
-    assert 'now goes under Dairy & eggs.' in p.locator('body').inner_text(); shot('moved')
+    assert p.locator('.serving-undo-toast').count()==0; shot('moved')
     typed(item('k', '2 bags frozen peas')); assert heads() == ['dairy'] or 'frozen' not in heads()
     typed(*BASE); undo_btn = p.locator('.aiToast, #aiToast, [role=status]').get_by_role('button', name='Undo')
     p.evaluate("document.documentElement.scrollTop=0"); drag(row('Frozen peas'), above(sec('pantry'))); assert shop()['moved'] == {}  or 'dairy' in shop()['moved'].values()

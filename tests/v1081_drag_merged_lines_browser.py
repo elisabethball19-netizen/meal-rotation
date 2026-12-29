@@ -48,7 +48,7 @@ def run(browser, name, week):
     drag(row('Lime wedges'), high(row('Bananas')), end='touchCancel'); assert merge()['out'] == [] and lines.count() == 3 and not p.locator('.master-group-drag-ghost,.master-group-dragging').count()
     # one line out: only that one; it lands where it was let go; one Undo
     drag(row('Lime wedges'), low(row('Bananas')), pic='line-out'); t = text('produce'); assert merge()['out'] == ['line:lime wedges'] and lines.count() == 2 and t.index('Lime wedges') == t.index('Bananas') + 1, (merge(), t)
-    assert 'Lime wedges unmerged.' in p.locator('.serving-undo-toast').inner_text(); draw(); assert text('produce') == t
+    assert p.locator('.serving-undo-toast').count()==0; draw(); assert text('produce') == t
     undo(); draw(); assert merge()['out'] == [] and lines.count() == 3
     # a recipe's line too, into another section
     drag(row('3 limes'), low(sec('meat').locator('.master-grocery-item').first)); assert '3 limes' in text('meat') and lines.count() == 2 and merged('Limes').locator('xpath=ancestor::section[1]').get_attribute('data-aisle') == 'produce', (text('meat'), text('produce'))

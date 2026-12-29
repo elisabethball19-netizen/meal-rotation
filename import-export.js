@@ -1496,7 +1496,7 @@ function openRecipeVersionDialog(meal,onDone){
     const save=()=>{try{renameRecipeVersion(meal,n,input.value);editing=null;draw();onDone?.()}catch(e){error.textContent=e.message}};
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};row.append(input,icon('save','Save name',save),icon('cancel','Cancel',()=>{editing=null;draw()}));list.append(row);setTimeout(()=>input.focus({preventScroll:true}),0);continue}
    const label=document.createElement('label');label.className='ai-version-pick';const radio=document.createElement('input');radio.type='radio';radio.name='recipe-version-default';radio.checked=n===nums.def;
-   radio.onchange=()=>{if(n===nums.def)return;const was=recipeVersionLabel(meal,n);leave(()=>{switchRecipeVersion(meal);showServingUndoToast(was+' is now the default',refreshViewerAfterUndo)})};
+   radio.onchange=()=>{if(n===nums.def)return;const was=recipeVersionLabel(meal,n);leave(()=>{switchRecipeVersion(meal);clearUndoNote()})};
    const name=document.createElement('span');name.className='ai-version-name';name.textContent=recipeVersionLabel(meal,n);label.append(radio,name);
    row.append(label,icon('rename','Rename '+recipeVersionLabel(meal,n,true),()=>{editing=n;draw()}),icon('delete','Delete '+recipeVersionLabel(meal,n,true),()=>{const was=recipeVersionLabel(meal,n);leave(()=>{if(n===nums.def)discardRecipeVersion(meal);else deleteOtherRecipeVersion(meal);showServingUndoToast(was+' deleted',refreshViewerAfterUndo)})}));list.append(row)}};
  draw();d.panel.append(heading,list,error);
@@ -1736,7 +1736,7 @@ function renderAiSuggestionCard(inline=false){
   else if(value==='save'){saveAiSuggestionMeal(item);used();closeCard();showServingUndoToast('Saved to AI recipes')}
   else if(value==='pin'){const meal=saveAiSuggestionMeal(item);used();pinAiSuggestionMeal(meal,ok,done=>{closeCard();showServingUndoToast(done?(appPlansMeals()?'Pinned to the top of Paused':'Pinned'):'Saved to AI recipes')})}
   else if(value==='try'){const meal=saveAiSuggestionMeal(item);used();closeCard();openScheduleMealDialog(meal)}
-  else if(value==='later'){const s=aiSuggestState(),last=!s.queue.length;if(s.current)s.queue.push(s.current);s.current=null;saveAiSuggestState(s);aiSuggestChoice='';aiSuggestRecipeOpen=false;renderList({readOnly:true});aiToast(last?'This is your last idea, so it stays.':'It’ll come back after the others.')}
+  else if(value==='later'){const s=aiSuggestState(),last=!s.queue.length;if(s.current)s.queue.push(s.current);s.current=null;saveAiSuggestState(s);aiSuggestChoice='';aiSuggestRecipeOpen=false;renderList({readOnly:true});if(last)aiToast('This is your last idea, so it stays.')}
   else if(value==='no'){const s=aiSuggestState();s.rejected=[...s.rejected,item.name].slice(-80);s.current=null;saveAiSuggestState(s);closeCard();aiToast('Got it. Ideas like this won’t come again.')}};
  const cancel=document.createElement('button');cancel.type='button';cancel.className='iconbtn ai-suggest-cancel';setIconButton(cancel,'cancel','Close');cancel.onclick=closeCard;
  const row=document.createElement('div');row.className='ai-suggest-confirm meal-unified-actions';row.append(ok,cancel);card.append(row);{const line=aiIdeaGroupsLine();if(line)card.append(line)}

@@ -77,7 +77,7 @@ def run(browser, name):
     more = p.get_by_role('button', name='More grocery options'); back = p.get_by_role('button', name='Put back removed items', exact=True)
     more.click(); wait(); assert not back.count(); p.get_by_role('button', name='Close grocery options').click(); wait(1200)
     hold(item(first)); trash().click(); wait(); p.reload(); wait(600); draw(); assert first not in names()
-    more.click(); wait(); shot('menu'); back.click(); wait(400); assert names() == before and '1 item put back' in note().inner_text(); undo(); assert first not in names(); redo(); assert names() == before
+    more.click(); wait(); shot('menu'); back.click(); wait(400); assert names() == before and note().count()==0; undo(); assert first not in names(); redo(); assert names() == before
     ev("%s.removeItem('mealRotationGroceryRemovedV1')" % st)
 
     # next week on screen: that week only

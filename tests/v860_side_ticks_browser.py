@@ -86,7 +86,7 @@ def run(b,name):
         row.click(); p.wait_for_timeout(300); w=p.locator('.week-swap-pick-dialog'); w.locator('.week-swap-row',has_text='Wednesday').click()
         assert w.locator('.week-swap-picked').count()==1 and not w.get_by_role('button',name='Save').is_disabled()
         w.get_by_role('button',name='Save').click(); p.wait_for_timeout(600)
-        assert not p.locator('.weekday-meal-picker').count() and p.locator('.serving-undo-toast').count()==1, 'swapped and both windows closed'
+        assert not p.locator('.weekday-meal-picker').count() and p.locator('.serving-undo-toast').count()==0, 'swapped and both windows closed'
     else: print('note: no other day to swap with in this fixture')
     assert not errors,errors; print('PASS',name,'v860'); c.close()
 with sync_playwright() as pw:

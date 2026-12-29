@@ -43,10 +43,10 @@ def run(browser, name):
     # ticking on All picks; nothing is bought, and one step of nothing is left behind in Undo
     depth = ev('history.length'); box('Milk').click(); box('Limes').click(); box('ground pork').click(); wait(); assert bar.is_visible() and '3 selected' in bar.inner_text() and bought() == NONE and ev('history.length') == depth and struck('Milk') == 'none'; shot('picked')
     assert p.evaluate("(()=>{const b=document.querySelector('.grocery-pick-bar').getBoundingClientRect(),n=document.querySelector('.grocery-pick-bar .unassigned-bulk-count').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&n.height<24&&document.documentElement.scrollWidth<=innerWidth})()")
-    act('Move'); shot('move'); assert 'Move 3 items to' in p.locator('[role=dialog]').inner_text(); to('Costco'); assert '3 items moved to Costco.' in toast() and not bar.is_visible(), toast(); shot('moved')
+    act('Move'); shot('move'); assert 'Move 3 items to' in p.locator('[role=dialog]').inner_text(); to('Costco'); assert p.locator('.serving-undo-toast').count()==0 and not bar.is_visible(); shot('moved')
     assert [at(x) for x in ('Milk', 'Lime wedges', '2 tsp lime juice', '1 lb ground pork', 'Baby spinach')] == ['store-1'] * 4 + ['store-0'] and bought() == NONE; undo(); assert at('Milk') == 'store-0' and at('Lime wedges') == 'store-0'; redo(); assert at('Milk') == 'store-1'
     # it is remembered; a "just this week" choice gives way
-    ev("(()=>{const s=groceryShop(),w=groceryShownWeeks()[0];saveGroceryShop({...s,stores:{...s.stores,week:{milk:{[w]:['store-2']}}}})})()"); draw(); assert at('Milk') == 'store-2'; box('Milk').click(); act('Move'); to('Walmart'); assert at('Milk') == 'store-0' and '1 item moved to Walmart.' in toast()
+    ev("(()=>{const s=groceryShop(),w=groceryShownWeeks()[0];saveGroceryShop({...s,stores:{...s.stores,week:{milk:{[w]:['store-2']}}}})})()"); draw(); assert at('Milk') == 'store-2'; box('Milk').click(); act('Move'); to('Walmart'); assert at('Milk') == 'store-0' and p.locator('.serving-undo-toast').count()==0
     # Back and the X leave everything as it was; the picks go when the tab changes
     box('Milk').click(); act('Move'); p.go_back(); wait(); assert bar.is_visible() and at('Milk') == 'store-0'; act('Stop selecting'); assert not bar.is_visible() and not box('Milk').is_checked()
     box('Milk').click(); tab('Costco'); assert not bar.is_visible(); tab('All'); assert not bar.is_visible() and not box('Milk').is_checked()
@@ -80,7 +80,7 @@ def run(browser, name):
     # + adds a store and opens its list; cancel adds nothing
     plus = p.locator('.grocery-store-tabs').get_by_role('button', name='Add a store'); plus.scroll_into_view_if_needed(); shot('plus'); plus.click(); wait(); p.go_back(); wait(300); assert len(tabs()) == 4
     plus.click(); wait(); dlg.get_by_label('Store name').fill('Natural Grocers by Vitamin Cottage'); dlg.get_by_role('button', name='Save store').click(); wait(400); assert tabs()[-1].startswith('Natural') and p.locator('.grocery-store-tabs [aria-selected=true]').inner_text().startswith('Natural'); shot('added')
-    p.locator('.serving-undo-toast button', has_text='Undo').click(); wait(); assert len(tabs()) == 4 and p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'All'
+    assert p.locator('.serving-undo-toast').count()==0; ev("()=>document.getElementById('undo').click()"); wait(); assert len(tabs()) == 4 and p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'All'
     # the three dots menu: no Stores; trip groceries and company snacks only with Task Planner, or as picked in Settings
     def more(): p.get_by_role('button', name='More grocery options').click(); wait(); r = p.locator('.more-option-label').all_inner_texts(); shot('menu%d' % len(r)); p.go_back(); wait(300); return r
     r = more(); assert 'Stores' not in r and 'Store sections' in r and not any('trip' in x or 'snacks' in x for x in r), r

@@ -60,9 +60,9 @@ def run(browser, name):
     def unmerge(n): 
         if not merged(n).locator('.grocery-unmerge').is_visible(): merged(n).locator('.grocery-ingredient-name').first.click(); wait()
         merged(n).locator('.grocery-unmerge').click(); wait()
-    unmerge('Limes'); assert 'Limes' not in names() and 'Limes unmerged.' in p.locator('.serving-undo-toast').inner_text(); shot('unmerged')
+    unmerge('Limes'); assert 'Limes' not in names() and p.locator('.serving-undo-toast').count()==0; shot('unmerged')
     texts = p.evaluate("[...document.querySelectorAll('.grocery-aisle[data-aisle=produce] .grocery-fold-items>*')].map(e=>e.dataset.shopText)"); at = [i for i, x in enumerate(texts) if 'lime' in x.lower()]; assert len(at) == 5 and at == list(range(at[0], at[0] + 5)), texts
-    p.locator('.serving-undo-toast button', has_text='Undo').click(); wait(); assert 'Limes' in names(); unmerge('Limes'); draw(); assert 'Limes' not in names()
+    ev("()=>document.getElementById('undo').click()"); wait(); assert 'Limes' in names(); unmerge('Limes'); draw(); assert 'Limes' not in names()
     # Merge items: two of them only; then with something the app missed; typed name; search
     def menu(): p.get_by_role('button', name='More grocery options').click(); wait(); p.get_by_role('button', name='Merge items', exact=True).click(); wait()
     dlg = p.locator('.grocery-merge-dialog'); pop = p.locator('.ingredient-master-pop')

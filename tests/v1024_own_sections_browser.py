@@ -25,7 +25,14 @@ def run(browser, name):
     btn = lambda where, n: where.get_by_role('button', name=n, exact=True)
     tick = lambda t: pop.locator('.grocery-section-item', has_text=t).first.locator('input').click()
     toast = lambda: p.locator('.serving-undo-toast').inner_text()
-    def undo(): p.locator('.serving-undo-toast .toast-undo, .serving-undo-toast button', has_text='Undo').first.click(); wait()
+    none = lambda: p.locator('.serving-undo-toast').count()==0  # S396: no message; the Undo arrow
+    def undo():  # a delete's message has its own Undo; the rest: close the window, the Undo arrow, open it again
+        b = p.locator('.serving-undo-toast .toast-undo, .serving-undo-toast button', has_text='Undo')
+        if b.count(): b.first.click(); wait(); return
+        was_open = sheet.count()
+        if was_open: p.locator('.store-order-dialog button').first.click(); wait()
+        ev("document.getElementById('undo').click()"); wait()
+        if was_open: store()
     def store(): p.get_by_role('button', name='More grocery options').click(); wait(); p.get_by_role('button', name='Store sections', exact=True).click(); wait()
     item = lambda i, t: {'id': i, 'text': t, 'checked': False}
     BASE = [item('a', 'Bananas'), item('b', 'Granola bars'), item('c', 'Paper towels'), item('d', 'Milk'), item('e', 'Frozen peas')]
@@ -36,13 +43,13 @@ def run(browser, name):
     pop.get_by_label('Section name').fill(' produce '); btn(pop, 'Save section').click(); assert 'already a section' in pop.inner_text()
     pop.get_by_label('Section name').fill('Restock'); btn(pop, 'Save section').click(); assert 'already a section' in pop.inner_text(); btn(pop, 'Cancel').click(); wait(); assert sheet.count() and shop()['own'] == []
     btn(sheet, 'Add a section').click(); wait(); pop.get_by_label('Section name').fill('Bulk  bins'); p.keyboard.press('Enter'); wait()
-    assert 'Bulk bins added.' in toast(); names = sheet.locator('.store-order-row > span').all_inner_texts(); assert names[-2:] == ['Bulk bins', 'Other'], names; shot('sheet')
+    assert none(); names = sheet.locator('.store-order-row > span').all_inner_texts(); assert names[-2:] == ['Bulk bins', 'Other'], names; shot('sheet')
     p.locator('.store-order-dialog button').first.click(); p.wait_for_timeout(900); assert heads()[-2:] == ['Bulk bins', 'Other'], heads(); assert p.locator('.grocery-kept-section').evaluate('e=>{const b=e.getBoundingClientRect();return b.top>0&&b.bottom<innerHeight-60}'); assert p.locator('.grocery-kept-section .grocery-fold-items').is_visible(); shot('empty')
     p.locator('.grocery-kept-section .grocery-fold-toggle').click(); assert not p.locator('.grocery-kept-section .grocery-fold-left').inner_text(); p.locator('.grocery-kept-section .grocery-fold-toggle').click()
     # drag an item in with the mouse: remembered, and with nothing on the list this week it hides
     p.locator('.grocery-kept-section').scroll_into_view_if_needed(); a = p.locator('[data-manual-id=c]').bounding_box(); z = p.locator('.grocery-kept-section .grocery-fold-toggle').bounding_box()
     p.mouse.move(a['x'] + 90, a['y'] + 20); p.mouse.down(); p.wait_for_timeout(620); p.mouse.move(a['x'] + 90, a['y'] + 5, steps=3); p.mouse.move(z['x'] + 90, z['y'] + z['height'] + 6, steps=6); p.wait_for_timeout(120); p.mouse.up(); wait()
-    shot('dropped'); assert shop()['names'] == {'paper towel': 'Paper towels'} and text('Bulk bins') == ['Paper towels'] and 'now goes under Bulk bins.' in toast(), (heads(), text('Bulk bins'))
+    shot('dropped'); assert shop()['names'] == {'paper towel': 'Paper towels'} and text('Bulk bins') == ['Paper towels'] and none(), (heads(), text('Bulk bins'))
     ev('saveManualGroceryItems(%s)' % json.dumps(BASE[:2])); draw(); assert text('Bulk bins') == []  # S304: kept while empty
     ev('saveManualGroceryItems(%s)' % json.dumps(BASE + [item('q', '3 rolls paper towels')])); draw(); assert 'Paper towels' in text('Bulk bins')
     # pick items while adding; a long name; the master grocery list has it too
@@ -58,7 +65,7 @@ def run(browser, name):
     btn(p.locator('.ingredient-master-dialog'), 'Cancel').click(); wait(); assert sorted(text('Snacks')) == ['1 cup rice', 'Granola bars'] and 'Milk' in text('Dairy')
     # app sections are renamed with the same pencil
     store(); btn(sheet, 'Edit Pantry').click(); wait(); assert not pop.locator('.grocery-section-items').count() and btn(pop, 'Delete section').count(); shot('rename'); pop.get_by_label('Section name').fill('Snacks'); btn(pop, 'Save section').click(); assert 'already' in pop.inner_text()
-    pop.get_by_label('Section name').fill('Dry goods'); btn(pop, 'Save section').click(); wait(); assert 'Dry goods' in sheet.inner_text(); undo(); assert 'Pantry' in sheet.inner_text()
+    pop.get_by_label('Section name').fill('Dry goods'); btn(pop, 'Save section').click(); wait(); assert 'Dry goods' in sheet.inner_text(); undo(); assert 'Pantry' in heads()
     # drag order works on hers, and the usual order keeps them, before Other
     btn(sheet, 'Move Snacks').focus(); p.keyboard.press('Alt+ArrowUp'); p.wait_for_timeout(150); assert shop()['sections'][-2] != shop()['own'][1]['id']
     btn(sheet, 'Back to the usual order').click(); wait(); assert [s['id'] for s in shop()['own']] == shop()['sections'][-3:-1] and shop()['sections'][-1] == 'other'
@@ -76,13 +83,13 @@ def run(browser, name):
     assert btn(sheet, 'Back to the usual order').is_disabled(); undo(); assert shop() == was and 'Milk' in text('Dairy')
     btn(sheet, 'Edit Dairy & eggs').click(); wait(); btn(pop, 'Delete section').click(); wait(); assert ev("groceryMasterSection(readIngredientMaster(),'milk','Milk')") == 'other' and ev("ingredientMasterCategory('milk','Milk')") == 'dairy'
     ev("saveIngredientMaster({version:1,rules:10,items:readIngredientMaster().items})"); assert shop()['gone'] == ['dairy']
-    btn(sheet, 'Add a section').click(); wait(); shot('add-back'); btn(pop, 'Put Dairy & eggs on my list').click(); wait(); assert 'on your list now' in toast() and 'Milk' in text('Dairy') and shop()['shown'] == ['dairy']
+    btn(sheet, 'Add a section').click(); wait(); shot('add-back'); btn(pop, 'Put Dairy & eggs on my list').click(); wait(); assert none() and 'Milk' in text('Dairy') and shop()['shown'] == ['dairy']
     btn(sheet, 'Edit Dairy & eggs').click(); wait(); btn(pop, 'Delete section').click(); wait(); btn(sheet, 'Add a section').click(); wait(); pop.get_by_label('Section name').fill('dairy & EGGS'); btn(pop, 'Save section').click(); wait(); assert shop()['gone'] == [] and shop()['own'] == [] and 'Milk' in text('Dairy')
     # an empty app section on the list: from Add a section, or the switch in its window; stays until switched off; takes a dragged item
     btn(sheet, 'Add a section').click(); wait(); btn(pop, 'Put Drinks & alcohol on my list').click(); wait(); assert 'Drinks & alcohol' in heads()
-    btn(sheet, 'Edit Oils & vinegars').click(); wait(); keep = pop.get_by_role('switch'); assert not keep.is_checked(); keep.click(force=True); shot('edit-app'); btn(pop, 'Save section').click(); wait(); assert 'stays on your list' in toast() and 'Oils & vinegars' in heads(); undo(); assert 'Oils & vinegars' not in heads()
-    btn(sheet, 'Edit Drinks & alcohol').click(); wait(); keep = pop.get_by_role('switch'); assert keep.is_checked(); keep.click(force=True); btn(pop, 'Save section').click(); wait(); assert 'Drinks & alcohol' not in heads() and 'only when it has items' in toast(); undo(); assert 'Drinks & alcohol' in heads()
-    btn(sheet, 'Edit Drinks & alcohol').click(); wait(); pop.get_by_label('Section name').fill('Drinks'); btn(pop, 'Save section').click(); wait(); assert 'Renamed to Drinks.' in toast() and 'Drinks' in heads() and 'drinks' in shop()['shown']
+    btn(sheet, 'Edit Oils & vinegars').click(); wait(); keep = pop.get_by_role('switch'); assert not keep.is_checked(); keep.click(force=True); shot('edit-app'); btn(pop, 'Save section').click(); wait(); assert none() and 'Oils & vinegars' in heads(); undo(); assert 'Oils & vinegars' not in heads()
+    btn(sheet, 'Edit Drinks & alcohol').click(); wait(); keep = pop.get_by_role('switch'); assert keep.is_checked(); keep.click(force=True); btn(pop, 'Save section').click(); wait(); assert 'Drinks & alcohol' not in heads() and none(); undo(); assert 'Drinks & alcohol' in heads()
+    btn(sheet, 'Edit Drinks & alcohol').click(); wait(); pop.get_by_label('Section name').fill('Drinks'); btn(pop, 'Save section').click(); wait(); assert none() and 'Drinks' in heads() and 'drinks' in shop()['shown']
     p.locator('.store-order-dialog button').first.click(); p.wait_for_timeout(900); sect = p.locator('.grocery-aisle[data-aisle=drinks]'); p.evaluate("document.querySelector('.grocery-aisle[data-aisle=drinks]').scrollIntoView({block:'center'})"); shot('empty-app')
     a = p.locator('[data-manual-id=d]').bounding_box(); z = sect.locator('.grocery-fold-toggle').bounding_box()
     p.mouse.move(a['x'] + 90, a['y'] + 20); p.mouse.down(); p.wait_for_timeout(620); p.mouse.move(a['x'] + 90, a['y'] + 30, steps=3); p.mouse.move(z['x'] + 90, z['y'] + z['height'] + 6, steps=6); p.wait_for_timeout(120); p.mouse.up(); wait()
