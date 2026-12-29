@@ -47,8 +47,8 @@ def run(browser, name):
     tap('dairy'); assert left('dairy') == 'All ticked'; tap('dairy')
     tap('produce'); p.locator('[data-manual-id=b] input').click(); p.wait_for_timeout(150); tap('produce'); assert left('produce') == '1 left'
     # the eye with a closed section, and back
-    p.get_by_role('button', name='Hide checked groceries').click(); p.wait_for_timeout(300); assert left('produce') == '1 left' and not fold('dairy').count()
-    p.get_by_role('button', name='Show checked groceries').click(); p.wait_for_timeout(300); assert fold('dairy').count() and opened('produce') == (False, False)
+    p.locator('.grocery-hide-checked').click(); p.wait_for_timeout(300); assert left('produce') == '1 left' and not fold('dairy').count()
+    p.locator('.grocery-hide-checked').click(); p.wait_for_timeout(300); assert fold('dairy').count() and opened('produce') == (False, False)
     # a recipe item keeps its own open recipe names inside a section that closes and opens
     p.locator('.grocery-ingredient-name').first.click(); p.wait_for_timeout(100); shown = p.locator('.grocery-recipe-source:visible').count(); assert shown
     tap('meat'); tap('meat'); assert p.locator('.grocery-recipe-source:visible').count() == shown; p.locator('.grocery-ingredient-name').first.click()

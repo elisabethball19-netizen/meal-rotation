@@ -37,8 +37,8 @@ def run(browser, name):
     undo = ev('history.length')
     row('s1').locator('.manual-grocery-text').click(); assert rows() == 's1*,s2,s3', 'a tap on the name ticks it'
     draw(); assert rows() == 's1*,s2,s3' and ev('history.length') == undo
-    p.locator('[aria-label="Hide checked groceries"]').click(); assert rows() == 's2,s3'
-    p.locator('[aria-label="Show checked groceries"]').click(); assert rows() == 's1*,s2,s3'
+    p.locator('.grocery-hide-checked').click(); assert rows() == 's2,s3'
+    p.locator('.grocery-hide-checked').click(); assert rows() == 's1*,s2,s3'
     items[0]['since'] = 150; hand(items); draw(); assert rows() == 's1,s2,s3', 'low again: unticked'
     # Select all, Undo, Redo
     row('s3').locator('input').click(); ev('groceryMenuState.tickAll(true)'); assert rows() == 's1*,s2*,s3*' and ev('groceryMenuState.selectOff') and not ev('groceryMenuState.deselectOff')

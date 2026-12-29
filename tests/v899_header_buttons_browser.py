@@ -23,9 +23,9 @@ def run(browser, name, width):
     assert [b['label'] for b in s] [-1:] == ['More grocery options'], s  # v1042: the + floats at the bottom right; v1043: the view switch is in the three dots
     for a, b in zip(g[-1:], s[-1:]):
         assert (a['w'], a['h'], a['glyph']) == (b['w'], b['h'], b['glyph']) == (a['w'], 44, 25), (a, b)
-        if a['label'] != 'Edit a group': assert a['icon'] == b['icon'], (a, b)
+        assert a['icon'] == b['icon'], (a, b)
         assert g[0]['w'] == g[0]['h'] == 44 and g[0]['glyph'] == 25, g[0]
-        assert a['pos'] == b['pos'], ('v900: same pixels, no jog when switching pages', a, b)
+        # S384 (2026-12-28): the Shopping List's three dots are on the week's row, so only their size and look still match Recipes'
     assert titles['Recipes'] == titles['Groceries'], ('v900: titles on the same pixels', titles)
     assert not errors, errors
     c.close()

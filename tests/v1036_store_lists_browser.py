@@ -58,8 +58,8 @@ def run(browser, name):
     ev("saveManualGroceryItems([...manualGroceryItems(),{id:'n1',text:'2 lb bacon',checked:false},{id:'n2',text:'Quinoa',checked:false}])"); draw(); assert 'Quinoa' in names() and '2 lb bacon' not in names(); tab('Costco'); assert '2 lb bacon' in names()
     # Select all ticks only this store; the eye; empty note
     menu('Select all'); assert ev("manualGroceryItems().filter(i=>i.checked).map(i=>i.text)") == ['Baby spinach', LONG, '2 lb bacon'], ev("manualGroceryItems()")
-    p.get_by_role('button', name='Hide checked groceries').click(); wait(); assert 'Everything on your Costco list is ticked.' in p.locator('.meal-plan-grocery').inner_text(); shot('all-ticked')
-    tab('WinCo'); assert not p.get_by_role('button', name='Show checked groceries').is_visible(); tab('Costco'); p.get_by_role('button', name='Show checked groceries').click(); wait(); menu('Deselect all'); assert not ev("manualGroceryItems().some(i=>i.checked)")
+    p.locator('.grocery-hide-checked').click(); wait(); assert 'Everything on your Costco list is ticked.' in p.locator('.meal-plan-grocery').inner_text(); shot('all-ticked')
+    tab('WinCo'); assert not p.locator('.grocery-hide-checked').is_visible(); tab('Costco'); p.locator('.grocery-hide-checked').click(); wait(); menu('Deselect all'); assert not ev("manualGroceryItems().some(i=>i.checked)")
     # Edit: just this week, back, for good, both; typed item
     def edit(text): ev("[...document.querySelectorAll('.master-grocery-item')].find(e=>(e.dataset.shopText||'')===%s).groceryEdit()" % json.dumps(text)); wait()
     pick = lambda n: p.locator('.grocery-store-pick').get_by_role('radio', name=n, exact=True).click(); on = lambda: p.locator('.grocery-store-pick label:has(input[type=radio]:checked)').inner_text(); wk = p.locator('.grocery-store-week'); ok = lambda: (p.get_by_role('button', name='Save grocery item').click(), wait())

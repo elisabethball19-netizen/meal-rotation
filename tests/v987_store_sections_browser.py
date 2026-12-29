@@ -37,22 +37,22 @@ def run(browser, name):
     assert rows('frozen') == ['Frozen peas'] and 'Other' not in heads()
     # hiding checked items takes an emptied section's heading away
     p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert rows('frozen') == ['Frozen peas']
-    p.get_by_role('button', name='Hide checked groceries').click(); p.wait_for_timeout(300); assert 'Frozen' not in heads()
-    p.get_by_role('button', name='Show checked groceries').click(); p.wait_for_timeout(300); assert 'Frozen' in heads()
-    # S285: the eye shows only while something is ticked, live, without moving the filter; what is hidden can always come back
-    eye, funnel = p.locator('.grocery-title-actions > .top-action-icon'), p.locator('.grocery-choose-meals')
+    p.locator('.grocery-hide-checked').click(); p.wait_for_timeout(300); assert 'Frozen' not in heads()
+    p.locator('.grocery-hide-checked').click(); p.wait_for_timeout(300); assert 'Frozen' in heads()
+    # S285, S384: the Hide checked switch shows only while something is ticked, live, without moving the filter; what is hidden can always come back
+    switch, funnel = p.locator('.grocery-hide-checked'), p.locator('.grocery-choose-meals')
     for view in ('Group by meal', 'Show as one list'):
-        assert eye.is_visible(); at = funnel.bounding_box()['x']
-        p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert eye.is_hidden() and funnel.bounding_box()['x'] == at, view
-        p.locator('.master-grocery-item:not(.manual-grocery-item) input').first.click(); p.wait_for_timeout(150); assert eye.is_visible(), view
-        eye.click(); p.wait_for_timeout(300); assert eye.get_attribute('aria-label') == 'Show checked groceries' and eye.is_visible()
-        draw(); assert eye.is_visible(), 'still there after coming back to the page'
-        eye.click(); p.wait_for_timeout(300); p.locator('.master-grocery-item:not(.manual-grocery-item) input:checked').first.click(); p.wait_for_timeout(150); assert eye.is_hidden()
-        p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert eye.is_visible()
+        assert switch.is_visible(); at = funnel.bounding_box()['x']
+        p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert switch.is_hidden() and funnel.bounding_box()['x'] == at, view
+        p.locator('.master-grocery-item:not(.manual-grocery-item) input').first.click(); p.wait_for_timeout(150); assert switch.is_visible(), view
+        switch.click(); p.wait_for_timeout(300); assert switch.locator('input').is_checked() and switch.is_visible()
+        draw(); assert switch.is_visible(), 'still there after coming back to the page'
+        switch.click(); p.wait_for_timeout(300); p.locator('.master-grocery-item:not(.manual-grocery-item) input:checked').first.click(); p.wait_for_timeout(150); assert switch.is_hidden()
+        p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert switch.is_visible()
         p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name=view, exact=True).click(); p.wait_for_timeout(300)
-    # everything ticked and hidden: the eye stays to bring it back
-    ev('groceryMenuState.tickAll(true)'); p.wait_for_timeout(200); eye.click(); p.wait_for_timeout(300); assert not heads() and eye.is_visible(); p.screenshot(path=str(OUT / (app + '-all-hidden.png')))
-    eye.click(); p.wait_for_timeout(300); assert heads(); ev('groceryMenuState.tickAll(false)'); p.wait_for_timeout(200); assert eye.is_hidden()
+    # everything ticked and hidden: the switch stays to bring it back
+    ev('groceryMenuState.tickAll(true)'); p.wait_for_timeout(200); switch.click(); p.wait_for_timeout(300); assert not heads() and switch.is_visible(); p.screenshot(path=str(OUT / (app + '-all-hidden.png')))
+    switch.click(); p.wait_for_timeout(300); assert heads(); ev('groceryMenuState.tickAll(false)'); p.wait_for_timeout(200); assert switch.is_hidden()
     # her own section name, from the master grocery list
     ev("saveIngredientMaster({...readIngredientMaster(),catNames:{dairy:'Fridge'}})"); draw(); assert heads()[2] == 'Fridge', heads()
     ev("saveIngredientMaster({...readIngredientMaster(),catNames:{}})")

@@ -62,8 +62,8 @@ def run(browser, name):
     p.get_by_role('checkbox', name='Next week', exact=True).uncheck(); p.get_by_role('button', name='Save meal selections').click(); wait()
     assert week.inner_text().strip() == 'No week selected'; week.click(); assert not sheet.locator('input:checked').count(); sheet.locator('label', has_text='This week').click(); wait()
     p.locator('.grocery-checkbox-target input').first.click(); p.wait_for_timeout(200); n = p.locator('.master-grocery-item').count()
-    p.get_by_role('button', name='Hide checked groceries').click(); wait(); assert p.locator('.master-grocery-item').count() == n - 1
-    p.get_by_role('button', name='Show checked groceries').click(); wait(); assert p.locator('.master-grocery-item').count() == n
+    p.locator('.grocery-hide-checked').click(); wait(); assert p.locator('.master-grocery-item').count() == n - 1
+    p.locator('.grocery-hide-checked').click(); wait(); assert p.locator('.master-grocery-item').count() == n
     # store icons: grey, gone when Settings turns them off
     assert p.locator('.grocery-shopping-link').first.evaluate('e=>getComputedStyle(e).color') == 'rgb(107, 114, 128)'
     ev("%s.removeItem('mealRotationShoppingLinksV1')" % st); draw(); assert not p.locator('.grocery-shopping-link').count()

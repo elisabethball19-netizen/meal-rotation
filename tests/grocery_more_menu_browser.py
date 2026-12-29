@@ -17,7 +17,7 @@ def run(browser, name):
     labels = icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')
     assert not any(l and ('Select all' in l or 'Deselect all' in l or 'Expand all' in l or 'Collapse all' in l) for l in labels), labels
     # S265 (v959): the week line, filter and eye in one row; Group by meal, + and ⋯ in the title row like Meal Groups
-    assert len(labels) == 1 and labels[0].startswith('Shopping for this week') and p.locator('.grocery-title-actions > .top-action-icon').is_hidden(), labels  # S285: the eye waits for a tick; S330: the eye and filter are in the title row
+    assert len(labels) == 1 and labels[0].startswith('Shopping for this week') and p.locator('.grocery-hide-checked').is_hidden(), labels  # S285: Hide checked waits for a tick; S384: it is in the title row, the filter on the week's row
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')  # the tips light bulb is hidden until a tip is closed
     assert title == ['Choose meals', 'More grocery options'], title  # v1042: the + floats at the bottom right
     sb.shot(p, name, 'grocery-toolbar')
