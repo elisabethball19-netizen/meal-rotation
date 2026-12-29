@@ -4314,7 +4314,6 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 .plan-meals-setting{width:100%;margin:0 0 10px}#settingsPanel .plan-meals-setting p.plan-meals-note{margin:-2px 0 8px 56px!important}
 .plan-card-recipe>button.mealname.choose-a-meal{color:#5c6670;font-weight:400}
 .weekday-meal-choice.is-pinned-choice{position:relative;padding-right:40px!important}.weekday-choice-pin{position:absolute;right:10px;top:14px}
-.tip-link{border:0;background:none;padding:0;font:inherit;font-weight:650;color:#2e6b50;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* S311: recipes the AI found on websites */
 .ai-finds-tip{margin:0;font-size:13px;line-height:1.4}.ai-finds{display:flex;flex-direction:column}
 .ai-find{padding:12px 0;border-top:1px solid #e6e8eb}.ai-find:first-child{border-top:0;padding-top:2px}

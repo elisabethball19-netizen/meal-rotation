@@ -1,6 +1,6 @@
 """O38: picking your own meals (Settings > Weekly schedule > Plan my meals for me). Both app files at 360px, the real files.
 Turning it off keeps this week's meals, sides, sizes and ticked groceries, next week starts empty, the schedule is kept; empty days say Choose a meal; the
-hint and its day list; Start next week (ticked meals clear, the rest carry over, pinned stay, nothing planned still works); picking for next week ahead,
+hint, and several days from the calendar; Start next week (ticked meals clear, the rest carry over, pinned stay, nothing planned still works); picking for next week ahead,
 also on a day whose meal carries over; one recipe list with the pinned ones on top; every recipe can be chosen; no Pause, no 'decided'; turning it on fills
 only the empty days from today and brings the schedule back; Undo, Redo, reload and backup. Run: python3 tests/v997_pick_own_meals_browser.py (shots in /tmp/v997)"""
 import json, sys, threading
@@ -77,8 +77,12 @@ def run(b, base, name):
     names = p.locator('.weekday-meal-picker .weekday-meal-choice span:first-child').all_inner_texts(); assert names[0] == 'Paused pie' and 'Unpinned paused lasagna' in names and p.locator('.weekday-choice-pin').count() == 1, (names, p.locator('.weekday-meal-choice').first.inner_html())
     shot('5-picker'); p.locator('.weekday-meal-picker').get_by_label('Cancel', exact=False).first.click(); p.wait_for_timeout(250); assert 'Fri' not in week()
     pick('Friday', 'Unpinned paused lasagna'); assert week()['Fri'] == 'Unpinned paused lasagna'; undo(); assert 'Fri' not in week(); redo(); assert week()['Fri'] == 'Unpinned paused lasagna'
-    # --- the hint opens the day list from today to the end of the week; days with a meal show it
-    p.locator('.tip-link').click(); p.wait_for_timeout(400)
+    # --- S383: the hint has no link; the calendar at the top picks several days (today to the end of the week); days with a meal show it
+    tip = p.locator('[data-page-tip=meals-pick-tip]'); assert ' '.join(tip.inner_text().replace('\u00d7', '').split()) == 'Tap an empty day to choose a meal. Tap a meal\u2019s name to open its recipe.', tip.inner_text()
+    assert tip.locator('button').count() == 1 and p.get_by_text('pick several days').count() == 0; tip.scroll_into_view_if_needed(); shot('6-tip')
+    p.locator('.plan-ahead-open').first.click(); p.get_by_label('Open calendar').click()
+    for d in ('2026-12-23', '2026-12-27'): p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
+    p.get_by_label('Use this date').click(); p.wait_for_timeout(400)
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
     assert rows() == [['2026-12-23', 'Sheet-pan chicken & potatoes'], ['2026-12-24', 'Choose a meal'], ['2026-12-25', 'Unpinned paused lasagna'], ['2026-12-26', 'Choose a meal'], ['2026-12-27', 'Choose a meal']], rows(); shot('6-several-days')
     p.get_by_text('Suggest the rest', exact=True).click(); p.wait_for_timeout(200); r = [x[1] for x in rows()]; assert 'Choose a meal' not in r and len(set(r)) == 5, r

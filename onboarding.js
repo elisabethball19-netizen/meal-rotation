@@ -705,8 +705,6 @@ function appendSetupBanner(parent){
 }
 // v839 (O27): page tips. The x hides a tip everywhere at once; the page title's tips icon brings that page's tips back.
 const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-pick-tip','meals-adjust-tip','side-mix-tip'],groups:['groups-sections-tip','groups-paused-tip','groups-notes-tip'],groceries:['grocery-shop-ahead-tip','grocery-all-tip','grocery-import-tip']};
-// O38: the day list of Plan ahead for the week on screen, from today on.
-function openOwnWeekDays(){const plan=mealPlans.find(p=>p.id===activePlanId),today=cookingLocalDate(new Date()),start=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),rotationWeekOffset?7:0),end=shiftPlanDate(start,6);openPlanAheadDialog(start<today?today:start,end<today?today:end)}
 function pageTipHidden(id){return !!readHiddenTips()[id]}
 function pageTipsAnyHidden(page){return (PAGE_TIP_IDS[page]||[]).some(id=>pageTipHidden(id)&&id!==(appPlansMeals()?'meals-pick-tip':'meals-rotation-tip')&&(id!=='groups-paused-tip'||appPlansMeals()))}
 function syncPageTipRestore(page){const any=pageTipsAnyHidden(page)||(page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden());document.querySelectorAll('[data-tips-page="'+page+'"]').forEach(b=>{b.hidden=!any})}
@@ -722,7 +720,7 @@ function pageTip(id,page,lines,inCard=false){
 function pageTipsRestoreButton(page){const b=document.createElement('button');b.type='button';b.className='iconbtn page-tips-restore';setIconButton(b,'tip','Show tips');b.dataset.tipsPage=page;b.hidden=!pageTipsAnyHidden(page);b.onclick=()=>showPageTips(page);return b}
 function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render()}
 function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;
- if(!appPlansMeals()){/* O38 */const link=document.createElement('button');link.type='button';link.className='tip-link';link.textContent='pick several days at once';link.onclick=openOwnWeekDays;const own=pageTip('meals-pick-tip','meals',[['Tap an empty day to choose a meal, or ',link,'.'],[{bold:'Tap a meal\u2019s name to open its recipe.'}]]);if(own)list.append(own);return}
+ if(!appPlansMeals()){/* O38, S383 */const own=pageTip('meals-pick-tip','meals',[['Tap an empty day to choose a meal.'],[{bold:'Tap a meal\u2019s name to open its recipe.'}]]);if(own)list.append(own);return}
  const tip=pageTip('meals-rotation-tip','meals',[[{bold:'Tap a meal\u2019s name to open its recipe.'},' Tap its arrow to change it, scale it or add a side.'],'Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
 // v839 (O27), O36: the recipe page's tips. One at the top while the tools are closed, and one under Steps; split view has its own there.
 // v925 (her mark-up 2026-12-22): the restore icon sits in the recipe top bar, between Reset and Settings; tapping it also scrolls to the tip when it is out of sight.

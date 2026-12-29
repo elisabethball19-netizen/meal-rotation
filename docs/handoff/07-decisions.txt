@@ -356,3 +356,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-28 1:36 PM Pacific S380: people choose how much Names to clean up removes (her ask). Claude's choices: two levels, Light to start with, radio buttons on the page itself, and Strong also takes out translations and diet words in brackets because she crossed both out.
 - 2026-12-28 2:02 PM Pacific S381: Names to clean up catches 'How to' (her ask). Claude's choice: on Light too, since nothing about the dish is lost.
 - 2026-12-28 2:03 PM Pacific S382: useful words taken out of a name are offered as tags (her ask). Claude's choice: the offered tags start on, like the names, so nothing extra to tap.
+- 2026-12-28 5:03 PM Boise S383: no 'pick several days at once' link in the Meals tip; it was unnecessary and confusing. Picking several days stays in Plan ahead only.
