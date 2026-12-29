@@ -36,9 +36,9 @@ def run(browser, name):
     row = p.locator('.settings-master-list-row:not([data-event-groceries]):not([data-store-tabs])')  # D19 added Trip groceries and Company snacks below it
     assert row.inner_text().strip() == 'Master grocery list'
     look = ev('''(()=>{const r=document.querySelector('.settings-master-list-row'),s=document.querySelector('[data-settings-group=display] .settings-subgroup>summary'),a=getComputedStyle(r),b=getComputedStyle(s);
-      return [a.fontSize===b.fontSize,a.color===b.color,Math.abs(r.getBoundingClientRect().height-s.getBoundingClientRect().height)<1,r.getBoundingClientRect().left===s.getBoundingClientRect().left,a.borderTopWidth==='0px']})()''')
+      return [a.fontSize===b.fontSize,a.color===b.color,Math.abs(r.getBoundingClientRect().height-[...document.querySelectorAll('[data-settings-group=groceries] .settings-display-option')].find(e=>e.textContent.includes('Display store tabs')).getBoundingClientRect().height)<1,r.getBoundingClientRect().left===s.getBoundingClientRect().left,a.borderTopWidth==='0px']})()''')
     p.locator('[data-settings-group=display] > summary').click(); p.wait_for_timeout(100)
-    assert all(look), ('row matches the Display rows: size, colour, height, left edge, no box', look)
+    assert all(look), ('row matches the Display rows (size, colour, left edge, no box) and is as tall as a one-line switch (S400)', look)
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-1-settings.png')))
     # opens the master list above Settings
     row.click(); p.wait_for_timeout(500)

@@ -351,7 +351,7 @@ body{padding-bottom:calc(310px + env(safe-area-inset-bottom, 0px));}
 .recipe-related-buttons .smallbtn{margin:0!important;min-height:44px;display:inline-flex;align-items:center;text-align:left;padding:9px 12px}
 .settings-group-content>.settings-display-option{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;margin:0;padding:8px 6px;font-size:14px;line-height:1.4}
 /* Settings > Master lists (2026-12-20): a plain row like the Groceries More menu's Master grocery list (icon, label), sized like Display's rows */
-#settingsPanel .settings-master-list-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:0;padding:0 6px;border:0;border-radius:8px;background:none;color:#242424;font-size:15px;font-weight:400;text-align:left;box-shadow:none}
+#settingsPanel .settings-master-list-row{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;margin:0;padding:0 6px;border:0;border-radius:8px;background:none;color:#242424;font-size:15px;font-weight:400;text-align:left;box-shadow:none}
 #settingsPanel .settings-master-list-row svg{flex:none;width:22px;height:22px}
 #settingsPanel .settings-group[data-settings-group="groceries"]>.settings-group-content{gap:0}
 .settings-display-option input[type=checkbox]{flex:0 0 auto;margin:0;width:19px;height:19px}
@@ -2264,6 +2264,7 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 /* Settings: every switch row in Display has the same compact spacing. */
 #settingsPanel .settings-display-option{min-height:40px!important;padding:6px 0!important;margin:0!important}
 #settingsPanel .settings-group-content>*:not(.settings-display-option){margin-top:4px;margin-bottom:4px}
+#settingsPanel .settings-group-content>.settings-master-list-row{margin-top:0;margin-bottom:0}/* S400: as close together as the one-line switches below them (42px) */
 /* S341: every note in Settings is one size and grey, and a note under a switch sits right below its words. */
 #settingsPanel .settings-group-content p.muted{margin:0 0 4px!important;line-height:1.4;color:#666}
 #settingsPanel .settings-group-content :is(p.muted,.settings-display-option-help,.weekday-setup-hint){font-size:calc(12px * var(--meal-text-factor,1))!important}
