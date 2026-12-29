@@ -1522,7 +1522,7 @@ body input:is([type=text],[type=url],[type=search],[type=number],:not([type])):f
 .meal-linked-dialog>div>strong,.meal-linked-dialog-search,.meal-linked-dialog-actions{flex-shrink:0;}
 .meal-linked-dialog .meal-linked-dialog-options{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;}
 
-#todaysTodo .today-todo-heading h3{flex:1;min-width:0;}#todaysTodo .todo-collapse-toggle{padding:4px;}#todaysTodo .todo-close-toggle{padding:4px}#todaysTodo .todo-close-toggle svg{width:20px;height:20px}#todaysTodo .make-ahead-reminder:has(input:checked) .make-ahead-task-link{text-decoration:line-through;color:#9aa3a0!important}
+#todaysTodo .today-todo-heading h3{flex:1;min-width:0;}#todaysTodo .todo-collapse-toggle{padding:4px;}#todaysTodo .make-ahead-reminder:has(input:checked) .make-ahead-task-link{text-decoration:line-through;color:#9aa3a0!important}
 #todoVisibilityControl{display:flex;justify-content:flex-end;margin:2px 0 8px;}#todoVisibilityControl .iconbtn{width:44px;height:44px;}#todoVisibilityControl svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .preparation-task-dialog summary[hidden],.preparation-task-dialog button[hidden]{display:none!important;}
 .preparation-task-dialog .make-ahead-task-editor{grid-template-columns:minmax(0,1fr);}.preparation-task-dialog .make-ahead-lead{display:flex;align-items:center;gap:8px;min-width:0;}.preparation-task-dialog input{min-width:0;width:100%;padding:9px;border:1px solid #ccc;border-radius:7px;font:inherit;}.preparation-task-dialog .make-ahead-days{flex:1;}
@@ -4415,3 +4415,17 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 /* S387: the Shopping List's search bar, the one from Recipes, and the line shown while Filter meals leaves meals out */
 .grocery-search-line{margin:10px 0 4px}.grocery-search-line>.groups-page-search{margin:0}.grocery-filter-line{margin:4px 2px}.grocery-filter-line[hidden]{display:none!important}
 .grocery-searching :is(.grocery-fold-chevron,.grocery-meal-heading>.iconbtn){visibility:hidden}
+
+/* S386 (her note 2026-12-28): a row's line runs straight to both ends. Everything tappable has rounded corners for its press shade, and they curled the line up; drawn as a border image it stays straight while the shade stays rounded (Task Planner's S154). A new tappable row with a line under it goes here. */
+.master-group-section-toggle{border-image:linear-gradient(#d5dce4,#d5dce4) 1}
+.master-grocery-item,.group-extra-item{border-image:linear-gradient(#eee,#eee) 1}
+.groups-search-ingredients{border-image:linear-gradient(#e6e9ed,#e6e9ed) 1}
+.recipe-open-choice,.bulk-group-section-head{border-image:linear-gradient(#e5e8eb,#e5e8eb) 1}
+.serving-group-choice,.serving-tick-row{border-image:linear-gradient(#e6e9ee,#e6e9ee) 1}
+.ai-recipe-result,.ai-multi-row{border-image:linear-gradient(#eef0f3,#eef0f3) 1}
+.plan-ahead-choice{border-image:linear-gradient(#eceff2,#eceff2) 1}
+.shopmeal{border-image:linear-gradient(#ddd,#ddd) 1}
+.meal-group-picker-options label{border-image:linear-gradient(#eee,#eee) 1}
+.ai-job-card.open[data-ai-card="idea"] .ai-job-card-head{border-image:linear-gradient(#0001,#0001) 1}
+.bottom-sheet .keep-meal-choice+.keep-meal-choice{border-image:linear-gradient(#e6e8eb,#e6e8eb) 1}
+/* end S386 */

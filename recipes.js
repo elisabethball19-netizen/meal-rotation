@@ -1788,13 +1788,13 @@ function renderRecipeTweakingStatus(view,meal){
 }
 // Display preferences do not alter recipe tasks or dated occurrence completions.
 const MAKE_AHEAD_DISPLAY_KEY='mealRotationMakeAheadDisplayV1';
-let makeAheadDisplayPrefs={todoClosedDate:'',showMakeAheadReminders:true,showCompletedToday:false,automaticMarinating:false,automaticDefrost:false,automaticSourdough:false};
-try{const saved=JSON.parse(localStorage.getItem(MAKE_AHEAD_DISPLAY_KEY)||'null');for(const key of Object.keys(makeAheadDisplayPrefs))if(typeof saved?.[key]==='boolean'||key==='todoClosedDate'&&typeof saved?.[key]==='string')makeAheadDisplayPrefs[key]=saved[key]}catch(e){}
+let makeAheadDisplayPrefs={showMakeAheadReminders:true,showCompletedToday:false,autoCloseTodo:true,automaticMarinating:false,automaticDefrost:false,automaticSourdough:false};
+try{const saved=JSON.parse(localStorage.getItem(MAKE_AHEAD_DISPLAY_KEY)||'null');for(const key of Object.keys(makeAheadDisplayPrefs))if(typeof saved?.[key]==='boolean')makeAheadDisplayPrefs[key]=saved[key]}catch(e){}
 function saveMakeAheadDisplayPrefs(){try{localStorage.setItem(MAKE_AHEAD_DISPLAY_KEY,JSON.stringify(makeAheadDisplayPrefs))}catch(e){}}
 function populateMakeAheadSetting(parent){
- const add=(key,text,container)=>{const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=makeAheadDisplayPrefs[key];check.onchange=()=>{makeAheadDisplayPrefs[key]=check.checked;saveMakeAheadDisplayPrefs();children.hidden=!makeAheadDisplayPrefs.showMakeAheadReminders;renderList()};label.append(check,document.createTextNode(text));container.append(label)};
+ const add=(key,text,container,flip=false)=>{const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=makeAheadDisplayPrefs[key]!==flip;check.onchange=()=>{makeAheadDisplayPrefs[key]=check.checked!==flip;saveMakeAheadDisplayPrefs();children.hidden=!makeAheadDisplayPrefs.showMakeAheadReminders;renderList()};label.append(check,document.createTextNode(text));container.append(label)};
  const children=document.createElement('div');children.className='automatic-prep-settings';children.hidden=!makeAheadDisplayPrefs.showMakeAheadReminders;
- add('showMakeAheadReminders','Show recipe to-dos',parent);add('automaticMarinating','Automatic marinating reminders',children);add('automaticDefrost','Automatic defrost reminders',children);
+ add('showMakeAheadReminders','Show recipe to-dos',parent);add('showCompletedToday','Hide completed to-dos',children,true);add('autoCloseTodo','Auto close the to-do list when all tasks are completed',children);/* S385: these two were the eye and the X on Today's To-Do */add('automaticMarinating','Automatic marinating reminders',children);add('automaticDefrost','Automatic defrost reminders',children);
  const hint=document.createElement('p');hint.className='muted';hint.textContent='Defrost reminders default to the night before.';children.append(hint);add('automaticSourdough','Automatic sourdough reminders',children);const sourdoughHint=document.createElement('p');sourdoughHint.className='muted';sourdoughHint.textContent='Feed your starter two days before, and start the bread the day before.';children.append(sourdoughHint);parent.append(children);
 }
 function setMakeAheadComplete(item,checked){
@@ -1807,7 +1807,21 @@ function realPreparationDue(item){const scheduled=parseCookingLocalDate(item.sch
 // To-Do collapse/expand is remembered across refresh/reopen (UI preference only).
 const TODO_COLLAPSED_KEY='mealRotationTodoCollapsedV1',todoCollapsed=(()=>{try{const v=JSON.parse(localStorage.getItem(TODO_COLLAPSED_KEY)||'null');return {0:v?.[0]===true,1:v?.nextChosen===true?v?.[1]===true:true,nextChosen:v?.nextChosen===true}}catch(e){return {0:false,1:true,nextChosen:false}}})();
 function saveTodoCollapsed(){try{localStorage.setItem(TODO_COLLAPSED_KEY,JSON.stringify(todoCollapsed))}catch(e){}}
-// Completing the final task: keep the checked row briefly, then fade and collapse the section smoothly.
+// S385: once every task is ticked the list closes to its heading by itself (Settings > Recipe to-dos). This never touches the remembered collapse above, so the next list opens as usual.
+let todoDone={key:'',view:''},todoDoneTimer=null;/* view: 'pending' = tasks left, 'closing' = last tick still showing, 'closed', 'open' = she opened the finished list */
+function trackTodoDone(allDone,today){
+ const key=[activePlanId,rotationWeekOffset,today].join('|');if(todoDone.key!==key){clearTimeout(todoDoneTimer);todoDone={key,view:''}}
+ if(!allDone||!makeAheadDisplayPrefs.autoCloseTodo){clearTimeout(todoDoneTimer);todoDone.view=allDone?'':'pending';return}
+ if(todoDone.view==='pending'&&!todoCollapsed[rotationWeekOffset]){todoDone.view='closing';clearTimeout(todoDoneTimer);todoDoneTimer=setTimeout(closeFinishedTodo,900)}
+ else if(!todoDone.view||todoDone.view==='pending')todoDone.view='closed';
+}
+function closeFinishedTodo(){
+ if(todoDone.view!=='closing')return;todoDone.view='closed';
+ const body=document.getElementById('todoTaskItems');if(!body)return;
+ if(!body.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){renderTodayTodo();return}
+ body.style.overflow='hidden';body.animate([{height:body.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:300,easing:'ease'}).onfinish=()=>{if(body.isConnected)renderTodayTodo()};
+}
+// Completing the final task while completed to-dos are hidden: keep the checked row briefly, then fade and collapse the section smoothly.
 function fadeOutTodo(section){
  if(section.dataset.fading)return;section.dataset.fading='true';
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -1914,21 +1928,22 @@ function renderTodayTodo(provided=null){
  if(typeof applyMealTodoTicks==='function'&&editId===null)setTimeout(applyMealTodoTicks,0);/* v850: a tick that waited for the editor lands when Meals shows again */
  const today=cookingLocalDate(new Date()),items=todayTodoRows(provided);
  const shopRows=rotationWeekOffset?[]:shopEarlyReminders();
- /* v614: when every task is ticked the box stays (ticked tasks greyed and struck through) until she closes it for the day; no tasks at all removes it */
  const allDone=items.length>0&&!items.some(item=>!item.complete)&&!shopRows.length;
- if(!items.length&&!shopRows.length||allDone&&makeAheadDisplayPrefs.todoClosedDate===today){visibility?.remove();if(!old?.dataset.fading)old?.remove();return}
+ trackTodoDone(allDone,today);
+ if(!items.length&&!shopRows.length){visibility?.remove();if(!old?.dataset.fading)old?.remove();return}
+ /* S385: all ticked and completed to-dos hidden = nothing to show, so the whole box goes */
+ if(allDone&&!makeAheadDisplayPrefs.showCompletedToday){visibility?.remove();if(old)fadeOutTodo(old);return}
  cancelTodoFade(old);
  const section=old||document.createElement('section');section.id='todaysTodo';section.setAttribute('aria-labelledby','todaysTodoHeading');
  const heading=section.querySelector('.today-todo-heading')||document.createElement('div');heading.className='today-todo-heading';
  const title=heading.querySelector('h3')||document.createElement('h3');title.id='todaysTodoHeading';title.textContent=rotationWeekOffset?'Next Week’s To-Do':"Today's To-Do";
- const eye=heading.querySelector('.todo-completed-toggle')||visibility?.querySelector('button')||document.createElement('button');eye.type='button';eye.className='iconbtn todo-completed-toggle';eye.setAttribute('aria-pressed',String(makeAheadDisplayPrefs.showCompletedToday));eye.title=makeAheadDisplayPrefs.showCompletedToday?'Hide completed tasks':'Show completed tasks';eye.setAttribute('aria-label',eye.title);eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(makeAheadDisplayPrefs.showCompletedToday?'':'<path d="m3 3 18 18"/>')+'</svg>';
- eye.onclick=event=>{event.preventDefault();event.stopPropagation();makeAheadDisplayPrefs.showCompletedToday=!makeAheadDisplayPrefs.showCompletedToday;saveMakeAheadDisplayPrefs();renderTodayTodo();document.querySelector('.todo-completed-toggle')?.focus({preventScroll:true})};
- const shown=items.filter(item=>!item.complete||makeAheadDisplayPrefs.showCompletedToday);/* v614: the eye still decides whether ticked tasks show, even when all are ticked */
- const body=document.createElement('div');body.id='todoTaskItems';body.hidden=todoCollapsed[rotationWeekOffset];
+ const shown=items.filter(item=>!item.complete||makeAheadDisplayPrefs.showCompletedToday);
+ const body=document.createElement('div');body.id='todoTaskItems';
+ const finished=()=>allDone&&makeAheadDisplayPrefs.autoCloseTodo,closed=()=>finished()?todoDone.view==='closed':todoCollapsed[rotationWeekOffset];
  const collapse=heading.querySelector('.todo-collapse-toggle')||document.createElement('button');collapse.type='button';collapse.className='iconbtn todo-collapse-toggle';collapse.setAttribute('aria-controls',body.id);
- const refresh=()=>{body.hidden=todoCollapsed[rotationWeekOffset];collapse.setAttribute('aria-expanded',String(!body.hidden));setRecipeToolbarIcon(collapse,body.hidden?'expand':'collapse',body.hidden?'Expand to-do tasks':'Collapse to-do tasks')};
- collapse.onclick=()=>{todoCollapsed[rotationWeekOffset]=!todoCollapsed[rotationWeekOffset];if(rotationWeekOffset)todoCollapsed.nextChosen=true;saveTodoCollapsed();refresh()};refresh();const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='iconbtn todo-close-toggle';closeBtn.title='Close the to-do list for today';closeBtn.setAttribute('aria-label',closeBtn.title);closeBtn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';closeBtn.onclick=event=>{event.preventDefault();event.stopPropagation();makeAheadDisplayPrefs.todoClosedDate=today;saveMakeAheadDisplayPrefs();renderTodayTodo()};
- heading.replaceChildren(collapse,title,eye,...(allDone?[closeBtn]:[]));section.replaceChildren(heading,body);
+ const refresh=()=>{body.hidden=closed();collapse.setAttribute('aria-expanded',String(!body.hidden));setRecipeToolbarIcon(collapse,body.hidden?'expand':'collapse',body.hidden?'Expand to-do tasks':'Collapse to-do tasks')};
+ collapse.onclick=()=>{const open=closed();if(finished())todoDone.view=open?'open':'closed';if(open||!finished()){todoCollapsed[rotationWeekOffset]=!open;if(rotationWeekOffset)todoCollapsed.nextChosen=true;saveTodoCollapsed()}refresh()};refresh();
+ heading.replaceChildren(collapse,title);section.replaceChildren(heading,body);
  for(const item of shown)body.append(makeAheadReminderRow(item,true));
  for(const item of shopRows)body.append(shopEarlyReminderRow(item));
  visibility?.remove();if(!old)header.after(section);

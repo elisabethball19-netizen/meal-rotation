@@ -180,7 +180,7 @@ Approved #120 correction: Overview compact content-width week buttons, no top me
 Due dates from scheduled occurrence + lead time, can precede meal week.
 Overview tasks on actual due dates; checking doesn't move date.
 Overdue incomplete task may stay until associated planned day passes then hide.
-Today's To-Do only kept visible by eligible incomplete due-today/overdue tasks. Hide whole card/eye/spacing when none, even Show completed. Future tasks do not keep visible.
+Today's To-Do (S385, v1131): when every task is ticked the card closes to its heading about a second later; the arrow opens it again, and the next list with something left opens as usual. No eye and no X in the heading: Settings > Display > Recipe to-dos has 'Hide completed to-dos' and 'Auto close the to-do list when all tasks are completed' (on by default). With completed to-dos hidden, a finished card goes away whole. Next Week's To-Do works the same. Future tasks do not keep it visible.
 Next Week's To-Do includes prep due before that week; hide all complete.
 Compact wording "[task] for Sunday's dinner", no duplicated recipe title/"meal tab". User text preserved.
 Task text on My Meal Plan -> exact meal/plan/week; Week task text does not navigate (approved future Nov17). Checkbox only completes; long-press edits. No heavy blue title box; subtle card shadow intended but visibility unconfirmed.
