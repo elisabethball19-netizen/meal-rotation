@@ -3483,11 +3483,11 @@ function openGroceryMoreMenu(expandAll,expandState,filterMeals){
  const row=(icon,label,action,off=false)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;if(off){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('select-all-muted')}else button.onclick=()=>dialog.run(action);dialog.box.append(button)};
  /* S316 (her ask 2026-12-26 5:41 PM): in here instead of an icon beside the +; it names the view a tap gives */
  const byMeal=localStorage.getItem('mealRotationGroceryViewV1')==='meal';
- row('<path d="M3 4h18l-7 8v7l-4 2v-9z"/>','Filter meals',filterMeals);/* S387: was an icon on the page */
+ row('<path d="M3 4h18l-7 8v7l-4 2v-9z"/>','Filter meals',filterMeals);/* S388: was an icon on the page */
  row(byMeal?'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>':'<rect x="3.5" y="3.5" width="17" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="7" rx="1.8"/><path d="M7 7h6M7 17h6"/>',byMeal?'Show as one list':'Group by meal',()=>{localStorage.setItem('mealRotationGroceryViewV1',byMeal?'combined':'meal');renderList({readOnly:true})});
  const state=groceryPickMenu?.()||groceryMenuState||{tickAll:()=>{},selectOff:true,deselectOff:true};
  const tickIcon=on=>grocerySelectionIcon(on,!groceryPickMenu).replace(/<\/?svg[^>]*>/g,'');/* S357: round while ticks pick (the All tab), square while they mean bought */
- row(tickIcon(true),'Select all',()=>state.tickAll(true),state.selectOff||grocerySearching());/* S387: it would also tick what the search leaves out */
+ row(tickIcon(true),'Select all',()=>state.tickAll(true),state.selectOff||grocerySearching());/* S388: it would also tick what the search leaves out */
  row(tickIcon(false),'Deselect all',()=>state.tickAll(false),state.deselectOff||grocerySearching());
  const open=expandState?expandState():{allOpen:false,allClosed:false};
  row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen||grocerySearching());

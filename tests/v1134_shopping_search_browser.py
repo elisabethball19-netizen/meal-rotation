@@ -1,7 +1,7 @@
-"""S387: the Shopping List's search bar, and Filter meals in the three dots. Both app files at 320 and 360px: finding items and sections, checked items found while they are hidden, folded sections
+"""S388: the Shopping List's search bar, and Filter meals in the three dots. Both app files at 320 and 360px: finding items and sections, checked items found while they are hidden, folded sections
 open during a search and fold again after it, merged rows, group by meal, store tabs, ticking and Undo while searching, + and leaving the page clear the search, holds still edit but nothing drags,
 Select all off, printing leaves the search alone, and the 'Showing 5 of 7 meals. Clear' line (save, cancel, tap to change, Clear, group by meal, reopening).
-Run: python3 tests/v1133_shopping_search_browser.py (shots in /tmp/v1133)"""
+Run: python3 tests/v1134_shopping_search_browser.py (shots in /tmp/v1134)"""
 import json
 import sys
 import threading
@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).parent))
 from v1042_floating_add_browser import Quiet, ROOT  # noqa: E402
-OUT = Path('/tmp/v1133'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1134'); OUT.mkdir(exist_ok=True)
 sample = {}
 
 

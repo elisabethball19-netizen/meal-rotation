@@ -15,7 +15,7 @@ function groceryWeekDates(period){const start=parseCookingLocalDate(groceryWeekS
  return period==='current'?fmt(from,add(start,6)):period==='next'?fmt(add(start,7),add(start,13)):period==='both'?fmt(from,add(start,13)):''}
 function groceryWeekBannerText(period){const name={current:'this week',next:'next week',both:'2 weeks'}[period];return name?'Shopping for '+name+' \u00b7 '+groceryWeekDates(period):'No week selected'}
 const collapsedGroceryMeals=new Set();
-/* S387 (her pick 2026-12-28 5:08 PM Pacific): the search bar on the Shopping List. While it has text every section is open, checked items show too, and nothing can be dragged */
+/* S388 (her pick 2026-12-28 5:08 PM Pacific): the search bar on the Shopping List. While it has text every section is open, checked items show too, and nothing can be dragged */
 let grocerySearch='';
 function grocerySearching(){return !!grocerySearch.trim()}
 function groceryShut(key){return !grocerySearching()&&collapsedGroceryMeals.has(key)}
@@ -443,7 +443,7 @@ function installGroceryDragging(root,{pick,start,place,drop,cancel,hold=()=>{},s
   if(d.now)held();else{const from=scrollY;d.timer=setTimeout(()=>{if(g===d&&d.phase==='wait'){if(Math.abs(scrollY-from)>3)finish(false);else held()}},holdMs())}
   window.addEventListener('blur',()=>finish(false),{signal});window.addEventListener('resize',()=>finish(false),{signal});document.addEventListener('visibilitychange',()=>finish(false),{signal});document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false)}},{capture:true,signal});
   if(id==='mouse'){document.addEventListener('pointermove',e=>move(e.clientX,e.clientY,e),{capture:true,signal});document.addEventListener('pointerup',()=>finish(true),{capture:true,signal});document.addEventListener('pointercancel',()=>finish(false),{capture:true,signal})}};
- const move=(x,y,e)=>{const d=g;if(!d)return;const far=Math.hypot(x-d.x,y-d.startY)>8;if(far&&d.still&&d.phase==='held'){finish(false);return}/* S387: among search results a hold only edits */if(d.phase==='wait'){d.nowX=x;d.nowY=y;/* S344: a resting finger drifts */if(Math.hypot(x-d.x,y-d.startY)>16)finish(false);return}if(e.cancelable===false&&d.id!=='mouse'){finish(false);return}e.preventDefault();d.y=y;if(d.phase==='held'&&far)lift()};
+ const move=(x,y,e)=>{const d=g;if(!d)return;const far=Math.hypot(x-d.x,y-d.startY)>8;if(far&&d.still&&d.phase==='held'){finish(false);return}/* S388: among search results a hold only edits */if(d.phase==='wait'){d.nowX=x;d.nowY=y;/* S344: a resting finger drifts */if(Math.hypot(x-d.x,y-d.startY)>16)finish(false);return}if(e.cancelable===false&&d.id!=='mouse'){finish(false);return}e.preventDefault();d.y=y;if(d.phase==='held'&&far)lift()};
  const touch=e=>[...e.changedTouches].find(t=>t.identifier===g?.id),signal=stop.signal;
  root.addEventListener('touchstart',e=>{if(e.touches.length!==1){finish(false);return}const t=e.changedTouches[0];begin(e.target,t.clientX,t.clientY,t.identifier)},{passive:true,signal});
  root.addEventListener('touchmove',e=>{const t=touch(e);if(t)move(t.clientX,t.clientY,e)},{passive:false,signal});
@@ -1129,7 +1129,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
   const byMeal=()=>localStorage.getItem('mealRotationGroceryViewV1')==='meal';/* switched in the three dots menu (S316) */
   const rows=document.createElement('div');rows.className='master-grocery-list';const pickBar=groceryPickBar(rows,updateRows);
   const expanded=expandedGrocerySources;
-  /* S387: the same bar as on Recipes. It only leaves out rows that are already drawn, and a section found by name shows all its items (S364) */
+  /* S388: the same bar as on Recipes. It only leaves out rows that are already drawn, and a section found by name shows all its items (S364) */
   const searchLine=document.createElement('div'),search=document.createElement('input'),clearSearch=document.createElement('button');searchLine.className='groups-page-filter-row groups-search-line grocery-search-line';search.type='search';search.className='groups-page-search';search.placeholder='Search groceries';search.setAttribute('aria-label',search.placeholder);search.autocomplete='off';search.enterKeyHint='search';
   clearSearch.type='button';clearSearch.className='iconbtn groups-search-clear';setIconButton(clearSearch,'cancel','Clear search');clearSearch.addEventListener('pointerdown',e=>e.preventDefault());searchLine.append(search,clearSearch);
   const setSearch=text=>{grocerySearch=text;if(search.value!==text)search.value=text;clearSearch.hidden=!text};setSearch(grocerySearch);let drawn=[];
@@ -1141,7 +1141,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
    for(const s of found)s.body.replaceChildren(...s.items);rows.replaceChildren(...found.map(s=>s.section));
    if(!found.length){const none=document.createElement('p');none.className='muted groups-search-empty';none.textContent='No groceries match.';rows.append(none)}
   }
-  /* S387: Filter meals is in the three dots, so a line says when some meals are left out */
+  /* S388: Filter meals is in the three dots, so a line says when some meals are left out */
   const filterLine=document.createElement('p');filterLine.className='muted groups-facet-line grocery-filter-line';
   function drawFilterLine(){
    const several=showMealPlanTabs&&mealPlans.length>1,all=new Set(),left=new Set();

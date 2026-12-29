@@ -1,4 +1,4 @@
-"""S330, S384: the Shopping List's Hide checked switch sits in the title row, and the week line, close under it, has the three dots at its right (the filter moved into them, S387). Both app files at 320, 360 and 412px:
+"""S330, S384: the Shopping List's Hide checked switch sits in the title row, and the week line, close under it, has the three dots at its right (the filter moved into them, S388). Both app files at 320, 360 and 412px:
 order, size and pixels (three dots straight under Recipes' own), the switch only while something is ticked and it hides and shows, the week window opens and Back closes it,
 the longest week text with the largest letters, nothing shows through under the title row while scrolling, and Undo of a tick.
 Run: python3 tests/v1072_shopping_header_browser.py (shots in /tmp/v1072)"""
