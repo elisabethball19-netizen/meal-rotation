@@ -278,10 +278,14 @@ function simpleSideSkipped(parentId,side,date=null){return typeof linkIsSometime
 function sideSkipRange(session){const source=session.target?servingSource(session.target):null,plan=source?.plan||mealPlans.find(p=>p.id===activePlanId);if(!plan)return null;const start=mealPlanWeekStart(plan),end=new Date(start);end.setDate(end.getDate()+6);const days=[cookingLocalDate(start),cookingLocalDate(end),...(source?[planEntryDate(source.plan,source.parent)]:[])].sort();return [days[0],days[days.length-1]]}
 /* v936 (her idea 2026-12-23 2:56 PM): Skip side asks for how long, for recipe sides and typed sides */
 function openSkipSide(session,name,childId,range,done){
+ openSkipChoice(name,range?[session.target?.week?'Just next week':'Just this week',()=>setSideWeekSkips(session.parent.id,childId,[...sideWeekSkips(session.parent.id,childId),range])]:null,()=>setLinkSometimes(session.parent.id,childId,true),done);
+}
+/* S392: the same window for a side and for a pinned Other meal */
+function openSkipChoice(name,week,always,done){
  const d=recipeBulkDialog('Skip '+name,null,true);d.overlay.classList.add('skip-side-dialog');
  const choice=(label,run)=>{const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action';b.textContent=label;b.onclick=()=>{d.close();keepPlanCardScroll();run();done()};d.panel.append(b)};
- if(range)choice(session.target?.week?'Just next week':'Just this week',()=>setSideWeekSkips(session.parent.id,childId,[...sideWeekSkips(session.parent.id,childId),range]));
- choice('Until I restore it',()=>setLinkSometimes(session.parent.id,childId,true));
+ if(week)choice(...week);
+ choice('Until I restore it',always);
  const actions=document.createElement('div');actions.className='meal-unified-actions';const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();actions.append(cancel);d.panel.append(actions);
 }
 function restoreSkippedSide(session,childId,range){setLinkSometimes(session.parent.id,childId,false);if(range)setSideWeekSkips(session.parent.id,childId,sideWeekSkips(session.parent.id,childId).filter(r=>r[1]<range[0]||r[0]>range[1]))}
