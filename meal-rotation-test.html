@@ -4378,6 +4378,19 @@ input[type="checkbox"]:not(.preference-switch):checked:where(:not(:where(.make-a
 div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):checked){background:#e9f4ee}div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):checked)>button{background:transparent!important}:is(#recipeViewer,#editorStepLinker) .recipe-link-ingredient:has(>input[type=checkbox]:not(.preference-switch):checked){background:#e9f4ee;border-radius:0}
 /* room for the green to reach a little past the words on both sides */.recipe-bulk-choice-list:not(.ai-group-review-list,.onboarding-page>*),.serving-group-checklist,.recurring-group-choices,.schedule-multiple-panel :has(>.schedule-days),.grocery-meal-dialog-overlay [role=dialog]>div:has(>section),.recipe-open-list{margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
 /* end S356 */
+/* S386 (her note 2026-12-28): a row's line runs straight to both ends. Everything tappable has rounded corners for its press shade, and they curled the line up; drawn as a border image it stays straight while the shade stays rounded (Task Planner's S154). A new tappable row with a line under it goes here. */
+.master-group-section-toggle{border-image:linear-gradient(#d5dce4,#d5dce4) 1}
+.master-grocery-item,.group-extra-item{border-image:linear-gradient(#eee,#eee) 1}
+.groups-search-ingredients{border-image:linear-gradient(#e6e9ed,#e6e9ed) 1}
+.recipe-open-choice,.bulk-group-section-head{border-image:linear-gradient(#e5e8eb,#e5e8eb) 1}
+.serving-group-choice,.serving-tick-row{border-image:linear-gradient(#e6e9ee,#e6e9ee) 1}
+.ai-recipe-result,.ai-multi-row{border-image:linear-gradient(#eef0f3,#eef0f3) 1}
+.plan-ahead-choice{border-image:linear-gradient(#eceff2,#eceff2) 1}
+.shopmeal{border-image:linear-gradient(#ddd,#ddd) 1}
+.meal-group-picker-options label{border-image:linear-gradient(#eee,#eee) 1}
+.ai-job-card.open[data-ai-card="idea"] .ai-job-card-head{border-image:linear-gradient(#0001,#0001) 1}
+.bottom-sheet .keep-meal-choice+.keep-meal-choice{border-image:linear-gradient(#e6e8eb,#e6e8eb) 1}
+/* end S386 */
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
