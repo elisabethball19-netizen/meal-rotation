@@ -51,7 +51,7 @@ def run(browser, name):
 
     def help_list():
         p.evaluate('scrollTo(0,0)'); p.locator('#help').click(); wait()
-        return p.locator('.help-tour-row').all_inner_texts()
+        return p.locator('.help-tours .help-tour-row').all_inner_texts()
 
     def open_tour(which): help_list(); p.locator('.help-tour-row', has_text=which).first.click(); wait(400); still(); assert tour.count() == 1
 

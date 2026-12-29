@@ -1,5 +1,5 @@
-"""v925: the Steps tip's restore icon sits in the recipe top bar between Reset and Settings (not on the Steps heading),
-shows only while the tip is hidden, brings the tip back into sight, and seven icons fit at 320/360/412px.
+"""v925, S387: a closed Steps tip comes back from Show tips in the recipe's three dots (no icon on the Steps heading or in the top bar),
+there only while the tip is hidden; it brings the tip back into sight, and the bar's icons fit at 320/360/412px.
 Run: python3 tests/v925_steps_tip_in_bar_browser.py  (screenshots in /tmp/s925)"""
 import os
 import sys
@@ -19,7 +19,7 @@ sb.fixture.HOOK += r'''window.st={
 NAME = 'Slow-Cooker Cuban Mojo Pork with Quick Pickled Red Onions'
 GEO = '''()=>{const b=document.querySelector('#recipeViewer .recipe-viewer-bar'),r=b.getBoundingClientRect();
  return {bar:[r.left,r.right],icons:[...b.querySelectorAll(':scope>.recipe-toolbar-icon')].filter(x=>x.getClientRects().length).map(x=>{const q=x.getBoundingClientRect(),g=x.querySelector('svg').getBoundingClientRect();return {c:x.className.split(' ')[1]||'close',l:q.left,r:q.right,y:q.top,w:q.width,h:q.height,g:g.width,color:getComputedStyle(x).color}}).sort((a,b)=>a.l-b.l)}}'''
-ORDER = ['close', 'recipe-view-mode', 'recipe-keep-awake', 'recipe-open-recipes', 'recipe-kitchen-notes', 'recipe-reset', 'recipe-tips', 'recipe-settings-toggle']
+ORDER = ['close', 'recipe-view-mode', 'recipe-keep-awake', 'recipe-open-recipes', 'recipe-kitchen-notes', 'recipe-reset', 'recipe-settings-toggle']
 
 
 def run(browser, name):
@@ -32,12 +32,17 @@ def run(browser, name):
                           'instructions': '\n'.join(f'{i}. Cook part {i} for 5 minutes over medium heat, stirring until fragrant.' for i in range(1, 12))})
     ev('o=>mixT.add(o)', {'name': 'No Steps Rice', 'ingredients': ['1 cup rice'], 'instructions': ''})
     ev('n=>st.open(n)', NAME); p.wait_for_timeout(500)
-    icon, tip = p.locator('#recipeViewer .recipe-tips'), p.locator('#recipeViewer .recipe-instructions-pane .recipe-steps-tip')
-    assert icon.count() == 1 and icon.is_hidden() and tip.count() == 1
+    row = p.locator('.recipe-show-tips')
+
+    def there(tap=False):
+        p.locator('#recipeViewer .recipe-more:visible,#recipeViewer .recipe-collapsed-more:visible').first.click(); p.wait_for_timeout(400); got = row.count() == 1
+        row.click() if tap else p.go_back(); p.wait_for_timeout(500); return got
+    tip = p.locator('#recipeViewer .recipe-instructions-pane .recipe-steps-tip')
+    assert tip.count() == 1 and not there()
     p.get_by_role('button', name='Show recipe tools').click(); p.wait_for_timeout(300)
-    assert [i['c'] for i in ev(GEO)['icons']] == [x for x in ORDER if x != 'recipe-tips']
+    assert [i['c'] for i in ev(GEO)['icons']] == ORDER
     tip.locator('.tip-x').click(); p.wait_for_timeout(300)
-    assert tip.is_hidden() and icon.is_visible()
+    assert tip.is_hidden() and there()
     assert p.locator('#recipeViewer .recipe-section-head .tip-restore').count() == 0, 'no icon left on the Steps heading'
     for w in (320, 360, 412):
         p.set_viewport_size({'width': w, 'height': 780}); p.wait_for_timeout(200)
@@ -59,26 +64,21 @@ def run(browser, name):
             p.locator('#recipeViewer .recipe-view-mode').click(); p.wait_for_timeout(500)
         if mode == 'split':
             tip.locator('.tip-x').click(); p.wait_for_timeout(300)  # v993: split view has a tip of its own
-        assert icon.is_visible() and tip.is_hidden()
-        icon.click(); p.wait_for_timeout(1200)
-        assert tip.is_visible() and icon.is_hidden()
+        assert tip.is_hidden() and there(True)
+        p.wait_for_timeout(900)
+        assert tip.is_visible()
         assert tip.evaluate("e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+20,r.top+r.height/2);return e.contains(t)}"), mode + ': tip is in sight'
         shot('restored-' + mode)
         tip.locator('.tip-x').click(); p.wait_for_timeout(300)
-        assert icon.is_visible()
-    # A tab without steps has no tip, so no icon; going back brings it again
+        assert there()
+    # A tab without steps has no tip, so no row; going back brings it again
     ev('n=>st.tab(n)', 'No Steps Rice'); p.wait_for_timeout(500)
-    assert icon.is_hidden()
+    assert not there()
     ev('n=>st.tab(n)', NAME); p.wait_for_timeout(500)
-    assert not ev("document.querySelector('#recipeViewer .recipe-tips').hidden")
-    # An open settings panel takes the first tap, like the other icons
-    if p.get_by_role('button', name='Show recipe tools').is_visible():
-        p.get_by_role('button', name='Show recipe tools').click()
-    p.locator('#recipeViewer .recipe-settings-toggle').click(); icon.click(); p.wait_for_timeout(200)
-    assert tip.is_hidden() and p.locator('#recipeViewerSettings').is_hidden()
+    assert there()
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v925 Steps tip icon in the top bar', flush=True)
+    print('PASS', name, 'v925 Steps tip comes back from the three dots', flush=True)
 
 
 if __name__ == '__main__':

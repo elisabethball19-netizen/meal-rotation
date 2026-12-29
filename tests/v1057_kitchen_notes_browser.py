@@ -143,9 +143,9 @@ def run(b, base, name):
 
     # from a recipe, over it; the recipe stays
     ev("()=>{openRecipeViewer(meals.find(m=>m.ingredients?.length))}"); wait(600); ev('()=>{toggleRecipeHeaderCollapse(false)}'); wait(400); shot('11-recipe')
-    for tips in (False, True):
-        ev("on=>{document.querySelector('.recipe-tips').hidden=!on}", tips); edges = p.locator('.recipe-viewer-bar>.recipe-toolbar-icon:visible').evaluate_all('l=>l.map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.right,r.top]).sort((a,b)=>a[0]-b[0])')
-        assert len(edges) == 7 + tips and all(x[1] <= y[0] + .5 and x[2] == y[2] for x, y in zip(edges, edges[1:])) and edges[-1][1] <= 360, edges
+    for _ in (0,):
+        edges = p.locator('.recipe-viewer-bar>.recipe-toolbar-icon:visible').evaluate_all('l=>l.map(e=>e.getBoundingClientRect()).map(r=>[r.left,r.right,r.top]).sort((a,b)=>a[0]-b[0])')
+        assert len(edges) == 7 and all(x[1] <= y[0] + .5 and x[2] == y[2] for x, y in zip(edges, edges[1:])) and edges[-1][1] <= 360, edges
     p.locator('.recipe-kitchen-notes').tap(); wait(400); shot('12-list'); p.get_by_text('Chicken Internal Temps', exact=True).last.tap(); wait(600); shot('13-over-recipe'); assert p.locator('.kitchen-note-sheet').count(); swipe(); assert p.locator('.kitchen-note-sheet').count()
     p.go_back(); wait(500); p.locator('.recipe-kitchen-notes').tap(); wait(400); p.get_by_text('Safe cooking temperatures', exact=True).last.tap(); wait(600); assert p.locator('.kitchen-note-body').evaluate('e=>e.scrollHeight>e.clientHeight+20'); swipe()
     p.go_back(); wait(500); assert p.locator('#recipeViewer').count() and not p.locator('.kitchen-note-sheet').count(); p.locator('.recipe-kitchen-notes').tap(); wait(400); p.go_back(); wait(500); assert p.locator('#recipeViewer').count()

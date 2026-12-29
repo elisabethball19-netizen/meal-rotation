@@ -75,18 +75,17 @@ def run(browser, name):
     assert p.locator('[role=dialog][aria-label="Filter recipes"]').is_visible() and p.locator('.groups-page-filter').count() == 0
     p.evaluate('window.history.back()'); p.wait_for_timeout(400); p.locator('[data-recipes-tab=groups]').click(); p.wait_for_timeout(300)
     assert visible(p) == before and p.locator('.groups-page-search').count() == 1
-    # v873: no (i) in the header; Show tips is in ⋯ once a tip is hidden, and brings it back
-    assert p.locator('.master-categories-heading .page-tips-restore').count() == 0
+    # S387: no (i) in the header and no row in ⋯; Show tips is the first row in Help, and brings a closed tip back
+    assert p.locator('.master-categories-heading [aria-label="Show tips"]').count() == 0
     p.get_by_label('More options for Recipes').click(); p.wait_for_timeout(300)
-    assert p.get_by_role('button', name='Show tips').count() == 0, 'nothing hidden yet'
+    assert p.get_by_role('button', name='Show tips').count() == 0
     p.keyboard.press('Escape'); p.wait_for_timeout(300)
     if p.locator('.bottom-sheet').count(): p.go_back(); p.wait_for_timeout(300)
     t = p.locator('.master-categories > .page-tip')
     if t.count():
         t.get_by_role('button').first.click(); p.wait_for_timeout(300); assert p.locator('.master-categories > .page-tip').count() == 0
-        assert p.locator('.master-categories-heading .page-tips-restore').count() == 0
-        p.get_by_label('More options for Recipes').click(); p.wait_for_timeout(300)
-        p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
+        p.locator('#help').click(); p.wait_for_timeout(300)
+        p.locator('.help-tips-row').click(); p.wait_for_timeout(500)
         assert p.locator('.master-categories > .page-tip').count() == 1, 'tip restored'
     # D15: rounded press shade
     btn = p.locator('.master-category-title').first; bb = btn.bounding_box()
