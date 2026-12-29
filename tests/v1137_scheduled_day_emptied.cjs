@@ -1,5 +1,5 @@
 /* S390: a recipe scheduled by hand and taken off with Empty day does not come back next week; the day's usual meal does. Meals from the rotation, swapped and pinned ones still return.
-   Both app files. Run: NODE_PATH=$(npm root -g) node tests/v1135_scheduled_day_emptied.cjs */
+   Both app files. Run: NODE_PATH=$(npm root -g) node tests/v1137_scheduled_day_emptied.cjs */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const R=path.resolve(__dirname,'..'),TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'};
 const server=http.createServer((q,r)=>{const f=path.join(R,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}

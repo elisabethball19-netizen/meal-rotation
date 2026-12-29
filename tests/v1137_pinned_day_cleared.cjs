@@ -1,5 +1,5 @@
 /* S389: a pinned meal on a day with no meal group is off for one week only, however its day is emptied, and Start next week says so.
-   Both app files at 360px. Run: NODE_PATH=$(npm root -g) node tests/v1135_pinned_day_cleared.cjs [shots-dir]; ONLY=wholeTrip runs one kind */
+   Both app files at 360px. Run: NODE_PATH=$(npm root -g) node tests/v1137_pinned_day_cleared.cjs [shots-dir]; ONLY=wholeTrip runs one kind */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const R=path.resolve(__dirname,'..'),shots=process.argv[2];
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'};
