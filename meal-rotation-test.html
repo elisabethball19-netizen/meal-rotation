@@ -4383,6 +4383,11 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 .ai-job-card.open[data-ai-card="idea"] .ai-job-card-head{border-image:linear-gradient(#0001,#0001) 1}
 .bottom-sheet .keep-meal-choice+.keep-meal-choice{border-image:linear-gradient(#e6e8eb,#e6e8eb) 1}
 /* end S386 */
+
+/* S394: split view's scroll bar sits in the page's side margin, clear of the words and timer icons (phones draw it over the content, so scrollbar-gutter keeps no room) */
+#recipeViewer.recipe-split .recipe-pane,#editorStepLinker .recipe-pane{margin-right:-12px;padding-right:12px}
+#recipeViewer.recipe-split.recipe-landscape .recipe-ingredients-pane{margin-right:0;padding-right:12px}
+/* end S394 */
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
