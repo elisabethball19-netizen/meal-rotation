@@ -76,7 +76,7 @@ def run(browser, name):
 
     # from Help: the page shows first, then the tip; ends where it was opened
     before, was = kept(), state()
-    p.locator('#help').click(); wait(); rows = p.locator('.help-tour-row').all_inner_texts(); assert rows[0] == 'A quick look around' and 'Cooking from a recipe' in rows, rows
+    p.locator('#help').click(); wait(); rows = p.locator('.help-tours .help-tour-row').all_inner_texts(); assert rows[0] == 'A quick look around' and 'Cooking from a recipe' in rows, rows
     p.locator('.help-tour-row', has_text='Cooking from').click(); wait(500); assert p.locator('.meal-tour-recipe').count() == 1 and p.locator('.meal-tour-waiting').count() == 1, 'the page for a second first'
     still(); n = int(count.inner_text().split()[-1]); assert n >= 4; walk('tap', [NEAR, FAR][n == 6], 'help'); p.locator('.onboarding-next').click(); wait(500)
     assert tour.count() == 0 and p.locator('#recipeViewer').count() == 0 and kept() == before, 'help'
@@ -100,15 +100,19 @@ def run(browser, name):
     p.get_by_role('button', name='End tutorial').click(); wait(); assert state() == was; close_recipe(); ev("recipeViewPrefs.autoCompleteIngredients=true;recipeViewPrefs.mode='full'")
 
     # tips: closed one by one, brought back together, split view has its own
-    top, steps, split = [p.locator('#recipeViewer [data-recipe-tip=%s]' % k) for k in ('recipe-top-tip', 'recipe-steps-tip', 'recipe-split-tip')]; restore = p.locator('#recipeViewer .recipe-tips')
+    top, steps, split = [p.locator('#recipeViewer [data-recipe-tip=%s]' % k) for k in ('recipe-top-tip', 'recipe-steps-tip', 'recipe-split-tip')]
+    # S387: Show tips is in the recipe's three dots, there only while a tip is closed
+    def restore(tap=False):
+        p.locator('#recipeViewer .recipe-more:visible,#recipeViewer .recipe-collapsed-more:visible').first.click(); wait(400); row = p.locator('.recipe-show-tips'); there = row.count() == 1
+        row.click() if tap else p.go_back(); wait(600); return there
     open_recipe(); assert top.is_visible() and steps.is_visible() and split.count() == 0
     top.locator('.tip-x').click(); wait(); assert not top.is_visible() and steps.is_visible() and p.locator('.recipe-top-tip').bounding_box() is None
     close_recipe(); open_recipe(); assert not top.is_visible() and steps.is_visible()
-    p.get_by_role('button', name='Show recipe tools').click(); wait(); restore.click(); wait(500); assert top.is_visible() and steps.is_visible() and restore.is_hidden()
-    p.get_by_role('button', name='Show recipe tools').click(); wait(); assert not top.is_visible() and restore.is_hidden(), 'the tools are open: that tip is not needed'
+    p.get_by_role('button', name='Show recipe tools').click(); wait(); restore(True); assert top.is_visible() and steps.is_visible() and not restore()
+    p.get_by_role('button', name='Show recipe tools').click(); wait(); assert not top.is_visible() and not restore(), 'the tools are open: that tip is not needed'
     p.locator('.recipe-view-mode').click(); wait(400); assert split.is_visible() and steps.count() == 0 and len(tips()) == 1
-    split.locator('.tip-x').click(); wait(); assert not split.is_visible() and restore.is_visible()
-    p.locator('.recipe-view-mode').click(); wait(400); assert steps.is_visible() and restore.is_hidden(); close_recipe()
+    split.locator('.tip-x').click(); wait(); assert not split.is_visible() and restore()
+    p.locator('.recipe-view-mode').click(); wait(400); assert steps.is_visible() and not restore(); close_recipe()
     recipe(instructions=['Serve.']); open_recipe(); assert 'timer' not in steps.inner_text() and steps.locator('svg').count() == 1; close_recipe()
 
     # no recipe with steps at all

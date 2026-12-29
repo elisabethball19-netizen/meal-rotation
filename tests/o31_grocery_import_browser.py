@@ -58,15 +58,15 @@ def run(browser, name):
     before = ev('o31.items()')
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
     assert title == ['Choose meals', 'More grocery options'], title  # v1042: the + floats at the bottom right: tips and Import a list left the title row
-    # v864: Show tips is in the ⋯ menu, muted until a Groceries tip is closed
-    p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
-    assert p.get_by_role('button', name='Show tips').is_disabled(); p.get_by_label('Close grocery options').click(); p.wait_for_timeout(400)
+    # S387: Show tips is the first row in Help, muted until a Groceries tip is closed
+    p.locator('#help').click(); p.wait_for_timeout(300)
+    assert p.locator('.help-tips-row').is_disabled(); p.locator('[aria-label=Close]').last.click(); p.wait_for_timeout(400)
     tipx = p.locator('#list').get_by_role('button', name='Hide this tip').first
     assert tipx.count() == 1, 'the Groceries tip is shown'
     if tipx.count():
         tipx.click(); p.wait_for_timeout(400)
-        p.get_by_label('More grocery options').click(); p.wait_for_timeout(400)
-        p.screenshot(path=str(OUT / (tag + '-menu-tips.png'))); p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
+        p.locator('#help').click(); p.wait_for_timeout(300)
+        p.screenshot(path=str(OUT / (tag + '-menu-tips.png'))); p.locator('.help-tips-row').click(); p.wait_for_timeout(500)
         assert p.locator('#list').get_by_role('button', name='Hide this tip').count() >= 1, 'tip back'
     # v864: the + pop-up holds Import a list (not when editing an item)
     p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
@@ -159,7 +159,7 @@ def run(browser, name):
     p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
     p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     assert tip.count() == 0, 'stays closed'; p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
-    p.get_by_label('More grocery options').click(); p.wait_for_timeout(400); p.get_by_role('button', name='Show tips').click(); p.wait_for_timeout(500)
+    p.locator('#help').click(); p.wait_for_timeout(300); p.locator('.help-tips-row').click(); p.wait_for_timeout(500)
     p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     assert tip.count() == 1, 'Show tips brings it back'; p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click()
     assert not errors, errors

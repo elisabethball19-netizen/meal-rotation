@@ -703,51 +703,56 @@ function appendSetupBanner(parent){
  const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='×';close.onclick=()=>{setSetupStage('done');hint.remove()};
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }
-// v839 (O27): page tips. The x hides a tip everywhere at once; the page title's tips icon brings that page's tips back.
-const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-pick-tip','meals-adjust-tip','side-mix-tip'],groups:['groups-sections-tip','groups-paused-tip','groups-notes-tip'],groceries:['grocery-shop-ahead-tip','grocery-all-tip','grocery-import-tip']};
+// v839 (O27): page tips. The x hides a tip everywhere at once; Help's first row brings the tips of the page she is on back (S387).
+const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-pick-tip','meals-adjust-tip','side-mix-tip'],groups:['groups-sections-tip','groups-paused-tip'],notes:['groups-notes-tip'],groceries:['grocery-shop-ahead-tip','grocery-all-tip','grocery-import-tip']};
 function pageTipHidden(id){return !!readHiddenTips()[id]}
-function pageTipsAnyHidden(page){return (PAGE_TIP_IDS[page]||[]).some(id=>pageTipHidden(id)&&id!==(appPlansMeals()?'meals-pick-tip':'meals-rotation-tip')&&(id!=='groups-paused-tip'||appPlansMeals()))}
-function syncPageTipRestore(page){const any=pageTipsAnyHidden(page)||(page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden());document.querySelectorAll('[data-tips-page="'+page+'"]').forEach(b=>{b.hidden=!any})}
-function pageTip(id,page,lines,inCard=false){
+function pageTipsAnyHidden(page){return page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden()||(PAGE_TIP_IDS[page]||[]).some(id=>pageTipHidden(id)&&id!==(appPlansMeals()?'meals-pick-tip':'meals-rotation-tip')&&(id!=='groups-paused-tip'||appPlansMeals()))}
+/* S387: the tips that belong to the page she is on; '' where there are none (Menu, All recipes, Ask AI) */
+function currentTipsPage(){return !showTop?({groups:'groups',notes:'notes'})[recipesTab()]||'':aiTabActive||allMealsActive?'':groceryTabActive?'groceries':'meals'}
+function pageTip(id,lines,inCard=false){
  if(pageTipHidden(id))return null;
  const tip=document.createElement(inCard?'div':'aside');tip.className=inCard?'side-state-note page-tip':'onboarding-hint page-tip';tip.dataset.pageTip=id;
  const text=document.createElement(inCard?'span':'p');if(!inCard)text.className='onboarding-hint-copy';
  lines.forEach((line,i)=>{if(i)text.append(document.createElement('br'));for(const part of [].concat(line)){if(typeof part==='string'||part instanceof Node)text.append(part);else{/* v842: a section name looks like its heading */const s=document.createElement(part.bold?'b':'span');if(!part.bold)s.className='tip-section-name';s.textContent=part.bold||part.section;text.append(s)}}});
  const close=document.createElement('button');close.type='button';close.className=inCard?'side-state-note-close':'onboarding-dismiss';close.setAttribute('aria-label','Hide this tip');close.textContent='\u00d7';
- close.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);document.querySelectorAll('[data-page-tip="'+id+'"]').forEach(x=>x.remove());syncPageTipRestore(page)};
+ close.onclick=e=>{e.preventDefault();e.stopPropagation();const map=readHiddenTips();map[id]=true;writeHiddenTips(map);document.querySelectorAll('[data-page-tip="'+id+'"]').forEach(x=>x.remove())};
  tip.append(text,close);return tip;
 }
-function pageTipsRestoreButton(page){const b=document.createElement('button');b.type='button';b.className='iconbtn page-tips-restore';setIconButton(b,'tip','Show tips');b.dataset.tipsPage=page;b.hidden=!pageTipsAnyHidden(page);b.onclick=()=>showPageTips(page);return b}
-function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render()}
+/* S387 (her ask 2026-12-28 5:15 PM): the first row in Help instead of an (i) on every page; muted while no tip of this page is closed */
+function pageTipsHelpRow(closeHelp){
+ const page=currentTipsPage();if(!page)return null;
+ const b=document.createElement('button');b.type='button';b.className='help-tour-row help-tips-row';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.tip+'</svg><span>Show tips for this page</span>';b.disabled=!pageTipsAnyHidden(page);b.onclick=()=>{closeHelp();showPageTips(page)};return b;
+}
+function showPageTips(page){const map=readHiddenTips();for(const id of PAGE_TIP_IDS[page]||[])delete map[id];writeHiddenTips(map);if(page==='meals'&&typeof setSideTipsHidden==='function')setSideTipsHidden(false);render();window.scrollTo(0,0);if(!document.querySelector('#list [data-page-tip]'))aiToast('Tips are back on.')/* the closed one shows somewhere else, like the + window */}
 function appendMealsTip(list){if(!meals.some(m=>m.cat&&m.cat!=='Sides'))return;
- if(!appPlansMeals()){/* O38, S383 */const own=pageTip('meals-pick-tip','meals',[['Tap an empty day to choose a meal.'],[{bold:'Tap a meal\u2019s name to open its recipe.'}]]);if(own)list.append(own);return}
- const tip=pageTip('meals-rotation-tip','meals',[[{bold:'Tap a meal\u2019s name to open its recipe.'},' Tap its arrow to change it, scale it or add a side.'],'Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
+ if(!appPlansMeals()){/* O38, S383 */const own=pageTip('meals-pick-tip',[['Tap an empty day to choose a meal.'],[{bold:'Tap a meal\u2019s name to open its recipe.'}]]);if(own)list.append(own);return}
+ const tip=pageTip('meals-rotation-tip',[[{bold:'Tap a meal\u2019s name to open its recipe.'},' Tap its arrow to change it, scale it or add a side.'],'Tap a weekday on the left to change its groups.']);if(tip)list.append(tip)}
 // v839 (O27), O36: the recipe page's tips. One at the top while the tools are closed, and one under Steps; split view has its own there.
-// v925 (her mark-up 2026-12-22): the restore icon sits in the recipe top bar, between Reset and Settings; tapping it also scrolls to the tip when it is out of sight.
+// v925 (her mark-up 2026-12-22): Show tips also scrolls to the tip when it is out of sight. S387: it is in the recipe's three dots, there while a tip is closed.
 const RECIPE_TIP_IDS=['recipe-top-tip','recipe-steps-tip','recipe-split-tip'];
 function recipeTip(host,id,parts){
  const p=document.createElement('p');p.className='recipe-steps-tip';p.dataset.recipeTip=id;
  for(const part of parts)p.append(typeof part==='string'&&part.startsWith('*')?recipeTipIcon(part.slice(1)):part);
- dismissibleTip(host,p,id,[],syncRecipeTips);host.querySelector(':scope>.tip-restore')?.remove();return p;
+ dismissibleTip(host,p,id);host.querySelector(':scope>.tip-restore')?.remove();return p;
 }
 function recipeTipIcon(kind){const b=document.createElement('button');if(kind==='down')b.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';else setRecipeToolbarIcon(b,kind,'');return tourIcon(kind==='down'?'the arrow':'the timer',b.querySelector('svg'))}
-function syncRecipeTips(){const view=recipeViewer;if(!view?.tipsButton)return;view.tipsButton.onclick=showRecipeTips;view.tipsButton.hidden=![...view.content.querySelectorAll('[data-recipe-tip]')].some(tip=>pageTipHidden(tip.dataset.recipeTip))}
+function recipeTipsHidden(view){return [...view.content.querySelectorAll('[data-recipe-tip]')].some(tip=>pageTipHidden(tip.dataset.recipeTip))}
 function showRecipeTips(){
  const view=recipeViewer,map=readHiddenTips(),top=map['recipe-top-tip'];if(!view)return;for(const id of RECIPE_TIP_IDS)delete map[id];writeHiddenTips(map);
- view.content.querySelectorAll('[data-recipe-tip]').forEach(tip=>{tip.hidden=false});syncRecipeTips();if(top)toggleRecipeHeaderCollapse(true);/* that tip is only there while the tools are closed */
+ view.content.querySelectorAll('[data-recipe-tip]').forEach(tip=>{tip.hidden=false});if(top)toggleRecipeHeaderCollapse(true);/* that tip is only there while the tools are closed */
  const p=view.content.querySelector('.recipe-section-head~.recipe-steps-tip'),pane=p?.parentElement;if(!pane)return;
- const r=p.getBoundingClientRect(),from=Math.max(view.tipsButton.parentElement.getBoundingClientRect().bottom,pane.getBoundingClientRect().top),to=Math.min(innerHeight,pane.getBoundingClientRect().bottom);if(r.top<from||r.bottom>to)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ const r=p.getBoundingClientRect(),from=Math.max(view.close.parentElement.getBoundingClientRect().bottom,pane.getBoundingClientRect().top),to=Math.min(innerHeight,pane.getBoundingClientRect().bottom);if(r.top<from||r.bottom>to)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function appendRecipeTopTip(dest){
  if(tourStaging||recipeViewer?.linkEdit)return;
  const host=document.createElement('div'),go=document.createElement('button');host.className='recipe-top-tip';go.type='button';go.className='recipe-tip-tour';go.textContent='Show me around';go.onclick=()=>startMealTour('recipe');
- dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view and keeping your screen on, or ⋯ for Scale and more. ',go]));syncRecipeTips();
+ dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view and keeping your screen on, or ⋯ for Scale and more. ',go]));
 }
 function appendRecipeStepsTip(dest,timers=true){
  const head=dest.lastElementChild;if(tourStaging||!head||!head.classList.contains('recipe-section-head'))return;
  const p=recipeViewingMode()==='split'?recipeTip(head,'recipe-split-tip',['Drag the line to give either part more room. Wrong ingredients turning gray? Hold the step to choose the right ones.'])
   :recipeTip(head,'recipe-steps-tip',['Tap a step when it’s done.',...(timers?[' Tap ','*timer',' to start its timer.']:[])]);
- dest.append(p);syncRecipeTips();
+ dest.append(p);
 }
 // v839 (O27): about a week after first use, one reminder to save a backup. Shown once; never on top of another pop-up.
 const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
