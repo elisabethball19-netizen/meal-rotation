@@ -54,22 +54,14 @@ def run(browser, name):
         p.wait_for_timeout(100)
     rows.first.click(force=True)
     p.wait_for_timeout(150)
-    assert todo.count() == 1, 'box stays'
+    assert todo.count() == 1, 'the last tick shows for a moment'
     p.wait_for_timeout(1400)
-    # v614: it no longer fades away; ticked tasks stay greyed until she closes the box for the day
-    assert p.locator('#todaysTodo').count() == 1, 'box stays when all ticked'
-    assert p.locator('#todaysTodo .make-ahead-reminder').count() == 0, 'eye is off: ticked tasks stay hidden'
-    p.locator('#todaysTodo .todo-completed-toggle').click(); p.wait_for_timeout(200)
-    assert p.locator('#todaysTodo input:checked').count() >= 1, 'eye on: ticked tasks show greyed'
-    p.locator('#todaysTodo').screenshot(path='/tmp/v613/todo-all-done-' + name.split('.')[0] + '.png')
-    close = p.locator('#todaysTodo .todo-close-toggle')
-    assert close.count() == 1, 'close button appears once everything is ticked'
-    close.click(); p.wait_for_timeout(300)
-    assert p.locator('#todaysTodo').count() == 0, 'closing hides the box for today'
+    # S385: completed to-dos are hidden here, so a finished list has nothing to show and goes away (v1131_todo_auto_close has the rest)
+    assert p.locator('#todaysTodo').count() == 0, 'finished list goes away'
     assert 'caught up' not in p.locator('#list').inner_text().lower()
     assert not errors, errors
     c.close()
-    print('PASS', name, 'batch 7: Week no outside list/divider/no navigation, To-Do collapse persisted, final-task stays until closed', flush=True)
+    print('PASS', name, 'batch 7: Week no outside list/divider/no navigation, To-Do collapse persisted, finished list goes away', flush=True)
 
 
 if __name__ == '__main__':
