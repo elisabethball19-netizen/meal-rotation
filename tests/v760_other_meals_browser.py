@@ -67,7 +67,7 @@ with sync_playwright() as pw:
         # S113: a typed item opens to Groceries and Ask AI; its own ingredient list joins the grocery list
         p.locator('.extra-meal-row').first.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400)
         tl = p.locator('.extra-meal-row').first.locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
-        assert tl == ['Edit side', 'Groceries', 'Pin'], tl  # v767: a simple side's actions plus Pin
+        assert tl == ['Edit side', 'Groceries', 'Pin', 'Skip meal'], tl  # v767: a simple side's actions plus Pin
         p.evaluate("()=>h760.setIngredients('Friday dessert: chocolate chip cookies')"); p.wait_for_timeout(300)
         names = {g['name'] for g in p.evaluate('h760.groceries()')}; assert 'Friday dessert: chocolate chip cookies' in names, names
         p.evaluate("()=>h760.setIngredients(null)"); p.evaluate('h760.week()'); p.wait_for_timeout(300)

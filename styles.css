@@ -4275,7 +4275,6 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .ingredient-as-written{color:#626262;white-space:nowrap}.cooking-complete .ingredient-as-written{color:inherit}
 /* v1002 (O39): Open recipe leads every action grid; the whole name line opens the recipe; the import row waits at the bottom of every saved recipe (v1049) */
 body .shared-meal-action-grid>button[aria-label="Open recipe"],body .group-inline-actions.shared-meal-action-grid>button[aria-label="Open recipe"]{order:0!important}
-/* S397 (her note 2026-12-29 6:53 AM): on an Other meal Skip meal comes and goes with the pin, so it is last and Pin / Unpin and the rest never move */body:not(.hide-action-labels) .extra-meals-card .shared-meal-action-grid:not(.group-inline-actions)>button:is([aria-label="Skip meal"],[aria-label="Restore meal"]){order:8}
 .name-line-opens{cursor:pointer}
 #mealBottomNav .add-recipe-fab{position:absolute;right:14px;bottom:calc(100% + 13px);width:44px;height:44px;min-width:44px;min-height:44px;padding:9px!important;border:1px solid #cbd2d9!important;border-radius:11px;background:#fff!important;box-shadow:0 4px 14px #0006,0 1px 4px #0003!important;color:#333!important;display:grid;place-items:center}/* v1013 (her ask 2026-12-25 10:46 PM): white, a heavier shadow makes it stand out */
 body:has(.grocery-pick-bar:not([hidden])) #mealBottomNav .add-recipe-fab{visibility:hidden}/* v1042: steps aside for the bar of picked items */

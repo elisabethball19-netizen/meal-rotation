@@ -32,8 +32,8 @@ with sync_playwright() as pw:
         def skip(i, how): btn(i, 'Skip meal').click(); p.wait_for_timeout(300); dialog.get_by_role('button', name=how, exact=True).click(); p.wait_for_timeout(500)
         assert set(p.evaluate('h1139.bought()')) == {'a', 'b'}
         toggle('a'); order = row('a').locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.textContent.trim())'); print(order)
-        assert order[-3:] == ['Unpin', 'Adjust', 'Skip meal'], order
-        # S397: pinning and unpinning moves no button, labels on and off, recipe and typed meal
+        assert order[-3:] == ['Unpin', 'Skip meal', 'Adjust'], order
+        # S397, S398: pinning and unpinning moves, adds and removes no button, labels on and off, recipe and typed meal
         spots = lambda i: row(i).evaluate("r=>{const o=r.getBoundingClientRect();return Object.fromEntries([...r.querySelectorAll('.side-action-grid>button')].map(b=>{const q=b.querySelector('svg').getBoundingClientRect(),n=(b.getAttribute('aria-label')||b.textContent).trim().replace('Unpin','Pin');return [n,[Math.round(q.left-o.left),Math.round(q.top-o.top)]]}))}")
         for icons in (False, True):
             p.evaluate('h1139.icons(%s)' % str(icons).lower()); p.wait_for_timeout(300)
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
                 if row(i).locator('.side-action-grid').count() == 0: toggle(i)
                 on = spots(i); row(i).locator('.extra-meal-pin-action').click(); p.wait_for_timeout(300); off = spots(i)
                 p.screenshot(path=str(OUT / ('%s-pin-%s-%s.png' % (tag, i, icons))))
-                assert 'Skip meal' in on and on.pop('Skip meal') and on == off, (icons, i, on, off)
+                assert 'Skip meal' in on and on == off, (icons, i, on, off)
                 row(i).locator('.extra-meal-pin-action').click(); p.wait_for_timeout(300)
         p.evaluate('h1139.icons(false)'); toggle('a')
         # Cancel, and phone Back, change nothing
@@ -70,8 +70,14 @@ with sync_playwright() as pw:
         p.screenshot(path=str(OUT / (tag + '-3-typed.png'))); toggle('b'); p.screenshot(path=str(OUT / (tag + '-4-closed.png')))
         toggle('a'); p.evaluate('h1139.icons(true)'); p.wait_for_timeout(300); p.screenshot(path=str(OUT / (tag + '-5-icons.png'))); p.evaluate('h1139.icons(false)'); p.wait_for_timeout(300)
         btn('a', 'Restore meal').click(); p.wait_for_timeout(500); assert skips() == [None, 'until'] and set(p.evaluate('h1139.bought()')) == {'a'} and 'added to shopping list' in row('a').inner_text()
-        # unpinned: no Skip meal; unpinning a skipped one keeps Restore meal
-        btn('a', 'Unpin').click(); p.wait_for_timeout(400); assert btn('a', 'Skip meal').count() == 0 and btn('a', 'Pin').count() == 1
+        # S398: one that isn't pinned can be skipped too; 'until' keeps it over the new week, 'week' and restored ones leave with it
+        toggle('a') if btn('a', 'Unpin').count() == 0 else None
+        btn('a', 'Unpin').click(); p.wait_for_timeout(400)
+        skip('a', 'Until I restore it'); assert 'until you restore it' in row('a').inner_text() and p.evaluate('h1139.bought()') == []
+        p.evaluate('h1139.roll()'); p.wait_for_timeout(300); assert skips() == ['until', 'until'] and not p.evaluate('h1139.list()')[0].get('pinned')
+        btn('a', 'Restore meal').click(); p.wait_for_timeout(400); assert p.evaluate('h1139.bought()') and btn('a', 'Skip meal').count() == 1
+        skip('a', 'Just this week'); assert 'this week.' in row('a').inner_text() and 'comes back' not in row('a').inner_text() and p.evaluate('h1139.bought()') == []
+        p.evaluate('h1139.roll()'); p.wait_for_timeout(300); assert [x['id'] for x in p.evaluate('h1139.list()')] == ['b']
         # backup check: good values pass, a broken one is refused
         ok = p.evaluate("['week','until','x',true].map(h1139.check)")
         assert ok == [True, True, 'Invalid other meals', 'Invalid other meals'], ok; assert e == [], e

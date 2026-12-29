@@ -2817,7 +2817,7 @@ function removeExtraMeal(plan,item){
  if(typeof showServingUndoToast==='function')showServingUndoToast(extraMealName(item)+' removed');
 }
 function toggleExtraMealPin(plan,item){extraMealsSnapshot();const list=extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const next={...x};if(next.pinned)delete next.pinned;else next.pinned=true;return next});saveExtraMeals(plan,list);renderList({readOnly:true})}
-/* S393 (her ask 2026-12-28 6:49 PM): skip a pinned Other meal, with Skip side's window. item.skipped='week' ends on Start next week, 'until' lasts until Restore meal.
+/* S393 (her ask 2026-12-28 6:49 PM): skip an Other meal, with Skip side's window. item.skipped='week' ends on Start next week, 'until' lasts until Restore meal (also on one that isn't pinned: it stays, crossed out, S398).
    A skipped meal keeps its pin and place, shows struck through, and its groceries (and its group's extras) stay off the Shopping List. */
 let extraMealRestored=null;
 function setExtraMealSkip(plan,item,skipped){
@@ -2827,18 +2827,18 @@ function setExtraMealSkip(plan,item,skipped){
 function extraMealSkipButton(plan,item){
  const redraw=()=>renderList({readOnly:true});
  if(item.skipped)return makeServingButton('Restore meal','restore-meal',()=>{keepPlanCardScroll();setExtraMealSkip(plan,item,null);redraw()});
- return item.pinned?makeServingButton('Skip meal','skip-meal',()=>openSkipChoice(extraMealName(item),['Just this week',()=>setExtraMealSkip(plan,item,'week')],()=>setExtraMealSkip(plan,item,'until'),redraw)):null;/* one that isn't pinned leaves with the week anyway; its X takes it off */
+ return makeServingButton('Skip meal','skip-meal',()=>openSkipChoice(extraMealName(item),['Just this week',()=>setExtraMealSkip(plan,item,'week')],()=>setExtraMealSkip(plan,item,'until'),redraw));/* S398: on every one, pinned or not, so no button comes, goes or moves when pinning */
 }
 function extraMealSkipNote(item){
  const kind=item.skipped?'cleared':extraMealRestored===item.id?'restored':'',key=kind==='cleared'?'side-cleared-note':'side-restored-note';if(!kind||readHiddenTips()[key])return null;
  const note=document.createElement('div');note.className='side-state-note';note.dataset.kind=kind;const text=document.createElement('span'),name=extraMealName(item);
- text.textContent=kind==='restored'?name+' ingredients added to shopping list.':item.skipped==='until'&&item.pinned?name+' ingredients will not be added to your weekly shopping list until you restore it.':name+' ingredients will not be added to your shopping list this week.'+(item.pinned?' It comes back next week.':'');
+ text.textContent=kind==='restored'?name+' ingredients added to shopping list.':item.skipped==='until'?name+' ingredients will not be added to your weekly shopping list until you restore it.':name+' ingredients will not be added to your shopping list this week.'+(item.pinned?' It comes back next week.':'');
  const x=document.createElement('button');x.type='button';x.className='side-state-note-close';x.textContent='\u00d7';x.setAttribute('aria-label','Close note');x.onclick=e=>{e.preventDefault();e.stopPropagation();setSideTipsHidden(true,key)};note.append(text,x);return note;
 }
 /* Start next week: unpinned extras clear; pinned ones stay, and their groceries come back with the new week */
 function rollExtraMeals(plans){
  let changed=false;
- for(const plan of plans){const list=extraMeals(plan);if(!list.length)continue;const keep=list.filter(x=>x.pinned&&(x.name||extraMealRecipe(x))).map(x=>{if(x.skipped!=='week')return x;const next={...x};delete next.skipped;return next});if(keep.length)plan.extraMealsV1=keep;else delete plan.extraMealsV1;changed=true}
+ for(const plan of plans){const list=extraMeals(plan);if(!list.length)continue;const keep=list.filter(x=>(x.pinned||x.skipped==='until')&&(x.name||extraMealRecipe(x))).map(x=>{if(x.skipped!=='week')return x;const next={...x};delete next.skipped;return next});if(keep.length)plan.extraMealsV1=keep;else delete plan.extraMealsV1;changed=true}
  if(!changed)return;saveActiveMealPlan(false);persist();
 }
 /* S108: hold a row, then drag it up or down (same hold-and-drag look as the Meal Groups lists) */
@@ -2874,13 +2874,13 @@ function appendExtraMealsCard(list,plan){
   const on=!!item.pinned,pin=makeServingButton(on?'Unpin':'Pin','rename',()=>toggleExtraMealPin(plan,item));pin.classList.add('extra-meal-pin-action');pin.setAttribute('aria-pressed',String(on));{const svg=pin.querySelector('svg');if(svg)svg.outerHTML=pinSvgMarkup(on,22)}
   const x=document.createElement('button');x.type='button';x.className='iconbtn inline-side-trash extra-meal-remove';setIconButton(x,'cancel','Remove '+extraMealName(item));x.onclick=e=>{e.preventDefault();e.stopPropagation();keepPlanCardScroll();removeExtraMeal(plan,item)};
   if(editing){/* S120: while renaming, the pin turns into a check that saves */const ok=document.createElement('button');ok.type='button';ok.className='iconbtn extra-meal-pin extra-meal-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();name.dispatchEvent(new Event('blur'))};heading.append(ok,x)}else if(open)heading.append(x);else if(on){/* v767 (her request 07:44): a pinned meal shows a filled pin at the far right while closed; an unpinned one shows nothing */const mark=document.createElement('button');mark.type='button';mark.className='extra-meal-pin-mark';mark.setAttribute('aria-label','Unpin '+(item.name||'meal'));mark.innerHTML=pinSvgMarkup(true,20);/* v779 (her 10:35): tap the pin to unpin without opening the row */mark.onclick=e=>{e.preventDefault();e.stopPropagation();toggleExtraMealPin(plan,item);clearUndoNote()};heading.append(mark)}row.append(heading);
-  if(open&&!meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';grid.append(makeServingButton('Edit side','rename',renameThis),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),...[pin,skip].filter(Boolean));/* v764 (S117): exactly a simple side's actions */body.append(grid);if(skipNote)body.append(skipNote);row.append(body)}/* S113 */
+  if(open&&!meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';grid.append(makeServingButton('Edit side','rename',renameThis),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),pin,skip);/* v764 (S117): exactly a simple side's actions */body.append(grid);if(skipNote)body.append(skipNote);row.append(body)}/* S113 */
   if(open&&meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';
    /* same order as the week card without Change and Skip: labelled Edit, Groceries / Scale, Ask AI / Favorite, Adjust; icons-only Edit, Groceries, Ask AI / Scale, Favorite, Adjust */
    const scale=makeServingButton('Scale','scale',()=>openExtraMealScale(plan,item)),ai=typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null;
    const [,adjust]=servingPersonalButtons(meal),labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
    grid.append(makeServingButton('Open recipe','book',()=>openRecipeViewer(meal)),makeServingButton('Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),...(labelled?[scale,ai]:[ai,scale]).filter(Boolean));
-   grid.append(...[pin,adjust,skip].filter(Boolean));/* S397: Skip meal last, so pinning moves nothing *//* v767 (her decision 07:42): no Favorite on Other meals (favorites are for rotation scheduling); Pin takes its place */
+   grid.append(pin,skip,adjust);/* v767 (her decision 07:42): no Favorite on Other meals (favorites are for rotation scheduling); Pin takes its place */
    if(typeof groupServingSideDetails==='function')body.append(groupServingSideDetails(meal));/* times and Last cooked, like a side */
    if(extraScale(item)!==1){const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='Scaled '+extraScale(item)+'×';body.append(note)}
    body.append(grid);if(skipNote)body.append(skipNote);row.append(body)}
