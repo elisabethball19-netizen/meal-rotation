@@ -40,7 +40,7 @@ def run(browser, name):
     p.locator('.grocery-hide-checked').click(); p.wait_for_timeout(300); assert 'Frozen' not in heads()
     p.locator('.grocery-hide-checked').click(); p.wait_for_timeout(300); assert 'Frozen' in heads()
     # S285, S384: the Hide checked switch shows only while something is ticked, live, without moving the filter; what is hidden can always come back
-    switch, funnel = p.locator('.grocery-hide-checked'), p.locator('.grocery-choose-meals')
+    switch, funnel = p.locator('.grocery-hide-checked'), p.locator('[aria-label="More grocery options"]')
     for view in ('Group by meal', 'Show as one list'):
         assert switch.is_visible(); at = funnel.bounding_box()['x']
         p.locator('[data-manual-id=a] input').click(); p.wait_for_timeout(150); assert switch.is_hidden() and funnel.bounding_box()['x'] == at, view

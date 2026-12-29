@@ -964,7 +964,7 @@ function tourText(text,names=false){
  return p}
 /* pages like Ask AI put the cursor in a search box when they open; the tutorial keeps it, so no keyboard comes up */
 document.addEventListener('focusin',e=>{if(mealTour&&!tourStaging&&!mealTour.overlay.contains(e.target))document.getElementById('mealTourTitle')?.focus({preventScroll:true})});
-function resetTourPages(){aiTastesOpen=aiPasteOpen=false;aiOpenCard=null;aiCardRecipe=null;aiOpenCardTouched=true;expandedGroupRecipe=null;expandedGrocerySources.clear()}
+function resetTourPages(){aiTastesOpen=aiPasteOpen=false;aiOpenCard=null;aiCardRecipe=null;aiOpenCardTouched=true;expandedGroupRecipe=null;grocerySearch='';expandedGrocerySources.clear()}
 /* a card as it shows now: a step may change once its lit button is tapped */
 function tourStepNow(){let step=mealTour.steps[mealTour.at];for(let i=0;i<mealTour.tried;i++)step={...step,tap:null,tryText:'',more:'',act:null,after:null,...step.after};return step}
 function tourBack(){if(mealTour.tried)showTourStep(mealTour.at,mealTour.tried-1);else if(mealTour.at)showTourStep(mealTour.at-1);else endMealTour()}

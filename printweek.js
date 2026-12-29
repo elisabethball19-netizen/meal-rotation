@@ -12,7 +12,7 @@ function printHandoff(){const from=cookingLocalDate(mealPlanWeekStart(mealPlans.
 /* The Shopping List as it stands by store section, without what is already ticked: one list per store. It is drawn off screen on a copy of the
    saved data, so the week, store and view picked on the page stay as they are. */
 function printShopLists(period){
- const saved=bulkRecipeStorageDraft,was=[groceryPeriod,groceryAddItem,restockShownRaw],lists=[];
+ const saved=bulkRecipeStorageDraft,was=[groceryPeriod,groceryAddItem,restockShownRaw,grocerySearch],lists=[];grocerySearch='';
  try{
   bulkRecipeStorageDraft=new Map(Array.from({length:localStorage.length},(_,i)=>{const key=localStorage.key(i);return [key,localStorage.getItem(key)]}));
   localStorage.setItem(GROCERY_PERIOD_KEY,period);localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,groceryWeekStart());localStorage.setItem('mealRotationHideCheckedGroceriesV1','true');localStorage.removeItem('mealRotationGroceryViewV1');groceryPeriod=period;
@@ -27,7 +27,7 @@ function printShopLists(period){
    }
    if(sections.length)lists.push({title:store?store.name+' list':'Shopping list',sections});
   }
- }finally{bulkRecipeStorageDraft=saved;[groceryPeriod,groceryAddItem,restockShownRaw]=was}
+ }finally{bulkRecipeStorageDraft=saved;[groceryPeriod,groceryAddItem,restockShownRaw,grocerySearch]=was}
  return lists;
 }
 function printWeekData(offset,{layout='list',shop=true}={}){

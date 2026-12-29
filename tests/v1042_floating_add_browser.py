@@ -37,7 +37,7 @@ def run(b, base, name, width):
     no = p.get_by_text('Not now', exact=True); no.count() and no.first.click()
     assert fab.count() == 0, 'S318: none on Meals'; p.locator('[data-destination=groups]').tap(); wait(400); recipes_plus = look(); p.locator('[data-destination=grocery]').tap(); wait(400)
     assert look() == recipes_plus and fab.count() == 1 and fab.get_attribute('aria-label') == 'Add grocery item'
-    assert p.locator('.grocery-title-actions>button:not([hidden])').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Choose meals', 'More grocery options']; shot('top')
+    assert p.locator('.grocery-title-actions>button:not([hidden])').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['More grocery options']; shot('top')
     end(); assert look() == recipes_plus and p.evaluate(UNDER) == [], p.evaluate(UNDER); shot('end')
     fab.tap(); wait(300); field.fill('Paper towels'); p.get_by_role('button', name='Save grocery item').tap(); wait(400); assert towels.count() == 1
     fab.tap(); wait(300); field.fill('Napkins'); p.get_by_role('button', name='Cancel', exact=True).tap(); wait(300); fab.tap(); wait(300); p.go_back(); wait(300)

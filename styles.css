@@ -4412,3 +4412,6 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 .grocery-hide-checked .preference-switch-thumb{width:13px;height:13px}
 .grocery-hide-checked .preference-switch:checked+.preference-switch-track .preference-switch-thumb{transform:translateX(13px)}
 .grocery-header-icons>.grocery-title-actions{margin:-4px 0 -4px auto}
+/* S387: the Shopping List's search bar, the one from Recipes, and the line shown while Filter meals leaves meals out */
+.grocery-search-line{margin:10px 0 4px}.grocery-search-line>.groups-page-search{margin:0}.grocery-filter-line{margin:4px 2px}.grocery-filter-line[hidden]{display:none!important}
+.grocery-searching :is(.grocery-fold-chevron,.grocery-meal-heading>.iconbtn){visibility:hidden}

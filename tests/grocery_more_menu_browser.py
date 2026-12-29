@@ -19,12 +19,12 @@ def run(browser, name):
     # S265 (v959): the week line, filter and eye in one row; Group by meal, + and ⋯ in the title row like Meal Groups
     assert len(labels) == 1 and labels[0].startswith('Shopping for this week') and p.locator('.grocery-hide-checked').is_hidden(), labels  # S285: Hide checked waits for a tick; S384: it is in the title row, the filter on the week's row
     title = p.locator('.grocery-title-actions > button:not([hidden])').evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label")||x.title)')  # the tips light bulb is hidden until a tip is closed
-    assert title == ['Choose meals', 'More grocery options'], title  # v1042: the + floats at the bottom right
+    assert title == ['More grocery options'], title  # v1042: the + floats at the bottom right
     sb.shot(p, name, 'grocery-toolbar')
     more = p.get_by_role('button', name='More grocery options')
     more.click(); p.wait_for_timeout(300)
     rows = p.locator('.compact-meal-dialog button.meal-option-row')
-    assert rows.all_inner_texts() == ['Group by meal', 'Select all', 'Deselect all', 'Expand all', 'Collapse all', 'Merge items', 'Store sections', 'Show tips']  # v864, rows.all_inner_texts()
+    assert rows.all_inner_texts() == ['Filter meals', 'Group by meal', 'Select all', 'Deselect all', 'Expand all', 'Collapse all', 'Merge items', 'Store sections', 'Show tips']  # v864, rows.all_inner_texts()
     assert rows.nth(2).is_disabled()  # nothing is checked yet
     sb.shot(p, name, 'grocery-menu')
     p.get_by_role('button', name='Select all', exact=True).click(); p.wait_for_timeout(500)

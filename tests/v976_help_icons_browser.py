@@ -63,7 +63,7 @@ def run(browser, name):
                 assert names[:2] == ['Edit groups', 'More'] and got[-len(nav):] == nav, names
                 card = dict(got[2:-len(nav)]); card.pop('Sides'); assert set(card) == set(real) and ('Ask AI' in card) == ai, (set(card), set(real))
                 for k, v in card.items(): assert v == real[k], (k, v, real[k])
-            if key == 'grocery': assert names == ['More', 'Choose meals'], names
+            if key == 'grocery': assert names == ['More'], names
             if key == 'ai':
                 cards = p.locator('.ai-job-card-title').all_inner_texts(); assert names == cards and len(cards) >= 9, (names, cards)
             assert all(v for _, v in got) and 'chevron' not in box.inner_text().lower()

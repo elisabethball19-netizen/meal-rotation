@@ -3478,19 +3478,20 @@ function eventGroceriesPicks(){try{const v=JSON.parse(localStorage.getItem(EVENT
 function eventGroceriesOn(kind){const picked=eventGroceriesPicks()[kind];return typeof picked==='boolean'?picked:!!readTaskCalendar()}
 /* her ask 2026-12-26 5:39 PM: in the three dots each is there only while Task Planner has a trip, or company, now or still to come */
 function eventGroceriesOffered(kind){return eventGroceriesOn(kind)&&comingEvents(true).some(e=>e.kind===kind)}
-function openGroceryMoreMenu(expandAll,expandState){
+function openGroceryMoreMenu(expandAll,expandState,filterMeals){
  const dialog=compactMealDialog('Groceries','Grocery options',{sheet:true});dialog.box.classList.add('meal-options-compact');dialog.box.querySelector('h3,strong')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close grocery options');
  const row=(icon,label,action,off=false)=>{const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action meal-option-row more-option-row';button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';button.querySelector('.more-option-label').textContent=label;if(off){button.disabled=true;button.setAttribute('aria-disabled','true');button.classList.add('select-all-muted')}else button.onclick=()=>dialog.run(action);dialog.box.append(button)};
  /* S316 (her ask 2026-12-26 5:41 PM): in here instead of an icon beside the +; it names the view a tap gives */
  const byMeal=localStorage.getItem('mealRotationGroceryViewV1')==='meal';
+ row('<path d="M3 4h18l-7 8v7l-4 2v-9z"/>','Filter meals',filterMeals);/* S387: was an icon on the page */
  row(byMeal?'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>':'<rect x="3.5" y="3.5" width="17" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="17" height="7" rx="1.8"/><path d="M7 7h6M7 17h6"/>',byMeal?'Show as one list':'Group by meal',()=>{localStorage.setItem('mealRotationGroceryViewV1',byMeal?'combined':'meal');renderList({readOnly:true})});
  const state=groceryPickMenu?.()||groceryMenuState||{tickAll:()=>{},selectOff:true,deselectOff:true};
  const tickIcon=on=>grocerySelectionIcon(on,!groceryPickMenu).replace(/<\/?svg[^>]*>/g,'');/* S357: round while ticks pick (the All tab), square while they mean bought */
- row(tickIcon(true),'Select all',()=>state.tickAll(true),state.selectOff);
- row(tickIcon(false),'Deselect all',()=>state.tickAll(false),state.deselectOff);
+ row(tickIcon(true),'Select all',()=>state.tickAll(true),state.selectOff||grocerySearching());/* S387: it would also tick what the search leaves out */
+ row(tickIcon(false),'Deselect all',()=>state.tickAll(false),state.deselectOff||grocerySearching());
  const open=expandState?expandState():{allOpen:false,allClosed:false};
- row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen);
- row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed);
+ row(appIconSvg['chevrons-down'],'Expand all',()=>expandAll(true),open.allOpen||grocerySearching());
+ row(appIconSvg['chevrons-up'],'Collapse all',()=>expandAll(false),open.allClosed||grocerySearching());
  row(GROCERY_MERGE_ICON,'Merge items',()=>openGroceryMerge(()=>renderList({readOnly:true})),byMeal||groceryMergeEntries().reduce((n,[,list])=>n+list.length,0)<2);/* S310: only the one-list view merges */
  row('<path d="M7 4v16M4 7l3-3 3 3M4 17l3 3 3-3M14 7h6M14 12h6M14 17h6"/>','Store sections',()=>openStoreOrder(()=>renderList({readOnly:true})));/* O40 */
  if(removedGroceriesShown().length)row('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>','Put back removed items',()=>putBackRemovedGroceries(()=>renderList({readOnly:true})));/* S307 */

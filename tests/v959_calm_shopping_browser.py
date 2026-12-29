@@ -37,7 +37,7 @@ def run(browser, name):
     week.click(); p.mouse.click(180, 60); wait(); assert not sheet.count() and get('mealRotationGroceryPeriodV1') == 'next'
     # the view icon left of + : shows the view a tap gives, no note (her ask, v960), saved
     more = p.get_by_role('button', name='More grocery options'); group = p.get_by_role('button', name='Group by meal', exact=True); one = p.get_by_role('button', name='Show as one list', exact=True)
-    assert p.locator('.grocery-title-actions>button:not([hidden])').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['Choose meals', 'More grocery options']
+    assert p.locator('.grocery-title-actions>button:not([hidden])').evaluate_all("x=>x.map(b=>b.getAttribute('aria-label'))") == ['More grocery options']
     before = p.get_by_role('button', name='Add grocery item').bounding_box()
     assert not group.count(); more.click(); wait(); shot('menu-one-list'); group.click(); wait(); assert not p.locator('#aiToast').count() and not sheet.count()  # S316: in the three dots
     assert get('mealRotationGroceryViewV1') == 'meal' and p.locator('.grocery-meal-section').count() > 0 and p.get_by_role('button', name='Add grocery item').bounding_box() == before
@@ -58,7 +58,7 @@ def run(browser, name):
     p.get_by_role('button', name='Items: Snacks for People').click(); assert p.get_by_text('Cracker', exact=True).is_visible()
     more.click(); wait(); one.click(); wait(); ev('saveManualGroceryItems([])'); draw()
     # the filter window can leave no week chosen; the eye still hides and shows
-    p.get_by_role('button', name='Choose meals', exact=True).click()
+    p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Filter meals', exact=True).click()
     p.get_by_role('checkbox', name='Next week', exact=True).uncheck(); p.get_by_role('button', name='Save meal selections').click(); wait()
     assert week.inner_text().strip() == 'No week selected'; week.click(); assert not sheet.locator('input:checked').count(); sheet.locator('label', has_text='This week').click(); wait()
     p.locator('.grocery-checkbox-target input').first.click(); p.wait_for_timeout(200); n = p.locator('.master-grocery-item').count()
