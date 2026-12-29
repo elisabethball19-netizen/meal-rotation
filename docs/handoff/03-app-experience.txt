@@ -1,6 +1,6 @@
 APP EXPERIENCE AND ACCEPTED BEHAVIOR
 TERMINOLOGY (2026-11-25, v429): on screen Regulars = In rotation, Off menu = Paused (v597, was Not in rotation; saved values rotation / up-next unchanged; imports still accept the old words). Linked -> Shared only where one recipe lives in several groups (a side/related recipe attached to a meal is still 'linked'). Weekday Setup = Weekly schedule; Make Ahead = Make ahead. Older entries below keep the words in use when they were written.
-Updated: 2026-12-27. Read this first: 'awaiting phone ...' in the parts written in November and early December is what was true then, not an open check. Open checks are only in 04-remaining-work.txt under CURRENT PHONE TEST.
+Updated: 2026-12-28. Read this first: 'awaiting phone ...' in the parts written in November and early December is what was true then, not an open check. Open checks are only in 04-remaining-work.txt under CURRENT PHONE TEST.
 On screen the app is Smorgas Board since 2026-12-27 (S349).
 Scope: intended/accepted original-app behavior. Current approved follow-up below supersedes historical presentation and queue notes; implemented is distinct from phone-accepted. No comprehensive code audit.
 
@@ -314,10 +314,14 @@ ALSO NEW 2026-12-26 (phone check closed 2026-12-27)
 SHARE A RECIPE (O51, v1063, built, phone check closed 2026-12-27): Share recipe opens a sheet with Send a link and Send as text. A link opens the recipe full page with Not now and Save to my recipes; nothing is saved before that. Saved recipes open at once, Paused, under Clipped recipes, with Undo. In iPhone's Safari the buttons are Save here and Copy for the app.
 RECIPE PAGE THREE DOTS (S329, v1069, built, phone check closed 2026-12-27): with the tools open, only the name and three dots at its right show; with them closed, the dots are in the top bar, left of the arrow (v1071). They open a bottom menu: Edit recipe, Scale recipe (with Serves), Add to favorites, Ask AI about this recipe, Needs Adjusting, Share recipe, Schedule recipe, Rating. A row that doesn't apply is left out, as the icons were. This replaces every mention of icons or stars under the recipe name.
 
-NEW 2026-12-27 (one line each; how it works and its test are under the S number in 04-remaining-work.txt, why in 07-decisions.txt)
+NEW 2026-12-27 and 28 (one line each; how it works and its test are under the S number in 04-remaining-work.txt, why in 07-decisions.txt)
 - Holding an item opens its edit window on every page; Settings > Display has the Hold time (S345, one choice for both apps).
 - Picking several things: round green circles, the word Select to start, a green Done in the same spot to stop (S356, S358, S366), and the bar sits at the bottom at the size of the Recipes page's (S370). Square boxes mean done or bought.
 - Trips and company on Meals: two or more share a Trips or Company card, the icons at the top hide them (S365). 'Plan meals for this trip' is off to start: its days say Away, each on its own card (S367, S369). A trip holds recipes without a day, and one can get a day when it is added (S368, S371).
 - Days gone by on Meals are short, 44px; today, coming days and the cards under the week share one height (S362, S373).
 - Shopping List search finds sections by name (S364).
 - Tidy up recipes > Names to clean up (v1126): 'How much to remove', Light or Strong, remembered and in the backup. Nothing is renamed until Rename; a typed or kept name wins on both levels. With Light finished, the job stays listed while Strong would still shorten something.
+- Names to clean up also drops 'How to' (S381) and offers words it takes out, such as gluten free, as tags; the chips start on (S382).
+- For the trip works like Sides, and a trip keeps its card and + until it is over (S375, S376). A trip's recipes have Reschedule (S377).
+- Only late afternoon, long or All day appointments from Smorgas Chored make a day busy for dinner; the others still print on the week (S378).
+- All recipes has no three dots (S379), and the tip for people who pick their own meals has no link for several days (S383).
