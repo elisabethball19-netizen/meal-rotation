@@ -373,4 +373,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-29 7:46 AM Pacific S400: the three list rows at the top of Settings > Groceries were too far apart (her note). Claude's choice: the same spacing as the one-line switches below them.
 - 2026-12-29 4:24 PM Pacific S401: Today's To-Do opens and closes with an arrow on the right (her marked picture). WHY: it matches the day cards below and the rule that right-side arrows open cards.
 - 2026-12-29 6:39 PM Pacific S402: a step that names a section ('all the pan sauce ingredients') links that section's ingredients (her picture, Thai Garlic Pork). Claude's reading: foods after 'except' are left out, in every recipe; links she saved herself do not change.
-- 2026-12-29 6:47 PM Pacific S403: 'Mix all ingredients' links everything except the serving items. Claude's choice (the coordinator's call, not hers; she was told and can undo it): only in recipes without sections.
+- 2026-12-29 6:47 PM Pacific S403: 'Mix all ingredients' links everything except the serving items. her go 2026-12-30 7:22 AM on a card. Claude's choice: only in recipes without sections.
