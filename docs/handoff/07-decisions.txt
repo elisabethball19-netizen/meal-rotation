@@ -381,3 +381,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-30 8:09 AM Pacific S407: the version number shows in the bar that comes down when scrolling back up too (her pictures), so she can check it without going to the top. Claude's choice: the same in Smorgas Chored (S231); Smorgas Today has no such bar.
 - 2026-12-30 8:13 AM Pacific S408: 'Use Automatic Matching' redoes the whole recipe, not one step (her second report; replaces Claude's S404 choice). WHY: she expects one tap to redo everything.
 - 2026-12-30 9:31 AM Pacific S410: bacon in a line with a choice ('bacon or pancetta') needs its defrost reminder (her report). Claude's choice: the food named first decides, for every meat; the reminder names both choices.
+- 2026-12-30 11:54 AM Pacific S410: pancetta on its own gets no defrost reminder (her answer), same as ham.
