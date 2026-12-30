@@ -5552,6 +5552,28 @@ function recipeSameNamePick(tokens,lineOf,stepText,used,alias,anchors){
  const at=anchors.map(t=>order.indexOf(t)),near=t=>at.reduce((sum,i)=>sum+Math.abs(i-order.indexOf(t)),0);
  return [[...tokens].sort((a,b)=>near(a)-near(b)||used.has(a)-used.has(b)||order.indexOf(a)-order.indexOf(b)).find(t=>at.length||!used.has(t))].filter(Boolean);
 }
+// v1148 (O20, S402): 'all the pan sauce ingredients except the minced garlic': the foods named after 'except' are left out of the step, not linked to it.
+// Returns the step without those words, and the words. The list ends at the sentence, a bracket, or the next thing to do ('and set aside', ', combine').
+function recipeStepExceptions(text){
+ const left=[],kept=String(text).replace(/\b(?:except(?:ing)?(?!ion)|excluding|apart from|aside from|other than|with the exception of|all but(?=\s+the\b))(?:\s+for)?\s+([^.;:!?()\n]+)/gi,(whole,list)=>{
+  const end=list.search(/(?:,\s*|\s+)(?:(?:and|then|and then)\s+)?(?:set|whisk|stir|mix|combine|toss|blend|add|pour|place|put|bring|cook|simmer|boil|heat|fold|beat|rub|coat|marinate|let|leave|refrigerate|chill|cover|season|reserve|keep|taste|serve|sprinkle|spread|spoon|transfer|process|pulse|shake|mash|knead)\b|\s+(?:in|into|to|over|with|until|together|for|on|at|before|while|which|then)\s/i);
+  const names=end<0?list:list.slice(0,end);left.push(names);return ' , '+(end<0?'':list.slice(end))});
+ return {text:left.length?kept:String(text),left};
+}
+// v1148 (O20, S402): the ingredient sections a step names: 'the pan sauce ingredients' is the section 'For the pan sauce:'. The fullest name wins
+// ('dipping sauce ingredients' is not the plain 'Sauce' section); a bare 'the sauce ingredients' finds 'Pan sauce' when it is the only sauce section.
+function recipeNamedSections(stepText,headings,groupCounts){
+ const raw=' '+syncIngredientWords(stepText).join(' ')+' ',types=['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning','batter','dough','crust','broth','salsa','frosting'],hits=[];
+ const said=name=>raw.includes(' '+name+' ingredient ')||new RegExp(' ingredient (?:for|of|in) (?:the |your )?'+name+' ').test(raw);
+ const cores=headings.map(heading=>{const w=syncIngredientWords(heading);while(w.length>1&&['for','the','to','make','a'].includes(w[0]))w.shift();if(w.length>1&&w.at(-1)==='ingredient')w.pop();return w});
+ headings.forEach((heading,i)=>{
+  if(groupCounts.get(heading)!==1)return;const w=cores[i],type=w.at(-1),names=[syncIngredientWords(heading).join(' '),w.join(' ')];
+  if(w.length>1&&types.includes(type))names.push(w.slice(0,-1).join(' '));/* v792: 'Nam Jim Jaew sauce:' is named 'the Nam Jim Jaew ingredients' */
+  const name=names.filter(Boolean).find(said);if(name){hits.push({heading,name});return}
+  if(w.length>1&&types.includes(type)&&cores.filter(c=>c.at(-1)===type).length===1&&new RegExp(' (?:the|all|together|combine|mix|whisk|stir|blend|add) '+type+' ingredient | ingredient for (?:the )?'+type+' ').test(raw))hits.push({heading,name:type});
+ });
+ return hits.filter(h=>!hits.some(o=>o!==h&&o.name.endsWith(' '+h.name)&&!raw.replaceAll(' '+o.name+' ',' ').includes(' '+h.name+' '))).map(h=>h.heading);
+}
 function recipeIngredientMatches(meal){
  const legacy=recipeLegacyLinker(meal),sectionOf=new Map(),serving=new Set(),cutAliases=new Set(),meatTokens=new Set(),toolTokens=new Set(),tailAliases=new Set();let servingPart=false;
  const all=cookingItemTokens(meal),items=recipeAssociationItems(meal),allowed=new Set(items.ingredients.map(i=>i.token));
@@ -5615,10 +5637,10 @@ function recipeIngredientMatches(meal){
  }
  const sectionOrder=[...new Set(items.ingredients.map(i=>sectionOf.get(i.token)??''))];let context;
  const topSection=tokens=>{const c=new Map();for(const t of tokens){const s=sectionOf.get(t)??'';c.set(s,(c.get(s)||0)+1)}let best,n=0;for(const [s,k]of c)if(k>n){best=s;n=k}return best};
- const manual=new Map(validRecipeIngredientLinks(meal).map(l=>[l.step,l.ingredients]));const matches=new Map();
+ const manual=new Map(validRecipeIngredientLinks(meal).map(l=>[l.step,l.ingredients]));const matches=new Map(),leftOut=new Map();
  for(const step of items.steps){
   if(manual.has(step.token)){matches.set(step.token,manual.get(step.token));if(!legacy){const s=topSection(manual.get(step.token));if(s!==undefined)context=s}continue}
-  const text=syncIngredientStepText(cleanInstructionBlock(step).text),found=new Set();
+  const full=cleanInstructionBlock(step).text,except=legacy?{text:full,left:[]}:recipeStepExceptions(full),text=syncIngredientStepText(except.text),found=new Set();
   const spans=[],repeated=[];for(const [alias,choices] of aliases){const tokens=choices.exact.size?choices.exact:choices.derived;if(tokens.size!==1&&legacy)continue;let from=0,index;while((index=text.indexOf(' '+alias+' ',from))!==-1){if(syncIngredientSpecificity(alias,text,index)&&(legacy||!/ (?:aside|reserve|save) (?:it |them )?for $/.test(text.slice(0,index+1)))/* v819 (O20): 'set it aside for the rice' */&&!(cutAliases.has(alias)&&['juice','marinade','sauce','rub','seasoning','dripping','fat'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))&&!(tailAliases.has(alias)&&!choices.exact.size&&['juice','zest','peel','setting','water','powder','sauce','oil','starter'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))/* v852: 'a slice of lime' is not the 'lime juice' in a step */)(tokens.size===1?spans:repeated).push({start:index+1,end:index+1+alias.length,tokens:[...tokens]});from=index+1}}
   // v790 (O6): a name listed in several sections (fish sauce in the marinade and in the sauce) goes to the section this step works on:
   // a section heading the step names, else the section most of its other ingredients come from, else the previous step's, else the first.
@@ -5633,7 +5655,12 @@ function recipeIngredientMatches(meal){
   }
   const selected=[];for(const span of spans.sort((a,b)=>(b.end-b.start)-(a.end-a.start)))if(!selected.some(s=>span.start<s.end&&span.end>s.start)){selected.push(span);span.tokens.forEach(t=>found.add(t))}
   const raw=' '+syncIngredientWords(cleanInstructionBlock(step).text).join(' ')+' ';
-  for(const [heading,tokens] of groups){if(groupCounts.get(heading)!==1)continue;const hw=syncIngredientWords(heading),names=[hw.join(' ')];/* v792: 'Nam Jim Jaew sauce:' is named 'the Nam Jim Jaew ingredients' */if(!legacy&&hw.length>1&&['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning'].includes(hw.at(-1)))names.push(hw.slice(0,-1).join(' '));if(names.some(name=>raw.includes(' '+name+' ingredient ')||raw.includes(' ingredient for '+name+' ')||raw.includes(' ingredient for the '+name+' '))||!legacy&&['topping','garnish'].includes(hw.at(-1))&&raw.includes(' '+hw.at(-1)+' '))tokens.forEach(t=>found.add(t))/* v818 (O20): 'Serve with taco toppings' links the Toppings section */}
+  if(legacy){for(const [heading,tokens] of groups){const name=syncIngredientWords(heading).join(' ');if(groupCounts.get(heading)===1&&(raw.includes(' '+name+' ingredient ')||raw.includes(' ingredient for '+name+' ')||raw.includes(' ingredient for the '+name+' ')))tokens.forEach(t=>found.add(t))}}
+  else{
+   const named=new Set(recipeNamedSections(full,[...groups.keys()],groupCounts)),own=new Set(found);
+   for(const [heading,tokens] of groups){const last=syncIngredientWords(heading).at(-1);if(named.has(heading)||groupCounts.get(heading)===1&&['topping','garnish'].includes(last)&&raw.includes(' '+last+' '))tokens.forEach(t=>found.add(t))}/* v818 (O20): 'Serve with taco toppings' links the Toppings section */
+   if(except.left.length){const out=new Set();for(const list of except.left){const words=syncIngredientStepText(list),taken=[];for(const alias of [...aliases.keys()].sort((a,b)=>b.length-a.length)){const at=words.indexOf(' '+alias+' ');if(at<0||taken.some(([from,to])=>at<to&&at+alias.length>from))continue;taken.push([at,at+alias.length]);const c=aliases.get(alias);[...c.exact,...c.derived].forEach(t=>out.add(t))}}out.forEach(t=>{if(!own.has(t))found.delete(t)});if(out.size)leftOut.set(step.token,out)}
+  }
   matches.set(step.token,[...found]);
   if(!legacy){const s=topSection(found);if(s!==undefined)context=s}
  }
@@ -5643,7 +5670,7 @@ function recipeIngredientMatches(meal){
   {const seen=new Set();for(const step of items.steps){const list=matches.get(step.token)||[];if(!manual.has(step.token)){const kept=list.filter(t=>!((meatTokens.has(t)||toolTokens.has(t))&&seen.has(t)));if(kept.length!==list.length)matches.set(step.token,kept)}list.forEach(t=>{if(meatTokens.has(t)||toolTokens.has(t))seen.add(t)})}}
   const linked=new Set([...matches.values()].flat());
   for(const step of items.steps){if(manual.has(step.token))continue;const kind=recipeCollectiveKind(cleanInstructionBlock(step).text);if(!kind)continue;
-   const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);
+   const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&!leftOut.get(step.token)?.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);
    if(!extra.length)continue;matches.set(step.token,[...new Set([...(matches.get(step.token)||[]),...extra])]);extra.forEach(t=>linked.add(t));
   }
  }
