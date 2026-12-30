@@ -5574,6 +5574,13 @@ function recipeNamedSections(stepText,headings,groupCounts){
  });
  return hits.filter(h=>!hits.some(o=>o!==h&&o.name.endsWith(' '+h.name)&&!raw.replaceAll(' '+o.name+' ',' ').includes(' '+h.name+' '))).map(h=>h.heading);
 }
+// v1149 (O20, S403): 'Mix all ingredients' in a recipe without sections. 'all' = the step says all; 'plain' = 'Place ingredients in a blender', 'Mix everything'.
+function recipeAllIngredientsKind(text){
+ if(/^\s*for the [a-z ]+:|\bingredients (?:for|of) (?:the|your)\b/i.test(text))return '';/* 'For the sauce: whisk all ingredients' is only a part of the recipe */
+ const t=' '+String(text).toLowerCase().replace(/[^a-z]+/g,' ')+' ',verb='(?:mix|mixing|mixed|combine|combining|blend|whisk|stir|toss|place|put|add|pour in|pour|dump|throw|boil|simmer|cook|process|puree|pulse|shake|build)(?: up| together| in)?';
+ if(new RegExp(' '+verb+' all (?:of )?(?:the |your )?ingredients | (?:in|with) all (?:of )?(?:the |your )?ingredients ').test(t))return 'all';
+ return new RegExp(' '+verb+' (?:the |your )?ingredients | '+verb+' everything ').test(t)?'plain':'';
+}
 function recipeIngredientMatches(meal){
  const legacy=recipeLegacyLinker(meal),sectionOf=new Map(),serving=new Set(),cutAliases=new Set(),meatTokens=new Set(),toolTokens=new Set(),tailAliases=new Set();let servingPart=false;
  const all=cookingItemTokens(meal),items=recipeAssociationItems(meal),allowed=new Set(items.ingredients.map(i=>i.token));
@@ -5668,6 +5675,10 @@ function recipeIngredientMatches(meal){
  if(!legacy){
   // v792 (her rule 2026-12-16 14:15): meat links only to the first step that mentions it.
   {const seen=new Set();for(const step of items.steps){const list=matches.get(step.token)||[];if(!manual.has(step.token)){const kept=list.filter(t=>!((meatTokens.has(t)||toolTokens.has(t))&&seen.has(t)));if(kept.length!==list.length)matches.set(step.token,kept)}list.forEach(t=>{if(meatTokens.has(t)||toolTokens.has(t))seen.add(t)})}}
+  /* v1149 (S403): 'Mix all ingredients' links every ingredient but the serving items, only when the recipe has no sections the step does not list its own foods, and the other steps name at most half of the ingredients (else it mixes only what is in the bowl, or a dressing). */
+  if(items.ingredients.every(i=>serving.has(i.token)||!sectionOf.get(i.token))){const before=new Set();for(const step of items.steps){const kind=manual.has(step.token)?'':recipeAllIngredientsKind(cleanInstructionBlock(step).text),own=matches.get(step.token)||[],others=kind?new Set(items.steps.filter(s=>s!==step).flatMap(s=>matches.get(s.token)||[])).size:0;
+   if(kind&&own.length<2&&others*2<=items.ingredients.length&&(kind==='all'||!before.size&&!own.length))matches.set(step.token,items.ingredients.filter(i=>own.includes(i.token)||!serving.has(i.token)&&!leftOut.get(step.token)?.has(i.token)&&!(before.has(i.token)&&(meatTokens.has(i.token)||toolTokens.has(i.token)))).map(i=>i.token));
+   (matches.get(step.token)||[]).forEach(t=>before.add(t))}}
   const linked=new Set([...matches.values()].flat());
   for(const step of items.steps){if(manual.has(step.token))continue;const kind=recipeCollectiveKind(cleanInstructionBlock(step).text);if(!kind)continue;
    const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&!leftOut.get(step.token)?.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);
