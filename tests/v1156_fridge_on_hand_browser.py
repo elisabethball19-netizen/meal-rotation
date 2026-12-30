@@ -1,6 +1,7 @@
 """S411 (v1156): What's in my fridge tells the AI what is always at home: the items turned off in the Master grocery list.
 Both app files: turned off is sent and turned on is not (also after a flip), written and From websites, water and pan juices left out, names for the same thing once,
-the old wording when nothing is turned off, the other Ask AI jobs unchanged, and the real button on the Ask AI page.   Run: python3 tests/v1156_fridge_on_hand_browser.py"""
+the old wording when nothing is turned off, the other Ask AI jobs unchanged, and the real button on the Ask AI page.
+S412 (v1157): Out of an ingredient sends the same list without what she is out of (ticked or typed), and stays short enough for the link.   Run: python3 tests/v1156_fridge_on_hand_browser.py"""
 import json, os, threading
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -54,6 +55,22 @@ def run(b, base, name, sample):
     text = p.evaluate('window.s411'); n = p.evaluate('window.opened.length'); assert text == ask() and n == 1, p.evaluate('window.opened.map(u=>u.slice(0,80))')
     q = parse_qs(urlparse(p.evaluate('window.opened[0]')).query).get('q', [None])[0]; assert q in (None, text)
     assert ev('localStorage.getItem(INGREDIENT_MASTER_KEY)') == before, 'the list itself is untouched'
+    # S412: Out of an ingredient
+    flip(['soy sauce'], False); HOME = 'What I have at home, besides the other ingredients in this recipe: '
+    out = lambda gone: ev("gone=>buildAiJobRequest('out',{recipe:meals.find(x=>x.ingredients?.[0]==='1 tsp salt'),missing:gone.join(' and '),gone})", gone)
+    r = out(['1 tbsp soy sauce', 'cumin']); got = r.split(HOME)[1].rstrip('.').split(', ')
+    assert sorted(got) == ['coconut water', 'olive oil', 'salt'] and 'from what I have at home (listed at the end)' in r and 'substitute for each' in r, r
+    assert 'olive oil' not in out(['2 tbsp olive oil']).split(HOME)[1]
+    flip(None, True); r = out(['cumin']); assert "I'm likely to have at home" in r and HOME not in r and 'listed at the end' not in r, r
+    flip(['salt', 'olive oil', 'soy sauce', 'cumin', 'ground cumin'], False)
+    p.evaluate("()=>{window.opened=[]}"); ev("()=>{const m=meals.find(x=>x.ingredients?.[0]==='1 tsp salt');openAiJobDialog('out',m)}"); p.wait_for_timeout(400)
+    dlg = p.get_by_role('dialog').last; dlg.locator('.ai-out-row', has_text='soy sauce').tap(); dlg.locator('textarea,input[type=text],input:not([type])').last.fill('salt, cumin')
+    dlg.get_by_role('button', name='Open in').tap(); p.wait_for_timeout(400); sent = parse_qs(urlparse(p.evaluate('window.opened[0]')).query)['q'][0]
+    assert sent.split(HOME)[1] == 'olive oil.', sent
+    # a very long list is cut from its least used end so the link still carries the request
+    ev("()=>{window.s412=ingredientMasterScan;const base=ingredientMasterScan(),store=readIngredientMaster(),items={...store.items};for(let i=0;i<400;i++){const k='kitchen thing number '+i;items[k]={on:false,label:k};base.set(k,{label:k,recipes:new Set(i<5?[1,2,3]:[1]),lines:new Map()})}saveIngredientMaster({version:1,rules:10,items});ingredientMasterScan=()=>base}")
+    r = out(['cumin']); assert 'kitchen thing number 4' in r and r.count('kitchen thing') < 400 and ev('t=>encodeURIComponent(t).length', r) <= 5900
+    ev("()=>{ingredientMasterScan=window.s412}")
     assert not errors, errors
     c.close(); print('PASS', name, 'S411 | length', len(text), 'filled in by link' if q else 'pasted', flush=True); return sample
 

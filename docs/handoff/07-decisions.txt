@@ -383,3 +383,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-30 9:31 AM Pacific S410: bacon in a line with a choice ('bacon or pancetta') needs its defrost reminder (her report). Claude's choice: the food named first decides, for every meat; the reminder names both choices.
 - 2026-12-30 11:54 AM Pacific S410: pancetta on its own gets no defrost reminder (her answer), same as ham.
 - 2026-12-30 1:57 PM Pacific S411: What's in my fridge considers the master grocery list; items turned off there are food already at home (her words), items turned on are not. Claude's choices: the AI names what would still have to be bought; water, ice and pan juices are not sent; nothing new on screen.
+- 2026-12-30 2:13 PM Pacific S412: Out of an ingredient uses the at-home list too (her yes). Claude's choice: when nothing at home works, the AI names the best one to buy.
