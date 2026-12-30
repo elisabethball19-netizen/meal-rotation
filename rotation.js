@@ -1217,7 +1217,6 @@ function openHelpModal(){
  const bold=words=>{const b=document.createElement('b');b.textContent=words;return b};/* v979: section names stand out in the words */
  const live=(selector,name,text)=>{const svg=document.querySelector(selector)?.querySelector('svg')?.cloneNode(true);if(svg)svg.setAttribute('viewBox','0 0 24 24');return svg?[[svg,name,text]]:[]};
  const mealRows=groups=>[
-   [art(appIconSvg.book),'Open recipe','See the ingredients and steps.'],
    [art(appIconSvg.rename),'Edit recipe','Permanently change the recipe.'],
    [art(appIconSvg.grocery),'Groceries',groups?'Choose what to buy for the meal.':'Choose what to buy for the meal this week.'],
    groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, get an idea, or swap days.'],

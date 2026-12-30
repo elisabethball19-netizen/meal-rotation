@@ -77,7 +77,7 @@ def run(browser, name):
         ev("document.body.classList.toggle('hide-action-labels',%s)" % str(hidden).lower())
         for n in range(mc.locator('.master-category-meal').count()):
             q = mix_open(mc.locator('.master-category-meal .master-category-meal-name').nth(n).inner_text()); q.scroll_into_view_if_needed()
-            assert q.locator('.group-inline-actions button').evaluate_all('l=>l.map(b=>b.getAttribute("aria-label"))') == ['Open recipe', 'Edit recipe', 'Groceries'] and p.evaluate('document.documentElement.scrollWidth') <= 360
+            assert q.locator('.group-inline-actions button').evaluate_all('l=>l.map(b=>b.getAttribute("aria-label"))') == ['Edit recipe', 'Groceries'] and p.evaluate('document.documentElement.scrollWidth') <= 360
             p.screenshot(path=str(OUT / (tag + '-mix-row-%s-%d.png' % ('icons' if hidden else 'labels', n))))
     ev("document.body.classList.remove('hide-action-labels')")
     mix_open().locator('.group-inline-actions button', has_text='Edit recipe').click(); p.wait_for_timeout(600); assert p.locator('#editor #name').count() == 1; p.locator('#cancel').click(); p.wait_for_timeout(600); assert mc.locator('.master-category-meal').count() == 2

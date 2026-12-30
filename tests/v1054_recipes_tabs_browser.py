@@ -65,7 +65,7 @@ def run(b, name):
     assert now() == 'All recipes' and abs(p.evaluate('scrollY') - y) < 2
     t0 = r.locator('.master-category-meal-name').bounding_box()['y']; r.locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
     assert abs(r.locator('.master-category-meal-name').bounding_box()['y'] - t0) < 1, ('the name stays put as the row opens', t0, r.locator('.master-category-meal-name').bounding_box()['y'], y, p.evaluate('scrollY'))
-    acts = r.locator('.group-inline-actions .group-action-label').all_inner_texts(); assert {'Open recipe', 'Edit recipe', 'Schedule', 'Groceries', 'Scale', 'Pause', 'Favorite', 'Adjust'} <= set(acts), acts
+    acts = r.locator('.group-inline-actions .group-action-label').all_inner_texts(); assert {'Edit recipe', 'Schedule', 'Groceries', 'Scale', 'Pause', 'Favorite', 'Adjust'} <= set(acts), acts
     p.screenshot(path=str(OUT / (tag + '-open.png')))
     r.locator('.group-inline-actions button', has_text='Pause').click(); p.wait_for_timeout(500); assert now() == 'All recipes' and 'Paused' in grey('Zz filler 09')
     p.locator('#undo').click(); p.wait_for_timeout(500); assert now() == 'All recipes' and 'Paused' not in grey('Zz filler 09')
@@ -107,13 +107,13 @@ def run(b, name):
     for hidden in (False, True):
         ev("document.body.classList.toggle('hide-action-labels',%s)" % str(hidden).lower())
         for text in ('Taco seasoning mix', 'Blackened fish mix'):
-            q = row(text); q.locator('.group-recipe-toggle').click(); p.wait_for_timeout(300); q = row(text); assert q.locator('.group-inline-actions button').evaluate_all('l=>l.map(b=>b.getAttribute("aria-label"))') == ['Open recipe', 'Edit recipe', 'Groceries']
+            q = row(text); q.locator('.group-recipe-toggle').click(); p.wait_for_timeout(300); q = row(text); assert q.locator('.group-inline-actions button').evaluate_all('l=>l.map(b=>b.getAttribute("aria-label"))') == ['Edit recipe', 'Groceries']
             assert p.evaluate('document.documentElement.scrollWidth') <= 360 and p.locator('.group-inline-panel').count() == 1
         p.screenshot(path=str(OUT / (tag + '-mix-%s.png' % ('icons' if hidden else 'labels'))))
     ev("document.body.classList.remove('hide-action-labels')")
     row('Blackened fish mix').locator('.group-inline-actions button', has_text='Groceries').click(); p.wait_for_timeout(400); assert p.locator('.add-to-groceries-dialog').count() == 1; p.go_back(); p.wait_for_timeout(400); assert p.locator('.add-to-groceries-dialog').count() == 0
     if not row('Blackened fish mix').locator('.group-inline-panel').count(): row('Blackened fish mix').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)  # an action closes the row, as on every recipe
-    row('Blackened fish mix').locator('.group-inline-actions button', has_text='Open recipe').click(); p.wait_for_timeout(500); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(500); assert now() == 'All recipes'
+    row('Blackened fish mix').locator('.master-category-meal-name').first.click(); p.wait_for_timeout(500); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(500); assert now() == 'All recipes'
     top = edit('Blackened fish mix'); p.locator('#cancel').click(); back_here(top)
     row('Blackened fish mix').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
     if row('Blackened fish mix').locator('.group-inline-panel').count(): row('Blackened fish mix').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
@@ -141,7 +141,7 @@ def run(b, name):
         nav('grocery'); aged(61); nav('groups'); assert now() == 'Groups', 'over an hour opens on Groups'
     tab('all'); nav('top'); aged(61); p.go_back(); p.wait_for_timeout(500); assert not ev('showTop') and now() == 'Groups', 'Back to Recipes'
     tab('all'); aged(61); row('Zz filler 09').locator('.group-recipe-toggle').click(); p.wait_for_timeout(300); assert now() == 'All recipes', 'never while she is on the page'
-    row('Zz filler 09').locator('.group-inline-actions button', has_text='Open recipe').click(); p.wait_for_timeout(500); aged(61); p.go_back(); p.wait_for_timeout(500); assert now() == 'All recipes', 'Back from a long cook'
+    row('Zz filler 09').locator('.master-category-meal-name').first.click(); p.wait_for_timeout(500); aged(61); p.go_back(); p.wait_for_timeout(500); assert now() == 'All recipes', 'Back from a long cook'
     # the app closed on All recipes: away over an hour goes to Meals, then Recipes opens on Groups; after a short break nothing moves
     ev("localStorage.setItem(LAST_ACTIVE_KEY,String(Date.now()-20*60000))"); assert ev('returnToMealsAfterIdle()') is False and now() == 'All recipes'
     assert ev("localStorage.setItem(LAST_ACTIVE_KEY,String(Date.now()-61*60000)),localStorage.setItem(RECIPES_USED_KEY,String(Date.now()-61*60000)),returnToMealsAfterIdle()") is True; p.wait_for_timeout(300); nav('groups'); assert now() == 'Groups'

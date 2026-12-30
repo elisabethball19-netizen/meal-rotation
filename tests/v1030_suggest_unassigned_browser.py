@@ -90,7 +90,7 @@ def run(b, base, name):
     # this week, with its groceries
     tab('This week'); w0 = week(); tap('Friday', 'Empty day'); tap('Friday', 'Suggest meal'); assert source() == 'Unassigned meals' and idea() == 'Mystery bake'; click(dlg(), 'Use this meal'); assert week() == {**w0, 'Fri': 'Mystery bake'}, week()
     undo(); assert 'Fri' not in week(); redo(); assert week()['Fri'] == 'Mystery bake'
-    ev('()=>validateBackupStorage(captureBackupStorage())'); card('Friday').locator('.meal-actions-toggle').click(); p.wait_for_timeout(250); assert card('Friday').locator('.shared-meal-actions').get_by_role('button', name='Open recipe').is_visible()
+    ev('()=>validateBackupStorage(captureBackupStorage())'); card('Friday').locator('.meal-actions-toggle').click(); p.wait_for_timeout(250); assert card('Friday').locator('.shared-meal-actions').get_by_role('button', name='Edit recipe').is_visible()
     p.reload(); p.wait_for_timeout(1000); assert week()['Fri'] == 'Mystery bake'
     # the new week: Tuesday's meal is there, the uncooked Friday one carries over
     p.clock.set_fixed_time(datetime(2026, 12, 27, 19, tzinfo=timezone.utc)); ev('()=>renderList()'); p.wait_for_timeout(200)

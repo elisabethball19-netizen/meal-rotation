@@ -1,5 +1,5 @@
 """O39: opening and adding recipes. Both app files at 360px.
-The whole name line and Open recipe (first in the arrow menu; not on one-time meals) open a recipe on Meals and Recipes; the Recipes page's floating +
+The whole name line opens a recipe (S409: no Open recipe in the arrow menu) on Meals and Recipes; the Recipes page's floating +
 (place, stays while scrolling, hidden on Meals, while selecting, on an empty app) and its Add a recipe rows, each opened, X and Back; Save with no group asks
 (X keeps the draft open and saves nothing, none ticked = Unassigned), In rotation, Undo and Redo; the + inside a group does not ask;
 Edit recipe's import row is on top for a new recipe and at the bottom of every saved one, as Import again when it is complete (S322).
@@ -45,7 +45,7 @@ def run(b, base, name):
     tab = lambda label: (p.locator('#mealBottomNav').get_by_role('button', name=label, exact=True).tap(), wait(500))
     wait(400); ev("()=>{meals.find(m=>m.cat==='Quick Pasta').name=%s;const t=document.querySelectorAll('#list .plan-meal-card');persist();renderList()}" % json.dumps(LONG)); wait(300)
 
-    # Meals: the blank part of the name line, and Open recipe first in the menu
+    # Meals: the blank part of the name line; the menu starts with Edit recipe
     # S318 (her ask 2026-12-26 6:51 PM): no floating + on Meals, this week or next
     for week in ('Next week', 'This week'):
         p.get_by_text(week, exact=True).first.tap(); wait(500); assert fab.count() == 0, week; p.evaluate('scrollTo(0,1e6)'); wait(300); shot('meals-end-' + week[:4]); p.evaluate('scrollTo(0,0)'); wait(200)
@@ -54,8 +54,8 @@ def run(b, base, name):
     p.touchscreen.tap(*x); wait(500); assert opened(); p.go_back(); wait(500); assert not opened()
     p.locator('#list .plan-meal-card .meal-actions-toggle').first.tap(); wait(400); first = p.locator('.plan-card-expanded .shared-meal-action-grid button')
     tops = first.evaluate_all("b=>b.map(x=>{const r=x.getBoundingClientRect();return [r.top,r.left,(x.getAttribute('aria-label')||x.textContent).trim()]}).sort((a,b)=>Math.abs(a[0]-b[0])>4?a[0]-b[0]:a[1]-b[1])")
-    assert tops[0][2].startswith('Open recipe'), tops
-    shot('week'); p.locator('.plan-card-expanded [aria-label="Open recipe"]').first.tap(); wait(500); assert opened(); p.go_back(); wait(500)
+    assert tops[0][2].startswith('Edit recipe') and not p.get_by_role('button', name='Open recipe', exact=True).count(), tops
+    shot('week'); p.locator('.plan-card-expanded .mealname').first.tap(); wait(500); assert opened(); p.go_back(); wait(500)
     assert p.get_by_text("Tap a meal’s name to open its recipe", exact=False).count() == 1
 
     # Recipes: the + keeps still while the page scrolls
@@ -65,7 +65,7 @@ def run(b, base, name):
     p.evaluate('scrollTo(0,0)'); wait(300); shot('recipes')
     p.locator('button.master-category-title', has_text='Quick Pasta').first.tap(); wait(500)
     ev("()=>{const n=[...document.querySelectorAll('.shared-meal-name-line')].find(x=>x.textContent.includes('Slow-cooker'));n.scrollIntoView({block:'center'})}"); shot('group')
-    t = p.locator('.group-recipe-toggle').first; t.tap(); wait(400); shot('row'); p.get_by_role('button', name='Open recipe', exact=True).first.tap(); wait(500); assert opened(); assert not fab.is_visible() or p.evaluate("()=>{const r=document.querySelector('.add-recipe-fab').getBoundingClientRect(),e=document.elementFromPoint(r.x+22,r.y+22);return !e.closest('.add-recipe-fab')}")
+    t = p.locator('.group-recipe-toggle').first; t.tap(); wait(400); shot('row'); p.locator('.group-recipe-expanded .master-category-meal-name').first.tap(); wait(500); assert opened(); assert not fab.is_visible() or p.evaluate("()=>{const r=document.querySelector('.add-recipe-fab').getBoundingClientRect(),e=document.elementFromPoint(r.x+22,r.y+22);return !e.closest('.add-recipe-fab')}")
     p.go_back(); wait(500)
     p.locator('button.master-category-title', has_text='Quick Pasta').first.scroll_into_view_if_needed(); p.locator('.row-select-check').first.tap(); wait(500); assert not fab.is_visible(); shot('selecting'); p.get_by_role('button', name='Done').first.tap(); wait(500); assert fab.is_visible()
 
