@@ -50,7 +50,7 @@ def run(b, base_url, name):
     p = c.new_page(); p.set_default_timeout(6000); p.on('pageerror', lambda e: errors.append(str(e)))
     noon = lambda d: datetime(2026, 12, 1, 19, tzinfo=timezone.utc) + timedelta(days=d - 1)
     p.clock.install(time=noon(26))
-    c.add_init_script("localStorage.setItem('mealRotationBackupNudgeV1','{\"first\":\"2026-12-01\",\"shown\":\"2026-12-08\"}')")
+    c.add_init_script("localStorage.setItem('mealRotationBackupNudgeV1','{\"first\":\"2026-12-01\",\"shown\":\"2099-01-01\"}')")
     if test: c.add_init_script("for(const [k,v] of Object.entries(%s))if(localStorage.getItem('mealRotationTestSandboxV1:'+k)===null)localStorage.setItem('mealRotationTestSandboxV1:'+k,v)" % json.dumps(sample(b, base_url)))
     p.goto(base_url + name); p.wait_for_timeout(900)
     ev = (lambda code, arg=None: p.evaluate('([s,a])=>inApp(s,a)', [code, arg])) if test else p.evaluate

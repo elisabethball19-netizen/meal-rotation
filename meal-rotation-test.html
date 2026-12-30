@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/test-icon-192.png"/>
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color:#242424;background:#fff}*{box-sizing:border-box}body{margin:0;padding:16px 14px 88px;max-width:760px;margin-inline:auto}button,input,select{font:inherit}html,body,.meal,.mealbody,.section,.tabs,.tab-actions,.catmenu,.editor,.editor label,.times{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none} .mealname,.tab,.addcat,.iconbtn,.move,.smallbtn,.arrow{ -webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none; }input,textarea,select{ -webkit-user-select:text;user-select:text;-webkit-touch-callout:default}button{cursor:pointer}.topicons{display:none}.iconbtn{border:0!important;background:transparent!important;padding:4px!important;width:36px;height:36px;display:grid;place-items:center;color:#333}.iconbtn svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.8;fill:none}.iconbtn.active{color:#327453}.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.tab-actions{display:flex;align-items:center;gap:2px;width:100%;margin-top:0}
-.tab-actions .app-version{margin-left:auto;padding:12px 4px 12px 12px;margin-block:-12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-size:12px;line-height:1;color:#777;white-space:nowrap;font-variant-numeric:tabular-nums}/* v847: small version number, top right */
+:is(.tab-actions,#topQuickBar) .app-version{margin-left:auto;align-self:center;padding:12px 4px 12px 12px;margin-block:-12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-size:12px;line-height:1;color:#777;white-space:nowrap;font-variant-numeric:tabular-nums}/* v847: small version number, top right */
 .tab{border:1px solid #ccc;border-radius:12px;background:#fff;padding:10px 14px;font-size:18px}.category-fold-icon{align-self:center;flex:0 0 36px}.category-fold-icon svg{width:28px;height:28px}.addcat{align-self:center;flex:0 0 36px;border:0!important;background:transparent!important;border-radius:0;padding:5px 8px;font-size:27px;line-height:1;min-width:36px;display:grid;place-items:center;color:#222}.tab.active{border-color:#3f7a5c;box-shadow:0 2px 7px rgba(44,68,112,.24),0 0 0 1px rgba(74,105,160,.28);font-weight:600}.catmenu{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border:1px solid #ccc;border-radius:12px;padding:10px;margin:8px 0 16px;background:#f7f7f7}.arrow{width:42px;height:42px;min-width:42px;padding:5px;border:0!important;border-radius:0;background:transparent!important;display:grid;place-items:center}.arrow svg{width:20px;height:20px;display:block;stroke:#222;stroke-width:2;fill:none}.smallbtn{border:1px solid #ccc;border-radius:9px;background:#fff;padding:8px 10px;font-size:15px}body:has(.editor) .add-meal-floating{display:none!important}.add-meal-floating{position:fixed!important;right:max(16px,calc((100vw - 760px)/2 + 16px));bottom:16px;z-index:1000;box-shadow:0 3px 10px rgba(0,0,0,.16)!important;background:#fff!important;width:50px;height:50px;padding:0!important;display:grid;place-items:center;font-size:27px!important;font-weight:400;line-height:1;border-radius:12px!important}.section{font-size:12px;letter-spacing:.09em;color:#777;margin:20px 0 6px}.meal{touch-action:pan-y;display:flex;gap:10px;align-items:center;min-height:57px;padding:12px 2px;border-bottom:1px solid #ddd;margin-inline:-3px}.meal:has(.move){min-height:57px;padding-block:12px;padding-inline:2px;gap:2px}.move,.check{flex:0 0 32px;width:32px;height:32px}.move{border:0!important;border-radius:0;background:transparent!important;font-size:27px;line-height:1;color:#333;padding:0;display:grid;place-items:center}.meal:has(.move) .move{flex-basis:22px;width:22px;min-width:22px}.check{appearance:none;-webkit-appearance:none;flex:0 0 24px;width:24px;height:24px;border:1.5px solid #777;border-radius:5px;background:#fff;margin:0 4px;cursor:pointer}.check:checked{background:#333;border-color:#333;position:relative}.check:checked:after{content:"✓";display:block;color:#fff;font-size:17px;line-height:21px;text-align:center}.mealbody{min-width:0;flex:1}.mealname{user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:0;border:0;background:transparent;text-align:left;font-size:18px;line-height:1.3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.tab,.addcat,.iconbtn,.move{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.times{font-size:12px;color:#777;margin-top:3px}.editor{border:1px solid #ccc;border-radius:12px;padding:12px;margin:12px 0;background:#f7f7f7}.editor label{display:block;font-size:14px;margin:8px 0 4px}.editor input[type=text],.editor input[type=number],.editor select{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;background:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:7px;margin-top:12px}.actions button{flex:1;padding:8px 4px;border:1px solid #ccc;border-radius:9px;background:white}.muted{color:#637080;font-size:12px}.tab-actions .iconbtn.nothing-to-do,#topQuickBar .iconbtn.nothing-to-do{opacity:.45}/* v926 */.ingredients-panel{margin-top:8px}#toggleIngredients{margin-top:8px}.ingredients-input{width:100%;min-height:120px;padding:9px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit;user-select:text;-webkit-user-select:text}.settings-panel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;margin:8px 0 12px;border:1px solid #ddd;border-radius:10px;background:#f7f7f7}.settings-panel button{border:1px solid #ccc;border-radius:8px;background:white;padding:8px 10px;font-size:14px}.shopmeal{display:flex;align-items:center;gap:10px;padding:8px 2px}.shopmeal input{width:20px;height:20px;flex:0 0 20px}.hidden{display:none!important}.ingredients-input{width:100%;min-height:120px;padding:9px;border:1px solid #ccc;border-radius:8px;background:#fff;font:inherit;resize:vertical}.shopmeal{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #ddd;font-size:17px}.shopmeal input{width:22px;height:22px}.shopgroup{font-size:12px;letter-spacing:.09em;color:#777;margin:20px 0 6px}
 /* My Rotation: each category label + meal row occupies the same 57px interval
    as one regular meal row, so divider-to-divider spacing matches. */
@@ -4394,6 +4394,8 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 #recipeViewer.recipe-split .recipe-pane,#editorStepLinker .recipe-pane{margin-right:-12px;padding-right:12px}
 #recipeViewer.recipe-split.recipe-landscape .recipe-ingredients-pane{margin-right:0;padding-right:12px}
 /* end S394 */
+/* S405, S406: the note about installing (and Samsung's browser) on the first setup screen */
+.install-note{margin:0 0 18px;font-size:15px}.install-note p{margin:0}.onboarding-setup .install-note .onboarding-link{margin:4px 0 -8px;padding-left:0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4758,11 +4760,13 @@ function dropGroupedUnassignedCopies(){
 let bulkRecipeStorageDraft=null;const testStorage=bulkRecipeStorageBridge(mealBulkStorageBase);dropGroupedUnassignedCopies();let cats=['Chicken','Pasta','Soup'],active='Chicken',menuCat=null,editId=null,showTop=true,checkedIngredients=new Set(),id=1,history=[],redoHistory=[];let rotationCalendarTrackingReady=false,restoringRotationCalendars=false;try{const savedChecks=JSON.parse(testStorage.getItem('mealRotationCheckedIngredientsV1')||'[]');if(Array.isArray(savedChecks))checkedIngredients=new Set(savedChecks)}catch(e){}// Cooking and marinating time visibility is independent in My Rotation and category pages.
 // Version 2 backups capture every app-owned persistent key, including grocery selections.
 // Preserve the original fields for compatibility with older backup readers.
+// S405: which day this phone saved a backup is about the phone, so it stays out of backups, and restoring one leaves it alone.
+const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
 function captureBackupStorage(){
  const data={};
  for(let i=0;i<testStorage.length;i++){
   const key=testStorage.key(i);
-  if(key&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__'))data[key]=testStorage.getItem(key);
+  if(key&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__')&&key!==BACKUP_NUDGE_KEY)data[key]=testStorage.getItem(key);
  }
  return data;
 }
@@ -4837,7 +4841,7 @@ function normalizeImportedBackup(d){
 function restoreBackupStorage(data,operation=null){
  validateBackupStorage(data);
  const descriptor=operation||{id:'backup-restore',kind:'backup-restore',ownerId:null};
- try{const result=mealPersistence.transaction(()=>restoreBackupStorageWrites(data));mealPersistence.resolve(descriptor.id);return result}
+ try{const result=mealPersistence.transaction(()=>restoreBackupStorageWrites(data));mealPersistence.resolve(descriptor.id);if(descriptor.kind==='backup-restore')noteBackup({asked:cookingLocalDate(new Date())});return result}
  catch(error){mealPersistence.offerRetry(operation?.retry||(()=>{restoreBackupStorage(data);mealPersistence.reload()}),{...descriptor,proposal:data});throw error}
 }
 function restoreBackupStorageWrites(data){
@@ -4853,7 +4857,7 @@ function restoreBackupStorageWrites(data){
  const changed=[];
  try{
   for(const [key,value] of entries){
-   if(key===primary||before[key]===value)continue;
+   if(key===primary||key===BACKUP_NUDGE_KEY||before[key]===value)continue;
    testStorage.setItem(key,value);
    changed.push(key);
   }
@@ -14185,7 +14189,7 @@ const holdWrap=document.createElement('div');holdWrap.className='meal-text-size-
 subs.general.content.prepend(sizeWrap,holdWrap);
 subs.refresh();const groceriesGroup=groceriesSettingsGroup();panel.append(groceriesGroup,displayGroup.details,aiGroup.details);/* v958: Groceries is its own section */
 recipeBulkBackupAPI={capture:captureBackupStorage,validate:validateBackupStorage,restore:restoreBackupStorage};
-let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
+let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();noteBackup({saved:cookingLocalDate(new Date())});return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
 const exportRecipesBtn=document.createElement('button');exportRecipesBtn.textContent='Export recipes';exportRecipesBtn.onclick=()=>exportRecipeBackup({version:2,cats,meals:meals.filter(meal=>!meal._scheduledEditorDraft)},'meal-rotation-recipes.json');
 let restoreBtn=document.createElement('button');restoreBtn.textContent='Restore backup';
 restoreBtn.onclick=()=>{
@@ -14239,7 +14243,7 @@ let closeSettings=document.createElement('button');closeSettings.textContent='Cl
  const recipeGroup=makeSettingsGroup('recipes','Import or share recipes'),recipeRow=document.createElement('div');recipeRow.className='settings-backup-controls';
  recipeRow.append(importBtn,exportRecipesBtn);const recipeHint=document.createElement('p');recipeHint.className='muted';recipeHint.textContent='';recipeHint.hidden=true;recipeGroup.content.append(recipeHint,recipeRow);panel.append(recipeGroup.details);
  panel.append(deletedRecipesSettingsGroup());
- const backupGroup=makeSettingsGroup('backups','Backups'),backupRow=document.createElement('div');backupRow.className='settings-backup-controls';backupRow.append(exportBtn,restoreBtn);const diagnostic=document.createElement('button');diagnostic.type='button';diagnostic.textContent='Export meal-date diagnostic';diagnostic.title='Read-only dates and assignment details for the selected meal plan; no recipe names or contents.';diagnostic.onclick=()=>exportRecipeBackup(occurrenceDateDiagnostic(),'meal-date-diagnostic.json');backupRow.append(diagnostic);const eraseBtn=document.createElement('button');eraseBtn.type='button';eraseBtn.className='erase-everything';eraseBtn.textContent='Erase everything and start over';eraseBtn.onclick=openEraseEverything;backupRow.append(eraseBtn);const backupHint=document.createElement('p');backupHint.className='muted';backupHint.textContent='Save or restore your full collection, meal plans, progress and settings.';backupGroup.content.append(backupHint,backupRow);panel.append(backupGroup.details);
+ const backupGroup=makeSettingsGroup('backups','Backups'),backupRow=document.createElement('div');backupRow.className='settings-backup-controls';backupRow.append(exportBtn,restoreBtn);const diagnostic=document.createElement('button');diagnostic.type='button';diagnostic.textContent='Export meal-date diagnostic';diagnostic.title='Read-only dates and assignment details for the selected meal plan; no recipe names or contents.';diagnostic.onclick=()=>exportRecipeBackup(occurrenceDateDiagnostic(),'meal-date-diagnostic.json');backupRow.append(diagnostic);const eraseBtn=document.createElement('button');eraseBtn.type='button';eraseBtn.className='erase-everything';eraseBtn.textContent='Erase everything and start over';eraseBtn.onclick=openEraseEverything;backupRow.append(eraseBtn);const backupHint=document.createElement('p');backupHint.className='muted';backupHint.textContent='Save or restore your full collection, meal plans, progress and settings. They are kept only in this phone’s browser, so clearing its data erases them.';backupGroup.content.append(backupHint,backupRow);panel.append(backupGroup.details);
  panel.append(makeSettingsFooter());decoratePreferenceSwitches(panel);
  const help=document.createElement('button');help.id='help';help.className='iconbtn';help.title='Help and gestures';help.setAttribute('aria-label','Help and gestures');help.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01" stroke-linecap="round"/></svg>';help.onclick=()=>openHelpModal();actions.append(help);{const version=document.createElement('span');version.className='app-version';version.setAttribute('aria-label','App version');actions.append(version);syncCopyLink(version);appShellVersion().then(text=>{version.textContent=text;version.hidden=!text});version.hidden=true}settings.onclick=async()=>{
  const opening=panel.classList.contains('hidden');if(opening)displaySectionsApplyExpiry();
@@ -17518,8 +17522,8 @@ function openRecipeBulkGroups(){
 /* v652: the checkbox sits level with the name line (like the pin and chevron), one line or several */
 /* v663: scrolling up reveals a slim bar with Undo, Redo, Settings and Help so they are never a long scroll away */
 (function(){const ids=['undo','redo','settings','help','copyLink'];let bar=null,lastY=window.scrollY,shown=false;
-function build(){if(bar&&bar.isConnected)return bar;bar=document.createElement('div');bar.id='topQuickBar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Quick actions');for(const id of ids){const b=document.createElement('button');b.type='button';b.className='iconbtn';b.dataset.quick=id;b.onclick=()=>{const real=document.getElementById(id);if(real&&!real.disabled)real.click()};bar.append(b)}document.body.append(bar);return bar}
-function sync(){const el=build();for(const b of el.children){const real=document.getElementById(b.dataset.quick);b.hidden=!real;if(!real)continue;b.innerHTML=real.innerHTML;b.title=real.title||'';b.setAttribute('aria-label',real.getAttribute('aria-label')||real.title||'');b.disabled=real.disabled}syncUndoLook()}
+function build(){if(bar&&bar.isConnected)return bar;bar=document.createElement('div');bar.id='topQuickBar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Quick actions');for(const id of ids){const b=document.createElement('button');b.type='button';b.className='iconbtn';b.dataset.quick=id;b.onclick=()=>{const real=document.getElementById(id);if(real&&!real.disabled)real.click()};bar.append(b)}{/* S407 (v1152): the version number, as at the top of the page */const version=document.createElement('span');version.className='app-version';version.setAttribute('aria-label','App version');version.hidden=true;bar.append(version);appShellVersion().then(text=>{version.textContent=text;version.hidden=!text})}document.body.append(bar);return bar}
+function sync(){const el=build();for(const b of el.querySelectorAll('[data-quick]')){const real=document.getElementById(b.dataset.quick);b.hidden=!real;if(!real)continue;b.innerHTML=real.innerHTML;b.title=real.title||'';b.setAttribute('aria-label',real.getAttribute('aria-label')||real.title||'');b.disabled=real.disabled}syncUndoLook()}
 function hide(){if(bar)bar.classList.remove('show');shown=false}
 function update(){const y=window.scrollY,up=y<lastY-4,down=y>lastY+4;if(up||down)lastY=y;const real=document.getElementById('undo');if(!real||document.querySelector('#recipeViewer,#save,.editor,[role=dialog]')||document.body.classList.contains('group-reorder-active')||real.getBoundingClientRect().bottom>=0){hide();return}if(up&&!shown){sync();build().classList.add('show');shown=true}else if(down&&shown)hide()}
 window.addEventListener('scroll',update,{passive:true})})();
@@ -18844,7 +18848,7 @@ function renderOnboardingWelcome(){
   const actions=document.createElement('div');actions.className='onboarding-actions';
   const status=document.createElement('p');status.id='onboardingStatus';status.className='onboarding-status';status.setAttribute('role','status');
   actions.append(obButton('Get started','onboarding-primary',()=>obGo('ask')));
-  card.append(copy,actions,status);
+  const install=installFirstNote();card.append(copy,...(install?[install]:[]),actions,status);
  }else if(obFlow.step==='ask'){
   title.textContent='Do you want us to plan your meals?';
   card.append(obChoices(title.textContent,[['yes','Yes, plan my week','You choose the nights you cook and the kinds of meals you like. We fill in each week, and you can change anything.'],['no','No, I’ll pick my own','Each week starts empty and you choose the meals. We still make your shopping list.']],obFlow.plan,value=>{obFlow.plan=value;renderOnboardingWelcome()}));
@@ -19118,21 +19122,41 @@ function appendRecipeStepsTip(dest,timers=true){
   :recipeTip(head,'recipe-steps-tip',['Tap a step when it’s done.',...(timers?[' Tap ','*timer',' to start its timer.']:[])]);
  dest.append(p);
 }
-// v839 (O27): about a week after first use, one reminder to save a backup. Shown once; never on top of another pop-up.
-const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
+// v839 (O27), S405 (her yes 2026-12-30, after a friend lost every recipe): the first reminder to save a backup comes 2 days after the first recipes, then
+// 30 days after the last backup or the last reminder (Smorgas Chored's rule, its js/backup.js). Never on top of another window.
+// {first, saved, asked}: dates or missing; 'shown' is the one reminder of versions before S405 and counts as asked.
+const BACKUP_FIRST_DAYS=2,BACKUP_EVERY_DAYS=30;
+function backupNote(){try{const v=JSON.parse(testStorage.getItem(BACKUP_NUDGE_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
+function noteBackup(patch){try{testStorage.setItem(BACKUP_NUDGE_KEY,JSON.stringify({...backupNote(),...patch}));return true}catch(_){return false}}
+function backupDue(note,today){
+ const date=v=>/^\d{4}-\d\d-\d\d$/.test(v||''),days=from=>Math.round((new Date(today+'T12:00:00')-new Date(from+'T12:00:00'))/864e5);
+ const last=[note.saved,note.asked,note.shown].filter(date).sort().pop();
+ return last?days(last)>=BACKUP_EVERY_DAYS:date(note.first)&&days(note.first)>=BACKUP_FIRST_DAYS;
+}
 function maybePromptBackup(now=new Date()){
- if(!showTop||editId!==null||recipeViewer||groceryTabActive||document.hidden||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog'))return false;
- let v;try{v=JSON.parse(testStorage.getItem(BACKUP_NUDGE_KEY)||'{}')||{}}catch(_){return false}
- const today=cookingLocalDate(now),save=()=>{try{testStorage.setItem(BACKUP_NUDGE_KEY,JSON.stringify(v));return true}catch(_){return false}};
- if(!v.first){v.first=today;save();return false}
- if(v.shown||!meals.some(m=>m.cat))return false;
- if(Math.round((new Date(today+'T12:00:00')-new Date(v.first+'T12:00:00'))/864e5)<7)return false;
- v.shown=today;if(!save())return false;
- const d=recipeBulkDialog('Save a backup',null,true);d.overlay.classList.add('backup-nudge-dialog');
- const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Your recipes are saved only on this phone. Save a backup now and then, so you don\u2019t lose them.';
+ if(!showTop||editId!==null||recipeViewer||groceryTabActive||allMealsActive||aiTabActive||mealTour||document.hidden||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog,#settings.active'))return false;
+ if(!meals.some(m=>m.cat))return false;
+ const today=cookingLocalDate(now),note=backupNote();
+ if(!note.first){noteBackup({first:today});return false}
+ if(!backupDue(note,today)||!noteBackup({asked:today}))return false;/* asked only when that can be remembered, or it would ask every time */
+ const d=recipeBulkDialog('Save a backup?',null,true);d.overlay.classList.add('backup-nudge-dialog');
+ const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Your recipes are saved only in this phone’s browser. Clearing the browser’s data, or turning the browser off, can erase them all. A backup file keeps a copy.';
  const actions=document.createElement('div');actions.className='onboarding-actions';
  actions.append(obButton('Save backup','onboarding-primary',()=>{d.close();document.getElementById('saveBackupButton')?.click()}),obButton('Not now','onboarding-link',()=>d.close()));
  d.panel.append(copy,actions);return true;
+}
+// An installed app can stay open for days, so coming back to it asks too.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(maybePromptBackup,1600)});
+// S405: before setup, in Samsung's own browser (installed from it too): that browser is easy to turn off, and turning it off erases what it holds.
+// S406 (her report 2026-12-30: the same friend set up in the browser, installed the app, and it started over): anywhere else that isn't the installed app, it
+// says to install first. Half-done setup is kept (saveObDraft), but only in that browser, and an app can be installed from another one.
+function installFirstNote(){
+ const samsung=/SamsungBrowser/i.test(navigator.userAgent);if(!samsung&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches))return null;
+ const hint=document.createElement('aside');hint.className='onboarding-hint install-note';const body=document.createElement('div');body.className='onboarding-hint-copy';
+ const text=document.createElement('p');text.textContent=!samsung?'Installing the app? Do that first, from your browser’s menu, and set it up there. What you set up here may not carry over.':'Your recipes are kept inside this browser. Turning it off or clearing its data can erase them, so keep it on, and save a backup first if you ever must. If you have Chrome, use that instead: copy the link, open it there, and install the app.';
+ body.append(text);hint.append(body);if(!samsung)return hint;
+ const copy=obButton('Copy link','onboarding-link',async()=>{copy.textContent=await copyAskAiText(appLink())?'Link copied':'Could not copy the link'});copy.setAttribute('aria-live','polite');
+ body.append(copy);return hint;
 }
 // v963 (O34, her 'Build it' 2026-12-24 7:05 PM): the tour, five cards over the real pages. Next turns the page; nothing is saved or changed. The lit part is
 // cut to what fits above the card, so the card never covers it or the bottom bar. Offered once after first-time setup, and always in Help.

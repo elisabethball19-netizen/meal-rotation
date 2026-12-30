@@ -429,11 +429,13 @@ function dropGroupedUnassignedCopies(){
 let bulkRecipeStorageDraft=null;const localStorage=bulkRecipeStorageBridge(mealBulkStorageBase);dropGroupedUnassignedCopies();let cats=[],active='',menuCat=null,editId=null,showTop=true,checkedIngredients=new Set(),id=1,history=[],redoHistory=[];try{const savedChecks=JSON.parse(localStorage.getItem('mealRotationCheckedIngredientsV1')||'[]');if(Array.isArray(savedChecks))checkedIngredients=new Set(savedChecks)}catch(e){}// Cooking and marinating time visibility is independent in My Rotation and category pages.
 // Version 2 backups capture every app-owned persistent key, including grocery selections.
 // Preserve the original fields for compatibility with older backup readers.
+// S405: which day this phone saved a backup is about the phone, so it stays out of backups, and restoring one leaves it alone.
+const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
 function captureBackupStorage(){
  const data={};
  for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);
-  if(key&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__'))data[key]=localStorage.getItem(key);
+  if(key&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__')&&key!==BACKUP_NUDGE_KEY)data[key]=localStorage.getItem(key);
  }
  return data;
 }
@@ -508,7 +510,7 @@ function normalizeImportedBackup(d){
 function restoreBackupStorage(data,operation=null){
  validateBackupStorage(data);
  const descriptor=operation||{id:'backup-restore',kind:'backup-restore',ownerId:null};
- try{const result=mealPersistence.transaction(()=>restoreBackupStorageWrites(data));mealPersistence.resolve(descriptor.id);return result}
+ try{const result=mealPersistence.transaction(()=>restoreBackupStorageWrites(data));mealPersistence.resolve(descriptor.id);if(descriptor.kind==='backup-restore')noteBackup({asked:cookingLocalDate(new Date())});return result}
  catch(error){mealPersistence.offerRetry(operation?.retry||(()=>{restoreBackupStorage(data);mealPersistence.reload()}),{...descriptor,proposal:data});throw error}
 }
 function restoreBackupStorageWrites(data){
@@ -524,7 +526,7 @@ function restoreBackupStorageWrites(data){
  const changed=[];
  try{
   for(const [key,value] of entries){
-   if(key===primary||before[key]===value)continue;
+   if(key===primary||key===BACKUP_NUDGE_KEY||before[key]===value)continue;
    localStorage.setItem(key,value);
    changed.push(key);
   }
