@@ -371,3 +371,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-29 6:58 AM Pacific S398: Skip meal shows on every Other meal, pinned or not (her pick, over S397's last spot and S393's pinned only). WHY: icons appearing and disappearing are distracting; a redundant button hurts nothing.
 - 2026-12-29 6:52 AM Pacific S399: meals in Unassigned get the options of the other recipe rows, but no Pin (her picture). Claude's reading: Pin stays in the groups. Claude's choice: AI recipes and Clipped recipes, the same kind of list, follow.
 - 2026-12-29 7:46 AM Pacific S400: the three list rows at the top of Settings > Groceries were too far apart (her note). Claude's choice: the same spacing as the one-line switches below them.
+- 2026-12-29 4:24 PM Pacific S401: Today's To-Do opens and closes with an arrow on the right (her marked picture). WHY: it matches the day cards below and the rule that right-side arrows open cards.

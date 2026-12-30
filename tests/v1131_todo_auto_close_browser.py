@@ -26,6 +26,11 @@ def run(b,name):
     assert p.evaluate('h1131.prefs().autoCloseTodo') is True, 'on unless she turns it off'
     assert p.locator(TICKS).count()>=2
     assert p.locator(BOX+' .today-todo-heading button').count()==1, 'only the arrow is left in the heading'
+    # S401: the arrow is on the right, in line with the day cards' arrows and as big, the title on the left
+    for w in (320,412,360):
+        p.set_viewport_size({'width':w,'height':800}); p.wait_for_timeout(150)
+        a,d,t=p.evaluate('''()=>['.todo-collapse-toggle svg','.plan-meal-card .meal-actions-toggle svg','#todaysTodoHeading'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left+r.width/2,r.width,r.left]})''')
+        assert abs(a[0]-d[0])<=.5 and a[1]==d[1] and t[2]<a[2],(w,a,d,t)
     p.locator(TICKS).first.click(); p.wait_for_timeout(1500)
     assert p.locator(ROWS).is_visible(), 'stays open while something is left'
     sb.shot(p,name,'1-one-left')

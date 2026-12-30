@@ -1944,7 +1944,7 @@ function renderTodayTodo(provided=null){
  const collapse=heading.querySelector('.todo-collapse-toggle')||document.createElement('button');collapse.type='button';collapse.className='iconbtn todo-collapse-toggle';collapse.setAttribute('aria-controls',body.id);
  const refresh=()=>{body.hidden=closed();collapse.setAttribute('aria-expanded',String(!body.hidden));setRecipeToolbarIcon(collapse,body.hidden?'expand':'collapse',body.hidden?'Expand to-do tasks':'Collapse to-do tasks')};
  collapse.onclick=()=>{const open=closed();if(finished())todoDone.view=open?'open':'closed';if(open||!finished()){todoCollapsed[rotationWeekOffset]=!open;if(rotationWeekOffset)todoCollapsed.nextChosen=true;saveTodoCollapsed()}refresh()};refresh();
- heading.replaceChildren(collapse,title);section.replaceChildren(heading,body);
+ heading.replaceChildren(title,collapse);section.replaceChildren(heading,body);
  for(const item of shown)body.append(makeAheadReminderRow(item,true));
  for(const item of shopRows)body.append(shopEarlyReminderRow(item));
  visibility?.remove();if(!old)header.after(section);
