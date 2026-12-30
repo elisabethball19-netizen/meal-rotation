@@ -220,6 +220,7 @@ Starting fresh from examples uses same explicit confirmation, never silently res
 BUILT v981 as Settings Backups -> Erase everything and start over (S279; wording and buttons as in the app, no Export recipes in the window). Earlier plan: Settings Backups -> Start fresh: "Erase this collection and start fresh?" Warning "This permanently removes all recipes, meal groups, scheduled meals, and grocery data in this collection."
 Offer Save full backup (organization/settings included) and Export recipes (recipes only), leaving confirmation open; then Cancel or separate destructive Erase and start fresh. Export success/failure/cancel never erases automatically.
 Reset only app-owned collection/state, not browser site data/unrelated/test keys; initialize required built-ins normally, prevent Undo resurrection and reseeding. Test reset on isolated fixtures, not live user data.
+Backup reminder (v1151): 2 days after the first recipes, then every 30 days after the last backup or reminder. The first setup screen says to install first (not in the installed app); in Samsung's browser it says to keep that browser on or use Chrome.
 Backups validate/restore full data/preferences safely; installed Android PWA persists data; test app isolated; original app/rebuild separate.
 
 2026-11-18 ACCEPTED (phone-tested) - MEAL GROUPS / WEEK / SETTINGS

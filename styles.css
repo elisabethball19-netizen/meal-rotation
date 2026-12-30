@@ -4429,3 +4429,5 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 #recipeViewer.recipe-split .recipe-pane,#editorStepLinker .recipe-pane{margin-right:-12px;padding-right:12px}
 #recipeViewer.recipe-split.recipe-landscape .recipe-ingredients-pane{margin-right:0;padding-right:12px}
 /* end S394 */
+/* S405, S406: the note about installing (and Samsung's browser) on the first setup screen */
+.install-note{margin:0 0 18px;font-size:15px}.install-note p{margin:0}.onboarding-setup .install-note .onboarding-link{margin:4px 0 -8px;padding-left:0}

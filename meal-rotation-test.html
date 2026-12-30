@@ -4394,6 +4394,8 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 #recipeViewer.recipe-split .recipe-pane,#editorStepLinker .recipe-pane{margin-right:-12px;padding-right:12px}
 #recipeViewer.recipe-split.recipe-landscape .recipe-ingredients-pane{margin-right:0;padding-right:12px}
 /* end S394 */
+/* S405, S406: the note about installing (and Samsung's browser) on the first setup screen */
+.install-note{margin:0 0 18px;font-size:15px}.install-note p{margin:0}.onboarding-setup .install-note .onboarding-link{margin:4px 0 -8px;padding-left:0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -4758,11 +4760,13 @@ function dropGroupedUnassignedCopies(){
 let bulkRecipeStorageDraft=null;const testStorage=bulkRecipeStorageBridge(mealBulkStorageBase);dropGroupedUnassignedCopies();let cats=['Chicken','Pasta','Soup'],active='Chicken',menuCat=null,editId=null,showTop=true,checkedIngredients=new Set(),id=1,history=[],redoHistory=[];let rotationCalendarTrackingReady=false,restoringRotationCalendars=false;try{const savedChecks=JSON.parse(testStorage.getItem('mealRotationCheckedIngredientsV1')||'[]');if(Array.isArray(savedChecks))checkedIngredients=new Set(savedChecks)}catch(e){}// Cooking and marinating time visibility is independent in My Rotation and category pages.
 // Version 2 backups capture every app-owned persistent key, including grocery selections.
 // Preserve the original fields for compatibility with older backup readers.
+// S405: which day this phone saved a backup is about the phone, so it stays out of backups, and restoring one leaves it alone.
+const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
 function captureBackupStorage(){
  const data={};
  for(let i=0;i<testStorage.length;i++){
   const key=testStorage.key(i);
-  if(key&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__'))data[key]=testStorage.getItem(key);
+  if(key&&key.startsWith('mealRotation')&&!key.startsWith('mealRotationTestSandboxV1:')&&!key.startsWith('mealRotationTESTONLY__')&&key!==BACKUP_NUDGE_KEY)data[key]=testStorage.getItem(key);
  }
  return data;
 }
@@ -4837,7 +4841,7 @@ function normalizeImportedBackup(d){
 function restoreBackupStorage(data,operation=null){
  validateBackupStorage(data);
  const descriptor=operation||{id:'backup-restore',kind:'backup-restore',ownerId:null};
- try{const result=mealPersistence.transaction(()=>restoreBackupStorageWrites(data));mealPersistence.resolve(descriptor.id);return result}
+ try{const result=mealPersistence.transaction(()=>restoreBackupStorageWrites(data));mealPersistence.resolve(descriptor.id);if(descriptor.kind==='backup-restore')noteBackup({asked:cookingLocalDate(new Date())});return result}
  catch(error){mealPersistence.offerRetry(operation?.retry||(()=>{restoreBackupStorage(data);mealPersistence.reload()}),{...descriptor,proposal:data});throw error}
 }
 function restoreBackupStorageWrites(data){
@@ -4853,7 +4857,7 @@ function restoreBackupStorageWrites(data){
  const changed=[];
  try{
   for(const [key,value] of entries){
-   if(key===primary||before[key]===value)continue;
+   if(key===primary||key===BACKUP_NUDGE_KEY||before[key]===value)continue;
    testStorage.setItem(key,value);
    changed.push(key);
   }
@@ -14168,7 +14172,7 @@ const holdWrap=document.createElement('div');holdWrap.className='meal-text-size-
 subs.general.content.prepend(sizeWrap,holdWrap);
 subs.refresh();const groceriesGroup=groceriesSettingsGroup();panel.append(groceriesGroup,displayGroup.details,aiGroup.details);/* v958: Groceries is its own section */
 recipeBulkBackupAPI={capture:captureBackupStorage,validate:validateBackupStorage,restore:restoreBackupStorage};
-let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
+let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();noteBackup({saved:cookingLocalDate(new Date())});return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};
 const exportRecipesBtn=document.createElement('button');exportRecipesBtn.textContent='Export recipes';exportRecipesBtn.onclick=()=>exportRecipeBackup({version:2,cats,meals:meals.filter(meal=>!meal._scheduledEditorDraft)},'meal-rotation-recipes.json');
 let restoreBtn=document.createElement('button');restoreBtn.textContent='Restore backup';
 restoreBtn.onclick=()=>{
@@ -14222,7 +14226,7 @@ let closeSettings=document.createElement('button');closeSettings.textContent='Cl
  const recipeGroup=makeSettingsGroup('recipes','Import or share recipes'),recipeRow=document.createElement('div');recipeRow.className='settings-backup-controls';
  recipeRow.append(importBtn,exportRecipesBtn);const recipeHint=document.createElement('p');recipeHint.className='muted';recipeHint.textContent='';recipeHint.hidden=true;recipeGroup.content.append(recipeHint,recipeRow);panel.append(recipeGroup.details);
  panel.append(deletedRecipesSettingsGroup());
- const backupGroup=makeSettingsGroup('backups','Backups'),backupRow=document.createElement('div');backupRow.className='settings-backup-controls';backupRow.append(exportBtn,restoreBtn);const diagnostic=document.createElement('button');diagnostic.type='button';diagnostic.textContent='Export meal-date diagnostic';diagnostic.title='Read-only dates and assignment details for the selected meal plan; no recipe names or contents.';diagnostic.onclick=()=>exportRecipeBackup(occurrenceDateDiagnostic(),'meal-date-diagnostic.json');backupRow.append(diagnostic);const eraseBtn=document.createElement('button');eraseBtn.type='button';eraseBtn.className='erase-everything';eraseBtn.textContent='Erase everything and start over';eraseBtn.onclick=openEraseEverything;backupRow.append(eraseBtn);const backupHint=document.createElement('p');backupHint.className='muted';backupHint.textContent='Save or restore your full collection, meal plans, progress and settings.';backupGroup.content.append(backupHint,backupRow);panel.append(backupGroup.details);
+ const backupGroup=makeSettingsGroup('backups','Backups'),backupRow=document.createElement('div');backupRow.className='settings-backup-controls';backupRow.append(exportBtn,restoreBtn);const diagnostic=document.createElement('button');diagnostic.type='button';diagnostic.textContent='Export meal-date diagnostic';diagnostic.title='Read-only dates and assignment details for the selected meal plan; no recipe names or contents.';diagnostic.onclick=()=>exportRecipeBackup(occurrenceDateDiagnostic(),'meal-date-diagnostic.json');backupRow.append(diagnostic);const eraseBtn=document.createElement('button');eraseBtn.type='button';eraseBtn.className='erase-everything';eraseBtn.textContent='Erase everything and start over';eraseBtn.onclick=openEraseEverything;backupRow.append(eraseBtn);const backupHint=document.createElement('p');backupHint.className='muted';backupHint.textContent='Save or restore your full collection, meal plans, progress and settings. They are kept only in this phone’s browser, so clearing its data erases them.';backupGroup.content.append(backupHint,backupRow);panel.append(backupGroup.details);
  panel.append(makeSettingsFooter());decoratePreferenceSwitches(panel);
  const help=document.createElement('button');help.id='help';help.className='iconbtn';help.title='Help and gestures';help.setAttribute('aria-label','Help and gestures');help.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01" stroke-linecap="round"/></svg>';help.onclick=()=>openHelpModal();actions.append(help);{const version=document.createElement('span');version.className='app-version';version.setAttribute('aria-label','App version');actions.append(version);syncCopyLink(version);appShellVersion().then(text=>{version.textContent=text;version.hidden=!text});version.hidden=true}settings.onclick=async()=>{
  const opening=panel.classList.contains('hidden');if(opening)displaySectionsApplyExpiry();
@@ -18827,7 +18831,7 @@ function renderOnboardingWelcome(){
   const actions=document.createElement('div');actions.className='onboarding-actions';
   const status=document.createElement('p');status.id='onboardingStatus';status.className='onboarding-status';status.setAttribute('role','status');
   actions.append(obButton('Get started','onboarding-primary',()=>obGo('ask')));
-  card.append(copy,actions,status);
+  const install=installFirstNote();card.append(copy,...(install?[install]:[]),actions,status);
  }else if(obFlow.step==='ask'){
   title.textContent='Do you want us to plan your meals?';
   card.append(obChoices(title.textContent,[['yes','Yes, plan my week','You choose the nights you cook and the kinds of meals you like. We fill in each week, and you can change anything.'],['no','No, I’ll pick my own','Each week starts empty and you choose the meals. We still make your shopping list.']],obFlow.plan,value=>{obFlow.plan=value;renderOnboardingWelcome()}));
@@ -19101,21 +19105,41 @@ function appendRecipeStepsTip(dest,timers=true){
   :recipeTip(head,'recipe-steps-tip',['Tap a step when it’s done.',...(timers?[' Tap ','*timer',' to start its timer.']:[])]);
  dest.append(p);
 }
-// v839 (O27): about a week after first use, one reminder to save a backup. Shown once; never on top of another pop-up.
-const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
+// v839 (O27), S405 (her yes 2026-12-30, after a friend lost every recipe): the first reminder to save a backup comes 2 days after the first recipes, then
+// 30 days after the last backup or the last reminder (Smorgas Chored's rule, its js/backup.js). Never on top of another window.
+// {first, saved, asked}: dates or missing; 'shown' is the one reminder of versions before S405 and counts as asked.
+const BACKUP_FIRST_DAYS=2,BACKUP_EVERY_DAYS=30;
+function backupNote(){try{const v=JSON.parse(testStorage.getItem(BACKUP_NUDGE_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
+function noteBackup(patch){try{testStorage.setItem(BACKUP_NUDGE_KEY,JSON.stringify({...backupNote(),...patch}));return true}catch(_){return false}}
+function backupDue(note,today){
+ const date=v=>/^\d{4}-\d\d-\d\d$/.test(v||''),days=from=>Math.round((new Date(today+'T12:00:00')-new Date(from+'T12:00:00'))/864e5);
+ const last=[note.saved,note.asked,note.shown].filter(date).sort().pop();
+ return last?days(last)>=BACKUP_EVERY_DAYS:date(note.first)&&days(note.first)>=BACKUP_FIRST_DAYS;
+}
 function maybePromptBackup(now=new Date()){
- if(!showTop||editId!==null||recipeViewer||groceryTabActive||document.hidden||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog'))return false;
- let v;try{v=JSON.parse(testStorage.getItem(BACKUP_NUDGE_KEY)||'{}')||{}}catch(_){return false}
- const today=cookingLocalDate(now),save=()=>{try{testStorage.setItem(BACKUP_NUDGE_KEY,JSON.stringify(v));return true}catch(_){return false}};
- if(!v.first){v.first=today;save();return false}
- if(v.shown||!meals.some(m=>m.cat))return false;
- if(Math.round((new Date(today+'T12:00:00')-new Date(v.first+'T12:00:00'))/864e5)<7)return false;
- v.shown=today;if(!save())return false;
- const d=recipeBulkDialog('Save a backup',null,true);d.overlay.classList.add('backup-nudge-dialog');
- const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Your recipes are saved only on this phone. Save a backup now and then, so you don\u2019t lose them.';
+ if(!showTop||editId!==null||recipeViewer||groceryTabActive||allMealsActive||aiTabActive||mealTour||document.hidden||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog,#settings.active'))return false;
+ if(!meals.some(m=>m.cat))return false;
+ const today=cookingLocalDate(now),note=backupNote();
+ if(!note.first){noteBackup({first:today});return false}
+ if(!backupDue(note,today)||!noteBackup({asked:today}))return false;/* asked only when that can be remembered, or it would ask every time */
+ const d=recipeBulkDialog('Save a backup?',null,true);d.overlay.classList.add('backup-nudge-dialog');
+ const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Your recipes are saved only in this phone’s browser. Clearing the browser’s data, or turning the browser off, can erase them all. A backup file keeps a copy.';
  const actions=document.createElement('div');actions.className='onboarding-actions';
  actions.append(obButton('Save backup','onboarding-primary',()=>{d.close();document.getElementById('saveBackupButton')?.click()}),obButton('Not now','onboarding-link',()=>d.close()));
  d.panel.append(copy,actions);return true;
+}
+// An installed app can stay open for days, so coming back to it asks too.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(maybePromptBackup,1600)});
+// S405: before setup, in Samsung's own browser (installed from it too): that browser is easy to turn off, and turning it off erases what it holds.
+// S406 (her report 2026-12-30: the same friend set up in the browser, installed the app, and it started over): anywhere else that isn't the installed app, it
+// says to install first. Half-done setup is kept (saveObDraft), but only in that browser, and an app can be installed from another one.
+function installFirstNote(){
+ const samsung=/SamsungBrowser/i.test(navigator.userAgent);if(!samsung&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches))return null;
+ const hint=document.createElement('aside');hint.className='onboarding-hint install-note';const body=document.createElement('div');body.className='onboarding-hint-copy';
+ const text=document.createElement('p');text.textContent=!samsung?'Installing the app? Do that first, from your browser’s menu, and set it up there. What you set up here may not carry over.':'Your recipes are kept inside this browser. Turning it off or clearing its data can erase them, so keep it on, and save a backup first if you ever must. If you have Chrome, use that instead: copy the link, open it there, and install the app.';
+ body.append(text);hint.append(body);if(!samsung)return hint;
+ const copy=obButton('Copy link','onboarding-link',async()=>{copy.textContent=await copyAskAiText(appLink())?'Link copied':'Could not copy the link'});copy.setAttribute('aria-live','polite');
+ body.append(copy);return hint;
 }
 // v963 (O34, her 'Build it' 2026-12-24 7:05 PM): the tour, five cards over the real pages. Next turns the page; nothing is saved or changed. The lit part is
 // cut to what fits above the card, so the card never covers it or the bottom bar. Offered once after first-time setup, and always in Help.

@@ -480,7 +480,7 @@ function renderOnboardingWelcome(){
   const status=document.createElement('p');status.id='onboardingStatus';status.className='onboarding-status';status.setAttribute('role','status');
   const restore=obButton('Restore a backup','onboarding-link',()=>openBackupRestorePicker(error=>{status.textContent=error.message},isOnboardingZeroState));
   actions.append(obButton('Get started','onboarding-primary',()=>obGo('ask')),obButton('Try it with example recipes','onboarding-secondary',quickStartSampleWeek));
-  card.append(copy,actions,restore,status);
+  const install=installFirstNote();card.append(copy,...(install?[install]:[]),actions,restore,status);
  }else if(obFlow.step==='ask'){
   title.textContent='Do you want us to plan your meals?';
   card.append(obChoices(title.textContent,[['yes','Yes, plan my week','You choose the nights you cook and the kinds of meals you like. We fill in each week, and you can change anything.'],['no','No, I’ll pick my own','Each week starts empty and you choose the meals. We still make your shopping list.']],obFlow.plan,value=>{obFlow.plan=value;renderOnboardingWelcome()}));
@@ -754,21 +754,41 @@ function appendRecipeStepsTip(dest,timers=true){
   :recipeTip(head,'recipe-steps-tip',['Tap a step when it’s done.',...(timers?[' Tap ','*timer',' to start its timer.']:[])]);
  dest.append(p);
 }
-// v839 (O27): about a week after first use, one reminder to save a backup. Shown once; never on top of another pop-up.
-const BACKUP_NUDGE_KEY='mealRotationBackupNudgeV1';
+// v839 (O27), S405 (her yes 2026-12-30, after a friend lost every recipe): the first reminder to save a backup comes 2 days after the first recipes, then
+// 30 days after the last backup or the last reminder (Smorgas Chored's rule, its js/backup.js). Never on top of another window.
+// {first, saved, asked}: dates or missing; 'shown' is the one reminder of versions before S405 and counts as asked.
+const BACKUP_FIRST_DAYS=2,BACKUP_EVERY_DAYS=30;
+function backupNote(){try{const v=JSON.parse(window.localStorage.getItem(BACKUP_NUDGE_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
+function noteBackup(patch){try{window.localStorage.setItem(BACKUP_NUDGE_KEY,JSON.stringify({...backupNote(),...patch}));return true}catch(_){return false}}
+function backupDue(note,today){
+ const date=v=>/^\d{4}-\d\d-\d\d$/.test(v||''),days=from=>Math.round((new Date(today+'T12:00:00')-new Date(from+'T12:00:00'))/864e5);
+ const last=[note.saved,note.asked,note.shown].filter(date).sort().pop();
+ return last?days(last)>=BACKUP_EVERY_DAYS:date(note.first)&&days(note.first)>=BACKUP_FIRST_DAYS;
+}
 function maybePromptBackup(now=new Date()){
- if(!showTop||editId!==null||recipeViewer||groceryTabActive||document.hidden||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog'))return false;
- let v;try{v=JSON.parse(window.localStorage.getItem(BACKUP_NUDGE_KEY)||'{}')||{}}catch(_){return false}
- const today=cookingLocalDate(now),save=()=>{try{window.localStorage.setItem(BACKUP_NUDGE_KEY,JSON.stringify(v));return true}catch(_){return false}};
- if(!v.first){v.first=today;save();return false}
- if(v.shown||!meals.some(m=>m.cat))return false;
- if(Math.round((new Date(today+'T12:00:00')-new Date(v.first+'T12:00:00'))/864e5)<7)return false;
- v.shown=today;if(!save())return false;
- const d=recipeBulkDialog('Save a backup',null,true);d.overlay.classList.add('backup-nudge-dialog');
- const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Your recipes are saved only on this phone. Save a backup now and then, so you don\u2019t lose them.';
+ if(!showTop||editId!==null||recipeViewer||groceryTabActive||allMealsActive||aiTabActive||mealTour||document.hidden||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog,#settings.active'))return false;
+ if(!meals.some(m=>m.cat))return false;
+ const today=cookingLocalDate(now),note=backupNote();
+ if(!note.first){noteBackup({first:today});return false}
+ if(!backupDue(note,today)||!noteBackup({asked:today}))return false;/* asked only when that can be remembered, or it would ask every time */
+ const d=recipeBulkDialog('Save a backup?',null,true);d.overlay.classList.add('backup-nudge-dialog');
+ const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Your recipes are saved only in this phone’s browser. Clearing the browser’s data, or turning the browser off, can erase them all. A backup file keeps a copy.';
  const actions=document.createElement('div');actions.className='onboarding-actions';
  actions.append(obButton('Save backup','onboarding-primary',()=>{d.close();document.getElementById('saveBackupButton')?.click()}),obButton('Not now','onboarding-link',()=>d.close()));
  d.panel.append(copy,actions);return true;
+}
+// An installed app can stay open for days, so coming back to it asks too.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(maybePromptBackup,1600)});
+// S405: before setup, in Samsung's own browser (installed from it too): that browser is easy to turn off, and turning it off erases what it holds.
+// S406 (her report 2026-12-30: the same friend set up in the browser, installed the app, and it started over): anywhere else that isn't the installed app, it
+// says to install first. Half-done setup is kept (saveObDraft), but only in that browser, and an app can be installed from another one.
+function installFirstNote(){
+ const samsung=/SamsungBrowser/i.test(navigator.userAgent);if(!samsung&&(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches))return null;
+ const hint=document.createElement('aside');hint.className='onboarding-hint install-note';const body=document.createElement('div');body.className='onboarding-hint-copy';
+ const text=document.createElement('p');text.textContent=!samsung?'Installing the app? Do that first, from your browser’s menu, and set it up there. What you set up here may not carry over.':'Your recipes are kept inside this browser. Turning it off or clearing its data can erase them, so keep it on, and save a backup first if you ever must. If you have Chrome, use that instead: copy the link, open it there, and install the app.';
+ body.append(text);hint.append(body);if(!samsung)return hint;
+ const copy=obButton('Copy link','onboarding-link',async()=>{copy.textContent=await copyAskAiText(appLink())?'Link copied':'Could not copy the link'});copy.setAttribute('aria-live','polite');
+ body.append(copy);return hint;
 }
 // v963 (O34, her 'Build it' 2026-12-24 7:05 PM): the tour, five cards over the real pages. Next turns the page; nothing is saved or changed. The lit part is
 // cut to what fits above the card, so the card never covers it or the bottom bar. Offered once after first-time setup, and always in Help.
