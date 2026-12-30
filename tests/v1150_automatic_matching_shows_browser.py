@@ -1,5 +1,5 @@
 """v1150 (S404): in the link screens (recipe page in split view, Edit recipe > Link steps) the Ingredients heading says which step the boxes belong to and who
-picked them ('Step 6: automatic' / 'your picks' / 'none found'), and Use Automatic Matching or opening a step brings its first ticked ingredient into view.
+picked them ('Step 6: automatic' / 'your picks' / 'none found'; 'All steps: automatic' after the button since v1153), and Use Automatic Matching or opening a step brings its first ticked ingredient into view.
 Synthetic recipe (no saved data). Both app files. Run: python3 tests/v1150_automatic_matching_shows_browser.py (360px shots in /tmp/v1150)"""
 import sys; from pathlib import Path; sys.path.insert(0,str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,7 @@ def flow(p,root,step,shot):
     step(5); s=st(); assert s['label']=='Step 6: automatic' and s['ticked']==[[GARLIC,True]],s
     top(); box.click(); s=st(); assert s['label']=='Step 6: your picks' and len(s['ticked'])==2,s
     p.screenshot(path=str(OUT/(shot+'-picks.png')))
-    top(); auto.click(); p.wait_for_timeout(150); s=st(); assert s['label']=='Step 6: automatic' and s['ticked']==[[GARLIC,True]] and s['over']<=0,s
+    top(); auto.click(); p.wait_for_timeout(150); s=st(); assert s['label']=='All steps: automatic' and s['ticked']==[[GARLIC,True]] and s['over']<=0,s
     p.screenshot(path=str(OUT/(shot+'-automatic.png')))
     top(); auto.click(); p.wait_for_timeout(150); assert st()['ticked']==[[GARLIC,True]]      # already automatic: the tap still shows its ingredient
     step(3); s=st(); assert s['label']=='Step 4: none found' and s['ticked']==[],s
