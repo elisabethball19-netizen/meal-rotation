@@ -1,5 +1,5 @@
 /* Bump this version when changing the offline app shell. */
-const SHELL_VERSION = 'v1153';
+const SHELL_VERSION = 'v1158';
 const CACHE_PREFIX = `meal-rotation-shell:${self.registration.scope}:`;
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 const SHELL_FILES = [
@@ -46,25 +46,62 @@ async function liveVersion() {
   } catch (_) { return { version: '', made: NaN }; }
 }
 
-// What the page being opened gets: {version, files: Map(address -> file)}; no files = this worker's saved ones.
+/* S413 (from Task Planner, its S270): a page can open with a newer update than this worker (a new worker waits until the app is closed). Without a saved copy of
+   it, the next opening that could not get one update's files went back to this worker's own, older ones. So every update opened is saved under its own number, and
+   a page never opens with an older one than it has saved whole, also when the host still hands out the last update. To take an update back, push it under a new, higher number.
+   Unlike Task Planner, a page waits only for its own files: the test page is 3.5 MB, so the other page's files are fetched and saved after opening. */
+const numberOf = name => Number(name.match(/v(\d+)$/)?.[1] || 0);
+async function savedVersions() { // newest first
+  return (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX) && numberOf(name)).map(name => 'v' + numberOf(name)).sort((a, b) => numberOf(b) - numberOf(a));
+}
+async function savedFiles(version, paths) { // null when a file is missing
+  const cache = await caches.open(CACHE_PREFIX + version), files = await Promise.all(paths.map(async path => {
+    const url = fileUrl(path), saved = await cache.match(url);
+    return saved && [url, { body: await saved.blob(), type: saved.headers.get('Content-Type') || '' }];
+  }));
+  return files.every(Boolean) ? new Map(files) : null;
+}
+async function newestSaved(page) {
+  try {
+    for (const version of await savedVersions()) {
+      const files = await savedFiles(version, PAGE_FILES[page]);
+      if (files) return { version, files };
+    }
+  } catch (_) {}
+  return { version: SHELL_VERSION, files: null };
+}
+async function saveOpened({ version, files, times }) {
+  if (!times) return; // it opened from a saved copy
+  const cache = await caches.open(CACHE_PREFIX + version);
+  await Promise.all([...files].map(([address, file]) => cache.put(address, asResponse(file))));
+  const all = [...new Set(Object.values(PAGE_FILES).flat())].map(fileUrl), have = new Set((await cache.keys()).map(request => request.url));
+  const rest = await Promise.all(all.filter(address => !have.has(address)).map(async address => [address, await fetchFile(address, version, 'no-cache')]));
+  checkOneUpdate([...times, ...rest.map(([, response]) => madeAt(response))]);
+  await Promise.all(rest.map(([address, response]) => cache.put(address, response)));
+  // Older copies go only now that this one is whole for both pages.
+  for (const old of await savedVersions()) if (old !== SHELL_VERSION && numberOf(old) < numberOf(version)) await caches.delete(CACHE_PREFIX + old);
+}
+
+// What the page being opened gets: {version, files: Map(address -> file), times: when the host made them}; no times = a saved copy, no files = nothing saved whole.
 let opened = null;
 /* S363: a page file can be asked for while this worker does not know the page (the browser put it to sleep, or it took over from an older one). Those files
    come as one checked set too, never one by one: that gave new styles with old code under the newest number. */
 const CODE_URLS = new Set([VERSION_URL, ...Object.values(PAGE_FILES).flat().map(fileUrl)]);
 const pageFor = request => (opened ||= openPage(request.referrer.includes('meal-rotation-test.html') ? 'meal-rotation-test.html' : 'index.html'));
 async function openPage(page) {
-  const { version, made } = await liveVersion();
-  if (version) {
+  const [{ version, made }, saved] = await Promise.all([liveVersion(), newestSaved(page)]);
+  if (version && (!saved.files || numberOf(version) >= numberOf(saved.version))) {
     try {
       const files = await Promise.race([Promise.all(PAGE_FILES[page].map(async path => {
         const url = fileUrl(path), response = await fetchFile(url, version, 'no-cache');
         return [url, { body: await response.blob(), type: response.headers.get('Content-Type') || '', made: madeAt(response) }];
-      })), wait(version === SHELL_VERSION ? 4000 : 10000, 'Slow connection')]);
-      checkOneUpdate([made, ...files.map(([, file]) => file.made)]);
-      return { version, files: new Map(files) };
+      })), wait(version === saved.version ? 4000 : 10000, 'Slow connection')]);
+      const times = [made, ...files.map(([, file]) => file.made)];
+      checkOneUpdate(times);
+      return { version, files: new Map(files), times };
     } catch (_) {}
   }
-  return { version: SHELL_VERSION, files: null };
+  return saved;
 }
 const asResponse = file => new Response(file.body, { headers: { 'Content-Type': file.type } });
 
@@ -84,7 +121,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+    await Promise.all(names.filter(name => name.startsWith(CACHE_PREFIX) && numberOf(name) < numberOf(CACHE_NAME))
       .map(name => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -104,12 +141,8 @@ self.addEventListener('fetch', event => {
 
   if (event.request.mode === 'navigate') {
     const page = canonical === fileUrl('./meal-rotation-test.html') ? 'meal-rotation-test.html' : 'index.html', opening = opened = openPage(page);
-    // Keep the saved app current when a file changed under the same number.
-    event.waitUntil(opening.then(async ({ version, files }) => {
-      if (!files || version !== SHELL_VERSION) return;
-      const cache = await caches.open(CACHE_NAME);
-      await Promise.all([...files].map(([address, file]) => cache.put(address, asResponse(file))));
-    }).catch(() => {}));
+    // Keep the saved app current, also when a file changed under the same number.
+    event.waitUntil(opening.then(saveOpened).catch(() => {}));
     event.respondWith(opening.then(async ({ files }) => {
       if (files) return asResponse(files.get(fileUrl('./' + page)));
       return (await (await caches.open(CACHE_NAME)).match(fileUrl('./' + page))) || fetch(event.request);

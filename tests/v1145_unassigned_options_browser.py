@@ -1,5 +1,5 @@
 """S399 (her ask 2026-12-29 with a picture): meals in Unassigned, AI recipes and Clipped recipes open with the arrow, like meals in a group, and show
-Open recipe, Edit recipe, Groceries, Schedule, Scale, Ask AI and Adjust, never Pin. Run: python3 tests/v1145_unassigned_options_browser.py"""
+Edit recipe, Groceries, Schedule, Scale, Ask AI and Adjust, never Pin; the name opens the recipe (S409). Run: python3 tests/v1145_unassigned_options_browser.py"""
 import os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -11,7 +11,7 @@ LONG = 'Chicken in Salsa Verde Tamal Casserole With a Long Name'
 SEED = """(()=>{for(const [name,x] of [['Loose Soup',{prep:10,cook:60,total:70}],['%s',{}],['Plain Beans',{ingredients:[]}],['Robot Stew',{aiRecipe:true}],['Clip Pie',{clippedRecipe:true}]])
  meals.push({id:id++,name,cat:'',rotation:false,recipeStatus:'up-next',ingredients:['1 egg'],instructions:['Cook'],linkGroup:'',...x});
  persist();syncIngredientMaster();document.getElementById('aiToast')?.remove();v1145.show=k=>{setRecipesTab('groups');showTop=false;groceryTabActive=false;allMealsActive=false;editId=null;for(const s of ['ai','clipped','unassigned'])setGroupPageSectionOpen(s,s===k);render()};v1145.show('unassigned')})()""" % LONG
-WANT = ['Open recipe', 'Edit recipe', 'Groceries', 'Schedule', 'Scale', 'Ask AI', 'Adjust']
+WANT = ['Edit recipe', 'Groceries', 'Schedule', 'Scale', 'Ask AI', 'Adjust']
 
 
 def run(b, name, width):
@@ -32,7 +32,7 @@ def run(b, name, width):
     def opened(n):
         if arrow(n).get_attribute('aria-expanded') != 'true': arrow(n).click(); wait()
 
-    # every section: the seven options, no Pin, no pencil, nothing sideways
+    # every section: the six options, no Pin, no pencil, nothing sideways
     for section, n in [('ai', 'Robot Stew'), ('clipped', 'Clip Pie'), ('unassigned', 'Plain Beans'), ('unassigned', LONG), ('unassigned', 'Loose Soup')]:
         ev(f"v1145.show('{section}')"); wait(); opened(n)
         assert labels(n) == WANT, (n, labels(n))
@@ -54,7 +54,7 @@ def run(b, name, width):
         assert p.locator('[role=dialog]').count(), a
         back(); assert not p.locator('[role=dialog]').count(), a; assert row('Loose Soup').is_visible(), a
     assert ev('JSON.stringify(meals)') == before
-    opened('Loose Soup'); act('Loose Soup', 'Open recipe').click(); wait(); assert p.locator('#recipeViewer').count(); back(); assert row('Loose Soup').is_visible()
+    opened('Loose Soup'); row('Loose Soup').locator('.unassigned-name').click(); wait(); assert p.locator('#recipeViewer').count(); back(); assert row('Loose Soup').is_visible()
     opened('Loose Soup'); act('Loose Soup', 'Edit recipe').click(); wait(); assert p.locator('#save').count(); back(); assert row('Loose Soup').is_visible()
     # Adjust marks it, and the closed row shows the mark; Undo takes it off
     opened('Loose Soup'); act('Loose Soup', 'Adjust').click(); wait(); d = p.locator('[role=dialog]').last; assert d.locator('textarea').count()

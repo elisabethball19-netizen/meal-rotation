@@ -60,7 +60,7 @@ def run(b, base, name):
 
     def edit(group, section, n, at, how, via='card', keys=False):
         i, nxt = place(group, section, n, at); wait(150); r = row(i); r.locator('.group-recipe-toggle').evaluate('e=>e.click()'); wait(150); want = top(i)
-        r.locator('.group-inline-actions button', has_text='Open recipe' if via == 'recipe' else 'Edit recipe').first.evaluate('e=>e.click()'); wait(400)
+        (r.locator('.master-category-meal-name') if via == 'recipe' else r.locator('.group-inline-actions button', has_text='Edit recipe')).first.evaluate('e=>e.click()'); wait(400)
         label = f'{section} #{n} at {at}: {via} {how}' + (' keyboard up' if keys else '')
         if via == 'recipe':
             ev('()=>{openViewedRecipeEditor()}'); wait(500)
