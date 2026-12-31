@@ -3,6 +3,7 @@
    pageVideoStage(page).render(seconds) draws any moment, which is also how the video files for friends are made.
    Smorgas Chored has its own copy of this file. The text of both files is also in meal-rotation-test.html (scripts/copy_page_videos.py copies it there). */
 const PAGE_VIDEO_GOOSE='<svg class="pv-goose" viewBox="40 -90 430 545" aria-hidden="true"><path d="M212 404v44h26M278 404v44h26" stroke="#f4a04c" stroke-width="14" stroke-linecap="round" fill="none"/><path d="M394 84Q434 92 450 112Q426 128 388 128Z" fill="#f4a04c" stroke="#f4a04c" stroke-width="6" stroke-linejoin="round"/><path d="M70 238C112 278 180 262 226 262C280 262 294 226 291 170C288 104 300 56 347 56C383 56 400 80 398 106C396 130 372 142 364 162C356 192 374 240 382 284C398 366 332 414 242 414C144 414 74 338 70 238Z" fill="#faf0e6"/><ellipse class="pv-eye" cx="358" cy="102" rx="10.5" ry="10.5" fill="#02442c"/><path class="pv-wing" d="M128 300C160 352 232 362 276 312" fill="none" stroke="#dccdbb" stroke-width="12" stroke-linecap="round"/><g class="pv-hat"><g transform="translate(340 66) rotate(-8) scale(1.05)"><path d="M-46 8V-34C-84 -36 -92 -92 -50 -100C-40 -136 34 -138 46 -102C90 -98 86 -38 48 -34V8Q0 20 -46 8Z" fill="#fff" stroke="#02442c" stroke-width="9" stroke-linejoin="round"/><path d="M-46 -20Q0 -8 48 -20V8Q0 20 -46 8Z" fill="#fbaabb"/><path d="M-18 -50V-72M18 -50V-72" stroke="#d9d5cd" stroke-width="8" stroke-linecap="round"/></g></g></svg>';
+const pageVideoGoose=()=>PAGE_VIDEO_GOOSE;
 const PAGE_VIDEO_BACKS=['#f59db0','#86cdb4','#f4c95d','#9dbcf0','#cfb3e2','#f4b08a'],PAGE_VIDEO_DARK='#02442c';
 /* how long each action takes, in seconds */
 const PAGE_VIDEO_TIMES={open:.4,close:.4,show:.4,hide:.4,up:.4,down:.35,go:.45,back:.45,on:.25,off:.25,dim:.3,scroll:.6};
@@ -13,7 +14,7 @@ function pageVideoStage(key){
  const END=S[S.length-1],LENGTH=END+1.7,all=[...video.scenes.map(scene=>scene.say),['Your turn!']];
  const root=el('pv'),backs=all.map((say,i)=>{const b=el('pv-back','',root);b.style.background=i===all.length-1?PAGE_VIDEO_DARK:PAGE_VIDEO_BACKS[i%PAGE_VIDEO_BACKS.length];return b}),stage=el('pv-stage','',root);
  const heads=all.map((say,i)=>el('pv-head'+(i===all.length-1?' pv-last':''),say.map(line=>'<span><i>'+line+'</i></span>').join(''),stage));
- const phone=el('pv-phone','',stage),view=el('pv-view pv-page-'+key,'<div class="pv-page">'+video.page()+'</div>'+(video.more?video.more():'')+'<div class="pv-shade"></div>',phone),tap=el('pv-tap','',view),goose=el('pv-goose-box',PAGE_VIDEO_GOOSE,stage),part=q=>goose.querySelector(q);
+ const phone=el('pv-phone','',stage),view=el('pv-view pv-page-'+key,'<div class="pv-page">'+video.page()+'</div>'+(video.more?video.more():'')+'<div class="pv-shade"></div>',phone),tap=el('pv-tap','',view),goose=el('pv-goose-box',pageVideoGoose(key),stage),part=q=>goose.querySelector(q);
  /* the actions of all scenes: what each drawn thing does, and when. A thing starts as the opposite of its first action (what is opened first, starts closed) */
  const find=name=>{const list=[...view.querySelectorAll('.k-'+name)];if(!list.length)console.warn('Page video '+key+': nothing is called '+name);return list};
  const moves=new Map(),taps=[],track=(e,prop,first,step)=>{if(!moves.has(e))moves.set(e,{});const m=moves.get(e);(m[prop]??={first,steps:[]}).steps.push(step)};
@@ -26,6 +27,7 @@ function pageVideoStage(key){
   else if(action==='text')track(e,'text',e.innerHTML,{t,v:typeof extra==='function'?extra():extra});
   else if(action==='type')track(e,'type',e.textContent,{t,v:extra,d:more||extra.length*.045});
   else if(action==='count')track(e,'count',extra,{t});
+  else if(action==='clock')track(e,'clock',0,{t});
   else console.warn('Page video '+key+': no action called '+action)}}});
  taps.sort((a,b)=>a.t-b.t);const at=(m,t,ease=io)=>m.steps.reduce((v,s)=>t<=s.t?v:mix(v,s.v,ease(seg(t,s.t,s.d))),m.first);
  const place=[...view.querySelectorAll('.pv-in')],pages=[...view.querySelectorAll('.pv-page')],shade=view.querySelector('.pv-shade'),late=e=>[...e.querySelectorAll('.pv-late')];
@@ -43,6 +45,7 @@ function pageVideoStage(key){
   if(m.screen){const v=at(m.screen,t),from=m.screen.steps.find(s=>s.v)?.t??0;e.style.visibility=v>0?'visible':'hidden';e.style.transform='translateX('+(1-v)*316+'px)';away=Math.max(away,v);late(e).forEach((line,i)=>{const p=out(seg(t,from+.2+i*.05,.4));line.style.opacity=p;line.style.transform='translateY('+(1-p)*14+'px)'})}
   const say=(m.text?m.text.steps.filter(s=>t>=s.t).pop()?.v??m.text.first:null);if(say!==null&&e.innerHTML!==say&&e.dataset.say!==say){e.innerHTML=say;e.dataset.say=say}
   if(m.type){const s=m.type.steps.filter(s=>t>=s.t).pop();e.textContent=s?s.v.slice(0,Math.ceil(s.v.length*seg(t,s.t,s.d)))+(t<s.t+s.d+.25?'|':''):m.type.first;e.classList.toggle('pv-typed',!!s)}
+  if(m.clock){const s=Math.floor(Math.max(0,t-m.clock.steps[0].t));e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
   if(m.count){const left=Math.max(0,m.count.first-Math.floor(Math.max(0,t-m.count.steps[0].t)));e.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')}}
   see(shade,.5*dark);pages.forEach(p=>{p.style.transform='translateX('+-away*90+'px)'})};
  /* where the finger goes: the middle of the thing it taps, measured once the picture is on the page */
