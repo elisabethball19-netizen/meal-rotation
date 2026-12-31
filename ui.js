@@ -4439,7 +4439,7 @@ function keepPageOnUndo(action){
 }
 /* v1067 (S328): redrawing the Recipes page empties it for a moment, which sends it to the top. What was tapped goes straight back to where it was on
    screen, before anything is drawn, so opening a group only slides from there. */
-function redrawInPlace(tapped,find){const top=tapped.getBoundingClientRect().top;renderList();const now=find();if(now)window.scrollTo({top:Math.max(0,scrollY+now.getBoundingClientRect().top-top),behavior:'instant'})}
+function redrawInPlace(tapped,find,options){const top=tapped.getBoundingClientRect().top;renderList(options);const now=find();if(now)window.scrollTo({top:Math.max(0,scrollY+now.getBoundingClientRect().top-top),behavior:'instant'})}
 function keepRowInPlace(selector,action){const el=document.querySelector(selector),top=el?el.getBoundingClientRect().top:null,height=document.querySelector('.master-categories')?.offsetHeight||0;action();if(top===null)return;{/* a shorter page (Explore hidden) must not pull the row down */const wrap=document.querySelector('.master-categories');if(wrap&&height&&wrap.offsetHeight<height)wrap.style.minHeight=height+'px'}const fix=()=>{const now=document.querySelector(selector);if(now){const d=now.getBoundingClientRect().top-top;if(Math.abs(d)>1)scrollBy({top:d,behavior:'instant'})}};fix();requestAnimationFrame(()=>{fix();requestAnimationFrame(fix)})}
 function organizeDragHandle(label,move){
  const button=document.createElement('button');button.type='button';button.className='organize-drag-handle';button.setAttribute('aria-label',label);button.title=label+'; Alt+Up/Down to reorder';button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01"/></svg>';
@@ -5095,6 +5095,20 @@ function installUpNextDragging(wrap){
 }
 
 let expandedGroupRecipe=null,groupReturnScroll=null;
+/* S425 (her yes 2026-12-30 10:27 PM; like opened tasks in Smorgas Chored): the tapped recipe stays under the finger when an open one above it closes, then, if it doesn't show in full, slides to the middle of the free part of the page, or to its top when it is taller. Closing never scrolls. */
+function toggleGroupRecipe(row,key,open){
+ if(typeof commitGroupServingDrafts==='function')commitGroupServingDrafts();
+ const rows=()=>[...document.querySelectorAll('#list .master-category-meal')].filter(r=>r.dataset.mealId===row.dataset.mealId),at=rows().indexOf(row);
+ groupReturnScroll=null;expandedGroupRecipe=open?null:key;redrawInPlace(row,()=>{alignRowChecksNow();/* names above settle first: one may wrap differently */return rows()[at]},{readOnly:true});if(!open)showOpenedRecipe(rows()[at]);
+}
+function showOpenedRecipe(row){
+ if(!row)return;const r=row.getBoundingClientRect(),bar=document.getElementById('topQuickBar');
+ const heads=['.master-categories-heading',row.closest('.master-group-section')?.querySelector(':scope>.master-group-section-toggle'),row.closest('.master-category-card')?.querySelector(':scope>.master-category-header')].map(h=>typeof h==='string'?document.querySelector('#list '+h):h).filter(h=>h&&getComputedStyle(h).position==='sticky').map(h=>(parseFloat(getComputedStyle(h).top)||0)+h.offsetHeight);
+ const floor=Math.min(innerHeight,...[...document.querySelectorAll('#mealBottomNav,.add-meal-floating')].filter(x=>x.offsetHeight).map(x=>x.getBoundingClientRect().top)),ceil=Math.max(0,...heads);
+ if(r.top>=Math.max(ceil,bar?.classList.contains('show')?bar.offsetHeight:0)-1&&r.bottom<=floor)return;
+ const move=top=>r.top-top-Math.max(8,(floor-top-r.height)/2);let by=move(ceil);if(by<0)by=Math.min(0,move(Math.max(ceil,bar?.offsetHeight||56)));/* scrolling up brings that bar down */
+ scrollBy({top:by,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
 function groupRecipeKey(meal,category){return JSON.stringify([category?groupIdentity(category,true):'@unassigned',String(meal.id)])}
 function restoreGroupReturnScroll(){if(groupReturnScroll===null||showTop||editId!==null||recipeViewer)return;const top=groupReturnScroll;requestAnimationFrame(()=>{if(!showTop&&editId===null&&!recipeViewer){scrollTo({top,behavior:'instant'});if(groupReturnScroll===top)groupReturnScroll=null}})}
 function groupInlineAction(action,closeKey=null){
@@ -5111,7 +5125,7 @@ function groupMealTimes(info,meal,expanded){
 function appendMixRowActions(row,nameLine,meal,key,open){
  const inList=row.classList.contains('all-recipes-row'),names=spiceMixUserNames(meal);if(!inList)row.classList.add('spice-mix-row');
  const controls=document.createElement('div'),toggle=document.createElement('button');controls.className='group-row-actions';row.dataset.groupHasStatus='false';toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+(meal.name||'mix'));toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode&&recipeOrganizeKind!=='select';
- toggle.onclick=e=>{e.preventDefault();e.stopPropagation();if(typeof commitGroupServingDrafts==='function')commitGroupServingDrafts();groupReturnScroll=scrollY;expandedGroupRecipe=open?null:key;renderList({readOnly:true})};controls.append(toggle);nameLine.append(controls);let used=null;if(names.length>1&&(open||!inList)){used=document.createElement('div');used.className='muted spice-mix-row-used';used.textContent='Used in: '+names.join(', ');if(!inList)nameLine.after(used)}if(!open)return;
+ toggle.onclick=e=>{e.preventDefault();e.stopPropagation();toggleGroupRecipe(row,key,open)};controls.append(toggle);nameLine.append(controls);let used=null;if(names.length>1&&(open||!inList)){used=document.createElement('div');used.className='muted spice-mix-row-used';used.textContent='Used in: '+names.join(', ');if(!inList)nameLine.after(used)}if(!open)return;
  const panel=document.createElement('div'),actions=document.createElement('div');panel.className='group-inline-panel';actions.className='group-inline-actions shared-meal-action-grid';
  if(used&&inList)panel.append(used);
  for(const [title,icon,action]of [['Edit recipe','rename',()=>openEditor(meal.id,false,captureMealEditorOrigin())],['Groceries','grocery',()=>openAddRecipeToGroceries(meal,recipeDefaultMultiplier(meal.id))]]){const button=document.createElement('button'),label=document.createElement('span');button.type='button';button.className='meal-inline-action';setIconButton(button,icon,title);button.style.cssText='';label.className='group-action-label';label.textContent=title;button.append(label);button.onclick=e=>{e.preventDefault();e.stopPropagation();groupInlineAction(action,key)};actions.append(button)}
@@ -5122,7 +5136,7 @@ function appendGroupInlineActions(row,info,nameLine,meal,category){
  if(meal.spiceMix){appendMixRowActions(row,nameLine,meal,key,open);return}
  groupMealTimes(info,meal,open);
  const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';
- const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+meal.name);toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode&&recipeOrganizeKind!=='select';/* v654: an open card keeps its chevron while meals are ticked */toggle.onclick=e=>{e.preventDefault();e.stopPropagation();if(typeof commitGroupServingDrafts==='function')commitGroupServingDrafts();groupReturnScroll=scrollY;expandedGroupRecipe=open?null:key;renderList({readOnly:true})};controls.append(toggle);nameLine.append(controls);
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+meal.name);toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode&&recipeOrganizeKind!=='select';/* v654: an open card keeps its chevron while meals are ticked */toggle.onclick=e=>{e.preventDefault();e.stopPropagation();toggleGroupRecipe(row,key,open)};controls.append(toggle);nameLine.append(controls);
  if(row.dataset.upNextStar!==undefined&&!meal.spiceMix){/* v654: the pin lives in the open card where the heart sits; closed, a pinned meal shows a faint pin behind its name *//* v664: the pin moved into the open card's action grid */}
  if(!open&&meal.favorite===true&&(!category||groupUsesRotation(category))){/* v656: the heart watermark stays while selecting */const mark=document.createElement('span');mark.className='favorite-watermark';mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4.3.5.9.5 1.2 0C12.4 6.1 13.9 5 15.9 5 19.3 5 21.2 8.6 19.8 11.8 19.5 12.4 12 21 12 21z"/></svg>';const label=document.createElement('span');label.className='sr-only';label.textContent='Favorite';mark.append(label);nameLine.prepend(mark)}
  const cooked=document.createElement('button');cooked.type='button';cooked.className='meal-options-last-cooked group-last-cooked';setLastCookedValue(cooked,meal);cooked.setAttribute('aria-label','Edit last cooked date for '+meal.name);cooked.onclick=e=>{e.stopPropagation();groupInlineAction(()=>editMealCookedDate(meal))};

@@ -59,7 +59,7 @@ def run(b, base, name):
         if not ok: bad.append(label)
 
     def edit(group, section, n, at, how, via='card', keys=False):
-        i, nxt = place(group, section, n, at); wait(150); r = row(i); r.locator('.group-recipe-toggle').evaluate('e=>e.click()'); wait(150); want = top(i)
+        i, nxt = place(group, section, n, at); wait(150); r = row(i); r.locator('.group-recipe-toggle').evaluate('e=>e.click()'); wait(700); want = top(i)  # v1176: an opened recipe can slide into view first
         (r.locator('.master-category-meal-name') if via == 'recipe' else r.locator('.group-inline-actions button', has_text='Edit recipe')).first.evaluate('e=>e.click()'); wait(400)
         label = f'{section} #{n} at {at}: {via} {how}' + (' keyboard up' if keys else '')
         if via == 'recipe':

@@ -64,7 +64,8 @@ def run(b, name):
     r.locator('.master-category-meal-name').click(); p.wait_for_timeout(600); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(600)
     assert now() == 'All recipes' and abs(p.evaluate('scrollY') - y) < 2
     t0 = r.locator('.master-category-meal-name').bounding_box()['y']; r.locator('.group-recipe-toggle').click(); p.wait_for_timeout(300)
-    assert abs(r.locator('.master-category-meal-name').bounding_box()['y'] - t0) < 1, ('the name stays put as the row opens', t0, r.locator('.master-category-meal-name').bounding_box()['y'], y, p.evaluate('scrollY'))
+    p.wait_for_timeout(600); box = r.bounding_box(); foot = p.locator('#mealBottomNav').bounding_box()['y']
+    assert 0 < box['y'] <= t0 + 1 and box['y'] + box['height'] <= foot, ('the opened row shows in full (S425)', t0, box, foot)
     acts = r.locator('.group-inline-actions .group-action-label').all_inner_texts(); assert {'Edit recipe', 'Schedule', 'Groceries', 'Scale', 'Pause', 'Favorite', 'Adjust'} <= set(acts), acts
     p.screenshot(path=str(OUT / (tag + '-open.png')))
     r.locator('.group-inline-actions button', has_text='Pause').click(); p.wait_for_timeout(500); assert now() == 'All recipes' and 'Paused' in grey('Zz filler 09')
