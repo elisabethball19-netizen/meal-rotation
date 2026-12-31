@@ -46,12 +46,17 @@ def run(b, base, name, sample):
     # prep, then cook, across a closed recipe, a reload and a step timer
     view(901); tap(offer, 'Yes'); assert not offer.count() and bar.inner_text().split() [:2] == ['Prep', '0:00'], bar.inner_text()
     wait(754_000); assert '12:34' in bar.inner_text(), bar.inner_text(); shot('2-prep'); assert fits()
+    # pause: stands still, also closed and reloaded; Done and its X leave it paused; play goes on from there
+    hold = lambda label: (bar.get_by_role('button', name=label, exact=True).click(), wait(200))
+    hold('Pause timing'); wait(600_000); assert '12:34' in bar.inner_text(), bar.inner_text(); shot('2-paused'); assert fits()
+    tap(bar, 'Done'); assert field('prep').input_value() == '13m' and sheet.locator('button').count() == 3; sheet.get_by_label('Close and go back to timing').click(); wait(5000); assert not sheet.count() and '12:34' in bar.inner_text()
+    p.reload(); p.clock.run_for(1500); wait(); view(901); assert '12:34' in bar.inner_text(); hold('Resume timing'); wait(2000); assert '12:3' in bar.inner_text() and '12:34' not in bar.inner_text()
     ev("()=>{closeRecipeViewer()}"); wait(); icon = p.locator('#list [data-timer-status=timing]')
     p.reload(); p.clock.run_for(1500); wait(); view(901); assert bar.count() == 1 and '12:' in bar.inner_text(), bar.inner_text()
     p.locator('.recipe-step-timer').click(); wait(); tap(p.locator('.recipe-timer-dialog'), 'Start timer: 20 min, simmer for 20 min') if p.locator('.cooking-duration-end').count() else None
     assert p.locator('.recipe-timer-strip').count() == 1 and bar.count() == 1; shot('2-with-step-timer'); assert fits(); ev('()=>cancelCookingTimer()'); wait()
-    tap(bar, 'Start cooking'); assert bar.inner_text().split()[:2] == ['Cook', '0:00'], bar.inner_text(); assert not bar.get_by_text('Start cooking').count()
-    wait(3_725_000); assert '1:02:0' in bar.inner_text(), bar.inner_text(); shot('3-cook'); assert fits()
+    hold('Pause timing'); tap(bar, 'Start cooking'); assert bar.inner_text().split()[:2] == ['Cook', '0:00'], bar.inner_text(); assert bar.get_by_label('Pause timing').count() == 1; assert not bar.get_by_text('Start cooking').count()
+    wait(3_725_000); assert '1:02:0' in bar.inner_text(), bar.inner_text(); shot('3-cook'); assert fits(); hold('Pause timing'); wait(60_000); shot('3-cook-paused')
     tap(bar, 'Done'); assert (field('prep').input_value(), field('cook').input_value(), field('total').input_value()) == ('13m', '1h 2m', '1h 15m'); shot('4-times'); assert fits()
     back(); assert not sheet.count() and bar.count() == 1 and times(901) == ['', '', '']                                       # Back: still running
     tap(bar, 'Done'); field('prep').fill('9'); field('cook').fill('1 hr 5'); wait(100)
@@ -81,6 +86,10 @@ def run(b, base, name, sample):
     # a longer saved total (resting) stays, and can be changed
     view(906); tap(offer, 'Yes'); wait(600_000); tap(bar, 'Start cooking'); wait(1_800_000); tap(bar, 'Done'); assert field('total').input_value() == '3h'; field('total').fill('150'); field('prep').fill('12'); assert field('total').input_value() == '2h 30m'
     sheet.get_by_label('Save times').click(); wait(); assert times(906) == ['12', '30', '150'], times(906)
+
+    # only prep timed on a recipe with an old total: its cook time still counts as missing until it is timed
+    ev("()=>{Object.assign(meals.find(m=>m.id===906),{prep:'',cook:'',total:'20'});persist()}"); view(906); tap(offer, 'Yes'); wait(300_000); tap(bar, 'Done'); assert field('total').input_value() == '20m'; sheet.get_by_label('Save times').click(); wait(); assert times(906) == ['5', '', '20'] and again.count() == 2
+    p.locator('.recipe-time-again:visible').click(); wait(); assert 'No cook time yet' in offer.inner_text(); tap(offer, 'Yes'); tap(bar, 'Start cooking'); wait(600_000); tap(bar, 'Done'); sheet.get_by_label('Save times').click(); wait(); assert times(906) == ['5', '10', '20'] and not again.count() and not offer.count()
 
     # nothing cooked: 0 is an answer; blank leaves the icon and no total
     view(910); tap(offer, 'Yes'); wait(300_000); tap(bar, 'Done'); assert 'No cooking? Enter 0' in sheet.inner_text() and field('cook').input_value() == '' and field('total').input_value() == ''; shot('7-no-cook'); assert fits()
