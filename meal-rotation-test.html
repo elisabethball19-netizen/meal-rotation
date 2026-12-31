@@ -5708,6 +5708,8 @@ function recipeIngredientMatches(meal){
  // v1164 (S415): other names for the same food, only for a name no ingredient line has itself.
  const herbAliases=new Set();
  if(!legacy){const own=new Set(aliases.keys());for(const [alias,choices] of [...aliases])for(const other of recipeOtherFoodNames(alias))if(!own.has(other)){const exact=choices.exact.size>0;(exact?choices.exact:choices.derived).forEach(t=>add(other,t,!exact))}
+  /* v1166 (S417, her yes 2026-12-30): the one substitute: 'soy sauce' in a step is the coconut aminos, only when no other line lists soy sauce */
+  if(!own.has('soy sauce')){const aminos=items.ingredients.filter(i=>/\bcoconut aminos\b/i.test(i.text));if(aminos.length&&!items.ingredients.some(i=>!aminos.includes(i)&&/\b(?:soy sauce|soya sauce|shoyu|tamari)\b/i.test(i.text)))aminos.forEach(i=>add('soy sauce',i.token,true))}
   for(const i of items.ingredients)if(recipeCilantroLine(i.text))for(const name of ['cilantro','coriander leaf','coriander'])if(!own.has(name)){add(name,i.token,true);if(name==='coriander')herbAliases.add(name)}}
  const sectionOrder=[...new Set(items.ingredients.map(i=>sectionOf.get(i.token)??''))];let context;
  const topSection=tokens=>{const c=new Map();for(const t of tokens){const s=sectionOf.get(t)??'';c.set(s,(c.get(s)||0)+1)}let best,n=0;for(const [s,k]of c)if(k>n){best=s;n=k}return best};

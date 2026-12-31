@@ -25,6 +25,11 @@ CASES=[('Sprinkle chopped cilantro and green onions on top, serve with slices of
  ('Pour in the heavy cream.',['1 cup heavy whipping cream'],['1 cup heavy whipping cream']),
  ('Dust with powdered sugar.',["½ cup confectioners' sugar"],["½ cup confectioners' sugar"]),
  ('Cook the prawns.',['1 lb large shrimp, peeled'],['1 lb large shrimp, peeled']),
+ ('Blend the soy sauce and water.',['½ cup coconut aminos','¼ cup water'],['½ cup coconut aminos','¼ cup water']),   # v1166 (S417): her one substitute
+ ('Add the soy sauce.',['3 tbsp coconut aminos (or soy sauce)'],['3 tbsp coconut aminos (or soy sauce)']),
+ ('Add the soy sauce.',['1 tbsp coconut aminos','2 tbsp soy sauce'],['2 tbsp soy sauce']),
+ ('Add the soy sauce.',['1 tbsp coconut aminos','2 tbsp low-sodium soy sauce'],['2 tbsp low-sodium soy sauce']),
+ ('Add the fish sauce.',['1 tbsp coconut aminos'],[]),
  ('Pour in the beef broth.',['2 cups chicken stock'],[]),
  ('Bring a stockpot of water to a boil.',['2 cups chicken broth'],[])]
 def run(b,name):
