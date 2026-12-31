@@ -1,4 +1,4 @@
-"""O55 (v1161): a group that takes turns in Other meals, one recipe a week (Edit group > One a week in Other meals).
+"""O55, O56 (v1162): meals that take turns in Other meals, one a week: several recipes or a whole group ticked under the +, changed on the Mix it up line.
 Taking over pinned ones, Shopping List for both weeks, Change meal, Skip, Next week, Start next week, Undo, Back, delete/move/rename, backup, print.
 Run: python3 tests/v1161_group_turns_browser.py (360px shots in /tmp/v1161)"""
 import os, sys
@@ -14,20 +14,20 @@ t.base.HOOK += """window.h1161={
   add(9011,'Crisp Green Juice','3 cucumbers',base.cat,{linkGroup:'lg-green'});
   h1161.plan().extraMealsV1=[{id:'f',name:'Family night',pinned:true},{id:'g',mealId:'9011',pinned:true,skipped:'week'},{id:'r',mealId:'9002',pinned:true,scale:2},{id:'once',name:'Lemonade'}];
   localStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify([...normalizedUpNextOrder().filter(id=>!/^90/.test(id)),'9001','9011','9002','9003']));saveActiveMealPlan(false);persist();h1161.home()},
+ edit:()=>openMasterCategoryEditMenu('Juices'),old:()=>{h1161.plan().extraMealsV1=[{id:'f',name:'Family night',pinned:true},{id:'old',groupId:groupIdentity('Juices'),name:'Juices',mealId:'9002',turns:{}}];saveActiveMealPlan(false);h1161.home()},
  start:()=>openRotateOptions(),
  home:(week=0)=>{showTop=true;setMasterCategoriesView(false);groceryTabActive=false;aiTabActive=false;allMealsActive=false;rotationWeekOffset=week;renderList()},
- list:()=>JSON.parse(JSON.stringify(extraMeals(h1161.plan()))),turn:()=>h1161.list().find(x=>x.groupId),next:()=>JSON.parse(JSON.stringify(nextWeekGroupTurns(h1161.plan())))[0],
+ list:()=>JSON.parse(JSON.stringify(extraMeals(h1161.plan()))),turn:()=>h1161.list().find(x=>x.groupIds),next:()=>JSON.parse(JSON.stringify(nextWeekTurns(h1161.plan())))[0],
  stored:()=>{const d=JSON.parse(localStorage.getItem(mealPlansKey));return d.plans.find(p=>p.id===d.activeId).extraMealsV1},
  buy:period=>getGroceryContributions(false,period).filter(g=>g.extraMeal).map(g=>g.mealName.split(' ')[0]),
  ids:period=>getGroceryContributions(false,period).filter(g=>g.extraMeal&&g.extraMealId===h1161.turn().id).map(g=>g.id),
- edit:()=>openMasterCategoryEditMenu('Juices'),
  roll:()=>{const p=h1161.plan(),w=mealPlanWeekStart(p);w.setDate(w.getDate()+7);p.mealPlanWeekStartV1=cookingLocalDate(w);if(p.rotationCalendar)p.rotationCalendar.weekStart=cookingLocalDate(w);rollExtraMeals([p]);renderList({readOnly:true})},
  rename:()=>saveGroupEdit('Juices','Fresh juices',{weekly:false,nights:null,auto:false,sides:null,extras:[]}),
  end:()=>{const d=mealPlanWeekStart(h1161.plan());d.setDate(d.getDate()+6);return cookingLocalDate(d)},
  printed:n=>printWeekData(n,{shop:false}).also,
  move:(id,cat)=>{meals.find(m=>m.id===id).cat=cat;persist();renderList({readOnly:true})},
  del:()=>removeMealCategory('Juices','move','__unassigned__'),
- valid:patch=>{const plans=JSON.parse(localStorage.getItem(mealPlansKey)),x=plans.plans.find(p=>p.id===plans.activeId).extraMealsV1.find(x=>x.groupId);Object.assign(x,patch);try{validateBackupCore({...startupCore(JSON.parse(localStorage.getItem('mealRotationDataV1'))),mealPlans:plans});return true}catch(e){return e.message}}
+ valid:patch=>{const plans=JSON.parse(localStorage.getItem(mealPlansKey)),x=plans.plans.find(p=>p.id===plans.activeId).extraMealsV1.find(x=>x.groupIds);Object.assign(x,patch);try{validateBackupCore({...startupCore(JSON.parse(localStorage.getItem('mealRotationDataV1'))),mealPlans:plans});return true}catch(e){return e.message}}
 };"""
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -45,14 +45,20 @@ with sync_playwright() as pw:
         def openrow():
             if row.locator('.side-action-grid').count() == 0: row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
         dlg = p.locator('.recipe-bulk-dialog')
-        switch = dlg.get_by_label('One a week in Other meals')
-        def save(): dlg.get_by_role('button', name='Save group changes').click(); p.wait_for_timeout(600)
         before = J('list()')
-        # the switch: cancel changes nothing, on takes over the pinned juices in one Undo step
-        J('edit()'); p.wait_for_timeout(400); assert not switch.is_checked(); switch.click(); switch.scroll_into_view_if_needed(); shot('1-edit-group')
-        dlg.get_by_role('button', name='Cancel group editing').click(); p.wait_for_timeout(400); assert J('list()') == before
-        J('edit()'); p.wait_for_timeout(400); switch.click(); save()
-        assert 'Juices added to Other meals' in p.locator('.serving-undo-toast').inner_text()
+        pick = p.locator('.serving-add-dialog')
+        head = lambda g: pick.locator('.master-category-card[data-group="%s"] .serving-tick-head input' % g)
+        def fold(g): pick.locator('.master-category-card[data-group="%s"] .master-category-title' % g).click(); p.wait_for_timeout(500)
+        tick = lambda i: pick.locator('.serving-tick-row[data-meal-id="%s"] input' % i)
+        def plus(): J('home()'); p.wait_for_timeout(300); p.get_by_role('button', name='Add another meal').click(); p.wait_for_timeout(500)
+        def save(): pick.locator('.serving-dialog-footer button').first.click(); p.wait_for_timeout(700)
+        # the +: X changes nothing; a whole group takes over the pinned juices in one Undo step
+        plus(); head('Juices').click(); p.wait_for_timeout(300); fold('Juices'); shot('1-pick-group'); assert pick.get_by_text('take turns, one each week').count() == 1
+        pick.locator('.serving-dialog-footer button').last.click(); p.wait_for_timeout(400); assert J('list()') == before
+        # one tick is just that meal, and not a second time
+        plus(); fold('Juices'); tick(9003).click(); save(); assert J('list()')[-1]['mealId'] == '9003' and J('turn()') is None; undo(); assert J('list()') == before
+        plus(); fold('Juices'); tick(9001).click(); save(); assert 'already in Other meals' in pick.inner_text(); pick.locator('.serving-dialog-footer button').last.click(); p.wait_for_timeout(400)
+        plus(); head('Juices').click(); save()
         assert [x['id'] for x in J('list()')] == ['f', 'r', 'once'], J('list()')
         turn = J('turn()'); assert turn['mealId'] == '9002' and turn['scale'] == 2 and 'pinned' not in turn, turn
         assert J("buy('current')") == ['Ruby'], J("buy('current')")
@@ -96,19 +102,30 @@ with sync_playwright() as pw:
         openrow(); btn('Skip meal').click(); p.wait_for_timeout(300); dlg.get_by_role('button', name='Until I restore it').click(); p.wait_for_timeout(500); J('roll()'); J('roll()')
         assert J('turn()')['skipped'] == 'until' and J('turn()')['mealId'] == '9002' and J("buy('next')") == []; openrow(); btn('Restore meal').click(); p.wait_for_timeout(500)
         # backup values
-        assert [J('valid(%s)' % v) for v in ['{}', '{groupId:5}', '{turns:[1]}', '{next:"x"}']] == [True] + ['Invalid other meals'] * 3
+        assert [J('valid(%s)' % v) for v in ['{}', '{groupIds:5}', '{turns:[1]}', '{next:"x"}']] == [True] + ['Invalid other meals'] * 3
         # rename keeps it; moving this week's recipe out hands over; reload keeps it; empty group; delete
         J('rename()'); p.wait_for_timeout(400); assert row.inner_text().startswith('Fresh juices: '), row.inner_text(); undo(); assert J('turn()')['name'] == 'Juices'
-        kept = J('stored()'); assert any(x.get('groupId') for x in kept)
+        kept = J('stored()'); assert any(x.get('groupIds') for x in kept)
         J("move(9002,'')"); assert J('turn()')['mealId'] in ('9001', '9003'); J("move(9001,'')"); J("move(9003,'')"); p.wait_for_timeout(300)
         assert 'mealId' not in J('turn()') and J("buy('both')") == [] and J('printed(0)') == ['Family night']
         gone = p.locator('.extra-meal-row').nth(1); gone.locator('.inline-side-body').count() or gone.locator('.side-arrow-toggle').click(); p.wait_for_timeout(400); assert 'No recipes in this group yet' in gone.inner_text(); shot('7-empty')
         for i in (9001, 9002, 9003): J("move(%d,'Juices')" % i)
         assert J('turn()')['mealId']; J('del()'); p.wait_for_timeout(400); assert J('list()') == [x for x in J('list()') if x['id'] == 'f']; undo(); assert J('turn()')['name'] == 'Juices'
-        # X, and the switch, turn it off
-        openrow(); row.locator('.extra-meal-remove').click(); p.wait_for_timeout(400); assert 'Juices removed' in p.locator('.serving-undo-toast').inner_text(); J('edit()'); p.wait_for_timeout(400); assert not switch.is_checked()
-        dlg.get_by_role('button', name='Cancel group editing').click(); p.wait_for_timeout(400); undo(); J('edit()'); p.wait_for_timeout(400); assert switch.is_checked(); switch.click(); save(); assert [x['id'] for x in J('list()')] == ['f']
-        J('edit()'); p.wait_for_timeout(400); switch.click(); save(); assert J('turn()')['mealId']  # on with nothing of its own there yet
+        # the Mix it up line changes the picks: two of three, from another group too, down to one, back by Undo
+        openrow(); mix = p.locator('.extra-meals-card .side-mix-note'); assert mix.inner_text() == 'Mix it up: Juices'; mix.click(); p.wait_for_timeout(500); assert head('Juices').is_checked(); fold('Juices'); tick(9003).click(); shot('9-change')
+        save(); two = [x for x in J('list()') if 'groupIds' in x][0]; assert two['groupIds'] == [] and sorted(two['mealIds']) == ['9001', '9002'], two
+        assert row.count() == 0 and mix.inner_text() == 'Mix it up: 2 recipes'; p.locator('.extra-meals-card').scroll_into_view_if_needed(); shot('10-two-recipes')
+        seen = []
+        for _ in range(4): seen.append([x for x in J('list()') if 'groupIds' in x][0]['mealId']); J('roll()')
+        assert seen in (['9001', '9002'] * 2, ['9002', '9001'] * 2), seen
+        mix.click(); p.wait_for_timeout(500); assert tick(9001).is_checked() and tick(9002).is_checked() and not tick(9003).is_checked(); tick(9001).click(); save()
+        assert J('list()')[-1]['mealId'] == '9002' and J('list()')[-1]['pinned'] and J('next()') is None; undo(); assert J('next()')
+        p.locator('.extra-meal-row').last.locator('.extra-meal-remove').click(); p.wait_for_timeout(400); assert '2 recipes removed' in p.locator('.serving-undo-toast').inner_text() and [x['id'] for x in J('list()')] == ['f']
+        # what v1161 saved (groupId) carries over, and Edit group has no switch
+        J('old()'); p.wait_for_timeout(300); assert J('turn()')['mealId'] == '9002' and 'groupId' not in J('turn()') and row.count() == 1 and J("buy('current')") == ['Ruby']
+        p.evaluate("h1161.edit()"); p.wait_for_timeout(400); assert 'One a week' not in dlg.inner_text(); dlg.get_by_role('button', name='Cancel group editing').click(); p.wait_for_timeout(400)
+        # same picks twice are refused
+        plus(); head('Juices').click(); save(); assert 'already take turns' in pick.inner_text(); pick.locator('.serving-dialog-footer button').last.click(); p.wait_for_timeout(400)
         # the real Start next week window: the next juice, one Undo step back
         J('home()'); was, ahead, day = J('turn()'), J('next()')['mealId'], J('end()'); p.clock.set_fixed_time(day + 'T12:00:00'); J('home()'); J('start()'); p.wait_for_timeout(400)
         start = p.locator('.start-next-week-dialog'); shot('8-start'); start.locator('button', has_text='Start next week').last.click(); p.wait_for_timeout(1500)

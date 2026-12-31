@@ -2749,44 +2749,41 @@ function applyPinnedSwapBack(plan,day,category,rec){
  else{const id=String(rec.mealId);clearTemporarySlot(plan,day,category);plan.weekdayMealOverrides={...plan.weekdayMealOverrides,[key]:id};plan.cycleRetainedSlots={...plan.cycleRetainedSlots,[key]:id};plan.cycleSlotChoices={...plan.cycleSlotChoices,[key]:{...plan.cycleSlotChoices?.[key],mealId:id,parentId:'',retain:true,substitution:true}};if(plan.id===activePlanId)weekdayMealOverrides={...weekdayMealOverrides,[key]:id}}
  const next={...plan.pinnedSwapsV1};delete next[key];if(Object.keys(next).length)plan.pinnedSwapsV1=next;else delete plan.pinnedSwapsV1;
 }
-/* O4 (v760): Other meals this week. plan.extraMealsV1=[{id,mealId?,name?,pinned?,skipped?,groceries?,groupId?,turns?,next?}] (the last three: O55). Not scheduled, no rotation change;
+/* O4 (v760): Other meals this week. plan.extraMealsV1=[{id,mealId?,name?,pinned?,skipped?,groceries?,groupIds?,mealIds?,turns?,next?}] (the last four: O55, O56). Not scheduled, no rotation change;
    Start next week keeps pinned ones and puts their groceries back on the list. */
-function extraMeals(plan){return Array.isArray(plan?.extraMealsV1)?plan.extraMealsV1.map(settledGroupTurn).filter(Boolean):[]}
-/* O55 (her ask 2026-12-30 5:01 PM): a group that takes turns in Other meals, one recipe a week (Edit group > 'One a week in Other meals').
-   The switch is on while a plan has an item with that groupId; its mealId is this week's recipe. turns={recipe id: last day of the week it was last made}: the
-   one longest ago (or never) is next, so a skipped or swapped-out recipe keeps its turn. next={mealId?,skipped?}: what was chosen ahead on Next week. */
+function extraMeals(plan){return Array.isArray(plan?.extraMealsV1)?plan.extraMealsV1.map(settledTurn).filter(Boolean):[]}
+/* O55, O56 (her asks 2026-12-30 5:01 and 5:20 PM): several recipes or a whole group picked with the + take turns, one a week, like a side's Mix it up.
+   groupIds = the whole groups (new recipes join in), mealIds = single recipes; mealId is this week's. turns={recipe id: last day of the week it was last made}:
+   the one longest ago (or never) is next, so a skipped or swapped-out recipe keeps its turn. next={mealId?,skipped?}: what was chosen ahead on Next week.
+   v1161 saved one group as groupId; settledTurn reads that too. */
 function groupTurnRecipes(cat){const all=meals.filter(m=>m.cat===cat&&!m._scheduledEditorDraft&&!m.temporaryMeal&&!m.deletedRecipe&&!m.spiceMix&&!m.leftoversCard),on=groupHasStatuses(cat)?all.filter(m=>recipeStatus(m)==='rotation'):[];return on.length?on:all}
-function groupTurnOrder(cat){const order=normalizedUpNextOrder(),at=new Map(order.map((id,i)=>[id,i])),rank=m=>at.get(String(m.id))??order.length;return groupTurnRecipes(cat).sort((a,b)=>Number(b.upNextStar===true)-Number(a.upNextStar===true)||rank(a)-rank(b))}
-function nextGroupTurn(item,cat,after){const list=groupTurnOrder(cat).map(m=>String(m.id)),others=list.filter(id=>id!==String(after)),turn=id=>item.turns?.[id]||'';return (others.length?others:list).reduce((best,id)=>best===undefined||turn(id)<turn(best)?id:best,undefined)}
-/* A recipe that was deleted, paused or moved out of its group gives its place to the next one; a deleted group's row goes. */
-function settledGroupTurn(item){
- if(!item?.groupId)return item;const cat=groupNameForIdentity(item.groupId);if(!cat)return null;
- if(item.name===cat&&item.mealId&&groupTurnRecipes(cat).some(m=>String(m.id)===item.mealId))return item;
- const next={...item,name:cat};if(!item.mealId||!groupTurnRecipes(cat).some(m=>String(m.id)===item.mealId)){const id=nextGroupTurn(item,cat);delete next.scale;if(id)next.mealId=id;else delete next.mealId}return next;
+function turnGroups(item){return (item.groupIds||[]).map(groupNameForIdentity).filter(Boolean)}
+/* each recipe once, also when it was picked in two groups */
+function turnRecipes(item){const seen=new Set(),picked=(item.mealIds||[]).map(id=>meals.find(m=>String(m.id)===id&&!m.deletedRecipe)).filter(Boolean);return [...turnGroups(item).flatMap(groupTurnRecipes),...picked].filter(m=>{const id=sharedRecipeIdentity(m);return !seen.has(id)&&seen.add(id)})}
+function turnOrder(item){const order=normalizedUpNextOrder(),at=new Map(order.map((id,i)=>[id,i])),rank=m=>at.get(String(m.id))??order.length;return turnRecipes(item).sort((a,b)=>Number(b.upNextStar===true)-Number(a.upNextStar===true)||rank(a)-rank(b))}
+function nextTurn(item,after){const list=turnOrder(item).map(m=>String(m.id)),others=list.filter(id=>id!==String(after)),turn=id=>item.turns?.[id]||'';return (others.length?others:list).reduce((best,id)=>best===undefined||turn(id)<turn(best)?id:best,undefined)}
+/* 'Juices' when the row is one whole group; otherwise it has no name of its own */
+function turnLabel(item){const groups=turnGroups(item);return groups.length===1&&!item.mealIds?.length?groups[0]:''}
+function turnSources(item){const n=(item.mealIds||[]).filter(id=>meals.some(m=>String(m.id)===id)).length;return [...turnGroups(item),...(n?[n+(n===1?' recipe':' recipes')]:[])].join(', ')}
+/* A recipe that was deleted, paused or moved out of its group gives its place to the next one; with nothing left to pick from, the row goes. */
+function settledTurn(item){
+ if(!item||!item.groupId&&!item.groupIds)return item;const now={...item,groupIds:item.groupIds||[item.groupId]};delete now.groupId;
+ const list=turnRecipes(now);if(!list.length&&!turnGroups(now).length)return null;now.name=turnLabel(now)||'Mix it up';
+ if(!now.mealId||!list.some(m=>String(m.id)===now.mealId)){const id=nextTurn(now);delete now.scale;if(id)now.mealId=id;else delete now.mealId}return now;
 }
 /* the same row a week later; Start next week and the Next week page both use it */
-function nextWeekGroupTurn(item){
- const cat=groupNameForIdentity(item.groupId),chosen=item.next||{},next={...item};delete next.next;
- const id=chosen.mealId&&groupTurnRecipes(cat).some(m=>String(m.id)===chosen.mealId)?chosen.mealId:item.skipped?item.mealId:nextGroupTurn(item,cat,item.mealId),skipped='skipped'in chosen?chosen.skipped:item.skipped==='until'?'until':'';
+function nextWeekTurn(item){
+ const chosen=item.next||{},next={...item};delete next.next;
+ const id=chosen.mealId&&turnRecipes(item).some(m=>String(m.id)===chosen.mealId)?chosen.mealId:item.skipped?item.mealId:nextTurn(item,item.mealId),skipped='skipped'in chosen?chosen.skipped:item.skipped==='until'?'until':'';
  if(id!==item.mealId)delete next.scale;if(id)next.mealId=id;else delete next.mealId;if(skipped)next.skipped=skipped;else delete next.skipped;return next;
 }
-function nextWeekGroupTurns(plan){return extraMeals(plan).filter(x=>x.groupId).map(nextWeekGroupTurn)}
-function groupTurnsOn(cat){const id=groupIdentity(cat);return !!id&&mealPlans.some(plan=>extraMeals(plan).some(x=>x.groupId===id))}
-/* Turning it on takes over the group's recipes that were already in Other meals: the first one that isn't skipped is this week's, and the pinned ones leave, so nothing shows twice. */
-function setGroupTurns(cat,on){
- if(on===groupTurnsOn(cat))return;const id=groupIdentity(cat,true);extraMealsSnapshot();
- if(!on){for(const plan of mealPlans)if(extraMeals(plan).some(x=>x.groupId===id))saveExtraMeals(plan,extraMeals(plan).filter(x=>x.groupId!==id));return}
- const own=new Map(meals.filter(m=>m.cat===cat).map(m=>[sharedRecipeIdentity(m),String(m.id)])),mine=x=>{const meal=!x.groupId&&extraMealRecipe(x);return meal?own.get(sharedRecipeIdentity(meal)):undefined};
- const active=mealPlans.find(p=>p.id===activePlanId),plan=[active,...(showMealPlanTabs?mealPlans.filter(p=>p!==active):[])].find(p=>extraMeals(p).some(mine))||active,list=extraMeals(plan),here=list.filter(mine),was=here.find(x=>!x.skipped)||here[0];
- const item=settledGroupTurn({id:was?.id||'extra-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),groupId:id,name:cat,...(was?{mealId:mine(was),...(was.scale?{scale:was.scale}:{}),...(was.skipped==='week'?{skipped:'week'}:{})}:{})});
- const next=[];for(const x of list){if(x===was)next.push(item);else if(!(mine(x)&&x.pinned))next.push(x)}if(!was)next.push(item);saveExtraMeals(plan,next);
-}
+function nextWeekTurns(plan){return extraMeals(plan).filter(x=>x.groupIds).map(nextWeekTurn)}
 /* week 0 changes this week's row, week 1 what was chosen ahead */
 function changeGroupTurn(plan,item,week,change){extraMealsSnapshot();const live=mealPlans.find(p=>p.id===plan.id)||plan;saveExtraMeals(live,extraMeals(live).map(x=>{if(x.id!==item.id)return x;const next={...x};if(week)next.next={...x.next,...change};else{if('mealId'in change){next.mealId=change.mealId;if(change.mealId!==x.mealId)delete next.scale;if(next.next?.mealId===change.mealId){next.next={...next.next};delete next.next.mealId}}if('skipped'in change){if(change.skipped)next.skipped=change.skipped;else delete next.skipped}}return next}))}
 function openGroupTurnPicker(plan,item,week){
- const cat=groupNameForIdentity(item.groupId);if(!cat)return;
+ const cat=turnLabel(item)||'Change meal';
  const d=recipeBulkDialog(cat+(week?' next week':' this week'),null,true),list=document.createElement('div');list.className='meal-group-picker-options';list.setAttribute('role','radiogroup');list.setAttribute('aria-label',cat+(week?' next week':' this week'));
- for(const meal of groupTurnOrder(cat)){const row=document.createElement('label'),radio=document.createElement('input'),text=document.createElement('span');radio.type='radio';radio.name='group-turn';radio.value=String(meal.id);radio.checked=String(meal.id)===item.mealId;text.textContent=meal.name||'Untitled meal';text.style.overflowWrap='anywhere';row.append(radio,text);
+ for(const meal of turnOrder(item)){const row=document.createElement('label'),radio=document.createElement('input'),text=document.createElement('span');radio.type='radio';radio.name='group-turn';radio.value=String(meal.id);radio.checked=String(meal.id)===item.mealId;text.textContent=meal.name||'Untitled meal';text.style.overflowWrap='anywhere';row.append(radio,text);
   radio.onclick=()=>{d.close();if(String(meal.id)===item.mealId&&!item.skipped)return;keepPlanCardScroll();changeGroupTurn(plan,item,week,{mealId:String(meal.id),skipped:''});clearUndoNote();renderList({readOnly:true})};list.append(row)}
  const actions=document.createElement('div');actions.className='meal-unified-actions';const cancel=document.createElement('button');cancel.type='button';setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();actions.append(cancel);d.panel.append(list,actions);
 }
@@ -2798,22 +2795,33 @@ function extraMealGroceryItems(item,texts){const meal=extraMealRecipe(item);retu
 /* v761 (O16): the recipe's ingredients that the master grocery list (or the staple rule) switches on, like One-time add's defaults */
 function extraDefaultLines(meal){const hidden=hiddenShoppingLines();return (Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(l=>String(l||'').trim()).filter(l=>l&&!syncIngredientHeading(l)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(l))&&!hidden[pendingShoppingNameKey(meal,l)]).filter(l=>typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(l):!(typeof groceryStapleLine==='function'&&groceryStapleLine(l)))}
 function extraScale(item){return Number(item?.scale)>0?Number(item.scale):1}
-function addExtraMeal(plan){
- const parent={id:'__extra_meal__',name:''},exclude=extraMeals(plan).filter(x=>x.mealId).map(x=>String(x.mealId));
- openAddSideDialog(parent,null,exclude,side=>{
-  const current=mealPlans.find(p=>p.id===plan.id);if(!current)return;
-  const item={id:'extra-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))};
-  if(side.type==='simple')item.name=String(side.name||'').trim();else item.mealId=String(side.mealId);
-  if(!item.name&&!item.mealId)return;
-  extraMealsSnapshot();saveExtraMeals(current,[...extraMeals(current),item]);/* v762 (S109/S111): a recipe's groceries come from its normal grocery selection, like a week meal */
-  renderList({readOnly:true});
- },null,{title:'Add another meal',simpleNote:'for this week',placeholder:'Search recipes or type a meal',empty:'Type a name to add it for this week.',groups:()=>masterOrderedGroups([...cats]).filter(cat=>meals.some(m=>m.cat===cat)),noMix:true,save:'Add meal'});
+/* O56: the + and the Mix it up line open the tick list of Add a side. One pick is that meal; several, or a whole group, take turns, one a week. */
+function openExtraMealPicker(plan,item=null){
+ const live=()=>mealPlans.find(p=>p.id===plan.id),same=(a,b)=>JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort()),identity=id=>sharedRecipeIdentity(meals.find(m=>String(m.id)===String(id)));
+ openAddSideDialog({id:'__extra_meal__',name:''},null,[],side=>{
+  const current=live();if(!current)return;const list=extraMeals(current),old=item&&list.find(x=>x.id===item.id);if(item&&!old)return;
+  let made={id:old?.id||'extra-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2))};
+  if(side.type==='simple'){made.name=String(side.name||'').trim();if(!made.name)return}else if(side.type==='turns'){if(old&&same(old.groupIds,side.groupIds)&&same(old.mealIds,side.mealIds))return;Object.assign(made,{groupIds:side.groupIds,name:'Mix it up',...(side.mealIds.length?{mealIds:side.mealIds}:{})})}else made.mealId=String(side.mealId);
+  if(old&&!made.groupIds)made.pinned=true;/* it stood there every week, so it stays */
+  let next=list;
+  if(made.groupIds){
+   if(old)for(const k of ['mealId','turns','next','skipped','scale'])if(old[k]!==undefined)made[k]=old[k];
+   /* recipes that already stand on their own in Other meals: the pinned ones leave, and the first that isn't skipped is this week's, so nothing shows twice */
+   const own=new Map(turnRecipes(made).map(m=>[sharedRecipeIdentity(m),String(m.id)])),mine=x=>!x.groupIds&&x.mealId?own.get(identity(x.mealId)):undefined,here=old?[]:list.filter(mine),was=here.find(x=>!x.skipped)||here[0];
+   if(was){made.id=was.id;made.mealId=mine(was);if(was.scale)made.scale=was.scale;if(was.skipped==='week')made.skipped='week'}
+   made=settledTurn(made);if(!made)return;next=list.filter(x=>x===was||!(mine(x)&&x.pinned)).map(x=>x===was||x===old?made:x);if(!next.includes(made))next.push(made);
+  }else next=old?list.map(x=>x===old?made:x):[...list,made];
+  extraMealsSnapshot();saveExtraMeals(current,next);if(old)keepPlanCardScroll();clearUndoNote();renderList({readOnly:true});/* v762 (S109/S111): a recipe's groceries come from its normal grocery selection, like a week meal */
+ },null,{title:item?'Change these meals':'Add other meals',simpleNote:item?'':'for this week',placeholder:'Search recipes or type a meal',empty:'Type a name to add it for this week.',groups:()=>masterOrderedGroups([...cats]).filter(cat=>meals.some(m=>m.cat===cat)),turns:item||{},noun:'meal',save:item?'Save meals':'Add meals',
+  check:side=>{const list=extraMeals(live()).filter(x=>x.id!==item?.id);
+   if(side.type==='fixed'&&list.some(x=>x.mealId&&identity(x.mealId)===identity(side.mealId)))throw Error('That one is already in Other meals this week.');
+   if(side.type==='turns'&&list.some(x=>x.groupIds&&same(x.groupIds,side.groupIds)&&same(x.mealIds,side.mealIds)))throw Error('These already take turns in Other meals.')}});
 }
 /* v762 (S109/S111): Other meals join the meal grocery list. Recipes use the recipe's own grocery selection (Edit groceries, master-list
    icons) at the item's scale; typed items carry their own ingredient list (like a simple side). One occurrence per item per week. */
 function extraMealGrocerySources(plan,selected,week=0){/* O55: week 1 = next week's turn of the groups that take turns */
  const out=[];const start=mealPlanWeekStart(plan),end=cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+6+7*week));
- for(const item of week?nextWeekGroupTurns(plan):extraMeals(plan)){if(item.groupId&&!item.mealId)continue;
+ for(const item of week?nextWeekTurns(plan):extraMeals(plan)){if(item.groupIds&&!item.mealId)continue;
   if(item.skipped)continue;/* S393 */
   const recipe=extraMealRecipe(item),meal=recipe||{id:'extra:'+item.id,name:item.name||'Meal',ingredients:(item.ingredients||[]).filter(x=>x.off!==true).map(x=>x.text),temporaryMeal:true};
   if(recipe&&typeof masterGroceryExcludedMealKeys!=='undefined'&&masterGroceryExcludedMealKeys.has(groceryMealKey(plan,recipe)))continue;
@@ -2854,14 +2862,14 @@ let extraMealOpen=null,extraMealEditing=null;
 function removeExtraMeal(plan,item){
  extraMealsSnapshot();saveManualGroceryItems(manualGroceryItems().filter(g=>!(g.extraMealId===item.id&&!g.checked)));
  saveExtraMeals(plan,extraMeals(plan).filter(x=>x.id!==item.id));renderList({readOnly:true});
- if(typeof showServingUndoToast==='function')showServingUndoToast((item.groupId?item.name:extraMealName(item))+' removed');
+ if(typeof showServingUndoToast==='function')showServingUndoToast((item.groupIds?turnLabel(item)||turnSources(item):extraMealName(item))+' removed');
 }
 function toggleExtraMealPin(plan,item){extraMealsSnapshot();const list=extraMeals(plan).map(x=>{if(x.id!==item.id)return x;const next={...x};if(next.pinned)delete next.pinned;else next.pinned=true;return next});saveExtraMeals(plan,list);renderList({readOnly:true})}
 /* S393 (her ask 2026-12-28 6:49 PM): skip an Other meal, with Skip side's window. item.skipped='week' ends on Start next week, 'until' lasts until Restore meal (also on one that isn't pinned: it stays, crossed out, S398).
    A skipped meal keeps its pin and place, shows struck through, and its groceries (and its group's extras) stay off the Shopping List. */
 let extraMealRestored=null;
 function setExtraMealSkip(plan,item,skipped,week=0){
- if(item.groupId){changeGroupTurn(plan,item,week,{skipped:skipped||''});extraMealRestored=skipped?null:item.id;return}/* O55 */
+ if(item.groupIds){changeGroupTurn(plan,item,week,{skipped:skipped||''});extraMealRestored=skipped?null:item.id;return}/* O55 */
  extraMealsSnapshot();const live=mealPlans.find(p=>p.id===plan.id)||plan;extraMealRestored=skipped?null:item.id;
  saveExtraMeals(live,extraMeals(live).map(x=>{if(x.id!==item.id)return x;const next={...x};if(skipped)next.skipped=skipped;else delete next.skipped;return next}));
 }
@@ -2873,13 +2881,13 @@ function extraMealSkipButton(plan,item,week=0){
 function extraMealSkipNote(item,week=0){
  const kind=item.skipped?'cleared':extraMealRestored===item.id?'restored':'',key=kind==='cleared'?'side-cleared-note':'side-restored-note';if(!kind||readHiddenTips()[key])return null;
  const note=document.createElement('div');note.className='side-state-note';note.dataset.kind=kind;const text=document.createElement('span'),name=extraMealName(item);
- text.textContent=kind==='restored'?name+' ingredients added to shopping list.':item.skipped==='until'?name+' ingredients will not be added to your weekly shopping list until you restore it.':name+' ingredients will not be added to your shopping list '+(week?'next':'this')+' week.'+(item.groupId?' It comes up again the week after.':item.pinned?' It comes back next week.':'');
+ text.textContent=kind==='restored'?name+' ingredients added to shopping list.':item.skipped==='until'?name+' ingredients will not be added to your weekly shopping list until you restore it.':name+' ingredients will not be added to your shopping list '+(week?'next':'this')+' week.'+(item.groupIds?' It comes up again the week after.':item.pinned?' It comes back next week.':'');
  const x=document.createElement('button');x.type='button';x.className='side-state-note-close';x.textContent='\u00d7';x.setAttribute('aria-label','Close note');x.onclick=e=>{e.preventDefault();e.stopPropagation();setSideTipsHidden(true,key)};note.append(text,x);return note;
 }
 /* Start next week: unpinned extras clear; pinned ones stay, and their groceries come back with the new week */
 function rollExtraMeals(plans){
  let changed=false;
- for(const plan of plans){const list=extraMeals(plan);if(!list.length){if(plan.extraMealsV1){delete plan.extraMealsV1;changed=true}continue}const last=mealPlanWeekStart(plan);last.setDate(last.getDate()-1);const keep=list.filter(x=>x.groupId||(x.pinned||x.skipped==='until')&&(x.name||extraMealRecipe(x))).map(x=>{if(x.groupId){/* O55 */const next=nextWeekGroupTurn(x),here=new Set(groupTurnRecipes(x.name).map(m=>String(m.id))),turns=Object.fromEntries(Object.entries({...x.turns,...(!x.skipped&&x.mealId?{[x.mealId]:cookingLocalDate(last)}:{})}).filter(([id])=>here.has(id)));if(Object.keys(turns).length)next.turns=turns;else delete next.turns;return next}if(x.skipped!=='week')return x;const next={...x};delete next.skipped;return next});if(keep.length)plan.extraMealsV1=keep;else delete plan.extraMealsV1;changed=true}
+ for(const plan of plans){const list=extraMeals(plan);if(!list.length){if(plan.extraMealsV1){delete plan.extraMealsV1;changed=true}continue}const last=mealPlanWeekStart(plan);last.setDate(last.getDate()-1);const keep=list.filter(x=>x.groupIds||(x.pinned||x.skipped==='until')&&(x.name||extraMealRecipe(x))).map(x=>{if(x.groupIds){/* O55 */const next=nextWeekTurn(x),here=new Set(turnRecipes(x).map(m=>String(m.id))),turns=Object.fromEntries(Object.entries({...x.turns,...(!x.skipped&&x.mealId?{[x.mealId]:cookingLocalDate(last)}:{})}).filter(([id])=>here.has(id)));if(Object.keys(turns).length)next.turns=turns;else delete next.turns;return next}if(x.skipped!=='week')return x;const next={...x};delete next.skipped;return next});if(keep.length)plan.extraMealsV1=keep;else delete plan.extraMealsV1;changed=true}
  if(!changed)return;saveActiveMealPlan(false);persist();
 }
 /* S108: hold a row, then drag it up or down (same hold-and-drag look as the Meal Groups lists) */
@@ -2897,25 +2905,25 @@ function installExtraMealDragging(card,plan){
  rows.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopPropagation()}},true);rows.addEventListener('contextmenu',e=>{if(e.target.closest('.extra-meal-row'))e.preventDefault()});
 }
 function appendExtraMealsCard(list,plan,week=0){/* O55: week 1 = Next week, only the groups that take turns */
- if(!plan)return;migrateExtraMealGroceries();const items=week?nextWeekGroupTurns(plan):extraMeals(plan);if(week&&!items.length)return;
+ if(!plan)return;migrateExtraMealGroceries();const items=week?nextWeekTurns(plan):extraMeals(plan);if(week&&!items.length)return;
  /* v761: built like the Sides box (same rows, chevrons, X and action buttons) */
  const card=document.createElement('section');card.className='extra-meals-card serving-sides-box';card.setAttribute('aria-label','Other meals '+(week?'next':'this')+' week');
  const head=document.createElement('div');head.className='inline-sides-header extra-meals-head';const title=document.createElement('strong');title.textContent='Other meals';
- head.append(title);if(!week)head.append(makeServingIcon('Add another meal','add',()=>addExtraMeal(plan)));card.append(head);
+ head.append(title);if(!week)head.append(makeServingIcon('Add another meal','add',()=>openExtraMealPicker(plan)));card.append(head);
  const rows=document.createElement('div');rows.className='inline-side-rows';card.append(rows);
  for(const item of items){
   const meal=extraMealRecipe(item),openId=item.id+(week?':next':''),open=extraMealOpen===openId,editing=!meal&&extraMealEditing===item.id;
-  const row=document.createElement('section');row.className='inline-side-row extra-meal-row';row.dataset.extraId=openId;row.classList.toggle('side-sometimes-off',!!item.skipped);const skip=extraMealSkipButton(plan,item,week),skipNote=open?extraMealSkipNote(item,week):null;const renameThis=()=>openNameDialog('Rename meal',item.name||'',value=>{keepPlanCardScroll();renameExtraMeal(plan,item,value);renderList({readOnly:true})});if(meal)holdToEditRecipe(row,meal);else holdToEdit(row,editing||item.groupId?null:renameThis);const heading=document.createElement('div');heading.className='inline-side-heading';
+  const row=document.createElement('section');row.className='inline-side-row extra-meal-row';row.dataset.extraId=openId;row.classList.toggle('side-sometimes-off',!!item.skipped);const skip=extraMealSkipButton(plan,item,week),skipNote=open?extraMealSkipNote(item,week):null;const renameThis=()=>openNameDialog('Rename meal',item.name||'',value=>{keepPlanCardScroll();renameExtraMeal(plan,item,value);renderList({readOnly:true})});if(meal)holdToEditRecipe(row,meal);else holdToEdit(row,editing||item.groupIds?null:renameThis);const heading=document.createElement('div');heading.className='inline-side-heading';
   {const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn side-arrow-toggle nested-arrow';setIconButton(toggle,'right','Actions for '+extraMealName(item));toggle.dataset.open=String(open);toggle.setAttribute('aria-expanded',String(open));toggle.onclick=()=>{extraMealOpen=open?null:openId;tripRecipeOpen=null;extraMealEditing=null;if(!open){expandedPlanCards.clear()}/* S119 */keepPlanCardScroll();renderList({readOnly:true});if(!open)setTimeout(()=>document.querySelector('.extra-meal-row[data-extra-id="'+CSS.escape(openId)+'"]')?.scrollIntoView({block:'nearest',behavior:'smooth'}),260)};heading.append(toggle)}
   let name;
   if(editing){name=document.createElement('input');name.type='text';name.value=item.name||'';name.setAttribute('aria-label','Meal name');name.enterKeyHint='done';let done=false;const finish=save=>{if(done)return;done=true;extraMealEditing=null;keepPlanCardScroll();if(save)renameExtraMeal(plan,item,name.value);renderList({readOnly:true})};name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true)}if(e.key==='Escape'){e.preventDefault();finish(false)}};name.onblur=()=>finish(true);setTimeout(()=>{name.focus({preventScroll:true});name.select();const reveal=()=>name.isConnected&&name.scrollIntoView({block:'center',behavior:'smooth'});reveal();setTimeout(reveal,350);window.visualViewport?.addEventListener('resize',reveal,{once:true})},0)/* S112: stays above the keyboard */}
-  else{name=document.createElement('button');name.type='button';name.textContent=extraMealName(item);if(meal){name.setAttribute('aria-label','Open recipe: '+meal.name);name.onclick=()=>openRecipeViewer(meal)}}if(!meal&&!editing){const span=document.createElement('span');span.textContent=name.textContent;name=span}if(item.groupId&&meal){const group=document.createElement('span');group.className='extra-meal-group';group.textContent=item.name+': ';name.prepend(group)}/* O55 *//* v764 (S117): like a simple side, the name is plain text; Edit side renames it */
+  else{name=document.createElement('button');name.type='button';name.textContent=extraMealName(item);if(meal){name.setAttribute('aria-label','Open recipe: '+meal.name);name.onclick=()=>openRecipeViewer(meal)}}if(!meal&&!editing){const span=document.createElement('span');span.textContent=name.textContent;name=span}if(item.groupIds&&meal){const label=turnLabel(item);if(label){const group=document.createElement('span');group.className='extra-meal-group';group.textContent=label+': ';name.prepend(group)}}/* O55 *//* v764 (S117): like a simple side, the name is plain text; Edit side renames it */
   name.classList.add('inline-side-name','extra-meal-name');heading.append(name);
   /* v767 (her request 07:41): like a side, the X shows only on an opened row; Pin/Unpin is one of the opened row's actions */
-  const on=!!item.pinned,pin=makeServingButton(on?'Unpin':'Pin','rename',()=>toggleExtraMealPin(plan,item));pin.classList.add('extra-meal-pin-action');pin.setAttribute('aria-pressed',String(on));{const svg=pin.querySelector('svg');if(svg)svg.outerHTML=pinSvgMarkup(on,22)}const spot=item.groupId?makeServingButton('Change meal','shuffle',()=>openGroupTurnPicker(plan,item,week)):pin;/* O55: a group that takes turns is always there, so Change meal has Pin's place */
+  const on=!!item.pinned,pin=makeServingButton(on?'Unpin':'Pin','rename',()=>toggleExtraMealPin(plan,item));pin.classList.add('extra-meal-pin-action');pin.setAttribute('aria-pressed',String(on));{const svg=pin.querySelector('svg');if(svg)svg.outerHTML=pinSvgMarkup(on,22)}const spot=item.groupIds?makeServingButton('Change meal','shuffle',()=>openGroupTurnPicker(plan,item,week)):pin;/* O55: a group that takes turns is always there, so Change meal has Pin's place */
   const x=document.createElement('button');x.type='button';x.className='iconbtn inline-side-trash extra-meal-remove';setIconButton(x,'cancel','Remove '+extraMealName(item));x.onclick=e=>{e.preventDefault();e.stopPropagation();keepPlanCardScroll();removeExtraMeal(plan,item)};
-  if(editing){/* S120: while renaming, the pin turns into a check that saves */const ok=document.createElement('button');ok.type='button';ok.className='iconbtn extra-meal-pin extra-meal-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();name.dispatchEvent(new Event('blur'))};heading.append(ok,x)}else if(open){if(!week)heading.append(x)}else if(on){/* v767 (her request 07:44): a pinned meal shows a filled pin at the far right while closed; an unpinned one shows nothing */const mark=document.createElement('button');mark.type='button';mark.className='extra-meal-pin-mark';mark.setAttribute('aria-label','Unpin '+(item.name||'meal'));mark.innerHTML=pinSvgMarkup(true,20);/* v779 (her 10:35): tap the pin to unpin without opening the row */mark.onclick=e=>{e.preventDefault();e.stopPropagation();toggleExtraMealPin(plan,item);clearUndoNote()};heading.append(mark)}row.append(heading);
-  if(open&&!meal&&item.groupId){const body=document.createElement('div');body.className='inline-side-body';const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='No recipes in this group yet.';body.append(note);row.append(body)}else if(open&&!meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';grid.append(makeServingButton('Edit side','rename',renameThis),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),pin,skip);/* v764 (S117): exactly a simple side's actions */body.append(grid);if(skipNote)body.append(skipNote);row.append(body)}/* S113 */
+  if(editing){/* S120: while renaming, the pin turns into a check that saves */const ok=document.createElement('button');ok.type='button';ok.className='iconbtn extra-meal-pin extra-meal-save';setIconButton(ok,'save','Save name');ok.onpointerdown=e=>e.preventDefault();ok.onclick=e=>{e.preventDefault();e.stopPropagation();name.dispatchEvent(new Event('blur'))};heading.append(ok,x)}else if(open){if(!week)heading.append(x)}else if(on){/* v767 (her request 07:44): a pinned meal shows a filled pin at the far right while closed; an unpinned one shows nothing */const mark=document.createElement('button');mark.type='button';mark.className='extra-meal-pin-mark';mark.setAttribute('aria-label','Unpin '+(item.name||'meal'));mark.innerHTML=pinSvgMarkup(true,20);/* v779 (her 10:35): tap the pin to unpin without opening the row */mark.onclick=e=>{e.preventDefault();e.stopPropagation();toggleExtraMealPin(plan,item);clearUndoNote()};heading.append(mark)}row.append(heading);if(open&&item.groupIds){/* O56: like a side's Mix it up line */const note=document.createElement('button'),u=document.createElement('u');note.type='button';note.className='side-mix-note';u.textContent=turnSources(item);note.append('Mix it up: ',u);note.setAttribute('aria-label','Change the meals that take turns: '+u.textContent);note.onclick=()=>openExtraMealPicker(plan,item);row.append(note)}
+  if(open&&!meal&&item.groupIds){const body=document.createElement('div');body.className='inline-side-body';const note=document.createElement('p');note.className='muted extra-meal-scale-note';note.textContent='No recipes in this group yet.';body.append(note);row.append(body)}else if(open&&!meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';grid.append(makeServingButton('Edit side','rename',renameThis),makeServingButton('Groceries','grocery',()=>openExtraMealGroceries(plan,item)),pin,skip);/* v764 (S117): exactly a simple side's actions */body.append(grid);if(skipNote)body.append(skipNote);row.append(body)}/* S113 */
   if(open&&meal){const body=document.createElement('div');body.className='inline-side-body';const grid=document.createElement('div');grid.className='serving-icon-row side-action-grid shared-meal-action-grid';
    /* same order as the week card without Change and Skip: labelled Edit, Groceries / Scale, Ask AI / Favorite, Adjust; icons-only Edit, Groceries, Ask AI / Scale, Favorite, Adjust */
    const scale=week?null:makeServingButton('Scale','scale',()=>openExtraMealScale(plan,item)),ai=typeof openAiRecipeMenu==='function'&&(typeof aiFeaturesOn!=='function'||aiFeaturesOn())?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null;
@@ -3659,7 +3667,6 @@ function openMasterCategoryEditMenu(category,draft=null,opts={}){
  const sidesLabel=document.createElement('label');sidesLabel.className='settings-display-option group-sides-option';const sidesSwitch=document.createElement('input');sidesSwitch.type='checkbox';sidesSwitch.className='preference-switch';sidesSwitch.setAttribute('role','switch');sidesLabel.append(sidesSwitch,document.createTextNode('Use for sides'));
  /* v1022 (S301): until it is tapped, the switch follows the group's name, place and nights; only a tap is saved as her choice */
  let sidesTapped=false;const sidesKnown=sideGroupSetting(category)??(derivedSideGroups().includes(category)||null),paintSides=()=>{if(!sidesTapped)sidesSwitch.checked=sidesKnown??(namedLikeSides(field.value)&&!(use.checked&&where.hasNights()))};sidesSwitch.addEventListener('change',()=>{sidesTapped=true});field.addEventListener('input',paintSides);where.box.addEventListener('placechange',paintSides);paintSides();
- /* O55 */const turnsLabel=document.createElement('label');turnsLabel.className='settings-display-option group-turns-option';const turnsSwitch=document.createElement('input');turnsSwitch.type='checkbox';turnsSwitch.className='preference-switch';turnsSwitch.setAttribute('role','switch');turnsSwitch.checked=groupTurnsOn(category);turnsLabel.append(turnsSwitch,document.createTextNode('One a week in Other meals'));const turnsHint=document.createElement('p');turnsHint.className='muted group-auto-move-hint group-turns-hint';turnsHint.textContent='Other meals shows a different recipe from this group each week, with its groceries.';const paintTurns=()=>{turnsHint.hidden=!turnsSwitch.checked};turnsSwitch.addEventListener('change',paintTurns);paintTurns();
  /* O25: grocery extras (charcoal for Grill) join the shopping list once a week while a meal from this group is on the menu */
  const extras=(draft?.extras??groupGroceryExtras(category)).map(x=>({...x})),extrasBox=document.createElement('div');extrasBox.className='group-extras';const extrasHead=document.createElement('p');extrasHead.className='group-ideas-kind group-extras-head';extrasHead.textContent='Shopping list extras';const extrasList=document.createElement('div');extrasList.className='group-extras-list';
  /* her design 2026-12-18 17:57: rows like Edit groceries (switch + name; tap the name to edit or delete), no X */
@@ -3669,9 +3676,9 @@ function openMasterCategoryEditMenu(category,draft=null,opts={}){
  extraPlus.onclick=addExtra;extraField.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addExtra()}};extraAdd.append(extraField,extraPlus);extrasBox.append(extrasHead,extrasList,extraAdd);
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');paintExtras();
  const actions=document.createElement('div');actions.className='meal-unified-actions';
- for(const [kind,title,action]of [['save','Save group changes',()=>{try{addExtra();const moved=saveGroupEdit(category,field.value.trim(),{weekly:use.checked,nights:where.nights(),auto:use.checked?auto.checked:autoMoveGroupOn(category),sides:sidesTapped?sidesSwitch.checked:null,extras,turns:turnsSwitch.checked});finished=true;d.close();if(moved)showServingUndoToast(moved);if(opts.parent)requestAnimationFrame(()=>opts.parent.refresh())}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{finished=true;d.close();if(opts.parent)groupHistorySettled.then(()=>{opts.parent.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))});else groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
+ for(const [kind,title,action]of [['save','Save group changes',()=>{try{addExtra();const moved=saveGroupEdit(category,field.value.trim(),{weekly:use.checked,nights:where.nights(),auto:use.checked?auto.checked:autoMoveGroupOn(category),sides:sidesTapped?sidesSwitch.checked:null,extras});finished=true;d.close();if(moved)showServingUndoToast(moved);if(opts.parent)requestAnimationFrame(()=>opts.parent.refresh())}catch(problem){error.textContent=problem.message}}],['delete','Delete group',()=>{finished=true;d.close();if(opts.parent)groupHistorySettled.then(()=>{opts.parent.close();groupHistorySettled.then(()=>openCategoryDeleteDialog(category))});else groupHistorySettled.then(()=>openCategoryDeleteDialog(category))}],['cancel','Cancel group editing',()=>d.close()]]){const button=document.createElement('button');button.type='button';setIconButton(button,kind,title);button.onclick=action;if(kind==='delete')button.disabled=isBuiltinSides(category);actions.append(button)}
 const mixesGroup=isSpiceMixGroupName(category);/* v609: the Mixes group never goes on the plan, so no weekly switches */
- const body=document.createElement('div');body.className='group-edit-body';body.append(field,...(mixesGroup?[]:[where.box,autoLabel,autoHint,sidesLabel,turnsLabel,turnsHint,extrasBox]),error);/* v832 item 2 (her test 2026-12-18): the fields scroll and the check, trash and X stay in view above the keyboard */
+ const body=document.createElement('div');body.className='group-edit-body';body.append(field,...(mixesGroup?[]:[where.box,autoLabel,autoHint,sidesLabel,extrasBox]),error);/* v832 item 2 (her test 2026-12-18): the fields scroll and the check, trash and X stay in view above the keyboard */
  d.panel.append(body,actions);decoratePreferenceSwitches(d.panel);
  if(opts.parent){/* v907/v908: backing out (X, Back, a tap outside) shows Edit groups again at once; Save and Delete close it */const gone=new MutationObserver(()=>{if(d.overlay.isConnected)return;gone.disconnect();if(!finished)opts.parent.overlay.style.visibility=''});gone.observe(document.body,{childList:true})}
 }
@@ -4234,10 +4241,10 @@ function saveGroupNights(category,picked){
 function listDays(days){return days.length<2?days.join(''):days.slice(0,-1).join(', ')+' and '+days.at(-1)}
 function groupMovedMessage(name,weekly,emptied=[]){return weekly?name+' moved to Weekly meal groups':emptied.length&&appPlansNights()?name+' moved. '+listDays(emptied)+(emptied.length>1?' have':' has')+' no group from next week on.':name+' moved to Other meal groups'}
 // Edit group's check mark: name, place, nights and switches in one Undo step. Returns what to say when the group moved.
-function saveGroupEdit(category,name,{weekly,nights,auto,sides,extras,turns=groupTurnsOn(category)}){
+function saveGroupEdit(category,name,{weekly,nights,auto,sides,extras}){
  if(!name)throw Error('Enter a group name.');if(name!==category&&cats.some(cat=>cat!==category&&cat.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error('A group with that name already exists.');
  const was=groupIsWeekly(category);
- return asOneUndoStep(()=>{const emptied=weekly?[]:takeGroupOffNights(category);saveMealGroupSettings(category,name,weekly,auto,sides,extras);if(weekly&&nights)saveGroupNights(name,nights);const turned=turns!==groupTurnsOn(name);if(turned)setGroupTurns(name,turns);renderTabs();renderList({readOnly:true});return was!==weekly?groupMovedMessage(name,weekly,emptied):turned?name+(turns?' added to Other meals':' taken off Other meals'):''});
+ return asOneUndoStep(()=>{const emptied=weekly?[]:takeGroupOffNights(category);saveMealGroupSettings(category,name,weekly,auto,sides,extras);if(weekly&&nights)saveGroupNights(name,nights);renderTabs();renderList({readOnly:true});return was===weekly?'':groupMovedMessage(name,weekly,emptied)});
 }
 // A drop on the other heading. before: the group it was dropped above (null = last), undefined = no exact spot.
 function moveMealGroup(category,weekly,before){

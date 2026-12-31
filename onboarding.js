@@ -704,7 +704,7 @@ function appendSetupBanner(parent){
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }
 // v839 (O27): page tips. The x hides a tip everywhere at once; Help's first row brings the tips of the page she is on back (S387).
-const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-pick-tip','meals-adjust-tip','side-mix-tip'],groups:['groups-sections-tip','groups-paused-tip'],notes:['groups-notes-tip'],groceries:['grocery-shop-ahead-tip','grocery-all-tip','grocery-import-tip']};
+const PAGE_TIP_IDS={meals:['meals-rotation-tip','meals-pick-tip','meals-adjust-tip','side-mix-tip','other-mix-tip'],groups:['groups-sections-tip','groups-paused-tip'],notes:['groups-notes-tip'],groceries:['grocery-shop-ahead-tip','grocery-all-tip','grocery-import-tip']};
 function pageTipHidden(id){return !!readHiddenTips()[id]}
 function pageTipsAnyHidden(page){return page==='meals'&&typeof sideTipsAnyHidden==='function'&&sideTipsAnyHidden()||(PAGE_TIP_IDS[page]||[]).some(id=>pageTipHidden(id)&&id!==(appPlansMeals()?'meals-pick-tip':'meals-rotation-tip')&&(id!=='groups-paused-tip'||appPlansMeals()))}
 /* S387: the tips that belong to the page she is on; '' where there are none (Menu, All recipes, Ask AI) */

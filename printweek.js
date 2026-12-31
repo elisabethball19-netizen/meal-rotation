@@ -37,7 +37,7 @@ function printWeekData(offset,{layout='list',shop=true}={}){
   for(const own of names)if(own[date]&&!events.some(e=>e.toLowerCase().includes(own[date].toLowerCase())))events.push(own[date]);
   return {name:planWeekday(date),date:short(date),meals:list.filter(m=>m.date===date).map(m=>({label:tabs?m.plan:'',name:m.name,sides:m.sides})),events,tasks:todos.filter(t=>t.due===date).map(({text,done})=>({text,done}))}});
  return {layout,title:(offset?'Next':'This')+' week’s '+(tabs?'meals':mealPlanTitleNoun().toLowerCase()),range:short(dates[0])+' – '+short(dates[6]),days,withMeals:true,withTasks:false,
-  also:[...new Set(plans.flatMap(p=>(offset?nextWeekGroupTurns(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupId&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current'):[]};
+  also:[...new Set(plans.flatMap(p=>(offset?nextWeekTurns(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupIds&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current'):[]};
 }
 function openPrintWeek(){
  let saved={};try{const v=JSON.parse(localStorage.getItem(PRINT_CHOICES_KEY)||'{}');if(v&&typeof v==='object')saved=v}catch(_){}

@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         p.locator('.extra-meals-card').get_by_role('button', name='Add another meal').click(); p.wait_for_timeout(300)
         assert p.locator('.serving-add-modes [role=tab]').count() == 0, 'no Mix it up tab'
         p.locator('.serving-add-search').fill('Strawberry banana'); p.wait_for_timeout(300)
-        p.locator('.serving-add-row[data-meal-id="%s"]' % rid).click(); p.locator('.serving-add-dialog').get_by_role('button', name='Add meal').click(); p.wait_for_timeout(500)
+        p.locator('.serving-tick-row[data-meal-id="%s"]' % rid).click(); p.locator('.serving-add-dialog').get_by_role('button', name='Add meal').click(); p.wait_for_timeout(500)
         assert p.locator('.add-to-groceries-dialog').count() == 0, 'v761: no pop-up, the master list decides'
         items = p.evaluate('h760.plan()'); assert len(items) == 2 and items[1]['mealId'] == str(rid), items
         n = len(p.evaluate('h760.groceries()')); assert n > 0
