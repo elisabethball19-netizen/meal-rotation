@@ -1253,7 +1253,7 @@ function openHelpModal(){
   ['Meal tabs',showMealPlanTabs?'Tap a tab, like Lunch or Dinner, to see its week. Hold a tab to rename, move or delete it.':'Turn on Use multiple meal tabs in Settings to plan breakfast or lunch too.'],
   ['Tap a meal',tapMeal,mealRows(false)],
   ['Edit with a hold','Hold a meal or a side, then let go, to edit it.'],
-  ['Other meals',['For things that have no day, like juice or bread, tap the ',art(appIconSvg.add),' beside Other meals. If you pick several, or a whole group, they take turns, one each week.']],
+  ['Other meals',['For things that have no day, like juice or bread, tap the ',art(appIconSvg.add),' beside Other meals. If you pick several, or a whole group, they take turns, one each week. Pinned ones stay every week, so Next week shows them too.']],
   ...(plans?[['Tap a day','Tap a day’s name, like MON, to choose which groups its meals come from.'],
   ['Tap a group name','The small name above a meal is its group. Tap it to open that group.']]:[['Tap an empty day','Choose a meal for it, or type one, like Dinner out. For an idea, tap the day’s down arrow, then Suggest meal.'],
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],

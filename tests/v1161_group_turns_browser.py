@@ -17,7 +17,7 @@ t.base.HOOK += """window.h1161={
  edit:()=>openMasterCategoryEditMenu('Juices'),old:()=>{h1161.plan().extraMealsV1=[{id:'f',name:'Family night',pinned:true},{id:'old',groupId:groupIdentity('Juices'),name:'Juices',mealId:'9002',turns:{}}];saveActiveMealPlan(false);h1161.home()},
  start:()=>openRotateOptions(),
  home:(week=0)=>{showTop=true;setMasterCategoriesView(false);groceryTabActive=false;aiTabActive=false;allMealsActive=false;rotationWeekOffset=week;renderList()},
- list:()=>JSON.parse(JSON.stringify(extraMeals(h1161.plan()))),turn:()=>h1161.list().find(x=>x.groupIds),next:()=>JSON.parse(JSON.stringify(nextWeekTurns(h1161.plan())))[0],
+ list:()=>JSON.parse(JSON.stringify(extraMeals(h1161.plan()))),turn:()=>h1161.list().find(x=>x.groupIds),next:()=>JSON.parse(JSON.stringify(nextWeekExtras(h1161.plan()))).find(x=>x.groupIds)||null,
  stored:()=>{const d=JSON.parse(localStorage.getItem(mealPlansKey));return d.plans.find(p=>p.id===d.activeId).extraMealsV1},
  buy:period=>getGroceryContributions(false,period).filter(g=>g.extraMeal).map(g=>g.mealName.split(' ')[0]),
  ids:period=>getGroceryContributions(false,period).filter(g=>g.extraMeal&&g.extraMealId===h1161.turn().id).map(g=>g.id),
@@ -72,7 +72,7 @@ with sync_playwright() as pw:
         assert p.evaluate('document.documentElement.scrollWidth') <= 360
         # Next week: the next one in turn, on its Shopping List and in print
         assert J('next()')['mealId'] == '9001' and J("buy('next')") == ['Crisp'] and J("buy('both')") == ['Ruby', 'Crisp']
-        assert J("buy('none')") == [] and J('printed(1)') == ['Crisp Green Juice'] and len(J('printed(0)')) == 3
+        assert J("buy('none')") == [] and J('printed(1)') == ['Family night', 'Crisp Green Juice'] and len(J('printed(0)')) == 3
         # Change meal: Back cancels, a pick is one tap, the scale stays with the old juice
         btn('Change meal').click(); p.wait_for_timeout(300); shot('4-pick'); assert dlg.locator('input[type=radio]').count() == 3
         p.go_back(); p.wait_for_timeout(400); assert dlg.count() == 0 and J('turn()')['mealId'] == '9002'
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
         assert J('turn()')['mealId'] == '9003' and 'scale' not in J('turn()') and J("buy('current')") == ['Carrot'] and dlg.count() == 0
         undo(); assert J('turn()')['mealId'] == '9002' and J('turn()')['scale'] == 2
         # Next week page: its own row, chosen and skipped ahead, this week untouched
-        J('home(1)'); p.wait_for_timeout(500); assert row.count() == 1 and 'Crisp Green' in row.inner_text() and p.locator('.extra-meal-row').count() == 1
+        J('home(1)'); p.wait_for_timeout(500); assert row.count() == 1 and 'Crisp Green' in row.inner_text() and p.locator('.extra-meal-row').count() == 2
         openrow(); p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.wait_for_timeout(300); shot('5-next-week')
         assert btn('Scale').count() == 0 and row.locator('.extra-meal-remove').count() == 0
         btn('Change meal').click(); p.wait_for_timeout(300); assert 'next week' in dlg.inner_text(); dlg.get_by_text('Carrot Sunrise Juice').click(); p.wait_for_timeout(500)
@@ -119,7 +119,7 @@ with sync_playwright() as pw:
         for _ in range(4): seen.append([x for x in J('list()') if 'groupIds' in x][0]['mealId']); J('roll()')
         assert seen in (['9001', '9002'] * 2, ['9002', '9001'] * 2), seen
         mix.click(); p.wait_for_timeout(500); assert tick(9001).is_checked() and tick(9002).is_checked() and not tick(9003).is_checked(); tick(9001).click(); save()
-        assert J('list()')[-1]['mealId'] == '9002' and J('list()')[-1]['pinned'] and J('next()') is None; undo(); assert J('next()')
+        assert J('list()')[-1]['mealId'] == '9002' and J('list()')[-1]['pinned'] and not J('next()'); undo(); assert J('next()')
         p.locator('.extra-meal-row').last.locator('.extra-meal-remove').click(); p.wait_for_timeout(400); assert '2 recipes removed' in p.locator('.serving-undo-toast').inner_text() and [x['id'] for x in J('list()')] == ['f']
         # what v1161 saved (groupId) carries over, and Edit group has no switch
         J('old()'); p.wait_for_timeout(300); assert J('turn()')['mealId'] == '9002' and 'groupId' not in J('turn()') and row.count() == 1 and J("buy('current')") == ['Ruby']

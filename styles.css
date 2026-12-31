@@ -4456,3 +4456,5 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 #list.top-summary .plan-card-recipe{align-items:flex-start}#list.top-summary .plan-card-recipe>.recipe-personal-name{align-items:flex-start}
 .plan-meal-card .plan-card-recipe>.meal-actions-toggle{top:calc(18px * var(--meal-text-factor,1) * .65);transform:translateY(-50%)}
 #list .event-day-card>.plan-span-row{align-items:start}.plan-meal-card .plan-card-recipe .week-favorite-watermark{top:calc(18px * var(--meal-text-factor,1) * .65)}.plan-card-recipe .recipe-name-with-timer{align-items:flex-start}.plan-card-recipe .recipe-list-timer{margin-top:calc(18px * var(--meal-text-factor,1) * .65 - 14px)}
+/* S421: Other meals folds; its arrow stands on the line of the day cards' arrows, the + beside it */
+.extra-meals-card .extra-meals-head .extra-meals-fold{margin:0;color:inherit}
