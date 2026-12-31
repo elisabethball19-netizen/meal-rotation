@@ -1273,6 +1273,7 @@ function openHelpModal(){
   ['Tap a group',plans?['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']:'Tap a group’s name to see its meals. Pinned meals come first.'],
   ['Edit with a hold','Hold a meal, a group’s name or a note, then let go, to edit it.'],
   ['Move a group','Hold a group’s name, then drag it to the other heading. Or tap the group, then its pencil.'],
+  ['One a week','For things you make in turn, like juices or breads: tap the group, then its pencil, and turn on One a week in Other meals. Other meals, under the week, then shows a different one each week.'],
   ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' inside an open group adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Kitchen notes','Lists you look up while cooking, like temperatures and substitutions, are on the Kitchen notes tab. Tap a note to read or change it. Hold it to edit it, or hold and drag to move it. The + at the bottom of the page adds one. In a recipe, the notebook at the top opens them.'],
