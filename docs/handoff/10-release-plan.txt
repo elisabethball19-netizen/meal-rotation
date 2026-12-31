@@ -17,7 +17,7 @@ A. DECISIONS FOR ELISABETH, IN THIS ORDER
 2. (E) Is she fine with her legal name, country and a developer email being public on Google Play? A personal account shows them. Use an email address made for the apps, not her own. An organization account is the alternative and needs a registered business.
 3. (E) Final names, after the trademark check (C1).
 4. (E) The web address (B1).
-5. (E) The Chored icon. She picked the headscarf goose on 2026-12-27 knowing that it looks feminine. For strangers the question is whether it says "housework is women's work", or reads as something other than a cleaning scarf. Ask a few testers what they see before the store icon is final. The hard hat was the runner-up; its drawback is that it says construction.
+5. (E) The Chored icon. Since 2026-12-29 the goose wears a yellow hard hat (her pick; it replaced the headscarf). Its drawback is that it says construction: ask a few testers what they see before the store icon is final.
 
 
 B. THE WEB ADDRESS AND EVERYONE'S SAVED DATA (read this before touching anything)
@@ -91,7 +91,7 @@ E1. (E) Open a Google Play developer account, personal: $25 once, by card, not r
 E2. (E+C) Choose the permanent app ids, for example com.smorgasapps.board, .chored and .today. They can never change once published.
 E3. (C) Make the app package with PWABuilder or Bubblewrap (both free; PWABuilder uses Bubblewrap). Needed:
   - Android 16 (API level 36) as the target, required since 2026-08-31. It goes up every year, so expect to rebuild and upload each app about once a year.
-  - Icons with a safe margin ("maskable"). The manifests only have the plain kind now, so Android could shrink the goose or crop its hat.
+  - Icons with a safe margin ("maskable"). The manifests only have the plain kind now, so Android could shrink the goose or crop its hat. The color border around the icons (2026-12-30) follows the shape HER phone cuts; on phones with circles or squarer icons it comes out uneven, so revisit the icons here (she asked to be reminded).
   - Each app limited to its own folder, so Smorgas Board does not grab links meant for Chored.
   - The signing key made here must be kept for good. (E) Store the key file and its password somewhere private, with a second copy. NEVER in these repos: they are public.
 E4. (C) Put assetlinks.json at the top of the web address. ONE file lists all three apps, with the fingerprint of the key GOOGLE signs with (Play Console shows it) as well as our own. If it is wrong, the app shows a browser address bar.
