@@ -5976,19 +5976,22 @@ function renderMasterCategories(list){
  if(!cats.length&&!hasUnassigned){const empty=document.createElement('div');empty.textContent='No groups yet. Tap + to add one.';wrap.append(empty)}
  list.append(wrap);restoreGroupReturnScroll();if(recipeBulkMode)updateRecipeBulkUI();installMasterGroupDragging(wrap,null);installUpNextDragging(wrap);alignRowChecks();
 }
-/* S420 (her pick 2026-12-30, 'Meals in the title’s drop-down'): the page title names the meal shown; a tap opens the meals under it, with Add a meal and Edit.
-   stepFirst: those two open another window. */
+/* S420 (her pick 2026-12-30, 'Meals in the title’s drop-down'): the page title names the meal shown; a tap opens the meals under it, each with its pencil (S423), and Add a meal.
+   stepFirst: those open another window. */
 function mealsMenuButton(text,cls=''){
  const b=document.createElement('button'),words=text.trim().split(' '),last=words.pop(),end=document.createElement('span');b.type='button';b.className='meals-menu-open'+(cls?' '+cls:'');b.setAttribute('aria-haspopup','dialog');b.title='Change or add a meal';
  end.className='meals-menu-end';end.textContent=last;end.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');b.append(words.length?words.join(' ')+' ':'',end);b.onclick=()=>openMealsMenu(b);return b;
 }
 function openMealsMenu(button){
- const at=button.getBoundingClientRect(),d=compactMealDialog('Meals','Meals',{stepFirst:true}),list=document.createElement('div');d.shade.classList.add('meals-menu');list.className='keep-meal-choices';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Meal to show');
- for(const plan of mealPlans){const choice=document.createElement('label'),radio=document.createElement('input'),name=document.createElement('span');choice.className='keep-meal-choice';choice.dataset.planId=plan.id;radio.type='radio';radio.name='meal-shown';radio.value=plan.id;radio.checked=plan.id===activePlanId;name.textContent=plan.name;radio.onclick=()=>d.run(()=>{if(plan.id!==activePlanId)return navigateAfterSettings(()=>loadMealPlan(plan.id))});choice.append(radio,name);holdToEdit(choice,()=>d.run(()=>openMealSlotManager(plan.id)));list.append(choice)}
- d.box.append(list);const shown=mealPlans.find(p=>p.id===activePlanId);
- for(const [type,label,action]of [['add','Add a meal',openAddMealTabDialog],...(shown?[['rename','Edit '+shown.name,()=>openMealSlotManager(shown.id)]]:[])]){const row=document.createElement('button');row.type='button';row.className='meals-menu-row';setIconButton(row,type,label);const text=document.createElement('span');text.textContent=label;row.append(text);row.onclick=()=>d.run(action);d.box.append(row)}
+ const at=button.getBoundingClientRect(),d=compactMealDialog('Meals','Meals',{stepFirst:true}),list=document.createElement('div');d.shade.classList.add('meals-menu');d.shade.dataset.viewportFitted='true';/* no page scroll lock: there is nothing to type here, and scrolling closes it */list.className='keep-meal-choices';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Meal to show');
+ for(const plan of mealPlans){const choice=document.createElement('label'),radio=document.createElement('input'),name=document.createElement('span'),edit=document.createElement('button');choice.className='keep-meal-choice';choice.dataset.planId=plan.id;edit.type='button';edit.className='meals-menu-edit';setIconButton(edit,'rename','Edit '+plan.name);edit.onclick=e=>{e.preventDefault();e.stopPropagation();d.run(()=>openMealSlotManager(plan.id))};radio.type='radio';radio.name='meal-shown';radio.value=plan.id;radio.checked=plan.id===activePlanId;name.textContent=plan.name;radio.onclick=()=>d.run(()=>{if(plan.id!==activePlanId)return navigateAfterSettings(()=>loadMealPlan(plan.id))});choice.append(radio,name);holdToEdit(choice,()=>d.run(()=>openMealSlotManager(plan.id)));const line=document.createElement('div');line.className='meals-menu-line';line.append(choice,edit);list.append(line)}
+ d.box.append(list);const row=document.createElement('button'),text=document.createElement('span');row.type='button';row.className='meals-menu-row';setIconButton(row,'add','Add a meal');text.textContent='Add a meal';row.append(text);row.onclick=()=>d.run(openAddMealTabDialog);d.box.append(row);
  const top=Math.max(8,Math.min(at.bottom+4,innerHeight-220)),left=Math.max(8,at.left-6);Object.assign(d.box.style,{top:top+'px',left:left+'px',maxHeight:innerHeight-top-12+'px',maxWidth:innerWidth-left-12+'px'});
  (list.querySelector('input:checked')||list.querySelector('input'))?.focus({preventScroll:true});
+ /* S423 (her ask 2026-12-30 7:41 PM): scrolling the page closes the list and the page goes on scrolling; a swipe where the page can't move closes it too */
+ const from=scrollY,leave=()=>{removeEventListener('scroll',moved);if(!d.box.isConnected)return;d.close();d.shade.style.pointerEvents='none'},moved=()=>{if(!d.box.isConnected)removeEventListener('scroll',moved);else if(Math.abs(scrollY-from)>6)leave()};addEventListener('scroll',moved,{passive:true});
+ let startY=null;d.shade.addEventListener('touchstart',e=>{startY=e.touches.length===1&&!(d.box.contains(e.target)&&d.box.scrollHeight>d.box.clientHeight+1)?e.touches[0].clientY:null},{passive:true});
+ d.shade.addEventListener('touchend',e=>{if(startY!==null&&Math.abs(e.changedTouches[0].clientY-startY)>30)leave()},{passive:true});
 }
 function openMealSlotManager(planId){
  const plan=mealPlans.find(plan=>plan.id===planId);if(!plan)return;const initialIds=mealPlans.map(plan=>plan.id),ids=[...initialIds],d=recipeBulkDialog('Edit meal');d.panel.classList.add('meal-slot-manager');
@@ -8543,7 +8546,7 @@ function groupRotationAssignments(category){
  let start=null;
  document.addEventListener('touchstart',e=>{const t=e.touches[0];start=t?{x:t.clientX,y:t.clientY}:null},{passive:true,capture:true});
  document.addEventListener('touchmove',e=>{
-  const modal=topModal(),t=e.touches[0];if(!modal||!t||!start||e.touches.length>1)return;
+  const modal=topModal(),t=e.touches[0];if(!modal||modal.closest('.meals-menu')/* S423 */||!t||!start||e.touches.length>1)return;
   const dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dy)<=Math.abs(dx))return;
   for(let el=e.target instanceof Element?e.target:null;el&&el!==document.documentElement;el=el.parentElement){
    if(!modal.contains(el))break;

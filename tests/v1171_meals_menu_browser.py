@@ -39,10 +39,23 @@ def run(b, base, name):
     add('Lunch'); assert title() == 'This Week’s Lunches'; pick('Dinner'); assert title() == 'This Week’s Dinners'; open_(); assert rows() == ['Dinner*', 'Desserts', 'Lunch']; p.go_back(); wait()
     p.locator('[data-meals-tab="1"]').click(); wait(); assert title() == 'Next Week’s Dinners'; pick('Lunch'); assert 'Lunches' in title()
     # rename, move, delete; Undo for each; a hold on a row opens the same window
-    pick('Desserts'); open_(); row('Edit Desserts'); d = p.locator('.meal-slot-manager'); d.locator('input').fill('Sweets'); d.get_by_label('Move up').click(); assert 'Position 1 of 3' in d.text_content(); d.get_by_label('Save meal').click(); wait(); assert names() == ['Sweets', 'Dinner', 'Lunch'] and 'Sweets' in title(), names()
+    pick('Desserts'); open_(); p.get_by_label('Edit Desserts', exact=True).click(); wait(); d = p.locator('.meal-slot-manager'); d.locator('input').fill('Sweets'); d.get_by_label('Move up').click(); assert 'Position 1 of 3' in d.text_content(); d.get_by_label('Save meal').click(); wait(); assert names() == ['Sweets', 'Dinner', 'Lunch'] and 'Sweets' in title(), names()
     undo(); assert names() == ['Dinner', 'Desserts', 'Lunch']
     open_(); r = p.locator('.keep-meal-choice', has_text='Lunch').bounding_box(); p.mouse.move(r['x'] + 60, r['y'] + 20); p.mouse.down(); wait(900); p.mouse.up(); wait(); assert d.locator('input').input_value() == 'Lunch' and not p.locator('.meals-menu').count(), 'hold'
     d.get_by_label('Delete meal').click(); wait(500); assert names() == ['Dinner', 'Desserts']; undo(); assert names() == ['Dinner', 'Desserts', 'Lunch']; tidy()
+
+    # S423: every meal has a pencil, also one that isn't showing; scrolling closes the list and the page moves on
+    pick('Dinner'); open_(); p.get_by_label('Edit Lunch', exact=True).click(); wait(); assert d.locator('input').input_value() == 'Lunch' and 'Dinner' in title(); p.go_back(); wait(); assert not d.count() and 'Dinner' in title()
+    cdp = c.new_cdp_session(p)
+    def swipe(y, dy, x=300):
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+        for i in range(1, 16): cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + dy * i / 15}]}); wait(16)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); wait(700)
+    menu = p.locator('.meals-menu'); y = lambda: ev('scrollY')
+    for x, at in ((300, 600), (100, 200)):  # beside the list, and on it
+        ev('scrollTo(0,0)'); wait(); open_(); swipe(at, -150, x); assert not menu.count() and y() > 60 and 'Dinner' in title() and not d.count(), (x, y(), menu.count())
+    open_(); swipe(400, 150); assert not menu.count(), 'down at the top of the page'
+    open_(); assert menu.count() == 1; p.keyboard.press('Escape'); wait(); p.locator('[data-destination=groups]').click(); wait(); p.go_back(); wait(500); assert 'Dinner' in title(), 'Back after a scroll-close'
 
     # Settings: the old switch is gone; Display week menu shows and hides the Menu page, X puts it back
     def settings(): tidy(); p.locator('#settings').click(); wait(); ev("()=>{document.querySelector('#weekMenuLabel').closest('.settings-group,details').open=true;document.querySelectorAll('#settingsPanel details').forEach(x=>{if(x.querySelector('#weekMenuLabel'))x.open=true})}")

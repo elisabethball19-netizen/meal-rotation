@@ -2172,6 +2172,8 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 .plan-meal-card .plan-linked-names>span{display:block;padding-left:8px!important;margin-left:0!important;font-weight:400!important;color:#242424}
 /* Shared modal scroll lock: no scroll chaining from dialog lists to the page behind */
 [aria-modal="true"],[aria-modal="true"] *,dialog[open],dialog[open] *{overscroll-behavior:contain}
+/* S423: the meal list under the title of Meals lets the page scroll, which closes it */
+.meals-menu.meals-menu :is(div,label,span,button,input,svg){overscroll-behavior:auto}
 /* v1070 (her phone 2026-12-27 7:47 AM): a swipe that starts on a box to type in scrolls the window; the window itself still keeps it from the page */
 :is([aria-modal="true"],dialog[open]) :is(input,textarea){overscroll-behavior-y:auto}
 /* Sort by steps reads as a button */
@@ -4385,7 +4387,7 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .meal-plan-title-name{flex:1;min-width:0}.meals-menu-open{max-width:100%;min-height:44px;margin:-9px 0 -10px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}.meals-menu-end{white-space:nowrap}.meals-menu-open svg{width:22px;height:22px;margin:0 0 0 5px;vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .meals-menu-open.meals-menu-small{display:block;margin:0 0 -8px;color:#555;font-size:calc(15px * var(--meal-text-factor,1));font-weight:400}
 .recipe-timer-dialog.meals-menu{background:none}.recipe-timer-dialog.meals-menu>div{position:fixed;width:max-content;min-width:190px;margin:0;padding:4px 14px;gap:0;overflow-y:auto;border:1px solid #d6dade;border-radius:12px;background:#fff;box-shadow:0 8px 24px #23303c33}.meals-menu>div>:first-child:not(.keep-meal-choices){display:none!important}
-.meals-menu .keep-meal-choices{margin:0;gap:0;border-bottom:1px solid #e6e8eb}.meals-menu .keep-meal-choice{overflow-wrap:anywhere}.meals-menu .keep-meal-choice input{flex:none}
+.meals-menu .keep-meal-choices{margin:0;gap:0;border-bottom:1px solid #e6e8eb}.meals-menu-line{display:flex;align-items:center;gap:6px}.meals-menu .keep-meal-choice{flex:1;min-width:0;overflow-wrap:anywhere}.meals-menu>div .meals-menu-edit{flex:none;display:grid;place-items:center;width:44px;min-width:44px;height:44px;margin:0 -12px 0 0;padding:0;border:0;background:none;color:#444;cursor:pointer}.meals-menu-edit svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.meals-menu .keep-meal-choice input{flex:none}
 .meals-menu>div>button.meals-menu-row{display:flex!important;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:44px;margin:0;padding:0!important;border:0;background:none;color:inherit!important;font:inherit;font-size:calc(16px * var(--meal-text-factor,1));text-align:left;overflow-wrap:anywhere;cursor:pointer}.meals-menu-row svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #list .week-start-line{display:flex;justify-content:flex-end;min-height:36px;margin:0}
 .meal-plan-title.has-plan-ahead:has(.meal-plan-event-name){align-items:flex-start}.meal-plan-event-name{flex:1;min-width:0;overflow-wrap:anywhere}

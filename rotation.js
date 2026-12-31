@@ -1262,7 +1262,7 @@ function openHelpModal(){
   ['Paste an answer','Copy your AI’s whole answer, come back here and tap Paste an answer. You see it before anything is saved.'],
   ['Family tastes','Write down what your family likes and can’t eat. It goes along with your requests.']
  ]:top?[
-  ['More than one meal','Tap the title, like This Week’s Dinners, to see another meal’s week or to add one, like Breakfast or Desserts. Edit there renames, moves or deletes a meal.'],
+  ['More than one meal','Tap the title, like This Week’s Dinners, to see another meal’s week or to add one, like Breakfast or Desserts. The pencil beside a meal renames, moves or deletes it.'],
   ['Tap a meal',tapMeal,mealRows(false)],
   ['Edit with a hold','Hold a meal or a side, then let go, to edit it.'],
   ['Other meals',['For things that have no day, like juice or bread, tap the ',art(appIconSvg.add),' beside Other meals. If you pick several, or a whole group, they take turns, one each week. Pinned ones stay every week. Add on Next week for what starts then.']],
