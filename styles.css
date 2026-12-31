@@ -4430,3 +4430,13 @@ div:has(>.recipe-search-select>input[type=checkbox]:not(.preference-switch):chec
 /* end S394 */
 /* S405, S406: the note about installing (and Samsung's browser) on the first setup screen */
 .install-note{margin:0 0 18px;font-size:15px}.install-note p{margin:0}.onboarding-setup .install-note .onboarding-link{margin:4px 0 -8px;padding-left:0}
+/* O54: timing a recipe. The offer sits in the page; the running clock stays in the sticky head, above the tabs */
+#recipeViewer .recipe-time-offer{flex:none;margin:0 0 12px;padding:10px 12px;border:1px solid #dce5df;border-radius:10px;background:#f6faf8}
+#recipeViewer .recipe-time-offer p{margin:0 0 8px;font-size:calc(15px * var(--meal-text-factor,1));line-height:1.35}
+#recipeViewer.recipe-header-collapsed .recipe-time-offer{margin-top:8px}
+#recipeViewer .recipe-time-choices{display:flex;gap:8px}#recipeViewer .recipe-time-choices .smallbtn{flex:1 1 0;min-width:0;min-height:40px;margin:0;padding:6px 4px;text-align:center}
+#recipeViewer .recipe-time-bar{display:flex;align-items:center;gap:8px;padding:4px 0 8px;background:#fff}#recipeViewer .recipe-time-bar .smallbtn{flex:none;min-height:40px;margin:0;padding:6px 10px;font-size:15px!important}
+#recipeViewer .recipe-time-words{flex:1;min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:7px}#recipeViewer .recipe-time-label{font-size:calc(14px * var(--meal-text-factor,1));color:#5a6470}
+#recipeViewer .recipe-time-clock{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+#recipeViewer .recipe-collapsed-more.recipe-time-again{width:36px;margin-right:-10px;color:#637080}#recipeViewer .recipe-collapsed-more.recipe-time-again svg{width:22px;height:22px}#recipeViewer:not(.recipe-header-collapsed) .recipe-collapsed-bar .recipe-time-again{display:none}
+.recipe-time-name{margin:0;color:#65717e;font-size:14px;overflow-wrap:anywhere}.recipe-time-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.recipe-time-fields label{font-size:12px;color:#444}.recipe-time-fields input{display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;padding:9px 6px;border:1px solid #ccc;border-radius:9px;background:#fff;color:#242424;font:inherit;font-size:16px}.recipe-time-note{margin:0;font-size:13px}.recipe-time-dialog .recipe-bulk-error:empty{display:none}

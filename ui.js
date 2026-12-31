@@ -13,13 +13,14 @@ let lowerOpenGroups=new Set();
 let activeTabMenuId=null;
 function captureSettingsDraft(){
  saveActiveMealPlan();
- return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,holdTime:holdTime(),showLastCooked,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,showCompletedToday:makeAheadDisplayPrefs.showCompletedToday,autoCloseTodo:makeAheadDisplayPrefs.autoCloseTodo,manualRecipeOrdering,showMealPlanTabs,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes,plannedMeals:localStorage.getItem(PLANNED_MEALS_KEY)/* S317 */});
+ return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,holdTime:holdTime(),offerRecipeTiming:readRecipeTiming().ask,showLastCooked,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,showCompletedToday:makeAheadDisplayPrefs.showCompletedToday,autoCloseTodo:makeAheadDisplayPrefs.autoCloseTodo,manualRecipeOrdering,showMealPlanTabs,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes,plannedMeals:localStorage.getItem(PLANNED_MEALS_KEY)/* S317 */});
 }
 function restoreSettingsDraft(json){
  if(!json)return;
  const state=JSON.parse(json);if(state.familyTastes)saveFamilyTastes(state.familyTastes);if(Object.hasOwn(state,'plannedMeals')){if(state.plannedMeals===null)localStorage.removeItem(PLANNED_MEALS_KEY);else localStorage.setItem(PLANNED_MEALS_KEY,state.plannedMeals)}
  makeAheadDisplayPrefs.showMakeAheadReminders=state.showMakeAheadReminders!==false;for(const key of ['automaticMarinating','automaticDefrost','automaticSourdough','showCompletedToday','autoCloseTodo'])if(typeof state[key]==='boolean')makeAheadDisplayPrefs[key]=state[key];saveMakeAheadDisplayPrefs();
  if(state.holdTime)setHoldTime(state.holdTime);
+ if(typeof state.offerRecipeTiming==='boolean'&&state.offerRecipeTiming!==readRecipeTiming().ask)changeRecipeTiming(s=>{s.ask=state.offerRecipeTiming});
  if(['normal','large','extra'].includes(state.mealTextSize)){mealTextSize=state.mealTextSize;localStorage.setItem(mealTextSizeKey,mealTextSize);applyMealTextSize()}
  weekdayCategories=JSON.parse(JSON.stringify(state.weekdayCategories));weekdayMealOverrides={...state.weekdayMealOverrides};weekdayRecipeFilters=JSON.parse(JSON.stringify(state.weekdayRecipeFilters||{}));
  weekdayColors={...state.weekdayColors};pinnedCats=[...state.pinnedCats];expandedCats=[...state.expandedCats];
@@ -1037,7 +1038,7 @@ sizeWrap.append(sizeLabel,sizeSet);
 const holdWrap=document.createElement('div');holdWrap.className='meal-text-size-setting hold-time-setting';{const label=document.createElement('span');label.className='meal-text-size-label';label.textContent='Hold time';const set=document.createElement('fieldset');set.className='text-size-options';set.setAttribute('aria-label','Hold time');
  for(const [value,text]of [['short','Short'],['medium','Medium'],['long','Long']]){const row=document.createElement('label');row.className='settings-display-option';const radio=document.createElement('input');radio.type='radio';radio.name='holdTime';radio.value=value;radio.checked=holdTime()===value;radio.onchange=()=>{if(radio.checked)setHoldTime(value)};row.append(radio,document.createTextNode(text));set.append(row)}
  holdWrap.append(label,set,holdTryBox())}
-subs.general.content.prepend(sizeWrap,holdWrap);
+subs.general.content.prepend(sizeWrap,holdWrap);populateRecipeTimingSetting(subs.general.content);/* O54 */
 subs.refresh();const groceriesGroup=groceriesSettingsGroup();panel.append(groceriesGroup,displayGroup.details,aiGroup.details);/* v958: Groceries is its own section */
 recipeBulkBackupAPI={capture:captureBackupStorage,validate:validateBackupStorage,restore:restoreBackupStorage};
 let exportBtn=document.createElement('button');exportBtn.id='saveBackupButton';exportBtn.textContent='Save backup';exportBtn.onclick=()=>{persist();saveActiveMealPlan();saveTimeDisplayPrefs();noteBackup({saved:cookingLocalDate(new Date())});return exportRecipeBackup({version:2,cats,active,meals,weekdayCategories,weekdayMealOverrides,weekdayColors,categoryColors,timeDisplayPrefs,masterOpenMode,masterPinsOverride,autoPinTopCategories,applyPinsToAllTabs,pinnedCats,expandedCats,mealPlans:{plans:mealPlans,activeId:activePlanId},showMealPlanTabs,storage:captureBackupStorage()})};

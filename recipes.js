@@ -1170,15 +1170,15 @@ function addRecipeCookingTimer(li,meal,item,stepNumber){
 let cookingTimerControlsDialog=null;
 function bindRecipeTimerName(name,meal,showFavorite=true){name.dataset.recipeTimerName=String(meal.id);updateRecipeTimerName(name);bindRecipePersonalName(name,meal,showFavorite)}
 function updateRecipeTimerName(name){
- const mine=cookingTimers.filter(t=>String(t.recipeId)===name.dataset.recipeTimerName),timer=primaryCookingTimer(mine),active=!!timer;
+ const mine=cookingTimers.filter(t=>String(t.recipeId)===name.dataset.recipeTimerName),timer=primaryCookingTimer(mine),timing=timer?null:recipeTimingOf(meals.find(m=>String(m.id)===name.dataset.recipeTimerName)),active=!!timer||!!timing;
  let wrap=name.parentElement?.classList.contains('recipe-name-with-timer')?name.parentElement:null;
  if(!active){if(wrap){wrap.replaceWith(name)}return}
  if(!wrap){wrap=document.createElement('span');wrap.className='recipe-name-with-timer';name.replaceWith(wrap);wrap.append(name);const icon=document.createElement('button');icon.type='button';icon.className='recipe-list-timer';
   for(const event of ['pointerdown','pointerup','touchstart','touchend','dblclick'])icon.addEventListener(event,e=>e.stopPropagation());
-  icon.onclick=e=>{e.preventDefault();e.stopPropagation();if(cookingTimers.some(t=>String(t.recipeId)===name.dataset.recipeTimerName))openCookingTimerControls(name.dataset.recipeTimerName)};wrap.append(icon)}
- const icon=wrap.querySelector('.recipe-list-timer'),label=(timer.status==='complete'?'Finished':timer.status==='paused'?'Paused':'Running')+' timer'+(mine.length>1?'s ('+mine.length+')':'')+': '+(meals.find(m=>String(m.id)===String(timer.recipeId))?.name||timer.recipeName);
+  icon.onclick=e=>{e.preventDefault();e.stopPropagation();if(cookingTimers.some(t=>String(t.recipeId)===name.dataset.recipeTimerName))openCookingTimerControls(name.dataset.recipeTimerName);else{/* O54 */const meal=meals.find(m=>String(m.id)===name.dataset.recipeTimerName);const timing=recipeTimingOf(meal);if(timing)openSavedMealRecipe(meal,definiteRecipeContext(timing.context))}};wrap.append(icon)}
+ const icon=wrap.querySelector('.recipe-list-timer'),label=timing?'Timing this recipe: '+(meals.find(m=>String(m.id)===name.dataset.recipeTimerName)?.name||'Recipe'):(timer.status==='complete'?'Finished':timer.status==='paused'?'Paused':'Running')+' timer'+(mine.length>1?'s ('+mine.length+')':'')+': '+(meals.find(m=>String(m.id)===String(timer.recipeId))?.name||timer.recipeName);
  if(icon.getAttribute('aria-label')!==label)setRecipeToolbarIcon(icon,'timer',label);
- icon.dataset.timerStatus=timer.status;
+ icon.dataset.timerStatus=timing?'timing':timer.status;
 }
 function refreshRecipeTimerIndicators(){document.querySelectorAll('#list [data-recipe-timer-name]').forEach(updateRecipeTimerName)}
 function closeCookingTimerControls(){
@@ -1250,6 +1250,99 @@ loadCookingTimers();
 window.addEventListener('focus',syncCookingTimer);window.addEventListener('pageshow',syncCookingTimer);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendCookingTimerAlert();else syncCookingTimer()});window.addEventListener('pagehide',suspendCookingTimerAlert);document.addEventListener('freeze',suspendCookingTimerAlert);
 window.addEventListener('storage',e=>{if(e.key===null||e.key===COOKING_TIMERS_KEY||e.key===COOKING_TIMER_KEY&&localStorage.getItem(COOKING_TIMERS_KEY)===null){loadCookingTimers();syncCookingTimer()}});
 
+/* O54 (her go 2026-12-30 3:55 PM Pacific): time a recipe whose prep or cook time is missing. An offer at the top of its page (Yes, Not now = a small timer icon for
+   that recipe, Never = off for every recipe, back on in Settings > Display). Prep and cook are timed apart, for any number of recipes at once, and keep going when the
+   recipe or the app closes, until Done. Nothing to do with the step timers above.
+   {ask, later:{recipe key:1}, running:{recipe key:{id, context (the planned day it was opened from), parts, phase:'ready'|'prep'|'cook', at, prep (ms, once cooking starts)}}} */
+const RECIPE_TIMING_KEY='mealRotationRecipeTimingV1';let recipeTimingCache={raw:null,value:{ask:true,later:{},running:{}}},recipeTimingTick=null;
+function readRecipeTiming(){
+ let raw=null;try{raw=localStorage.getItem(RECIPE_TIMING_KEY)}catch(e){}
+ if(raw===recipeTimingCache.raw)return recipeTimingCache.value;
+ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),value={ask:true,later:{},running:{}};
+ try{const v=JSON.parse(raw||'{}');value.ask=v?.ask!==false;if(object(v?.later))value.later=v.later;
+  if(object(v?.running))for(const [key,t]of Object.entries(v.running))if(object(t)&&typeof t.id==='string'&&Array.isArray(t.parts)&&t.parts.length&&t.parts.every(p=>p==='prep'||p==='cook')&&(t.phase==='ready'||['prep','cook'].includes(t.phase)&&Number.isFinite(t.at)))value.running[key]=t}catch(e){}
+ recipeTimingCache={raw,value};return value;
+}
+function changeRecipeTiming(change){
+ const value=JSON.parse(JSON.stringify(readRecipeTiming()));change(value);const keys=new Set(meals.map(recipeTimingKey));for(const part of [value.later,value.running])for(const key of Object.keys(part))if(!keys.has(key))delete part[key];
+ const raw=JSON.stringify(value);try{localStorage.setItem(RECIPE_TIMING_KEY,raw);recipeTimingCache={raw,value}}catch(e){recipeTimingCache.value=value/* still works until the app closes */}
+}
+function recipeTimingKey(meal){return meal.linkGroup?'shared:'+meal.linkGroup:String(meal.id)}
+function recipeTimingOf(meal){return meal?readRecipeTiming().running[recipeTimingKey(meal)]||null:null}
+/* A saved prep and total already say how long it cooks. */
+function recipeMissingTimes(meal){
+ const known=v=>['string','number'].includes(typeof v)&&String(v).trim()!==''&&time(v)!=='—',prep=known(meal.prep);
+ return [...(prep?[]:['prep']),...(known(meal.cook)||prep&&known(meal.total)?[]:['cook'])];
+}
+function recipeTimingClock(ms){const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600);return (h?h+':'+String(Math.floor(s/60)%60).padStart(2,'0'):String(Math.floor(s/60)))+':'+String(s%60).padStart(2,'0')}
+function recipeTimingMinutes(ms){return Math.max(1,Math.round(ms/60000))}
+function refreshRecipeTiming(){if(recipeViewer)renderRecipeViewer();refreshRecipeTimerIndicators()}
+function recipeTimingButton(text,action,cls=''){const b=document.createElement('button');b.type='button';b.className='smallbtn '+cls;b.textContent=text;b.onclick=action;return b}
+function renderRecipeTiming(view,meal){
+ view.cover.querySelectorAll('.recipe-time-bar,.recipe-time-again').forEach(el=>el.remove());
+ if(tourStaging)return;const key=recipeTimingKey(meal),state=readRecipeTiming(),timing=state.running[key];
+ if(timing){renderRecipeTimeBar(view,meal,timing);return}
+ if(!state.ask||view.linkEdit||!starsApply(meal)||viewingOtherVersion(meal))return;
+ const missing=recipeMissingTimes(meal);if(!missing.length)return;
+ if(state.later[key]){
+  const again=cls=>{const b=document.createElement('button');b.type='button';b.className='recipe-time-again '+cls;setRecipeToolbarIcon(b,'timer','Time this recipe');b.onclick=()=>{changeRecipeTiming(s=>{delete s.later[key]});refreshRecipeTiming();view.cover.scrollTo({top:0,behavior:'smooth'})};return b};
+  view.cover.querySelector('.recipe-collapsed-more')?.before(again('recipe-collapsed-more'));view.content.querySelector('.recipe-title-actions')?.prepend(again('recipe-header-icon'));return;
+ }
+ const offer=document.createElement('div'),text=document.createElement('p'),row=document.createElement('div');offer.className='recipe-time-offer';row.className='recipe-time-choices';
+ text.textContent='No '+missing.join(' or ')+' time yet. Time it?';
+ row.append(recipeTimingButton('Yes',()=>{changeRecipeTiming(s=>{s.running[key]={id:String(meal.id),context:view.context?{...view.context}:null,parts:missing,...(missing[0]==='prep'?{phase:'prep',at:Date.now()}:{phase:'ready'})}});refreshRecipeTiming()},'ai-primary'),
+  recipeTimingButton('Not now',()=>{changeRecipeTiming(s=>{s.later[key]=1});refreshRecipeTiming()}),
+  recipeTimingButton('Never',()=>{changeRecipeTiming(s=>{s.ask=false});refreshRecipeTiming();aiToast('Smorgas Board won’t offer this again. To turn it back on, go to Settings > Display > General.')}));
+ offer.append(text,row);view.content.append(offer);
+}
+function renderRecipeTimeBar(view,meal,timing){
+ const key=recipeTimingKey(meal),bar=document.createElement('div'),words=document.createElement('div'),label=document.createElement('span');bar.className='recipe-time-bar';words.className='recipe-time-words';label.className='recipe-time-label';words.append(label);bar.append(words);
+ const cook=()=>{changeRecipeTiming(s=>{const t=s.running[key];if(!t)return;const now=Date.now();if(t.phase==='prep')t.prep=now-t.at;t.phase='cook';t.at=now});refreshRecipeTiming()};
+ if(timing.phase==='ready'){
+  label.textContent='Tap when it starts cooking';const x=document.createElement('button');x.type='button';x.className='recipe-timer-icon';setRecipeToolbarIcon(x,'close','Don’t time it');x.onclick=()=>{changeRecipeTiming(s=>{delete s.running[key]});refreshRecipeTiming()};
+  bar.append(recipeTimingButton('Start cooking',cook,'ai-primary'),x);
+ }else{
+  label.textContent=timing.phase==='prep'?'Prep':'Cook';const clock=document.createElement('span');clock.className='recipe-time-clock';clock.dataset.at=String(timing.at);clock.setAttribute('role','timer');clock.setAttribute('aria-live','off');words.append(clock);
+  if(timing.phase==='prep'&&timing.parts.includes('cook'))bar.append(recipeTimingButton('Start cooking',cook,'ai-primary'));
+  bar.append(recipeTimingButton('Done',()=>finishRecipeTiming(meal),timing.phase==='prep'&&timing.parts.includes('cook')?'':'ai-primary'));
+ }
+ view.tabStrip.before(bar);tickRecipeTiming();if(!recipeTimingTick)recipeTimingTick=setInterval(tickRecipeTiming,500);
+}
+function tickRecipeTiming(){
+ const clock=recipeViewer?.cover.querySelector('.recipe-time-clock');if(!clock){clearInterval(recipeTimingTick);recipeTimingTick=null;return}
+ const text=recipeTimingClock(Date.now()-Number(clock.dataset.at));if(clock.textContent!==text)clock.textContent=text;
+}
+function finishRecipeTiming(meal){
+ const live=()=>meals.find(m=>String(m.id)===String(meal.id)),key=recipeTimingKey(meal),timing=recipeTimingOf(meal);if(!timing||timing.phase==='ready'||!live())return;
+ const spent=Date.now()-timing.at,took={prep:timing.phase==='prep'?spent:timing.prep,cook:timing.phase==='cook'?spent:undefined},saved=v=>String(v??'').trim()===''?null:Number(v),known={prep:saved(meal.prep),cook:saved(meal.cook),total:saved(meal.total)};
+ const d=compactMealDialog('How long it took','Save the times');d.shade.classList.add('recipe-time-dialog');
+ const name=document.createElement('p'),grid=document.createElement('div'),error=document.createElement('p'),fields={};name.className='recipe-time-name';name.textContent=meal.name||'Untitled meal';grid.className='recipe-time-fields';error.className='recipe-bulk-error';error.setAttribute('role','status');
+ /* a plain number is minutes here: 5 means 5 minutes, not the 5 hours it would be in Edit recipe */
+ const read=part=>{const text=fields[part].value.trim();return /^\d+$/.test(text)?Number(text):parseDurationInput(text)};
+ let ownTotal=false;const setTotal=()=>{if(ownTotal)return;const prep=fields.prep?read('prep'):known.prep,cook=fields.cook?read('cook'):known.cook;
+  fields.total.value=[prep,cook].every(Number.isFinite)?time(Math.max(prep+cook,known.total||0)):known.total===null?'':time(known.total)};/* a longer saved total may count resting time, so it stays */
+ for(const [part,title]of [['prep','Prep time'],['cook','Cook time'],['total','Total time']]){if(part!=='total'&&!timing.parts.includes(part))continue;
+  const label=document.createElement('label'),field=document.createElement('input');field.type='text';field.inputMode='decimal';field.dataset.time=part;field.autocomplete='off';label.append(title,field);grid.append(label);fields[part]=field;
+  if(part!=='total')field.value=took[part]===undefined?'':time(recipeTimingMinutes(took[part]));
+  field.onfocus=()=>field.select();field.oninput=()=>{error.textContent='';if(part==='total')ownTotal=true;else setTotal()};field.onblur=()=>{const value=read(part);if(Number.isFinite(value))field.value=time(value)};
+ }
+ setTotal();d.box.append(name,grid);
+ if(timing.parts.includes('cook')&&timing.phase==='prep'){const note=document.createElement('p');note.className='muted recipe-time-note';note.textContent='No cooking? Enter 0. Leave it blank to time the cooking another day.';d.box.append(note)}
+ const actions=document.createElement('div'),save=document.createElement('button'),trash=document.createElement('button');actions.className='meal-unified-actions';save.type=trash.type='button';setIconButton(save,'save','Save times');setIconButton(trash,'delete','Delete this timing');
+ save.onclick=()=>{
+  const now=live(),values={};if(!now){d.close();return}
+  for(const part of Object.keys(fields)){const value=read(part);if(Number.isNaN(value)){error.textContent='Enter a time such as 25, 25 min or 1 hr 10 min.';fields[part].focus();return}values[part]=value===null?'':String(Math.round(value))}
+  d.run(()=>{const patch={};for(const [part,value]of Object.entries(values))if(value!==''||part!=='total'||known.total!==null)patch[part]=value;
+   snapshot();assignSharedRecipeFields(now,patch);persist();changeRecipeTiming(s=>{delete s.running[key];if(recipeMissingTimes(now).length)s.later[key]=1;else delete s.later[key]});renderList();if(recipeViewer)recipeViewer.contentChanged=true;refreshRecipeTiming()});
+ };
+ trash.onclick=()=>d.run(()=>{changeRecipeTiming(s=>{delete s.running[key]});refreshRecipeTiming();aiToast('Timing deleted.',{action:{label:'Undo',run:()=>{changeRecipeTiming(s=>{s.running[key]=timing});refreshRecipeTiming()}}})});
+ actions.append(save,trash);d.box.append(error,actions);fitOneTimeMealViewport(d.shade,d.box);
+}
+function populateRecipeTimingSetting(parent){
+ const label=document.createElement('label'),check=document.createElement('input');label.className='settings-display-option';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=readRecipeTiming().ask;
+ check.onchange=()=>changeRecipeTiming(s=>{s.ask=check.checked});label.append(check,document.createTextNode('Offer to time recipes with no prep or cook time'));parent.append(label);
+}
+window.addEventListener('storage',e=>{if(e.key===null||e.key===RECIPE_TIMING_KEY)refreshRecipeTiming()});
 function revealRecipeAssociation(ingredientToken,stepToken){
  const view=recipeViewer;if(!view)return;cancelRecipeAdvance(view);view.cancelIngredientSync?.();
  if(stepToken){view.syncPinnedStep=stepToken;view.syncGeometryHold=true}
@@ -2409,7 +2502,7 @@ function renderRecipeViewer(){
  if(realMeal.spiceMix&&typeof spiceMixSpellOut==='function')spiceMixSpellOut(realMeal);
  const session=v.context?cookingSession(v.context):v.previewProgress,items=cookingItemTokens(meal),scroll=v.restoreTabScroll?v.activeTab.coverScroll:v.cover.scrollTop;const active=v.restoreTabScroll?v.activeTab.focusToken:document.activeElement?.dataset.cookingToken,scaleFocused=document.activeElement?.getAttribute('aria-label')==='Scale Recipe';const paneScroll=v.restoreTabScroll?v.activeTab.paneScroll:[...v.content.querySelectorAll('.recipe-pane')].map(p=>p.scrollTop);v.scaleCleanup?.();v.content.replaceChildren();v.cover.classList.toggle('recipe-split',recipeViewingMode()==='split');v.cover.classList.toggle('spice-mix-view',!!realMeal.spiceMix);v.cover.classList.toggle('recipe-link-editing',!!v.linkEdit);setRecipeToolbarIcon(v.mode,recipeViewingMode()==='split'?'full':'split',recipeViewingMode()==='split'?'Full View':'Split View');v.mode.setAttribute('aria-pressed',String(recipeViewingMode()==='split'));
 
- const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeBaseMultiplier(meal.id);buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);if(typeof maybeOpenRecipeAiPopup==='function')maybeOpenRecipeAiPopup(realMeal,false);/* v739 (F2): waiting pop-up over the recipe */
+ const multiplier=v.context?occurrenceMultiplier(v.context):v.previewScale||recipeBaseMultiplier(meal.id);buildRecipeTitleHeader(v,realMeal,multiplier);updateRecipeTimerReopenControl();renderRecipeTweakingStatus(v,realMeal);renderRecipeTiming(v,realMeal);if(typeof maybeOpenRecipeAiPopup==='function')maybeOpenRecipeAiPopup(realMeal,false);/* v739 (F2): waiting pop-up over the recipe */
  if(!v.context&&v.activeTab!==v.anchorTab&&!realMeal.spiceMix&&!(typeof spiceMixesFor==='function'&&spiceMixesFor(realMeal).some(m=>String(m.id)===v.anchorTab.mealId))){const notice=document.createElement('p');notice.className='recipe-occurrence-notice';notice.textContent='No definite scheduled occurrence for this link. Cooking progress and scaling stay in this viewer session.';v.content.append(notice)}
  if(v.linkEdit)v.linkIngredientTokens=new Set(recipeAssociationItems(meal).ingredients.map(i=>i.token));
  if(!realMeal.spiceMix&&!realMeal.leftoversCard&&typeof appendRecipeTopTip==='function')appendRecipeTopTip(v.content);/* O36 */
