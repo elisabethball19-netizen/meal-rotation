@@ -5589,6 +5589,17 @@ function recipeStepExceptions(text){
   const names=end<0?list:list.slice(0,end);left.push(names);return ' , '+(end<0?'':list.slice(end))});
  return {text:left.length?kept:String(text),left};
 }
+// v1164 (S415): different names for one food, as a step and an ingredient line may write them (words as syncIngredientWords gives them).
+// Only true other names: no substitutes. Coriander is apart: its leaves are cilantro, its powder and seeds are not.
+const recipeFoodNames=[['green onion','scallion','spring onion'],['cornstarch','corn starch','cornflour'],['chickpea','garbanzo bean','garbanzo'],['eggplant','aubergine'],['zucchini','courgette'],['shrimp','prawn'],['arugula','rocket'],['bell pepper','capsicum'],
+ ['powdered sugar','confectioner sugar','confectioner s sugar','icing sugar'],['heavy cream','heavy whipping cream','whipping cream'],['mayonnaise','mayo'],['ketchup','catsup'],['yogurt','yoghurt'],['baking soda','bicarbonate soda','bicarbonate of soda'],
+ ['red pepper flake','chili flake','red chili flake'],['bok choy','pak choi','bok choi','pak choy'],['beet','beetroot'],['parmesan','parmigiano reggiano','parmigiano'],...['chicken','beef','vegetable','turkey','fish','pork','bone','seafood','mushroom'].map(k=>[k+' broth',k+' stock'])];
+// Every other way to write a name: 'scallion' -> 'green onion', 'spring onion'.
+function recipeOtherFoodNames(alias){
+ const padded=' '+alias+' ',out=[];for(const names of recipeFoodNames){const own=names.filter(n=>padded.includes(' '+n+' ')).sort((a,b)=>b.length-a.length)[0];if(own)for(const n of names)if(n!==own)out.push(padded.replace(' '+own+' ',' '+n+' ').trim())}
+ return out;
+}
+function recipeCilantroLine(line){const t=String(line).toLowerCase();return /\bcilantro\b/.test(t)&&!/\bdried\b/.test(t)||/\bcoriander\b/.test(t.replace(/\([^)]*\)?/g,' '))&&/\b(?:leaf|leaves|fresh|chopped|bunch|sprigs?|handful|stems?)\b/.test(t)&&!/\b(?:ground|powder|powdered|seeds?|dried)\b/.test(t)}
 // Things a recipe makes from a section of its own: 'Spice paste', 'For the pan sauce:'.
 const recipePartTypes=new Set(['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning','batter','dough','crust','broth','salsa','frosting','paste','vinaigrette','gravy','syrup','icing','slaw','relish','crumble','streusel','pesto','aioli']);
 // v1163 (S414): 'Add the ground paste to the oil' uses the section 'Spice paste': its whole name, or 'the ... paste' when it is the only paste section.
@@ -5682,7 +5693,7 @@ function recipeIngredientMatches(meal){
    if(['beef','pork','lamb','roast','steak','brisket','shank','chuck','shoulder','tenderloin','loin','rib'].includes(words.at(-1))||words.length>1&&meat.has(words[0])&&words.slice(1).every(w=>cuts.has(w))||words.length===1&&meat.has(words[0])){add('meat',ingredient.token,true);cutAliases.add('meat');meatTokens.add(ingredient.token)}
    // v792: 'the oil' finds the oil line (several oils go by section); 'lime' finds lime wedges; 'rolls' finds hoagie rolls.
    if(words.length>1&&words.length<=3&&words.at(-1)==='oil')add('oil',ingredient.token,true);
-   if(words.length===2&&['wedge','slice','quarter'].includes(words[1]))add(words[0],ingredient.token,true);
+   if(words.length>1&&words.slice(1).every((w,i,a)=>['wedge','slice','quarter'].includes(w)||w==='or'&&i>0&&i<a.length-1))add(words[0],ingredient.token,true);/* v1164: also 'Lemon wedges/slices' */
    if(words.length>1&&words.length<=3&&['roll','bun','tortilla','bread','pita','naan','bagel','baguette'].includes(words.at(-1)))add(words.at(-1),ingredient.token,true);
    // v792: 'ginger paste or freshly grated ginger' / 'palm sugar or brown sugar': each choice is a name.
    {const line=String(ingredientLine(ingredient.text)).split(/[,;(]/)[0];if(/\s+or\s+/i.test(line))for(const part of line.split(/\s+or\s+/i)){const altWords=syncIngredientNameWords(part),alt=altWords.join(' ');if(altWords.length&&meat.has(altWords[0])&&altWords.slice(1).every(w=>cuts.has(w))){meatTokens.add(ingredient.token);add(altWords[0],ingredient.token,true);add('meat',ingredient.token,true);cutAliases.add('meat')/* v1153 (S408): 'pork shoulder or pork loin' is 'the pork' in a step */}if(alt.length>=4&&!ambiguous.has(alt)&&alt!==phrase)add(alt,ingredient.token)}{const lasts=line.split(/\s+or\s+/i).map(part=>syncIngredientNameWords(part).at(-1));const shared=lasts[0];if(lasts.length>1&&shared&&shared.length>=4&&!ambiguous.has(shared)&&lasts.every(w=>w===shared))add(shared,ingredient.token,true)/* v816: 'cane vinegar or white vinegar' is just 'vinegar' in a step */}}
@@ -5694,13 +5705,17 @@ function recipeIngredientMatches(meal){
    {const use=String(ingredient.text).match(/\bfor\s+(?:the\s+)?([a-z][a-z ]{2,20}?)\s*(?:$|[,;(])/i);if(use){const w=syncIngredientWords(use[1]).join(' ');if(w.length>=4&&!ambiguous.has(w)&&!/\b(?:serving|garnish|sauce|marinade|dressing|glaze|topping|filling|dipping|later|brushing)\b/.test(w))add(w,ingredient.token,true)}}
   }
  }
+ // v1164 (S415): other names for the same food, only for a name no ingredient line has itself.
+ const herbAliases=new Set();
+ if(!legacy){const own=new Set(aliases.keys());for(const [alias,choices] of [...aliases])for(const other of recipeOtherFoodNames(alias))if(!own.has(other)){const exact=choices.exact.size>0;(exact?choices.exact:choices.derived).forEach(t=>add(other,t,!exact))}
+  for(const i of items.ingredients)if(recipeCilantroLine(i.text))for(const name of ['cilantro','coriander leaf','coriander'])if(!own.has(name)){add(name,i.token,true);if(name==='coriander')herbAliases.add(name)}}
  const sectionOrder=[...new Set(items.ingredients.map(i=>sectionOf.get(i.token)??''))];let context;
  const topSection=tokens=>{const c=new Map();for(const t of tokens){const s=sectionOf.get(t)??'';c.set(s,(c.get(s)||0)+1)}let best,n=0;for(const [s,k]of c)if(k>n){best=s;n=k}return best};
  const manual=new Map(validRecipeIngredientLinks(meal).map(l=>[l.step,l.ingredients]));const matches=new Map(),leftOut=new Map();
  for(const step of items.steps){
   if(manual.has(step.token)){matches.set(step.token,manual.get(step.token));if(!legacy){const s=topSection(manual.get(step.token));if(s!==undefined)context=s}continue}
   const full=cleanInstructionBlock(step).text,except=legacy?{text:full,left:[]}:recipeStepExceptions(full),text=syncIngredientStepText(except.text),found=new Set();
-  const spans=[],repeated=[];for(const [alias,choices] of aliases){const tokens=choices.exact.size?choices.exact:choices.derived;if(tokens.size!==1&&legacy)continue;let from=0,index;while((index=text.indexOf(' '+alias+' ',from))!==-1){if(syncIngredientSpecificity(alias,text,index)&&(legacy||!/ (?:aside|reserve|save) (?:it |them )?for $/.test(text.slice(0,index+1)))/* v819 (O20): 'set it aside for the rice' */&&!(cutAliases.has(alias)&&['juice','marinade','sauce','rub','seasoning','dripping','fat'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))&&!(tailAliases.has(alias)&&!choices.exact.size&&['juice','zest','peel','setting','water','powder','sauce','oil','starter'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))/* v852: 'a slice of lime' is not the 'lime juice' in a step */)(tokens.size===1?spans:repeated).push({start:index+1,end:index+1+alias.length,tokens:[...tokens]});from=index+1}}
+  const spans=[],repeated=[],spice=/\b(?:ground|dried)\s+coriander\b|\bcoriander\s+(?:seeds?|powder)\b/i.test(full);for(const [alias,choices] of aliases){if(spice&&herbAliases.has(alias))continue;/* 'ground coriander' is not the cilantro */const tokens=choices.exact.size?choices.exact:choices.derived;if(tokens.size!==1&&legacy)continue;let from=0,index;while((index=text.indexOf(' '+alias+' ',from))!==-1){if(syncIngredientSpecificity(alias,text,index)&&(legacy||!/ (?:aside|reserve|save) (?:it |them )?for $/.test(text.slice(0,index+1)))/* v819 (O20): 'set it aside for the rice' */&&!(cutAliases.has(alias)&&['juice','marinade','sauce','rub','seasoning','dripping','fat'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))&&!(tailAliases.has(alias)&&!choices.exact.size&&['juice','zest','peel','setting','water','powder','sauce','oil','starter'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))/* v852: 'a slice of lime' is not the 'lime juice' in a step */)(tokens.size===1?spans:repeated).push({start:index+1,end:index+1+alias.length,tokens:[...tokens]});from=index+1}}
   // v790 (O6): a name listed in several sections (fish sauce in the marinade and in the sauce) goes to the section this step works on:
   // a section heading the step names, else the section most of its other ingredients come from, else the previous step's, else the first.
   if(repeated.length){
