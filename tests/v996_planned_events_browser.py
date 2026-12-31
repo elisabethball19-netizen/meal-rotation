@@ -8,6 +8,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import events_under_week
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v996'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -41,6 +42,7 @@ def run(b, base, name):
     no = p.get_by_text('Not now', exact=True)
     if no.count(): no.first.click()
     p.wait_for_timeout(400); ev(SEED); p.wait_for_timeout(300)
+    events_under_week.install(p, ev)
     tidy = lambda: ev("()=>document.querySelectorAll('#aiToast,.page-tip').forEach(e=>e.remove())")
     shot = lambda label: (tidy(), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(350), p.screenshot(path=str(OUT / f'{tag}-{label}.png')))
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
@@ -98,9 +100,9 @@ def run(b, base, name):
     labels = lambda: p.evaluate('eventNames()'); menu = lambda: ev("()=>getDisplayedWeekdayMealsForPlan(mealPlans.find(p=>p.id===activePlanId)).map(e=>e.day+e.meal.name)")
     before = menu(); openit(); field('Dec 25 to 30'); nf().fill('Cousins'); save()
     assert labels() == [['12-25', 'Grill / Skillet · Cousins'], ['12-26', 'Slow Cooker / Soup · Cousins'], ['12-27', 'Leftovers / Takeout · Cousins']], labels()
-    assert cards()[0][:2] == ['Cousins', 'Fri, Dec 25 – Wed, Dec 30'] and cards()[0][3] == [empty] * 3 and before == menu()
+    assert cards()[0][:2] == ['Cousins', 'Fri, Dec 25 – Wed, Dec 30'] and cards()[0][3] == [ev("()=>{const m=new Map();for(const e of previewMealPlanAdvance(null,null,activePlanId).entries)if(e.meal&&!e.linkedTo&&!e.servingParentId&&!m.has(e.day))m.set(e.day,e.meal.name);return Object.fromEntries(m)}")[d] for d in ('Monday', 'Tuesday', 'Wednesday')] and before == menu()
     ev("()=>scrollTo(0,document.querySelector('.plan-event-label').getBoundingClientRect().top+scrollY-200)"); shot('labels')
-    ev('()=>{rotationWeekOffset=1;renderList()}'); assert [x[0] for x in labels()] == ['12-28', '12-29', '12-30'] and all(x[1].endswith(' · Cousins') for x in labels()) and cards()[0][0] == long
+    ev('()=>{rotationWeekOffset=1;renderList()}'); assert [x[0] for x in labels()] == ['12-28', '12-29', '12-30'] and all(x[1].endswith(' · Cousins') for x in labels()) and [x[0] for x in cards()][:2] == ['Cousins', long]  # v1165: an event stays on its tab until it is over
     p.locator('.plan-event-label').first.click(); p.wait_for_timeout(200); assert len(rows()) == 6; nf().fill('Company coming: Aunt Margaret and Uncle Theodore'); save(); ev('()=>scrollTo(0,0)'); shot('labels-long'); assert ev('document.documentElement.scrollWidth') <= 360
     p.locator('.plan-event-label').first.click(); nf().fill('Cousins'); save(); ev('()=>{rotationWeekOffset=0;renderList()}')
     # a day with no group, and one with two groups

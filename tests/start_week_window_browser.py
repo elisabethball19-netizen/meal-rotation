@@ -72,11 +72,11 @@ def run(browser, name):
     assert p.evaluate('sw130.weeks()')['original'] == '2026-11-17'
     # 6) This week / Next week radios still preview while blocked (read-only).
     before = p.evaluate('sw130.plans()')
-    p.locator('.rotation-week-controls input[value="1"]').check()
+    p.locator('.rotation-week-controls [data-meals-tab=\"1\"]').click()
     p.wait_for_timeout(200)
     assert p.evaluate('sw130.offset()') == 1 and p.locator('.plan-meal-card').count() >= 1
     assert p.evaluate('sw130.plans()') == before
-    p.locator('.rotation-week-controls input[value="0"]').check()
+    p.locator('.rotation-week-controls [data-meals-tab=\"0\"]').click()
 
     # 2) Day -2 (Sun): allowed; one press moves to the real upcoming week, then the label returns.
     at(p, 2026, 11, 22)

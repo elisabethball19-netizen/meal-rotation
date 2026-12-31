@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import events_under_week
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/s370'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -44,6 +45,7 @@ def run(b, base, name):
     no = p.get_by_text('Not now', exact=True)
     if no.count(): no.first.click()
     p.wait_for_timeout(400); ev(SEED); p.wait_for_timeout(300)
+    events_under_week.install(p, ev)
     tidy = lambda: ev("()=>document.querySelectorAll('#aiToast,.page-tip,.serving-undo-toast').forEach(e=>e.remove())")
     shot = lambda label: (tidy(), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(350), p.screenshot(path=str(OUT / f'{tag}-{label}.png')))
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
@@ -73,7 +75,6 @@ def run(b, base, name):
     ev(f"v=>{store}.setItem('sharedHandoffV1:taskCalendar',v)", json.dumps({'app': 'task-planner', 'version': 1, 'days': {'2026-12-21': {'trip': tr}, '2026-12-24': {'trip': tr}, '2026-12-25': {'trip': tr}}}))
     ev("()=>leaveWeekEmpty(['Monday','Thursday','Friday','Saturday'],null,true)")
     raw = lambda: json.loads(ev("()=>localStorage.getItem(PLANNED_MEALS_KEY)" if not test else "()=>testStorage.getItem(PLANNED_MEALS_KEY)"))
-    icon = lambda k: ev("k=>{const b=document.getElementById('events-'+k);return !b||b.hidden||!b.getClientRects().length?'':b.title}", k)
     tops = lambda: ev("()=>[...document.querySelectorAll('#list>.planned-ahead-card')].map(c=>c.querySelector('strong').textContent)")
     small = lambda k: p.locator(f'.event-group-card[data-kind={k}] .event-group-title small').inner_text()
     inside = lambda k: ev("k=>[...document.querySelectorAll('.event-group-card[data-kind='+k+'] .event-group-item')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),c.getClientRects().length>0])", k)

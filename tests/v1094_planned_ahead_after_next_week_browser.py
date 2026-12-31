@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import events_under_week
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v1094'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -43,6 +44,7 @@ def run(b, base, name):
     no = p.get_by_text('Not now', exact=True)
     if no.count(): no.first.click()
     p.wait_for_timeout(400); ev(SEED); p.wait_for_timeout(300)
+    events_under_week.install(p, ev)
     tidy = lambda: ev("()=>document.querySelectorAll('#aiToast,.page-tip').forEach(e=>e.remove())")
     shot = lambda label: (tidy(), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(350), p.screenshot(path=str(OUT / f'{tag}-{label}.png')))
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')

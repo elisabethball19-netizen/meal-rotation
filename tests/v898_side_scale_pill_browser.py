@@ -64,7 +64,7 @@ with sync_playwright() as pw:
         assert ev(p, 'h826.pair(100,201)') == 3
         assert pill(open_card(p, 'THU')).inner_text() == '×3' and pill(open_card(p, 'SUN')).inner_text() == '×3'
         # Next week: the pairing size shows there too
-        p.locator('label', has_text='Next week').first.click(); p.wait_for_timeout(500)
+        p.locator('[data-meals-tab="1"]').click(); p.wait_for_timeout(500)
         cards = p.locator('.plan-meal-card').filter(has_text='Slow roasted')
         if cards.count():
             n = cards.first
@@ -74,7 +74,7 @@ with sync_playwright() as pw:
             assert pill(n).all_inner_texts() == ['×3'], pill(n).all_inner_texts()
             n.locator('.inline-side-row').first.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-3-next-week.png')))
         else: print(tag, 'recipe not planned next week; skipped')
-        p.locator('label', has_text='This week').first.click(); p.wait_for_timeout(400)
+        p.locator('.rotation-week-controls [role=tab]', has_text='This week').click(); p.wait_for_timeout(400)
         # Meal Groups row Sides box
         p.evaluate('group121.open()'); p.wait_for_timeout(300)
         t.inline(p, 100) if t.row(p, 100).locator('.group-inline-actions').count() == 0 else None; p.wait_for_timeout(300)

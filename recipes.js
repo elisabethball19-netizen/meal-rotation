@@ -2106,7 +2106,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyMealT
 setTimeout(()=>{applyMealTodoTicks();scheduleMealTodoHandoff()},1200);
 function renderTodayTodo(provided=null){
  const old=document.getElementById('todaysTodo'),visibility=document.getElementById('todoVisibilityControl'),header=document.querySelector('#list>.meal-controls-sticky,#list>.rotation-compact-header');
- if(!header||!showTop||allMealsActive||groceryTabActive||!makeAheadDisplayPrefs.showMakeAheadReminders){old?.remove();visibility?.remove();return}
+ if(!header||!showTop||allMealsActive||groceryTabActive||mealsEventsOpen||!makeAheadDisplayPrefs.showMakeAheadReminders){old?.remove();visibility?.remove();return}
  if(typeof applyMealTodoTicks==='function'&&editId===null)setTimeout(applyMealTodoTicks,0);/* v850: a tick that waited for the editor lands when Meals shows again */
  const today=cookingLocalDate(new Date()),items=todayTodoRows(provided);
  const shopRows=rotationWeekOffset?[]:shopEarlyReminders();
@@ -2382,7 +2382,7 @@ function navigateToPreparationMeal(item){
  navigateAfterSettings(()=>{
   const target=locate();if(!target){showAppMessage('This planned meal is no longer available.');return}
   if(activePlanId!==target.plan.id)loadMealPlan(target.plan.id,false);
-  showTop=true;groceryTabActive=false,aiTabActive=false;allMealsActive=false;rotationWeekOffset=target.offset;editId=null;render();
+  showTop=true;groceryTabActive=false,aiTabActive=false;allMealsActive=false;mealsEventsOpen=false;rotationWeekOffset=target.offset;editId=null;render();
   requestAnimationFrame(()=>{const meal=[...document.querySelectorAll('#list [data-rotation-occurrence]')].find(node=>node.dataset.rotationOccurrence===occurrence);
    if(!meal)return;const card=meal.closest('.plan-meal-card,.top-recipe-wrap,.all-meals-day');const moving=bringPageCardIntoView(card||meal);
    meal.focus({preventScroll:true});if(card)highlightPageCard(card,moving);

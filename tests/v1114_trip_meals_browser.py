@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import events_under_week
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/s366'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -44,6 +45,7 @@ def run(b, base, name):
     no = p.get_by_text('Not now', exact=True)
     if no.count(): no.first.click()
     p.wait_for_timeout(400); ev(SEED); p.wait_for_timeout(300)
+    events_under_week.install(p, ev)
     tidy = lambda: ev("()=>document.querySelectorAll('#aiToast,.page-tip,.serving-undo-toast').forEach(e=>e.remove())")
     shot = lambda label: (tidy(), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(350), p.screenshot(path=str(OUT / f'{tag}-{label}.png')))
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
@@ -73,7 +75,6 @@ def run(b, base, name):
     ev(f"v=>{store}.setItem('sharedHandoffV1:taskCalendar',v)", json.dumps({'app': 'task-planner', 'version': 1, 'days': {'2026-12-21': {'trip': tr}, '2026-12-24': {'trip': tr}, '2026-12-25': {'trip': tr}}}))
     ev("()=>leaveWeekEmpty(['Monday','Thursday','Friday','Saturday'],null,true)")
     raw = lambda: json.loads(ev("()=>localStorage.getItem(PLANNED_MEALS_KEY)" if not test else "()=>testStorage.getItem(PLANNED_MEALS_KEY)"))
-    icon = lambda k: ev("k=>{const b=document.getElementById('events-'+k);return !b||b.hidden||!b.getClientRects().length?'':b.title}", k)
     tops = lambda: ev("()=>[...document.querySelectorAll('#list>.planned-ahead-card')].map(c=>c.querySelector('strong').textContent)")
     small = lambda k: p.locator(f'.event-group-card[data-kind={k}] .event-group-title small').inner_text()
     inside = lambda k: ev("k=>[...document.querySelectorAll('.event-group-card[data-kind='+k+'] .event-group-item')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),c.getClientRects().length>0])", k)
@@ -95,7 +96,7 @@ def run(b, base, name):
     openit(); field('Dec 25 to 29'); nf().fill('Birthday'); assert cooks() is None; nf().fill('Visit to Boise'); assert cooks() is None; pick('trip'); assert cooks() is False and rows() == []
     shot('window-off'); p.locator('.trip-cooks .preference-switch-control').click(); assert cooks() is True and len(rows()) == 5; shot('window-on'); p.locator('.trip-cooks .preference-switch-control').click(); assert rows() == []
     n = len(ev('()=>history')) if False else None; save()
-    assert days() == ['Mon', 'Tue', 'Wed', 'Thu', 'Fri away', 'Sat away', 'Sun away'] and p.locator('.away-fold').count() == 0 and p.locator('#list>.plan-meal-card[data-schedule-day=Friday] .calendar-day-note').inner_text() == 'Away · Visit to Boise' and tops() == ['Visit to Boise'] and icon('trip') != '', (days(), tops())
+    assert days() == ['Mon', 'Tue', 'Wed', 'Thu', 'Fri away', 'Sat away', 'Sun away'] and p.locator('.away-fold').count() == 0 and p.locator('#list>.plan-meal-card[data-schedule-day=Friday] .calendar-day-note').inner_text() == 'Away · Visit to Boise' and tops() == ['Visit to Boise'], (days(), tops())
     full('this'); week(1); assert days() == ['Mon away', 'Tue away', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], days(); full('next')
     assert len(menu(1)) == len(m1) - 2 and groc('next') < g1, (menu(1), groc('next'), g1)
     week(0); undo(); assert away() == [] and menu() == m0 and menu(1) == m1 and names() == {}; redo(); assert len(away()) == 3 and names() != {}
@@ -108,13 +109,13 @@ def run(b, base, name):
     p.reload(); p.wait_for_timeout(900); ev("()=>{showLastCooked=false;renderList()}"); assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and cooks_saved(ev) == {'Visit to Boise@2026-12-29': False}
     # a single Away day opens the trip's window; switched on, the usual meals are back and the card shows
     p.locator('#list>.plan-meal-card[data-schedule-day=Sunday] .calendar-day-note').click(); p.wait_for_timeout(250); assert dlg().locator('strong').first.inner_text() == 'Edit Visit to Boise' and rows() == [['2026-12-26', 'Baked ziti']]
-    p.locator('.trip-cooks .preference-switch-control').click(); save(); assert not any('away' in x or 'empty' in x for x in days()) and tops() == ['Visit to Boise'] and icon('trip') == 'Hide trips' and len(menu(1)) == len(m1), (days(), tops(), menu(1))
+    p.locator('.trip-cooks .preference-switch-control').click(); save(); assert not any('away' in x or 'empty' in x for x in days()) and tops() == ['Visit to Boise'] and len(menu(1)) == len(m1), (days(), tops(), menu(1))
     undo(); assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and tops() == ['Visit to Boise']
     # deleted: every day has its usual meal again
     p.locator('#list>.plan-meal-card[data-schedule-day=Sunday] .calendar-day-note').click(); p.wait_for_timeout(250); trash().click(); p.wait_for_timeout(400); assert menu() == m0 and menu(1) == m1 and away() == [], (menu(), m0); assert ev(f"()=>{store}.getItem(PLANNED_MEALS_KEY)") is None
     # a hand-picked meal stays on a no trip; a trip far ahead has no card, unless a planned meal has nowhere else to show; it is in the Planned list
     ev("()=>openWeekdayMealChooser('Friday',getDayCategories('Friday')[0],null,false,{})"); p.wait_for_timeout(200); ev("()=>document.querySelectorAll('[role=dialog]').forEach(x=>x.querySelector('[aria-label=Close],[aria-label=Cancel]')?.click())"); p.wait_for_timeout(200)
-    openit(); field('Feb 5 to 9'); nf().fill('Camping'); assert cooks() is False; save(); assert tops() == ['Camping'] and icon('trip') != ''
+    openit(); field('Feb 5 to 9'); nf().fill('Camping'); assert cooks() is False; save(); assert tops() == ['Camping']
     openit(); p.locator('.plan-name-head', has_text='Camping').click(); p.wait_for_timeout(200); assert cooks() is False and nf().input_value() == 'Camping'; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
     ev("()=>{const l=plannedMealsFor().map(x=>({...x}));putPlannedMeal(l,'2027-02-06',meals.find(m=>m.id===902));savePlannedMeals(activePlanId,l)}"); assert cards() == [['Camping', 'Fri, Feb 5 – Tue, Feb 9', 'true', ['Baked ziti']]], cards()
     ev("()=>{const l=plannedMealsFor().map(x=>({...x}));savePlannedMeals(activePlanId,[],{})}"); assert tops() == []

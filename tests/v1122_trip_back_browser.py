@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import events_under_week
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/s376'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -38,12 +39,14 @@ def run(b, base, name):
     if test:  # the test app has no example week of its own: it starts with the one index.html made
         c.add_init_script("for(const [k,v] of Object.entries(%s))if(localStorage.getItem('mealRotationTestSandboxV1:'+k)===null)localStorage.setItem('mealRotationTestSandboxV1:'+k,v)" % json.dumps(run.sample))
     c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='#aiToast,.serving-undo-toast{pointer-events:none!important}';document.head.append(s)})")
+    c.add_init_script("for(const k of ['mealRotationBackupNudgeV1','mealRotationTestSandboxV1:mealRotationBackupNudgeV1'])localStorage.setItem(k,'{\"first\":\"2026-12-01\",\"shown\":\"2099-01-01\"}')")  # the backup reminder has been shown
     p.goto(base + name); p.wait_for_timeout(900)
     ev = (lambda code, arg=None: p.evaluate('([s,a])=>inApp(s,a)', [code, arg])) if test else p.evaluate
     if not test: ev('quickStartSampleWeek()'); p.wait_for_timeout(1200); run.sample = ev('captureBackupStorage()')
     no = p.get_by_text('Not now', exact=True)
     if no.count(): no.first.click()
     p.wait_for_timeout(400); ev(SEED); p.wait_for_timeout(300)
+    events_under_week.install(p, ev)
     tidy = lambda: ev("()=>document.querySelectorAll('#aiToast,.page-tip,.serving-undo-toast').forEach(e=>e.remove())")
     shot = lambda label: (tidy(), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(350), p.screenshot(path=str(OUT / f'{tag}-{label}.png')))
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
@@ -73,7 +76,6 @@ def run(b, base, name):
     ev(f"v=>{store}.setItem('sharedHandoffV1:taskCalendar',v)", json.dumps({'app': 'task-planner', 'version': 1, 'days': {'2026-12-21': {'trip': tr}, '2026-12-24': {'trip': tr}, '2026-12-25': {'trip': tr}}}))
     ev("()=>leaveWeekEmpty(['Monday','Thursday','Friday','Saturday'],null,true)")
     raw = lambda: json.loads(ev("()=>localStorage.getItem(PLANNED_MEALS_KEY)" if not test else "()=>testStorage.getItem(PLANNED_MEALS_KEY)"))
-    icon = lambda k: ev("k=>{const b=document.getElementById('events-'+k);return !b||b.hidden||!b.getClientRects().length?'':b.title}", k)
     tops = lambda: ev("()=>[...document.querySelectorAll('#list>.planned-ahead-card')].map(c=>c.querySelector('strong').textContent)")
     small = lambda k: p.locator(f'.event-group-card[data-kind={k}] .event-group-title small').inner_text()
     inside = lambda k: ev("k=>[...document.querySelectorAll('.event-group-card[data-kind='+k+'] .event-group-item')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),c.getClientRects().length>0])", k)
@@ -156,7 +158,7 @@ def run(b, base, name):
     # someone who picks their own meals: a day of the trip and back, this week and next
     p.clock.set_fixed_time(datetime(2026, 12, 23, 19, tzinfo=timezone.utc)); cal({}); ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);resumeWeekSlot(orderedDays(),null,true);setAppPlansMeals(false);renderList()}}"); p.wait_for_timeout(300)
     openit(); field('Jan 1 to 3'); nf().fill('Cabin'); pick('trip'); save(); openit(); field('Dec 26 to 29'); nf().fill('Idaho'); pick('trip'); save(); ev("()=>{leaveWeekEmpty(['Saturday','Sunday'],null,true);renderList()}"); o0, o1 = menu(), menu(1)
-    p.locator('.event-group-title').click(); p.wait_for_timeout(200); p.locator('.event-group-item .planned-ahead-fold').first.click(); p.wait_for_timeout(200)
+    pass
     for d, name, w, what, title in (('2026-12-26', 'Saturday', 0, 'shrimp', 'Shrimp tacos'), ('2026-12-29', 'Tuesday', 1, 'honey', 'Honey garlic pork chops')):
         p.locator('#list .trip-recipe-add').first.click(); pickd(what, d); okd(); assert name + title in menu(w), menu(w); o1 = menu(1) if not w else o1; week(w)
         if not acts(name): arrow(name)

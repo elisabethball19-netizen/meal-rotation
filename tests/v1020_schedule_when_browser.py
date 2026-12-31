@@ -97,7 +97,7 @@ def run(b, base, name):
     got = [r[0] for r in rows()]; assert got[:3] == ['Friday, Dec 25', 'Saturday, Dec 26', 'Friday, Jan 15'] and seen()[2] == 'Friday Jan 15' and len(got) == 2 + 6 + 2 + 2 + 1, got; shot('trips')
     pick('Sat, Jan 16'); pick('Mon, Jan 18'); assert ['Saturday, Jan 16', False, 'Replaces Pizza night'] in rows(); shot('trips-picked'); save()
     assert [x for x in plans() if x[0] > '2027-01-10'] == [['2027-01-16', 'Shrimp tacos'], ['2027-01-18', 'Shrimp tacos']], plans(); assert ev("planNamesFor(activePlanId)['2027-01-20']") == 'Balls Visit'
-    ev("()=>{showTop=true;allMealsActive=false;render()}"); p.wait_for_timeout(400); assert p.get_by_text('Balls Visit').count(); undo(); assert ['2027-01-16', 'Pizza night'] in plans() and len(plans()) == 1, plans()
+    ev("()=>{showTop=true;allMealsActive=false;render()}"); p.wait_for_timeout(400); p.get_by_role('tab', name='Events').click(); assert p.get_by_text('Balls Visit').count(); p.get_by_role('tab', name='This week').click(); undo(); assert ['2027-01-16', 'Pizza night'] in plans() and len(plans()) == 1, plans()
     # a trip day in this week goes straight onto the week; a reload keeps it all
     openit(905); pick('Planned trips'); pick('Sat, Dec 26'); pick('Fri, Jan 15'); save(); assert on('2026-12-26') == 'Shrimp tacos'; p.reload(); p.wait_for_timeout(1200); assert on('2026-12-26') == 'Shrimp tacos' and ['2027-01-15', 'Shrimp tacos'] in plans() and not p.get_by_text('needs recovery').count()
     # with the Meals page left on Next week, This week still means this week; also when the recipe moves from another day

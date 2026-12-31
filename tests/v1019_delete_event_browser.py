@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import events_under_week
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v1019'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -40,6 +41,7 @@ def run(b, base, name):
     no = p.get_by_text('Not now', exact=True)
     if no.count(): no.first.click()
     p.wait_for_timeout(400); ev(SEED); p.wait_for_timeout(300)
+    events_under_week.install(p, ev)
     tidy = lambda: ev("()=>document.querySelectorAll('#aiToast,.page-tip,.serving-undo-toast').forEach(e=>e.remove())")
     shot = lambda label: (tidy(), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(350), p.screenshot(path=str(OUT / f'{tag}-{label}.png')))
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
@@ -117,7 +119,7 @@ def run(b, base, name):
     p.locator('[data-date="2027-01-20"] .plan-ahead-chevron').click(); p.locator('.planned-ahead-card').last.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); assert [x[0] for x in cards()] == [LONG[:60].strip(), 'Birthday']; undo(); assert state() == full
     # an event in next week whose day had a meal chosen by hand: planning over it, then deleting that, keeps the day and shows the meal it goes back to
     ev("()=>{const s=plannedDateSlot(activePlanId,'2026-12-30');rotationWeekOffset=1;applyRecipeBulk(['902'],{},{mealSelection:{planId:activePlanId,week:1,day:s.day,category:s.cat,replaceFuture:[],mealId:'902',occasional:false,sourceKey:null,destinationKey:s.key},render:false});rotationWeekOffset=0;renderList()}"); assert 'WednesdayBaked ziti' in menu(1)
-    openit(); field('Dec 28 to 31'); nf().fill('New Year'); choose('2026-12-30', 'honey'); save(); ny = lambda: next(x for x in cards() if x[0] == 'New Year'); assert ny()[3] == [empty, empty, 'Honey garlic pork chops', empty], ny()
+    openit(); field('Dec 28 to 31'); nf().fill('New Year'); choose('2026-12-30', 'honey'); save(); ny = lambda: next(x for x in cards() if x[0] == 'New Year'); nxt = ev("()=>{const m=new Map();for(const e of previewMealPlanAdvance(null,null,activePlanId).entries)if(e.meal&&!e.linkedTo&&!e.servingParentId&&!m.has(e.day))m.set(e.day,e.meal.name);return Object.fromEntries(m)}"); assert ny()[3] == [nxt['Monday'], nxt['Tuesday'], 'Honey garlic pork chops', nxt['Thursday']], ny()  # v1165: what Next week says
     c2 = p.locator('.planned-ahead-card[aria-label="New Year"]'); c2.locator('[data-date="2026-12-30"] .plan-ahead-chevron').click(); c2.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); print('  after delete next week:', ny()[3]); assert len(ny()[3]) == 4 and ny()[1] == 'Mon, Dec 28 – Thu, Dec 31', ny()
     c2.locator('[data-date="2026-12-30"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill('honey'); p.locator('.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(300); assert ny()[3][2] == 'Honey garlic pork chops' and 'WednesdayHoney garlic pork chops' in menu(1)
     c2.locator('.planned-ahead-title').click(); trash().click(); p.wait_for_timeout(400); assert not [x for x in cards() if x[0] == 'New Year']
