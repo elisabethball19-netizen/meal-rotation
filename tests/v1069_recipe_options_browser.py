@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v1069'); OUT.mkdir(exist_ok=True)
-ALL = ['Edit recipe', 'Scale recipe', 'Add to favorites', 'Ask AI about this recipe', 'Needs Adjusting', 'Share recipe', 'Schedule recipe', 'Rating']
+ALL = ['Edit recipe', 'Scale recipe', 'Add to favorites', 'Ask AI about this recipe', 'Needs Adjusting', 'Share recipe', 'Schedule recipe', 'See what this page does', 'Rating']
 
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
 

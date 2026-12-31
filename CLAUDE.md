@@ -13,6 +13,7 @@ Read only what the assigned issue or prompt names. Do NOT load the docs/ folder 
 - [UI rules](docs/handoff/06-ui-rules.txt): read before any UI change.
 - [Decisions](docs/handoff/07-decisions.txt): dated decisions; search it for the feature you touch.
 - [Check and older](docs/handoff/08-check-and-older.txt): unconfirmed builds and old unnumbered ideas; only when asked.
+- [Page videos](docs/handoff/11-page-videos.txt): "See what this page does"; when a button on a page gets another name or place, change it in pagevideos.js too.
 - [Release plan](docs/handoff/10-release-plan.txt): app store release for all three apps; only when a release, a new web address or a store comes up.
 - Phone-test results and finished items: append to `docs/archive/04-remaining-work-history-2026-12-16.txt` (write to it; read it only to search one item number).
 - `docs/archive/` is history only: never read it unless an issue names it.

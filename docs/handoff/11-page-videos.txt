@@ -1,0 +1,20 @@
+PAGE VIDEOS ("See what this page does"), O57 and O58. How to change them by hand, without Claude.
+
+Every main page has a short moving picture: Meals, Recipes, Groceries, a recipe's own page, Kitchen notes, Ask AI. Smorgas Chored and Smorgas Today have theirs in the task-planner repository (its own pagevideos.js, same instructions).
+They are not video files. The app draws them, so changing a word is changing a line of text. All words and scenes are in ONE file: pagevideos.js. Its top explains every part.
+
+WHERE TO CHANGE THEM, in a browser:
+1. Open https://github.com/elisabethball19-netizen/meal-rotation/blob/main/pagevideos.js and tap the pencil (Edit this file).
+2. Change it (see below), then Commit changes, straight to main.
+3. Open service-worker.js the same way and raise the number in SHELL_VERSION by one, for example v1178 to v1179. Phones get the change only when that number goes up. A few minutes later, close and open the app.
+
+TURN A PAGE'S CARD ON (the card that shows by itself at the top, once for each person): find the page, for example  recipes:{card:false,  and make it  recipes:{card:true,
+   Only Meals has it on. With false, the video is still under the ? (a recipe page: under its three dots).
+CHANGE THE BIG WORDS: say:['Mark your','favorites.'] , one part for each line. About 12 letters a line, so it stays clear of the goose. Keep the quote marks; write an apostrophe as the curly one (’).
+CHANGE HOW LONG A SCENE LASTS: secs. Two to four seconds; nothing should stand still for more than two.
+LEAVE A SCENE OUT: delete from its { to its }, and the comma after it. A later scene may need what it did (a card it opened), so watch the video afterwards.
+IF THE APP STOPS OPENING after a change, a quote mark or a comma is missing. On GitHub, open the file's History, open the version before, and copy it back.
+
+A VIDEO FILE (MP4) FOR FRIENDS: on the private page "Smorgas Board videos", and in the project's files under page-videos. After changing words, a phone's own screen recording of the video in the app makes a new one.
+
+FOR A DEVELOPER: pagevideo.js plays the scenes; the styles are the last block of styles.css (.pv-); python3 scripts/copy_page_videos.py copies all three into meal-rotation-test.html; tests/o57_page_video_browser.py checks every video (missing names, covered buttons, words too wide, screens that stand still). When a button on a page gets another name, change it in pagevideos.js too.

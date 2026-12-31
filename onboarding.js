@@ -743,7 +743,7 @@ function showRecipeTips(){
  const p=view.content.querySelector('.recipe-section-head~.recipe-steps-tip'),pane=p?.parentElement;if(!pane)return;
  const r=p.getBoundingClientRect(),from=Math.max(view.close.parentElement.getBoundingClientRect().bottom,pane.getBoundingClientRect().top),to=Math.min(innerHeight,pane.getBoundingClientRect().bottom);if(r.top<from||r.bottom>to)p.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-function appendRecipeTopTip(dest){
+function appendRecipeTopTip(dest){if(appendRecipeVideoCard(dest))return;
  if(tourStaging||recipeViewer?.linkEdit)return;
  const host=document.createElement('div'),go=document.createElement('button');host.className='recipe-top-tip';go.type='button';go.className='recipe-tip-tour';go.textContent='Show me around';go.onclick=()=>startMealTour('recipe');
  dest.append(host);host.append(recipeTip(host,'recipe-top-tip',['Tap ','*down',' for split view and keeping your screen on, or ⋯ for Scale and more. ',go]));
@@ -803,7 +803,7 @@ function maybeOfferMealTour(){
  const d=recipeBulkDialog(appPlansMeals()?'Your week is ready':'You’re all set',null,true);d.overlay.classList.add('tour-offer-dialog');
  const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Want a quick look around? It’s five short cards.';
  const actions=document.createElement('div');actions.className='onboarding-actions';
- actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');markPageVideoSeen();startMealTour()}),obButton('Not now','onboarding-link',()=>{d.close();render()/* O57: now the page's video card may show */}));
+ actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');markPageVideoSeen('meals');startMealTour()}),obButton('Not now','onboarding-link',()=>{d.close();render()/* O57: now the page's video card may show */}));
  d.panel.append(copy,actions);return true;
 }
 const TOURS=[['look','A quick look around'],['picked','How your meals are picked'],['cards','What a meal card can do'],['recipe','Cooking from a recipe'],['groceries','Groceries'],['ai','Ask AI']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; a page's own comes first, on Meals the quick look (v974, her check) */
