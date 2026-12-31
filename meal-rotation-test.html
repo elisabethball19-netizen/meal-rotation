@@ -4413,6 +4413,7 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .help-tips-row:has(+.help-video-row){margin-bottom:0}
 /* the card of another page (card:true in pagevideos.js) takes the place of that page's text tips until it is closed */
 #list:has(>*>#pageVideoCard,>#pageVideoCard) [data-page-tip]{display:none}
+.pv-front{position:absolute;z-index:1;left:0;top:0;width:304px;height:892px;background:#fff}.pv-nav{position:absolute;left:0;right:0;top:404px;display:flex;justify-content:space-around;align-items:center;height:64px;background:#fff;border-top:1px solid #dfe3e8;font-size:12.5px}.pv-nav span{padding:6px 10px;border-radius:16px;background:rgb(223 240 230/var(--lit))}.pv-nav .pv-now{background:#dff0e6;font-weight:700}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -19807,6 +19808,10 @@ const pvOk=k=>'<div class="pv-check"><span class="k-'+k+'">'+pvSvg('check',24)+'
 const pvMenu=(icon,text,k='')=>'<div class="pv-menu k-'+k+'">'+pvSvg(icon,20)+'<span>'+text+'</span></div>',pvSwitch=k=>'<span class="pv-switch k-'+k+'"><i></i></span>',pvField=(k,hint)=>'<div class="pv-field"><span class="k-'+k+'">'+hint+'</span></div>',pvPlus=k=>'<div class="pv-plus k-'+k+'">'+pvSvg('add',22)+'</div>',pvDots=k=>'<span class="pv-dots k-'+k+'">•••</span>';
 const pvDay=i=>orderedDays()[i],pvColor=i=>colorForDay(pvDay(i)),pvPill=(i,k='')=>'<em class="pv-pill k-'+k+'" style="background:'+pvColor(i)+'">'+pvDay(i).slice(0,3)+'</em>';
 
+/* where you come from, for a page that is not on its own in the bottom bar: the page before it, with the thing to tap (k-way). In the first scene: tap way, then hide front */
+const pvFront=html=>'<div class="pv-front k-front">'+html+'</div>';
+const pvFrontMeals=way=>pvTitle('This Week’s Dinners')+pvTabs([['This week',true],['Next week']])+'<div class="pv-list">'+[['Pasta','Tomato basil pasta'],['Tacos','Fish stick tacos'],['Soup','Turkey and bean chili'],['Stir-fry','Beef and snap pea stir-fry'],['Pizza','Barbecue chicken pizza'],['Burgers','Turkey burgers'],['Grill','Grilled chicken with corn']].map(([group,name],i)=>'<div class="pv-card" style="background:'+pvColor(i)+'"><div class="pv-day">'+pvDay(i).slice(0,3)+'</div><div class="pv-what"><small>'+group+'</small><div class="pv-names"><span'+(i===1&&way?' class="k-way"':'')+'>'+name+'</span></div></div>'+PV_ARROW+'</div>').join('')+'</div>';
+
 const PAGE_VIDEOS={
 
 meals:{card:true,
@@ -19818,11 +19823,11 @@ meals:{card:true,
   '<div class="pv-screen k-recipe"><div class="pv-name">Potato and corn chowder</div><strong>Ingredients</strong>'+['4 slices bacon, chopped','1 onion, diced','4 potatoes, peeled and diced','4 cups chicken broth','3 cups frozen corn','1 cup heavy cream'].map(text=>'<div class="pv-line pv-late">'+text+'</div>').join('')+'<strong class="pv-late">Steps</strong>'+['Cook the bacon in a soup pot over medium heat for 6 minutes until crisp.','Add the onion and cook for 5 minutes.','Add the potatoes and broth, and simmer for 15 minutes.'].map((text,i)=>'<div class="pv-line pv-step pv-late">'+(i+1)+'. '+text+'</div>').join('')+'</div>',
  scenes:[
   {say:['This is','your week.'],secs:1.5},
-  {say:['Change','the meal.'],secs:3.6,do:[[.45,'tap','meal',.94,.5],[.5,'open','meal-open'],[1.35,'tap','change',.35],[1.4,'up','picker'],[2.35,'tap','pick-3',.4],[2.4,'off','pick-1'],[2.4,'on','pick-3'],[2.95,'tap','picked'],[3,'down','picker'],[3.1,'hide','now'],[3.1,'show','new']]},
+  {say:['Change','the meal.'],secs:4.4,do:[[.8,'tap','meal',.94,.5],[1.05,'open','meal-open'],[1.9,'tap','change',.35],[2.15,'up','picker'],[3.1,'tap','pick-3',.4],[3.15,'off','pick-1'],[3.15,'on','pick-3'],[3.7,'tap','picked'],[3.75,'down','picker'],[3.85,'hide','now'],[3.85,'show','new']]},
   {say:['Mark your','favorites.'],secs:2,do:[[.8,'tap','favorite',.4],[.8,'on','favorite'],[.8,'text','favorite-word','Unfavorite']]},
-  {say:['Edit the','grocery list.'],secs:3.1,do:[[.65,'tap','groceries',.4],[.7,'up','shop'],[1.8,'tap','switch-1'],[1.8,'off','switch-1'],[1.8,'off','item-1'],[2.55,'tap','shopped'],[2.6,'down','shop']]},
+  {say:['Edit the','grocery list.'],secs:3.5,do:[[.8,'tap','groceries',.4],[1.05,'up','shop'],[2.15,'tap','switch-1'],[2.15,'off','switch-1'],[2.15,'off','item-1'],[2.9,'tap','shopped'],[2.95,'down','shop']]},
   {say:['Add a','side dish.'],secs:2,do:[[.75,'tap','side-add'],[.85,'show','side']]},
-  {say:['Open it','and cook.'],secs:2.7,do:[[.6,'tap','new'],[.65,'go','recipe']]},
+  {say:['Open it','and cook.'],secs:3.1,do:[[.8,'tap','new'],[1.05,'go','recipe']]},
  ]},
 
 recipes:{card:false,
@@ -19839,10 +19844,10 @@ recipes:{card:false,
   pvWindow('filters','Filter recipes','<div class="pv-chips">'+['Never cooked','Quick (30 minutes or less)','Not cooked in 2+ months','Favorites','4 stars and up'].map((text,i)=>'<span class="pv-chip'+(i===1?' k-quick':'')+'">'+text+'</span>').join('')+'</div>'+pvOk('filtered'),'pv-sheet'),
  scenes:[
   {say:['All your','recipes.'],secs:1.5},
-  {say:['Plan it for','any day.'],secs:4.3,do:[[.4,'tap','tacos',.93,.5],[.45,'open','tacos-open'],[1.15,'tap','recipe',.93,.5],[1.2,'open','recipe-open'],[1.95,'tap','schedule',.4],[2,'up','days'],[2.85,'tap','day-4',.4],[2.85,'on','day-4'],[3.4,'tap','days-ok'],[3.45,'down','days'],[3.6,'text','when',()=>pvDay(4).slice(0,3)]]},
+  {say:['Plan it for','any day.'],secs:5.3,do:[[.8,'tap','tacos',.93,.5],[1.05,'open','tacos-open'],[1.75,'tap','recipe',.93,.5],[2,'open','recipe-open'],[2.75,'tap','schedule',.4],[3,'up','days'],[3.85,'tap','day-4',.4],[3.85,'on','day-4'],[4.4,'tap','days-ok'],[4.45,'down','days'],[4.6,'text','when',()=>pvDay(4).slice(0,3)]]},
   {say:['Pause one','for a while.'],secs:2.3,do:[[.7,'tap','pause',.4],[1.1,'close','paused-row'],[1.2,'text','count-on','2'],[1.2,'text','count-off','1']]},
-  {say:['Add one','from a link.'],secs:4.2,do:[[.55,'tap','plus'],[.6,'up','ways'],[1.35,'tap','link',.3],[1.4,'down','ways'],[1.6,'up','site'],[1.9,'type','address','easytacos.example/lemon'],[3.2,'tap','review'],[3.25,'down','site'],[3.45,'open','link-row'],[3.45,'text','count-on','3'],[3.45,'text','count','4']]},
-  {say:['Find a','quick one.'],secs:3.6,do:[[.5,'tap','tab-all'],[.5,'off','tab-groups'],[.5,'on','tab-all'],[.5,'hide','groups'],[.5,'show','everything'],[1.2,'tap','filter'],[1.25,'up','filters'],[2.05,'tap','quick'],[2.05,'on','quick'],[2.6,'tap','filtered'],[2.65,'down','filters'],[2.8,'close','slow']]},
+  {say:['Add one','from a link.'],secs:4.7,do:[[.8,'tap','plus'],[1.05,'up','ways'],[1.8,'tap','link',.3],[1.85,'down','ways'],[2.05,'up','site'],[2.35,'type','address','easytacos.example/lemon'],[3.65,'tap','review'],[3.7,'down','site'],[3.9,'open','link-row'],[3.9,'text','count-on','3'],[3.9,'text','count','4']]},
+  {say:['Find a','quick one.'],secs:3.8,do:[[.5,'tap','tab-all'],[.5,'off','tab-groups'],[.5,'on','tab-all'],[.5,'hide','groups'],[.5,'show','everything'],[1.2,'tap','filter'],[1.45,'up','filters'],[2.25,'tap','quick'],[2.25,'on','quick'],[2.8,'tap','filtered'],[2.85,'down','filters'],[3,'close','slow']]},
  ]},
 
 groceries:{card:false,
@@ -19855,9 +19860,9 @@ groceries:{card:false,
  scenes:[
   {say:['Your list','writes itself.'],secs:1.6},
   {say:['Check off','as you shop.'],secs:2.4,do:[[.5,'tap','tomatoes',.05],[.5,'on','tomatoes'],[1.1,'tap','peppers',.05],[1.1,'on','peppers'],[1.7,'tap','limes',.05],[1.7,'on','limes']]},
-  {say:['Add what','you need.'],secs:4.2,do:[[.5,'tap','plus'],[.55,'up','add'],[.95,'type','item','Paper towels'],[2,'tap','repeat'],[2,'on','repeat'],[2.8,'tap','added'],[2.85,'down','add'],[3.05,'open','towels']]},
+  {say:['Add what','you need.'],secs:4.7,do:[[.8,'tap','plus'],[1.05,'up','add'],[1.45,'type','item','Paper towels'],[2.5,'tap','repeat'],[2.5,'on','repeat'],[3.3,'tap','added'],[3.35,'down','add'],[3.55,'open','towels']]},
   {say:['A list for','each store.'],secs:2.6,do:[[.6,'tap','warehouse'],[.6,'off','all'],[.6,'on','warehouse'],[.65,'close','store-1'],[.65,'close','store-2']]},
-  {say:['Shop for','two weeks.'],secs:3.3,do:[[.4,'tap','week',.3],[.45,'up','weeks'],[1.4,'tap','week-3',.3],[1.4,'off','week-1'],[1.4,'on','week-3'],[1.75,'down','weeks'],[1.85,'text','week-word','Both weeks · Jan 11 – 24'],[2,'open','next-1'],[2,'open','next-2'],[2,'text','chicken-word','3 lb chicken thighs'],[2,'text','beef-word','2 lb ground beef'],[2,'text','rice-word','3 cups rice']]},
+  {say:['Shop for','two weeks.'],secs:3.9,do:[[.8,'tap','week',.3],[1.05,'up','weeks'],[2,'tap','week-3',.3],[2,'off','week-1'],[2,'on','week-3'],[2.35,'down','weeks'],[2.45,'text','week-word','Both weeks · Jan 11 – 24'],[2.6,'open','next-1'],[2.6,'open','next-2'],[2.6,'text','chicken-word','3 lb chicken thighs'],[2.6,'text','beef-word','2 lb ground beef'],[2.6,'text','rice-word','3 cups rice']]},
  ]},
 
 recipe:{card:false,
@@ -19865,38 +19870,39 @@ recipe:{card:false,
   return '<div class="pv-top"><span>'+pvSvg('x',22)+'</span><b>Fish stick tacos</b>'+pvDots('dots')+'<span class="k-arrow">'+PV_ARROW+'</span></div>'+pvFold('tools','<div class="pv-tools"><span class="k-split">'+pvSvg('split',22)+'</span>'+pvSvg('bulb',22)+pvSvg('note',22)+pvSvg('settings',22)+'</div>')+pvFold('clock','<div class="pv-clock"><span class="k-minutes">12:00</span>'+pvSvg('pause',22)+'</div>')+
    '<div class="pv-cook"><strong class="pv-in">Ingredients <em class="k-for">For step 1</em></strong><div class="pv-in">'+item('<span class="k-a1">12</span> fish sticks','need-1')+pvFold('rest','<div class="k-need-2 pv-need pv-line"><span class="k-a2">2</span> cups shredded cabbage</div><div class="k-need-2 pv-need pv-line"><span class="k-a3">¼</span> cup sour cream</div><div class="k-need-2 pv-need pv-line"><span class="k-a4">1 lime</span></div>')+pvFold('rest-2','<div class="pv-line"><span class="k-a5">8</span> small tortillas</div><div class="pv-line"><span class="k-a6">1 avocado</span>, sliced</div>')+'</div><strong class="pv-in">Steps</strong><div class="pv-in">'+
    step(1,'Bake the fish sticks for 12 minutes, until crisp.','step-1','<span class="pv-end k-timer">'+pvSvg('timer',22)+'</span>')+step(2,'Mix the cabbage with the sour cream and lime juice.','step-2')+step(3,'Warm the tortillas and fill them.','step-3')+'</div></div>'},
- more:()=>pvWindow('menu','Fish stick tacos',pvMenu('rename','Edit recipe')+pvMenu('scale','Scale recipe','scale')+pvMenu('calendar','Schedule recipe')+pvMenu('share','Share recipe','share')+'<div class="pv-menu"><span>Rating</span><span class="pv-stars">'+[1,2,3,4,5].map(i=>'<i class="pv-star k-stars'+(i===5?' k-star-5':'')+'">'+PV_STAR+'</i>').join('')+'</span></div>','pv-sheet')+
+ more:()=>pvFront(pvFrontMeals(true))+pvWindow('menu','Fish stick tacos',pvMenu('rename','Edit recipe')+pvMenu('scale','Scale recipe','scale')+pvMenu('calendar','Schedule recipe')+pvMenu('share','Share recipe','share')+'<div class="pv-menu"><span>Rating</span><span class="pv-stars">'+[1,2,3,4,5].map(i=>'<i class="pv-star k-stars'+(i===5?' k-star-5':'')+'">'+PV_STAR+'</i>').join('')+'</span></div>','pv-sheet')+
   pvWindow('sizes','Scale Fish stick tacos','<div class="pv-sizes">'+['½×','1×','1½×','2×','3×'].map((text,i)=>'<span class="k-size-'+i+(i===1?' pv-on':'')+'">'+text+'</span>').join('')+'</div>'+pvOk('sized'))+
   pvWindow('send','Share recipe',pvMenu('link','Send a link','send-link')+pvMenu('linespen','Send as text'),'pv-sheet'),
  scenes:[
-  {say:['Everything','to cook it.'],secs:1.5},
-  {say:['Cook for two','or for eight.'],secs:3.9,do:[[.4,'tap','dots'],[.45,'up','menu'],[1.2,'tap','scale',.3],[1.25,'down','menu'],[1.45,'up','sizes'],[2.2,'tap','size-3'],[2.2,'off','size-1'],[2.2,'on','size-3'],[2.7,'tap','sized'],[2.75,'down','sizes'],[2.95,'text','a1','24'],[2.95,'text','a2','4'],[2.95,'text','a3','½'],[2.95,'text','a4','2 limes'],[2.95,'text','a5','16'],[2.95,'text','a6','2 avocados']]},
-  {say:['Go one step','at a time.'],secs:3.9,do:[[.4,'tap','arrow'],[.45,'open','tools'],[1.2,'tap','split'],[1.3,'close','rest-2'],[1.3,'show','for'],[1.3,'on','need-1'],[1.3,'on','step-1'],[2.6,'tap','step-1',.4],[2.65,'text','for','For step 2'],[2.65,'off','need-1'],[2.65,'on','need-2'],[2.65,'off','step-1'],[2.65,'dim','step-1'],[2.65,'on','step-2']]},
-  {say:['Start the','step’s timer.'],secs:2.3,do:[[.6,'tap','timer'],[.65,'open','clock'],[.9,'count','minutes',720]]},
-  {say:['Rate it when','you’re done.'],secs:2.1,do:[[.4,'tap','dots'],[.45,'up','menu'],[1.2,'tap','star-5'],[1.2,'on','stars']]},
-  {say:['Send it to','a friend.'],secs:2.6,do:[[.55,'tap','share',.3],[.6,'down','menu'],[.8,'up','send'],[1.75,'tap','send-link',.3],[1.8,'down','send']]},
+  {say:['Everything','to cook it.'],secs:2.5,do:[[.95,'tap','way'],[1.2,'hide','front']]},
+  {say:['Cook for two','or for eight.'],secs:4.5,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','scale',.3],[1.85,'down','menu'],[2.05,'up','sizes'],[2.8,'tap','size-3'],[2.8,'off','size-1'],[2.8,'on','size-3'],[3.3,'tap','sized'],[3.35,'down','sizes'],[3.55,'text','a1','24'],[3.55,'text','a2','4'],[3.55,'text','a3','½'],[3.55,'text','a4','2 limes'],[3.55,'text','a5','16'],[3.55,'text','a6','2 avocados']]},
+  {say:['Go one step','at a time.'],secs:4.5,do:[[.8,'tap','arrow'],[1.05,'open','tools'],[1.8,'tap','split'],[1.9,'close','rest-2'],[1.9,'show','for'],[1.9,'on','need-1'],[1.9,'on','step-1'],[3.2,'tap','step-1',.4],[3.25,'text','for','For step 2'],[3.25,'off','need-1'],[3.25,'on','need-2'],[3.25,'off','step-1'],[3.25,'dim','step-1'],[3.25,'on','step-2']]},
+  {say:['Start the','step’s timer.'],secs:2.7,do:[[.8,'tap','timer'],[1.05,'open','clock'],[1.3,'count','minutes',720]]},
+  {say:['Rate it when','you’re done.'],secs:2.7,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','star-5'],[1.8,'on','stars']]},
+  {say:['Send it to','a friend.'],secs:2.8,do:[[.8,'tap','share',.3],[.85,'down','menu'],[1.05,'up','send'],[2,'tap','send-link',.3],[2.05,'down','send']]},
  ]},
 
 notes:{card:false,
  page:()=>pvTitle('Recipes')+pvTabs([['Groups'],['All recipes'],['Kitchen notes',true]])+'<div class="pv-list">'+pvFold('mine','<div class="pv-box pv-note">'+pvSvg('note')+'<b>Pie crust tips</b></div>')+[['Safe cooking temperatures','safe'],['How long food keeps'],['Cups, spoons, ounces and grams'],['Oven temperatures'],['Common substitutions','swaps'],['Cooking rice and grains'],['Slow cooker times']].map(([text,k=''])=>'<div class="pv-box pv-note pv-in k-'+k+'">'+pvSvg('note')+'<b>'+text+'</b></div>').join('')+'</div>'+pvPlus('plus'),
  more:()=>{const table=(k,title,close,rows,lit)=>pvWindow(k,title+'<span class="pv-end k-'+close+'">'+pvSvg('x',22)+'</span>',rows.map(([a,b],i)=>'<div class="pv-table'+(i===lit?' k-'+k+'-row':'')+'"><span>'+a+'</span><span>'+b+'</span></div>').join(''),'pv-sheet');
-  return table('temps','Safe cooking temperatures','temps-x',[['Chicken and turkey','165°F (74°C)'],['Steaks and chops','145°F (63°C)'],['Ground beef','160°F (71°C)'],['Fish','145°F (63°C)']],0)+table('swap','Common substitutions','swap-x',[['1 cup sour cream','1 cup plain yogurt'],['1 cup half-and-half','1 cup evaporated milk'],['1 egg, in baking','1 tbsp ground flaxseed + 3 tbsp water'],['1 tbsp fresh herbs','1 tsp dried herbs']],0)+
+  return pvFront(pvTitle('Recipes')+pvTabs([['Groups',true],['All recipes'],['Kitchen notes',false,'way']])+'<div class="pv-list">'+['Pasta','Tacos','Sheet Pan','Stir-Fry','Pizza Night','Grill','Soup'].map((name,i)=>'<div class="pv-box"><div class="pv-box-top"><b>'+name+' (3)</b>'+(appPlansMeals()?pvPill(i):'')+PV_ARROW+'</div></div>').join('')+'</div>')+table('temps','Safe cooking temperatures','temps-x',[['Chicken and turkey','165°F (74°C)'],['Steaks and chops','145°F (63°C)'],['Ground beef','160°F (71°C)'],['Fish','145°F (63°C)']],0)+table('swap','Common substitutions','swap-x',[['1 cup sour cream','1 cup plain yogurt'],['1 cup half-and-half','1 cup evaporated milk'],['1 egg, in baking','1 tbsp ground flaxseed + 3 tbsp water'],['1 tbsp fresh herbs','1 tsp dried herbs']],0)+
    pvWindow('new','New note','<small>Name</small>'+pvField('new-name','')+'<small>Notes</small>'+pvField('new-text','')+pvOk('new-ok'))},
  scenes:[
-  {say:['Kitchen','answers.'],secs:1.5},
-  {say:['How hot?','Look here.'],secs:2.9,do:[[.45,'tap','safe',.4],[.5,'up','temps'],[1.1,'on','temps-row'],[2.3,'tap','temps-x'],[2.35,'down','temps']]},
-  {say:['Out of it?','Swap it.'],secs:3,do:[[.5,'tap','swaps',.4],[.55,'up','swap'],[1.15,'on','swap-row'],[2.45,'tap','swap-x'],[2.5,'down','swap']]},
-  {say:['Write down','your own.'],secs:4.2,do:[[.5,'tap','plus'],[.55,'up','new'],[.95,'type','new-name','Pie crust tips'],[1.8,'type','new-text','Keep the butter cold.'],[3.1,'tap','new-ok'],[3.15,'down','new'],[3.3,'open','mine']]},
+  {say:['Kitchen','answers.'],secs:2.4,do:[[.95,'tap','way'],[1.2,'hide','front']]},
+  {say:['How hot?','Look here.'],secs:3.5,do:[[.8,'tap','safe',.4],[1.05,'up','temps'],[1.65,'on','temps-row'],[2.85,'tap','temps-x'],[2.9,'down','temps']]},
+  {say:['Out of it?','Swap it.'],secs:3.5,do:[[.8,'tap','swaps',.4],[1.05,'up','swap'],[1.65,'on','swap-row'],[2.95,'tap','swap-x'],[3,'down','swap']]},
+  {say:['Write down','your own.'],secs:4.7,do:[[.8,'tap','plus'],[1.05,'up','new'],[1.45,'type','new-name','Pie crust tips'],[2.3,'type','new-text','Keep the butter cold.'],[3.6,'tap','new-ok'],[3.65,'down','new'],[3.8,'open','mine']]},
  ]},
 
 ai:{card:false,
  page:()=>{const send='<div class="pv-button k-send">'+(aiTargetKey()==='copy'?'Copy request':'Open in '+aiTargetName())+'</div>',box=(icon,text,k='',html='')=>'<div class="pv-box pv-in k-'+k+'"><div class="pv-box-top">'+pvSvg(icon)+'<b>'+text+'</b>'+PV_ARROW+'</div>'+(html?pvFold(k+'-open','<div class="pv-ask">'+html+'</div>'):'')+'</div>';
   return '<div class="k-asks">'+pvTitle('Ask AI')+'<div class="pv-list pv-high">'+box('fridge','What’s in my fridge','fridge',pvField('have','What do you have?')+send.replace('k-send','k-send-1'))+box('chef','New recipe idea')+box('linespen','Get a recipe')+box('rename','Change a recipe','change',pvField('which','Search your recipes')+pvField('how','What should change?')+send.replace('k-send','k-send-2'))+box('cartx','Out of an ingredient','out',pvField('out-which','Search your recipes')+pvFold('out-list',['2 cups shredded cabbage','¼ cup sour cream','1 lime'].map((text,i)=>'<div class="pv-line-row k-gone-'+i+'"><i class="pv-square">'+pvSvg('check',14)+'</i><span>'+text+'</span></div>').join('')+'<div style="height:8px"></div>')+send.replace('k-send','k-send-3'))+box('scale','Scale a recipe')+box('bubble','Ask a question')+'</div></div>'},
+ more:()=>pvFront(pvFrontMeals(false)+'<div class="pv-nav">'+['Meals','Recipes','Groceries','Ask AI'].map((text,i)=>'<span class="'+(i?'':'pv-now')+(i===3?'k-way':'')+'">'+text+'</span>').join('')+'</div>'),
  scenes:[
-  {say:['Stuck?','Ask AI.'],secs:1.5},
-  {say:['Cook what’s','in the fridge.'],secs:3.7,do:[[.4,'tap','fridge',.5,.5],[.45,'open','fridge-open'],[.95,'type','have','chicken, rice, limes'],[2.4,'tap','send-1'],[3.2,'close','fridge-open']]},
-  {say:['Change','a recipe.'],secs:4.2,do:[[.4,'tap','change',.5,.5],[.45,'open','change-open'],[.95,'type','which','Turkey and bean chili'],[2.1,'type','how','less spicy'],[2.95,'tap','send-2'],[3.7,'close','change-open']]},
-  {say:['Missing an','ingredient?'],secs:3.8,do:[[.4,'tap','out',.5,.5],[.45,'open','out-open'],[.45,'scroll','asks',130],[.95,'type','out-which','Fish stick tacos'],[1.75,'open','out-list'],[2.35,'tap','gone-1',.05],[2.35,'on','gone-1'],[3,'tap','send-3']]},
+  {say:['Stuck?','Ask AI.'],secs:2.5,do:[[.95,'tap','way'],[1.2,'hide','front']]},
+  {say:['Cook what’s','in the fridge.'],secs:4.3,do:[[.8,'tap','fridge',.5,.5],[1.05,'open','fridge-open'],[1.65,'tap','have',.4],[1.8,'type','have','chicken, rice, limes'],[3,'tap','send-1'],[3.8,'close','fridge-open']]},
+  {say:['Change','a recipe.'],secs:5.1,do:[[.8,'tap','change',.5,.5],[1.05,'open','change-open'],[1.65,'tap','which',.4],[1.8,'type','which','Turkey and bean chili'],[2.85,'tap','how',.4],[3,'type','how','less spicy'],[3.85,'tap','send-2'],[4.6,'close','change-open']]},
+  {say:['Missing an','ingredient?'],secs:4.8,do:[[.8,'tap','out',.5,.5],[1.05,'open','out-open'],[1.05,'scroll','asks',130],[1.8,'tap','out-which',.4],[1.9,'type','out-which','Fish stick tacos'],[2.8,'open','out-list'],[3.4,'tap','gone-1',.05],[3.4,'on','gone-1'],[4,'tap','send-3']]},
  ]},
 
 };
@@ -19931,7 +19937,8 @@ function pageVideoStage(key){
   else if(action==='count')track(e,'count',extra,{t});
   else if(action==='clock')track(e,'clock',0,{t});
   else console.warn('Page video '+key+': no action called '+action)}}});
- taps.sort((a,b)=>a.t-b.t);const at=(m,t,ease=io)=>m.steps.reduce((v,s)=>t<=s.t?v:mix(v,s.v,ease(seg(t,s.t,s.d))),m.first);
+ /* the finger is there well before it taps, so it is seen even when a window then covers the spot; shorter when the tap before it is close */
+ taps.sort((a,b)=>a.t-b.t);taps.forEach((p,i)=>{const before=i?taps[i-1].t+(taps[i-1].d||0)+.35:-9;p.lead=Math.max(.3,Math.min(.65,p.t-before))});const at=(m,t,ease=io)=>m.steps.reduce((v,s)=>t<=s.t?v:mix(v,s.v,ease(seg(t,s.t,s.d))),m.first);
  const place=[...view.querySelectorAll('.pv-in')],pages=[...view.querySelectorAll('.pv-page')],shade=view.querySelector('.pv-shade'),late=e=>[...e.querySelectorAll('.pv-late')];
  const act=t=>{let dark=0,away=0;for(const [e,m]of moves){let x=0,y=0,moved=false;
   if(m.fold){const v=at(m.fold,t);e.style.gridTemplateRows=v+'fr';see(e,v);e.parentElement.style.setProperty('--open',v)}
@@ -19960,7 +19967,7 @@ function pageVideoStage(key){
   const drop=seg(t,END-.15,.45)**3;phone.style.transform='translateY('+((1-out(seg(t,0,.5)))*520+drop*560)+'px)';
   place.forEach((e,i)=>{e.style.transform='translateX('+(1-out(seg(t,.15+i*.05,.5)))*330+'px)'});
   if(!measured&&root.isConnected&&view.offsetWidth)measure();act(t);
-  let seen=0;if(measured)for(const p of taps){const d=p.by?p.d:0;if(t>=p.t-.4&&t<p.t+d+.35){const i=out(seg(t,p.t-.4,.3)),o=seg(t,p.t+d+.08,.25),press=p.by?seg(t,p.t-.08,.1)*(1-o):Math.sin(Math.PI*seg(t,p.t-.08,.2)),far=p.by?io(seg(t,p.t,d)):0;seen=i*(1-o);tap.style.transform='translate('+(p.px+far*(p.by?.[0]||0))+'px,'+(p.py+far*(p.by?.[1]||0))+'px) scale('+(1.5-.5*i)*(1-.25*press)*(1+o*.7)+')'}}see(tap,seen);
+  let seen=0;if(measured)for(const p of taps){const d=p.by?p.d:0;if(t>=p.t-p.lead&&t<p.t+d+.35){const i=out(seg(t,p.t-p.lead,.3)),o=seg(t,p.t+d+.08,.25),press=p.by?seg(t,p.t-.08,.1)*(1-o):Math.sin(Math.PI*seg(t,p.t-.08,.2)),far=p.by?io(seg(t,p.t,d)):0;seen=i*(1-o);tap.style.transform='translate('+(p.px+far*(p.by?.[0]||0))+'px,'+(p.py+far*(p.by?.[1]||0))+'px) scale('+(1.5-.5*i)*(1-.25*press)*(1+o*.7)+')'}}see(tap,seen);
   /* the goose stands on the phone, hops when something happens, and ends in the middle */
   const end=io(seg(t,END-.2,.7));let hop=0,squash=0;for(const a of hops){const p=seg(t,a,.42),l=seg(t,a+.42,.22);if(p>0&&p<1)hop=Math.sin(Math.PI*p);if(l>0&&l<1)squash=Math.sin(Math.PI*l)}
   const come=over(seg(t,.35,.45)),bob=Math.sin(t*Math.PI*2)*.012,size=mix(.2,.44,end);

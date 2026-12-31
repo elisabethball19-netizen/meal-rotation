@@ -4448,3 +4448,4 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .help-tips-row:has(+.help-video-row){margin-bottom:0}
 /* the card of another page (card:true in pagevideos.js) takes the place of that page's text tips until it is closed */
 #list:has(>*>#pageVideoCard,>#pageVideoCard) [data-page-tip]{display:none}
+.pv-front{position:absolute;z-index:1;left:0;top:0;width:304px;height:892px;background:#fff}.pv-nav{position:absolute;left:0;right:0;top:404px;display:flex;justify-content:space-around;align-items:center;height:64px;background:#fff;border-top:1px solid #dfe3e8;font-size:12.5px}.pv-nav span{padding:6px 10px;border-radius:16px;background:rgb(223 240 230/var(--lit))}.pv-nav .pv-now{background:#dff0e6;font-weight:700}
