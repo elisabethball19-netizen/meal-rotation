@@ -497,6 +497,18 @@ mealPlans.forEach(plan=>{
 });
 pinnedCats=[...(mealPlans.find(p=>p.id===activePlanId)?.pinnedCats||[])];
 if(isFirstMealPlanSetup){try{localStorage.setItem('mealRotationPlansV1',JSON.stringify({plans:mealPlans,activeId:activePlanId}));localStorage.setItem('mealRotationShowPlanTabsV1',String(showMealPlanTabs))}catch(e){}}
+/* S420 (her ask 2026-12-30): 'Use multiple meal tabs' is gone, every meal is in the title's drop-down. Who had it off with more than one meal gets the others back
+   there, left off the shopping list until they are ticked in its Filter meals. showMealPlanTabs stays only for one meal's wording ('tonight').
+   Display week menu: the Menu page. Until the switch is used it shows as before, with two meals or more. */
+let weekMenuPref=localStorage.getItem('mealRotationShowWeekMenuV1');
+function weekMenuOn(){return weekMenuPref==='true'||weekMenuPref!=='false'&&showMealPlanTabs&&mealPlans.length>1}
+function setWeekMenu(on){weekMenuPref=on===null?null:String(on);try{if(on===null)localStorage.removeItem('mealRotationShowWeekMenuV1');else localStorage.setItem('mealRotationShowWeekMenuV1',weekMenuPref)}catch(e){}}
+function showHiddenMeals(){
+ if(showMealPlanTabs||mealPlans.length<2)return;if(weekMenuPref===null)setWeekMenu(false);
+ for(const plan of mealPlans)if(plan.id!==activePlanId)masterGroceryExcludedPlanIds.add(String(plan.id));saveMasterGroceryPlanExclusions();
+ showMealPlanTabs=true;try{localStorage.setItem('mealRotationShowPlanTabsV1','true')}catch(e){}
+}
+showHiddenMeals();
 function saveActiveMealPlan(reconcile=true){if(typeof clearAllocationMemo==='function')clearAllocationMemo();
  const plan=mealPlans.find(p=>p.id===activePlanId);
  if(plan){plan.weekdayCategories=JSON.parse(JSON.stringify(weekdayCategories));plan.weekdayMealOverrides={...weekdayMealOverrides};plan.autoPinTopCategories=autoPinTopCategories;plan.pinnedCats=[...pinnedCats];plan.weekdayRecipeFilters=JSON.parse(JSON.stringify(weekdayRecipeFilters));}
@@ -521,21 +533,21 @@ function stage2FormField(parent,label,control){const wrap=document.createElement
 function stage2Select(items){const select=document.createElement('select');for(const [value,label]of items){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)}return select}
 function openAddMealTabDialog(){
  if(editId!==null){showAppMessage('Save or cancel the open recipe first.');return}
- const d=recipeBulkDialog('Add Meal Tab'),field=document.createElement('input');field.type='text';field.placeholder='Tab name';
+ const d=recipeBulkDialog('Add a meal'),field=document.createElement('input');field.type='text';field.placeholder='Any name, like Desserts';
  const suggestions=document.createElement('div');suggestions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
  for(const name of ['Breakfast','Lunch','Dinner'])if(!mealPlans.some(plan=>plan.name.trim().toLowerCase()===name.toLowerCase())){const button=document.createElement('button');button.type='button';button.className='smallbtn';button.textContent=name;button.style.minHeight='44px';button.onclick=()=>{field.value=name;field.focus()};suggestions.append(button)}
- d.panel.append(suggestions);stage2FormField(d.panel,'Tab name',field);field.previousElementSibling.remove();const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');d.panel.append(error);
- const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Add tab');setIconButton(cancel,'cancel','Cancel');cancel.onclick=d.close;
- save.onclick=()=>{const name=field.value.trim();if(!name){error.textContent='Enter a tab name.';field.focus();return}if(mealPlans.some(plan=>plan.name.trim().toLowerCase()===name.toLowerCase())){error.textContent='A meal tab with that name already exists.';return}d.close();navigateAfterSettings(()=>createMealPlan(name))};
+ d.panel.append(suggestions);stage2FormField(d.panel,'Meal name',field);field.previousElementSibling.remove();const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');d.panel.append(error);
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Add meal');setIconButton(cancel,'cancel','Cancel');cancel.onclick=d.close;
+ save.onclick=()=>{const name=field.value.trim();if(!name){error.textContent='Enter a name.';field.focus();return}if(mealPlans.some(plan=>plan.name.trim().toLowerCase()===name.toLowerCase())){error.textContent='You already have a meal with that name.';return}d.close();navigateAfterSettings(()=>createMealPlan(name))};
  field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save.click()}};actions.append(save,cancel);d.panel.append(actions);field.focus();
 }
 function validateScheduleTarget(target){
- const plan=mealPlans.find(plan=>plan.id===target.planId);if(!plan||!weekdays.includes(target.day))throw Error('The selected meal tab or weekday is no longer available.');
+ const plan=mealPlans.find(plan=>plan.id===target.planId);if(!plan||!weekdays.includes(target.day))throw Error('The selected meal or weekday is no longer available.');
  const raw=plan.weekdayCategories?.[target.day],groups=(Array.isArray(raw)?raw:[raw]).filter(cat=>cats.includes(cat));
  if(groups.length&&!target.occasional&&!groups.includes(target.category))throw Error('Choose one of this weekday’s assigned meal slots.');return plan;
 }
 function withSchedulingPlan(planId,action){
- saveActiveMealPlan();const previousId=activePlanId,target=mealPlans.find(plan=>plan.id===planId);if(!target)throw Error('The selected meal tab is no longer available.');
+ saveActiveMealPlan();const previousId=activePlanId,target=mealPlans.find(plan=>plan.id===planId);if(!target)throw Error('The selected meal is no longer available.');
  function select(plan){activePlanId=plan.id;weekdayCategories=JSON.parse(JSON.stringify(plan.weekdayCategories||{}));weekdayMealOverrides={...plan.weekdayMealOverrides};weekdayRecipeFilters=JSON.parse(JSON.stringify(plan.weekdayRecipeFilters||{}));pinnedCats=[...(plan.pinnedCats||[])];autoPinTopCategories=plan.autoPinTopCategories}
  select(target);try{return action(target)}finally{saveActiveMealPlan();const previous=mealPlans.find(plan=>plan.id===previousId);if(previous)select(previous);saveActiveMealPlan()}
 }
@@ -546,7 +558,7 @@ function validateRecipeScheduleTarget(mealId,target){
  // slot before taking an Undo snapshot or changing any schedule or groceries.
  const displayed=getDisplayedWeekdayMealsForPlan(plan.id===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan);
  const duplicate=displayed.find(entry=>entry.day===target.day&&String(entry.meal.id)===String(meal.id)&&!(target.occasional?entry.occasional&&entry.linkedTo==null:entry.cat===target.category||target.startGroup&&entry.occasional&&entry.linkedTo==null));
- if(duplicate)throw Error('This recipe is already scheduled in another group ('+duplicate.cat+') on '+target.day+'. A recipe can only appear once per weekday in each meal tab. Choose another group or day, or cancel to select another recipe.');
+ if(duplicate)throw Error('This recipe is already scheduled in another group ('+duplicate.cat+') on '+target.day+'. A recipe can only appear once per weekday in each meal. Choose another group or day, or cancel to select another recipe.');
  return {plan,meal};
 }
 function scheduleMealFromGroups(mealId,target,options={}){
@@ -578,7 +590,7 @@ function openScheduleMealDialog(meal,fromPlan=null){
   const item=document.createElement('div');item.className='schedule-day';item.dataset.day=day;const label=document.createElement('label'),check=document.createElement('input');label.className='recipe-bulk-choice';label.classList.toggle('is-past',weekDate(day,0)<today);check.type='checkbox';check.checked=selected.has(day);check.setAttribute('aria-label',day+', '+shortDate(weekDate(day,0)));check.onchange=()=>{if(check.checked)selected.add(day);else{selected.delete(day);destinations.delete(day)}draw();days.querySelector('[data-day="'+day+'"] input')?.focus({preventScroll:true})};label.append(check,...pill(day,weekDate(day,0)));item.append(label);
   const groups=groupsFor(day);if(check.checked&&groups.length>1){const field=document.createElement('fieldset');field.className='schedule-day-groups';field.setAttribute('aria-label','Meal group for '+day);const legend=document.createElement('legend');legend.textContent='Meal group';field.append(legend);for(const group of groups){const choice=document.createElement('label'),radio=document.createElement('input');choice.className='recipe-bulk-choice';radio.type='radio';radio.name='schedule-group-'+day;radio.checked=destinations.get(day)===group;radio.onchange=()=>{destinations.set(day,group);draw();[...days.querySelectorAll('input[type=radio]:checked')].find(input=>input.name==='schedule-group-'+day)?.focus({preventScroll:true})};choice.append(radio,document.createTextNode(group));field.append(choice)}item.append(field)}if(check.checked){const line=replaces(weekDate(day,0),groups.length>1?destinations.get(day)||'-':null);if(line)item.append(line)}days.append(item)
  }update()}
- if(showMealPlanTabs&&mealPlans.length>1){const plans=document.createElement('fieldset');plans.className='schedule-plan-options';const legend=document.createElement('legend');legend.textContent='Meal tab';plans.append(legend);for(const plan of mealPlans){const label=document.createElement('label'),radio=document.createElement('input');label.className='recipe-bulk-choice';radio.type='radio';radio.name='schedule-plan';radio.checked=plan.id===planId;radio.onchange=()=>{planId=plan.id;destinations.clear();if(when==='trips')selected.clear();error.textContent='';draw()};label.append(radio,document.createTextNode(plan.name));plans.append(label)}body.append(plans)}body.append(days);
+ if(showMealPlanTabs&&mealPlans.length>1){const plans=document.createElement('fieldset');plans.className='schedule-plan-options';const legend=document.createElement('legend');legend.textContent='Meal';plans.append(legend);for(const plan of mealPlans){const label=document.createElement('label'),radio=document.createElement('input');label.className='recipe-bulk-choice';radio.type='radio';radio.name='schedule-plan';radio.checked=plan.id===planId;radio.onchange=()=>{planId=plan.id;destinations.clear();if(when==='trips')selected.clear();error.textContent='';draw()};label.append(radio,document.createTextNode(plan.name));plans.append(label)}body.append(plans)}body.append(days);
  const signature=()=>JSON.stringify({activePlanId,planId,plans:mealPlans.map(plan=>[plan.id,plan.weekdayCategories,plan.weekdayMealOverrides,plan.weekSchedule,plan.cycleSlotChoices]),meals:meals.map(m=>[m.id,m.cat,m.linkedMealIds])});
  save.onclick=async()=>{if(busy)return;error.textContent='';busy=true;update();const requestPlan=planId,week=0,shownWeek=rotationWeekOffset,offMenu=recipeStatus(meal)!=='rotation';rotationWeekOffset=0;/* the days here are this week's, whichever week the Meals page shows */
   try{
@@ -1250,7 +1262,7 @@ function openHelpModal(){
   ['Paste an answer','Copy your AI’s whole answer, come back here and tap Paste an answer. You see it before anything is saved.'],
   ['Family tastes','Write down what your family likes and can’t eat. It goes along with your requests.']
  ]:top?[
-  ['Meal tabs',showMealPlanTabs?'Tap a tab, like Lunch or Dinner, to see its week. Hold a tab to rename, move or delete it.':'Turn on Use multiple meal tabs in Settings to plan breakfast or lunch too.'],
+  ['More than one meal','Tap the title, like This Week’s Dinners, to see another meal’s week or to add one, like Breakfast or Desserts. Edit there renames, moves or deletes a meal.'],
   ['Tap a meal',tapMeal,mealRows(false)],
   ['Edit with a hold','Hold a meal or a side, then let go, to edit it.'],
   ['Other meals',['For things that have no day, like juice or bread, tap the ',art(appIconSvg.add),' beside Other meals. If you pick several, or a whole group, they take turns, one each week.']],

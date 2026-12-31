@@ -107,18 +107,19 @@ def run(b, base, name):
     # a to-do that leads to a meal shows its week
     ev('()=>tourPage("top",1)'); assert tabs()[1] == 'Next week*'
 
-    # with the meal tabs on, the weeks are words; a tab without an event has no third one
-    tab('Birthday'); ev("()=>{showMealPlanTabs=true;const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';mealPlans.push(c);renderList()}"); p.wait_for_timeout(200)
-    assert p.locator('.week-words').count() == 1 and not p.locator('.week-tabs').count() and tabs()[2] == 'Birthday*' and fits(); shot('meal-tabs')
-    p.locator('.meal-plan-tab-name', has_text='Lunch').click(); p.wait_for_timeout(400); assert tabs() == ['This week*', 'Next week'] and title().startswith('This Week'), tabs()
-    p.locator('.meal-plan-tab-name', has_text='Dinner').click(); p.wait_for_timeout(400); assert tabs() == ['This week*', 'Next week', 'Birthday']
+    # S420: the weeks and the event stay tabs with several meals (the title's drop-down: tests/v1170); a trip planned with Dinner is there for Lunch too
+    tab('Birthday'); ev("()=>{const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';delete c.plannedNamesV1;showMealPlanTabs=true;mealPlans.push(c);renderList()}"); p.wait_for_timeout(200)
+    meal = lambda n: (p.locator('.meals-menu-open').click(), p.locator('.meals-menu .keep-meal-choice', has_text=n).click(), p.wait_for_timeout(500))
+    assert tabs()[2] == 'Birthday*' and fits() and p.locator('.meals-menu-small').text_content() == 'Dinner'; shot('meals')
+    meal('Lunch'); assert tabs()[2] == 'Birthday*' and title() == 'BirthdayLunch' and days() == [[['TUE2', 'Choose a meal']]], (tabs(), title())
+    tab('This week'); assert tabs() == ['This week*', 'Next week', 'Birthday'] and title() == 'This Week’s Lunches', (tabs(), title()); meal('Dinner'); assert title() == 'This Week’s Dinners'
     # S419: the day and the arrow sit at the top of a day card; the circles in Settings are in from their heading
     ev('()=>showMealsTab(0)'); p.wait_for_timeout(300)
     top = ev("()=>[...document.querySelectorAll('#list .plan-meal-card:not(.past-day-collapsed)')].filter(c=>c.querySelector('.plan-card-recipe .mealname')).map(c=>{const y=e=>e.getBoundingClientRect(),n=c.querySelector('.mealname'),a=y(c.querySelector('.meal-actions-toggle')),r=y(n);return [Math.abs((a.top+a.bottom)/2-r.top-11.7)<2,y(c.querySelector('.plan-date strong')).top-y(c).top<16]})"); assert top and all(all(x) for x in top), top
     gap = ev("()=>{const s=document.getElementById('settingsPanel');s.classList.remove('hidden');s.querySelectorAll('details').forEach(d=>d.open=true);const x=[...s.querySelectorAll('.meal-text-size-setting')].map(w=>w.querySelector('input').getBoundingClientRect().left-w.querySelector('.meal-text-size-label').getBoundingClientRect().left);s.querySelectorAll('details').forEach(d=>d.open=false);s.classList.add('hidden');return x}"); assert gap == [14, 14], gap
     # narrow phone and the largest text
     for words in (True, False):
-        ev('w=>{showMealPlanTabs=w;if(!w)mealPlans.splice(1);renderList()}', words); plan({'2027-01-15': [long, 901]}, [[long, 'company']])
+        ev("w=>{mealPlans.splice(1);showMealPlanTabs=w;if(w)for(const n of ['Breakfast','Lunch']){const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id=n;c.name=n;mealPlans.push(c)}renderList()}", words); plan({'2027-01-15': [long, 901]}, [[long, 'company']])
         for size in ('default', 'extra'):
             for w in (320, 360):
                 p.set_viewport_size({'width': w, 'height': 740}); ev('s=>{document.body.dataset.mealTextSize=s;document.body.style.setProperty("--meal-text-factor",s==="extra"?"1.3":"1")}', size); tab(long[:12]); assert fits() and wide() <= 0, (words, size, w)
