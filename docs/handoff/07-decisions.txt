@@ -393,3 +393,4 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2026-12-30 5:58 PM Pacific S415: a step links a food by its other name (cilantro / coriander leaves, green onions / scallions; her picture). Claude's choice: only true other names, not substitutes such as coconut aminos for soy sauce.
 - 2026-12-30 6:08 PM Pacific S417: a step that says soy sauce links the coconut aminos when the recipe lists no soy sauce (her yes). The only substitute the linker knows.
 - 2026-12-30 6:09 PM Pacific S418: a food links where it is used, not where a later step only mentions it (her marked pictures). Claude's choice: 'the veggies' links the vegetables no other step names.
+- 2026-12-30 6:13 PM Pacific S419: the day and the arrow at the top of a day card, like Smorgas Chored; circles in Settings in from their heading, both apps.

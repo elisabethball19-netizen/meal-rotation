@@ -112,6 +112,10 @@ def run(b, base, name):
     assert p.locator('.week-words').count() == 1 and not p.locator('.week-tabs').count() and tabs()[2] == 'Birthday*' and fits(); shot('meal-tabs')
     p.locator('.meal-plan-tab-name', has_text='Lunch').click(); p.wait_for_timeout(400); assert tabs() == ['This week*', 'Next week'] and title().startswith('This Week'), tabs()
     p.locator('.meal-plan-tab-name', has_text='Dinner').click(); p.wait_for_timeout(400); assert tabs() == ['This week*', 'Next week', 'Birthday']
+    # S419: the day and the arrow sit at the top of a day card; the circles in Settings are in from their heading
+    ev('()=>showMealsTab(0)'); p.wait_for_timeout(300)
+    top = ev("()=>[...document.querySelectorAll('#list .plan-meal-card:not(.past-day-collapsed)')].filter(c=>c.querySelector('.plan-card-recipe .mealname')).map(c=>{const y=e=>e.getBoundingClientRect(),n=c.querySelector('.mealname'),a=y(c.querySelector('.meal-actions-toggle')),r=y(n);return [Math.abs((a.top+a.bottom)/2-r.top-11.7)<2,y(c.querySelector('.plan-date strong')).top-y(c).top<16]})"); assert top and all(all(x) for x in top), top
+    gap = ev("()=>{const s=document.getElementById('settingsPanel');s.classList.remove('hidden');s.querySelectorAll('details').forEach(d=>d.open=true);const x=[...s.querySelectorAll('.meal-text-size-setting')].map(w=>w.querySelector('input').getBoundingClientRect().left-w.querySelector('.meal-text-size-label').getBoundingClientRect().left);s.querySelectorAll('details').forEach(d=>d.open=false);s.classList.add('hidden');return x}"); assert gap == [14, 14], gap
     # narrow phone and the largest text
     for words in (True, False):
         ev('w=>{showMealPlanTabs=w;if(!w)mealPlans.splice(1);renderList()}', words); plan({'2027-01-15': [long, 901]}, [[long, 'company']])
