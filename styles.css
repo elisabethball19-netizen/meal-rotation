@@ -1684,7 +1684,8 @@ input.preference-switch:checked{background:#3f7a5c!important;border-color:#3f7a5
 #list.top-summary .plan-meal-card .mealname{padding:0!important;margin:0!important;font-size:calc(16px * var(--meal-text-factor,1));line-height:1.3;}
 #list.top-summary .plan-card-recipe{display:flex;align-items:flex-start;gap:4px;}.plan-card-recipe>.recipe-personal-name{flex:1;min-width:0;}
 #list.top-summary .plan-card-recipe .needs-tweaking-icon{min-width:24px;width:24px;min-height:24px;height:24px;padding:4px;margin:0;}
-.meal-slot-manager .meal-unified-actions{display:grid!important;grid-template-columns:repeat(5,minmax(44px,1fr));gap:2px!important;width:100%;}
+.meal-slot-place{display:flex;align-items:center;margin:0 0 0 -11px}.meal-slot-manager .meal-slot-place>button{flex:none;display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;background:none;color:#444}.meal-slot-manager .meal-slot-place>button:disabled{opacity:.35}.meal-slot-place>small{margin-left:6px;font-size:calc(14px * var(--meal-text-factor,1))}
+.meal-slot-manager .meal-unified-actions{display:grid!important;grid-template-columns:repeat(3,minmax(44px,1fr));gap:2px!important;width:100%;}
 .meal-slot-manager .meal-unified-actions>button{min-width:44px!important;width:44px!important;max-width:100%;min-height:44px!important;justify-self:center;padding:6px;}
 
 /* Renewed #120 follow-up: native semantic input, real DOM thumb on Android. */

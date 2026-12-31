@@ -1548,7 +1548,8 @@ input.preference-switch:checked{background:#3f7a5c!important;border-color:#3f7a5
 #list.top-summary .plan-meal-card .mealname{padding:0!important;margin:0!important;font-size:calc(16px * var(--meal-text-factor,1));line-height:1.3;}
 #list.top-summary .plan-card-recipe{display:flex;align-items:flex-start;gap:4px;}.plan-card-recipe>.recipe-personal-name{flex:1;min-width:0;}
 #list.top-summary .plan-card-recipe .needs-tweaking-icon{min-width:24px;width:24px;min-height:24px;height:24px;padding:4px;margin:0;}
-.meal-slot-manager .meal-unified-actions{display:grid!important;grid-template-columns:repeat(5,minmax(44px,1fr));gap:2px!important;width:100%;}
+.meal-slot-place{display:flex;align-items:center;margin:0 0 0 -11px}.meal-slot-manager .meal-slot-place>button{flex:none;display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;background:none;color:#444}.meal-slot-manager .meal-slot-place>button:disabled{opacity:.35}.meal-slot-place>small{margin-left:6px;font-size:calc(14px * var(--meal-text-factor,1))}
+.meal-slot-manager .meal-unified-actions{display:grid!important;grid-template-columns:repeat(3,minmax(44px,1fr));gap:2px!important;width:100%;}
 .meal-slot-manager .meal-unified-actions>button{min-width:44px!important;width:44px!important;max-width:100%;min-height:44px!important;justify-self:center;padding:6px;}
 
 /* Renewed #120 follow-up: native semantic input, real DOM thumb on Android. */
@@ -20377,11 +20378,13 @@ function openMealSlotManager(planId){
  const plan=mealPlans.find(plan=>plan.id===planId);if(!plan)return;const initialIds=mealPlans.map(plan=>plan.id),ids=[...initialIds],d=recipeBulkDialog('Edit meal');d.panel.classList.add('meal-slot-manager');
  const field=document.createElement('input');field.type='text';field.value=plan.name;field.setAttribute('aria-label','Meal name');
  const actions=document.createElement('div');actions.className='meal-unified-actions';
- for(const [dir,label]of [[-1,'Move up'],[1,'Move down']]){const button=document.createElement('button');button.type='button';setIconButton(button,dir<0?'up':'down',label);button.onclick=()=>{const i=ids.indexOf(planId),j=i+dir;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];position.textContent='Position '+(j+1)+' of '+ids.length};actions.append(button)}
- const position=document.createElement('small');position.textContent='Position '+(ids.indexOf(planId)+1)+' of '+ids.length;
+ /* S424 (her marked picture 2026-12-30 7:51 PM): the arrows sit on the line that says the position */const place=document.createElement('div'),position=document.createElement('small'),moves=[];place.className='meal-slot-place';
+ const showPlace=()=>{const i=ids.indexOf(planId);position.textContent='Position '+(i+1)+' of '+ids.length;moves[0].disabled=i===0;moves[1].disabled=i===ids.length-1};
+ for(const [dir,label]of [[-1,'Move up'],[1,'Move down']]){const button=document.createElement('button');button.type='button';setIconButton(button,dir<0?'up':'down',label);button.onclick=()=>{const i=ids.indexOf(planId),j=i+dir;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];showPlace()};moves.push(button);place.append(button)}
+ place.append(position);showPlace();
  const save=document.createElement('button');save.type='button';setIconButton(save,'save','Save meal');save.onclick=()=>{const name=field.value.trim();if(!name){field.focus();return}if(initialIds.join()!==mealPlans.map(p=>p.id).join())return;const before=captureState(),oldName=plan.name,oldPlans=mealPlans;plan.name=name;mealPlans=ids.map(id=>oldPlans.find(p=>p.id===id));try{testStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}));if(oldName!==name||ids.join()!==initialIds.join())snapshot(before);d.close();renderList({readOnly:true})}catch(error){plan.name=oldName;mealPlans=oldPlans;showAppMessage('The meal could not be saved. Your previous name and order are unchanged.')}};
  const remove=document.createElement('button');remove.type='button';setIconButton(remove,'delete','Delete meal');remove.disabled=mealPlans.length<2;remove.onclick=()=>{const name=plan.name;snapshot();saveActiveMealPlan();mealPlans=mealPlans.filter(p=>p.id!==planId);d.close();if(activePlanId===planId)loadMealPlan(mealPlans[0].id);else{saveActiveMealPlan();renderList()}showServingUndoToast(name+' deleted. Recipes are kept.')};
- const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Cancel');close.onclick=d.close;actions.append(save,remove,close);d.panel.append(field,position,actions);close.focus({preventScroll:true});
+ const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Cancel');close.onclick=d.close;actions.append(save,remove,close);d.panel.append(field,place,actions);close.focus({preventScroll:true});
 }
 let mealSlotDragCleanup=null,mealSlotSuppressClickUntil=0;
 /* the Shopping List's store tabs (O47): hold to edit, hold and drag to reorder. A tab is [data-tab=id]; ids() = the saved order, save(ids) keeps a new one */
