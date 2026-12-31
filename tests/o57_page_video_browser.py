@@ -18,10 +18,10 @@ def others(x, p, wait, card, box, row, store):
     first = {'recipes': 'All your recipes.', 'notes': 'Kitchen answers.', 'groceries': 'Your list writes itself.', 'ai': 'Stuck? Ask AI.', 'recipe': 'Everything to cook it.'}
     for key, go in pages.items():
         x(go); wait(150); assert card.count() == 0, key
-        p.locator('#help').click(); wait(200); assert row.all_inner_texts() == ['See what this page does'] + (['See three handy helpers'] if key == 'recipes' else []); p.screenshot(path=OUT / f'help-{key}.png')
+        p.locator('#help').click(); wait(200); assert row.all_inner_texts() == ['See what this page does'] + (['See two handy helpers'] if key == 'recipes' else []); p.screenshot(path=OUT / f'help-{key}.png')
         row.first.click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith(first[key]), key; p.go_back(); wait(300); assert box.count() == 0
         if key == 'recipes':
-            p.locator('#help').click(); wait(200); row.nth(1).click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith('Three handy helpers.'); p.go_back(); wait(300); assert box.count() == 0
+            p.locator('#help').click(); wait(200); row.nth(1).click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith('Two handy helpers.'); p.go_back(); wait(300); assert box.count() == 0
             # the helpers video still has the app's own words
             x("openGroupsPageMenu()"); wait(300)
             for word in ('Two column view', 'Reorder groups', 'Tidy up recipes', 'Suggested groups'): assert p.get_by_text(word, exact=True).count(), word + ' has a new name: change it in pagevideos.js too'

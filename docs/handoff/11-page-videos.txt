@@ -1,6 +1,6 @@
 PAGE VIDEOS ("See what this page does"), O57 and O58. How to change them by hand, without Claude.
 
-Every main page has a short moving picture: Meals, Recipes, Groceries, a recipe's own page, Kitchen notes, Ask AI. Recipes has a second one, "See three handy helpers" (helpers in pagevideos.js; its row's name is in pagevideo.js, pageVideoName). Smorgas Chored and Smorgas Today have theirs in the task-planner repository (its own pagevideos.js, same instructions).
+Every main page has a short moving picture: Meals, Recipes, Groceries, a recipe's own page, Kitchen notes, Ask AI. Recipes has a second one, "See two handy helpers" (helpers in pagevideos.js; its row's name is in pagevideo.js, pageVideoName). Smorgas Chored and Smorgas Today have theirs in the task-planner repository (its own pagevideos.js, same instructions).
 They are not video files. The app draws them, so changing a word is changing a line of text. All words and scenes are in ONE file: pagevideos.js. Its top explains every part.
 
 WHERE TO CHANGE THEM, in a browser:
