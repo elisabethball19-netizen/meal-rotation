@@ -19824,7 +19824,8 @@ meals:{card:true,
  scenes:[
   {say:['This is','your week.'],secs:1.5},
   {say:['Change','the meal.'],secs:4.4,do:[[.8,'tap','meal',.94,.5],[1.05,'open','meal-open'],[1.9,'tap','change',.35],[2.15,'up','picker'],[3.1,'tap','pick-3',.4],[3.15,'off','pick-1'],[3.15,'on','pick-3'],[3.7,'tap','picked'],[3.75,'down','picker'],[3.85,'hide','now'],[3.85,'show','new']]},
-  {say:['Mark your','favorites.'],secs:2,do:[[.8,'tap','favorite',.4],[.8,'on','favorite'],[.8,'text','favorite-word','Unfavorite']]},
+  /* the second words are for someone who picks every meal: there the app doesn't choose, so nothing comes up more often */
+  {get say(){return appPlansMeals()?['Favorites','come up','more often.']:['Mark your','favorites.']},secs:2.8,do:[[1,'tap','favorite',.4],[1,'on','favorite'],[1,'text','favorite-word','Unfavorite']]},
   {say:['Edit the','grocery list.'],secs:3.5,do:[[.8,'tap','groceries',.4],[1.05,'up','shop'],[2.15,'tap','switch-1'],[2.15,'off','switch-1'],[2.15,'off','item-1'],[2.9,'tap','shopped'],[2.95,'down','shop']]},
   {say:['Add a','side dish.'],secs:2,do:[[.75,'tap','side-add'],[.85,'show','side']]},
   {say:['Open it','and cook.'],secs:3.1,do:[[.8,'tap','new'],[1.05,'go','recipe']]},

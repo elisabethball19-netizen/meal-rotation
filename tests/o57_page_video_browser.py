@@ -48,7 +48,7 @@ def run(browser, name):
     pos = lambda: p.locator('.page-video-line i').evaluate_all("a=>a.map(i=>new DOMMatrix(getComputedStyle(i).transform).a).reduce((s,v)=>s+v,0)")
     a = pos(); wait(400); assert pos() > a; p.get_by_role('button', name='Pause').click(); wait(80); a = pos(); wait(300); assert pos() == a; assert p.get_by_role('button', name='Look around').count() == 0
     p.locator('.pv').click(position={'x': 100, 'y': 400}); wait(400); assert pos() > a
-    wait(16600); assert round(pos(), 3) == 6 and p.get_by_role('button', name='Look around').is_visible(); p.screenshot(path=OUT / f'{app}-end.png')
+    wait(18600); assert round(pos(), 3) == 6 and p.get_by_role('button', name='Look around').is_visible(); p.screenshot(path=OUT / f'{app}-end.png')
     p.get_by_role('button', name='Watch again').click(); wait(500); assert 0 < pos() < 1; p.get_by_role('button', name='Close', exact=True).click(); wait(300); assert box.count() == 0 and card.count() == 0
     assert x('JSON.stringify([meals,mealPlans])') == before
     # nothing moves the page behind, and it can be opened again
