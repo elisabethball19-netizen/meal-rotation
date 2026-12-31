@@ -33,7 +33,7 @@ def run(browser, name):
     pos = lambda: p.locator('.page-video-line i').evaluate_all("a=>a.map(i=>new DOMMatrix(getComputedStyle(i).transform).a).reduce((s,v)=>s+v,0)")
     a = pos(); wait(400); assert pos() > a; p.get_by_role('button', name='Pause').click(); wait(80); a = pos(); wait(300); assert pos() == a; assert p.get_by_role('button', name='Look around').count() == 0
     p.locator('.pv').click(position={'x': 100, 'y': 400}); wait(400); assert pos() > a
-    wait(15500); assert pos() == 3 and p.get_by_role('button', name='Look around').is_visible(); p.screenshot(path=OUT / f'{app}-end.png')
+    wait(16600); assert round(pos(), 3) == 6 and p.get_by_role('button', name='Look around').is_visible(); p.screenshot(path=OUT / f'{app}-end.png')
     p.get_by_role('button', name='Watch again').click(); wait(500); assert 0 < pos() < 1; p.get_by_role('button', name='Close', exact=True).click(); wait(300); assert box.count() == 0 and card.count() == 0
     assert x('JSON.stringify([meals,mealPlans])') == before
     # nothing moves the page behind, and it can be opened again
@@ -49,10 +49,11 @@ def run(browser, name):
             fit = p.evaluate("()=>{const s=document.querySelector('.pv-stage').getBoundingClientRect(),d=document.querySelector('.page-video-dialog>div').getBoundingClientRect();return [s.left>=d.left-1,s.right<=d.right+1,s.bottom<=d.bottom+1,s.height]}"); assert all(fit), (w, h, fit)
             p.screenshot(path=OUT / f'{app}-{"own" if own else "plan"}-{w}.png'); p.go_back(); wait(250)
         p.set_viewport_size({'width': 360, 'height': 740})
-        wide = x("(()=>{const v=pageVideoStage();document.body.append(v.root);const bad=[];for(let t=0;t<v.length;t+=.25){v.render(t);for(const s of v.root.querySelectorAll('.pv-names span,.pv-actions div'))if(getComputedStyle(s).visibility==='visible'&&s.getBoundingClientRect().right>s.closest('.pv-card').getBoundingClientRect().right-(s.closest('.pv-names')?26:0)+1)bad.push([t,s.textContent])}v.root.remove();return bad})()"); assert not wide, wide
+        wide = x("(()=>{const v=pageVideoStage();document.body.append(v.root);const bad=[];for(let t=0;t<v.length;t+=.25){v.render(t);for(const s of v.root.querySelectorAll('.pv-names span,.pv-act'))if(getComputedStyle(s).visibility==='visible'&&s.getBoundingClientRect().right>s.closest('.pv-card').getBoundingClientRect().right-(s.closest('.pv-names')?26:0)+1)bad.push([t,s.textContent])}v.root.remove();return bad})()"); assert not wide, wide
     # the drawn buttons still have the page's own words
     x("mealPlans[0].ownMealsV1=false;expandedPlanCards.clear();render()"); p.locator('#list .meal-actions-toggle').first.click(); wait(200)
-    for word in ('Edit recipe', 'Groceries', 'Change meal', 'Scale'): assert p.locator('#list .plan-card-expanded').first.get_by_role('button', name=word, exact=True).count(), word + ' has a new name: change it in pagevideo.js too'
+    for word in ('Edit recipe', 'Groceries', 'Change meal', 'Scale', 'Empty day', 'Favorite'): assert p.locator('#list .plan-card-expanded').first.get_by_role('button', name=word).count(), word + ' has a new name: change it in pagevideo.js too'
+    p.locator('#list .plan-card-expanded').first.get_by_role('button', name='Groceries', exact=True).click(); wait(400); assert p.get_by_text('Edit groceries', exact=True).count(), 'the groceries window has a new name'; p.go_back(); wait(300)
     for word in ('This week', 'Next week'): assert p.locator('#list [data-meals-tab]', has_text=word).count(), word
     assert not errors, errors; c.close(); print('PASS', name, 'page video', flush=True)
 
