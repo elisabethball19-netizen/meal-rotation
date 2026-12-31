@@ -63,7 +63,7 @@ def run(b, file):
     p.locator('button[aria-label^=Redo]').first.click(); p.wait_for_timeout(700); assert this_week(p) == want and next_week(p) == {'Monday': 'Tomato basil pasta'}
     p.reload(); p.wait_for_timeout(1300); assert this_week(p) == want and p.locator('#onboardingWelcome').count() == 0 and 'could not be' not in p.locator('body').inner_text()
     click(p, 'See shopping list', 700); g = p.locator('body').inner_text(); assert 'ground beef' in g.lower() and 'egg noodles' in g and 'basil' not in g, g[:500]
-    p.locator('[data-destination=top]').click(); p.wait_for_timeout(400); assert p.locator('[data-page-tip=meals-pick-tip]').count() == 1; p.get_by_role('radio', name='Next week').click(); p.wait_for_timeout(500); assert 'Tomato basil pasta' in p.locator('#list').inner_text() and p.locator('#list').inner_text().count('Choose a meal') == 6; shot(p, 'own-next')
+    p.locator('[data-destination=top]').click(); p.wait_for_timeout(400); assert p.locator('#pageVideoCard').count() == 1 and p.locator('[data-page-tip=meals-pick-tip]').count() == 0; p.locator('[data-meals-tab="1"]').click(); p.wait_for_timeout(500); assert 'Tomato basil pasta' in p.locator('#list').inner_text() and p.locator('#list').inner_text().count('Choose a meal') == 6; shot(p, 'own-next')
     # Help and the tutorials fit this way of planning
     p.locator('#help').click(); p.wait_for_timeout(400); t = p.locator('[role=dialog]').last.inner_text(); assert 'Choosing your meals' in t and 'Tap an empty day' in t and 'decided' not in t and 'rotation' not in t.lower(), t; shot(p, 'own-help')
     p.get_by_role('button', name='Choosing your meals').click(); p.wait_for_timeout(900); seen = []
@@ -77,7 +77,7 @@ def run(b, file):
         p.locator('#settings').click(); p.wait_for_timeout(300); d = p.locator('details[data-settings-group=weekdays]')
         if d.get_attribute('open') is None: d.locator('summary').first.click(); p.wait_for_timeout(300)
         return p.locator('.plan-meals-setting input')
-    if p.get_by_role('radio', name='This week').count(): p.get_by_role('radio', name='This week').click(); p.wait_for_timeout(400)
+    if p.locator('[data-meals-tab="0"]').count(): p.locator('[data-meals-tab="0"]').click(); p.wait_for_timeout(400)
     s = settings(p); assert not s.is_checked(); s.click(); p.wait_for_timeout(400); d = p.locator('[aria-modal=true]').last; assert 'Which nights do you cook?' in d.inner_text() and 'come from Dinners' in d.inner_text(); shot(p, 'on-ask')
     d.get_by_label('Plan my meals').click(); assert 'at least one night' in d.inner_text(); d.get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(300); assert plan(p).get('ownMealsV1') and not p.locator('.plan-meals-setting input').is_checked()
     p.locator('.plan-meals-setting input').click(); p.wait_for_timeout(300)

@@ -803,7 +803,7 @@ function maybeOfferMealTour(){
  const d=recipeBulkDialog(appPlansMeals()?'Your week is ready':'You’re all set',null,true);d.overlay.classList.add('tour-offer-dialog');
  const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Want a quick look around? It’s five short cards.';
  const actions=document.createElement('div');actions.className='onboarding-actions';
- actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');startMealTour()}),obButton('Not now','onboarding-link',()=>d.close()));
+ actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');markPageVideoSeen();startMealTour()}),obButton('Not now','onboarding-link',()=>{d.close();render()/* O57: now the page's video card may show */}));
  d.panel.append(copy,actions);return true;
 }
 const TOURS=[['look','A quick look around'],['picked','How your meals are picked'],['cards','What a meal card can do'],['recipe','Cooking from a recipe'],['groceries','Groceries'],['ai','Ask AI']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; a page's own comes first, on Meals the quick look (v974, her check) */

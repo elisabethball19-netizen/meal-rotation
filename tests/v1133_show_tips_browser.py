@@ -15,7 +15,7 @@ def run(browser, name):
     app = name.split('.')[0]
     c, p, errors, _ = sb.open_page(browser, name); p.set_viewport_size({'width': 360, 'height': 740}); p.set_default_timeout(5000); p.on('pageerror', lambda e: errors.append(str(e)))
     x = lambda src: p.evaluate('s=>h1131.x(s)', src); wait = p.wait_for_timeout
-    row = p.locator('.help-tips-row'); tips = p.locator('#list [data-page-tip]:visible')
+    row = p.locator('.help-tips-row:not(.help-video-row)'); x("(()=>{const m=readHiddenTips();m['meals-video']=true;writeHiddenTips(m);render()})()"); tips = p.locator('#list [data-page-tip]:visible')
     def page(key, tab='groups'):
         x("showTop=" + str(key != 'groups').lower() + ";groceryTabActive=" + str(key == 'grocery').lower() + ";aiTabActive=" + str(key == 'ai').lower() + ";allMealsActive=" + str(key == 'all').lower() + ";setRecipesTab('" + tab + "');render()"); wait(200)
     def help_(): p.locator('#help').click(); wait(200)

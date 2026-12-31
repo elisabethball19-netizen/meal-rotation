@@ -4371,6 +4371,31 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 #list.top-summary .plan-card-recipe{align-items:flex-start}#list.top-summary .plan-card-recipe>.recipe-personal-name{align-items:flex-start}
 .plan-meal-card .plan-card-recipe>.meal-actions-toggle{top:calc(18px * var(--meal-text-factor,1) * .65);transform:translateY(-50%)}
 #list .event-day-card>.plan-span-row{align-items:start}.plan-meal-card .plan-card-recipe .week-favorite-watermark{top:calc(18px * var(--meal-text-factor,1) * .65)}.plan-card-recipe .recipe-name-with-timer{align-items:flex-start}.plan-card-recipe .recipe-list-timer{margin-top:calc(18px * var(--meal-text-factor,1) * .65 - 14px)}
+/* O57: the short moving picture of a page (pagevideo.js) */
+.page-video-card.onboarding-hint{align-items:center;margin:8px 0 6px;padding:4px 10px 4px 4px}.page-video-card .onboarding-dismiss{margin:0 -5px 0 0}
+.page-video-open{flex:1;min-width:0;display:flex;align-items:center;gap:11px;min-height:56px;margin:0;padding:4px 8px;border:0;background:none;color:#26332c;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.page-video-open b,.page-video-open small{display:block}.page-video-open b{font-size:calc(16px * var(--meal-text-factor,1));font-weight:600;line-height:1.3}.page-video-open small{font-size:13px;color:#5c6875}
+.page-video-play{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#3f7a5c}.page-video-play svg{width:22px;height:22px;fill:#fff}
+.recipe-timer-dialog.page-video-dialog{padding:0!important;background:#02442c}.recipe-timer-dialog.page-video-dialog>div{position:relative;display:block;width:100%!important;max-width:560px!important;height:100%!important;max-height:none!important;margin:0 auto!important;padding:0!important;border-radius:0!important;overflow:hidden!important;background:#02442c;box-shadow:none}
+.page-video-dialog>div>strong,.page-video-words{position:absolute!important;width:1px;height:1px;margin:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.page-video-bar{position:absolute;z-index:3;left:0;right:0;top:env(safe-area-inset-top,0px);height:52px;display:flex;align-items:center;padding:0 4px 0 16px}.page-video-line{flex:1;display:flex;gap:5px;margin-right:6px}.page-video-line span{flex:1;height:4px;border-radius:2px;background:#02442c33;overflow:hidden}.page-video-line i{display:block;height:100%;border-radius:2px;background:#02442c;transform-origin:0 50%}
+.page-video-dialog .page-video-icon{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:#02442c;font:400 30px/1 system-ui,-apple-system,sans-serif;cursor:pointer}.page-video-icon svg{width:24px;height:24px;fill:currentColor}.page-video-icon:disabled{visibility:hidden}
+.page-video-foot{position:absolute;z-index:3;left:0;right:0;bottom:calc(9% + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;visibility:hidden;transition:opacity .35s ease}.page-video-foot.page-video-done{opacity:1;visibility:visible}
+.page-video-dialog .page-video-foot .onboarding-primary{width:220px;min-height:48px;background:#faf0e6;border-color:#faf0e6;color:#02442c;font-size:17px;font-weight:650}.page-video-dialog .page-video-again{min-height:44px;margin:0;padding:0 18px;border:0;background:none;color:#faf0e6;font:inherit;font-size:16px;cursor:pointer}
+.page-video-dialog:has(.page-video-done) .page-video-line{visibility:hidden}.page-video-dialog:has(.page-video-done) .page-video-icon{color:#faf0e6}
+.pv{position:absolute;inset:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#242424;user-select:none;-webkit-user-select:none}.pv-back{position:absolute;inset:0}
+.pv-stage{position:absolute;left:0;top:calc(52px + env(safe-area-inset-top,0px));width:360px;height:640px;transform-origin:0 0}
+.pv-head{position:absolute;left:24px;top:22px;font-size:39px;line-height:1.08;font-weight:800;letter-spacing:-.035em;color:#02442c;white-space:nowrap}.pv-head span{display:block;overflow:hidden;padding:0 .08em .14em 0;margin-bottom:-.14em}.pv-head i{display:block;font-style:normal}.pv-head.pv-last{left:0;width:360px;top:70px;font-size:52px;text-align:center;color:#faf0e6}
+.pv-phone{position:absolute;left:24px;top:168px;width:312px;height:900px;border:4px solid #141a17;border-radius:30px;background:#fff;overflow:hidden;box-shadow:0 14px 34px #001e1240}.pv-page{position:absolute;inset:0}
+.pv-title{position:absolute;left:14px;top:14px;font-size:18px;font-weight:650;white-space:nowrap}.pv-title span{position:absolute;left:0;top:0}
+.pv-tabs{position:absolute;left:12px;right:12px;top:46px;height:34px;display:flex;gap:4px;border-bottom:1px solid #c9ced4}.pv-tabs b{height:34px;padding:0 13px;border:1px solid #c9ced4;border-radius:9px 9px 0 0;background:#eceef0;color:#4a5563;font-size:14px;font-weight:400;line-height:32px}.pv-tabs .pv-on{border-bottom-color:#fff;background:#fff;color:#242424;font-weight:650}
+.pv-card{position:absolute;left:10px;top:0;width:284px;border-radius:8px;overflow:hidden}.pv-day{position:absolute;left:0;top:0;width:44px;height:52px;border-right:1px solid #56626c24;color:#3c4850;font-size:13px;font-weight:650;line-height:52px;text-align:center;text-transform:uppercase}.pv-what{position:absolute;left:54px;top:8px}.pv-what small{display:block;font-size:9.5px;line-height:13px;letter-spacing:.06em;text-transform:uppercase;color:#4a5563}.pv-names span{position:absolute;left:0;top:14px;font-size:15px;line-height:21px;white-space:nowrap;will-change:transform}.pv-own small{visibility:hidden}.pv-own .pv-names{position:relative;top:-7px}.pv-names .pv-none{color:#7a8590}.pv-arrow{position:absolute;right:7px;top:16px;color:#444}
+.pv-actions{position:absolute;left:54px;top:56px;width:222px;display:grid;grid-template-columns:1.2fr 1fr;font-size:13.5px;color:#444}.pv-actions>div{display:flex;align-items:center;gap:6px;height:33px;white-space:nowrap}.pv-actions .pv-sides{grid-column:1/3;height:34px;margin-top:3px;padding:0 10px;border-radius:8px;background:#ffffff70;color:#242424;justify-content:space-between}
+.pv-actions .pv-side{flex:1;padding-left:10px;font-size:14px}.pv-shade{position:absolute;inset:0;background:#000}.pv-picker{position:absolute;left:12px;top:0;width:280px;height:232px;padding:14px;border-radius:14px;background:#fff;box-shadow:0 8px 24px #0004}.pv-picker strong{display:block;height:28px;font-size:17px;font-weight:650}.pv-group{height:26px;font-size:14px;font-weight:650;color:#3c4850}.pv-row{height:36px;padding:0 10px;border-radius:7px;font-size:15px;line-height:36px}.pv-check{display:grid;place-items:center;height:38px;color:#242424}
+.pv-recipe{position:absolute;inset:0;padding:0 16px;background:#fff}.pv-name{margin:0 0 12px;padding:14px 0 11px;border-bottom:2px solid #e3e7ea;font-size:18px;font-weight:650}.pv-recipe strong,.pv-steps{display:block;margin-bottom:5px;font-size:16px;font-weight:650}.pv-steps{margin-top:12px}.pv-line{font-size:14px;line-height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pv-step{margin-bottom:6px;line-height:19px;white-space:normal}
+.pv-tap{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px;border:2.5px solid #02442c;border-radius:50%;background:#02442c47}
+.pv-goose-box{position:absolute;left:0;top:0;width:0;height:0}.pv-goose{position:absolute;left:-210px;top:-538px;width:430px;height:545px;overflow:visible}
+.help-tips-row:has(+.help-video-row){margin-bottom:0}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
@@ -10073,7 +10098,7 @@ function openHelpModal(){
   if(desc){const d=document.createElement('div');d.className='help-text';d.append(...[].concat(desc));content.append(d)}
   for(const [svg,name,text]of rows||[]){const row=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b');row.className='help-icon-row';b.textContent=name;words.className='help-text';words.append(b,text);row.append(svg,words);content.append(row)}});
  const tours=document.createElement('div'),toursTitle=document.createElement('div');tours.className='help-tours';toursTitle.className='tip-section-name';toursTitle.textContent='Tutorials';tours.append(toursTitle);/* v965 (O35) */
- const own={groups:'picked',grocery:'groceries',ai:'ai'}[page];for(const [key,name]of [...TOURS].sort((a,b)=>(b[0]===own)-(a[0]===own))){const b=document.createElement('button');b.type='button';b.className='help-tour-row';b.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.right+'</svg>';b.firstChild.textContent=key==='picked'&&!plans?'Choosing your meals':name;b.onclick=()=>{overlay.remove();startMealTour(key)};tours.append(b)}content.prepend(tours);{const tips=pageTipsHelpRow(()=>overlay.remove());if(tips)content.prepend(tips)}
+ const own={groups:'picked',grocery:'groceries',ai:'ai'}[page];for(const [key,name]of [...TOURS].sort((a,b)=>(b[0]===own)-(a[0]===own))){const b=document.createElement('button');b.type='button';b.className='help-tour-row';b.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.right+'</svg>';b.firstChild.textContent=key==='picked'&&!plans?'Choosing your meals':name;b.onclick=()=>{overlay.remove();startMealTour(key)};tours.append(b)}content.prepend(tours);{const shut=()=>overlay.remove(),video=pageVideoHelpRow(shut),tips=pageTipsHelpRow(shut);if(video)content.prepend(video);if(tips)content.prepend(tips)}
  box.append(header,content);overlay.append(box);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay)
  }function appDialog(message,initial,kind='confirm',options=[],description='',toggle=null){return new Promise(resolve=>{const shade=document.createElement('div');shade.style.cssText='position:fixed;inset:0;z-index:20000;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px';const panel=document.createElement('div');panel.style.cssText='background:#fff;color:#242424;border-radius:16px;padding:22px;width:100%;max-width:480px;box-shadow:0 12px 36px #0003';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');const heading=document.createElement('div');heading.textContent=message;heading.style.cssText='font-size:19px;font-weight:600;margin-bottom:18px';panel.append(heading);if(description){shade.style.zIndex='36000';shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');shade.setAttribute('aria-label',message);panel.setAttribute('role','presentation');panel.removeAttribute('aria-modal');panel.style.maxHeight='85dvh';panel.style.overflowY='auto';const detail=document.createElement('p');detail.textContent=description;detail.style.cssText='font-size:16px;line-height:1.45;margin:0 0 18px';panel.append(detail);if(kind==='tracking-remove'&&typeof dismissibleTip==='function')dismissibleTip(panel,detail,'needs-adjusting-removal-note')/* v737: the explanation can be closed */}let field=null;if(kind==='prompt'){shade.classList.add('keyboard-pinned');shade.style.alignItems='flex-start';shade.style.paddingTop='64px';/* v820 (S179) */field=document.createElement('input');field.type='text';field.value=initial||'';field.setAttribute('aria-label',message);field.style.cssText='width:100%;border:1px solid #ccc;border-radius:9px;padding:12px;margin-bottom:'+(toggle?'12px':'20px')+';background:#fff;color:#242424';panel.append(field);if(toggle){for(const item of Array.isArray(toggle)?toggle:[toggle]){const label=document.createElement('label');label.className='settings-display-option';label.style.marginBottom='6px';const sw=document.createElement('input');sw.type='checkbox';sw.className='preference-switch';sw.setAttribute('role','switch');sw.checked=item.checked;item.input=sw;label.append(sw,document.createTextNode(item.label));panel.append(label);if(item.hint){const hint=document.createElement('p');hint.className='muted';hint.style.cssText='font-size:13px;margin:0 0 12px';hint.textContent=item.hint;panel.append(hint)}}const spacer=document.createElement('div');spacer.style.height='12px';panel.append(spacer);if(typeof decoratePreferenceSwitches==='function')decoratePreferenceSwitches(panel)}}const actions=document.createElement('div');actions.style.cssText='display:flex;gap:12px;justify-content:center';function btn(label,result){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='smallbtn';b.style.cssText='min-width:100px;padding:11px 20px';b.onclick=()=>{const value=result&&field?field.value:result;shade.remove();resolve(value)};actions.append(b)}if(kind==='yesnocancel'){
   actions.className='meal-unified-actions';
@@ -19399,7 +19424,7 @@ function maybeOfferMealTour(){
  const d=recipeBulkDialog(appPlansMeals()?'Your week is ready':'You’re all set',null,true);d.overlay.classList.add('tour-offer-dialog');
  const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Want a quick look around? It’s five short cards.';
  const actions=document.createElement('div');actions.className='onboarding-actions';
- actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');startMealTour()}),obButton('Not now','onboarding-link',()=>d.close()));
+ actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');markPageVideoSeen();startMealTour()}),obButton('Not now','onboarding-link',()=>{d.close();render()/* O57: now the page's video card may show */}));
  d.panel.append(copy,actions);return true;
 }
 const TOURS=[['look','A quick look around'],['picked','How your meals are picked'],['cards','What a meal card can do'],['recipe','Cooking from a recipe'],['groceries','Groceries'],['ai','Ask AI']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; a page's own comes first, on Meals the quick look (v974, her check) */
@@ -19731,6 +19756,100 @@ function dismissOnboardingHint(){
  onboardingHintDismissed=true;
  try{testStorage.setItem(ONBOARDING_DISMISSED_KEY,'true')}catch(_){/* Keep it dismissed in this tab if storage is unavailable. */}
  document.getElementById('onboardingHint')?.remove();
+}
+/* O57: "See what this page does", a short moving picture of a page's main features, with captions and no sound. Drawn here instead of being a video file, so it works
+   offline and changes with the app: the day colors, the icons and the recipe are the app's own. The words on the drawn buttons are copies: when a button on the page
+   gets another name or place, change it here too. pageVideoStage(key).render(seconds) draws any moment, which is also how the video file for friends is made.
+   The same text is in meal-rotation-test.html. */
+const PAGE_VIDEO_TIP='meals-video',PAGE_VIDEO_GOOSE='<svg class="pv-goose" viewBox="40 -90 430 545" aria-hidden="true"><path d="M212 404v44h26M278 404v44h26" stroke="#f4a04c" stroke-width="14" stroke-linecap="round" fill="none"/><path d="M394 84Q434 92 450 112Q426 128 388 128Z" fill="#f4a04c" stroke="#f4a04c" stroke-width="6" stroke-linejoin="round"/><path d="M70 238C112 278 180 262 226 262C280 262 294 226 291 170C288 104 300 56 347 56C383 56 400 80 398 106C396 130 372 142 364 162C356 192 374 240 382 284C398 366 332 414 242 414C144 414 74 338 70 238Z" fill="#faf0e6"/><ellipse class="pv-eye" cx="358" cy="102" rx="10.5" ry="10.5" fill="#02442c"/><path class="pv-wing" d="M128 300C160 352 232 362 276 312" fill="none" stroke="#dccdbb" stroke-width="12" stroke-linecap="round"/><g class="pv-hat"><g transform="translate(340 66) rotate(-8) scale(1.05)"><path d="M-46 8V-34C-84 -36 -92 -92 -50 -100C-40 -136 34 -138 46 -102C90 -98 86 -38 48 -34V8Q0 20 -46 8Z" fill="#fff" stroke="#02442c" stroke-width="9" stroke-linejoin="round"/><path d="M-46 -20Q0 -8 48 -20V8Q0 20 -46 8Z" fill="#fbaabb"/><path d="M-18 -50V-72M18 -50V-72" stroke="#d9d5cd" stroke-width="8" stroke-linecap="round"/></g></g></svg>';
+/* group, this week, next week */
+const PAGE_VIDEO_WEEK=[['Pasta','Tomato basil pasta','Spaghetti with meat sauce'],['Tacos','Fish stick tacos','Ground beef tacos'],['Soup','Turkey and bean chili','Chicken noodle soup'],['Stir-fry','Beef and snap pea stir-fry','Shrimp stir-fry with noodles'],['Pizza','Barbecue chicken pizza','Pepperoni pizza'],['Burgers','Turkey burgers','Classic cheeseburgers'],['Grill','Grilled chicken with corn','Grilled steak and potatoes']],PAGE_VIDEO_PICK='Potato and corn chowder';
+function pageVideoStage(){
+ const plans=appPlansMeals(),days=orderedDays(),el=(cls,html='',parent=null)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;parent?.append(d);return d};
+ const icon=(type,size=18)=>'<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(appIconSvg[type]||'')+'</svg>',arrow='<svg class="pv-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+ const root=el('pv'),backs=['#f59db0','#86cdb4','#9dbcf0','#02442c'].map(color=>{const b=el('pv-back','',root);b.style.background=color;return b}),stage=el('pv-stage','',root);
+ const heads=[plans?['Your recipes','take turns.']:['You choose','every meal.'],plans?['Not tonight?','Change it.']:['Tap the arrow','to do more.'],['Tap a name','to cook it.'],['Your turn!']].map((lines,i)=>{const h=el('pv-head'+(i===3?' pv-last':''),lines.map(line=>'<span><i>'+line+'</i></span>').join(''),stage);return h});
+ const phone=el('pv-phone','',stage),page=el('pv-page','',phone);
+ const title=el('pv-title','<span>This Week’s Dinners</span><span>Next Week’s Dinners</span>',page),tabs=el('pv-tabs','<b>This week</b><b>Next week</b>',page);
+ const cards=PAGE_VIDEO_WEEK.map(([group,now,next],i)=>{
+  const card=el('pv-card','<div class="pv-day">'+days[i].slice(0,3)+'</div><div class="pv-what"><small>'+group+'</small><div class="pv-names"><span>'+now+'</span><span>'+next+'</span><span>'+PAGE_VIDEO_PICK+'</span><span class="pv-none">Choose a meal</span></div></div>'+arrow,page);card.style.background=colorForDay(days[i]);
+  if(!plans)card.classList.add('pv-own');if(i===2)el('pv-actions',[['rename','Edit recipe'],['grocery','Groceries'],['shuffle','Change meal'],['scale','Scale']].map(([type,name])=>'<div>'+icon(type)+name+'</div>').join('')+'<div class="pv-sides"><b>Sides</b><span class="pv-side">Garlic bread</span>'+icon('add')+'</div>',card);
+  return card});
+ const shade=el('pv-shade','',phone),picker=el('pv-picker','<strong>Choose '+days[2]+'’s meal</strong><div class="pv-group">Soup</div>'+['Turkey and bean chili','Chicken noodle soup',PAGE_VIDEO_PICK].map(name=>'<div class="pv-row">'+name+'</div>').join('')+'<div class="pv-check"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg></div>',phone),rows=[...picker.querySelectorAll('.pv-row')];
+ const starter=Object.values(SETUP_STARTERS).flat().find(r=>r[0]===PAGE_VIDEO_PICK),recipe=el('pv-recipe','<div class="pv-name">'+PAGE_VIDEO_PICK+'</div><strong>Ingredients</strong>',phone),lines=starter[4].split('|').slice(0,6).map(text=>{const d=el('pv-line','',recipe);d.textContent=text;return d});
+ lines.push(el('pv-steps','Steps',recipe));starter[5].split('|').slice(0,3).forEach((text,i)=>{const d=el('pv-line pv-step','',recipe);d.textContent=i+1+'. '+text;lines.push(d)});
+ const tap=el('pv-tap','',phone),goose=el('pv-goose-box',PAGE_VIDEO_GOOSE,stage),part=q=>goose.querySelector(q);
+ const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,d)=>cl((t-a)/d),mix=(a,b,p)=>a+(b-a)*p,out=p=>1-(1-p)**4,io=p=>p<.5?8*p**4:1-(-2*p+2)**4/2,back=p=>1+2.4*(p-1)**3+1.4*(p-1)**2,show=(e,o)=>{e.style.opacity=o;e.style.visibility=o>0?'visible':'hidden'};
+ /* the three scenes and the end start here; every tap has its moment and its spot on the phone */
+ const S=[0,5,10.4,13.6],LENGTH=15.6,TOP=92,STEP=58,OPEN=116,cardTop=i=>TOP+i*STEP,pickTop=196;
+ const taps=plans?[[2.3,184,62]]:[[1.7,130,cardTop(2)+32],[2.9,120,pickTop+158],[3.6,156,pickTop+195]];
+ taps.push([6,276,cardTop(2)+27],...(plans?[[7.1,104,cardTop(2)+105],[8.4,120,pickTop+158],[9.1,156,pickTop+195]]:[[7.8,264,cardTop(2)+142]]),[11.2,130,cardTop(2)+32]);
+ const hops=[.7,...(plans?[2.7]:[4]),4.9,plans?9.45:8.1,10.3,11.8];
+ const render=t=>{
+  t=cl(t,0,LENGTH);
+  backs.forEach((b,i)=>{const p=i?out(seg(t,S[i]-.1,.55)):1;b.style.clipPath='inset('+(1-p)*100+'% 0 0 0)';b.style.visibility=p>0?'visible':'hidden'});
+  heads.forEach((h,i)=>{const from=S[i]+(i?.15:.1),to=i<3?S[i+1]:99,on=t>=from&&t<to;h.style.visibility=on?'visible':'hidden';if(on)h.querySelectorAll('i').forEach((l,j)=>{const p=out(seg(t,from+j*.09,.5)),q=seg(t,to-.22,.22)**3;l.style.transform='translateY('+((1-p)*112-q*112)+'%)'})});
+  /* phone */const rise=out(seg(t,0,.7)),drop=seg(t,S[3]-.15,.45)**3;phone.style.transform='translateY('+((1-rise)*520+drop*560)+'px)';
+  /* what the page shows */
+  const second=t>=S[1]-.05,next=plans?io(seg(t,2.35,.35))*(1-io(seg(t,S[1]-.1,.4))):0;show(title.children[0],1-next);show(title.children[1],next);
+  [...tabs.children].forEach((b,i)=>b.classList.toggle('pv-on',(next>.5)===!!i));
+  const open=io(seg(t,6.05,.45))*(1-io(seg(t,9.2,.4))),picked=plans?io(seg(t,9.3,.4)):1,filled=plans?1:io(seg(t,3.8,.4));
+  cards.forEach((card,i)=>{
+   const p=out(seg(t,.35+i*.08,.6)),turn=plans?io(seg(t,2.45+i*.12,.4))*(1-io(seg(t,S[1]-.1+i*.03,.35))):0;
+   card.style.transform='translate('+(1-p)*330+'px,'+(cardTop(i)+(i>2?open*OPEN:0))+'px)';card.style.height=52+(i===2?open*OPEN:0)+'px';
+   const [now,later,pick,none]=card.querySelector('.pv-names').children,set=(e,y,o)=>{e.style.transform='translateY('+y+'px)';show(e,o)},change=i===2?picked:0,empty=i===2?1-filled:0;
+   set(now,-9*(turn+change),cl(1-2*(turn+change)));set(later,9*(1-turn),cl(2*turn-1));set(pick,9*(1-change*(1-empty)),cl(2*change*(1-empty)-1));set(none,-9*(1-empty),cl(2*empty-1));
+   card.querySelector('.pv-arrow').style.transform='rotate('+(i===2?open*180:0)+'deg)';const actions=card.querySelector('.pv-actions');if(actions){show(actions,open);show(actions.querySelector('.pv-side'),plans?0:io(seg(t,7.9,.35))*open)}});
+  /* the window that changes a meal; for someone who picks every meal it fills an empty day in the first scene */
+  const moments=plans?[7.15,8.45,9.15]:[1.75,2.95,3.65];let up=0,chosen=0;{const [a,b,c]=moments;if(t>=a&&t<c+.4){up=out(seg(t,a,.4))*(1-io(seg(t,c,.35)));chosen=t>=b?2:plans?0:-1}}
+  show(shade,up*.5);show(picker,cl(up*3));picker.style.transform='translateY('+(pickTop+(1-up)*340)+'px)';rows.forEach((row,i)=>{row.style.background=i===chosen?colorForDay(days[2]):''});
+  /* the recipe */
+  const page3=io(seg(t,11.25,.5));recipe.style.visibility=page3>0?'visible':'hidden';recipe.style.transform='translateX('+(1-page3)*316+'px)';page.style.transform='translateX('+-page3*90+'px)';
+  lines.forEach((line,i)=>{const p=out(seg(t,11.5+i*.07,.4));line.style.opacity=p;line.style.transform='translateY('+(1-p)*14+'px)'});
+  /* the finger */
+  let seen=0;for(const [a,x,y]of taps)if(t>=a-.4&&t<a+.35){const i=out(seg(t,a-.4,.3)),o=seg(t,a+.08,.25),press=Math.sin(Math.PI*seg(t,a-.08,.2));seen=i*(1-o);tap.style.transform='translate('+x+'px,'+y+'px) scale('+(1.5-.5*i)*(1-.25*press)*(1+o*.7)+')'}show(tap,seen);
+  /* the goose stands on the phone, hops when something happens, and ends in the middle */
+  const end=io(seg(t,S[3]-.2,.7));let hop=0,squash=0;for(const a of [...hops,S[3]+.75]){const p=seg(t,a,.42),l=seg(t,a+.42,.22);if(p>0&&p<1)hop=Math.sin(Math.PI*p);if(l>0&&l<1)squash=Math.sin(Math.PI*l)}
+  const come=back(seg(t,.55,.5)),bob=Math.sin(t*Math.PI*2)*.012,size=mix(.2,.44,end);
+  goose.style.visibility=t>.55?'visible':'hidden';goose.style.transform='translate('+mix(292,176,end)+'px,'+(mix(168,420,end)-hop*22)+'px) scale('+size*(1+.07*squash-.03*hop)+','+size*come*(1-.1*squash+.05*hop+bob)+')';
+  part('.pv-hat').setAttribute('transform','translate(0 '+(-hop*26+squash*5)+') rotate('+hop*-6+' 340 60)');part('.pv-wing').setAttribute('transform','rotate('+-hop*26+' 270 312)');part('.pv-eye').setAttribute('ry',[1.6,3.9,6.6,8,10.9,12.7,14.9].some(a=>t>=a&&t<a+.13)?1.5:10.5);
+ };
+ render(0);return {root,stage,render,length:LENGTH,scenes:S};
+}
+function pageVideoSeen(){return pageTipHidden(PAGE_VIDEO_TIP)}
+function markPageVideoSeen(){const map=readHiddenTips();if(!map[PAGE_VIDEO_TIP]){map[PAGE_VIDEO_TIP]=true;writeHiddenTips(map)}document.getElementById('pageVideoCard')?.remove()}
+/* the card on Meals, once: after setup's own questions, and in place of the page's text tip, so there is one thing to read at a time */
+function appendPageVideoCard(list){
+ if(pageVideoSeen()||!(appPlansMeals()?tourHasMeals():meals.some(m=>m.cat&&m.cat!=='Sides')))return false;
+ try{if(testStorage.getItem(TOUR_OFFER_KEY)==='pending')return false}catch(_){}
+ const card=document.createElement('aside');card.id='pageVideoCard';card.className='onboarding-hint page-video-card';
+ const go=document.createElement('button');go.type='button';go.className='page-video-open';go.innerHTML='<span class="page-video-play">'+pageVideoIcon('play')+'</span><span><b>See what this page does</b><small>15 seconds, no sound</small></span>';go.onclick=openPageVideo;
+ const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Hide this');close.textContent='×';close.onclick=markPageVideoSeen;
+ card.append(go,close);list.append(card);return true;
+}
+function pageVideoIcon(kind){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(kind==='play'?'<path d="M8 5.5v13l10.5-6.5z"/>':'<path d="M8 5h3v14H8zM13.5 5h3v14h-3z"/>')+'</svg>'}
+/* the row under the ?, on Meals only for now */
+function pageVideoHelpRow(closeHelp){
+ if(currentTipsPage()!=='meals')return null;
+ const b=document.createElement('button');b.type='button';b.className='help-tour-row help-tips-row help-video-row';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg><span>See what this page does</span>';b.onclick=()=>{closeHelp();openPageVideo()};return b;
+}
+function openPageVideo(){
+ if(document.querySelector('.page-video-dialog'))return;
+ const d=recipeBulkDialog('See what this page does',()=>document.getElementById('help'),true),video=pageVideoStage(),bar=document.createElement('div'),foot=document.createElement('div');d.overlay.classList.add('page-video-dialog');
+ markPageVideoSeen();
+ const button=(cls,label,html,act)=>{const b=document.createElement('button');b.type='button';b.className=cls;if(label)b.setAttribute('aria-label',label);b.innerHTML=html;b.onclick=act;return b};
+ const parts=video.scenes.slice(0,3).map(()=>{const s=document.createElement('span');s.append(document.createElement('i'));return s}),line=document.createElement('div');line.className='page-video-line';line.append(...parts);
+ const toggle=button('page-video-icon','Pause',pageVideoIcon('pause'),()=>play(!playing)),close=button('page-video-icon page-video-close','Close','×',()=>d.close());bar.className='page-video-bar';bar.append(line,toggle,close);
+ foot.className='page-video-foot';foot.append(button('onboarding-primary','','Look around',()=>d.close()),button('page-video-again','','Watch again',()=>{time=0;play(true);toggle.focus({preventScroll:true})}));
+ const words=document.createElement('p');words.className='page-video-words';words.textContent=[...video.stage.querySelectorAll('.pv-head')].slice(0,3).map(h=>[...h.querySelectorAll('i')].map(i=>i.textContent).join(' ')).join(' ');video.root.setAttribute('aria-hidden','true');
+ d.panel.append(words,video.root,bar,foot);
+ let time=0,playing=true,last=0;
+ const fit=()=>{const box=video.root.getBoundingClientRect(),scale=Math.min(box.width/360,(box.height-52)/640);video.stage.style.transform='translateX('+(box.width-360*scale)/2+'px) scale('+scale+')'};
+ const draw=()=>{video.render(time);parts.forEach((s,i)=>{const from=video.scenes[i],to=video.scenes[i+1];s.firstChild.style.transform='scaleX('+Math.max(0,Math.min(1,(time-from)/(to-from)))+')'});const done=time>=video.length-1;foot.classList.toggle('page-video-done',done);foot.inert=!done;toggle.disabled=time>=video.length};
+ const frame=now=>{if(!playing||!d.overlay.isConnected)return;/* a pause of the phone never skips ahead */time=Math.min(video.length,time+Math.min(100,now-(last||now))/1000);last=now;draw();if(time<video.length)requestAnimationFrame(frame);else playing=false};
+ const play=on=>{playing=on;toggle.setAttribute('aria-label',on?'Pause':'Play');toggle.innerHTML=pageVideoIcon(on?'pause':'play');if(on){last=0;requestAnimationFrame(frame)}};
+ video.root.onclick=()=>{if(time<video.length)play(!playing)};new ResizeObserver(fit).observe(video.root);
+ fit();draw();play(true);toggle.focus({preventScroll:true});
 }
 function appendOnboardingHint(parent){
  if(onboardingHintDismissed||!meals.length||allMealsActive||groceryTabActive)return;
@@ -20444,7 +20563,7 @@ function renderList(options={}){closeFinishedAiFinds();mealSlotDragCleanup?.();m
  if(!allMealsActive&&!groceryTabActive&&rotationWeekOffset){renderRotationWeekPreview(list);addFloatingViewButtons();return;}
  if(groceryTabActive){renderGroceryViewToolbar(list);renderMasterGroceryTab(list);addFloatingViewButtons();return;}
 const topControls=document.createElement('div');topControls.className='top-controls';appendMealPlanSettingsGear(topControls);list.append(topControls);placeViewToolbar(topControls);
-if(!allMealsActive&&!groceryTabActive){const setup=appendSetupBanner(list);if(!setup&&typeof appendMealsTip==='function')appendMealsTip(list);/* v839 (O27) */if(!meals.length&&!setup&&!setupStage())appendFirstRecipePrompt(list)}
+if(!allMealsActive&&!groceryTabActive){const setup=appendSetupBanner(list);if(!setup&&!appendPageVideoCard(list)&&typeof appendMealsTip==='function')appendMealsTip(list);/* v839 (O27) */if(!meals.length&&!setup&&!setupStage())appendFirstRecipePrompt(list)}
 if(!allMealsActive&&!groceryTabActive)appendRotationSetupPrompt(list);
 appendMealPlanSettingsPanel(list);
 if(allMealsActive){renderAllMealsOverview(list);addFloatingViewButtons();return;}

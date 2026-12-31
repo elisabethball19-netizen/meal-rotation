@@ -78,7 +78,7 @@ def run(b, base, name):
     shot('5-picker'); p.locator('.weekday-meal-picker').get_by_label('Cancel', exact=False).first.click(); p.wait_for_timeout(250); assert 'Fri' not in week()
     pick('Friday', 'Unpinned paused lasagna'); assert week()['Fri'] == 'Unpinned paused lasagna'; undo(); assert 'Fri' not in week(); redo(); assert week()['Fri'] == 'Unpinned paused lasagna'
     # --- S383: the hint has no link; the calendar at the top picks several days (today to the end of the week); days with a meal show it
-    tip = p.locator('[data-page-tip=meals-pick-tip]'); assert ' '.join(tip.inner_text().replace('\u00d7', '').split()) == 'Tap an empty day to choose a meal. Tap a meal\u2019s name to open its recipe.', tip.inner_text()
+    p.locator('#pageVideoCard').get_by_role('button', name='Hide this').click(); ev('render()'); tip = p.locator('[data-page-tip=meals-pick-tip]'); assert ' '.join(tip.inner_text().replace('\u00d7', '').split()) == 'Tap an empty day to choose a meal. Tap a meal\u2019s name to open its recipe.', tip.inner_text()
     assert tip.locator('button').count() == 1 and p.get_by_text('pick several days').count() == 0; tip.scroll_into_view_if_needed(); shot('6-tip')
     p.locator('.plan-ahead-open').first.click(); p.get_by_label('Open calendar').click()
     for d in ('2026-12-23', '2026-12-27'): p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
