@@ -20382,7 +20382,7 @@ function openMealSlotManager(planId){
  const remove=document.createElement('button');remove.type='button';setIconButton(remove,'delete','Delete meal');remove.disabled=mealPlans.length<2;remove.onclick=()=>{const name=plan.name;snapshot();saveActiveMealPlan();mealPlans=mealPlans.filter(p=>p.id!==planId);d.close();if(activePlanId===planId)loadMealPlan(mealPlans[0].id);else{saveActiveMealPlan();renderList()}showServingUndoToast(name+' deleted. Recipes are kept.')};
  const close=document.createElement('button');close.type='button';setIconButton(close,'cancel','Cancel');close.onclick=d.close;actions.append(save,remove,close);d.panel.append(field,position,actions);close.focus({preventScroll:true});
 }
-let mealSlotSuppressClickUntil=0;
+let mealSlotDragCleanup=null,mealSlotSuppressClickUntil=0;
 /* the Shopping List's store tabs (O47): hold to edit, hold and drag to reorder. A tab is [data-tab=id]; ids() = the saved order, save(ids) keeps a new one */
 function bindTabGestures(button,id,bar,{ids:savedIds,save,manage,redraw}){
  let press=null,frame=0,events=null;
@@ -20411,7 +20411,7 @@ function bindTabGestures(button,id,bar,{ids:savedIds,save,manage,redraw}){
  const abort=()=>finish(null,true),hidden=()=>{if(document.hidden)abort()};window.addEventListener('blur',abort);document.addEventListener('visibilitychange',hidden);const previous=mealSlotDragCleanup;mealSlotDragCleanup=()=>{previous?.();window.removeEventListener('blur',abort);document.removeEventListener('visibilitychange',hidden);reset()};
 }
 
-function renderList(options={}){closeFinishedAiFinds();if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();
+function renderList(options={}){closeFinishedAiFinds();mealSlotDragCleanup?.();mealSlotDragCleanup=null;if(recipeBulkMode&&(showTop||editId!==null))endRecipeBulk();masterGroupDragCleanup?.();masterGroupDragCleanup=null;if(!options.readOnly)reconcileActiveLinkedMeals();rememberCurrentView();
  if(isOnboardingZeroState()){renderOnboardingWelcome();return}
  if(lowerSettingsVisible){
   const old=document.getElementById('planSettingsPanel');

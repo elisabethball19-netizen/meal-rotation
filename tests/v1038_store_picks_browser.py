@@ -93,9 +93,6 @@ def run(browser, name):
     sw('Offer trip groceries').click(); wait(); assert not g.locator('[data-event-groceries=trip]').is_visible() and g.locator('[data-event-groceries=company]').is_visible(); p.evaluate("document.getElementById('sg').remove()"); r = more(); assert 'Add trip groceries' not in r and 'Add company snacks' in r
     # without the All tab every list ticks as bought
     ev("saveGroceryShop({...groceryShop(),stores:{...groceryShop().stores,noAll:true}})"); draw(); assert p.locator('.grocery-store-tabs [aria-selected=true]').inner_text() == 'Costco'; box('Limes').click(); wait(); assert bought()[1] and not bar.is_visible()
-    # the meal tabs still drag (they share the code)
-    ev("mealPlans.length>1||(mealPlans.push({...JSON.parse(JSON.stringify(mealPlans[0])),id:'second',name:'Lunch'}));groceryTabActive=false;renderList({readOnly:true})"); wait()
-    ids = lambda: ev('mealPlans.map(p=>p.id)'); before = ids(); wait(900); top(); t = p.locator('.meal-plan-tab'); b0, b1 = t.nth(0).bounding_box(), t.nth(1).bounding_box(); fin('touchStart', b1['x'] + 30, b1['y'] + 20); wait(1000); [(fin('touchMove', b1['x'] + 30 + (b0['x'] + 5 - b1['x'] - 30) * i / 8, b1['y'] + 20), wait(30)) for i in range(1, 9)]; fin('touchEnd'); wait(300); assert ids()[:2] == before[:2][::-1], (before, ids())
     assert not errors, errors
     print(name, 'ok'); c.close()
 

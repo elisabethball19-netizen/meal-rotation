@@ -76,7 +76,8 @@ def run(browser, name):
     # reload keeps it off; the three dots put it back, with Undo; the row is only there when something is off
     more = p.get_by_role('button', name='More grocery options'); back = p.get_by_role('button', name='Put back removed items', exact=True)
     more.click(); wait(); assert not back.count(); p.get_by_role('button', name='Close grocery options').click(); wait(1200)
-    hold(item(first)); trash().click(); wait(); p.reload(); wait(600); draw(); assert first not in names()
+    hold(item(first)); trash().click(); wait(); ev("%s.setItem('mealRotationShowPlanTabsV1','false')" % st)  # the fixture hides its second meal only in memory
+    p.reload(); wait(600); draw(); assert first not in names()
     more.click(); wait(); shot('menu'); back.click(); wait(400); assert names() == before and note().count()==0; undo(); assert first not in names(); redo(); assert names() == before
     ev("%s.removeItem('mealRotationGroceryRemovedV1')" % st)
 

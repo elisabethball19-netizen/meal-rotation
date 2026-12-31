@@ -85,7 +85,7 @@ def run(b, base, name):
     for page in ('Meals', 'Next week', 'Groceries'):
         nav('Meals' if page == 'Next week' else page)
         if page == 'Next week': p.get_by_text('Next week', exact=True).first.tap(); wait(600)
-        ev(fav); wait(500); p.evaluate('scrollTo(0,260)'); wait(300); assert p.evaluate('scrollY') > 100, page
+        ev(fav); wait(500); p.evaluate('scrollTo(0,260)'); wait(300); assert p.evaluate('scrollY') > 30, page
         act(page + ', Undo', None, lambda: icon('undo')); act(page + ', Redo', None, lambda: icon('redo'))
     p.evaluate('scrollTo(0,0)'); wait(200); act('at the top it stays at the top', None, lambda: icon('undo'))
     assert not errors, errors

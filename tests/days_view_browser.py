@@ -20,7 +20,7 @@ sb.fixture.HOOK += '''window.days={
   const m=meals.find(x=>x.id===2);m.makeAheadTasks=[{id:'defrost1',description:'Defrost chuck roast',daysBefore:1}];
   makeAheadDisplayPrefs.showMakeAheadReminders=true;persist();saveActiveMealPlan();
  },
- open:()=>{showTop=true;groceryTabActive=false;aiTabActive=false;allMealsActive=true;showMealPlanTabs=true;rotationWeekOffset=1;render()},
+ open:()=>{showTop=true;groceryTabActive=false;aiTabActive=false;allMealsActive=true;showMealPlanTabs=true;setWeekMenu(true);rotationWeekOffset=1;render()},
  showDone:on=>{makeAheadDisplayPrefs.showCompletedToday=on;render()},
  checks:()=>mealPlans.flatMap(p=>Object.entries(p.makeAheadChecks||{}).filter(([k,v])=>v).map(([k])=>k)).length
 };'''

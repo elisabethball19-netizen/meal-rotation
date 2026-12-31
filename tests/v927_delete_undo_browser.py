@@ -35,7 +35,7 @@ def run(b, name):
     for target in ("'p927'", 'mealPlans[0].id'):
         before = ev('JSON.stringify([mealPlans.map(p=>p.id),activePlanId])'); count = ev('mealPlans.length')
         ev('openMealSlotManager(%s)' % target); p.wait_for_timeout(200)
-        p.locator('[aria-label="Delete meal slot"]').click(); on_top('slot'); assert not asks() and ev('mealPlans.length') == count - 1
+        p.locator('[aria-label="Delete meal"]').click(); on_top('slot'); assert not asks() and ev('mealPlans.length') == count - 1
         undo(); assert ev('JSON.stringify([mealPlans.map(p=>p.id),activePlanId])') == before, 'meal slot and active slot back'
 
     # Needs Adjusting, from its own window

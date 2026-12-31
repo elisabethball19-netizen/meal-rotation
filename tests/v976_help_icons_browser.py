@@ -23,7 +23,7 @@ def run(browser, name):
     def close(): p.locator('[aria-label=Close]').last.click(); wait(200); assert p.locator('.help-heading').count() == 0
     for ai, tabs in ((True, True), (False, False), (True, False)):
         p.evaluate("([t,v])=>h976.x(t+\".setItem(AI_FEATURES_KEY,'\"+v+\"')\")", ['testStorage' if 'test' in name else 'localStorage', 'on' if ai else 'off'])
-        x("showMealPlanTabs=" + str(tabs).lower() + ";if(mealPlans.length<2)mealPlans.push({...JSON.parse(JSON.stringify(mealPlans[0])),id:'h976',name:'Lunch'});expandedPlanCards.clear();0"); page('top')
+        x("showMealPlanTabs=" + str(tabs).lower() + ";setWeekMenu(" + str(tabs).lower() + ");if(mealPlans.length<2)mealPlans.push({...JSON.parse(JSON.stringify(mealPlans[0])),id:'h976',name:'Lunch'});expandedPlanCards.clear();0"); page('top')
         p.locator('.meal-actions-toggle:visible').first.click(); wait(400)
         real = dict(p.evaluate("(()=>{const shape=" + SHAPE + ";return [...document.querySelectorAll('.plan-card-expanded .meal-inline-action')].map(b=>[b.textContent.trim().replace('Unfavorite','Favorite'),shape(b.querySelector('svg'))])})()"))
         real['Sides'] = p.evaluate("(" + SHAPE + ")(document.querySelector('.plan-card-expanded [aria-label=\"Add side\"] svg'))")
@@ -33,7 +33,7 @@ def run(browser, name):
         assert ('Menu' in dict(low)) == tabs and ('Ask AI' in dict(low)) == ai and ('Ask AI' in dict(meal)) == ai
         assert set(dict(meal)) == set(real), (set(dict(meal)), set(real))
         for k, v in meal: assert v == real[k], (k, v, real[k])
-        text = box.inner_text(); assert ('Turn on Show Ask AI' in text) == (not ai) and ('Hold a tab' in text) == tabs and 'What you’re having each day, this week and next.' in text and 'chevron' not in text
+        text = box.inner_text(); assert ('Turn on Show Ask AI' in text) == (not ai) and 'Tap the title' in text and 'What you’re having each day, this week and next.' in text and 'chevron' not in text
         for width in (360, 320):
             p.set_viewport_size({'width': width, 'height': 740}); wait(100)
             assert p.evaluate("(()=>{const c=document.querySelector('.help-heading').parentElement;return c.scrollWidth<=c.clientWidth&&[...c.querySelectorAll('.help-icon-row')].every(r=>r.querySelector('svg').getBoundingClientRect().width===22)})()"), width

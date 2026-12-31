@@ -27,9 +27,9 @@ def run(browser, name):
         assert row.count() == 1 and row.is_disabled() and row.evaluate('e=>e.parentElement.firstElementChild===e'), (key, tab); close()
         while tips.count(): tips.first.get_by_role('button', name='Hide this tip').click(); wait(80)
         no_icon(); help_(); assert row.is_enabled() and row.inner_text() == 'Show tips for this page'; p.screenshot(path=OUT / f'{app}-{key}-{tab}.png'); close()
-    x("showMealPlanTabs=true;if(mealPlans.length<2)mealPlans.push({...JSON.parse(JSON.stringify(mealPlans[0])),id:'h1131',name:'Lunch'});0")
+    x("showMealPlanTabs=true;setWeekMenu(true);if(mealPlans.length<2)mealPlans.push({...JSON.parse(JSON.stringify(mealPlans[0])),id:'h1131',name:'Lunch'});0")
     for key, tab in (('all', 'groups'), ('groups', 'all'), ('ai', 'groups')): page(key, tab); help_(); assert row.count() == 0, (key, tab); close()
-    x('showMealPlanTabs=false;mealPlans.length=1;0')
+    x('showMealPlanTabs=false;setWeekMenu(null);mealPlans.length=1;0')
     # one page at a time, and it stays
     for i, (key, tab) in enumerate(pages):
         page(key, tab); assert tips.count() == 0, (key, tab, 'came back too early'); p.evaluate('scrollTo(0,300)'); help_(); row.click(); wait(300)

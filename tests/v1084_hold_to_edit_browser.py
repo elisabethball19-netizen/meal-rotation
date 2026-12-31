@@ -72,7 +72,7 @@ def run(browser, name):
     edits(p.locator('.planned-ahead-card .plan-span-name').nth(1), ev("meals.find(m=>m.id===3).name"), 'planned recipe'); hold(p.locator('.planned-ahead-title').first); assert top(), 'the card name opens its window'; print('  planned card:', top()); leave()
 
     # ---- Menu page
-    ev("showTop=true;allMealsActive=true;aiTabActive=false;groceryTabActive=false;showMealPlanTabs=true;render()"); wait(400)
+    ev("showTop=true;allMealsActive=true;aiTabActive=false;groceryTabActive=false;showMealPlanTabs=true;setWeekMenu(true);render()"); wait(400)
     closed = p.locator('.days-collapsible:not([open])>summary', has=p.locator('.days-summary', has_text='Green vegetables')).first; edits(closed, 'Green vegetables', 'closed Menu day', keep='menu-day-held')
     ev("document.querySelectorAll('.days-collapsible').forEach(d=>d.open=true)"); wait()
     m = p.locator('.days-mealname:visible'); assert m.count(), 'Menu lists meals'; edits(m.first, m.first.inner_text(), 'Menu page', keep='menu-held')

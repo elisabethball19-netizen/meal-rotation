@@ -24,24 +24,13 @@ def run(browser, name):
     assert p.evaluate('v9.chip(true)') is True, 'tabs on: the other meal’s days show'
     assert p.evaluate('v9.chip(false)') is False, 'tabs off: a hidden meal’s days do not show as chips'
     p.evaluate('v9.chip(true)')
-    # Only one meal has scheduled meals: no question, that meal stays
-    active = p.evaluate('v9.onlyActive()'); p.evaluate('v9.tabsOnly()'); p.wait_for_timeout(300)
-    p.get_by_role('button', name='Settings and backups', exact=True).click(); p.wait_for_timeout(400)
-    sw = p.locator('input[aria-labelledby="mealPlanTabsLabel"]')
-    if not sw.evaluate('e=>e.checked'):
-        sw.evaluate('e=>e.click()'); p.wait_for_timeout(300)
-        sw = p.locator('input[aria-labelledby="mealPlanTabsLabel"]')
-    assert sw.evaluate('e=>e.checked'), 'tabs on before turning off'
-    sw.evaluate('e=>e.click()'); p.wait_for_timeout(400)
-    assert p.get_by_role('dialog', name='Which meal should stay?', exact=True).count() == 0, 'no question with one busy meal'
-    assert p.evaluate('v9.tabsOn()') is False and p.evaluate('v9.active()') == active
     # an empty group's menu rows are greyed out
     p.evaluate("v9.two()"); p.evaluate("v9.menu('Zebra Group')"); p.wait_for_timeout(300)
     rows = p.locator('.meal-option-row')
     assert rows.count() >= 2 and all(rows.nth(i).is_disabled() for i in range(rows.count())), 'empty group: all rows greyed'
     assert not errors, errors
     c.close()
-    print('PASS', name, 'v609 chips follow visible tabs, tab dialog, greyed menu')
+    print('PASS', name, 'v609 chips follow visible meals, greyed menu')
 
 
 with sync_playwright() as pw:

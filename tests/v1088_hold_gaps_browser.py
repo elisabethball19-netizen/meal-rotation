@@ -48,7 +48,7 @@ def run(browser, name):
     empty = p.locator('.plan-meal-card', has=p.locator('.empty-plan-note')); assert empty.count(); opens(empty.first.locator('.mealname'), 'meal groups', 'an empty day'); leave()
 
     # Menu: a typed side
-    ev("follow126.home()"); wait(); ev("showTop=true;allMealsActive=true;aiTabActive=false;groceryTabActive=false;showMealPlanTabs=true;render();document.querySelectorAll('.days-collapsible').forEach(d=>d.open=true)"); wait(400)
+    ev("follow126.home()"); wait(); ev("showTop=true;allMealsActive=true;aiTabActive=false;groceryTabActive=false;showMealPlanTabs=true;setWeekMenu(true);render();document.querySelectorAll('.days-collapsible').forEach(d=>d.open=true)"); wait(400)
     side = p.locator('.days-side:visible', has_text='Butter').first; opens(side, 'Rename side', 'typed side on the Menu', 'Butter', keep='menu-side')
     p.locator('[role=dialog] input[type=text]').last.fill('Garlic butter'); p.locator('[role=dialog] [aria-label^=Save]').last.click(); wait(500); assert p.locator('.days-side', has_text='Garlic butter').count() >= 1, 'the Menu shows the new name'
     ev("showMealPlanTabs=false")

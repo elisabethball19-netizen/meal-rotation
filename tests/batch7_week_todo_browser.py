@@ -12,7 +12,7 @@ import sides_batch127_browser as sb  # noqa: E402
 
 sb.fixture.HOOK += '''window.batch7={
  setup:()=>{follow126.rules();batch127.times();Object.assign(meals.find(m=>m.id===2),{makeAheadTasks:[...(meals.find(m=>m.id===2).makeAheadTasks||[]).filter(t=>t.id!=='w7'),{id:'w7',description:'Soak the beans',daysBefore:0}]});persist();makeAheadDisplayPrefs.showMakeAheadReminders=true;makeAheadDisplayPrefs.showCompletedToday=false;saveMakeAheadDisplayPrefs();showTop=true;allMealsActive=false;groceryTabActive=false;rotationWeekOffset=0;render()},
- week:()=>{showMealPlanTabs=true;showTop=true;allMealsActive=true;groceryTabActive=false;overviewWeekOffset=0;render()},
+ week:()=>{showMealPlanTabs=true;setWeekMenu(true);showTop=true;allMealsActive=true;groceryTabActive=false;overviewWeekOffset=0;render()},
  view:()=>appViewSnapshot().view,
  home:()=>{showTop=true;allMealsActive=false;groceryTabActive=false;rotationWeekOffset=0;render()},
  viewer:()=>!!recipeViewer,
