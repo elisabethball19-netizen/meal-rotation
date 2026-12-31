@@ -50,15 +50,16 @@ function pageVideoStage(key){
   if(m.count){const left=Math.max(0,m.count.first-Math.floor(Math.max(0,t-m.count.steps[0].t)));e.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')}}
   see(shade,.5*dark);pages.forEach(p=>{p.style.transform='translateX('+-away*90+'px)'})};
  /* where the finger goes: the middle of the thing it taps, measured once the picture is on the page */
- let measured=false;const measure=()=>{const zero=view.getBoundingClientRect(),scale=zero.width/view.offsetWidth||1;for(const p of taps){act(p.t);const r=p.e.getBoundingClientRect();p.px=(r.left-zero.left+r.width*p.x)/scale;p.py=(r.top-zero.top+r.height*p.y)/scale}measured=true};
+ let measured=false;const measure=()=>{place.forEach(e=>{e.style.transform=''});/* rows still sliding in at the start would put the finger off the picture */const zero=view.getBoundingClientRect(),scale=zero.width/view.offsetWidth||1;for(const p of taps){act(p.t);const r=p.e.getBoundingClientRect();p.px=(r.left-zero.left+r.width*p.x)/scale;p.py=(r.top-zero.top+r.height*p.y)/scale}measured=true};
  const hops=[.7];for(const p of taps)if(p.t+.1-hops[hops.length-1]>1.1)hops.push(p.t+.1);hops.push(END+.7);
  const render=t=>{
   t=cl(t,0,LENGTH);
   backs.forEach((b,i)=>{const p=i?out(seg(t,S[i]-.1,.55)):1;b.style.clipPath='inset('+(1-p)*100+'% 0 0 0)';b.style.visibility=p>0?'visible':'hidden'});
   heads.forEach((h,i)=>{const from=S[i]+(i?.12:.05),to=S[i+1]||99,on=t>=from&&t<to;h.style.visibility=on?'visible':'hidden';if(on)h.querySelectorAll('i').forEach((l,j)=>{const p=out(seg(t,from+j*.08,.45)),q=seg(t,to-.2,.2)**3;l.style.transform='translateY('+((1-p)*112-q*112)+'%)'})});
-  const drop=seg(t,END-.15,.45)**3;phone.style.transform='translateY('+((1-out(seg(t,0,.5)))*520+drop*560)+'px)';
+  const drop=seg(t,END-.15,.45)**3;phone.style.transform='translateY('+((1-out(seg(t,0,.5)))*520+drop*800)+'px)';
+  if(!measured&&root.isConnected&&view.offsetWidth)measure();
   place.forEach((e,i)=>{e.style.transform='translateX('+(1-out(seg(t,.15+i*.05,.5)))*330+'px)'});
-  if(!measured&&root.isConnected&&view.offsetWidth)measure();act(t);
+  act(t);
   let seen=0;if(measured)for(const p of taps){const d=p.by?p.d:0;if(t>=p.t-p.lead&&t<p.t+d+.35){const i=out(seg(t,p.t-p.lead,.3)),o=seg(t,p.t+d+.08,.25),press=p.by?seg(t,p.t-.08,.1)*(1-o):Math.sin(Math.PI*seg(t,p.t-.08,.2)),far=p.by?io(seg(t,p.t,d)):0;seen=i*(1-o);tap.style.transform='translate('+(p.px+far*(p.by?.[0]||0))+'px,'+(p.py+far*(p.by?.[1]||0))+'px) scale('+(1.5-.5*i)*(1-.25*press)*(1+o*.7)+')'}}see(tap,seen);
   /* the goose stands on the phone, hops when something happens, and ends in the middle */
   const end=io(seg(t,END-.2,.7));let hop=0,squash=0;for(const a of hops){const p=seg(t,a,.42),l=seg(t,a+.42,.22);if(p>0&&p<1)hop=Math.sin(Math.PI*p);if(l>0&&l<1)squash=Math.sin(Math.PI*l)}
@@ -74,8 +75,8 @@ function pageVideoSeen(key){return pageTipHidden(key+'-video')}
 function markPageVideoSeen(key){const map=readHiddenTips();if(!map[key+'-video']){map[key+'-video']=true;writeHiddenTips(map)}document.querySelectorAll('.page-video-card[data-page="'+key+'"]').forEach(card=>card.remove())}
 function pageVideoCard(key){
  const card=document.createElement('aside');if(key!=='recipe')card.id='pageVideoCard';card.dataset.page=key;card.className='onboarding-hint page-video-card';
- const go=document.createElement('button');go.type='button';go.className='page-video-open';go.innerHTML='<span class="page-video-play">'+pageVideoIcon('play')+'</span><span><b>See what this page does</b><small>'+Math.round(PAGE_VIDEOS[key].scenes.reduce((sum,scene)=>sum+scene.secs,0))+' seconds, no sound</small></span>';go.onclick=()=>openPageVideo(key);
- const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Hide this');close.textContent='×';close.onclick=()=>markPageVideoSeen(key);
+ const go=document.createElement('button');go.type='button';go.className='page-video-open';go.innerHTML='<span class="page-video-play">'+pageVideoIcon('play')+'</span><span><b>See what this page does</b><small>'+Math.round(PAGE_VIDEOS[key].scenes.reduce((sum,scene)=>sum+scene.secs,0))+' seconds, no sound</small></span>';go.onclick=()=>openPageVideo(key,true);
+ const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Hide this');close.textContent='×';close.onclick=()=>{markPageVideoSeen(key);pointAtHelp()};
  card.append(go,close);return card;
 }
 /* the card on Meals, once: after setup's own questions, and in place of the page's text tip, so there is one thing to read at a time */
@@ -93,25 +94,42 @@ function placePageVideoCard(){
 /* on an open recipe it takes the place of the tip under the name */
 function appendRecipeVideoCard(content){if(!PAGE_VIDEOS.recipe.card||pageVideoSeen('recipe')||mealTour)return false;content.append(pageVideoCard('recipe'));return true}
 function pageVideoIcon(kind){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(kind==='play'?'<path d="M8 5.5v13l10.5-6.5z"/>':'<path d="M8 5h3v14H8zM13.5 5h3v14h-3z"/>')+'</svg>'}
-/* the row under the ?, on every page that has a video */
-function pageVideoHelpRow(closeHelp){
- const key=currentVideoPage();if(!PAGE_VIDEOS[key])return null;
- const b=document.createElement('button');b.type='button';b.className='help-tour-row help-tips-row help-video-row';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg><span>See what this page does</span>';b.onclick=()=>{closeHelp();openPageVideo(key)};return b;
+/* S428: once for each person, after a card that showed by itself was closed or its video watched: where to find it again. Not on a recipe, which covers the ? */
+function pointAtHelp(){
+ if(pageTipHidden('help-again')||recipeViewer||mealTour)return;const help=document.getElementById('help');if(!help?.getClientRects().length)return;
+ const map=readHiddenTips();map['help-again']=true;writeHiddenTips(map);if(help.getBoundingClientRect().top<0||help.getBoundingClientRect().bottom>innerHeight)window.scrollTo({top:0,behavior:'instant'});
+ const box=help.getBoundingClientRect(),note=document.createElement('div');note.className='help-again';note.setAttribute('role','status');note.textContent='Find it again here';note.style.top=box.bottom+scrollY+9+'px';note.style.setProperty('--at',box.left+box.width/2+'px');document.body.append(note);help.classList.add('help-again-lit');
+ setTimeout(()=>{note.remove();help.classList.remove('help-again-lit')},4500);
 }
-function openPageVideo(key){
+/* the row under the ?, on every page that has a video; Recipes also has the one of its hidden helpers */
+const pageVideoName=key=>key==='helpers'?'See three handy helpers':'See what this page does';
+function pageVideoHelpRow(closeHelp){
+ const page=currentVideoPage();if(!PAGE_VIDEOS[page])return null;const rows=document.createDocumentFragment();
+ for(const key of page==='recipes'?['recipes','helpers']:[page]){const b=document.createElement('button');b.type='button';b.className='help-tour-row help-tips-row help-video-row';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg><span>'+pageVideoName(key)+'</span>';b.onclick=()=>{closeHelp();openPageVideo(key)};rows.append(b)}
+ return rows;
+}
+/* the one after it in PAGE_VIDEO_ORDER (pagevideos.js), or nothing after the last; Ask AI only while it is switched on */
+function nextPageVideo(key){const list=PAGE_VIDEO_ORDER.filter(([k])=>PAGE_VIDEOS[k]&&(k!=='ai'||aiFeaturesOn())),at=list.findIndex(([k])=>k===key);return at<0?null:list[at+1]||null}
+function openPageVideo(key,fromCard=false){
  if(document.querySelector('.page-video-dialog'))return;
- const d=recipeBulkDialog('See what this page does',()=>document.getElementById('help'),true),video=pageVideoStage(key),bar=document.createElement('div'),foot=document.createElement('div');d.overlay.classList.add('page-video-dialog');
+ const d=recipeBulkDialog(pageVideoName(key),()=>document.getElementById('help'),true);d.overlay.classList.add('page-video-dialog');playPageVideo(d,key);
+ /* however it is closed (X, Look around, Back), and after any video that followed it */
+ if(fromCard){const watch=new MutationObserver(()=>{if(d.overlay.isConnected)return;watch.disconnect();groupHistorySettled.then(()=>setTimeout(pointAtHelp,350))});watch.observe(document.body,{childList:true})}
+}
+/* also called by the link at the end: the next one plays in the same window, so Back still closes it in one go */
+function playPageVideo(d,key){
+ const title=d.panel.querySelector(':scope>strong'),next=nextPageVideo(key),video=pageVideoStage(key),bar=document.createElement('div'),foot=document.createElement('div');d.panel.replaceChildren(...title?[title]:[]);if(title)title.textContent=pageVideoName(key);
  markPageVideoSeen(key);
  const button=(cls,label,html,act)=>{const b=document.createElement('button');b.type='button';b.className=cls;if(label)b.setAttribute('aria-label',label);b.innerHTML=html;b.onclick=act;return b};
  const parts=video.scenes.slice(0,-1).map(()=>{const s=document.createElement('span');s.append(document.createElement('i'));return s}),line=document.createElement('div');line.className='page-video-line';line.append(...parts);
  const toggle=button('page-video-icon','Pause',pageVideoIcon('pause'),()=>play(!playing)),close=button('page-video-icon page-video-close','Close','×',()=>d.close());bar.className='page-video-bar';bar.append(line,toggle,close);
- foot.className='page-video-foot';foot.append(button('onboarding-primary','','Look around',()=>d.close()),button('page-video-again','','Watch again',()=>{time=0;play(true);toggle.focus({preventScroll:true})}));
+ foot.className='page-video-foot';foot.append(button('onboarding-primary','','Look around',()=>d.close()),...(next?[button('page-video-again page-video-next','','Next: '+next[1],()=>playPageVideo(d,next[0]))]:[]),button('page-video-again','','Watch again',()=>{time=0;play(true);toggle.focus({preventScroll:true})}));
  const words=document.createElement('p');words.className='page-video-words';words.textContent=[...video.stage.querySelectorAll('.pv-head')].slice(0,-1).map(h=>[...h.querySelectorAll('i')].map(i=>i.textContent).join(' ')).join(' ');video.root.setAttribute('aria-hidden','true');
  d.panel.append(words,video.root,bar,foot);
  let time=0,playing=true,last=0;
  const fit=()=>{const box=video.root.getBoundingClientRect(),scale=Math.min(box.width/360,(box.height-52)/640);video.stage.style.transform='translateX('+(box.width-360*scale)/2+'px) scale('+scale+')'};
  const draw=()=>{video.render(time);parts.forEach((s,i)=>{const from=video.scenes[i],to=video.scenes[i+1];s.firstChild.style.transform='scaleX('+Math.max(0,Math.min(1,(time-from)/(to-from)))+')'});const done=time>=video.length-1;foot.classList.toggle('page-video-done',done);foot.inert=!done;toggle.disabled=time>=video.length};
- const frame=now=>{if(!playing||!d.overlay.isConnected)return;/* a pause of the phone never skips ahead */time=Math.min(video.length,time+Math.min(100,now-(last||now))/1000);last=now;draw();if(time<video.length)requestAnimationFrame(frame);else playing=false};
+ const frame=now=>{if(!playing||!video.root.isConnected)return;/* a pause of the phone never skips ahead */time=Math.min(video.length,time+Math.min(100,now-(last||now))/1000);last=now;draw();if(time<video.length)requestAnimationFrame(frame);else playing=false};
  const play=on=>{playing=on;toggle.setAttribute('aria-label',on?'Pause':'Play');toggle.innerHTML=pageVideoIcon(on?'pause':'play');if(on){last=0;requestAnimationFrame(frame)}};
  video.root.onclick=()=>{if(time<video.length)play(!playing)};new ResizeObserver(fit).observe(video.root);
  fit();draw();play(true);toggle.focus({preventScroll:true});

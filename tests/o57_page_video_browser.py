@@ -18,7 +18,14 @@ def others(x, p, wait, card, box, row, store):
     first = {'recipes': 'All your recipes.', 'notes': 'Kitchen answers.', 'groceries': 'Your list writes itself.', 'ai': 'Stuck? Ask AI.', 'recipe': 'Everything to cook it.'}
     for key, go in pages.items():
         x(go); wait(150); assert card.count() == 0, key
-        p.locator('#help').click(); wait(200); row.click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith(first[key]), key; p.go_back(); wait(300); assert box.count() == 0
+        p.locator('#help').click(); wait(200); assert row.all_inner_texts() == ['See what this page does'] + (['See three handy helpers'] if key == 'recipes' else []); p.screenshot(path=OUT / f'help-{key}.png')
+        row.first.click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith(first[key]), key; p.go_back(); wait(300); assert box.count() == 0
+        if key == 'recipes':
+            p.locator('#help').click(); wait(200); row.nth(1).click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith('Three handy helpers.'); p.go_back(); wait(300); assert box.count() == 0
+            # the helpers video still has the app's own words
+            x("openGroupsPageMenu()"); wait(300)
+            for word in ('Two column view', 'Reorder groups', 'Tidy up recipes', 'Suggested groups'): assert p.get_by_text(word, exact=True).count(), word + ' has a new name: change it in pagevideos.js too'
+            p.go_back(); wait(300); assert x("[openSpiceMixReview,openTidyRecipes,openExampleGroupNights].every(f=>/Find spice mixes|Names to clean up|Which night/.test(String(f)))")
         # turned on by hand: once, under the title, the text tips wait for it
         x(f"writeHiddenTips({{}});PAGE_VIDEOS.{key}.card=true;render()"); wait(100); assert card.count() == 1 and card.is_visible() and p.locator('#list [data-page-tip]:visible').count() == 0, key
         x('render()'); assert card.count() == 1; card.get_by_role('button', name='Hide this').click(); x('render()'); wait(100); assert card.count() == 0, key; x(f"PAGE_VIDEOS.{key}.card=false")
@@ -48,9 +55,23 @@ def run(browser, name):
     pos = lambda: p.locator('.page-video-line i').evaluate_all("a=>a.map(i=>new DOMMatrix(getComputedStyle(i).transform).a).reduce((s,v)=>s+v,0)")
     a = pos(); wait(400); assert pos() > a; p.get_by_role('button', name='Pause').click(); wait(80); a = pos(); wait(300); assert pos() == a; assert p.get_by_role('button', name='Look around').count() == 0
     p.locator('.pv').click(position={'x': 100, 'y': 400}); wait(400); assert pos() > a
-    wait(18600); assert round(pos(), 3) == 6 and p.get_by_role('button', name='Look around').is_visible(); p.screenshot(path=OUT / f'{app}-end.png')
+    wait(18600); assert round(pos(), 3) == 6 and p.get_by_role('button', name='Look around').is_visible(); assert p.get_by_role('button', name='Next: Recipes').is_visible(); p.screenshot(path=OUT / f'{app}-end.png')
     p.get_by_role('button', name='Watch again').click(); wait(500); assert 0 < pos() < 1; p.get_by_role('button', name='Close', exact=True).click(); wait(300); assert box.count() == 0 and card.count() == 0
     assert x('JSON.stringify([meals,mealPlans])') == before
+    # S428: the end links go round the pages in order in the same window, the last has none; then the ? lights up, once
+    x("(()=>{writeHiddenTips({});render();scrollTo(0,600)})()"); note = p.locator('.help-again'); assert x("nextPageVideo('ai')") is None and x("PAGE_VIDEO_ORDER.map(a=>a[0]).sort().join()===Object.keys(PAGE_VIDEOS).sort().join()")
+    for how in ('x', 'video'):
+        x("(()=>{writeHiddenTips({});render()})()"); wait(100)
+        if how == 'x': card.get_by_role('button', name='Hide this').click()
+        else:
+            depth = p.evaluate('history.length'); card.locator('.page-video-open').click(); wait(400); seen = ['meals']
+            while (key := x(f"nextPageVideo('{seen[-1]}')?.[0]||''")):
+                assert note.count() == 0; p.locator('.page-video-next').evaluate('e=>e.click()'); wait(250); seen.append(key); first = x(f"PAGE_VIDEOS.{key}.scenes[0].say.join(' ')"); assert box.count() == 1 and p.locator('.page-video-words').inner_text().startswith(first), key
+            assert seen == [k for k in ['meals', 'recipes', 'helpers', 'recipe', 'groceries', 'notes', 'ai'] if k != 'ai' or x('aiFeaturesOn()')] and p.locator('.page-video-next').count() == 0, seen
+            p.go_back(); assert box.count() == 0 or wait(300) is None
+        p.wait_for_selector('.help-again'); wait(500); p.screenshot(path=OUT / f'{app}-again-{how}.png'); assert p.locator('#help.help-again-lit').count() == 1 and p.evaluate("(()=>{const r=document.getElementById('help').getBoundingClientRect(),n=document.querySelector('.help-again').getBoundingClientRect();return r.top>=0&&n.top>r.bottom&&n.left>=0&&n.right<=innerWidth})()")
+        wait(4300); assert note.count() == 0 and p.locator('.help-again-lit').count() == 0
+    x("(()=>{const m=readHiddenTips();delete m['meals-video'];writeHiddenTips(m);render()})()"); wait(100); card.get_by_role('button', name='Hide this').click(); wait(600); assert note.count() == 0
     # nothing moves the page behind, and it can be opened again
     p.locator('#help').click(); wait(200); row.click(); wait(300); assert box.count() == 1; p.keyboard.press('Escape'); wait(300); assert box.count() == 0
     # after setup: the offer first, then the card on Not now; none after Show me around
@@ -71,7 +92,7 @@ def run(browser, name):
     p.locator('#list .plan-card-expanded').first.get_by_role('button', name='Groceries', exact=True).click(); wait(400); assert p.get_by_text('Edit groceries', exact=True).count(), 'the groceries window has a new name'; p.go_back(); wait(300)
     for word in ('This week', 'Next week'): assert p.locator('#list [data-meals-tab]', has_text=word).count(), word
     # every video: each named thing exists, the finger only taps what is in sight, the big words stay clear of the goose, nothing sticks out, nothing stands still for long
-    p.set_viewport_size({'width': 360, 'height': 740}); keys = x("Object.keys(PAGE_VIDEOS)"); assert keys == ['meals', 'recipes', 'groceries', 'recipe', 'notes', 'ai'], keys
+    p.set_viewport_size({'width': 360, 'height': 740}); keys = x("Object.keys(PAGE_VIDEOS)"); assert keys == ['meals', 'recipes', 'helpers', 'groceries', 'recipe', 'notes', 'ai'], keys
     failed = []
     for key in keys:
         bad = x("""(()=>{const key='KEY',bad=[],warn=console.warn;console.warn=m=>bad.push(m);const v=pageVideoStage(key);console.warn=warn;document.body.append(v.root);v.root.style.cssText='position:fixed;inset:0;z-index:9999';
