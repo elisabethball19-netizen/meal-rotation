@@ -1,5 +1,5 @@
-"""S420 (v1170): the meals are in the title's drop-down on Meals (switch, add with any name, edit, move, delete, hold, Back, Undo), 'Use multiple meal tabs' is gone,
-and Display week menu in Settings shows or hides the Menu page. Both app files at 360px. Run: python3 tests/v1170_meals_menu_browser.py"""
+"""S420 (v1171): the meals are in the title's drop-down on Meals (switch, add with any name, edit, move, delete, hold, Back, Undo), 'Use multiple meal tabs' is gone,
+and Display week menu in Settings shows or hides the Menu page. Both app files at 360px. Run: python3 tests/v1171_meals_menu_browser.py"""
 import json, threading, sys
 from datetime import datetime, timezone
 from functools import partial

@@ -107,7 +107,7 @@ def run(b, base, name):
     # a to-do that leads to a meal shows its week
     ev('()=>tourPage("top",1)'); assert tabs()[1] == 'Next week*'
 
-    # S420: the weeks and the event stay tabs with several meals (the title's drop-down: tests/v1170); a trip planned with Dinner is there for Lunch too
+    # S420: the weeks and the event stay tabs with several meals (the title's drop-down: tests/v1171); a trip planned with Dinner is there for Lunch too
     tab('Birthday'); ev("()=>{const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';delete c.plannedNamesV1;showMealPlanTabs=true;mealPlans.push(c);renderList()}"); p.wait_for_timeout(200)
     meal = lambda n: (p.locator('.meals-menu-open').click(), p.locator('.meals-menu .keep-meal-choice', has_text=n).click(), p.wait_for_timeout(500))
     assert tabs()[2] == 'Birthday*' and fits() and p.locator('.meals-menu-small').text_content() == 'Dinner'; shot('meals')
