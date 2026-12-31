@@ -5581,10 +5581,21 @@ function recipeStepExceptions(text){
   const names=end<0?list:list.slice(0,end);left.push(names);return ' , '+(end<0?'':list.slice(end))});
  return {text:left.length?kept:String(text),left};
 }
+// Things a recipe makes from a section of its own: 'Spice paste', 'For the pan sauce:'.
+const recipePartTypes=new Set(['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning','batter','dough','crust','broth','salsa','frosting','paste','vinaigrette','gravy','syrup','icing','slaw','relish','crumble','streusel','pesto','aioli']);
+// v1163 (S414): 'Add the ground paste to the oil' uses the section 'Spice paste': its whole name, or 'the ... paste' when it is the only paste section.
+// 'tomato paste' or 'the soy sauce' is another food, so only plain words may stand between.
+function recipeUsesSection(stepText,heading,headings){
+ const core=h=>{const w=syncIngredientWords(h);while(w.length>1&&['for','the','to','make','a'].includes(w[0]))w.shift();if(w.length>1&&w.at(-1)==='ingredient')w.pop();return w},w=core(heading),type=w.at(-1);if(!recipePartTypes.has(type))return false;
+ const words=String(stepText).split(/[,;:.!?()\n]+/).map(part=>syncIngredientWords(part).join(' ')).join(' | '),raw=' '+words+' ';
+ if(w.length>1&&raw.includes(' '+w.join(' ')+' '))return true;
+ if(headings.filter(h=>core(h).at(-1)===type).length!==1)return false;
+ return new RegExp(' (?:the|your|this|that|all|half|its|prepared|reserved|remaining)(?: (?:of|the|all|ground|prepared|reserved|remaining|blended|fresh|homemade|mixed|whisked|smooth|finished|cooled|warm|hot|cold|chilled|entire|whole|rest))* '+type+' ').test(raw);
+}
 // v1148 (O20, S402): the ingredient sections a step names: 'the pan sauce ingredients' is the section 'For the pan sauce:'. The fullest name wins
 // ('dipping sauce ingredients' is not the plain 'Sauce' section); a bare 'the sauce ingredients' finds 'Pan sauce' when it is the only sauce section.
 function recipeNamedSections(stepText,headings,groupCounts){
- const raw=' '+syncIngredientWords(stepText).join(' ')+' ',types=['sauce','marinade','dressing','glaze','mixture','mix','rub','filling','topping','seasoning','batter','dough','crust','broth','salsa','frosting'],hits=[];
+ const raw=' '+syncIngredientWords(stepText).join(' ')+' ',types=[...recipePartTypes],hits=[];
  const said=name=>raw.includes(' '+name+' ingredient ')||new RegExp(' ingredient (?:for|of|in) (?:the |your )?'+name+' ').test(raw);
  const cores=headings.map(heading=>{const w=syncIngredientWords(heading);while(w.length>1&&['for','the','to','make','a'].includes(w[0]))w.shift();if(w.length>1&&w.at(-1)==='ingredient')w.pop();return w});
  headings.forEach((heading,i)=>{
@@ -5715,6 +5726,12 @@ function recipeIngredientMatches(meal){
   if(items.ingredients.every(i=>serving.has(i.token)||!sectionOf.get(i.token))){const before=new Set();for(const step of items.steps){const kind=manual.has(step.token)?'':recipeAllIngredientsKind(cleanInstructionBlock(step).text),own=matches.get(step.token)||[],others=kind?new Set(items.steps.filter(s=>s!==step).flatMap(s=>matches.get(s.token)||[])).size:0;
    if(kind&&own.length<2&&others*2<=items.ingredients.length&&(kind==='all'||!before.size&&!own.length))matches.set(step.token,items.ingredients.filter(i=>own.includes(i.token)||!serving.has(i.token)&&!leftOut.get(step.token)?.has(i.token)&&!(before.has(i.token)&&(meatTokens.has(i.token)||toolTokens.has(i.token)))).map(i=>i.token));
    (matches.get(step.token)||[]).forEach(t=>before.add(t))}}
+  /* v1163 (S414, her Thukpa): a section no step makes ('Spice paste', only used as 'the ground paste') links to the first step that uses it. When another step already
+     links a third or more of it, that step made it, and nothing is repeated. */
+  {const headings=[...groups.keys()];for(const [heading,tokens] of groups){if(groupCounts.get(heading)!==1)continue;const own=tokens.filter(t=>!serving.has(t));if(own.length<2)continue;
+   const used=new Set([...matches.values()].flat()),free=own.filter(t=>!used.has(t));if((own.length-free.length)*3>=own.length)continue;
+   const step=items.steps.find(s=>recipeUsesSection(cleanInstructionBlock(s).text,heading,headings));if(!step||manual.has(step.token))continue;
+   matches.set(step.token,[...(matches.get(step.token)||[]),...free.filter(t=>!leftOut.get(step.token)?.has(t))])}}
   const linked=new Set([...matches.values()].flat());
   for(const step of items.steps){if(manual.has(step.token))continue;const kind=recipeCollectiveKind(cleanInstructionBlock(step).text);if(!kind)continue;
    const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&!leftOut.get(step.token)?.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);

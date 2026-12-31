@@ -30,7 +30,7 @@ def run(b,name):
       ('Mix the pan sauce ingredients, excluding the garlic, lime juice, and water, then set aside.',['2 tsp fish sauce']),
       ('Mix all the pan sauce ingredients except the garlic and stir in the rice.',rest+['2 cups rice']),
       ('Mix all the pan sauce ingredients except the garlic. Rub the garlic on the bowl.',ONE[1:5]),
-      ('Pour the pan sauce over the bowl.',[]),
+      ('Pour the pan sauce over the bowl.',ONE[1:5]),  # v1163: no step makes it, so it links here
       ('Add everything except the rice.',[]),
       ('Add the remaining ingredients except the rice.',ONE[1:5])]:
         g=vn(one(step,ONE))[0]; assert sorted(g)==sorted(want),(step,g)
