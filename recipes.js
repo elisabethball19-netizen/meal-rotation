@@ -167,6 +167,18 @@ function recipeStepExceptions(text){
   const names=end<0?list:list.slice(0,end);left.push(names);return ' , '+(end<0?'':list.slice(end))});
  return {text:left.length?kept:String(text),left};
 }
+// v1167 (S418, her marked Thukpa pictures): a step can mention a food without using it: 'when the oil seems to separate', 'once the butter has melted' (how the pan looks),
+// or 'you may have to add 1 to 2 cups extra stock' (an extra that is not in the list). Such a mention never links a food an earlier step already used.
+// An extra does count when the line itself leaves room for it ('to taste', 'divided', 'plus more').
+function recipeOnlyMentioned(text,start,end){
+ const before=text.slice(0,start).split('|').at(-1),after=text.slice(end);
+ if(/ (?:when|once|until|till|as soon|after|while|if) /.test(before+' ')&&/^ (?:is|are|has|have|begin|start|seem|look|separate|melt|thicken|turn|brown|bubble|shimmer|smell|evaporate|soften|boil|simmer|come|reach|release|rise|foam|sizzle|get|become|char|wilt) /.test(after)&&!/^[^|]*\| (?:then )?(?:remove|use|measure|weigh|take) (?:it |out )?\d* ?/.test(after))return 'state';/* 'once your levain is bubbly, remove 105 grams' does use it */
+ const clause=before+text.slice(start).split('|')[0]+' ';
+ return (/ (?:may|might|if needed|if necessary|as needed|if you need|if you want|if desired) /.test(clause+(text.slice(start).split('|')[1]||'')+' ')&&/ (?:extra|more|additional|another|splash) (?:[a-z]+ ){0,3}$/.test(before))?'extra':'';
+}
+// v1167: 'the veggies' are the vegetables no step names.
+const recipeVegetables=new Set(['carrot','spinach','choy','choi','broccoli','cauliflower','zucchini','courgette','squash','celery','cabbage','kale','mushroom','asparagus','eggplant','potato','tomato','cucumber','lettuce','radish','beet','turnip','parsnip','leek','sprout','pea','corn','onion','chard','okra','fennel','daikon','jicama']);
+function recipeVegetableLine(line){const w=syncIngredientNameWords(String(line).replace(/\([^)]*\)?/g,' '));return !w.some(x=>['powder','sauce','paste','oil','broth','stock','flake','salt','soup','juice','starch','syrup','chip','flour','meal','bread','seasoning','cornbread','tortilla'].includes(x))&&(w.some(x=>recipeVegetables.has(x))||/ (?:bell pepper|green bean|bamboo shoot|snap pea|snow pea) /.test(' '+w.join(' ')+' '))}
 // v1164 (S415): different names for one food, as a step and an ingredient line may write them (words as syncIngredientWords gives them).
 // Only true other names: no substitutes. Coriander is apart: its leaves are cilantro, its powder and seeds are not.
 const recipeFoodNames=[['green onion','scallion','spring onion'],['cornstarch','corn starch','cornflour'],['chickpea','garbanzo bean','garbanzo'],['eggplant','aubergine'],['zucchini','courgette'],['shrimp','prawn'],['arugula','rocket'],['bell pepper','capsicum'],
@@ -291,11 +303,11 @@ function recipeIngredientMatches(meal){
   for(const i of items.ingredients)if(recipeCilantroLine(i.text))for(const name of ['cilantro','coriander leaf','coriander'])if(!own.has(name)){add(name,i.token,true);if(name==='coriander')herbAliases.add(name)}}
  const sectionOrder=[...new Set(items.ingredients.map(i=>sectionOf.get(i.token)??''))];let context;
  const topSection=tokens=>{const c=new Map();for(const t of tokens){const s=sectionOf.get(t)??'';c.set(s,(c.get(s)||0)+1)}let best,n=0;for(const [s,k]of c)if(k>n){best=s;n=k}return best};
- const manual=new Map(validRecipeIngredientLinks(meal).map(l=>[l.step,l.ingredients]));const matches=new Map(),leftOut=new Map();
+ const manual=new Map(validRecipeIngredientLinks(meal).map(l=>[l.step,l.ingredients]));const matches=new Map(),leftOut=new Map(),onlySeen=new Map();
  for(const step of items.steps){
   if(manual.has(step.token)){matches.set(step.token,manual.get(step.token));if(!legacy){const s=topSection(manual.get(step.token));if(s!==undefined)context=s}continue}
   const full=cleanInstructionBlock(step).text,except=legacy?{text:full,left:[]}:recipeStepExceptions(full),text=syncIngredientStepText(except.text),found=new Set();
-  const spans=[],repeated=[],spice=/\b(?:ground|dried)\s+coriander\b|\bcoriander\s+(?:seeds?|powder)\b/i.test(full);for(const [alias,choices] of aliases){if(spice&&herbAliases.has(alias))continue;/* 'ground coriander' is not the cilantro */const tokens=choices.exact.size?choices.exact:choices.derived;if(tokens.size!==1&&legacy)continue;let from=0,index;while((index=text.indexOf(' '+alias+' ',from))!==-1){if(syncIngredientSpecificity(alias,text,index)&&(legacy||!/ (?:aside|reserve|save) (?:it |them )?for $/.test(text.slice(0,index+1)))/* v819 (O20): 'set it aside for the rice' */&&!(cutAliases.has(alias)&&['juice','marinade','sauce','rub','seasoning','dripping','fat'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))&&!(tailAliases.has(alias)&&!choices.exact.size&&['juice','zest','peel','setting','water','powder','sauce','oil','starter'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))/* v852: 'a slice of lime' is not the 'lime juice' in a step */)(tokens.size===1?spans:repeated).push({start:index+1,end:index+1+alias.length,tokens:[...tokens]});from=index+1}}
+  const spans=[],repeated=[],spice=/\b(?:ground|dried)\s+coriander\b|\bcoriander\s+(?:seeds?|powder)\b/i.test(full);for(const [alias,choices] of aliases){if(spice&&herbAliases.has(alias))continue;/* 'ground coriander' is not the cilantro */const tokens=choices.exact.size?choices.exact:choices.derived;if(tokens.size!==1&&legacy)continue;let from=0,index;while((index=text.indexOf(' '+alias+' ',from))!==-1){if(syncIngredientSpecificity(alias,text,index)&&(legacy||!/ (?:aside|reserve|save) (?:it |them )?for $/.test(text.slice(0,index+1)))/* v819 (O20): 'set it aside for the rice' */&&!(cutAliases.has(alias)&&['juice','marinade','sauce','rub','seasoning','dripping','fat'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))&&!(tailAliases.has(alias)&&!choices.exact.size&&['juice','zest','peel','setting','water','powder','sauce','oil','starter'].includes(text.slice(index+1+alias.length).trim().split(/\s+/)[0]))/* v852: 'a slice of lime' is not the 'lime juice' in a step */)(tokens.size===1?spans:repeated).push({start:index+1,end:index+1+alias.length,tokens:[...tokens],seen:!legacy&&recipeOnlyMentioned(text,index+1,index+1+alias.length)});from=index+1}}
   // v790 (O6): a name listed in several sections (fish sauce in the marinade and in the sauce) goes to the section this step works on:
   // a section heading the step names, else the section most of its other ingredients come from, else the previous step's, else the first.
   if(repeated.length){
@@ -311,6 +323,7 @@ function recipeIngredientMatches(meal){
     if(here===undefined)for(const s of sectionOrder){const p=span.tokens.filter(t=>(sectionOf.get(t)??'')===s);if(p.length){pick=p;break}}if(!legacy&&pick.length>1)pick=recipeSameNamePick(pick,lineOf,cleanInstructionBlock(step).text,new Set([...manual.values(),...matches.values()].flat()),text.slice(span.start,span.end),anchors);if(pick.length===1||!legacy&&pick.length>1)spans.push({...span,tokens:pick})}
   }
   const selected=[];for(const span of spans.sort((a,b)=>(b.end-b.start)-(a.end-a.start)))if(!selected.some(s=>span.start<s.end&&span.end>s.start)){selected.push(span);span.tokens.forEach(t=>found.add(t))}
+  const used=new Set(selected.filter(s=>!s.seen).flatMap(s=>s.tokens)),roomy=t=>/\b(?:to taste|divided|as needed|plus (?:more|extra))\b/i.test(items.ingredients.find(i=>i.token===t)?.text||''),weak=new Set(selected.filter(s=>s.seen).flatMap(s=>s.tokens.filter(t=>!used.has(t)&&!(s.seen==='extra'&&roomy(t)))));if(weak.size)onlySeen.set(step.token,weak);
   const raw=' '+syncIngredientWords(cleanInstructionBlock(step).text).join(' ')+' ';
   if(legacy){for(const [heading,tokens] of groups){const name=syncIngredientWords(heading).join(' ');if(groupCounts.get(heading)===1&&(raw.includes(' '+name+' ingredient ')||raw.includes(' ingredient for '+name+' ')||raw.includes(' ingredient for the '+name+' ')))tokens.forEach(t=>found.add(t))}}
   else{
@@ -323,6 +336,8 @@ function recipeIngredientMatches(meal){
  }
  // v790 (O6): 'remaining ingredients' / 'rest of the ingredients' links every ingredient no step uses yet (not serving or garnish items); 'seasonings' / 'spices' links the unlinked dry seasonings. Steps with saved links are never changed.
  if(!legacy){
+  // v1167: a food a step only mentions goes, when an earlier step already links it.
+  {const seen=new Set();for(const step of items.steps){const list=matches.get(step.token)||[],weak=onlySeen.get(step.token);if(weak&&!manual.has(step.token)&&list.some(t=>weak.has(t)&&seen.has(t)))matches.set(step.token,list.filter(t=>!(weak.has(t)&&seen.has(t))));(matches.get(step.token)||[]).forEach(t=>seen.add(t))}}
   // v792 (her rule 2026-12-16 14:15): meat links only to the first step that mentions it.
   {const seen=new Set();for(const step of items.steps){const list=matches.get(step.token)||[];if(!manual.has(step.token)){const kept=list.filter(t=>!((meatTokens.has(t)||toolTokens.has(t))&&seen.has(t)));if(kept.length!==list.length)matches.set(step.token,kept)}list.forEach(t=>{if(meatTokens.has(t)||toolTokens.has(t))seen.add(t)})}}
   /* v1149 (S403): 'Mix all ingredients' links every ingredient but the serving items, only when the recipe has no sections the step does not list its own foods, and the other steps name at most half of the ingredients (else it mixes only what is in the bowl, or a dressing). */
@@ -335,6 +350,10 @@ function recipeIngredientMatches(meal){
    const used=new Set([...matches.values()].flat()),free=own.filter(t=>!used.has(t));if((own.length-free.length)*3>=own.length)continue;
    const step=items.steps.find(s=>recipeUsesSection(cleanInstructionBlock(s).text,heading,headings));if(!step||manual.has(step.token))continue;
    matches.set(step.token,[...(matches.get(step.token)||[]),...free.filter(t=>!leftOut.get(step.token)?.has(t))])}}
+  /* v1167: 'slide back into the soup, along with the veggies' */
+  {const used=new Set([...matches.values()].flat()),free=items.ingredients.filter(i=>!used.has(i.token)&&!serving.has(i.token)&&recipeVegetableLine(i.text)).map(i=>i.token);
+   const step=free.length&&items.steps.find(s=>/\b(?:the|all|remaining|your|with|add)\s+(?:of\s+the\s+|the\s+)?(?:(?:remaining|chopped|sliced|prepared|cut|diced|fresh|other)\s+)?(?:veggies|vegetables|veg)\b(?!\s+(?:oil|broth|stock|peeler|mixture))/i.test(cleanInstructionBlock(s).text.split(/[.!?]+/).filter(x=>!/\b(?:serve|alongside|remove|discard|until|while)\b/i.test(x)).join('. ')));
+   if(step&&!manual.has(step.token)&&!items.ingredients.some(i=>/\bvegetables\b|\bveggies\b/i.test(i.text)))matches.set(step.token,[...(matches.get(step.token)||[]),...free.filter(t=>!leftOut.get(step.token)?.has(t))])}
   const linked=new Set([...matches.values()].flat());
   for(const step of items.steps){if(manual.has(step.token))continue;const kind=recipeCollectiveKind(cleanInstructionBlock(step).text);if(!kind)continue;
    const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&!leftOut.get(step.token)?.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);
