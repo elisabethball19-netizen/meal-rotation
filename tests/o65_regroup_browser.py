@@ -23,7 +23,7 @@ NEXT = "previewNextWeekPlans().find(x=>x.plan.id===activePlanId).entries.filter(
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name, 360, 740); wait = p.wait_for_timeout
     ev = lambda code: p.evaluate('c=>o65.run(c)', code.replace('localStorage', 'testStorage') if 'test' in name else code)
-    shot = lambda label: p.screenshot(path=str(OUT / (name.split('.')[0] + '-' + label + '.png')))
+    shot = lambda label: (p.screenshot(path=str(OUT / (name.split('.')[0] + '-' + label + '.png'))), print('SLIDES', label, still()) if still() else None)
     dlg = lambda label: p.locator('[role=dialog][aria-label="%s"]' % label)
     names = lambda g, s='': ev("meals.filter(m=>m.cat===%s%s).map(m=>m.name).sort()" % (json.dumps(g), "&&recipeStatus(m)===" + json.dumps(s) if s else ''))
     nights = lambda g: set(ev("orderedDays().filter(d=>planDayCategories(mealPlans.find(p=>p.id===activePlanId),d).includes(%s))" % json.dumps(g)))
@@ -37,7 +37,8 @@ def run(b, name):
         after = ev(STATE); p.locator('#undo').evaluate('b=>b.click()'); wait(500); assert ev(STATE) == before, ('undo', what)
         p.locator('#redo').evaluate('b=>b.click()'); wait(500); assert ev(STATE) == after, ('redo', what)
         p.locator('#undo').evaluate('b=>b.click()'); wait(500); assert ev(STATE) == before, ('undo again', what)
-    inside = lambda d: d.evaluate("e=>[...e.firstElementChild.querySelectorAll('*')].every(x=>x.getBoundingClientRect().right<=e.firstElementChild.getBoundingClientRect().right+1)&&e.firstElementChild.getBoundingClientRect().bottom<=innerHeight")
+    still = lambda: p.evaluate("[...document.querySelectorAll('.recipe-bulk-dialog>div,.recipe-bulk-dialog>div *')].filter(x=>x.scrollWidth>x.clientWidth&&(x.matches('.regroup-list,.regroup-body')||['auto','scroll'].includes(getComputedStyle(x).overflowX))).map(x=>x.className+' '+x.scrollWidth+'>'+x.clientWidth)")
+    inside = lambda d: not still() and d.evaluate("e=>[...e.firstElementChild.querySelectorAll('*')].every(x=>x.getBoundingClientRect().right<=e.firstElementChild.getBoundingClientRect().right+1)&&e.firstElementChild.getBoundingClientRect().bottom<=innerHeight")
     ev(SEED); wait(300); before = ev(STATE)
     # ---- the set: in rotation only, wider than now, a night for each
     s = ev("(()=>{const s=regroupSuggest('mix');return {g:s.groups.map(g=>[g.name,g.ids.map(i=>s.recipes.get(i).name),[...g.nights]]),old:s.old}})()"); by = {g[0]: g[1] for g in s['g']}; print({g[0]: (g[1], g[2]) for g in s['g']})
@@ -61,7 +62,7 @@ def run(b, name):
     g.locator('.regroup-row', has_text='Arroz con pollo').click(); wait(400); m = dlg('Arroz con pollo'); shot('7-move'); m.locator('label', has_text='New group').click(); wait(600); r = dlg('New group'); r.get_by_label('Group name').fill('Rice'); tap(r, 'Save'); assert 'Rice (1)' in heads() and 'Arroz' not in g.inner_text(), heads(); tap(g, 'Done'); assert 'Rice has no night yet' in n.inner_text()
     g = head('Rice (1)'); assert 'no night yet' in g.inner_text(); tap(g, 'Combine'); dlg('Combine Rice with').locator('label', has_text='Latin nights').click(); wait(500); assert 'rice and latin nights' in ' '.join(heads()).lower(), heads()
     tap(g, 'Rename'); r = dlg('Rename group'); r.get_by_label('Group name').fill('Latin'); tap(r, 'Save')
-    tap(g, 'Nights'); k = p.locator('[role=dialog]').last; assert 'Easy weekend' in k.inner_text() and 'Tacos' not in k.inner_text(), k.inner_text(); k.get_by_label('Friday').uncheck(); k.get_by_role('button', name='Save weekdays').click(); wait(400); tap(g, 'Done'); assert 'Friday has no group' in n.inner_text(), n.inner_text()
+    tap(g, 'Nights'); k = p.locator('[role=dialog]').last; assert 'Easy weekend' in k.inner_text() and 'Tacos' not in k.inner_text(), k.inner_text(); assert k.locator('.schedule-day-pill').count() == 7 and ev("[...document.querySelectorAll('.recurring-group-row .schedule-day-pill')].every(x=>{const t=document.createElement('i');t.style.background=colorForDay(x.textContent);return t.style.background===x.style.background})"); shot('10-nights'); k.get_by_label('Friday').uncheck(); k.get_by_role('button', name='Save weekdays').click(); wait(400); tap(g, 'Done'); assert 'Friday has no group' in n.inner_text(), n.inner_text()
     # one recipe left: moving it takes the group away and its window with it
     tap(head('Latin'), 'Nights'); k = p.locator('[role=dialog]').last; k.get_by_label('Friday').check(); k.get_by_role('button', name='Save weekdays').click(); wait(400); g = top(); g.locator('.regroup-row').first.click(); wait(400); top().locator('label', has_text='New group').click(); wait(600); dlg('New group').get_by_label('Group name').fill('Solo'); tap(dlg('New group'), 'Save'); tap(g, 'Done'); head('Solo (1)').locator('.regroup-row').click(); wait(400); top().locator('label', has_text='Latin').click(); wait(600); assert p.locator('.regroup-dialog').count() == 1 and 'Solo' not in ' '.join(heads()), heads()
     # ---- try something different: what was changed by hand starts over, and it says so
