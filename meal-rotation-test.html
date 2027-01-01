@@ -24090,7 +24090,7 @@ function snacksToOtherMeals(v){
  return v;
 }
 // Written only while there is something in it. Saved menus (D27) keep it too.
-function storePlannedRecord(v){if(Object.keys(v.plans).length||v.names||v.away||v.menus?.length||v.gone?.length/* O63 */)testStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v));else testStorage.removeItem(PLANNED_MEALS_KEY)}
+function storePlannedRecord(v){if(Object.keys(v.plans).length||v.names||v.away||v.menus?.length||v.shared?.length/* S463: until trackSharedEvents has seen that it was deleted */||v.gone?.length/* O63 */)testStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v));else testStorage.removeItem(PLANNED_MEALS_KEY)}
 function restorePlannedRecord(raw){if(raw===null)testStorage.removeItem(PLANNED_MEALS_KEY);else testStorage.setItem(PLANNED_MEALS_KEY,raw)}
 function plannedMealsFor(planId=activePlanId){const list=readPlannedMeals().plans[String(planId)];return Array.isArray(list)?list.filter(p=>p&&typeof p.id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(p.mealId!=null?meals.some(m=>String(m.id)===String(p.mealId)):typeof p.name==='string'&&!!p.name.trim())):[]}
 /* O41 (her ask 2026-12-25 6:58 PM): days planned ahead can have a name, like Company coming. Kept per day ({date:name}) beside the planned meals; days in a

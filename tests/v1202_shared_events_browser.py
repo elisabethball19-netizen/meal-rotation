@@ -177,6 +177,11 @@ def run(b, base, name):
     if p.get_by_text('Not yet', exact=True).count(): p.get_by_text('Not yet', exact=True).first.click(); p.wait_for_timeout(2200); settle()  # Start next week is open after all those weeks; sharing waits for it
     assert not there('Family Campout') and not of('Family Campout'), (there('Family Campout'), p.evaluate("[...document.querySelectorAll('[aria-modal=true],dialog[open]')].map(x=>x.innerText)"), ev('mealPersistence.paused'))
     t.evaluate('()=>undoChange()'); settle(); assert there('Family Campout')
+    # S463: the only thing planned at all, deleted here: gone there too, or only here and it stays away
+    for pick in ('Delete it in both apps', 'Delete it only here'):
+        t.evaluate("()=>commitChange('x',d=>{d.events=[];d.settings.sharedGone=[]})"); ev("()=>{localStorage.removeItem(PLANNED_MEALS_KEY);localStorage.removeItem(SHARED_EVENTS_KEY)}"); settle()
+        add({'kind': 'company', 'name': 'Only one', 'date': '2027-09-14', 'endDate': '2027-09-15'}); assert [x for x in board() if x[0] == 'Only one'], board()
+        delete_here('2027-09-14', '2027-09-15', pick); settle(); ev('()=>syncSharedEvents()'); settle(); assert not board() and len(tasks()) == (pick == 'Delete it only here'), (pick, board(), tasks())
     # erased and started over there: its list is empty, and the events here go to it again
     assert not errors, errors; c.close(); print('PASS', name)
 
