@@ -55,6 +55,9 @@ def run(b, name):
     # ---- what Smorgas Chored is told
     s = share(); assert [(m['name'], m['on'], m['line']) for m in s['meals']] == [(STEW, True, 'Add the potatoes on the day'), ('Lemon garlic chicken thighs', True, 'Freeze the raw meat in its marinade'), ('Sunday pasta bake', True, ''), ('Turkey chili', True, '')], s['meals']
     assert len(s['meals'][3]['ids']) == 2 and {m['name']: m['state'] for m in s['mixes']} == {'Taco seasoning': 'low', 'Everyday rub': 'new'} and 'left' in s['mixes'][1]['line'] and s['shopDay'] == '', s['mixes']
+    # O64: prep and total for the task's time
+    ev("(()=>{const t=meals.find(m=>m.name.startsWith('Beef stew'));t.prep='25';t.cook='120';t.total='';const c=meals.find(m=>m.name.startsWith('Lemon'));c.prep='';c.cook='';c.total='';const k=meals.find(m=>m.name==='Sunday pasta bake');k.prep=15;k.total=60})()"); got = {m['name']: (m['prep'], m['total']) for m in share()['meals']}
+    assert got[STEW] == (25, 145) and got['Lemon garlic chicken thighs'] == (None, None) and got['Sunday pasta bake'] == (15, 60), got
     # ---- opened from the task
     chili, stewid, rub, taco = [meal(n)['id'] for n in ['Turkey chili', STEW, 'Everyday rub', 'Taco seasoning']]; P = lambda i, done=False, at='': {'id': i, 'done': done, 'at': at}
     turns = [{'id': 't1', 'kind': 'meals', 'date': '2026-11-21', 'picks': [P(stewid), P(chili), P('424242')]}, {'id': 't2', 'kind': 'mixes', 'date': '2026-11-21', 'picks': [P(rub), P(taco)]}]; picks(turns)
