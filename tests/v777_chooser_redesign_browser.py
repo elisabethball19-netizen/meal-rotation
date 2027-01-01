@@ -114,7 +114,7 @@ with sync_playwright() as pw:
         # 7 next week: the outlined meal is what gets scheduled
         p.evaluate('h777.week(1)'); p.wait_for_timeout(400)
         p.evaluate('h777.choose("Thursday","Soup")'); p.wait_for_timeout(400); d = opened(p)
-        assert d.locator('input[type=search]').get_attribute('placeholder') == 'Search or type a meal'  # S474
+        assert d.locator('input[type=search]').get_attribute('placeholder') == 'Search or type a meal'  # S475
         m = d.locator('.weekday-next-marked'); assert m.count() == 1; nid = m.first.get_attribute('data-meal-id'); m.first.click(); save(d); p.wait_for_timeout(800)
         th = [x for x in p.evaluate('h777.next()') if x[0] == 'Thursday'][0]; assert th[2] == nid, (nid, th)
         p.evaluate('h777.week(0)'); p.wait_for_timeout(300)
