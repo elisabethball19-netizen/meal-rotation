@@ -1,5 +1,5 @@
 """v1029 (S308): 'Suggest meal' on an opened empty day, tapped on the real cards at 360px in both app files.
-Only with 'Plan my meals for me' off; one tap shows an idea; Another idea goes through all before repeating; Suggest from (any, pinned, made before, not tried yet, a group)
+Only with 'Plan my meals for me' off; one tap shows an idea; Another idea goes through all before repeating; Suggest from (any, 4+ stars or pinned, made before, not tried yet, a group)
 counts, is remembered after a reload and a group's rename, X and Back keep the old one; no sides, nothing planned within two weeks in any tab, a linked copy counts as the same meal;
 sure main dishes and ones not cooked lately first; Company first on a company day; nothing left; save on This week and Next week, Undo, Redo, reload, backup.
 Run: python3 tests/v1029_suggest_meal_browser.py (shots in /tmp/v1029)"""
@@ -104,16 +104,16 @@ def run(b, base, name):
     # January 8 is more than two weeks from this Wednesday's week, so it can come up on Dec 21-24
     assert ev("()=>suggestMealPools(activePlanId,'2026-12-24').ideas('any').some(m=>m.id===913)") and not ev("()=>suggestMealPools(activePlanId,'2026-12-25').ideas('any').some(m=>m.id===913)")
     # the list of places: counts, muted when empty, X and Back keep the old one
-    tap('Tuesday', 'Suggest meal'); dlg().locator('.suggest-from-open').click(); p.wait_for_timeout(300); n = counts(); assert n['Any meal'] == len(names) and n['Pinned'] == 0 and n['Made before'] == 2 and n['Not tried yet'] == len(names) - 2 and 'Vegetables' not in n, n
-    assert frm().locator('label').filter(has_text='Pinned').locator('input').is_disabled() and fits(); shot('3-from'); click(frm(), 'Cancel')
+    tap('Tuesday', 'Suggest meal'); dlg().locator('.suggest-from-open').click(); p.wait_for_timeout(300); n = counts(); assert n['Any meal'] == len(names) and n['4+ stars or pinned'] == 0 and n['Made before'] == 2 and n['Not tried yet'] == len(names) - 2 and 'Vegetables' not in n, n
+    assert frm().locator('label').filter(has_text='4+ stars or pinned').locator('input').is_disabled() and fits(); shot('3-from'); click(frm(), 'Cancel')
     suggest_from('Made before', 'Cancel'); assert source() == 'Any meal'; suggest_from('Made before', 'Back'); assert source() == 'Any meal' and ev("localStorage.getItem('mealRotationSuggestFromV1')") is None
     suggest_from('Made before'); assert source() == 'Made before' and every() == ['Cooked long ago chili', 'Cooked last week curry'], every()
     suggest_from('Quick Pasta'); assert source() == 'Quick Pasta' and 'Twin stew' in every() and 'Baked ziti' in every(); p.go_back(); p.wait_for_timeout(350); assert dlg().count() == 0 and p.locator('#list .plan-meal-card').count()
     # remembered after a reload and when the group gets another name
     p.reload(); p.wait_for_timeout(1000); tab('Next week'); tap('Tuesday', 'Suggest meal'); assert source() == 'Quick Pasta', source(); click(dlg(), 'Cancel')
     # pinned, either copy; liked is the start once there is one
-    ev("()=>{localStorage.removeItem('mealRotationSuggestFromV1');meals.find(m=>m.id===901).upNextStar=true;meals.find(m=>m.id===915).upNextStar=true;persist();renderList()}"); p.wait_for_timeout(300)
-    tap('Tuesday', 'Suggest meal'); assert source() == 'Pinned' and sorted(every()) == sorted([LONG, 'Twin stew']), every()
+    ev("()=>{localStorage.removeItem('mealRotationSuggestFromV1');meals.find(m=>m.id===901).starRating=4;meals.find(m=>m.id===902).starRating=3;meals.find(m=>m.id===915).upNextStar=true;persist();renderList()}"); p.wait_for_timeout(300)
+    tap('Tuesday', 'Suggest meal'); assert source() == '4+ stars or pinned' and sorted(every()) == sorted([LONG, 'Twin stew']), every()
     while idea() != LONG: click(dlg(), 'Another idea')
     assert 'Last cooked: Never' in dlg().inner_text(); shot('2-idea'); click(dlg(), 'Use this meal'); assert dlg().count() == 0 and nextw() == {**before, 'Tue': LONG}, nextw(); assert fits()
     undo(); assert nextw() == before, nextw(); redo(); assert nextw() == {**before, 'Tue': LONG}; p.reload(); p.wait_for_timeout(1000); assert nextw() == {**before, 'Tue': LONG}
@@ -127,7 +127,7 @@ def run(b, base, name):
     # company day: recipes tagged Company first
     assert ev("""()=>{const real=taskCalendarDay;meals.find(m=>m.id===911).labels=['Company'];try{taskCalendarDay=()=>({company:{id:'c',name:'Balls'}});return suggestMealPools(activePlanId,'2026-12-31').ideas('any')[0].id}finally{taskCalendarDay=real}}""") == 911
     # a deleted group falls back; an unreadable choice too; the backup still checks out
-    ev("()=>localStorage.setItem('mealRotationSuggestFromV1','group:gone')"); tab('Next week'); tap('Saturday', 'Suggest meal'); assert source() in ('Any meal', 'Pinned'); click(dlg(), 'Cancel')
+    ev("()=>localStorage.setItem('mealRotationSuggestFromV1','group:gone')"); tab('Next week'); tap('Saturday', 'Suggest meal'); assert source() in ('Any meal', '4+ stars or pinned'); click(dlg(), 'Cancel')
     ev('()=>validateBackupStorage(captureBackupStorage())')
     # no recipes at all
     ev("()=>{for(let i=meals.length-1;i>=0;i--)if(!Object.values(previewMealPlanAdvance().entries).some(e=>e.meal===meals[i]))meals[i].cat='';renderList()}"); p.wait_for_timeout(300); assert ev("()=>suggestMealPools(activePlanId,'2026-12-31').count('any')") == 0

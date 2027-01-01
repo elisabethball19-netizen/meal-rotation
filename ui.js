@@ -1394,6 +1394,8 @@ function favoriteApplies(meal){return !!meal&&appPlansMeals()&&(!meal.cat||group
 /* S433: an opened card on Recipes has Favorite, except while the recipe is paused or has no group */
 function favoriteOnCard(meal){return [meal,...meals.filter(m=>m!==meal&&meal.linkGroup&&m.linkGroup===meal.linkGroup)].some(m=>recipeStatus(m)==='rotation'&&(!m.cat||groupUsesRotation(m.cat)))}
 function recipeIsFavorite(meal){return meal?.favorite===true&&favoriteApplies(meal)}
+/* S480 (her yes 2027-01-01): for someone who picks their own meals, 4 and 5 stars say what the heart says elsewhere (Suggest meal, Ask AI) */
+function recipeIsLoved(meal){return appPlansMeals()?recipeIsFavorite(meal):starsApply(meal)&&recipeStars(meal)>=4}
 function recipeFavoriteButton(meal){
  const b=document.createElement('button');b.type='button';b.className='recipe-personal-icon recipe-favorite-toggle';b.dataset.recipeFavorite=String(meal.id);b.setAttribute('aria-pressed',String(meal.favorite===true));setRecipeToolbarIcon(b,'heart',(meal.favorite===true?'Remove from favorites: ':'Add to favorites: ')+(meal.name||'Recipe'));
  b.onclick=e=>{e.preventDefault();e.stopPropagation();const current=meals.find(m=>String(m.id)===String(meal.id));if(current)toggleRecipeFavorite(current)};
@@ -9440,7 +9442,7 @@ function suggestFromGroup(value){return value.startsWith('group:')?sequenceGroup
 /* v1030 (S309, her yes 2026-12-26 2:30 PM): 'Unassigned meals' is a place of its own. Those recipes are in no group, so the name, tags and ingredients say which are sides */
 function suggestUnassigned(m){return m.cat===''&&!m.aiRecipe&&!m.clippedRecipe}
 function suggestMealRole(m){return m.cat||m.upNextStar===true||m.lastCooked?mealDinnerRole(m):dinnerRole(m.name,m.labels||[],m.ingredients)}
-function suggestFromLabel(value){return value==='unassigned'?'Unassigned meals':value==='liked'&&!appPlansMeals()?'Pinned':suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
+function suggestFromLabel(value){return value==='unassigned'?'Unassigned meals':value==='liked'&&!appPlansMeals()?'4+ stars or pinned':suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
 /* v1086 (S342, her yes 2026-12-27 9:12 AM): also in the window where a day's meal is changed. days = that day's groups, not = the meal it has now, later = meals the window already shows as next.
    While the app plans the weeks, next week's meals it only lined up by itself may still be suggested for this week (the plan moves on), and paused recipes are left out unless they are pinned. */
 function suggestMealPools(planId,date,{week=0,days=[],not=null,later=[],planned=null/* S453: the other meals in the Plan ahead window */,company=!!taskCalendarDay(date)?.company,part=''/* S455: its groups need not be weekly ones */}={}){
@@ -9465,7 +9467,7 @@ function suggestMealPools(planId,date,{week=0,days=[],not=null,later=[],planned=
   const active=plans?copies.filter(m=>recipeStatus(m)==='rotation'||own.has(m.cat)):copies,ours=m=>mine.has(m.cat)||!others.has(m.cat);
   for(const m of active)put('group:'+(readGroupIdentities()[m.cat]||m.cat),key,m);const today=days.map(cat=>active.find(m=>m.cat===cat)).find(Boolean);if(today)put('day',key,today);
   const pinned=copies.some(m=>m.upNextStar===true),usual=active.find(ours)||pinned&&copies.find(ours);if(!usual)continue;
-  if(pinned||copies.some(recipeIsFavorite))put('liked',key,usual);if(!active.some(ours))continue;put('any',key,usual);put(copies.some(m=>m.lastCooked)?'made':'new',key,usual);
+  if(pinned||copies.some(recipeIsLoved))put('liked',key,usual);if(!active.some(ours))continue;put('any',key,usual);put(copies.some(m=>m.lastCooked)?'made':'new',key,usual);
  }
  const rank=m=>{const cooked=m.lastCooked?new Date(m.lastCooked):null;return[after.has(sharedRecipeIdentity(m))?1:0,company&&!mealHasLabel(m,'company')?1:0,planMealIsRecipeless(m)?1:0,suggestMealRole(m)==='main'?0:1,cooked&&!Number.isNaN(cooked.getTime())&&cookingLocalDate(cooked)>=recent?1:0]};
  /* sure main dishes first, ones cooked in the last two weeks later; otherwise in a new mixed order each time */
