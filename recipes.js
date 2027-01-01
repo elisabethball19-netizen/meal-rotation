@@ -2245,9 +2245,17 @@ function prepProteinName(line){
 }
 
 function prepMeatWords(line){return (/\b(chicken|beef|pork|lamb|turkey|duck|veal|venison|goat|rabbit|bison|bacon|sausages?|salmon|tuna|shrimp|prawns?|cod|haddock|tilapia|trout|fish)\b/i.test(line)||(/\b(chuck|roasts?|brisket|steaks?|short\s+ribs?|ribs|shanks?|sirloin|tenderloins?|loin|tri-?tip|flank|skirt|shoulder|butt|drumsticks?|thighs?|breasts?|wings?|ground\s+(?:meat|mince)|mince|fillets?|ribeye|rump|oxtail)\b/i.test(line)&&!/\b(celery|milk|cabbage|lettuce|romaine|rice|potato(?:es)?|onion|cheese|egg|butter)\b/i.test(line)))}
+/* S468 (Elisabeth 2027-01-01: 'defrost two cans of tuna (which is ridiculous)'): meat or fish in a can, tin, jar or pouch never needs defrosting; drained tuna, tuna in water or oil and chunk light tuna are canned too.
+   The container stands before the food ('2 (5-ounce) cans tuna') or closes the line or a part of it ('tuna, 2 cans'); 'can' as a verb ('can use turkey') and 'with 1 can beer' don't count. In a choice the food named first decides. */
+function prepCannedMeat(line){
+ const text=String(line||'').replace(/\(\s*(?:or|can)\b[^()]*\)/gi,' ').replace(/^(.*?\b(?:cans?|tins?|jars?|pouch(?:es)?|packets?))\s+or\s+(?:cans?|tins?|jars?|pouch(?:es)?|packets?)\b/i,'$1').split(/[\s,]+or\s+/i)[0].toLowerCase();
+ const food='(?:chicken|beef|pork|lamb|turkey|duck|sausages?|salmon|tuna|shrimps?|prawns?|cod|trout|fish|roast)',box='(?:cans|tins?|jars?|pouch(?:es)?|(?:[\\d\\u00bc-\\u00be\\u2150-\\u215e)]|\\b(?:an?|one|half|oz|ounces?|g|grams?|small|medium|large|regular))\\.?[\\s-]*can)\\b';
+ return new RegExp(box+'(?:(?!\\b(?:and|plus|with)\\b|[+]).)*\\b'+food+'\\b').test(text)||new RegExp('\\b'+food+'\\b.*'+box+'\\.?\\s*(?:[,;)]|drained|$)').test(text)
+  ||/\bjarred\b/.test(text)||/\b(?:tuna|salmon)\b.*\bdrained\b|\bdrained\b.*\b(?:tuna|salmon)\b/.test(text)||/\btuna\b.*\b(?:packed\s+in|in\s+(?:spring\s+)?(?:water|(?:olive\s+|vegetable\s+)?oil))\b|\b(?:water|oil)[\s-]packed\b.*\btuna\b|\b(?:chunk|solid)\s+(?:light|white)\b.*\btuna\b|\btuna\s+packets?\b|\bpackets?\b.*\btuna\b/.test(text);
+}
 function automaticPrepSources(meal){
  const signature=JSON.stringify([meal.ingredients,meal.marinate,meal.instructions]);const key=meal.id===undefined?meal:String(meal.id),cached=automaticPrepCache.get(key);if(cached?.signature===signature)return cached.sources;
- const meats=(meal.ingredients||[]).map(line=>removeIngredientListMarker(String(line).trim())).filter(line=>!/^##/.test(line)&&(!/:\s*$/.test(line))&&prepMeatWords(prepFirstChoice(line))&&!/\b(stock|broth|bouillon|soup|sauce|gravy|seasoning|rub|powder|paste|extract|fat|lard|suet|gelatin|eggs?|noodles|flavou?r|tofu|seitan|flavou?red?|cooked|canned|tinned|rotisserie|smoked|deli|jerky|ham|vegan|bacon\s+(?:grease|fat|bits|bit|drippings?)|bacon-?flavou?red|grease|drippings?|(?:resting|pan|cooking|meat)\s+juices?|juices?\s+(?:from|of|left)|vegetarian|plant[- ]based|substitute|imitation|base|granules)\b/i.test(line.replace(/\s+or\s+(?:(?:extra|firm|super|smoked|cooked|diced|cubed|sliced)[\s-]+)*(?:tofu|seitan|ham)\s*(?=$|[,;(])/i,''))&&!/\boptional\b/i.test(line.replace(/\(\s*or\b[^()]*\)/gi,'')));
+ const meats=(meal.ingredients||[]).map(line=>removeIngredientListMarker(String(line).trim())).filter(line=>!/^##/.test(line)&&(!/:\s*$/.test(line))&&prepMeatWords(prepFirstChoice(line))&&!prepCannedMeat(line)&&!/\b(stock|broth|bouillon|soup|sauce|gravy|seasoning|rub|powder|paste|extract|fat|lard|suet|gelatin|eggs?|noodles|flavou?r|tofu|seitan|flavou?red?|cooked|canned|tinned|rotisserie|smoked|deli|jerky|ham|vegan|bacon\s+(?:grease|fat|bits|bit|drippings?)|bacon-?flavou?red|grease|drippings?|(?:resting|pan|cooking|meat)\s+juices?|juices?\s+(?:from|of|left)|vegetarian|plant[- ]based|substitute|imitation|base|granules)\b/i.test(line.replace(/\s+or\s+(?:(?:extra|firm|super|smoked|cooked|diced|cubed|sliced)[\s-]+)*(?:tofu|seitan|ham)\s*(?=$|[,;(])/i,''))&&!/\boptional\b/i.test(line.replace(/\(\s*or\b[^()]*\)/gi,'')));
  let marinade=null,marinadeSource='',marinadeAtLeast=false;{/* v822 (her rule 2026-12-17 21:49): the steps win over the recipe's Marinate time field */const text=normalizeMarinadeDurationWords(instructionBlocks(meal.instructions).map(block=>block.text).join('\n'));const match=text.match(/\bmarinat(?:e|es|ed|ing|ion)\b([^.!?\n]{0,150}?)\b(overnight|\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*(?:days?|hours?|hrs?|minutes?|mins?)\b(?:\s+\d+\s*(?:minutes?|mins?))?)/i);marinade=explicitMarinadeLead(match&&!/\b(cook|bake|roast|fry|simmer|rest|serve|then)\b/i.test(match[1])?match[2]:'');if(marinade)marinadeSource=text.slice(match.index);if(!marinade){/* v822: 'Marinade beef cubes in mixture overnight.' (marinade used as the verb, at the start of a sentence) */const verb=text.match(/(?:^|[.!?\n]\s*)marinade\s+(?!ingredients\b|mixture\b|is\b|will\b)([^.!?\n]{0,60}?)\b(overnight|\d+(?:\.\d+)?(?:\s*[-–—]\s*\d+(?:\.\d+)?)?\s*(?:days?|hours?|hrs?)\b)/i);if(verb&&!/\b(cook|bake|roast|fry|grill|simmer|serve|then)\b/i.test(verb[1])){marinade=explicitMarinadeLead(verb[2]);if(marinade)marinadeSource=text.slice(verb.index)}}if(!marinade){marinade=explicitMarinadeLead(marinadeStepDuration(instructionBlocks(meal.instructions).map(block=>block.text)))/* v662: "marinade ... refrigerate for 2-4 hours" */;if(marinade){marinadeSource=marinadeStepFound?.source||'';marinadeAtLeast=!!marinadeStepFound?.atLeast}}}
  if(!marinade){marinade=explicitMarinadeLead(meal.marinate);if(marinade)marinadeSource=String(meal.marinate)}
  marinade=marinadeDayRule(marinade,marinadeSource,marinadeAtLeast);
@@ -2288,12 +2296,12 @@ function projectedPreparationTasks(meal,scheduled,multiplier=1){
  });
 }
 function editedAutomaticTask(initial,draft){return {...draft,autoEdited:initial.autoEdited===true||draft.description!==initial.description,autoTimingEdited:initial.autoTimingEdited===true||draft.daysBefore!==initial.daysBefore||draft.hoursBefore!==initial.hoursBefore}}
-function preparationTaskDraft(meal,shown,drafts){
+function preparationTaskDraft(meal,shown,drafts,removedAt=new Date().toISOString()){
  const raw=rawMakeAheadTasks(meal),visible=new Map(shown.map(task=>[task.id,task])),kept=new Set(drafts.map(task=>task.id)),changes=new Map();
  for(const draft of drafts){const initial=visible.get(draft.id),saved=raw.find(task=>task?.id===draft.id);if(!initial?.autoPrep){changes.set(draft.id,draft);continue}
   if(JSON.stringify(draft)===JSON.stringify(initial)){if(saved)changes.set(draft.id,saved)}else changes.set(draft.id,editedAutomaticTask(initial,draft));
  }
- for(const task of shown)if(!kept.has(task.id))changes.set(task.id,task.autoPrep?{id:task.id,autoPrep:task.autoPrep,autoSuppressed:true,autoSuppressedAt:new Date().toISOString(),description:'',daysBefore:0}:null);
+ for(const task of shown)if(!kept.has(task.id))changes.set(task.id,task.autoPrep?{id:task.id,autoPrep:task.autoPrep,autoSuppressed:true,autoSuppressedAt:removedAt,description:'',daysBefore:0}:null);
  const result=raw.map(task=>changes.has(task?.id)?changes.get(task.id):task).filter(task=>task!==null),existing=new Set(raw.map(task=>task?.id));
  for(const [id,task]of changes)if(task&&!existing.has(id))result.push(task);return result;
 }
@@ -2314,7 +2322,7 @@ function openPreparationDraftDialog(meal,task,onSave,onDelete=null){
  d.panel.append(error,actions);const field=editor.querySelector('.make-ahead-description');field.style.overflowY='hidden';field.style.height=Math.min(220,Math.max(40,field.scrollHeight))+'px';if(field.scrollHeight>220)field.style.overflowY='auto';/* v819 (S179): the box gets its size before the window is placed and focused, so the window does not move once it is open */fitOneTimeMealViewport(d.overlay,d.panel);field.focus({preventScroll:true});
 }
 function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
- const group=mealEditorSubsection('ahead','To-dos','recipeMakeAhead',meal),box=group.details,body=group.content;body.classList.add('make-ahead-editor');
+ /* S467: one time for every automatic to-do deleted here; a new time at each read made the draft look changed, and it could not be saved */const removedAt=new Date().toISOString();const group=mealEditorSubsection('ahead','To-dos','recipeMakeAhead',meal),box=group.details,body=group.content;body.classList.add('make-ahead-editor');
  const changed=()=>box.dispatchEvent(new Event('change',{bubbles:true}));
  function taskRow(task={},after=null){
   const row=document.createElement('div');row.className='make-ahead-task-editor prep-task-row';row.dataset.taskId=task.id||'prep-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
@@ -2338,7 +2346,7 @@ function buildMakeAheadEditor(meal,before=$('editorNotesSection'),options={}){
  /* v812: one + beside the To-dos header adds a row (no + on each row) */
  {const head=box.querySelector(':scope>summary');if(head&&!options.single){const add=document.createElement('button');add.type='button';add.className='meal-editor-inline-icon todo-header-add';setIconButton(add,'add','Add preparation task');add.onclick=e=>{e.preventDefault();e.stopPropagation();openPreparationDraftDialog(meal,null,next=>{const rows=body.querySelectorAll('.make-ahead-task-editor');box.open=true;taskRow(next,rows[rows.length-1]||null);changed()})};head.append(add)}}
  before.before(box);
- box.readDraft=()=>{const drafts=[...body.querySelectorAll('.make-ahead-task-editor')].map(row=>row.readDraft()).filter(t=>t.description);return options.single?drafts:preparationTaskDraft(meal,saved,drafts)};
+ box.readDraft=()=>{const drafts=[...body.querySelectorAll('.make-ahead-task-editor')].map(row=>row.readDraft()).filter(t=>t.description);return options.single?drafts:preparationTaskDraft(meal,saved,drafts,removedAt)};
  box.validDraft=()=>[...body.querySelectorAll('.make-ahead-task-editor')].every(row=>row.validDraft());return box;
 }
 function makeAheadWeekStart(){const plan=mealPlans.find(p=>p.id===activePlanId);return parseCookingLocalDate(plan?.rotationCalendar?.weekStart)||cookingPlanningWeekStart()}

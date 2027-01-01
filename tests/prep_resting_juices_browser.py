@@ -1,11 +1,11 @@
 """2026-12-15: an ingredient line for juices from the cooked meat ("resting juices from the steak") is not a thing to
-defrost; real meat lines (including "tuna in juice") still are. Run: python3 tests/prep_resting_juices_browser.py"""
+defrost; real meat lines (including tuna steaks "in their juice") still are; canned tuna is not (S468). Run: python3 tests/prep_resting_juices_browser.py"""
 from playwright.sync_api import sync_playwright
 import start_week_window_browser as s
 
 s.fixture.HOOK += '''window.rj=()=>{makeAheadDisplayPrefs.showMakeAheadReminders=true;makeAheadDisplayPrefs.automaticDefrost=true;
  const m=(id,ing)=>({id,name:'t'+id,cat:'Dinner',ingredients:ing,instructions:[{type:'step',text:'Cook.'}]});
- const a=m('rj1',['1½ lb sirloin steak','Resting juices from the steak','1 tbsp pan juices from the roast']),b=m('rj2',['2 cans tuna packed in juice']);
+ const a=m('rj1',['1½ lb sirloin steak','Resting juices from the steak','1 tbsp pan juices from the roast']),b=m('rj2',['2 tuna steaks in their juice']);
  return {a:defrostItemsText(a),an:automaticPrepSources(a).meats.length,b:automaticPrepSources(b).meats.length}}'''
 
 
