@@ -24,8 +24,8 @@ def others(x, p, wait, card, box, row, store):
             p.locator('#help').click(); wait(200); row.nth(1).click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith('Two handy helpers.'); p.go_back(); wait(300); assert box.count() == 0
             # the helpers video still has the app's own words
             x("openGroupsPageMenu()"); wait(300)
-            for word in ('Two column view', 'Reorder groups', 'Tidy up recipes', 'Suggested groups'): assert p.get_by_text(word, exact=True).count(), word + ' has a new name: change it in pagevideos.js too'
-            p.go_back(); wait(300); assert x("[openSpiceMixReview,openTidyRecipes,openExampleGroupNights].every(f=>/Find spice mixes|Names to clean up|Which night/.test(String(f)))")
+            for word in ('Two column view', 'Reorder groups', 'Tidy up recipes', 'Find spice mixes', 'Suggested groups'): assert p.get_by_text(word, exact=True).count(), word + ' has a new name: change it in pagevideos.js too'
+            p.go_back(); wait(300); assert x("/Find spice mixes/.test(openSpiceMixReview)&&/Possible duplicates/.test(openTidyRecipes)")
         # turned on by hand: once, under the title, the text tips wait for it
         x(f"writeHiddenTips({{}});PAGE_VIDEOS.{key}.card=true;render()"); wait(100); assert card.count() == 1 and card.is_visible() and p.locator('#list [data-page-tip]:visible').count() == 0, key
         x('render()'); assert card.count() == 1; card.get_by_role('button', name='Hide this').click(); x('render()'); wait(100); assert card.count() == 0, key; x(f"PAGE_VIDEOS.{key}.card=false")

@@ -3798,6 +3798,7 @@ function openGroupsPageMenu(){
  row(two?'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>':'<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/>',two?'One column view':'Two column view',()=>{try{localStorage.setItem('mealRotationGroupsLayoutV1',two?'compact':'two')}catch(e){}renderList({readOnly:true})});
  row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
  row('<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>','Tidy up recipes',()=>openTidyRecipes());
+ row('<path d="M9 3h6v3H9z"/><path d="M8 6h8l1.5 3v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V9z"/><path d="M9.5 13.5h5"/>','Find spice mixes',()=>openSpiceMixReview());/* S429: here too, not only on the Mixes group, which doesn't exist before the first mix */
  row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Suggested groups',()=>openExampleGroups());
  if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
  centerMoreRows(dialog.box);
@@ -9480,7 +9481,7 @@ function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from
     not.onclick=()=>{const v=spiceMixDismissed();v.add(cand.key);try{localStorage.setItem(SPICE_MIX_DISMISS_KEY,JSON.stringify([...v]))}catch(e){}const scroll=body.scrollTop;draw();body.scrollTop=scroll};top.append(not)}
    const names=document.createElement('span');names.className='spice-mix-names muted';names.textContent=cand.match?'Use '+cand.match.mix.name+(cand.match.extra?' plus '+spiceMixShortName(cand.match.extra):''):cand.lines.map(spiceMixShortName).filter(Boolean).join(', ');
    words.append(names);card.append(top);body.append(card)}
-  if(!list.length){const p=document.createElement('p');p.className='tidy-none spice-mix-none';p.textContent='No new spice mixes found. Your saved mixes are in the Mixes group.';body.append(p)}
+  if(!list.length){const p=document.createElement('p');p.className='tidy-none spice-mix-none';p.textContent=meals.some(m=>m.spiceMix)?'No new spice mixes found. Your saved mixes are in the '+(spiceMixGroupName()||SPICE_MIX_GROUP)+' group.':'No spice mixes found. They come from recipes with at least three dry spices in one step.';body.append(p)}
   sync()};
  const actions=document.createElement('div');actions.className='meal-unified-actions';save=document.createElement('button');const x=document.createElement('button');save.type=x.type='button';save.classList.add('spice-mix-save');setIconButton(save,'save','Save ticked mixes');setIconButton(x,'cancel','Close '+title);
  x.onclick=()=>{d.close();if(tidy)after?.()};if(tidy)x.hidden=true;

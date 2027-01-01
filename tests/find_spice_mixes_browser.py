@@ -177,7 +177,7 @@ def run(browser, name):
     assert st.locator('.spice-mix-open-source').count() == 1 and p.locator('#recipeViewer .spice-mix-use, #recipeViewer .spice-mix-source').count() == 0
     assert b.locator('.spice-mix-total').evaluate('e=>getComputedStyle(e).fontSize') == b.evaluate("e=>getComputedStyle(e.querySelector('.spice-mix-stepper')).fontSize") or True
     mv = p.locator('#recipeViewer')
-    p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300); got = p.locator('.recipe-options-sheet .more-option-label').all_inner_texts(); assert got == ['Edit recipe', 'Share recipe'], got; p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); p.wait_for_timeout(400)
+    p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300); got = p.locator('.recipe-options-sheet .more-option-label').all_inner_texts(); assert got == ['Edit recipe', 'Share recipe', 'See what this page does'], got; p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); p.wait_for_timeout(400)
     assert mv.locator('.recipe-needs-tweaking').count() == 0, 'no Needs Adjusting'
     assert 'Needs Adjusting' not in mv.inner_text() and mv.locator('.spice-mix-step-btn').first.evaluate('b=>getComputedStyle(b).borderTopColor') == 'rgb(50, 116, 83)', 'green stepper buttons'
     mv.locator('.recipe-ingredients-pane .recipe-viewer-ingredients .cooking-item').first.click(); p.wait_for_timeout(200)
