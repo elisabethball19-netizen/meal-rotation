@@ -68,11 +68,11 @@ def run(b, base, name):
     assert not p.get_by_label('Search recipes to plan').is_visible()
     # a typed name on Tuesday, a recipe on Friday, then the rest
     p.get_by_label('Choose a meal for Tue, Jan 5, 2027').last.click(); p.wait_for_timeout(200); shot('picker')
-    sugg = ev("[...document.querySelectorAll('.plan-meal-picker .plan-ahead-choice-name')].map(e=>e.textContent)")
-    assert set(sugg[:2]) == {LONG, 'Honey garlic pork chops'}, sugg[:4]
+    sugg = ev("[...document.querySelectorAll('.plan-meal-picker .weekday-meal-choice>span:first-child')].map(e=>e.textContent)")
+    assert sugg and p.locator('.plan-meal-picker .master-category-card').count() > 3 and p.locator('.plan-meal-picker h3').inner_text() == "Choose Tuesday's meal\nJan 5, 2027" and p.locator('.weekday-suggest-open').is_visible(), sugg[:4]
     assert 'Paused pie' not in sugg
-    p.locator('.plan-meal-picker input').fill('Prime rib for Grandma'); p.locator('.plan-meal-picker .plan-ahead-custom').click(); p.wait_for_timeout(200)
-    p.get_by_label('Choose a meal for Fri, Jan 8, 2027').first.click(); p.locator('.plan-meal-picker input').fill('ziti'); p.locator('.plan-meal-picker .plan-ahead-choice', has_text='Baked ziti').click(); p.wait_for_timeout(200)
+    p.locator('.plan-meal-picker input').fill('Prime rib for Grandma'); p.locator('.plan-meal-picker .weekday-add-row').click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
+    p.get_by_label('Choose a meal for Fri, Jan 8, 2027').first.click(); p.locator('.plan-meal-picker input').fill('ziti'); p.locator('.plan-meal-picker [data-meal-id]', has_text='Baked ziti').click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
     shot('some'); p.get_by_text('Suggest the rest').click(); p.wait_for_timeout(200)
     full = rows(); names = [r[1] for r in full]
     assert len(set(names)) == 6 and 'Choose a meal' not in names and names[1] == 'Prime rib for Grandma' and names[4] == 'Baked ziti', names
@@ -124,8 +124,8 @@ def run(b, base, name):
     week = lambda w: ev("w=>{const s=w?previewMealPlanAdvance():{plan:mealPlans[0],entries:recipePlanEntries(activePlanId)};return Object.fromEntries(s.entries.filter(e=>!e.linkedTo).map(e=>[e.day,e.meal.name]))}", w)
     t0, n0 = week(0), week(1)
     openit(); field('Dec 26 to Jan 1'); assert len(rows()) == 7
-    p.get_by_label('Choose a meal for Sun, Dec 27').first.click(); p.locator('.plan-meal-picker input').fill('Prime rib'); p.locator('.plan-ahead-custom').click()
-    p.get_by_label('Choose a meal for Wed, Dec 30').first.click(); p.locator('.plan-meal-picker input').fill('Ham dinner'); p.locator('.plan-ahead-custom').click()
+    p.get_by_label('Choose a meal for Sun, Dec 27').first.click(); p.locator('.plan-meal-picker input').fill('Prime rib'); p.locator('.plan-meal-picker .weekday-add-row').click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click()
+    p.get_by_label('Choose a meal for Wed, Dec 30').first.click(); p.locator('.plan-meal-picker input').fill('Ham dinner'); p.locator('.plan-meal-picker .weekday-add-row').click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click()
     p.get_by_text('Suggest the rest').click(); want = dict(rows()); assert 'Choose a meal' not in want.values(), want
     depth = ev('history.length'); save(); t1, n1 = week(0), week(1)
     assert t1['Saturday'] == want['2026-12-26'] and t1['Sunday'] == 'Prime rib', (t1, want)

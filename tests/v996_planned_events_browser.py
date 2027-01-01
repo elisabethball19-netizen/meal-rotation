@@ -57,7 +57,7 @@ def run(b, base, name):
     names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
     cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card:not(.event-group-card),.event-group-item')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
-    def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(200)
+    def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
     empty = 'Choose a meal'
 
     # the tester's case: seven days, two dinners, no name; the empty days are kept
@@ -67,7 +67,7 @@ def run(b, base, name):
     assert len(plans()) == 2, 'an empty day is not a planned meal'
     undo(); assert cards() == [] and names() == {}; redo(); assert len(cards()[0][3]) == 7
     # filling one in from the Meals page, one Undo
-    p.locator('.planned-ahead-card [data-date="2027-01-13"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill('honey'); p.locator('.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(400)
+    p.locator('.planned-ahead-card [data-date="2027-01-13"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill('honey'); p.locator('.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(400)
     assert cards()[0][3][5] == 'Honey garlic pork chops'; undo(); assert cards()[0][3][5] == empty; redo()
     # the pencil opens those days; a name turns it into its own card; only the name changed is still one Undo step
     p.locator('.planned-ahead-title').click(); p.wait_for_timeout(300); assert len(rows()) == 7 and nf().input_value() == ''

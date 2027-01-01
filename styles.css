@@ -4185,6 +4185,7 @@ body:has(.event-menus) .serving-undo-toast{z-index:36001}/* the Undo toast shows
 .plan-visit{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 6px;border:1px solid #d6dbe1;border-radius:12px;background:#fff;padding:10px 12px;font:inherit;color:#242424;text-align:left}
 .plan-visit span{flex:1;min-width:0}.plan-visit b{display:block;font-weight:600;font-size:16px;overflow-wrap:anywhere}.plan-visit small{font-size:13px;color:#637080}.plan-visit svg{flex:none;color:#637080}
 .plan-meal-picker .plan-ahead-section{padding-bottom:4px}
+.plan-picker-date{display:block;margin-top:2px;font-size:13px;font-weight:400;color:#637080}/* S453 */
 .planned-ahead-card .plan-ahead-item{border-bottom:0;border-top:1px solid #d9e2db}
 .planned-ahead-card .plan-ahead-item:first-child{border-top:0}
 .planned-ahead-card .plan-span-name{font-size:calc(15px * var(--meal-text-factor, 1))}

@@ -66,7 +66,7 @@ def run(b, base, name):
     assert days() == [[['FRI15', 'Shrimp tacos'], ['SAT16', LONG], ['SUN17', 'Choose a meal']]], days(); assert wide() <= 0; shot('trip')
     assert not p.locator('.planned-ahead-fold').count() and p.locator('.event-trip-recipes').count() == 1
     # choose a meal, its icons, Undo; the tab stays
-    p.locator('.event-day-card').nth(2).locator('.plan-ahead-chevron').click(); p.locator('.plan-meal-picker input[type=search]').fill('ziti'); p.locator('.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(400)
+    p.locator('.event-day-card').nth(2).locator('.plan-ahead-chevron').click(); p.locator('.plan-meal-picker input[type=search]').fill('ziti'); p.locator('.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(400)
     assert days()[0][2] == ['SUN17', 'Baked ziti'] and tabs()[2] == 'Lake Tahoe*'; undo(); assert days()[0][2][1] == 'Choose a meal' and tabs()[2] == 'Lake Tahoe*'; redo()
     p.locator('.event-day-card').nth(1).locator('.plan-ahead-chevron').click(); p.wait_for_timeout(200); assert p.locator('.event-day-card .plan-ahead-act').count() == 4; shot('open')
     p.get_by_label('Delete plan for Sat, Jan 16').click(); p.wait_for_timeout(300); assert days()[0][1][1] == 'Choose a meal'; undo(); assert days()[0][1][1] == LONG

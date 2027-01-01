@@ -59,7 +59,7 @@ def run(b, base, name):
     names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
     cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
-    def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(200)
+    def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
     empty = 'Choose a meal'
 
     week = lambda w: ev("w=>{const s=w?previewMealPlanAdvance():{entries:recipePlanEntries(activePlanId)};return Object.fromEntries(s.entries.filter(e=>!e.linkedTo).map(e=>[e.day,e.meal.name]))}", w)

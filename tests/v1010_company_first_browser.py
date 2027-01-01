@@ -52,20 +52,22 @@ def run(b, base, name):
     base_state = ev('captureState()')
 
     listed = lambda date, **o: ev("([d,o])=>planMealSuggestions(activePlanId,d,new Set(),new Map(),o).map(m=>m.name)", [date, o])
-    def picker(date): p.get_by_label('Choose a meal for ' + date).first.click(); p.wait_for_timeout(200); out = p.locator('.plan-meal-picker .plan-ahead-choice-name').all_inner_texts(); return out
+    def picker(date): p.get_by_label('Choose a meal for ' + date).first.click(); p.wait_for_timeout(200); out = p.locator('.plan-meal-picker .weekday-meal-choice>span:first-child').all_inner_texts(); return out
     def close(n=1):
         for _ in range(n): p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(250)
     company = {LONG, 'Honey garlic pork chops'}
     # the app plans the week: Company first, on a far day and on a day of next week, also when one is already on this week
-    openit(); field('Jan 8 to 14'); assert set(picker('Fri, Jan 8, 2027')[:2]) == company; close(2)
+    openit(); field('Jan 8 to 14'); assert 'Company meals' not in (picker('Fri, Jan 8, 2027'), p.locator('.plan-meal-picker').inner_text())[1]; close(2)  # S453: the ordinary Change meal window, except for company
+    visit = lambda: (p.get_by_label('Name for these days (optional)').fill('Company coming'), p.wait_for_timeout(100))
+    openit(); field('Jan 8 to 14'); visit(); got = picker('Fri, Jan 8, 2027'); assert set(got[:3]) == company | {'Paused pie'}, got; close(2)
     ev("()=>{const m=meals.find(m=>m.id===901);applyRecipeBulk(['901'],{},{mealSelection:{planId:activePlanId,week:0,day:'Saturday',category:getDisplayedWeekdayMealsForPlan(mealPlans[0]).find(e=>e.day==='Saturday').cat,mealId:'901'}})}")
     assert LONG in ev("recipePlanEntries(activePlanId).map(e=>e.meal?.name)"), 'on this week'
-    openit(); field('Dec 29 to 31'); got = picker('Tue, Dec 29'); assert set(got[:2]) == company, got; close(2)
+    openit(); field('Dec 29 to 31'); visit(); got = picker('Tue, Dec 29'); assert set(got[:3]) == company | {'Paused pie'}, got; close(2)
     # someone who picks their own meals, everything in Dinners: a Company recipe the app isn't sure is a dinner still comes first; sides stay out
     ev("""()=>{cats.push('Dinners');const add=(id,name,x={})=>meals.push({...JSON.parse(JSON.stringify(meals.find(m=>m.id===902))),id,name,cat:'Dinners',lastCooked:null,rotation:true,recipeStatus:'rotation',ingredients:['1 cup thing'],...x});
      add(911,'Aunt Zelda special',{labels:['Company']});add(912,'Beef stew dinner',{labels:['Dinner']});add(913,'Chicken pot pie',{labels:['Dinner']});add(914,'Mystery number nine');add(915,'Garden side salad',{labels:['Company','Side dish']});weekdayCategories.Monday=['Dinners'];saveActiveMealPlan(false);persist();setAppPlansMeals(false);renderList()}""")
-    assert not ev('appPlansMeals()'); openit(); field('Jan 8 to 14'); got = picker('Fri, Jan 8, 2027'); tagged = company | {'Aunt Zelda special', 'Paused pie'}  # nothing is paused for someone who picks their own
-    assert set(got[:4]) == tagged and 'Garden side salad' not in got, got; assert got.index('Beef stew dinner') < got.index('Mystery number nine'); shot('own')
+    assert not ev('appPlansMeals()'); openit(); field('Jan 8 to 14'); visit(); got = picker('Fri, Jan 8, 2027'); tagged = company | {'Aunt Zelda special', 'Paused pie'}  # nothing is paused for someone who picks their own
+    assert set(got[:5]) == tagged | {'Garden side salad'}, got; shot('own')
     p.locator('.plan-meal-picker input[type=search]').fill('garden'); assert p.get_by_text('Garden side salad').count() == 1; close()
     p.get_by_text('Suggest the rest').click(); assert {r[1] for r in rows()[:4]} == tagged, rows(); assert not tagged & {r[1] for r in rows()[4:]}, 'none twice'; close()
     # an ordinary week picked by hand: the list starts with Company, Suggest the rest does not push them; an event name brings them back

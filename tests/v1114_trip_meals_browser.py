@@ -59,7 +59,7 @@ def run(b, base, name):
     names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
     cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name,.trip-recipes .inline-side-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
-    def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .plan-ahead-custom' if 'typed' in text else '.plan-meal-picker .plan-ahead-choice').first.click(); p.wait_for_timeout(200)
+    def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .weekday-add-row' if 'typed' in text else '.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
     empty = 'Choose a meal'
 
     toast = lambda: p.locator('.serving-undo-toast > span').inner_text(); trash = lambda: p.locator('.plan-event-delete')
@@ -107,9 +107,10 @@ def run(b, base, name):
     ev("()=>{const l=plannedMealsFor().map(x=>({...x}));putPlannedMeal(l,'2026-12-26',meals.find(m=>m.id===902));savePlannedMeals(activePlanId,l)}"); p.wait_for_timeout(300)
     assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and 'SaturdayBaked ziti' in menu() and tops() == ['Visit to Boise'], (days(), menu(), tops()); full('one-meal')
     p.reload(); p.wait_for_timeout(900); ev("()=>{showLastCooked=false;renderList()}"); assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and cooks_saved(ev) == {'Visit to Boise@2026-12-29': False}
-    # a single Away day opens the trip's window; switched on, the usual meals are back and the card shows
+    # a single Away day opens the trip's window; switched on, its blank days stay empty (S454), This week and Next week; on a visit (company) the usual meals are back
     p.locator('#list>.plan-meal-card[data-schedule-day=Sunday] .calendar-day-note').click(); p.wait_for_timeout(250); assert dlg().locator('strong').first.inner_text() == 'Edit Visit to Boise' and rows() == [['2026-12-26', 'Baked ziti']]
-    p.locator('.trip-cooks .preference-switch-control').click(); save(); assert not any('away' in x or 'empty' in x for x in days()) and tops() == ['Visit to Boise'] and len(menu(1)) == len(m1), (days(), tops(), menu(1))
+    p.locator('.trip-cooks .preference-switch-control').click(); save(); assert days()[4:] == ['Fri empty', 'Sat', 'Sun empty'] and tops() == ['Visit to Boise'] and len(menu(1)) == len(m1) - 2, (days(), tops(), menu(1)); full('cooks-this'); week(1); full('cooks-next'); week(0)
+    ev("()=>openPlanAheadDialog('2026-12-25','2026-12-29',true)"); p.wait_for_timeout(250); assert not p.locator('.plan-span-hint').is_visible() and p.get_by_text('Suggest the rest').is_visible(); pick('company'); assert p.locator('.plan-span-hint').inner_text() == 'A day left blank keeps its usual meal.'; save(); assert not any('away' in x or 'empty' in x for x in days()) and len(menu(1)) == len(m1), (days(), menu(1)); undo()
     undo(); assert days()[4:] == ['Fri away', 'Sat', 'Sun away'] and tops() == ['Visit to Boise']
     # deleted: every day has its usual meal again
     p.locator('#list>.plan-meal-card[data-schedule-day=Sunday] .calendar-day-note').click(); p.wait_for_timeout(250); trash().click(); p.wait_for_timeout(400); assert menu() == m0 and menu(1) == m1 and away() == [], (menu(), m0); assert ev(f"()=>{store}.getItem(PLANNED_MEALS_KEY)") is None
