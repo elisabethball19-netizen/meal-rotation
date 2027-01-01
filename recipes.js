@@ -2139,7 +2139,7 @@ function mealHandoffMeals(today,last){
  return out.sort((a,b)=>a.date.localeCompare(b.date)||a._tab-b._tab||a._order-b._order).map(({_tab,_order,...meal})=>meal);
 }
 function writeMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null;writeCookShare();/* O62 */try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return;if(typeof applyMealTodoTicks==='function'&&applyMealTodoTicks()){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null}const value=mealTodoHandoff(),body=JSON.stringify({...value,writtenAt:''});if(body===mealTodoHandoffLast&&localStorage.getItem(MEAL_TODO_HANDOFF_KEY))return;localStorage.setItem(MEAL_TODO_HANDOFF_KEY,JSON.stringify(value));mealTodoHandoffLast=body}catch(_){/* the hand-off never blocks the meal app */}}
-function scheduleMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=setTimeout(writeMealTodoHandoff,800)}
+function scheduleMealTodoHandoff(){if(typeof scheduleSharedEvents==='function')scheduleSharedEvents();/* O63 */clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=setTimeout(writeMealTodoHandoff,800)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mealTodoHandoffTimer)writeMealTodoHandoff();else if(!document.hidden)scheduleMealTodoHandoff()});window.addEventListener('pagehide',()=>{if(mealTodoHandoffTimer)writeMealTodoHandoff()});
 /* v845 (O29 two-way ticks; her choice 2026-12-19 'Yes, tick it in both apps'): a meal to-do ticked or unticked in the Task Planner
    ticks here too. The Task Planner writes 'sharedHandoffV1:mealTodoTicks' {app:'task-planner',version:1,ticks:[{id,done,at}]};

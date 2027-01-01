@@ -8864,7 +8864,7 @@ function groupRotationAssignments(category){
 // day's main meal; sides unchanged), once. Nothing is added to groceries automatically.
 function readPlannedMeals(){try{const v=JSON.parse(localStorage.getItem(PLANNED_MEALS_KEY)||'null');if(v&&v.version===1&&v.plans&&typeof v.plans==='object')return v}catch(e){}return {version:1,plans:{}}}
 // Written only while there is something in it. Saved menus (D27) keep it too.
-function storePlannedRecord(v){if(Object.keys(v.plans).length||v.names||v.away||v.menus?.length)localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v));else localStorage.removeItem(PLANNED_MEALS_KEY)}
+function storePlannedRecord(v){if(Object.keys(v.plans).length||v.names||v.away||v.menus?.length||v.gone?.length/* O63 */)localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v));else localStorage.removeItem(PLANNED_MEALS_KEY)}
 function restorePlannedRecord(raw){if(raw===null)localStorage.removeItem(PLANNED_MEALS_KEY);else localStorage.setItem(PLANNED_MEALS_KEY,raw)}
 function plannedMealsFor(planId=activePlanId){const list=readPlannedMeals().plans[String(planId)];return Array.isArray(list)?list.filter(p=>p&&typeof p.id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&(p.mealId!=null?meals.some(m=>String(m.id)===String(p.mealId)):typeof p.name==='string'&&!!p.name.trim())):[]}
 /* O41 (her ask 2026-12-25 6:58 PM): days planned ahead can have a name, like Company coming. Kept per day ({date:name}) beside the planned meals; days in a
@@ -9023,7 +9023,7 @@ function planBlankRow(date,month,choose){const wrap=document.createElement('div'
 function planRowHas(row,date,has){const name=row.querySelector('.plan-span-name');name.textContent=has;name.setAttribute('aria-label',has+'. Change the meal for '+planDateLabel(date));name.classList.remove('is-blank');setIconButton(row.querySelector('.iconbtn'),'down','Change the meal for '+planDateLabel(date))}
 // O44 (her ask 2026-12-25 7:03 PM): the event's name after the group name on a day card, "Dinners · Company coming". A tap opens Plan ahead on its days.
 function planEventLabel(planId,date){
- const name=planNamesFor(planId,true)[date];if(!name)return null;const today=cookingLocalDate(new Date()),groups=planNameGroups(planNamesFor(planId)),group=groups.find(g=>date>=g.from&&date<=g.to)||groups.find(g=>g.name===name&&g.from===today);
+ const name=planNamesFor(planId,true)[date];if(!name||sharedDayNote(date,name))return null;const today=cookingLocalDate(new Date()),groups=planNameGroups(planNamesFor(planId)),group=groups.find(g=>date>=g.from&&date<=g.to)||groups.find(g=>g.name===name&&g.from===today);
  const label=document.createElement('span');/* not a button: a long name has to wrap with the line */label.className='plan-card-group-link plan-event-label';label.textContent=name;if(group){label.setAttribute('role','button');label.tabIndex=0;label.onkeydown=event=>{if(event.key==='Enter'||event.key===' ')label.onclick(event)};label.setAttribute('aria-label','Edit '+name);label.onclick=event=>{event.preventDefault();event.stopPropagation();openPlanAheadDialog(group.from,group.to,true)}}return label;
 }
 function writePlannedMeals(planId,list){const all=readPlannedMeals();if(list.length)all.plans[String(planId)]=list;else delete all.plans[String(planId)];storePlannedRecord(all)}
@@ -9127,7 +9127,7 @@ function putPlannedMeal(draft,date,value){
 function comingVisits(){
  const h=readTaskCalendar();if(!h)return [];const today=cookingLocalDate(new Date()),seen=new Map();
  for(const date of Object.keys(h.days).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=today).sort()){const c=taskCalendarDay(date,h)?.company;if(!c)continue;const id=String(c.id),v=seen.get(id)||{name:String(c.name||'').trim()||'Company',guests:Number(c.guests)||0,from:date,to:date};if(date<=shiftPlanDate(v.from,PLAN_SPAN_MAX-1))v.to=date;seen.set(id,v)}
- return [...seen.values()];
+ const named=sharedTaskIds();return [...seen].filter(([id])=>!named.has(id.replace(/@[^@]*$/,''))).map(([,v])=>v);/* O63: one that is an event here is under Planned */
 }
 // "Suggest the rest": recipes in rotation in this tab's groups. Company-tagged first, then groups not used yet in the same
 // days, then the ones cooked longest ago; what is on this week or next week goes later (last of all for a day in those weeks). Never one that is already planned nearby.
@@ -9345,13 +9345,128 @@ function foldUndoSteps(before,kept){
 function savePlannedMeals(planId,draft,names=null,gone=[]/* S299: days gone by that lose their name too */,kind=null/* S365: {name,kind} picked for an event; S367: {name,cooks} for a trip; S368: {name,recipes,on,was} */){
  const before=JSON.parse(captureState());before.plannedMealsUndo=localStorage.getItem(PLANNED_MEALS_KEY);const kept=[...history];
  const original=plannedMealsFor(planId),same=(a,b)=>a.date===b.date&&String(a.mealId??'')===String(b.mealId??'')&&String(a.name??'')===String(b.name??'');
- const renamed=!!names&&JSON.stringify(planNamesFor(planId))!==JSON.stringify(names);if(JSON.stringify(original)===JSON.stringify(draft)&&!renamed&&!(kind&&(kind.kind&&savedEventKind(planId,kind.name)!==kind.kind||kind.cooks!=null&&savedTripCooks(planId,kind.name,kind.on)!==kind.cooks||kind.recipes&&JSON.stringify(kind.recipes)!==JSON.stringify(kind.was?tripRecipes(planId,kind.was):[]))))return false;if(renamed)writePlanNames(planId,names,gone);if(renamed||kind)writeEventKind(planId,kind?.name,kind?.kind,kind?.cooks??null,kind);
+ const renamed=!!names&&JSON.stringify(planNamesFor(planId))!==JSON.stringify(names);if(JSON.stringify(original)===JSON.stringify(draft)&&!renamed&&!(kind&&(kind.kind&&savedEventKind(planId,kind.name)!==kind.kind||kind.cooks!=null&&savedTripCooks(planId,kind.name,kind.on)!==kind.cooks||kind.recipes&&JSON.stringify(kind.recipes)!==JSON.stringify(kind.was?tripRecipes(planId,kind.was):[]))))return false;if(renamed)writePlanNames(planId,names,gone);if(renamed||kind)writeEventKind(planId,kind?.name,kind?.kind,kind?.cooks??null,kind);trackSharedEvents(planId,kind);scheduleSharedEvents();/* O63 */
  const fresh=new Set(draft.filter(now=>{const old=original.find(p=>p.id===now.id);return !old||!same(old,now)}).map(p=>p.date));
  const put=()=>{for(const old of original){const now=draft.find(p=>p.id===old.id);if((!now||!same(old,now))&&revertPlannedMeal(planId,old))awayAgain.add(old.date)}
  writePlannedMeals(planId,draft);if(typeof clearAllocationMemo==='function')clearAllocationMemo();applyPlannedMeals(planId,fresh)};if(planId===activePlanId)put();else withSchedulingPlan(planId,put);/* S297: Schedule on a recipe can choose another meal tab */
  foldUndoSteps(before,kept);
  history.splice(0,history.length,...kept);snapshot(JSON.stringify(before));finishScheduleChangeUndo(before);renderList({readOnly:true});return true;
 }
+/* O63 (Elisabeth's ask 2026-12-31 8:45 PM Pacific: 'event dates would be nice to transfer once'): trips and company are entered once, in either app. Only the name, the
+   dates and the kind cross; meals stay here, packing and prep stay in Smorgas Chored. Each app writes its own list and reads the other's: this app
+   'sharedHandoffV1:mealEvents' {app:'meal-rotation',version:1,today,events:[{id,task,name,kind,start,end,base}],gone:[{id,task,both,on,at}],known:[ids],taken:[keys],
+   seen:{id:event}},
+   Smorgas Chored the fields `events` and `gone` of its calendar hand-off ({id,board,name,kind,start,end,base}; repeating ones are left out).
+   Here an event is a name on days, so the plan record keeps `shared` [{id,plan,name,from,to,task,made,shown,full}]: `task` is the same event there. `seen` is
+   how it was last read there; it stays out of the plan record, so Undo here counts as a change here. Only what changed since then is taken over, so an event both apps already had keeps its own name and dates until one is changed.
+   `base` is what the other app's event was when this one was made from it. `shown` and `full`: the days it got here, when some already had another event, and its real dates.
+   `gone`: deleted here; `both` deletes it there too. Nothing is kept or read until Smorgas Chored has written its list. */
+const SHARED_EVENTS_KEY='sharedHandoffV1:mealEvents',SHARED_FIELDS=['name','kind','start','end'];
+var sharedEventsTimer=null,sharedDeleteBoth=false;
+function sharedEventState(e){return Object.fromEntries(SHARED_FIELDS.map(k=>[k,k==='name'?String(e.name).trim():e[k]]))}
+function validSharedEvent(e){return !!e&&typeof e==='object'&&typeof e.id==='string'&&!!e.id&&typeof e.name==='string'&&!!e.name.trim()&&[e.start,e.end].every(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))&&e.end>=e.start&&typeof e.kind==='string'}
+function readSharedOut(){try{const h=JSON.parse(localStorage.getItem(SHARED_EVENTS_KEY)||'null');return h&&h.app==='meal-rotation'&&h.version===1?h:null}catch(e){return null}}
+function sharedTaskList(h=readTaskCalendar()){return h&&Array.isArray(h.events)?h:null}
+function sharedEventGroups(){const today=cookingLocalDate(new Date());return mealPlans.flatMap(p=>planNameGroups(planNamesFor(p.id,true)).filter(g=>g.name&&g.to>=today).map(g=>({...g,plan:String(p.id)})))}
+function sharedFits(e,g){return g.name===e.name&&g.from<=e.to&&g.to>=e.from}
+// Every named event once, with its id; one named on two meals is the same event.
+function sharedEntries(){
+ const groups=sharedEventGroups(),used=new Set(),out=[],seen=readSharedOut()?.seen||{};
+ for(const e of readPlannedMeals().shared||[]){const g=groups.find(g=>!used.has(g)&&g.plan===e.plan&&sharedFits(e,g))||groups.find(g=>!used.has(g)&&sharedFits(e,g));if(!g||out.some(x=>x.id===e.id))continue;used.add(g);out.push({...e,plan:g.plan,from:g.from,to:g.to,...(seen[e.id]?{seen:seen[e.id]}:{})})}
+ for(const g of groups)if(!used.has(g)&&!out.some(e=>sharedFits(e,g)))out.push({id:newPlannedId(),plan:g.plan,name:g.name,from:g.from,to:g.to});
+ return out;
+}
+function keepSharedEntries(list,gone=null){const v=readPlannedMeals(),was=JSON.stringify([v.shared||[],v.gone||[]]);if(gone)v.gone=gone;const today=cookingLocalDate(new Date());v.gone=(v.gone||[]).filter(g=>g.on>=today);if(list.length)v.shared=list.map(({seen,...e})=>e);else delete v.shared;if(!v.gone.length)delete v.gone;if(JSON.stringify([v.shared||[],v.gone||[]])!==was)storePlannedRecord(v)}
+// After a save: an event with a new name or days stays the same event; one that is no longer there was deleted here.
+function trackSharedEvents(planId,kind){
+ const v=readPlannedMeals();if(!v.shared?.length)return;const today=cookingLocalDate(new Date()),list=v.shared.map(e=>({...e})),gone=[...(v.gone||[])];
+ if(kind?.was&&kind.name&&kind.on){const e=list.find(e=>e.plan===String(planId)&&sharedFits(e,kind.was));if(e){e.name=kind.name;e.from=e.to=kind.on}}
+ const groups=sharedEventGroups();keepSharedEntries(list.filter(e=>{const g=groups.find(g=>g.plan===e.plan&&sharedFits(e,g))||groups.find(g=>sharedFits(e,g));if(g){Object.assign(e,{plan:g.plan,from:g.from,to:g.to});return true}if(e.to>=today)gone.push({id:e.id,task:e.task||null,both:sharedDeleteBoth,on:e.full?.end>e.to?e.full.end:e.to,at:Date.now()});return false}),gone);
+}
+// The same event under another name, or a day longer or shorter: a word in common, or the same kind on mostly the same days.
+function sameSharedEvent(a,b){
+ if(a.start>b.end||a.end<b.start||a.kind!==b.kind&&a.kind!=='other')return 0;const length=(x,y)=>Math.round((Date.parse(y)-Date.parse(x))/864e5)+1;
+ const from=a.start>b.start?a.start:b.start,to=a.end<b.end?a.end:b.end,share=length(from,to)/(length(a.start,a.end)+length(b.start,b.end)-length(from,to));
+ const words=x=>x.toLowerCase().replace(/[’']s\b/g,'').split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2&&!/^(?:the|and|with|our|trip|visit|visits|visiting|company|coming|guests?|vacation|stay|staying|weekend|week|day|days|for|from)$/.test(w)),mine=new Set(words(a.name));
+ return a.name.toLowerCase()===b.name.toLowerCase()?3+share:words(b.name).some(w=>mine.has(w))?2+share:a.kind===b.kind&&share>=.5?share:0;
+}
+/* Gives an event its name and days from Smorgas Chored, or takes it off (to=null). Its planned meals move along when it moves as a whole; deleted, they go with it. Days that belong
+   to another event stay there. Returns whether anything changed. */
+function applySharedEvent(list,entry,to){
+ const today=cookingLocalDate(new Date()),was=entry.from?{name:entry.name,from:entry.from,to:entry.to}:null,apart=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5),inside=(date,g)=>date>=g.from&&date<=g.to;
+ const mine=was?sharedEventGroups().filter(g=>sharedFits(was,g)):[];if(was&&!mine.length)return false;
+ const old=entry.seen,sameDates=!!to&&!!old&&old.start===to.start&&old.end===to.end,move=to&&old&&!sameDates&&apart(old.start,to.start)===apart(old.end,to.end)?apart(old.start,to.start):0;let run=null;
+ if(to&&sameDates)run={from:entry.from,to:entry.to};
+ else if(to){
+  let from=to.start;if(apart(from,to.end)>=PLAN_SPAN_MAX&&from<today)from=today;const taken=new Set(mealPlans.flatMap(p=>Object.entries(planNamesFor(p.id,true)).filter(([date,name])=>name&&!mine.some(g=>g.plan===String(p.id)&&inside(date,g))).map(([date])=>date))),near=new Set(mealPlans.flatMap(p=>Object.entries(planNamesFor(p.id,true)).filter(([date,name])=>name===to.name&&!mine.some(g=>g.plan===String(p.id)&&inside(date,g))).map(([date])=>date)));
+  let now=null;for(let date=from,n=0;date<=to.end&&n<370;date=shiftPlanDate(date,1),n++){const free=!taken.has(date)&&!near.has(shiftPlanDate(date,-1))&&!near.has(shiftPlanDate(date,1));if(!free||now&&apart(now.from,date)>=PLAN_SPAN_MAX){now=null;if(!free)continue;break}if(!now)now={from:date,to:date};now.to=date;if(!run||apart(now.from,now.to)>apart(run.from,run.to))run={...now}}
+  if(!run||run.to<today)return false;
+ }
+ const target=mine.length?mine:[{plan:entry.plan,from:'',to:''}],jobs=target.map(g=>{const plan=mealPlans.find(p=>String(p.id)===g.plan),home=g.plan===entry.plan;let now=null;
+  if(run)now=home||!was?run:sameDates?g:{from:move?shiftPlanDate(g.from,move):g.from,to:move?shiftPlanDate(g.to,move):g.to};if(now&&!home){if(now.from<run.from)now={...now,from:run.from};if(now.to>run.to)now={...now,to:run.to};if(now.from>now.to)now=null}
+  return {plan,g:was?g:null,now,recipes:was?tripRecipes(plan.id,g):[],kind:was?savedEventKind(plan.id,was.name):null,cooks:was?savedTripCooks(plan.id,was.name,g.to):null,meals:was?plannedMealsFor(plan.id).filter(p=>inside(p.date,g)&&p.date>=today).map(p=>p.id):[]}});
+ const v=readPlannedMeals(),names={...v.names};
+ for(const {plan,g,now}of jobs){const key=String(plan.id),days={...names[key]};if(g)for(let d=g.from;d<=g.to;d=shiftPlanDate(d,1))delete days[d];if(now)for(let d=now.from;d<=now.to;d=shiftPlanDate(d,1))days[d]=to.name;if(Object.keys(days).length)names[key]=Object.fromEntries(Object.entries(days).sort(([a],[b])=>a.localeCompare(b)));else delete names[key]}
+ if(Object.keys(names).length)v.names=names;else delete v.names;storePlannedRecord(v);
+ if(run)Object.assign(entry,{name:to.name,...run,shown:{...run},full:{start:to.start,end:to.end}});else list.splice(list.indexOf(entry),1);keepSharedEntries(list);
+ for(const {plan,g,now,recipes,kind,cooks,meals:ids}of jobs){
+  writeEventKind(plan.id,now?to.name:undefined,now?(!was||old&&old.kind!==to.kind?to.kind:kind):null,now?cooks:null,now?{on:now.to,...(g?{was:{name:was.name,from:g.from,to:g.to},recipes}:{})}:null);
+  const all=plannedMealsFor(plan.id),draft=all.flatMap(p=>{if(!ids.includes(p.id))return [{...p}];if(!run)return [];if(!move)return [{...p}];const date=shiftPlanDate(p.date,move);if(date<today||all.some(x=>x.date===date&&!ids.includes(x.id)))return [{...p}];
+   return [{id:p.id,date,...(p.mealId==null?{name:p.name}:{mealId:p.mealId}),...(p.ingredients?{ingredients:p.ingredients}:{}),shopEarly:!!p.shopEarly,...(p.shopFrom?{shopFrom:shiftPlanDate(p.shopFrom,move)}:{}),applied:null}]});
+  if(JSON.stringify(all)!==JSON.stringify(draft))savePlannedMeals(plan.id,draft);else if(plan.id===activePlanId)applyPlannedMeals(plan.id);
+ }
+ return true;
+}
+function sharedEventsBusy(){return tourStaging||mealPersistence.paused||!meals.length||!mealPlans.length||editId!==null||!!recipeViewer||!!document.querySelector('[aria-modal="true"],dialog[open]')}
+// Takes over what changed in Smorgas Chored. A new event or date has no Undo step of its own, and older steps are dropped, since they would put the old plan back; a deleted one can be undone.
+function takeSharedEvents(){
+ const h=sharedTaskList();if(!h)return false;const today=cookingLocalDate(new Date()),out=readSharedOut()||{},known=new Set(out.known||[]),taken=new Set(out.taken||[]),list=sharedEntries(),gone=readPlannedMeals().gone||[],coming=h.events.filter(e=>validSharedEvent(e)&&e.end>=today&&['trip','company'].includes(e.kind));keepSharedEntries(list);
+ let changed=false;const dropped=[],steps=[...history];
+ const link=(entry,item)=>{entry.task=item.id;entry.seen=sharedEventState(item);known.add(entry.id)};
+ for(const item of coming){
+  const entry=list.find(e=>e.task===item.id)||list.find(e=>e.id===item.board);
+  if(entry){
+   const now=sharedEventState(item),seen=entry.seen||(item.base&&SHARED_FIELDS.every(k=>typeof item.base[k]==='string')?sharedEventState(item.base):null);
+   if(seen&&SHARED_FIELDS.some(k=>now[k]!==seen[k])){
+    const own=sharedEventOut(entry),to={name:now.name!==seen.name?now.name:own.name,kind:now.kind!==seen.kind?now.kind:own.kind,...(now.start!==seen.start||now.end!==seen.end?{start:now.start,end:now.end}:{start:own.start,end:own.end})};
+    if(SHARED_FIELDS.some(k=>to[k]!==own[k])){entry.seen=own;if(applySharedEvent(list,entry,to))changed=true}
+   }
+   link(entry,item);continue}
+  if(gone.some(g=>g.task===item.id||g.id===item.board)||item.board&&known.has(item.board))continue;
+  const best=list.filter(e=>!e.task||!coming.some(x=>x.id===e.task)).map(e=>[sameSharedEvent(sharedEventOut(e),item),e]).sort((a,b)=>b[0]-a[0])[0];
+  if(best?.[0]){link(best[1],item);continue}
+  const fresh={id:newPlannedId(),plan:String((showMealPlanTabs?mealPlans[0]:mealPlans.find(p=>p.id===activePlanId)||mealPlans[0]).id),made:true};list.push(fresh);
+  if(applySharedEvent(list,fresh,sharedEventState(item))){link(fresh,item);changed=true}else list.splice(list.indexOf(fresh),1);
+ }
+ keepSharedEntries(list);if(changed){steps.length=0;redoHistory=[]}history.splice(0,history.length,...steps);
+ for(const g of Array.isArray(h.gone)?h.gone:[]){
+  const key=g?.id+'@'+g?.at;if(!g?.both||taken.has(key))continue;const at=list.find(e=>e.task===g.id||e.id===g.board);taken.add(key);if(!at)continue;
+  const kept=[...history],undo=JSON.parse(captureState());undo.plannedMealsUndo=localStorage.getItem(PLANNED_MEALS_KEY);
+  if(applySharedEvent(list,at,null)){dropped.push(at.name);known.delete(at.id);foldUndoSteps(undo,kept);history.splice(0,history.length,...kept);snapshot(JSON.stringify(undo));finishScheduleChangeUndo(undo)}
+ }
+ syncUndoLook();writeSharedEvents(known,taken,list);
+ if(changed||dropped.length){if(showTop&&!groceryTabActive&&!allMealsActive){keepPlanCardScroll();renderList({readOnly:true})}if(dropped.length)showServingUndoToast(dropped.join(' and ')+' deleted')}
+ return changed||!!dropped.length;
+}
+// An event as the other app should see it: its real dates where not all of them fit here.
+function sharedEventOut(e){const plan=mealPlans.find(p=>String(p.id)===e.plan);return {name:e.name,kind:eventKind(plan?.id??e.plan,{name:e.name,from:e.from,to:e.to}),start:e.shown?.from===e.from&&e.full?e.full.start:e.from,end:e.shown?.to===e.to&&e.full?e.full.end:e.to}}
+function writeSharedEvents(known=null,taken=null,read=null){
+ if(!sharedTaskList())return;const old=readSharedOut(),list=sharedEntries();if(read)for(const e of list)e.seen=read.find(x=>x.id===e.id)?.seen;keepSharedEntries(list);
+ const value={app:'meal-rotation',version:1,today:cookingLocalDate(new Date()),events:list.map(e=>({id:e.id,task:e.task||null,...sharedEventOut(e),...(e.made&&e.seen?{base:e.seen}:{})})),gone:readPlannedMeals().gone||[],known:[...(known||old?.known||[])].slice(-300),taken:[...(taken||old?.taken||[])].slice(-100),seen:Object.fromEntries(list.filter(e=>e.seen).map(e=>[e.id,e.seen]))};
+ if(JSON.stringify(value)!==JSON.stringify(old))try{localStorage.setItem(SHARED_EVENTS_KEY,JSON.stringify(value))}catch(e){/* never blocks the meal app */}
+}
+function syncSharedEvents(){
+ clearTimeout(sharedEventsTimer);sharedEventsTimer=null;if(tourStaging||mealPersistence.paused||!sharedTaskList())return;
+ try{if(sharedEventsBusy()){if(!document.hidden)sharedEventsTimer=setTimeout(syncSharedEvents,2000);else if(mealPlans.length)writeSharedEvents();return}takeSharedEvents()}catch(error){console.error('Shared events skipped',error)}
+}
+function scheduleSharedEvents(wait=400){clearTimeout(sharedEventsTimer);sharedEventsTimer=setTimeout(syncSharedEvents,wait)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sharedEventsTimer)syncSharedEvents()}else scheduleSharedEvents(0)});window.addEventListener('pagehide',()=>{if(sharedEventsTimer)syncSharedEvents()});window.addEventListener('focus',()=>scheduleSharedEvents(0));
+window.addEventListener('storage',e=>{if(e.key===null||String(e.key).endsWith(TASK_CALENDAR_KEY))scheduleSharedEvents(0)});setTimeout(()=>scheduleSharedEvents(0),900);
+function sharedTaskIds(name=null){return new Set((readPlannedMeals().shared||[]).filter(e=>e.task&&(name===null||e.name===name)).map(e=>e.task))}
+// A day card's line about a trip or visit already says it, so its name isn't beside the group too.
+function sharedDayNote(date,name){if(date<cookingLocalDate(new Date()))return false;const d=taskCalendarDay(date),e=d?.trip||d?.company;return !!e&&sharedTaskIds(name).has(String(e.id).replace(/@[^@]*$/,''))}
+// The event there is in Smorgas Chored too, for the question before it is deleted.
+function eventInTasks(planId,event){const h=sharedTaskList();if(!h||!event?.name||event.to<cookingLocalDate(new Date()))return false;const e=(readPlannedMeals().shared||[]).find(e=>sharedFits(e,event)&&e.task);return !!e&&h.events.some(x=>x?.id===e.task)}
 // The icons under an opened planned meal, in the Plan ahead window and on the Meals page.
 function plannedMealActions(item,run){
  const acts=document.createElement('div');acts.className='plan-ahead-actions';const name=plannedMealName(item),icon=(kind,label,action)=>{const b=document.createElement('button');b.type='button';b.className='iconbtn plan-ahead-act';setIconButton(b,kind,label);b.onclick=action;acts.append(b);return b};
@@ -9779,13 +9894,13 @@ function openPlanAheadDialog(from='',to=from,edit=false,cooks=null){if(typeof fr
   try{savePlannedMeals(planId,draft,Object.fromEntries(Object.entries(names).sort(([a],[b])=>a.localeCompare(b))),[],keptKind||keptCooks!==null||kindName&&(recipeDraft.length||event?.name)?{name:kindName,kind:keptKind,cooks:keptCooks,recipes:recipeDraft,on:pickedTo,was:event?.name?event:null}:null);d.close()}catch(e){error.textContent='Could not save: '+e.message}
  };
  /* Deletes at once, with Undo: the name, its days (the ones gone by too) and the meals planned on them. Those days go back to their usual meals. */
- remove.onclick=()=>{
-  if(!event)return;const inEvent=date=>date>=event.from&&date<=event.to,inPicked=date=>!!picked&&date>=picked&&date<=pickedTo,out=savedDraft.filter(p=>inEvent(p.date)).length;
+ remove.onclick=async()=>{
+  if(!event)return;let both=false;if(eventInTasks(planId,event)){const answer=await askMenuOrPlanned('Delete '+event.name+' from Smorgas Chored too?','Delete it in both apps','Delete it only here');if(!answer||!d.overlay.isConnected)return;both=answer==='menu'}/* O63 */const inEvent=date=>date>=event.from&&date<=event.to,inPicked=date=>!!picked&&date>=picked&&date<=pickedTo,out=savedDraft.filter(p=>inEvent(p.date)).length;
   /* days only just added to the event go back to how they were; anything else changed in this window is saved along */
   const next=[...draft.filter(p=>!inEvent(p.date)&&!inPicked(p.date)),...savedDraft.filter(p=>inPicked(p.date)&&!inEvent(p.date))],keep={...names};
   for(const date of Object.keys(keep))if(inEvent(date)||inPicked(date))delete keep[date];for(const [date,name]of Object.entries(savedNames))if(inPicked(date)&&!inEvent(date))keep[date]=name;
   const whole=planNameGroups(planNamesFor(planId,true)).find(g=>event.from>=g.from&&event.from<=g.to),gone=[];if(whole)for(let day=whole.from;day<today;day=shiftDate(day,1))gone.push(day);
-  try{keepPlanCardScroll();savePlannedMeals(planId,next,Object.fromEntries(Object.entries(keep).sort(([a],[b])=>a.localeCompare(b))),gone);d.close();showServingUndoToast((event.name||planRangeLabel(event.from,event.to))+' deleted'+(out?', with '+(out===1?'its planned meal':'its '+out+' planned meals'):''))}catch(e){error.textContent='Could not delete: '+e.message}
+  try{keepPlanCardScroll();sharedDeleteBoth=both;try{savePlannedMeals(planId,next,Object.fromEntries(Object.entries(keep).sort(([a],[b])=>a.localeCompare(b))),gone)}finally{sharedDeleteBoth=false}d.close();showServingUndoToast((event.name||planRangeLabel(event.from,event.to))+' deleted'+(out?', with '+(out===1?'its planned meal':'its '+out+' planned meals'):''))}catch(e){error.textContent='Could not delete: '+e.message}
  };
  actions.append(save,remove,cancel);
  loadRecipes();form.append(dateRow,nameField,kindBox,cooksRow,spanBox,suggest,spanHint,recipeBox,search,results,chosenRow,visits,groceries,shopBox,another,menusBox,error);
