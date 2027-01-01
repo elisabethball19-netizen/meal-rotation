@@ -46,7 +46,7 @@ def run(browser, name):
     at = lambda t: ev('groceryStoresFor([{text:%s}])[0]' % json.dumps(t))
     ev("(()=>{const s=groceryShop();saveGroceryShop({...s,stores:{...s.stores,list:[{id:'store-0',name:'WinCo'},{id:'store-1',name:'Costco'}]}});saveManualGroceryItems([]);renderList({readOnly:true})})()"); wait()
     costco = p.get_by_role('radio', name='Costco'); start('paper towels'); costco.check(force=True); save(); assert at('paper towels') == 'store-1' and at('milk') == 'store-0'
-    start('milk, paper towels'); assert not costco.is_checked() and 'usual' in p.locator('.grocery-store-pick').inner_text(); shot('stores'); save(); assert at('paper towels') == 'store-1' and at('milk') == 'store-0'
+    start('milk, paper towels'); assert not costco.is_checked() and p.locator('.grocery-store-pick .grocery-section-label').inner_text() == 'Store'; shot('stores'); save(); assert at('paper towels') == 'store-1' and at('milk') == 'store-0'
     start('milk, paper towels, batteries'); costco.check(force=True); assert 'Always at Costco' in p.locator('.grocery-store-pick').inner_text(); save(); assert [at(t) for t in ('milk', 'batteries', 'paper towels')] == ['store-1'] * 3
     p.locator('#undo').click(); wait(); assert at('milk') == 'store-0' and at('paper towels') == 'store-1'
     p.locator('.grocery-store-tabs [role=tab]', has_text='Costco').click(); wait(); start('paper towels, soap, rice'); assert costco.is_checked(); save(); assert at('soap') == at('rice') == at('paper towels') == 'store-1'
