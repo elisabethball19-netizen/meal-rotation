@@ -1295,7 +1295,7 @@ function dropLoneLinkGroups(){
  // Entries with only one remaining category no longer need a link group.
  const groupCounts=new Map();
  for(const m of meals)if(m.linkGroup)groupCounts.set(m.linkGroup,(groupCounts.get(m.linkGroup)||0)+1);
- for(const m of meals)if(m.linkGroup&&groupCounts.get(m.linkGroup)===1){const was=sharedRecipeIdentity(m);m.linkGroup='';const key=sharedRecipeIdentity(m);/* v945: its saved mix follows */for(const x of meals)if(x.spiceMix&&spiceMixUserKeys(x).includes(was))x.spiceMix={...x.spiceMix,source:x.spiceMix.source===was?key:x.spiceMix.source,...(Array.isArray(x.spiceMix.usedIn)?{usedIn:x.spiceMix.usedIn.map(k=>k===was?key:k)}:{})}}
+ for(const m of meals)if(m.linkGroup&&groupCounts.get(m.linkGroup)===1){const was=sharedRecipeIdentity(m);m.linkGroup='';const key=sharedRecipeIdentity(m);/* v945: its saved mix follows */for(const x of meals)if(x.spiceMix&&spiceMixUserKeys(x).includes(was))x.spiceMix={...x.spiceMix,source:x.spiceMix.source===was?key:x.spiceMix.source,...(Array.isArray(x.spiceMix.usedIn)?{usedIn:x.spiceMix.usedIn.map(k=>k===was?key:k)}:{})};else if(x.freezerOf?.source===was)x.freezerOf={...x.freezerOf,source:key}}
 }
 function renameCategoryDirect(categoryToRename){
   if(!cats.includes(categoryToRename))return;
@@ -2825,7 +2825,7 @@ function extraMealsSnapshot(){const state=JSON.parse(captureState());state.manua
 function saveExtraMeals(plan,list){if(list.length)plan.extraMealsV1=list;else delete plan.extraMealsV1;if(plan.id===activePlanId)saveActiveMealPlan(false);else try{localStorage.setItem(mealPlansKey,JSON.stringify({plans:mealPlans,activeId:activePlanId}))}catch(e){}persist()}
 function extraMealGroceryItems(item,texts){const meal=extraMealRecipe(item);return texts.map(text=>({id:newGroceryId('manual'),text,checked:false,extraMealId:item.id,...(meal?{recipeId:String(meal.id),recipeName:meal.name||''}:{})}))}
 /* v761 (O16): the recipe's ingredients that the master grocery list (or the staple rule) switches on, like One-time add's defaults */
-function extraDefaultLines(meal){const hidden=hiddenShoppingLines();return (Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(l=>String(l||'').trim()).filter(l=>l&&!syncIngredientHeading(l)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(l))&&!hidden[pendingShoppingNameKey(meal,l)]).filter(l=>typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(l):!(typeof groceryStapleLine==='function'&&groceryStapleLine(l)))}
+function extraDefaultLines(meal){const hidden=hiddenShoppingLines();return (meal?.freezerOf?freezerDayLines(meal):Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(l=>String(l||'').trim()).filter(l=>l&&!syncIngredientHeading(l)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(l))&&!hidden[pendingShoppingNameKey(meal,l)]).filter(l=>typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(l):!(typeof groceryStapleLine==='function'&&groceryStapleLine(l)))}
 function extraScale(item){return Number(item?.scale)>0?Number(item.scale):1}
 /* O56: the + and the Mix it up line open the tick list of Add a side. One pick is that meal; several, or a whole group, take turns, one a week. */
 /* S422: week 1 = the + on Next week; what it adds starts there, and only takes the place of pinned ones from then on */
@@ -3734,7 +3734,7 @@ function seedManualPausedOrder(category){
 function openFindRecipesForGroup(group){
  const pool=tidyUnassignedRecipes('unassigned');
  const inGroup=m=>sharedRecipeMembers(m).some(x=>x.cat===group);
- const all=meals.filter(m=>!m.spiceMix&&!m._scheduledEditorDraft&&!m.temporaryMeal&&m.name);
+ const all=meals.filter(m=>!m.spiceMix&&!m.freezerOf&&!m._scheduledEditorDraft&&!m.temporaryMeal&&m.name);
  if(!all.length){showAppMessage('You have no recipes yet.');return}
  const words=groupMatchWords(group),scored=pool.map(m=>({m,s:groupMatchScore(m,words,group)})).sort((a,b)=>b.s-a.s||String(a.m.name).localeCompare(String(b.m.name)));
  const likely=scored.filter(x=>x.s>0).slice(0,10).map(x=>x.m),rest=scored.map(x=>x.m).filter(m=>!likely.includes(m)),chosen=new Set();
@@ -3828,7 +3828,7 @@ function regroupWants(){try{const v=JSON.parse(localStorage.getItem(REGROUP_WANT
 function saveRegroupWants(list){if(list.length)localStorage.setItem(REGROUP_WANTS_KEY,JSON.stringify(list));else localStorage.removeItem(REGROUP_WANTS_KEY)}
 /* The dinner groups a new set replaces, and the recipes that count: one per recipe, In rotation (all of them when the person picks every meal). */
 function regroupKept(c){return isBuiltinSides(c)||GROUP_KEEPS.test(c)||!!sideGroupSetting(c)||!groupIsWeekly(c)}
-function regroupLive(m){return !!m.name&&!m.spiceMix&&!m._scheduledEditorDraft&&!m.temporaryMeal&&!m.leftoversCard&&!m.deletedRecipe}
+function regroupLive(m){return !!m.name&&!m.spiceMix&&!m.freezerOf&&!m._scheduledEditorDraft&&!m.temporaryMeal&&!m.leftoversCard&&!m.deletedRecipe}
 function regroupPool(){
  const old=cats.filter(c=>!regroupKept(c)),from=new Map(),recipes=new Map(),plans=appPlansNights();
  for(const m of meals){if(!regroupLive(m)||!old.includes(m.cat)||plans&&recipeStatus(m)!=='rotation')continue;const id=sharedRecipeIdentity(m);if(!recipes.has(id)){recipes.set(id,m);from.set(id,[])}if(!from.get(id).includes(m.cat))from.get(id).push(m.cat)}
@@ -4142,7 +4142,7 @@ function tidyFindings(){
  for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal||m.leftoversCard)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);reps.push(m)}
  const empty=[],noSteps=[],full=[];
  for(const m of reps){const ing=tidyIngredientCount(m),steps=tidyStepCount(m);if(!ing&&!steps)empty.push(m);else{if(ing&&!steps)noSteps.push(m);full.push(m)}}
- const dismissed=tidyNotDuplicates(),info=full.filter(m=>!m.spiceMix)/* v944 (her note 2026-12-23): spice mixes are never listed as duplicates */.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP)),ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
+ const dismissed=tidyNotDuplicates(),info=full.filter(m=>!m.spiceMix&&!m.freezerOf)/* v944 (her note 2026-12-23): spice mixes are never listed as duplicates */.map(m=>{const name=new Set(tidyWords(m.name,TIDY_NAME_STOP)),ing=new Set((Array.isArray(m.ingredients)?m.ingredients:[]).flatMap(line=>tidyWords(line,TIDY_INGREDIENT_STOP)));return {m,key:sharedRecipeIdentity(m),name,ing,lines:tidyIngredientCount(m)}});
  // Two recipes match only when the names are (nearly) the same, or the real ingredients are almost the same and the names share a main word.
  const match=(a,b)=>{if(dismissed.has(tidyPairKey(a.key,b.key)))return false;
   if(a.name.size&&b.name.size&&tidyJaccard(a.name,b.name)>=0.75)return true;
@@ -4172,6 +4172,7 @@ function mergeRecipesAsVersions(originalId,updatedId){
  catch(e){restoreState(JSON.parse(before));throw e}
  // v945: the merged recipe keeps using the first one's saved mix when it calls for the same spices.
  if(!spiceMixesFor(upd).length){const match=spiceMixMatch(upd);if(match&&spiceMixUserKeys(match.mix).includes(oldKey))match.mix.spiceMix={...match.mix.spiceMix,usedIn:[...new Set([...(Array.isArray(match.mix.spiceMix.usedIn)?match.mix.spiceMix.usedIn:[]),sharedRecipeIdentity(upd)])]}}
+ if(freezerRecipeOf({...orig}))for(const x of meals)if(x.freezerOf?.source===oldKey&&!freezerRecipeOf(upd))x.freezerOf={...x.freezerOf,source:sharedRecipeIdentity(upd)};/* S460 */
  // One Undo puts both recipes back exactly as they were.
  if(history.at(-1)!==top)history[history.length-1]=before;else snapshot(before);
  persist();
@@ -4229,7 +4230,7 @@ const TIDY_NAME_TAGS=[['Instant Pot',/\b(?:insta(?:nt)?[\s-]?pot|pressure[\s-]co
  ['No yeast',/\b(?:no[\s-]yeast|yeast[\s-]free)\b/i],['No-knead',/\bno[\s-]knead\b/i],['No-bake',/\bno[\s-]bake\b/i],['Vegan',/\bvegan\b/i],['Vegetarian',/\bvegetarian\b/i],['Keto',/\bketo\b/i],['Paleo',/\bpaleo\b/i],['Whole30',/\bwhole\s?30\b/i],['Low-carb',/\blow[\s-]carb\b/i],['High-protein',/\bhigh[\s-]protein\b/i],
  ['Diabetic-friendly',/\bdiabetic(?:[\s-]friendly)?\b/i],['Kid-friendly',/\bkid(?:s|'s|’s)?[\s-]friendly\b/i],['Freezer-friendly',/\bfreezer(?:[\s-]friendly)?\b/i],['Make-ahead',/\bmake[\s-]ahead\b/i],['Healthy',/\bhealthy\b/i],['Easy',/\beasy\b/i],['Quick',/\bquick\b/i],['Spicy',/\bspicy\b/i]];
 function tidyNameTags(meal,name){
- if(meal.spiceMix)return [];const old=String(meal.name||''),same=(label,re)=>re.test(label)&&!String(label).replace(re,'').trim(),have=recipeLabels(meal);
+ if(meal.spiceMix||meal.freezerOf)return [];const old=String(meal.name||''),same=(label,re)=>re.test(label)&&!String(label).replace(re,'').trim(),have=recipeLabels(meal);
  return TIDY_NAME_TAGS.filter(([,re])=>re.test(old)&&!re.test(name)&&!have.some(l=>same(l,re))).map(([tag,re])=>allRecipeLabels().find(l=>same(l,re))||tag);
 }
 const TIDY_KEEP_NAMES_KEY='mealRotationTidyKeepNamesV1';
@@ -4372,7 +4373,7 @@ const TIDY_UNDO_SVG='<svg viewBox="0 0 24 24" width="25" height="25" fill="none"
 function tidyAiOn(){return typeof aiFeaturesOn!=='function'||aiFeaturesOn()}
 function tidyRenames(level=tidyNameLevel()){
  const kept=tidyKeptNames(),seen=new Set(),all=[];
- for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);const fits=v=>m.spiceMix&&!/\bmix$/i.test(v)?'':v;/* v937: a mix never takes its recipe's plain name */all.push({m,key:k,sug:fits(tidyNameSuggestion(m.name)),strong:level==='strong'?fits(tidyStrongName(m.name)):''})}
+ for(const m of meals){if(m._scheduledEditorDraft||m.temporaryMeal||m.freezerOf)continue;const k=sharedRecipeIdentity(m);if(seen.has(k))continue;seen.add(k);const fits=v=>m.spiceMix&&!/\bmix$/i.test(v)?'':v;/* v937: a mix never takes its recipe's plain name */all.push({m,key:k,sug:fits(tidyNameSuggestion(m.name)),strong:level==='strong'?fits(tidyStrongName(m.name)):''})}
  // Strong, and dropping "How to", never give two recipes the same name: Strong falls back to the light suggestion, a "How to" name stays.
  {const low=v=>String(v||'').trim().toLowerCase(),uses=new Map();for(const x of all)for(const v of new Set([x.m.name,x.sug,x.strong].map(low)))if(v)uses.set(v,(uses.get(v)||0)+1);for(const x of all){if(x.strong&&uses.get(low(x.strong))===1)x.sug=x.strong;else if(/^how\s+to\s/i.test(x.m.name)&&uses.get(low(x.sug))>1)x.sug=''}}
  return all.filter(x=>x.sug&&!kept.has(x.key+'|'+x.m.name)).map(({m,key,sug})=>({m,key,sug})).sort((a,b)=>String(a.m.name).localeCompare(String(b.m.name)));
@@ -5870,8 +5871,8 @@ function groupsFacetMatch(meal,f=groupsFacets,now=Date.now()){
   if(p==='favorite'&&!members.some(recipeIsFavorite))return false;
   if(p==='tweak'&&meal.needsTweaking!==true)return false;
   if(p==='stars4'&&!(starsApply(meal)&&recipeStars(meal)>=4)||p==='stars3'&&!(starsApply(meal)&&recipeStars(meal)>=3)||p==='unrated'&&!(starsApply(meal)&&!recipeStars(meal)))return false;
-  if(p==='rotation'&&(meal.spiceMix?spiceMixStatus(meal):recipeStatus(meal))!=='rotation')return false;
-  if(p==='paused'&&(meal.spiceMix?spiceMixStatus(meal):recipeStatus(meal))!=='up-next')return false;
+  if(p==='rotation'&&(meal.spiceMix?spiceMixStatus(meal):meal.freezerOf?freezerStatus(meal):recipeStatus(meal))!=='rotation')return false;
+  if(p==='paused'&&(meal.spiceMix?spiceMixStatus(meal):meal.freezerOf?freezerStatus(meal):recipeStatus(meal))!=='up-next')return false;
  }
  for(const t of f.tags)if(!(Array.isArray(meal.labels)&&meal.labels.some(l=>labelKey(l)===labelKey(t))))return false;
  return true;
@@ -6894,7 +6895,9 @@ const GROCERY_WEEK_CHOICES_KEY='mealRotationGroceryWeekChoicesV1';
 function groceryWeekChoices(){try{const v=JSON.parse(localStorage.getItem(GROCERY_WEEK_CHOICES_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}
 function groceryWeekKey(plan=null,date=null){const p=plan||mealPlans.find(x=>x.id===activePlanId)||mealPlans[0];if(!p)return '';const start=mealPlanWeekStart(p);if(!date)return cookingLocalDate(start);const d=typeof date==='string'?parseCookingLocalDate(date):date;if(!d)return cookingLocalDate(start);const k=Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(start.getFullYear(),start.getMonth(),start.getDate()))/(7*864e5)+1e-6);return cookingLocalDate(new Date(start.getFullYear(),start.getMonth(),start.getDate()+7*k))}
 function stampGroceryWeekChoice(meal){try{const v=groceryWeekChoices(),week=groceryWeekKey();for(const m of [meal,...mealLinkedCopies(meal)])v[String(m.id)]=week;localStorage.setItem(GROCERY_WEEK_CHOICES_KEY,JSON.stringify(v))}catch(e){}}
-function grocerySelectionsForMeal(meal,selections,week=null){
+/* S460: a planned freezer recipe only asks for what is added fresh that day */
+function grocerySelectionsForMeal(meal,selections,week=null){const lines=groceryLinesForMeal(meal,selections,week);return meal?.freezerOf?freezerShopKeys(meal,lines):lines}
+function groceryLinesForMeal(meal,selections,week=null){
  if(!meal.temporaryMeal&&selections&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()){const stamps=groceryWeekChoices(),wk=week||groceryWeekKey(),own={};for(const [id,value]of Object.entries(selections))if(stamps[id]===wk||stamps[id]&&groceryWeekKey(null,shiftPlanDate(stamps[id],3))===wk/* S317: the same week, begun on another day */)own[id]=value;selections=own}
  if(meal.temporaryMeal){const own=Array.isArray(meal.ingredients)?meal.ingredients:[],saved=selections?.[String(meal.id)];return Array.isArray(saved)?own.filter(line=>saved.some(item=>ingredientKey(item)===ingredientKey(line))):own}
  const merged=new Map(),copies=mealLinkedCopies(meal),explicit=copies.some(copy=>Array.isArray(selections?.[String(copy.id)]));
@@ -7089,7 +7092,7 @@ function openTopIngredientChooser(meal,options={}){
   function renderIngredientRowsBase(){
     list.innerHTML='';checks.length=0;anyMasterButton=false;
     meal.ingredients=(Array.isArray(meal.ingredients)?meal.ingredients:[]).map(x=>String(x).trim()).filter(Boolean);
-    const orderedIngredients=meal.ingredients.map((line,index)=>({line,index})).filter(({line})=>!chooserHeading(line)&&!hiddenStaged.has(pendingShoppingNameKey(meal,line)));
+    const orderedIngredients=meal.ingredients.map((line,index)=>({line,index})).filter(({line,index})=>(!meal.freezerOf||index>=freezerDayStart(meal))/* S460: what was cooked ahead isn't shopped for */&&!chooserHeading(line)&&!hiddenStaged.has(pendingShoppingNameKey(meal,line)));
      /* v592: keep the recipe's ingredient order; lines never jump when ticked */
     // Lines split across steps ("2 tsp curry" + "1 tsp curry, remaining") show as one row, like the grocery list.
     const splitGroups=new Map(),byKey=new Map();for(const {line} of orderedIngredients){const k=groceryQuantityParts(line)?.key;if(!k)continue;if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(line)}
@@ -9261,7 +9264,7 @@ function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map(),{l
  try{for(const e of [...recipePlanEntries(planId),...(previewMealPlanAdvance(null,null,planId)?.entries||[])])if(e.meal&&!e.linkedTo)soon.add(sharedRecipeIdentity(e.meal))}catch(e){}
  const cutoff=Date.now()-14*864e5,seen=new Set(),out=[];
  for(const m of meals){
-  if(!m.cat||!cats.includes(m.cat)||m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.leftoversCard||appPlansMeals()&&recipeStatus(m)!=='rotation'||!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat))continue;
+  if(!m.cat||!cats.includes(m.cat)||m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.freezerOf||m.leftoversCard||appPlansMeals()&&recipeStatus(m)!=='rotation'||!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat))continue;
   const role=mealDinnerRole(m);if(role==='side')continue;/* v1006 */const company=mealHasLabel(m,'company');if(!mine.has(m.cat)&&(others.has(m.cat)||mine.size&&!company))continue;
   const key=sharedRecipeIdentity(m);if(seen.has(key)||taken.has(key))continue;seen.add(key);
   const cooked=m.lastCooked?new Date(m.lastCooked).getTime():NaN;
@@ -9292,7 +9295,7 @@ function suggestMealPools(planId,date,{week=0,days=[],not=null,later=[],planned=
  const groupsOf=p=>[...Object.values(p.weekdayCategories||{}).flat(),...Object.values(p.ownMealsV1?.schedule?.days||{}).flat().map(sequenceGroup)].filter(c=>cats.includes(c)),mine=new Set(mealPlans.filter(p=>p.id===planId).flatMap(groupsOf)),others=new Set(mealPlans.filter(p=>p.id!==planId).flatMap(groupsOf));
  const recent=shiftPlanDate(date,-14),recipes=new Map(),loose=new Map(),pools=new Map(),all=new Map();
  for(const m of meals){
-  if(m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.leftoversCard||suggestMealRole(m)==='side'&&!own.has(m.cat))continue;
+  if(m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.freezerOf||m.leftoversCard||suggestMealRole(m)==='side'&&!own.has(m.cat))continue;
   const key=sharedRecipeIdentity(m);if(suggestUnassigned(m)){loose.set(key,m);continue}
   if(!m.cat||!cats.includes(m.cat)||!own.has(m.cat)&&(!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat)))continue;if(!recipes.has(key))recipes.set(key,[]);recipes.get(key).push(m);
  }
@@ -10167,11 +10170,12 @@ function spiceMixUserKeys(mix){const s=mix?.spiceMix;return [...new Set([s?.sour
 // v945: a recipe's key changes when it joins a second group (or is back in one), which used to cut its saved mix loose and list
 // the recipe under Spice mixes to save again. Runs at start and before every save, so any way of regrouping keeps the mix.
 function spiceMixRelink(){
- if(!meals.some(m=>m.spiceMix))return;const live=new Set(),byId=new Map();
+ if(!meals.some(m=>m.spiceMix||m.freezerOf))return;const live=new Set(),byId=new Map();
  for(const m of meals)if(!m.spiceMix&&!m._scheduledEditorDraft){const k=sharedRecipeIdentity(m);live.add(k);byId.set(String(m.id),k)}
  const now=k=>typeof k!=='string'||live.has(k)?k:byId.get((/^recipe:(.+)$/.exec(k)||/^shared:linked-(.+)-\d+$/.exec(k)||[])[1])||k;
  for(const m of meals){const s=m.spiceMix;if(!s)continue;const source=now(s.source),usedIn=Array.isArray(s.usedIn)?[...new Set(s.usedIn.map(now))]:s.usedIn;
   if(source!==s.source||JSON.stringify(usedIn)!==JSON.stringify(s.usedIn))m.spiceMix={...s,source,...(usedIn?{usedIn}:{})}}
+ if(typeof freezerRelink==='function')freezerRelink(now);/* S460 */
 }
 spiceMixRelink();
 function spiceMixUserNames(mix){const out=[];for(const k of spiceMixUserKeys(mix)){const m=meals.find(x=>!x.spiceMix&&!x._scheduledEditorDraft&&sharedRecipeIdentity(x)===k);const name=m?.name||(k===mix.spiceMix?.source?mix.spiceMix?.sourceName:'');if(name)out.push(spiceMixSourceLabel(name))}return [...new Set(out)]}
@@ -10212,7 +10216,7 @@ function offerSpiceMixRename(mix,done=null){
 }
 function spiceMixNamed(meal){return /\b(?:mix|seasoning|rub|blend|spices?)\s*$/i.test(String(meal.name||'').trim())}/* the recipe is a mix itself, such as Taco seasoning */
 function spiceMixCandidate(meal){
- if(!meal||meal.spiceMix||meal._scheduledEditorDraft||meal.temporaryMeal||spiceMixNamed(meal))return null;
+ if(!meal||meal.spiceMix||meal.freezerOf||meal._scheduledEditorDraft||meal.temporaryMeal||spiceMixNamed(meal))return null;
  let all;try{all=cookingItemTokens(meal)}catch(e){return null}
  const info=new Map();for(const i of all.ingredients){if(syncIngredientHeading(i.text))continue;const s=spiceMixLineInfo(i.text);if(s)info.set(i.token,s)}
  if(info.size<3)return null;

@@ -1362,7 +1362,7 @@ function renderRecipeTiming(view,meal){
  view.cover.querySelectorAll('.recipe-time-bar,.recipe-time-again').forEach(el=>el.remove());
  if(tourStaging)return;const key=recipeTimingKey(meal),state=readRecipeTiming(),timing=state.running[key];
  if(timing){renderRecipeTimeBar(view,meal,timing);return}
- if(!state.ask||view.linkEdit||!starsApply(meal)||viewingOtherVersion(meal))return;
+ if(!state.ask||view.linkEdit||!starsApply(meal)||viewingOtherVersion(meal)||meal.freezerOf)return;
  const missing=recipeMissingTimes(meal);if(!missing.length)return;
  if(state.later[key]){
   const again=cls=>{const b=document.createElement('button');b.type='button';b.className='recipe-time-again '+cls;setRecipeToolbarIcon(b,'timer','Time this recipe');b.onclick=()=>{changeRecipeTiming(s=>{delete s.later[key]});refreshRecipeTiming();view.cover.scrollTo({top:0,behavior:'smooth'})};return b};
@@ -1567,7 +1567,7 @@ function openRecipeFromLink(){try{
  const params=new URLSearchParams(window.location.search),raw=params.get('recipe');if(raw===null)return false;const planId=params.get('plan'),date=params.get('date'),cookTurn=params.get('task');/* O62: &task=<turn> = opened from a freezer meals or spice mixes task in Smorgas Chored */
  for(const name of ['recipe','plan','date','task'])params.delete(name);const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
  if(typeof mealPersistence!=='undefined'&&mealPersistence.recovery)return false;
- const meal=meals.find(m=>String(m.id)===String(raw).trim()&&!m.deletedRecipe&&!m._scheduledEditorDraft);if(!meal)return false;
+ let meal=meals.find(m=>String(m.id)===String(raw).trim()&&!m.deletedRecipe&&!m._scheduledEditorDraft);if(!meal)return false;if(cookTurn)meal=freezerRecipeOf(meal)||meal;/* S460 */
  let context=null;const plan=planId&&mealPlans.find(p=>String(p.id)===String(planId));
  if(plan&&/^\d{4}-\d{2}-\d{2}$/.test(date||'')){const dated=(source,pending)=>{for(const entry of source?.entries||[])if(entry.meal&&String(entry.meal.id)===String(meal.id)&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar))===date)return pending?pendingContext(source.plan,entry):cookingContext(source.plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo);return null};
   context=dated({plan,entries:recipePlanEntries(plan.id)},false);if(!context)try{context=dated(previewMealPlanAdvance(null,null,plan.id),true)}catch(_){}}
@@ -1799,7 +1799,7 @@ function shareRecipe(meal){
 }
 /* S432: Create spice mix for this recipe. Muted when it has too few spices; a recipe with a mix opens it, one with the same spices as a saved mix uses that */
 function spiceMixOptionRow(meal,row){
- if(meal.temporaryMeal||meal.leftoversCard||spiceMixNamed(meal))return;
+ if(meal.temporaryMeal||meal.leftoversCard||meal.freezerOf||spiceMixNamed(meal))return;
  const real=meals.find(m=>String(m.id)===String(meal.id));if(!real)return;
  const mix=spiceMixesFor(real)[0];if(mix){row('mix','Open spice mix','recipe-spice-mix',()=>openLinkedRecipeTab(mix),[mix.name||'',spiceMixIsMade(mix)?'':'not made yet'].filter(Boolean).join(', '));return}
  const cand=spiceMixCandidate(real);if(cand)cand.match=spiceMixMatch(real,cand);
@@ -2590,7 +2590,7 @@ function openRecipeSectionEditor(meal,kind){
 function renderRecipeViewer(){
  const v=recipeViewer;if(!v)return;let meal=meals.find(m=>String(m.id)===v.mealId);if(!meal){if(v.activeTab!==v.anchorTab){closeLinkedRecipeTab(v.activeTab);return}closeRecipeViewer();return}
  // v530: viewing the other version shows its content only (nothing saved); the header keeps the real recipe.
- const realMeal=meal;if(viewingOtherVersion(meal))meal=Object.assign({},meal,aiRecipeContent(meal.aiAltVersion));
+ const realMeal=meal;if(v.context&&meal.freezerOf)meal=freezerDayMeal(meal);/* S460 */else if(viewingOtherVersion(meal))meal=Object.assign({},meal,aiRecipeContent(meal.aiAltVersion));
  updateCookingTimerSoundControls();renderRecipeTabs(v);v.cover.setAttribute('aria-label','Recipe: '+(meal.name||'Untitled meal'));
  cancelRecipeAdvance(v);clearRecipeLinkGestures(v);v.guidedCleanup?.();v.syncCleanup?.();v.autoComplete.disabled=false;v.autoComplete.checked=recipeViewPrefs.autoCompleteIngredients===true;updateRecipeWakeControl(v);
  if(realMeal.spiceMix&&typeof spiceMixSpellOut==='function')spiceMixSpellOut(realMeal);
@@ -2631,7 +2631,7 @@ function renderRecipeViewer(){
  if(!stepCount&&!realMeal.spiceMix){const p=document.createElement('p');p.className='muted recipe-import-status';p.setAttribute('role','status');p.textContent=v.importMessage||'Instructions have not been imported. You can add them in Edit meal or view the original recipe.';destination.append(p)}
  const linked=[...new Set((Array.isArray(meal.linkedMealIds)?meal.linkedMealIds:[]).map(String))].map(id=>meals.find(m=>String(m.id)===String(id))).filter(m=>m&&m.id!==meal.id);
  if(meal.recipeImportReferences?.length){const review=document.createElement('button');review.type='button';review.className='recipe-linked-link';review.textContent='Review related recipe references ('+meal.recipeImportReferences.length+')';review.onclick=()=>{if(v.linkEdit){recipeLinkMessage(v,'Save or cancel ingredient links before reviewing related recipes.');return}openRecipeImportReview([meal],false)};destination.append(review)}
- appendCookDoneLine(destination,v,realMeal);if(mixParts?.status)destination.append(mixParts.status);if(realMeal.freezerNotes&&!freezerFirst)freezerSection();
+ appendCookDoneLine(destination,v,realMeal);if(mixParts?.status)destination.append(mixParts.status);if(realMeal.freezerNotes&&!freezerFirst)freezerSection();appendFreezerLink(destination,realMeal);/* S460 */
  {const notesPencil=sectionPencil('Edit notes','notes');if(meal.notes||notesPencil){section('Notes',notesPencil);if(meal.notes){if(meal.notesFromOriginal&&typeof dismissibleTip==='function'){const host=document.createElement('div');host.className='notes-original-tip-host';const tip=document.createElement('p');tip.className='muted notes-original-tip';tip.textContent='These notes were for the original recipe.';host.append(tip);dismissibleTip(host,tip,'notes-for-original-recipe:'+meal.id);destination.append(host)}const p=document.createElement('div');p.className='recipe-viewer-notes';if(notesPencil)holdToEdit(p,()=>openRecipeSectionEditor(realMeal,'notes'));p.textContent=normalizeRecipeText(meal.notes);destination.append(p)}}}/* v706: Notes header and pencil show even with no notes */
  if(linked.length){section('Linked recipes');for(const child of linked){const link=document.createElement('button');link.type='button';link.className='recipe-linked-link recipe-footer-linked';link.textContent=child.name;link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');link.onclick=()=>openLinkedRecipeTab(child);destination.append(link)}}/* v705 (S12): linked recipes sit below the notes */
  {const tags=recipeLabels(meal),tagPencil=sectionPencil('Edit tags','tags');if(tags.length||tagPencil){section('Tags',tagPencil);if(tags.length){const row=document.createElement('div');row.className='recipe-tag-chips recipe-viewer-tags';if(tagPencil)holdToEdit(row,()=>openRecipeSectionEditor(realMeal,'tags'));for(const t of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.textContent=t;row.append(c)}destination.append(row)}}}/* v558: tags shown as chips */
