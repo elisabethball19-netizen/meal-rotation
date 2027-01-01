@@ -80,15 +80,15 @@ def run(b, base, name):
     p.get_by_label('Save Camping as a menu').click(); p.wait_for_timeout(200); assert not note() and [m['name'] for m in menus()] == ['Camping']; undo(); assert not menus() and len(note()) == 1; redo(); assert len(menus()) == 1 and not note()
 
     # 2. Plan ahead lists it; change, take a day out, move, rename, cancel saves nothing
-    plan_ahead(); assert p.locator('.event-menus .plan-visit').all_inner_texts() == ['Camping\n4 days · 1 for the trip']; shot('list')
+    plan_ahead(); assert p.locator('.event-menus .plan-visit').all_inner_texts() == ['Camping\n4 days · 1 other meal']; shot('list')
     edit(); shot('menu'); assert p.get_by_label('Delete menu').is_visible() and wide() <= 0
     p.get_by_label('Take day 3 out').click(); assert rows()[2] == 'Day 3 Hot dogs and corn' and len(rows()) == 3
     p.get_by_label('Show options for Campfire chili').click(); p.wait_for_timeout(100); shot('menu-open'); p.get_by_label('Move Campfire chili').click(); p.wait_for_timeout(200); p.locator('.event-menu-place').get_by_text('Day 1', exact=True).click(); shot('place'); p.locator('.event-menu-place').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
     assert rows()[:2] == ['Day 1 Campfire chili', 'Day 2 ' + LONG], rows()
     saved = ev('captureState()'); before = menus(); dlg().get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200); assert menus() == before and ev('captureState()') == saved and p.locator('.plan-ahead-dialog').count() == 2
     p.get_by_label('Change this menu').click(); p.wait_for_timeout(200); p.get_by_label('Take day 3 out').click(); dlg().get_by_label('Save menu').click(); p.wait_for_timeout(300)
-    assert len(menus()[0]['items']) == 3 and p.locator('.event-menus .plan-visit small').inner_text() == '3 days · 1 for the trip'
-    assert ticks() == [LONG + ' | Day 1', 'Campfire chili | Day 2', 'Hot dogs and corn | Day 3', 'Banana bread | For the trip'], ticks(); shot('use'); p.locator('.event-menu-use').get_by_label('Cancel', exact=True).click(); p.go_back(); p.wait_for_timeout(300)
+    assert len(menus()[0]['items']) == 3 and p.locator('.event-menus .plan-visit small').inner_text() == '3 days · 1 other meal'
+    assert ticks() == [LONG + ' | Day 1', 'Campfire chili | Day 2', 'Hot dogs and corn | Day 3', 'Banana bread | Other meals'], ticks(); shot('use'); p.locator('.event-menu-use').get_by_label('Cancel', exact=True).click(); p.go_back(); p.wait_for_timeout(300)
 
     # 3. used on new dates: the check without a day asks for it; an unticked meal is left out; the event is normal and the menu stays
     plan_ahead(); p.locator('.event-menus .plan-visit').click(); p.wait_for_timeout(200); p.locator('.event-menu-use').get_by_label('Use this menu').click(); p.wait_for_timeout(200); dates('2027-06-17'); assert ticks()[0] == LONG + ' | Thu, Jun 17' and not planned()[-1][0] > '2027-06'; shot('use-dated')
@@ -116,7 +116,7 @@ def run(b, base, name):
     plan_ahead(); assert p.locator('.event-menus .plan-visit b').all_inner_texts() == ['Camping']; p.locator('.event-menu-new').click(); p.wait_for_timeout(200); assert not dlg().get_by_text('Give each meal a day').count(); dlg().get_by_label('Save menu').click(); assert dlg().locator('.recipe-bulk-error').inner_text() == 'Give the menu a name.'
     dlg().get_by_label('Menu name').fill('camping'); dlg().get_by_label('Save menu').click(); assert 'already have a menu' in dlg().locator('.recipe-bulk-error').inner_text()
     dlg().get_by_label('Menu name').fill('Christmas'); dlg().get_by_label('Save menu').click(); assert dlg().locator('.recipe-bulk-error').inner_text() == 'Add a meal first.'
-    assert not dlg().locator('.trip-recipes').is_visible(); add('chicken noodle'); add('rice porr'); add('Toast and tea', False); assert rows() == ['Day 1 Chicken noodle soup', 'Day 2 Rice porridge', 'Day 3 Toast and tea'], rows(); shot('new')
+    assert dlg().locator('.trip-recipes').is_visible(); add('chicken noodle'); add('rice porr'); add('Toast and tea', False); assert rows() == ['Day 1 Chicken noodle soup', 'Day 2 Rice porridge', 'Day 3 Toast and tea'], rows(); shot('new')
     dlg().get_by_label('Save menu').click(); p.wait_for_timeout(300); assert [m['name'] for m in menus()] == ['Camping', 'Sick days', 'Christmas']; p.go_back(); p.wait_for_timeout(300)
     use('2026-12-25', 1, False); assert ticks()[0] == 'Chicken noodle soup | Today' and p.locator('.event-menu-when').inner_text().startswith('Today, '), ticks(); p.locator('.event-menu-use').get_by_label('Use this menu').click(); p.wait_for_timeout(600)
     assert [x[1] for x in week() if x[0] in ('Friday', 'Saturday', 'Sunday')] == ['Chicken noodle soup', 'Rice porridge', 'Toast and tea'], week(); assert ev("rotationWeekOffset===0&&!mealsEventsOpen")
@@ -132,7 +132,7 @@ def run(b, base, name):
         if name: p.locator('.plan-ahead-dialog .plan-name-field').fill(name); p.wait_for_timeout(150)
     span = lambda: [' '.join(x.split()) for x in p.locator('.plan-ahead-dialog .plan-span .plan-span-row').all_inner_texts()]; line = lambda: p.locator('.plan-ahead-dialog .event-menu-line')
     event('2027-07-01', '2027-07-02', 'Camping again'); assert line().is_visible(); shot('event'); line().click(); p.wait_for_timeout(250); assert p.locator('.event-menu-choice .plan-visit b').all_inner_texts() == ['Camping', 'Christmas']; shot('event-choice')
-    p.locator('.event-menu-choice .plan-visit').first.click(); p.wait_for_timeout(250); assert not p.locator('.event-menu-when').is_visible(); t = ticks(); assert t[0].endswith('Thu, Jul 1') and t[2].endswith('No day left') and t[3].endswith('No day left') and t[4] == 'Banana bread | For the trip', t; shot('event-ticks')
+    p.locator('.event-menu-choice .plan-visit').first.click(); p.wait_for_timeout(250); assert not p.locator('.event-menu-when').is_visible(); t = ticks(); assert t[0].endswith('Thu, Jul 1') and t[2].endswith('No day left') and t[3].endswith('No day left') and t[4] == 'Banana bread | Other meals', t; shot('event-ticks')
     p.locator('.event-menu-use').get_by_label('Use this menu').click(); p.wait_for_timeout(400); assert p.locator('.recipe-bulk-dialog').count() == 1 and span() == ['THU 1 ' + LONG, 'FRI 2 Campfire chili'], span(); assert p.locator('.plan-ahead-dialog .trip-cooks input').is_checked() and p.locator('.plan-ahead-dialog .inline-side-name').all_text_contents() == ['Banana bread'] and not line().is_visible(); shot('event-filled')
     assert ev("localStorage.getItem(PLANNED_MEALS_KEY)") == before; p.get_by_label('Save planned meals').click(); p.wait_for_timeout(500); assert [x[0] for x in planned()] == ['2027-07-01', '2027-07-02'] and ev("readPlannedMeals().menuLinks.some(l=>l.name==='Camping again'&&l.on==='2027-07-02')"), planned()
     undo(); assert not planned() and 'Camping again' not in ev("localStorage.getItem(PLANNED_MEALS_KEY)"); redo(); assert len(planned()) == 2; undo()
@@ -212,7 +212,7 @@ def run(b, base, name):
     for meal, text in (('Dinner', 'campfire'), ('Lunch', 'shrimp')):
         add(text); p.locator('.event-menu-place').get_by_text(meal, exact=True).click(); p.locator('.event-menu-place').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
     assert rows() == ['Day 1 Dinner Campfire chili', 'Lunch Shrimp tacos'], rows(); shot('two-meals')
-    dlg().get_by_label('Add a recipe for the trip').click(); p.wait_for_timeout(200); pick('banana'); assert dlg().locator('.inline-side-name').all_text_contents() == ['Banana bread'] and not p.locator('.trip-day-choice').count()
+    dlg().get_by_label('Add another meal').click(); p.wait_for_timeout(200); pick('banana'); assert dlg().locator('.inline-side-name').all_text_contents() == ['Banana bread'] and not p.locator('.trip-day-choice').count()
     dlg().get_by_label('Save menu').click(); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(300); n = [x['name'] for x in sorted((m for m in menus() if m['byDay']), key=lambda m: m['name'].lower())].index('Cabin'); use('2027-03-05', n)
     assert [x for x in planned() if x[0] == '2027-03-05'] == [['2027-03-05', 'Campfire chili']] and planned("'lunch'") == [['2027-03-05', 'Shrimp tacos']] and menus()[-1]['name'] == 'Cabin'
     undo(); assert not planned("'lunch'") and not [x for x in planned() if x[0] == '2027-03-05']; redo(); assert planned("'lunch'"); undo()

@@ -97,14 +97,20 @@ def run(b, base, name):
         for line in text.split('\n'): p.get_by_label('New side ingredient').fill(line); p.locator('.simple-side-groceries').get_by_text('Add', exact=True).click()
         p.locator('.simple-side-groceries').get_by_label('Save', exact=True).click()
     findr = lambda t, save='Add recipe': (p.locator('.serving-add-dialog .serving-add-search').fill(t), p.locator('.serving-add-dialog .serving-add-simple' if 'typed' in t else '.serving-add-dialog .serving-add-row[data-meal-id]').first.click(), p.locator('.serving-add-dialog').get_by_label(save, exact=True).click(), p.wait_for_timeout(300))
-    pickr = lambda t: (findr(t), p.wait_for_timeout(300), p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(), p.wait_for_timeout(300))
+    pickr = lambda t: (findr(t), p.wait_for_timeout(300), p.locator('.trip-day-choice').get_by_label('Save', exact=True).click() if p.locator('.trip-day-choice').count() else None, p.wait_for_timeout(300))
     addrow = lambda scope: p.locator(scope + ' .trip-recipe-add').click()
     manual = lambda: ev("()=>manualGroceryItems().map(i=>[i.text,i.recipeName||''])")
     shop = lambda on: (p.locator(f"#mealBottomNav [data-destination={'grocery' if on else 'top'}]").click(), p.wait_for_timeout(500))
     ev("()=>{meals.find(m=>m.id===902).name='Banana bread';meals.find(m=>m.id===902).ingredients=['3 bananas','2 cups flour','Topping:','1 tsp cinnamon'];persist();renderList()}")
     # S371: recipes for a trip with one of its days. Today is Wed Dec 23
-    pickd = lambda t, d='': (findr(t), p.wait_for_timeout(300), p.locator(f'.trip-day-choice input[value="{d}"]').check(), p.wait_for_timeout(80))
-    okd = lambda: (p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(), p.wait_for_timeout(350))
+    def asked(t, d):  # S459: a trip whose days are on the page doesn't ask for a day; Reschedule gives one
+        if d and not p.locator('.trip-day-choice').count():
+            box = p.locator('.plan-ahead-dialog .trip-recipes' if p.locator('.plan-ahead-dialog').count() else '#list .trip-recipes').first; row = box.locator('.inline-side-row').last
+            if row.locator('.side-arrow-toggle').get_attribute('aria-expanded') != 'true': row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
+            p.locator('.trip-recipes button:visible', has_text='Reschedule').last.click(); p.wait_for_timeout(200)
+        if p.locator('.trip-day-choice').count(): p.locator(f'.trip-day-choice input[value="{d}"]').check()
+    pickd = lambda t, d='': (findr(t), p.wait_for_timeout(300), asked(t, d), p.wait_for_timeout(80))
+    okd = lambda: (p.locator('.trip-day-choice').get_by_label('Save', exact=True).click() if p.locator('.trip-day-choice').count() else None, p.wait_for_timeout(350))
     dayrows = lambda: ev("()=>[...document.querySelectorAll('.trip-day-choice .schedule-day')].map(r=>[r.querySelector('input').value,r.querySelector('input').checked,r.querySelector('input').disabled,r.querySelector('.schedule-day-note')?.textContent||''])")
     acts = lambda d: ev("d=>[...document.querySelectorAll('#list>.plan-meal-card[data-schedule-day='+d+'] .shared-meal-action-grid button')].filter(x=>x.getClientRects().length).map(x=>x.innerText)", d)
     arrow = lambda d: (p.locator(f'#list>.plan-meal-card[data-schedule-day={d}] .meal-actions-toggle').click(), p.wait_for_timeout(450))
@@ -123,7 +129,7 @@ def run(b, base, name):
     # next week's day left empty by hand is empty again too; so is one whose planned meal is deleted in its window
     ev("()=>{setNextWeekEmptyDays(activePlanId,['Tuesday'],true);history.length=0;renderList()}"); e1 = menu(1); addrow('#list'); pickd('shrimp', '2026-12-29'); okd(); assert menu(1) != e1; week(1)
     if not acts('Tuesday'): arrow('Tuesday')
-    dayact('Tuesday'); p.locator('.trip-day-choice input[value=""]').check(); okd(); week(0); assert menu(1) == e1, (menu(1), e1); p.get_by_label('Actions for Shrimp tacos').click(); p.wait_for_timeout(300); p.get_by_label('Take Shrimp tacos off the trip').click(); p.wait_for_timeout(300)
+    dayact('Tuesday'); p.locator('.trip-day-choice input[value=""]').check(); okd(); week(0); assert menu(1) == e1, (menu(1), e1); p.get_by_label('Actions for Shrimp tacos').click(); p.wait_for_timeout(300); p.get_by_label('Remove Shrimp tacos').click(); p.wait_for_timeout(300)
     # in its window: a meal's Choose a day; nothing saved until the check
     addrow('#list'); pickd('shrimp', '2026-12-27'); okd(); ev("()=>openPlanAheadDialog('2026-12-25','2026-12-29',true)"); p.wait_for_timeout(250); p.locator('.plan-span .plan-span-row[data-date="2026-12-27"] .plan-span-name').click(); p.wait_for_timeout(150); shot('window'); p.get_by_label('Reschedule Shrimp tacos').click(); p.wait_for_timeout(200); p.locator('.trip-day-choice input[value=""]').check(); okd()
     assert rows() == [] and p.locator('.plan-ahead-dialog .trip-recipes .inline-side-name').all_inner_texts() == ['Honey garlic pork chops', 'typed jerky', 'Shrimp tacos'] and len(plans()) == 1; save(); assert menu() == a0 and recs()[-1] == 'Shrimp tacos' and plans() == [], (menu(), recs())
@@ -152,7 +158,7 @@ def run(b, base, name):
     assert menu() == was and menu(1) == was1 and recs() == ['Banana bread'] and days()[6] == 'Sun away' and plans() == [], (menu(), recs(), days(), plans())
     undo(); assert menu() == ['SundayBanana bread'] and recs() == []; redo(); assert menu() == was and recs() == ['Banana bread']
     p.reload(); p.wait_for_timeout(900); ev("()=>{showLastCooked=false;renderList()}"); assert menu() == was and recs() == ['Banana bread'] and days()[6] == 'Sun away'
-    p.get_by_label('Actions for Banana bread').click(); p.wait_for_timeout(300); p.get_by_label('Take Banana bread off the trip').click(); p.wait_for_timeout(300); assert tops() == ['Idaho'] and recs() == []; undo(); assert recs() == ['Banana bread']
+    p.get_by_label('Actions for Banana bread').click(); p.wait_for_timeout(300); p.get_by_label('Remove Banana bread').click(); p.wait_for_timeout(300); assert tops() == ['Idaho'] and recs() == []; undo(); assert recs() == ['Banana bread']
     # the day after, the trip is over: no card
     p.clock.set_fixed_time(datetime(2026, 12, 28, 19, tzinfo=timezone.utc)); ev('()=>renderList()'); assert tops() == [], tops()
     # someone who picks their own meals: a day of the trip and back, this week and next
