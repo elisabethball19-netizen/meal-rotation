@@ -32,12 +32,20 @@ def run(b, name):
     assert p.locator('.recipes-tabs [role=tab]').all_inner_texts() == ['Groups', 'All recipes', 'Kitchen notes'] and now() == 'Groups'
     assert icons() == ['master-edit-groups', 'master-layout-toggle'] and p.locator('.master-category-card').count() >= 3
     spot = lambda sel: [round(v) for v in p.locator(sel).first.bounding_box().values()]
-    was = spot('.recipes-tabs'); more = p.locator('.master-layout-toggle')
+    was = spot('.recipes-tabs'); more = p.locator('.master-layout-toggle'); dots = spot('.master-layout-toggle')[0]
     more.click(); p.wait_for_timeout(300); assert p.get_by_role('button', name='Reorder groups').is_visible() and p.get_by_role('button', name='Tidy up recipes').is_visible(); p.go_back(); p.wait_for_timeout(400)
     # All recipes: nothing jumps; one row per recipe; not the Leftovers card or a one-time meal
     ev('quietSeed()'); saved = ev('JSON.stringify(meals)'); tab('all'); assert now() == 'All recipes' and p.locator('.master-categories-heading h2').inner_text() == 'Recipes'
     assert spot('.recipes-tabs') == was and p.locator('.master-category-card').count() == 0
-    assert icons() == ['master-sort-recipes', 'master-filter-groups'], 'v1125: no three dots here'
+    assert icons() == ['master-sort-recipes', 'master-filter-groups', 'master-layout-toggle']
+    # S449: its three dots have only what works on recipes; each opens, and closing it (X or Back) comes back here
+    spots = [b.bounding_box() for b in p.locator('.master-expansion-controls button').all()]; assert all(s['width'] == 44 == s['height'] for s in spots) and spots[1]['x'] - spots[0]['x'] == spots[2]['x'] - spots[1]['x'] == 46 and round(spots[2]['x']) == dots, (spots, dots)
+    for label in ('Tidy up recipes', 'Find spice mixes', 'Find freezer meals'):
+        more.click(); p.wait_for_timeout(300); assert p.locator('.bottom-sheet .more-option-label').all_inner_texts() == ['Tidy up recipes', 'Find spice mixes', 'Find freezer meals']
+        p.screenshot(path=str(OUT / (tag + '-more.png'))); p.locator('.bottom-sheet .more-option-row', has_text=label).click(); p.wait_for_timeout(600)
+        assert p.locator('.bottom-sheet').count() == 0 and p.locator('[role=dialog]', has_text=label).last.is_visible(), label
+        p.go_back(); p.wait_for_timeout(600); assert p.locator('[role=dialog]:visible').count() == 0 and now() == 'All recipes', label
+    more.click(); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(400); assert p.locator('.bottom-sheet').count() == 0 and now() == 'All recipes'
     n = names(); assert n == sorted(n, key=str.casefold) and n.count(one) == 1 and 'Leftovers' not in n and 'Ghost' not in n and len(n) == ev("allRecipesRows().length"), n
     assert p.locator('.all-recipes-count').inner_text() == '%d recipes' % len(n)
     assert grey(one).startswith('Rice, Potatoes') and grey('Loose recipe').startswith('Unassigned') and 'Paused' in grey(LONG) and 'Paused' not in grey(two), [grey(x) for x in (one, LONG, two)]
@@ -110,6 +118,7 @@ def run(b, name):
     # help on each tab names what is on it
     for key, has, hasnt in (('all', 'Sort', 'Edit groups'), ('groups', 'Edit groups', 'Sort')):
         tab(key); p.locator('#help').click(); p.wait_for_timeout(400); text = p.locator('.help-icon-row b').all_inner_texts(); assert has in text and hasnt not in text and 'Tabs' in p.locator('.help-heading').all_inner_texts(), text
+        assert ('Tidy up recipes, and find spice mixes' in p.locator('.help-icon-row').filter(has_text='More').first.inner_text()) == (key == 'all')  # S449
         p.screenshot(path=str(OUT / (tag + '-help-' + key + '.png'))); p.keyboard.press('Escape'); p.wait_for_timeout(200); ev("document.querySelector('.help-heading')?.closest('[role=dialog],.overlay,[style*=fixed]')?.remove()"); p.wait_for_timeout(200)
     # v1058: a mix has the same arrow and height as the other rows; its cart and pencil are behind it. The Mixes group does the same (v617, v1059)
     ev("""(()=>{for(const [i,n] of [[900,'Blackened fish mix'],[901,'Taco seasoning mix with a very long name that wraps']])meals.push({id:i,name:n,cat:'Mixes',rotation:true,ingredients:['1 tsp salt','2 tsp cumin'],instructions:[],spiceMix:{version:1,source:'',sourceName:'',lines:[]}});persist();renderList()})()"""); p.wait_for_timeout(300); tab('all')

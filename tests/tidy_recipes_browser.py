@@ -56,7 +56,7 @@ def run(browser, name):
     undo = lambda: p.evaluate('hwi.undo()')
     def start():
         p.get_by_label('More options for Recipes').first.click(); p.wait_for_timeout(200)
-        assert p.get_by_role('button', name='Find spice mixes').count() == 0, 'moved into Tidy'
+        assert p.get_by_role('button', name='Find spice mixes').count() == 1, 'S429: here too'
         p.get_by_role('button', name='Tidy up recipes').click(); p.wait_for_timeout(300)
     def job(key):
         p.locator('.tidy-job[data-job=%s]' % key).click(); p.wait_for_timeout(250); return p.locator('.tidy-page').last
