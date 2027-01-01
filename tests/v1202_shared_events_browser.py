@@ -129,6 +129,30 @@ def run(b, base, name):
     a, k = board(), tasks(); p.reload(); t.reload(); settle(); settle(); assert board() == a and tasks() == k, (a, board(), k, tasks())
     # a year of both apps saves nothing odd in the backup
     assert ev("()=>{validateBackupStorage(captureBackupStorage());return true}") and not [x for x in ev('Object.keys(captureBackupStorage())') if 'shared' in x.lower()]
+    # S459: her report 2027-01-01. Made in Smorgas Chored with its Plan ahead left open, new dates set here: they go there, and stay
+    def change(a, z):
+        p.locator('.plan-ahead-dialog').get_by_label('Open calendar').click(); p.wait_for_timeout(250)
+        for x in dict.fromkeys((a, z)):
+            while not p.locator(f'.plan-ahead-day[data-date="{x}"]').count(): p.get_by_label('Next month').click(); p.wait_for_timeout(150)
+            p.locator(f'.plan-ahead-day[data-date="{x}"]').click(); p.wait_for_timeout(150)
+        p.get_by_label('Use this date').first.click(); p.wait_for_timeout(200); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(300)
+    both = lambda n: ([x[1:] for x in board() if x[0] == n], [x[1:] for x in tasks() if x[0] == n])
+    at = lambda a, z: ([['company', a, z]], [['company', a, z]])
+    t.evaluate("()=>openPlanAhead('2027-02-15')"); t.wait_for_timeout(300); ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(300)
+    add({'kind': 'company', 'name': 'Nana', 'date': '2027-02-15', 'endDate': '2027-02-17'}); assert not both('Nana')[0], 'an open window here waits'
+    p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); ev("()=>openPlanAheadDialog()"); assert both('Nana') == at('2027-02-15', '2027-02-17') and not p.locator('.plan-visit', has_text='Nana').count(), 'opening the window again brings it in first, so it is never a loose Company coming card'
+    p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200); ev("()=>openPlanAheadDialog('2027-02-15','2027-02-17',true)"); p.wait_for_timeout(250); change('2027-02-22', '2027-02-23'); settle()
+    assert both('Nana') == at('2027-02-22', '2027-02-23'), ('with Plan ahead open there', both('Nana')); assert 'Nana' not in (txt := t.locator('.form-dialog').last.inner_text()).split('COMING UP')[0], ('the open list moved it too', txt)
+    p.reload(); settle(); settle(); t.go_back(); settle(); assert both('Nana') == at('2027-02-22', '2027-02-23'), ('and they stay', both('Nana'))
+    # moved there into this week or next week, it stays in Plan ahead's Planned list, with its meals kept
+    edit('Nana', {'date': '2026-12-30', 'endDate': '2026-12-31'}); assert both('Nana') == at('2026-12-30', '2026-12-31'); ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(200); assert p.locator('.plan-ahead-dialog .plan-name-head', has_text='Nana').count() == 1, 'listed by name'; p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200); edit('Nana', {'date': '2027-02-22', 'endDate': '2027-02-23'})
+    # a window there with something to save waits; then the new dates still come, whatever it saved
+    t.evaluate("()=>openEventDialog(appData.events.find(e=>e.name==='Nana'),null)"); t.wait_for_timeout(300); ev("()=>openPlanAheadDialog('2027-02-22','2027-02-23',true)"); p.wait_for_timeout(250); change('2027-02-24', '2027-02-26'); settle()
+    assert both('Nana')[1] == [['company', '2027-02-22', '2027-02-23']]; t.locator('.form-dialog').last.get_by_label('Save', exact=True).click(); t.wait_for_timeout(1200); settle(); assert both('Nana') == at('2027-02-24', '2027-02-26'), both('Nana')
+    # a weekly visit is only a card here: on another date it keeps its name and is saved
+    ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(250); p.locator('.plan-visit', has_text='Book club').first.click(); p.wait_for_timeout(200); change('2027-02-27', '2027-02-27'); settle(); assert ['Book club', 'company', '2027-02-27', '2027-02-27'] in board(), board()
+    ev("()=>document.getElementById('undo').click()"); settle(); assert not [x for x in board() if x[0] == 'Book club'], board()
+    t.evaluate("()=>commitChange('x',d=>removeEvents(d,d.events.filter(e=>e.name==='Nana'||e.name==='Book club'&&repeatOf(e)==='none').map(e=>e.id)))"); ev("()=>{const n=planNamesFor();for(const k in n)if(n[k]==='Nana')delete n[k];savePlannedMeals(activePlanId,plannedMealsFor(),n)}"); settle()
     # S443: one that repeats every year or month comes with its next turn; a change or Undo here is the whole series there
     had = len(board()); add({'kind': 'trip', 'name': 'Family Campout', 'date': '2026-08-19', 'endDate': '2026-08-23', 'repeat': 'year', 'packing': {'2027-08-19': {'typeId': None, 'items': [], 'autoPack': False}}}, {'kind': 'company', 'name': 'Cousins', 'date': '2026-12-20', 'endDate': '2026-12-20', 'repeat': 'month'})
     of = lambda name_: [x[1:] for x in board() if x[0] == name_]
