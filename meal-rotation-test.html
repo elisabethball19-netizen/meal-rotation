@@ -16569,7 +16569,7 @@ function clearedSlotMeal(plan,item){const slot=weekSchedule(plan).slots?.[tempor
 const TASK_CALENDAR_KEY='sharedHandoffV1:taskCalendar',CALENDAR_ASKED_KEY='mealRotationCalendarAskedV1',EVENT_GROCERIES_KEY='mealRotationEventGroceriesV1';
 const EVENT_GROCERY_TITLE={trip:'Trip groceries',company:'Company snacks'},EASY_MINUTES=30;
 function readTaskCalendar(){try{const h=JSON.parse(testStorage.getItem(TASK_CALENDAR_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&h.days&&typeof h.days==='object'&&!Array.isArray(h.days)?withOwnEvents(h):null}catch(e){return null}}
-/* S469: a trip or visit given another date or name here, or deleted here in both apps, while Smorgas Chored is closed or asleep: until that app has read it, its days are still the
+/* S471: a trip or visit given another date or name here, or deleted here in both apps, while Smorgas Chored is closed or asleep: until that app has read it, its days are still the
    old ones. Here they are already the new ones, so the notes on the days, the guests and the food for it follow right away. Only what Smorgas Chored has not changed itself since it was last read here. */
 function withOwnEvents(h){
  const out=readSharedOut();if(!out||!Array.isArray(h.events))return h;const base=id=>String(id).replace(/@.*$/,''),same=(a,b)=>SHARED_FIELDS.every(k=>a[k]===b[k]),moves=[];
@@ -24799,7 +24799,7 @@ function takeSharedEvents(){
   const kept=[...history],undo=JSON.parse(captureState());undo.plannedMealsUndo=testStorage.getItem(PLANNED_MEALS_KEY);
   if(applySharedEvent(list,at,null)){dropped.push(at.name);known.delete(at.id);foldUndoSteps(undo,kept);history.splice(0,history.length,...kept);snapshot(JSON.stringify(undo));finishScheduleChangeUndo(undo)}
  }
- syncUndoLook();const days=()=>JSON.stringify(readTaskCalendar()?.days||{}),shownDays=days();writeSharedEvents(known,taken,list);const own=days()!==shownDays;/* S469 */
+ syncUndoLook();const days=()=>JSON.stringify(readTaskCalendar()?.days||{}),shownDays=days();writeSharedEvents(known,taken,list);const own=days()!==shownDays;/* S471 */
  if(own||changed||dropped.length){if(showTop&&!groceryTabActive&&!allMealsActive){keepPlanCardScroll();renderList({readOnly:true})}if(dropped.length)showServingUndoToast(dropped.join(' and ')+' deleted')}
  return changed||!!dropped.length;
 }
