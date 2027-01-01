@@ -700,7 +700,7 @@ function appendSetupBanner(parent){
  const ready=meals.some(m=>m.cat&&m.cat!=='Sides');
  text.textContent=ready?'Here’s your week. Your shopping list is ready.':'Add recipes to fill your week.';
  const go=obButton(ready?'See shopping list':'Import recipes','setup-banner-action',()=>{if(ready){setSetupStage('done');showTop=true;allMealsActive=false;aiTabActive=false;groceryTabActive=true;editId=null;render();window.scrollTo(0,0)}else openRecipeImportSourcePicker()});
- const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='×';close.onclick=()=>{setSetupStage('done');hint.remove()};
+ const close=document.createElement('button');close.type='button';close.className='onboarding-dismiss';close.setAttribute('aria-label','Dismiss');close.textContent='×';close.onclick=()=>{setSetupStage('done');render()/* S436: what waited behind this message, the page's video card, shows right away */};
  const body=document.createElement('div');body.className='setup-banner-body';body.append(text,go);hint.append(body,close);parent.append(hint);return true;
 }
 // v839 (O27): page tips. The x hides a tip everywhere at once; Help's first row brings the tips of the page she is on back (S387).
@@ -799,11 +799,11 @@ function tourHasMeals(){return recipePlanEntries(activePlanId).some(entry=>entry
 function maybeOfferMealTour(){
  let pending=false;try{pending=window.localStorage.getItem(TOUR_OFFER_KEY)==='pending'}catch(_){}
  if(!pending||mealTour||!showTop||groceryTabActive||allMealsActive||aiTabActive||editId!==null||recipeViewer||document.querySelector('[role="dialog"],.modal-overlay,.recipe-timer-dialog')||!tourHasMeals())return false;
- setTourOffer('done');
+ setTourOffer('done');renderList({readOnly:true});/* S436: the page's video card stands ready behind the question, so it is there however it is closed, Back too */
  const d=recipeBulkDialog(appPlansMeals()?'Your week is ready':'You’re all set',null,true);d.overlay.classList.add('tour-offer-dialog');
  const copy=document.createElement('p');copy.className='onboarding-copy';copy.textContent='Want a quick look around? It’s five short cards.';
  const actions=document.createElement('div');actions.className='onboarding-actions';
- actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');markPageVideoSeen('meals');startMealTour()}),obButton('Not now','onboarding-link',()=>{d.close();render()/* O57: now the page's video card may show */}));
+ actions.append(obButton('Show me around','onboarding-primary',()=>{d.close();if(setupStage()==='recipes')setSetupStage('done');markPageVideoSeen('meals');startMealTour()}),obButton('Not now','onboarding-link',()=>d.close()));
  d.panel.append(copy,actions);return true;
 }
 const TOURS=[['look','A quick look around'],['picked','How your meals are picked'],['cards','What a meal card can do'],['recipe','Cooking from a recipe'],['groceries','Groceries'],['ai','Ask AI']];/* v965 (O35, her 'Build all four' 2026-12-24 7:44 PM): the list in Help; a page's own comes first, on Meals the quick look (v974, her check) */

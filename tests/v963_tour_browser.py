@@ -132,7 +132,12 @@ def run(browser, name):
             if not p.locator('#onboardingTitle').count(): break
         offer.wait_for(); p.wait_for_timeout(400); p.screenshot(path=str(OUT / (app + '-offer.png')))
         press(answer)
-        if answer == 'Not now': assert not offer.count() and p.locator('#setupBanner').count() == 1
+        if answer == 'Not now':
+            # S436: the page's video waits behind setup's message and shows as soon as that is closed, or after See shopping list
+            assert not offer.count() and p.locator('#setupBanner').count() == 1 and not p.locator('#pageVideoCard').count(); p.screenshot(path=str(OUT / (app + '-banner.png')))
+            if name == 'index.html': p.locator('#setupBanner .onboarding-dismiss').click()
+            else: press('See shopping list'); assert not p.locator('#pageVideoCard').count(); p.locator('#mealBottomNav [data-destination]', has_text='Meals').click()
+            p.wait_for_timeout(400); assert not p.locator('#setupBanner').count() and p.locator('#pageVideoCard').is_visible(), [e.get_attribute('class') for e in p.locator('#setupBanner,#pageVideoCard,[data-page-tip]').all()]; p.screenshot(path=str(OUT / (app + '-video-card.png')))
         else:
             assert p.locator('#mealTourTitle').inner_text() == TITLES[0]; p.screenshot(path=str(OUT / (app + '-fresh-1.png')))
             for i in range(5): press('Next'); p.screenshot(path=str(OUT / ('%s-fresh-%d.png' % (app, i + 2)))); assert p.locator('#mealTourTitle').inner_text() == TITLES[min(4, i + 1)]
@@ -140,7 +145,7 @@ def run(browser, name):
         p.reload(); p.wait_for_timeout(1500); assert not p.locator('[role=dialog]').count(), 'asked once'; c.close()
     if name == 'index.html':
         c, p = fresh(); p.get_by_role('button', name='Try it with example recipes').click(); p.get_by_role('dialog', name='Your week is ready').wait_for(); p.wait_for_timeout(300)
-        p.go_back(); p.wait_for_timeout(500); assert not p.locator('[role=dialog]').count() and p.locator('.plan-meal-card').count() == 7; c.close()
+        p.go_back(); p.wait_for_timeout(500); assert not p.locator('[role=dialog]').count() and p.locator('.plan-meal-card').count() == 7 and p.locator('#pageVideoCard').is_visible(); c.close()
     assert not errors, errors
     print('PASS', name)
 

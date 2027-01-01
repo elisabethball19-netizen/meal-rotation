@@ -18,14 +18,14 @@ def others(x, p, wait, card, box, row, store):
     first = {'recipes': 'All your recipes.', 'notes': 'Kitchen answers.', 'groceries': 'Your list writes itself.', 'ai': 'Stuck? Ask AI.', 'recipe': 'Everything to cook it.'}
     for key, go in pages.items():
         x(go); wait(150); assert card.count() == 0, key
-        p.locator('#help').click(); wait(200); assert row.all_inner_texts() == ['See what this page does'] + (['See two handy helpers'] if key == 'recipes' else []); p.screenshot(path=OUT / f'help-{key}.png')
+        p.locator('#help').click(); wait(200); assert row.all_inner_texts() == ['See what this page does'] + (['See three handy helpers'] if key == 'recipes' else []); p.screenshot(path=OUT / f'help-{key}.png')
         row.first.click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith(first[key]), key; p.go_back(); wait(300); assert box.count() == 0
         if key == 'recipes':
-            p.locator('#help').click(); wait(200); row.nth(1).click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith('Two handy helpers.'); p.go_back(); wait(300); assert box.count() == 0
+            p.locator('#help').click(); wait(200); row.nth(1).click(); wait(400); assert p.locator('.page-video-words').inner_text().startswith('Three handy helpers.'); p.go_back(); wait(300); assert box.count() == 0
             # the helpers video still has the app's own words
             x("openGroupsPageMenu()"); wait(300)
             for word in ('Two column view', 'Reorder groups', 'Tidy up recipes', 'Find spice mixes', 'Suggested groups'): assert p.get_by_text(word, exact=True).count(), word + ' has a new name: change it in pagevideos.js too'
-            p.go_back(); wait(300); assert x("/Find spice mixes/.test(openSpiceMixReview)&&/Possible duplicates/.test(openTidyRecipes)")
+            p.go_back(); wait(300); assert x("/Find spice mixes/.test(openSpiceMixReview)&&/Possible duplicates/.test(openTidyRecipes)&&/From your recipes/.test(openExampleGroups)&&/New group/.test(openGroupSuggestion)&&/Add group/.test(openGroupSuggestion)&&/Nights:/.test(suggestionNights)")
         # turned on by hand: once, under the title, the text tips wait for it
         x(f"writeHiddenTips({{}});PAGE_VIDEOS.{key}.card=true;render()"); wait(100); assert card.count() == 1 and card.is_visible() and p.locator('#list [data-page-tip]:visible').count() == 0, key
         x('render()'); assert card.count() == 1; card.get_by_role('button', name='Hide this').click(); x('render()'); wait(100); assert card.count() == 0, key; x(f"PAGE_VIDEOS.{key}.card=false")
@@ -75,7 +75,8 @@ def run(browser, name):
     # nothing moves the page behind, and it can be opened again
     p.locator('#help').click(); wait(200); row.click(); wait(300); assert box.count() == 1; p.keyboard.press('Escape'); wait(300); assert box.count() == 0
     # after setup: the offer first, then the card on Not now; none after Show me around
-    fresh(); x(f"{store}.setItem(TOUR_OFFER_KEY,'pending');render()"); assert card.count() == 0; wait(400); p.get_by_role('button', name='Not now').click(); wait(400); assert card.count() == 1
+    fresh(); x(f"{store}.setItem(TOUR_OFFER_KEY,'pending');render()"); wait(400); assert p.get_by_role('dialog').count() == 1  # S436: the card stands behind the question
+    p.get_by_role('button', name='Not now').click(); wait(400); assert card.count() == 1
     x(f"{store}.setItem(TOUR_OFFER_KEY,'pending');render()"); wait(400); p.get_by_role('button', name='Show me around').click(); wait(700); assert card.count() == 0 and x('!!mealTour'); x('endMealTour()'); wait(200); assert card.count() == 0
     # the words fit and every size shows the whole stage; for someone who picks every meal too
     for own in (False, True):
@@ -99,7 +100,7 @@ def run(browser, name):
           const view=v.root.querySelector('.pv-view'),box=()=>view.getBoundingClientRect(),S=v.scenes;v.render(.6);
           PAGE_VIDEOS[key].scenes.forEach((scene,i)=>{const quiet=[0,...(scene.do||[]).map(a=>a[0]),scene.secs].sort((a,b)=>a-b);quiet.forEach((q,n)=>{if(n&&q-quiet[n-1]>2.2)bad.push('still for '+(q-quiet[n-1]).toFixed(1)+' in '+scene.say)});if((scene.do||[]).some(a=>a[0]>scene.secs))bad.push('too late in '+scene.say);
             for(const a of scene.do||[])if(['up','go'].includes(a[1])||a[2]==='front'){const before=scene.do.filter(b=>['tap','drag'].includes(b[1])&&b[0]<a[0]).at(-1);if(!before||a[0]-before[0]>1.1)bad.push('opens without a tap: '+a[2]);else if(a[0]-before[0]<.2)bad.push('opens too soon after the tap: '+a[2]);else if(scene.do.find(b=>b[1]==='tap')===before&&before[0]<.75)bad.push('tap too early: '+before[2])}
-            v.render(S[i]+Math.min(1.1,scene.secs-.3));const h=[...v.root.querySelectorAll('.pv-head')][i];for(const line of h.querySelectorAll('i'))if((line.getBoundingClientRect().right-v.stage.getBoundingClientRect().left)>256)bad.push('too wide: '+line.textContent+' '+Math.round(line.getBoundingClientRect().right));
+            v.render(S[i]+Math.min(1.1,scene.secs-.3));const h=[...v.root.querySelectorAll('.pv-head')][i];for(const line of h.querySelectorAll('i')){const text=document.createRange();text.selectNodeContents(line);if((text.getBoundingClientRect().right-v.stage.getBoundingClientRect().left)>(scene.title===undefined?256:336))bad.push('too wide: '+line.textContent+' '+Math.round(text.getBoundingClientRect().right))}
             for(const a of scene.do||[])if(a[1]==='tap'){v.render(S[i]+a[0]-.02);const f=v.root.querySelector('.pv-tap').getBoundingClientRect(),b=box(),cx=f.left+f.width/2,cy=f.top+f.height/2;if(cx<b.left||cx>b.right||cy<b.top||cy>b.bottom)bad.push('finger out of sight: '+a[2]);const e=v.root.querySelector('.k-'+a[2]);if(!e.contains(document.elementsFromPoint(cx,cy).find(n=>!n.closest('.pv-tap')&&n!==v.root&&!n.classList.contains('pv-tap'))))bad.push('covered: '+a[2])}});
           for(let t=.8;t<v.length-2;t+=.3){v.render(t);const b=box();for(const e of view.querySelectorAll('span,b,strong,em,small')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(c.visibility==='visible'&&r.width&&!e.closest('.pv-screen')&&r.right>b.right+1)bad.push('sticks out at '+t.toFixed(1)+': '+e.textContent)}}
           v.root.remove();return [...new Set(bad)]})()""".replace('KEY', key)); print(key, bad) if bad else None; failed += bad
