@@ -51,18 +51,18 @@ def run(b, base, name):
     openit = lambda: (tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250))
     save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400))
     field = lambda t: (p.get_by_label('Meal date').fill(t), p.get_by_label('Meal date').press('Enter'), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(200))
-    day = lambda d: p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
+    day = lambda d: p.locator(f'.plan-ahead-month .plan-ahead-day[data-date="{d}"]').click()
     base_state = ev('captureState()')
 
     # --- no Task Planner: no company shortcut; calendar range
     openit(); assert p.locator('.plan-visit').count() == 0
-    p.get_by_label('Open calendar').click(); p.get_by_label('Next month').click()
-    day('2027-01-04'); assert 'last day' in p.locator('.plan-range-hint').inner_text()
+    p.get_by_label('Next month').click()  # S464: the month is always there
+    day('2027-01-04')
     day('2027-01-09'); shot('calendar')
     assert p.locator('.plan-ahead-day.in-range').count() == 6
     day('2027-01-12'); assert p.locator('.plan-ahead-day[aria-pressed=true]').count() == 1, 'a third tap starts over'
     day('2027-01-05'); day('2027-01-04'); day('2027-01-09')  # an earlier tap becomes the first day
-    p.get_by_label('Use this date').click(); p.wait_for_timeout(200)
+    p.wait_for_timeout(200)
     assert p.get_by_label('Meal date').input_value() == 'Mon, Jan 4 – Sat, Jan 9'
     assert [r[0] for r in rows()] == [f'2027-01-0{n}' for n in range(4, 10)]
     assert not p.get_by_label('Search recipes to plan').is_visible()

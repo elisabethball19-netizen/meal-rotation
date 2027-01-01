@@ -144,7 +144,7 @@ def run(b, base, name):
     # a deleted recipe is simply gone from the trip
     # a trip only Task Planner knows: Add a recipe on its Away line; the meals of its days are not touched
     ev(f"()=>{{{store}.removeItem(PLANNED_MEALS_KEY);renderList()}}"); tr = {'id': 't@1', 'name': 'Boise', 'start': '2026-12-24', 'end': '2026-12-29'}; cal({f'2026-12-{d}': {'trip': tr} for d in range(24, 30)}); ev("()=>leaveWeekEmpty(['Thursday','Friday'],null,true)"); m = (menu(), menu(1))
-    p.locator('#list>.plan-meal-card[data-schedule-day=Friday] .calendar-day-note').click(); p.wait_for_timeout(300); shot('away'); txt = p.locator('.calendar-questions-dialog button.smallbtn').all_inner_texts(); assert txt[0] == 'Trip groceries' and txt[-2:] == ['Add a recipe', 'Plan meals for this trip'], txt
+    p.locator('#list>.plan-meal-card[data-schedule-day=Friday] .calendar-day-note').click(); p.wait_for_timeout(300); shot('away'); txt = p.locator('.calendar-questions-dialog .meal-inline-action, .calendar-questions-dialog .meal-option-row').all_inner_texts(); assert txt[0] == 'Trip groceries' and txt[-2:] == ['Add a recipe', 'Plan meals for this trip'], txt
     p.locator('.calendar-questions-dialog button', has_text='Add a recipe').click(); p.wait_for_timeout(200); pickr('banana'); assert saved() == [['Boise', '2026-12-29', '902', '']] and (menu(), menu(1)) == m and recs() == ['Banana bread'], (saved(), menu())
     full('away-card'); undo(); assert saved() == [] and names() == {}
     # it is in a backup

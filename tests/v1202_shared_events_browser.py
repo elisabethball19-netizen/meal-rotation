@@ -131,11 +131,13 @@ def run(b, base, name):
     assert ev("()=>{validateBackupStorage(captureBackupStorage());return true}") and not [x for x in ev('Object.keys(captureBackupStorage())') if 'shared' in x.lower()]
     # S459: her report 2027-01-01. Made in Smorgas Chored with its Plan ahead left open, new dates set here: they go there, and stay
     def change(a, z):
-        p.locator('.plan-ahead-dialog').get_by_label('Open calendar').click(); p.wait_for_timeout(250)
+        top = not p.locator('.plan-ahead-dialog').get_by_label('Open calendar').is_visible()  # S464: no event open = the month is there by itself
+        if not top: p.locator('.plan-ahead-dialog').get_by_label('Open calendar').click(); p.wait_for_timeout(250)
         for x in dict.fromkeys((a, z)):
             while not p.locator(f'.plan-ahead-day[data-date="{x}"]').count(): p.get_by_label('Next month').click(); p.wait_for_timeout(150)
             p.locator(f'.plan-ahead-day[data-date="{x}"]').click(); p.wait_for_timeout(150)
-        p.get_by_label('Use this date').first.click(); p.wait_for_timeout(200); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(300)
+        if not top: p.get_by_label('Use this date').first.click()
+        p.wait_for_timeout(200); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(300)
     both = lambda n: ([x[1:] for x in board() if x[0] == n], [x[1:] for x in tasks() if x[0] == n])
     at = lambda a, z: ([['company', a, z]], [['company', a, z]])
     t.evaluate("()=>openPlanAhead('2027-02-15')"); t.wait_for_timeout(300); ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(300)

@@ -3,7 +3,7 @@
 
 Day notes on the first card of each day this week; the Coming up window (one day from its note, or the whole week after
 Start next week, each thing asked once); Leave empty for a trip (Undo); Swap with an easy meal / Easy meal for
-a busy day; Scale for N more / Company meal for company (each choice closes the window, no Done: her note 2026-12-20 8:12 PM); Trip groceries and Company snacks in Settings > Master
+a busy day; Company snacks / Scale meal / Change meal as icons for company (S462) (each choice closes the window, no Done: her note 2026-12-20 8:12 PM); Trip groceries and Company snacks in Settings > Master
 lists (copied once from the packing list's food, add, paste, remove, Cancel); ticking them onto groceries (Undo, never twice);
 nothing shows with no hand-off, a broken one, a wrong app, on Next week or on past days.
 Run: python3 tests/d19_shared_calendar_browser.py  (screenshots in /tmp/d19)"""
@@ -71,8 +71,8 @@ def run(browser, name):
     p.locator('.calendar-day-note[data-calendar-date="2026-11-26"]').click(); p.wait_for_timeout(300)
     assert top().locator('h3').first.inner_text() == 'You have two guests coming on Thursday (The cousins)'
     nl = top().locator('.calendar-question-links button').all_inner_texts()
-    assert nl == ['Scale for 2 more', 'Company meal'], nl
-    top().get_by_role('button', name='Scale for 2 more').click(); p.wait_for_timeout(500)
+    assert nl == ['Company snacks', 'Scale meal', 'Change meal'], nl
+    top().get_by_role('button', name='Scale meal for 2 more').click(); p.wait_for_timeout(500)
     sc = p.locator('.recipe-scale-window')
     assert sc.locator('input[type=number]').input_value() == '1.5', sc.locator('input[type=number]').input_value()
     sc.get_by_role('button', name='Apply recipe scale').click(); p.wait_for_timeout(600)
@@ -84,7 +84,7 @@ def run(browser, name):
     before_next = ev(nxt)
     assert '' not in before_next.split('|'), ('next week Fri and Sat have meals', before_next)
     p.locator('.calendar-day-note[data-calendar-date="2026-11-28"]').click(); p.wait_for_timeout(300)
-    btns = top().locator('button.meal-full-action').all_inner_texts()
+    btns = top().locator('button.meal-option-row').all_inner_texts()
     assert btns == ['Leave Saturday empty', 'Leave the whole trip empty', 'Add a recipe', 'Plan meals for this trip'], btns
     top().get_by_role('button', name='Leave the whole trip empty').click(); p.wait_for_timeout(600)
     assert p.locator('.compact-meal-dialog').count() == 0
@@ -92,7 +92,7 @@ def run(browser, name):
     assert ev("mealPlans[0].pendingNextWeekV1.emptyDaysV1") == ['Friday', 'Saturday']
     assert ev("d19.mealOn('Friday')") == '2', 'this week untouched'
     p.locator('.calendar-day-note[data-calendar-date="2026-11-28"]').click(); p.wait_for_timeout(300)
-    btns = top().locator('button.meal-full-action').all_inner_texts()
+    btns = top().locator('button.meal-option-row').all_inner_texts()
     assert btns == ['Restore Saturday’s meal', 'Restore the whole trip’s meals', 'Add a recipe', 'Plan meals for this trip'], btns
     p.screenshot(path=str(OUT / f'{short}-1c-next-week-restore.png'))
     top().get_by_role('button', name='Restore Saturday’s meal').click(); p.wait_for_timeout(600)
@@ -197,9 +197,9 @@ def run(browser, name):
     assert ev("calendarDaySentence('Saturday',taskCalendarDay('2026-11-21'))") == 'You have three guests coming on Saturday (Grandma), and it’s a busy day' and ev("calendarDaySentence('Tuesday',taskCalendarDay('2026-11-17'))") == 'Tuesday is a busy day'
     ev('d19.hand()')
     links = top().locator('.calendar-question-links button').all_inner_texts()
-    assert links == ['Scale for 3 more', 'Company meal'], links
+    assert links == ['Company snacks', 'Scale meal', 'Change meal'], links
     p.screenshot(path=str(OUT / f'{short}-4-company.png'))
-    top().get_by_role('button', name='Scale for 3 more').click(); p.wait_for_timeout(500)
+    top().get_by_role('button', name='Scale meal for 3 more').click(); p.wait_for_timeout(500)
     scale = p.locator('.recipe-scale-window')
     assert scale.count() == 1 and scale.locator('strong').first.inner_text() == 'Scale for 3 guests'
     assert scale.locator('input[type=number]').input_value() == '1.5'
@@ -209,7 +209,7 @@ def run(browser, name):
     assert mult == 1.5, mult
     assert p.locator('.compact-meal-dialog').count() == 0, 'after Scale she is back on the week, the window closed'
     p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
-    top().get_by_role('button', name='Company meal').click(); p.wait_for_timeout(500)
+    top().get_by_role('button', name='Change meal').click(); p.wait_for_timeout(500)
     comp = [t.strip() for t in picker.locator('.calendar-suggest-card .master-category-meals > *').all_inner_texts()]
     assert len(comp) == 2 and any(t.startswith('Crying Tiger') for t in comp) and any(t.startswith('Slow-braised') for t in comp), comp
     p.screenshot(path=str(OUT / f'{short}-5-company-picker.png'))
@@ -260,7 +260,7 @@ def run(browser, name):
     # The whole-week window: groceries first; ticking onto this week's groceries, never twice, with Undo
     ev('saveManualGroceryItems([{id:"m1",text:"Milk",checked:false}]);follow126.home()')
     ev('openCalendarQuestions(null)'); p.wait_for_timeout(300)
-    assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Trip groceries', 'Company snacks']
+    assert top().locator('.calendar-question-links').first.locator('button').all_inner_texts() == ['Trip groceries', 'Company snacks']
     days = top().locator('.calendar-question-day').all_inner_texts()
     assert days == ['Tuesday is busy with Piano lessons', 'You’re away on Wednesday (Lake Tahoe)', 'You’re away on Thursday (Lake Tahoe)', 'You have three guests coming on Saturday (Grandma)'], days
     assert top().get_by_text('The meals come back after you’re back.').count() == 1 and top().get_by_role('button', name='Leave the whole trip empty').count() == 1, 'the trip hint and the whole-trip choice show once'
@@ -378,13 +378,13 @@ def run(browser, name):
     # a trip day's own window offers just that trip's food; a company day's window its snacks; a busy day's nothing
     ev('follow126.home()'); p.wait_for_timeout(200)
     p.locator('.calendar-day-note[data-calendar-date="2026-11-18"]').click(); p.wait_for_timeout(300)
-    assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Trip groceries']
+    assert top().locator('.calendar-question-links').first.locator('button').all_inner_texts() == ['Trip groceries']
     p.screenshot(path=str(OUT / f'{short}-13-day.png'))
     top().get_by_role('button', name='Trip groceries').click(); p.wait_for_timeout(400)
     assert pick.locator('.event-grocery-part h4').all_inner_texts() == ['Food for Lake Tahoe', 'Trip groceries']
     pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(300)
     p.locator('.calendar-day-note[data-calendar-date="2026-11-21"]').click(); p.wait_for_timeout(300)
-    assert top().locator('.calendar-question-groceries button').all_inner_texts() == ['Company snacks']
+    assert top().locator('.calendar-question-links').first.locator('button').all_inner_texts()[0] == 'Company snacks'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     # 54 items, like her real list: scrolls inside the window, the check stays reachable
     ev('d19.hand(%s)' % json.dumps({'days': trips, 'tripFood': {'t1@2026-11-18': ['Snack number %d' % i for i in range(54)]}}))
@@ -617,7 +617,7 @@ def run(browser, name):
         assert pick.locator('.event-grocery-part h4').count() == 0 and pick.locator('.grocery-include-row').count() == 4, bad
         pick.locator('button[aria-label=Cancel]').click(); p.wait_for_timeout(200)
     p.locator('.calendar-day-note[data-calendar-date="2026-11-17"]').click(); p.wait_for_timeout(300)
-    assert top().locator('.calendar-question-groceries').count() == 0, 'a busy day offers no groceries'
+    assert top().get_by_role('button', name='Show').count() == 0, 'a busy day offers no groceries'
     top().locator('button[aria-label^=Close]').first.click(); p.wait_for_timeout(300)
     # Start next week asks about the new week once (each thing once)
     ev('''d19.hand({days:{'2026-11-26':{company:{id:'c2@2026-11-26',name:'Thanksgiving with the cousins',start:'2026-11-26',end:'2026-11-26',guests:null}}}})''')

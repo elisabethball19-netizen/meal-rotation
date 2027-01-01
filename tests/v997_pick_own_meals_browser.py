@@ -80,9 +80,9 @@ def run(b, base, name):
     # --- S383: the hint has no link; the calendar at the top picks several days (today to the end of the week); days with a meal show it
     p.locator('#pageVideoCard').get_by_role('button', name='Hide this').click(); ev('render()'); tip = p.locator('[data-page-tip=meals-pick-tip]'); assert ' '.join(tip.inner_text().replace('\u00d7', '').split()) == 'Tap an empty day to choose a meal. Tap a meal\u2019s name to open its recipe.', tip.inner_text()
     assert tip.locator('button').count() == 1 and p.get_by_text('pick several days').count() == 0; tip.scroll_into_view_if_needed(); shot('6-tip')
-    p.locator('.plan-ahead-open').first.click(); p.get_by_label('Open calendar').click()
-    for d in ('2026-12-23', '2026-12-27'): p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
-    p.get_by_label('Use this date').click(); p.wait_for_timeout(400)
+    p.locator('.plan-ahead-open').first.click(); p.wait_for_timeout(200)  # S464: the month is there at once
+    for d in ('2026-12-23', '2026-12-27'): p.locator(f'.plan-ahead-month .plan-ahead-day[data-date="{d}"]').click()
+    p.wait_for_timeout(400)
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
     assert rows() == [['2026-12-23', 'Sheet-pan chicken & potatoes'], ['2026-12-24', 'Choose a meal'], ['2026-12-25', 'Unpinned paused lasagna'], ['2026-12-26', 'Choose a meal'], ['2026-12-27', 'Choose a meal']], rows(); shot('6-several-days')
     p.get_by_text('Suggest the rest', exact=True).click(); p.wait_for_timeout(200); r = [x[1] for x in rows()]; assert 'Choose a meal' not in r and len(set(r)) == 5, r
@@ -145,7 +145,7 @@ def run(b, base, name):
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))); threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    b = pw.chromium.launch( args=['--no-sandbox'])
     files = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
     if files == ['meal-rotation-test.html']: files.insert(0, 'index.html')  # the test page starts from the sample week made there
     for f in files: run(b, f'http://127.0.0.1:{server.server_port}/', f)

@@ -1127,7 +1127,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
  let groceryAddItem=null;/* v1042: what the floating + does on the Shopping List now shown */
  const expandedGrocerySources=new Set();
  function renderMasterGroceryTab(list){
-  applyGroceryWeekRollover();groceryPeriod=readGroceryPeriod();
+  applyGroceryWeekRollover();groceryPeriod=readGroceryPeriod();if(typeof followMovedEvents==='function')followMovedEvents();/* S465 */
   const panel=document.createElement('section');panel.className='meal-plan-grocery';panel.setAttribute('aria-label','Master grocery list');
   const heading=document.createElement('h2');heading.textContent='Shopping List';/* v585: page title (the bottom-bar button stays Groceries) */
   const groceryHeader=document.createElement('div');groceryHeader.className='grocery-compact-header';groceryHeader.append(heading);groceryAddItem=()=>{if(grocerySearching()){setSearch('');updateRows()}/* so the new item shows */openManualGroceryEditor(null,updateRows)};panel.append(groceryHeader);if(typeof appendSetupGroceryNote==='function')appendSetupGroceryNote(panel);

@@ -128,7 +128,7 @@ def run(b, base, name):
     tr = {'id': 't@1', 'name': 'Idaho', 'start': '2026-12-21', 'end': '2026-12-30'}; cal({f'2026-12-{d}': {'trip': tr} for d in range(21, 31)}); ev('()=>renderList()'); assert away() == [] and menu() == m0
     ev("()=>leaveWeekEmpty(orderedDays(),null,true)"); assert len(away()) == 7, days(); full('chored')
     hs = ev("()=>[...document.querySelectorAll('#list>.plan-meal-card')].map(c=>Math.round(c.getBoundingClientRect().height))"); assert hs == [44] * 2 + [62] * 5, hs  # the two days gone by are shorter (S373)
-    btns = lambda: p.locator('.calendar-questions-dialog').last.locator('button.smallbtn').all_inner_texts()
+    btns = lambda: p.locator('.calendar-questions-dialog').last.locator('.meal-inline-action, .meal-option-row').all_inner_texts()
     ask('Friday'); shot('day-window'); assert btns() == ['Trip groceries', "Restore Friday’s meal", 'Restore the whole trip’s meals', 'Add a recipe', 'Plan meals for this trip'], btns()
     # trip food: still offered on the Shopping List, and the line opens the same window
     hand = json.loads(ev(f"()=>{store}.getItem('sharedHandoffV1:taskCalendar')")); hand['tripFood'] = {'t@1': ['Trail mix', 'Apples']}; ev(f"v=>{store}.setItem('sharedHandoffV1:taskCalendar',v)", json.dumps(hand))
