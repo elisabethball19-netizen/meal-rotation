@@ -129,11 +129,12 @@ def run(b, base, name):
     assert ev("()=>{validateBackupStorage(captureBackupStorage());return true}") and not [x for x in ev('Object.keys(captureBackupStorage())') if 'shared' in x.lower()]
     # S459: her report 2027-01-01. Made in Smorgas Chored with its Plan ahead left open, new dates set here: they go there, and stay
     def change(a, z):
-        top = not p.locator('.plan-ahead-dialog').get_by_label('Open calendar').is_visible()  # S464: no event open = the month is there by itself
-        if not top: p.locator('.plan-ahead-dialog').get_by_label('Open calendar').click(); p.wait_for_timeout(250)
+        top = not p.locator('.plan-ahead-dialog').get_by_label('Open calendar').first.is_visible()  # S464: no event open = the month is there by itself
+        if not top: p.locator('.plan-ahead-dialog').get_by_label('Open calendar').first.click(); p.wait_for_timeout(250)
+        box = p.locator('.plan-ahead-dialog' if top else '.plan-date-popup')
         for x in dict.fromkeys((a, z)):
-            while not p.locator(f'.plan-ahead-day[data-date="{x}"]').count(): p.get_by_label('Next month').click(); p.wait_for_timeout(150)
-            p.locator(f'.plan-ahead-day[data-date="{x}"]').click(); p.wait_for_timeout(150)
+            while not box.locator(f'.plan-ahead-day[data-date="{x}"]').count(): box.get_by_label('Next month').click(); p.wait_for_timeout(150)
+            box.locator(f'.plan-ahead-day[data-date="{x}"]').click(); p.wait_for_timeout(150)
         if not top: p.get_by_label('Use this date').first.click()
         p.wait_for_timeout(200); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(300)
     both = lambda n: ([x[1:] for x in board() if x[0] == n], [x[1:] for x in tasks() if x[0] == n])
@@ -149,6 +150,22 @@ def run(b, base, name):
     # a window there with something to save waits; then the new dates still come, whatever it saved
     t.evaluate("()=>openEventDialog(appData.events.find(e=>e.name==='Nana'),null)"); t.wait_for_timeout(300); ev("()=>openPlanAheadDialog('2027-02-22','2027-02-23',true)"); p.wait_for_timeout(250); change('2027-02-24', '2027-02-26'); settle()
     assert both('Nana')[1] == [['company', '2027-02-22', '2027-02-23']]; t.locator('.form-dialog').last.get_by_label('Save', exact=True).click(); t.wait_for_timeout(1200); settle(); assert both('Nana') == at('2027-02-24', '2027-02-26'), both('Nana')
+    # S482: her report 2027-01-01 2:55 PM. Opened by a tap under Planned or on its day in the month: Choose dates moves it, also to days apart from the old ones, to one day, and typed
+    def tap(day=None):
+        ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(250)
+        if day:
+            while not p.locator(f'.plan-ahead-month [data-date="{day}"]').count(): p.get_by_label('Next month').click(); p.wait_for_timeout(150)
+            p.locator(f'.plan-ahead-month [data-date="{day}"]').click()
+        else: p.locator('.plan-ahead-dialog .plan-name-head', has_text='Nana').click()
+        p.wait_for_timeout(200)
+    tap(); change('2027-03-09', '2027-03-12'); settle(); assert both('Nana') == at('2027-03-09', '2027-03-12'), ('from Planned', both('Nana'))
+    tap('2027-03-10'); change('2027-03-02', '2027-03-02'); settle(); assert both('Nana') == at('2027-03-02', '2027-03-02'), ('from the month, to one day', both('Nana'))
+    tap(); change('2027-03-05', '2027-03-05'); settle(); assert both('Nana') == at('2027-03-05', '2027-03-05'), ('one day to another', both('Nana'))
+    tap(); field = p.locator('.plan-ahead-dialog').get_by_label('Meal date'); field.fill('Mar 16 to Mar 18'); field.press('Tab'); p.wait_for_timeout(200); assert p.locator('.plan-name-field').input_value() == 'Nana', 'the name stays in its box'
+    p.get_by_label('Save planned meals').click(); settle(); assert both('Nana') == at('2027-03-16', '2027-03-18'), ('typed', both('Nana'))
+    p.reload(); t.reload(); settle(); settle(); assert both('Nana') == at('2027-03-16', '2027-03-18'), ('and it stays', both('Nana'))
+    own(['2027-03-22', '2027-03-23'], 'Lake', 'trip'); tap(); change('2027-03-22', '2027-03-23'); settle(); assert both('Nana') == at('2027-03-22', '2027-03-23'), ('onto the days of another event it is not lost', both('Nana')); ev("()=>document.getElementById('undo').click()"); settle(); assert both('Nana') == at('2027-03-16', '2027-03-18') and ['Lake', 'trip', '2027-03-22', '2027-03-23'] in board(), board()
+    ev("()=>{const n=planNamesFor();for(const k in n)if(n[k]==='Lake')delete n[k];savePlannedMeals(activePlanId,plannedMealsFor(),n)}"); settle(); t.evaluate("()=>{const l=appData.events.filter(e=>e.name==='Lake').map(e=>e.id);if(l.length)commitChange('x',d=>removeEvents(d,l))}"); settle(); edit('Nana', {'date': '2027-02-24', 'endDate': '2027-02-26'})
     # a weekly visit is only a card here: on another date it keeps its name and is saved
     ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(250); p.locator('.plan-visit', has_text='Book club').first.click(); p.wait_for_timeout(200); change('2027-02-27', '2027-02-27'); settle(); assert ['Book club', 'company', '2027-02-27', '2027-02-27'] in board(), board()
     ev("()=>document.getElementById('undo').click()"); settle(); assert not [x for x in board() if x[0] == 'Book club'], board()
