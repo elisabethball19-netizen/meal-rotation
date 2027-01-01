@@ -1187,7 +1187,7 @@ function openCategoryDeleteDialog(category){
  panel.append(explanation);if(count){choices.append(moveControls);panel.append(choices,info)}else panel.append(error);panel.append(actions);
  (count?keepRadio:confirm).focus({preventScroll:true});overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();d.close()}if(e.key==='Tab'){const controls=[...panel.querySelectorAll('button,input,select')].filter(el=>el.getClientRects().length&&!el.disabled),first=controls[0],last=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}};
 }
-function removeMealCategory(category,action,target){
+function removeMealCategory(category,action,target,combine=false){
  if(isBuiltinSides(category))throw Error('The built-in Sides group can be renamed or reordered, but cannot be deleted.');
  if(!cats.includes(category)||!['delete','move'].includes(action))return;
  if(action==='move'&&(!target||target===category))throw Error('Invalid destination group');
@@ -1201,7 +1201,7 @@ function removeMealCategory(category,action,target){
   bulkRecipeStorageDraft=new Map(Array.from({length:mealBulkStorageBase.length},(_,i)=>{const key=mealBulkStorageBase.key(i);return [key,mealBulkStorageBase.getItem(key)]}));
   ({cats,active,meals,masterGroupOrder,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,pinnedCats,expandedCats,topCounts,categoryColors,weekdayColors,mealPlans}=JSON.parse(JSON.stringify(before)));
   cookingSessions=JSON.parse(JSON.stringify(raw.sessions));occurrenceScales=JSON.parse(JSON.stringify(raw.scales));groceryOccurrenceChecks=JSON.parse(JSON.stringify(before.groceryOccurrenceChecks));previouslyActiveLinkedIds=new Set(previouslyActiveLinkedIds);
-  const groceryBefore=captureGroceryCheckStates();removeMealCategoryMutation(category,action,target);
+  const groceryBefore=captureGroceryCheckStates(),week=combine?combinedGroupWeek(category,target):null;removeMealCategoryMutation(category,action,target);if(week)keepCombinedWeek(week,target);/* O59 */
   before.groupUndoGrocery=captureGroupGroceryUndo(groceryBefore,before);
   // Reuse dependency-aware occurrence restoration: recover removed or changed
   // contexts and remove contexts created by the group operation on Undo.
@@ -1209,7 +1209,7 @@ function removeMealCategory(category,action,target){
   before.skippedCookingState={keys:[...keys],sessions:raw.sessions.occurrences,scales:raw.scales.occurrences};
   const nextSelections=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');before.groupUndoIngredientSelections={};for(const key of new Set([...Object.keys(selections),...Object.keys(nextSelections)]))if(JSON.stringify(selections[key])!==JSON.stringify(nextSelections[key]))before.groupUndoIngredientSelections[key]=Object.hasOwn(selections,key)?selections[key]:null;
   const proposed=recipeBulkBackupAPI.capture();recipeBulkBackupAPI.validate(proposed);bulkRecipeStorageDraft=null;
-  recipeBulkBackupAPI.restore(proposed,{id:'group:'+JSON.stringify([category,action,target]),kind:'group-removal',ownerId:null,retry:()=>removeMealCategory(category,action,target)});
+  recipeBulkBackupAPI.restore(proposed,{id:'group:'+JSON.stringify([category,action,target]),kind:'group-removal',ownerId:null,retry:()=>removeMealCategory(category,action,target,combine)});
   snapshot(JSON.stringify(before));
  }catch(error){
   bulkRecipeStorageDraft=null;({cats,active,meals,masterGroupOrder,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,pinnedCats,expandedCats,topCounts,categoryColors,weekdayColors,mealPlans,editId,menuCat,cookingSessions,occurrenceScales,groceryOccurrenceChecks,previouslyActiveLinkedIds,cookingScheduleSignature}=memory);cookingRecipeStates.clear();for(const [key,value]of memory.recipeStates)cookingRecipeStates.set(key,value);throw error;
@@ -3749,11 +3749,145 @@ function openFindRecipesForGroup(group){
  ok.onclick=()=>apply(true);copy.onclick=()=>apply(false);
  actions.append(ok,copy,no);d.panel.append(bar,help,list,actions);sync();
 }
+/* O59 (Elisabeth's go 2026-12-31): Suggested groups looks at the person's own recipes, without AI. A kind of meal many recipes share becomes a new group with those recipes in it;
+   a big group with a clear kind inside can be split; two small groups of a like kind can be combined; a nearly empty group can be filled. The ready-made names stay below.
+   Names count most; 'steps' also looks for the word in the steps. same = a group with a name like that already is this kind. broad = only when no narrower kind fits better. */
+const GROUP_CUISINES={Korean:/\bkorean?\b|bulgogi|galbi|kalbi|gochujang|samgyeopsal|bibimbap|kimchi|yukgaejang/i,Thai:/\bthai\b|pad kra|tom yum|\blarb\b|khao soi|crying tiger|massaman/i,Vietnamese:/vietnamese|\bpho\b|b[uú]n (?:b[oò]|th[iị]t|ch[aả])|b[aá]nh m[iì]/i,Chinese:/chinese|cantonese|sichuan|szechuan|kung pao|lo mein|chow mein|mongolian|general tso|hainanese|orange chicken/i,Japanese:/japanese|teriyaki|terriaki|katsu|\bramen\b|\bmiso\b|\budon\b|sushi/i,Filipino:/filipino|\badobo\b|inasal|tinola/i,Mexican:/mexican|\btacos?\b|burritos?\b|enchiladas?\b|fajitas?\b|quesadillas?\b|carnitas|carne asada|al pastor|birria|adobada|tamales?\b|pozole/i,Peruvian:/peruvian|anticucho|a la brasa|saltado/i};
+const GROUP_KINDS=[
+ {name:'Slow cooker',re:/slow[ -]?cook|crock[ -]?pot/i,steps:/\b(?:slow[ -]?cooker|crock[ -]?pot)\b/i},
+ {name:'Sheet pan',re:/sheet[ -]?pan|\bone[ -]pan\b|tray ?bake/i},
+ {name:'Tacos',re:/\btacos?\b|burritos?\b|enchiladas?\b|quesadillas?\b|fajitas?\b|tostadas?\b/i,same:/taco|mexican|burrito|tex-?mex/i},
+ {name:'Pasta',re:/\bpastas?\b|spaghetti|lasagna|alfredo|\bpenne\b|\bziti\b|ravioli|tortellini|linguine|fettuc|stroganoff|gnocchi|carbonara|stuffed shells|mac(?:aroni)? (?:and|&|n) cheese/i,same:/pasta|noodle|italian/i},
+ {name:'Soup',re:/\bsoups?\b(?! mix)|\bstews?\b|chowder|\bchili\b(?![ -]?(?:garlic|lime|powder|dogs?|oil))|\bbisque\b|\bpho\b|minestrone|\bramen\b(?! salad)/i,not:/cream of|\bbowls?\b/i,same:/soup|stew|chili/i},
+ {name:'Grill',re:/\bgrill(?:ed|ing)?\b(?! cheese)|\bbbq\b|barbecue|ke?a?bobs?\b|kebabs?\b|skewers?\b|anticuchos|pinchos/i,same:/grill|bbq|barbecue/i},
+ {name:'Stir-fry',re:/stir[ -]?fr(?:y|ied)|lo mein|chow mein|fried rice|kung pao/i,same:/stir[ -]?fr|asian/i},
+ {name:'Casserole',re:/casserole|hot ?dish|\bgratin\b|\bpot pies?\b|shepherd.?s pie|cottage pie|tater tot/i,same:/casserole|hot ?dish|^bakes?\b/i},
+ {name:'Curry',re:/\bcurr(?:y|ies)\b|masala|\bkorma\b|vindaloo|rendang/i,same:/curr(?:y|ies)|indian/i},
+ {name:'Seafood',re:/salmon|shrimps?\b|\bfish\b|\btuna\b|\bcod\b|tilapia|halibut|scallops?\b|\bcrab\b|\bclams?\b|prawns?\b/i,not:/fish sauce/i,same:/fish|seafood/i},
+ {name:'Burgers and sandwiches',re:/\b(?:ham|cheese)?burgers?\b(?! helper)|sandwich|sloppy joes?|french dip|\bpanini\b|\bsliders\b|tuna melts?/i,not:/pasta|soup|casserole/i,same:/burger|sandwich/i},
+ {name:'Pizza',re:/pizza|calzone/i},
+ {name:'Bowls',re:/\bbowls?\b/i},
+ {name:'Dinner salads',re:/\bsalads?\b/i,same:/salad/i},
+ {name:'Meatless',re:/lentil|tofu|chickpea|black bean|veggie|vegetarian|vegan|mushroom|eggplant/i,meatless:true,same:/meatless|vegetarian|vegan|veggie/i},
+ {name:'Asian',re:new RegExp(['Korean','Thai','Vietnamese','Chinese','Japanese','Filipino'].map(k=>GROUP_CUISINES[k].source).join('|'),'i'),parts:['Korean','Thai','Vietnamese','Chinese','Japanese','Filipino'],broad:true},
+ {name:'Latin',re:new RegExp(['Mexican','Peruvian'].map(k=>GROUP_CUISINES[k].source).join('|')+'|\\bcuban\\b|puerto rican|argentin|\\bpernil\\b|arroz con|\\bpollo\\b','i'),parts:['Mexican','Peruvian'],same:/latin|mexican/i,broad:true},
+ {name:'Quick (30 min)',quick:true,same:/quick|easy|fast|30|weeknight/i,broad:true}];
+/* groups that are not dinners, or that only the person can sort, never give recipes away and are never split or combined */
+const GROUP_KEEPS=/\b(?:sides?|breads?|breakfasts?|brunch|lunch(?:es)?|desserts?|sweets?|baking|drinks?|sauces?|dips?|snacks?|appetizers?|mixes|spices?|household|veg(?:gies|etables)|leftovers?|holidays?|company|sick|favou?rites?)\b/i;
+const GROUP_SUGG_HIDDEN_KEY='mealRotationGroupSuggestionsHiddenV1';
+function hiddenGroupSuggestions(){try{const v=JSON.parse(localStorage.getItem(GROUP_SUGG_HIDDEN_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function saveHiddenGroupSuggestions(list){try{if(list.length)localStorage.setItem(GROUP_SUGG_HIDDEN_KEY,JSON.stringify(list));else localStorage.removeItem(GROUP_SUGG_HIDDEN_KEY)}catch(e){}}
+function groupKindMatches(kind,name){const n=String(name).toLowerCase();return n===kind.name.toLowerCase()||(kind.same?kind.same.test(name):!kind.quick&&!kind.broad&&kind.re.test(name))}
+function recipeFitsKind(kind,meal){
+ const name=String(meal.name||'').replace(/’/g,"'");if(kind.not?.test(name))return false;
+ if(kind.quick){const n=Number(meal.total)||(Number(meal.prep)||0)+(Number(meal.cook)||0);return n>0&&n<=30&&!meal.marinate}
+ if(kind.meatless&&(SETUP_MEAT.test(name)||(meal.ingredients||[]).some(x=>SETUP_MEAT.test(typeof x==='string'?x:x?.text||x?.name||''))))return false;
+ return kind.re.test(name)||!!kind.steps&&(Array.isArray(meal.instructions)?meal.instructions:[String(meal.instructions||'')]).some(b=>kind.steps.test(typeof b==='string'?b:b?.text||''));
+}
+// [{key,type:'new'|'split'|'fill'|'combine',title,name,meals,source,groups}], few and good ones only.
+function groupSuggestions(){
+ const hidden=new Set(hiddenGroupSuggestions()),live=meals.filter(m=>m.name&&!m.spiceMix&&!m._scheduledEditorDraft&&!m.temporaryMeal&&!m.leftoversCard&&!m.deletedRecipe),homes=new Map();
+ for(const m of live){const id=sharedRecipeIdentity(m);if(!homes.has(id))homes.set(id,[]);homes.get(id).push(m.cat)}
+ const cuisine=c=>Object.keys(GROUP_CUISINES).find(k=>GROUP_CUISINES[k].test(c)),special=c=>isBuiltinSides(c)||GROUP_KEEPS.test(c)||!!sideGroupSetting(c);
+ const gives=c=>c===''||!special(c)&&!cuisine(c)&&!GROUP_KINDS.some(k=>!k.quick&&groupKindMatches(k,c));
+ const size=c=>live.filter(m=>m.cat===c).length,seen=new Set(),pool=live.filter(m=>{const id=sharedRecipeIdentity(m);if(!gives(m.cat)||seen.has(id)||homes.get(id).some(c=>!gives(c))||dinnerRole(m.name,m.labels||[],m.ingredients||[])!=='main')return false;seen.add(id);return true});
+ const out=[],used=new Set(),touched=new Set(),gid=c=>groupIdentity(c)||c,fresh=list=>list.filter(m=>!used.has(m)).length>=Math.max(3,list.length/2),take=s=>{out.push(s);for(const m of s.meals||[])used.add(m)};
+ const kinds=GROUP_KINDS.map(kind=>({kind,key:'kind:'+kind.name,meals:pool.filter(m=>recipeFitsKind(kind,m)),have:cats.filter(c=>groupKindMatches(kind,c)&&!special(c))}));
+ // A group that has (almost) nothing in it, while other recipes are just that kind.
+ for(const x of kinds){const c=x.have.find(c=>x.kind.name.toLowerCase()===c.toLowerCase()||!/\b(?:easy|weeknight)/i.test(c)),key=c&&'fill:'+gid(c);if(!c||x.have.some(h=>size(h)>3)||x.meals.length<4)continue;if(!x.kind.broad)touched.add(c);if(hidden.has(key)||x.kind.broad&&touched.has(c))continue;touched.add(c);x.fill={key,type:'fill',title:'Fill '+c,name:c,meals:x.meals}}
+ const fills=kinds.filter(x=>x.fill).map(x=>x.fill).sort((a,b)=>b.meals.length-a.meals.length);
+ // A kind of its own inside a big group.
+ const splits=[];for(const x of kinds){if(x.have.length||x.kind.quick)continue;const by=new Map();for(const m of x.meals)if(m.cat)by.set(m.cat,(by.get(m.cat)||0)+1);const [source,n]=[...by].sort((a,b)=>b[1]-a[1])[0]||[];
+  if(!source||n<6||size(source)<15||n>size(source)*.75||n<x.meals.length*.6)continue;splits.push({key:x.key,type:'split',title:'Split '+source,name:x.kind.name,source,meals:x.meals.filter(m=>m.cat===source)})}
+ splits.sort((a,b)=>b.meals.length-a.meals.length);const split=[];for(const s of splits)if(split.length<2&&!split.some(o=>o.source===s.source)&&!hidden.has(s.key))split.push(s);
+ split.forEach(take);fills.slice(0,2).forEach(take);
+ // New groups: the narrow kinds first, then one cuisine or all of them together.
+ const fresher=[];for(const x of kinds){if(x.have.length||hidden.has(x.key)||split.some(s=>s.key===x.key))continue;let list=x.meals,name=x.kind.name,key=x.key;
+  if(x.kind.parts){const parts=x.kind.parts.map(k=>({k,n:list.filter(m=>GROUP_CUISINES[k].test(m.name)).length,meals:list.filter(m=>GROUP_CUISINES[k].test(m.name))})).sort((a,b)=>b.n-a.n);if(cats.some(c=>x.kind.parts.includes(cuisine(c))))continue;if(parts[0].n>=5&&parts[0].n>=list.length*.7){name=parts[0].k;list=parts[0].meals}}
+  if(list.length>=(x.kind.broad?6:5))fresher.push({key,type:'new',title:name,name,meals:list,broad:!!x.kind.broad,quick:!!x.kind.quick})}
+ fresher.sort((a,b)=>a.quick-b.quick||b.meals.length-a.meals.length);let added=0;for(const s of fresher)if(added<4&&fresh(s.meals)&&!cats.some(c=>c.toLowerCase()===s.name.toLowerCase())){take(s);added++}
+ // Two small groups of a like kind.
+ const small=cats.filter(c=>{const n=size(c);return n>=1&&n<=4&&!special(c)&&!touched.has(c)&&!live.some(m=>m.cat===c&&used.has(m))&&obKind(c)}),joined=new Set();let pairs=0;
+ for(const [a,b]of SETUP_PAIRS){if(pairs>=2)break;const x=small.find(c=>obKind(c)===a&&!joined.has(c)),y=small.find(c=>obKind(c)===b&&!joined.has(c));if(!x||!y)continue;const key='combine:'+[gid(x),gid(y)].sort().join('+');if(hidden.has(key))continue;joined.add(x);joined.add(y);pairs++;out.push({key,type:'combine',title:'Combine '+x+' and '+y,groups:[x,y]})}
+ return out;
+}
+function groupCountText(n){return n+(n===1?' recipe':' recipes')}
+function groupSuggestionText(s){
+ const size=c=>meals.filter(m=>m.cat===c&&!m._scheduledEditorDraft&&!m.temporaryMeal&&!m.spiceMix).length;
+ if(s.type==='split')return s.meals.length+' of its '+size(s.source)+' recipes would fit in '+s.name;
+ if(s.type==='combine')return 'They have '+size(s.groups[0])+' and '+groupCountText(size(s.groups[1]));
+ if(s.type==='fill'){const n=size(s.name);return (n?'It has '+groupCountText(n):'It is empty')+'. '+s.meals.length+' more would fit.'.replace(n?'':' more','')}
+ const by=new Map();for(const m of s.meals)by.set(m.cat,(by.get(m.cat)||0)+1);const from=[...by].sort((a,b)=>b[1]-a[1]),words=from.slice(0,2).map(([c,n])=>n+(c?' in '+c:' unassigned')),rest=from.slice(2).reduce((t,x)=>t+x[1],0);
+ return groupCountText(s.meals.length)+': '+(rest?words.join(', ')+', '+rest+' elsewhere':words.join(', '));
+}
+/* Nights as in Edit group; on a night that has a group the two take turns. take(): the nights picked, null when the app doesn't plan the meals. */
+function suggestionNights(name,start){
+ const box=document.createElement('div');let picked=new Set(start);if(!appPlansNights()){box.hidden=true;return {box,take:()=>null}}
+ const b=document.createElement('button');b.type='button';b.className='group-place-nights';b.innerHTML='<span>Nights:</span> <strong></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';b.onclick=()=>openGroupWeekdayPicker(name().text,{picked,onPick:next=>{picked=next;paint()},hint:'Groups on the same night take turns.',tip:'group-suggest-nights'});
+ const note=document.createElement('p');note.className='muted group-sugg-note';
+ const paint=()=>{const days=orderedDays().filter(d=>picked.has(d));b.querySelector('strong').textContent=days.length===7?'Every day':days.map(d=>d.slice(0,3)).join(', ')||'None';b.setAttribute('aria-label','Nights: '+(days.join(', ')||'None'));const mine=name().own,others=[...new Set(days.flatMap(d=>planDayCategories(mealPlans.find(p=>p.id===activePlanId),d)))].filter(c=>cats.includes(c)&&!mine.includes(c));note.textContent=others.length?'Takes turns with '+listDays(others)+'.':'';note.hidden=!others.length};
+ paint();box.append(b,note);return {box,take:()=>picked};
+}
+/* More than one night on a day set up the old way (two separate meals) can't take a third group. */
+function suggestionFreeNights(days){const plan=mealPlans.find(p=>p.id===activePlanId),shown=getDisplayedWeekdayMealsForPlan(plan);return days.filter(day=>shown.filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!pairedMainGroup(plan,day,e.cat)).length<2)}
+function openGroupSuggestion(s,done){
+ const combine=s.type==='combine',fill=s.type==='fill',plan=mealPlans.find(p=>p.id===activePlanId),onDays=c=>orderedDays().filter(d=>planDayCategories(plan,d).includes(c));
+ const d=recipeBulkDialog(s.type==='new'?'New group':s.type==='fill'?'Add recipes to '+s.name:s.title,null,true);d.overlay.classList.add('group-sugg-dialog');
+ const field=document.createElement('input');field.type='text';field.className='setup-combine-name';field.setAttribute('aria-label','Group name');field.value=combine?s.groups[0]+' and '+(/^(?:[A-Z]{2}|Asian|Mexican|Italian|Indian|Thai|Korean|Chinese|Japanese)/.test(s.groups[1])?s.groups[1]:s.groups[1].charAt(0).toLowerCase()+s.groups[1].slice(1)):s.name;if(!fill)d.panel.append(field);
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list group-sugg-list';const chosen=new Set((s.meals||[]).map(m=>String(m.id))),homes=m=>[...new Set(sharedRecipeMembers(m).map(x=>x.cat).filter(Boolean))];
+ const keep=document.createElement('div');keep.className='group-sugg-keep';keep.setAttribute('role','radiogroup');keep.setAttribute('aria-label','Recipes that are in a group now');let moving=true;
+ const left=document.createElement('p');left.className='muted group-sugg-note';const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','alert');
+ const ok=document.createElement('button');ok.type='button';ok.className='example-groups-add';
+ const size=s.source?meals.filter(m=>m.cat===s.source&&!m._scheduledEditorDraft&&!m.temporaryMeal&&!m.spiceMix).length:0;
+ const sync=()=>{error.textContent='';ok.disabled=!combine&&!chosen.size;ok.textContent=combine?'Combine':s.type==='split'?'Split':fill?'Add '+chosen.size:'Add group';if(s.source){const n=size-chosen.size;left.textContent=n===1?'1 recipe stays in '+s.source+'.':n+' recipes stay in '+s.source+'.'}
+  const from=[...new Set((s.meals||[]).filter(m=>chosen.has(String(m.id))).flatMap(homes))];keep.hidden=combine||!!s.source||!from.length;const words=keep.querySelectorAll('span'),one=from.length===1;if(words.length){words[0].textContent=one?'Move out of '+from[0]:'Move out of their groups';words[1].textContent=one?'Keep in '+from[0]+' too':'Keep in their groups too'}};
+ if(combine)for(const c of s.groups){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=c;list.append(h);for(const m of meals.filter(m=>m.cat===c&&!m._scheduledEditorDraft&&!m.temporaryMeal)){const r=document.createElement('div');r.className='recipe-bulk-choice';const t=document.createElement('span');t.textContent=m.name||'Untitled meal';r.append(t);list.append(r)}}
+ else{const checks=[];
+  for(const m of [...s.meals].sort((a,b)=>String(a.name).localeCompare(String(b.name)))){const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';check.checked=true;check.onchange=()=>{check.checked?chosen.add(String(m.id)):chosen.delete(String(m.id));sync()};const t=document.createElement('span');t.textContent=m.name;if(!s.source){const at=homes(m),where=document.createElement('small');where.className='muted';where.textContent=at.length?'In '+listDays(at):'Unassigned';t.append(where)}label.append(check,t);list.append(label);checks.push(check)}
+  if(checks.length>7){const ticks=document.createElement('div');ticks.className='unassigned-bulk-tick group-sugg-ticks';for(const on of [true,false]){const b=document.createElement('button');b.type='button';b.className='iconbtn unassigned-tick-all';b.innerHTML=grocerySelectionIcon(on);b.title=on?'Select all':'Deselect all';b.setAttribute('aria-label',b.title);b.onclick=()=>{for(const c of checks)if(c.checked!==on){c.checked=on;c.onchange()}};ticks.append(b)}d.panel.append(ticks)}
+  for(const value of [true,false]){const label=document.createElement('label');label.className='recipe-bulk-choice';const r=document.createElement('input');r.type='radio';r.name='group-sugg-keep';r.checked=value;r.onchange=()=>{moving=value};label.append(r,document.createElement('span'));keep.append(label)}}
+ const nights=fill?null:suggestionNights(()=>({text:field.value.trim()||'this group',own:combine?s.groups:[]}),combine?s.groups.flatMap(onDays):s.source?suggestionFreeNights(onDays(s.source)):[]);
+ const actions=document.createElement('div');actions.className='meal-unified-actions';const no=document.createElement('button');no.type='button';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
+ ok.onclick=()=>{const name=fill?s.name:field.value.trim();try{
+   if(!fill)validateNewMealGroupName(name,combine?cats.filter(c=>!s.groups.includes(c)):cats);
+   if(combine)combineMealGroups(s.groups,name,nights.take());else addSuggestedRecipes(name,[...chosen],{fresh:!fill,moving:moving||!!s.source,source:s.source||'',nights:nights?.take()||null});
+  }catch(e){error.textContent=e.message;return}
+  const toast=combine?s.groups[0]+' and '+s.groups[1]+' combined':fill?groupCountText(chosen.size)+' added to '+name:name+' added with '+groupCountText(chosen.size);d.close();done(name,toast)};
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.blur()}};field.oninput=()=>{error.textContent=''};
+ actions.append(ok,no);d.panel.append(list);if(s.source)d.panel.append(left);if(!combine)d.panel.append(keep);if(nights)d.panel.append(nights.box);d.panel.append(error,actions);sync();
+}
+// One Undo step: the group, its recipes and its nights. This week's meals stay as they are.
+function addSuggestedRecipes(name,ids,{fresh,moving,source,nights}){
+ asOneUndoStep(()=>{
+  if(fresh){const before=captureState();cats=[...cats,validateNewMealGroupName(name)];groupIdentity(name,true);persist();snapshot(before)}
+  const buckets=new Map();for(const id of ids){const m=meals.find(x=>String(x.id)===id);if(!m)throw Error('The recipes changed. Open Suggested groups again.');const from=source?[source]:[...new Set(sharedRecipeMembers(m).map(x=>x.cat).filter(Boolean))],key=JSON.stringify([m.cat,from]);if(!buckets.has(key))buckets.set(key,{cat:m.cat,from,ids:[]});buckets.get(key).ids.push(id)}
+  for(const b of buckets.values()){const changes={[name]:true};if(moving)for(const c of b.from)changes[c]=false;applyRecipeBulk(b.ids,{},{render:false,bulkGroups:{sourceGroup:b.cat,changes,groups:[],add:false,remove:false,newGroups:[]}})}
+  /* recipes stay In rotation or Paused; but a group with a night needs at least something to cook */
+  const mine=meals.filter(m=>m.cat===name&&!m.spiceMix&&!m._scheduledEditorDraft&&!m.temporaryMeal);if(fresh&&nights?.size&&mine.length&&!mine.some(m=>recipeStatus(m)==='rotation'))applyRecipeBulk(mine.map(m=>String(m.id)),{status:'rotation'},{render:false});
+  if(nights?.size)saveGroupNights(name,nights);
+ });
+}
+/* The smaller group goes into the other one; everything that named it (nights, turns, mixed sides, Other meals, next week) now names the one that stays. */
+function combineMealGroups(groups,name,nights){
+ const weekly=groups.some(groupIsWeekly),count=c=>meals.filter(m=>m.cat===c).length,[into,from]=[...groups].sort((a,b)=>groupIsWeekly(b)-groupIsWeekly(a)||count(b)-count(a)),extras=[...groupGroceryExtras(into),...groupGroceryExtras(from)];
+ asOneUndoStep(()=>{removeMealCategory(from,'move',into,true);saveMealGroupSettings(into,name,weekly,autoMoveGroupOn(into),null,extras);if(nights)saveGroupNights(name,nights)});
+}
+function combinedGroupWeek(from,into){
+ const week=mealPlans.map(plan=>({id:plan.id,entries:queueWeekEntries(plan).filter(e=>e.linkedTo==null&&!e.servingParentId&&!e.batchExtra&&!e.occasional&&(e.cat===from||e.cat===into)&&e.meal&&rotationGroupScheduled(plan,e.day,e.cat)).map(e=>({day:e.day,id:String(e.meal.id),key:sharedRecipeIdentity(e.meal)}))}));
+ const a=groupIdentity(from,true),b=groupIdentity(into,true),swap=value=>JSON.parse(JSON.stringify(value).replaceAll(a,b),(k,v)=>Array.isArray(v)&&v.includes(b)?[...new Set(v)]:v);
+ mealPlans=mealPlans.map(plan=>{const turns=Object.values(plan.alternatingGroupsV1||{}).map(seq=>[seq.day,seq.groups[seq.position]===a?b:seq.groups[seq.position]]),next=swap(plan);for(const [key,seq]of Object.entries(next.alternatingGroupsV1||{})){if(seq.groups.length<2)delete next.alternatingGroupsV1[key];else seq.position=Math.max(0,seq.groups.indexOf(turns.find(t=>t[0]===seq.day)[1]))}return next});
+ meals=swap(meals);const scales=JSON.parse(JSON.stringify(occurrenceScales));let changed=false;for(const entry of Object.values(scales.occurrences))if(entry.context?.cat===from){entry.context.cat=into;changed=true}if(changed)writeOccurrenceScales(scales);
+ return week;
+}
+function keepCombinedWeek(week,into){
+ for(const {id,entries}of week){const plan=mealPlans.find(p=>p.id===id);for(const e of entries){const meal=meals.find(m=>String(m.id)===e.id)||meals.find(m=>m.cat===into&&sharedRecipeIdentity(m)===e.key);if(!meal)continue;const key=weekdaySlotKey(e.day,into),mealId=String(meal.id);plan.weekdayMealOverrides={...plan.weekdayMealOverrides,[key]:mealId};plan.cycleRetainedSlots={...plan.cycleRetainedSlots,[key]:mealId};plan.cycleSlotChoices={...plan.cycleSlotChoices,[key]:{...plan.cycleSlotChoices?.[key],mealId,parentId:'',substitution:true,retain:true}};if(id===activePlanId)weekdayMealOverrides={...weekdayMealOverrides,[key]:mealId}}}
+ saveWeekdayMealOverrides();persist();
+}
 function openExampleGroups(){
  const have=name=>cats.some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase()),chosen=new Set(),own=[];
  const d=recipeBulkDialog('Suggested groups',null,true);d.overlay.classList.add('example-groups-dialog');
  const help=document.createElement('p');help.className='muted';help.textContent='Pick a few to start. A recipe sits in one group, so mostly stick to one style.';
- const list=document.createElement('div');list.className='recipe-bulk-choice-list example-group-list';const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
+ const list=document.createElement('div');list.className='recipe-bulk-choice-list example-group-list';const ready=document.createElement('div');ready.className='group-sugg-ready';const err=document.createElement('p');err.className='recipe-bulk-error';err.setAttribute('role','status');
  const actions=document.createElement('div');actions.className='meal-unified-actions';const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add';no.setAttribute('aria-label','Cancel');setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();
  const sync=()=>{const n=chosen.size;ok.textContent=n?'Add '+n+(n===1?' group':' groups'):'Add groups';ok.disabled=!n;err.textContent=''};
  const row=(name,parent,checked)=>{const label=document.createElement('label');label.className='recipe-bulk-choice';const check=document.createElement('input');check.type='checkbox';check.className='check';const t=document.createElement('span');t.textContent=name;
@@ -3761,15 +3895,26 @@ function openExampleGroups(){
   else{check.checked=!!checked;if(checked)chosen.add(name);check.onchange=()=>{check.checked?chosen.add(name):chosen.delete(name);sync()}}
   label.append(check,t);parent.append(label);return label};
  // v534: 'Add your own' sits above the scrolling list (not clipped, no scrolling to the bottom); your own groups list first.
- const ownHead=document.createElement('p');ownHead.className='group-ideas-kind';ownHead.textContent='Your own';ownHead.hidden=true;const ownBox=document.createElement('div');ownBox.className='example-group-own';list.append(ownHead,ownBox);
- for(const [title,names]of EXAMPLE_GROUP_SECTIONS){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;list.append(h);for(const n of names)row(n,list,false)}
+ const ownHead=document.createElement('p');ownHead.className='group-ideas-kind';ownHead.textContent='Your own';ownHead.hidden=true;const ownBox=document.createElement('div');ownBox.className='example-group-own';ready.append(ownHead,ownBox);
+ for(const [title,names]of EXAMPLE_GROUP_SECTIONS){const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;ready.append(h);for(const n of names)row(n,ready,false)}
  const add=document.createElement('div');add.className='group-keep-add';const field=document.createElement('input');field.type='text';field.placeholder='Add your own…';field.setAttribute('aria-label','Add your own group');const plus=document.createElement('button');plus.type='button';plus.className='iconbtn';setIconButton(plus,'add','Add this group');
- const addOwn=()=>{const name=field.value.trim();if(!name)return;if(have(name)||chosen.has(name)||[...chosen].some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase())){err.textContent=have(name)?'You already have a group called '+name+'.':name+' is already ticked.';return}own.push(name);ownHead.hidden=false;row(name,ownBox,true);field.value='';sync();field.blur();list.scrollTop=0};
+ const addOwn=()=>{const name=field.value.trim();if(!name)return;if(have(name)||chosen.has(name)||[...chosen].some(c=>c.toLocaleLowerCase()===name.toLocaleLowerCase())){err.textContent=have(name)?'You already have a group called '+name+'.':name+' is already ticked.';return}own.push(name);ownHead.hidden=false;row(name,ownBox,true);field.value='';sync();field.blur();ownBox.lastElementChild.scrollIntoView({block:'nearest'})};
  plus.onclick=addOwn;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addOwn()}};add.append(field,plus);add.classList.add('example-group-add');
  ok.onclick=async()=>{const names=[...chosen].filter(n=>!have(n));if(!names.length)return;
   try{for(const n of names)validateNewMealGroupName(n);const before=captureState();cats=[...cats,...names];for(const n of names)groupIdentity(n,true);persist();snapshot(before)}catch(e){err.textContent=e.message;return}
   d.close();await groupHistorySettled;openExampleGroupNights(names)};
- actions.append(ok,no);d.panel.append(help,add,list,err,actions);sync();
+ /* O59: suggestions from the person's own recipes on top; the ready-made names fold up below them, and stand alone as before when there are none */
+ const mine=document.createElement('div');mine.className='group-sugg-own';
+ const land=async(name,toast)=>{d.overlay.style.visibility='hidden';await groupHistorySettled;d.close();await groupHistorySettled;setGroupPageSectionOpen(groupIsWeekly(name)?'weekly':'other',true);renderTabs();renderList({readOnly:true});const card=[...document.querySelectorAll('#list .master-category-card')].find(c=>c.dataset.category===name);if(card)highlightPageCard(card,bringPageCardIntoView(card,.38,.5));showServingUndoToast(toast)};
+ const foldBtn=document.createElement('button');foldBtn.type='button';foldBtn.className='group-idea-toggle group-sugg-fold';foldBtn.innerHTML='<svg class="group-idea-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>Ready-made names</span>';
+ const openReady=on=>{ready.hidden=!on;ok.hidden=!on;foldBtn.setAttribute('aria-expanded',String(on))};foldBtn.onclick=()=>{openReady(ready.hidden);if(!ready.hidden)list.scrollTop+=foldBtn.getBoundingClientRect().top-list.getBoundingClientRect().top};
+ const draw=()=>{const found=groupSuggestions(),hidden=hiddenGroupSuggestions();mine.replaceChildren();
+  for(const [title,types]of [['From your recipes',['new']],['Groups that could use a change',['split','fill','combine']]]){const rows=found.filter(s=>types.includes(s.type));if(!rows.length)continue;const h=document.createElement('p');h.className='group-ideas-kind';h.textContent=title;mine.append(h);
+   for(const s of rows){const r=document.createElement('div');r.className='group-sugg-row';const open=document.createElement('button');open.type='button';open.className='group-sugg-open';const n=document.createElement('span');n.textContent=s.title;const t=document.createElement('small');t.textContent=groupSuggestionText(s);open.append(n,t);open.onclick=()=>openGroupSuggestion(s,land);const x=document.createElement('button');x.type='button';x.className='iconbtn';setIconButton(x,'cancel','Don’t suggest '+s.title);x.onclick=()=>{saveHiddenGroupSuggestions([...new Set([...hiddenGroupSuggestions(),s.key])]);draw()};r.append(open,x);mine.append(r)}}
+  if(hidden.length){const again=document.createElement('button');again.type='button';again.className='ai-group-again group-sugg-again';again.textContent='Show hidden suggestions';again.onclick=()=>{saveHiddenGroupSuggestions([]);draw()};mine.append(again)}
+  mine.hidden=!mine.childElementCount;foldBtn.hidden=mine.hidden;if(mine.hidden)openReady(true)};
+ ready.prepend(help,add);list.prepend(mine,foldBtn);list.append(ready);openReady(false);draw();
+ actions.append(ok,no);d.panel.append(list,err,actions);sync();
 }
 function openExampleGroupNights(names){
  // v535: every night is offered except nights that already hold two separate meals; on a night that has a group, the new group takes turns with it.

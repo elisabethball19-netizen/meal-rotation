@@ -4460,3 +4460,16 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 @keyframes help-again{0%{opacity:0;translate:0 -6px}8%,90%{opacity:1;translate:0 0}100%{opacity:0}}
 .help-again-lit{border-radius:10px;animation:help-again-lit 4.5s ease-out}@keyframes help-again-lit{0%,85%{box-shadow:0 0 0 2px #8caaca inset;background-color:#e7f0fa}100%{box-shadow:0 0 0 2px transparent inset}}
 @media (max-height:700px){.page-video-foot{flex-flow:row wrap;justify-content:center;gap:4px 0;bottom:calc(3% + env(safe-area-inset-bottom,0px))}.page-video-dialog .page-video-foot .page-video-again{padding:0 9px;font-size:15px;white-space:nowrap}.page-video-foot::before{content:'';order:1;flex-basis:100%}.page-video-foot .page-video-again{order:2}}
+
+/* O59: Suggested groups from the person's own recipes */
+.group-sugg-row{display:flex;align-items:flex-start;gap:4px;border-bottom:1px solid #e5e8eb}
+.group-sugg-open{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;min-height:56px;padding:8px 0;border:0;background:none;color:#242424;font:inherit;font-size:16px;line-height:1.25;text-align:left;overflow-wrap:anywhere}
+.group-sugg-open small{font-size:13.5px;line-height:1.3;color:#5f6b76}
+.group-sugg-row>.iconbtn{flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;margin:0 -8px 0 0;padding:0;display:grid;place-items:center;color:#555}.group-sugg-row>.iconbtn svg{width:20px;height:20px}
+.group-sugg-fold{margin-top:14px;min-height:44px;font-weight:600}.group-sugg-fold[hidden],.group-sugg-ready[hidden],.group-sugg-own[hidden],.group-sugg-keep[hidden],.group-sugg-note[hidden],.example-groups-add[hidden]{display:none!important}.group-sugg-own>.group-ideas-kind:not(:first-child){margin-top:18px}.group-sugg-again{margin:8px 0 0;min-height:40px;padding:4px 0;border:0;background:none;color:#306b4d;font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:2px}
+.group-sugg-dialog>div,.example-groups-dialog>div{display:flex;flex-direction:column}
+.group-sugg-dialog .group-sugg-list,.example-groups-dialog .example-group-list{max-height:none;flex:1 1 auto}.group-sugg-ready .example-group-add>input{min-width:0}.group-sugg-ready .example-group-add>.iconbtn{flex:none;margin-right:-4px}
+.group-sugg-dialog .group-sugg-list{margin-top:8px;flex:1 1 auto}.group-sugg-list small{display:block;font-size:13px;line-height:1.3}.group-sugg-list>.group-ideas-kind:not(:first-child){margin-top:16px}
+.group-sugg-ticks{margin:6px 0 -4px -8px}.group-sugg-keep{margin-top:6px}.group-sugg-keep .recipe-bulk-choice{border:0;min-height:40px;padding:2px 0}
+.group-sugg-dialog .group-sugg-note{margin:8px 0 0;font-size:14px}.group-place-nights+.group-sugg-note{margin-top:-2px!important}
+/* end O59 */
