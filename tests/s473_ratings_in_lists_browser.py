@@ -1,7 +1,7 @@
-"""S470: my rating on closed rows of the Recipes page. Both app files at 360px: '5★' first on the grey line in Groups and All recipes, nothing extra when not rated, on rows without
+"""S473: my rating on closed rows of the Recipes page. Both app files at 360px: '5★' first on the grey line in Groups and All recipes, nothing extra when not rated, on rows without
 times too, never on mixes, once on an opened row; Settings > Display > Meal cards switch hides it (an opened row and Most stars first still show it), is kept with Save and after a
 reload, undone with Cancel; long names fit at 320px.
-Run: python3 tests/s470_ratings_in_lists_browser.py (shots in /tmp/s470)"""
+Run: python3 tests/s473_ratings_in_lists_browser.py (shots in /tmp/s473)"""
 import json
 import threading
 from functools import partial
@@ -9,7 +9,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from v1051_recipe_stars_browser import LONG, ROOT, Quiet
-OUT = Path('/tmp/s470'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/s473'); OUT.mkdir(exist_ok=True)
 SAMPLE = {}
 
 
@@ -35,7 +35,7 @@ def run(b, base, name):
         p.locator('#settings').tap(); wait(300)
         for s in ('details[data-settings-group=display]', 'details[data-display-section=cards]'):
             d = p.locator(s); d.evaluate('e=>e.open') or d.locator('summary').first.tap(); wait(150)
-        sw = p.get_by_role('switch', name='Show my ratings in recipe lists'); was = sw.is_checked(); sw.evaluate("e=>e.closest('label').scrollIntoView({block:'center'})"); wait(200); p.screenshot(path=str(OUT / f'{tag}-settings.png'))
+        sw = p.get_by_role('switch', name='Show my ratings in recipe lists'); was = sw.is_checked(); sw.evaluate("e=>e.closest('label').scrollIntoView({block:'center'})"); wait(200); was and p.screenshot(path=str(OUT / f'{tag}-settings.png'))
         p.get_by_text('Show my ratings in recipe lists').tap(); wait(200); assert sw.is_checked() != was
         p.get_by_role('button', name=how).first.tap(); wait(500); return was
 

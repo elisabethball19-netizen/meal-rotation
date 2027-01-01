@@ -1,6 +1,7 @@
 """S453, S454 (Elisabeth 2027-01-01 9:19 AM Pacific): a day of Plan ahead gets its meal in the Change meal window, and a trip's blank day stays empty. Both app files at 360px.
 Run: python3 tests/v1212_trip_days_browser.py (shots in /tmp/v1212)"""
 import json
+import re
 import sys
 import threading
 from datetime import datetime, timezone
@@ -52,7 +53,7 @@ def run(b, base, name):
     ev("()=>openPlanAheadDialog('2027-08-19','2027-08-23',false,true)"); p.wait_for_timeout(250); p.get_by_label('Name for these days (optional)').fill('Barnes Campout'); p.locator('.event-kind-choice input[value=trip]').check(); p.wait_for_timeout(150)
     assert rows() == ['Choose a meal'] * 5 and not p.locator('.plan-span-hint').is_visible() and p.get_by_text('Suggest the rest').is_visible()
     def pick(n): p.locator('.plan-span .plan-span-row').nth(n).locator('.iconbtn').click(); p.wait_for_timeout(300)
-    pick(0); assert pop.locator('h3').inner_text() == "Choose Thursday's meal\nAug 19, 2027" and pop.get_by_text('Suggest meal').is_visible() and not pop.get_by_text('Swap day').count() and pop.get_by_label('Filter recipes').is_visible()
+    pick(0); assert pop.locator('h3').inner_text() == 'Choose dinner' and pop.locator('.day-part-circles button').count() == 5 and pop.get_by_text('Suggest meal').is_visible() and not pop.get_by_text('Swap day').count() and pop.get_by_label('Filter recipes').is_visible()
     assert not pop.locator('.weekday-next-note').count() and pop.locator('.master-category-card').count() > 3
     pop.locator('input[type=search]').fill('chili'); p.wait_for_timeout(150); assert pop.locator('.weekday-add-row').count() == 1  # typed: a one-time meal or a recipe
     pop.locator('[data-meal-id="901"]').click(); assert 'Last cooked' in pop.locator('[data-meal-id="901"]').inner_text(); p.screenshot(path=str(OUT / f'{name.split(".")[0]}-pick.png')); pop.get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(450); assert rows()[0] == 'Choose a meal'
@@ -63,13 +64,13 @@ def run(b, base, name):
     pick(2); pop.locator('input[type=search]').fill('chili'); assert 'Thu, Aug 19' in pop.locator('[data-meal-id="901"]').inner_text(); pop.locator('input[type=search]').fill(''); pop.get_by_text('Suggest meal').click(); p.wait_for_timeout(300)
     idea = p.locator('.suggest-meal-name').inner_text(); ideas = set()
     for _ in range(14): ideas.add(p.locator('.suggest-meal-name').inner_text()); p.get_by_text('Another idea').click() if p.get_by_text('Another idea').is_enabled() else None
-    assert not any(x.startswith('Campfire') for x in ideas) and idea, ideas; idea = p.locator('.suggest-meal-name').inner_text(); p.get_by_label('Use this meal').click(); p.wait_for_timeout(600); assert rows()[2] == idea and not pop.count(), rows()
+    assert not any(x.startswith('Campfire') for x in ideas) and idea, ideas; idea = p.locator('.suggest-meal-name').inner_text(); p.get_by_label('Use this meal').click(); p.wait_for_timeout(600); use(); assert rows()[2] == idea and not pop.count(), rows()
     # changing one: its group is open and it is marked
-    p.locator('.plan-span .plan-span-name').nth(0).click(); p.get_by_label('Change meal for Thu, Aug 19').click(); p.wait_for_timeout(300); assert pop.locator('[data-meal-id="901"]').get_attribute('aria-pressed') == 'true'; p.screenshot(path=str(OUT / f'{name.split(".")[0]}-change.png')); pop.get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(450)
+    p.locator('.plan-span .plan-span-name').nth(0).click(); p.get_by_label(re.compile('Change (meal|dinner) for Thu, Aug 19')).click(); p.wait_for_timeout(300); assert pop.locator('[data-meal-id="901"]').get_attribute('aria-pressed') == 'true'; p.screenshot(path=str(OUT / f'{name.split(".")[0]}-change.png')); pop.get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(450)
     assert ev('plannedMealsFor().length') == 0; save(); assert ev('plannedMealsFor().length') == 3 and menu() == m0
     # the trip's tab: + there uses the same window and saves at once; one Undo takes it back
-    ev("()=>{mealsEventsOpen=true;renderList({readOnly:true});scrollTo(0,0)}"); p.wait_for_timeout(300); p.locator('.event-day-card').nth(3).locator('.iconbtn').click(); p.wait_for_timeout(300); pop.locator('input[type=search]').fill('foil'); pop.locator('[data-meal-id="902"]').click(); use(); assert ev('plannedMealsFor().length') == 4
-    assert p.locator('.event-day-card .plan-span-name').nth(3).inner_text() == 'Foil packets'; undo(); assert ev('plannedMealsFor().length') == 3
+    ev("()=>{mealsEventsOpen=true;renderList({readOnly:true});scrollTo(0,0)}"); p.wait_for_timeout(300); p.get_by_label('Choose dinner for Sun, Aug 22').click(); p.wait_for_timeout(300); pop.locator('input[type=search]').fill('foil'); pop.locator('[data-meal-id="902"]').click(); use(); assert ev('plannedMealsFor().length') == 4
+    assert p.locator('.event-days .days-meals').nth(3).inner_text() == 'Foil packets'; undo(); assert ev('plannedMealsFor().length') == 3
     # people who pick their own meals: nothing to empty, the window is the same and has no line about blank days on a trip
     clean(); ev("()=>{setAppPlansMeals(false);renderList()}"); own = menu(); ev("()=>openPlanAheadDialog('2027-08-19','2027-08-23',false,true)"); p.wait_for_timeout(250); assert p.locator('.plan-span-hint').inner_text() == 'You can leave days empty.'; p.get_by_label('Name for these days (optional)').fill('Camping trip'); p.wait_for_timeout(100); assert not p.locator('.plan-span-hint').is_visible()
     pick(0); pop.locator('input[type=search]').fill('foil'); pop.locator('[data-meal-id="902"]').click(); use(); save(); assert menu() == own and ev('plannedMealsFor().length') == 1

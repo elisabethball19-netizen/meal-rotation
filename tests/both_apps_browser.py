@@ -1,7 +1,7 @@
 """S466: both real apps side by side, through their own windows, the way a phone uses them: only one is on screen, the other is open behind it ('alive'), asleep ('frozen': no timers,
 no news until it is back) or closed. Needs the task-planner repository next to this one. Made-up data only, regular apps, 360px. World (below) is there for other tests of the two apps too.
 Random adds, moves, longer and shorter stays, renames, deletes, Undo and two changes in a row, in either app; after each both must list the same. Then Undo and Redo of adding and deleting,
-and Undo of an event the other app had by itself. Run: python3 tests/both_apps_browser.py [seed] [seconds]   (FAST=1 switches apps at once after saving)"""
+Undo of an event the other app had by itself, and the days and food here before the other app has read a change (S471). Run: python3 tests/both_apps_browser.py [seed] [seconds]   (FAST=1 switches apps at once after saving)"""
 import json, random, sys, threading, time
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
@@ -157,6 +157,17 @@ def its_own(b,base):
     w=World(b,base); w.go('C'); w.seed_tasks(); w.c_add('company','Keep','2027-03-02','2027-03-03'); w.go('B'); w.p.evaluate('()=>__away(true)'); w.on=None; w.go('C'); w.c_add('company','Gran','2027-01-20','2027-01-22')
     w.b("""()=>{clearTimeout(sharedEventsTimer);const n={...planNamesFor()};for(const d of ['2027-01-20','2027-01-21','2027-01-22'])n[d]='Gran visits';savePlannedMeals(activePlanId,plannedMealsFor().map(p=>({...p})),n,[],{name:'Gran visits',kind:'company',on:'2027-01-22'})}""")
     w.go('B'); w.go('C'); w.go('B'); w.b_undo(); w.go('C'); w.go('B'); w.go('C'); assert any(x[0]=='Gran' for x in w.tasks()),w.tasks(); w.c.close(); print('PASS Undo leaves an event the other app had by itself')
+def days_at_once(b,base,mode):
+    # S471: new dates or a new name set here show on the days and in the food for it before Smorgas Chored has read them, and stay the same after it has
+    w=World(b,base,mode=mode); w.go('C'); w.seed_tasks((),0); w.c_add('company','Ball family','2027-01-02','2027-01-02',5); w.go('B'); w.wait(500)
+    notes=lambda:w.b("()=>[...document.querySelectorAll('.calendar-day-note')].map(x=>x.dataset.calendarDate.slice(5)+' '+x.textContent)"); both=lambda:(w.go('C'),w.go('B'),w.wait(500))
+    assert notes()==['01-02 Company · Ball family · 5 guests'],notes(); w.b("()=>{const v=eventGroceryStore();v.lists.company.items=[{id:'a',name:'Chips'}];saveEventGroceryStore(v);addEventFood(eventNotices(true)[0])}"); w.wait(300)
+    food=lambda:w.b("()=>{followMovedEvents();return manualGroceryItems().map(i=>[i.event.name,i.event.id.slice(-10)])}")
+    w.b_move('Ball family','Jan 3'); w.wait(1000); assert notes()==['01-03 Company · Ball family · 5 guests'],notes(); assert food()==[['Ball family','2027-01-03']],food(); w.b_undo(); w.wait(700); assert notes()==['01-02 Company · Ball family · 5 guests'],notes()
+    w.b_rename('Ball family','Uncle Bo'); w.wait(1000); want=['01-02 Company · Uncle Bo · 5 guests']; assert notes()==want,notes(); both(); assert notes()==want,notes()
+    w.b_move('Uncle Bo','Feb 9 to Feb 10'); w.wait(1000); assert not notes(); food(); assert w.b('()=>movedEventFood().map(m=>[m.name,m.start,m.soon])')==[['Uncle Bo','2027-02-09',False]]
+    w.b_delete('Uncle Bo'); w.wait(1000); both(); assert not notes() and w.b('()=>movedEventFood().map(m=>m.start)')==['']; w.go('C'); assert not w.tasks()
+    assert not w.errors,w.errors; w.c.close(); print('PASS new dates show on the days at once',mode)
 if __name__=='__main__':
     assert (TASKS/'index.html').exists(),'put the task-planner repository next to this one'; base=serve(); seed=int(sys.argv[1]) if len(sys.argv)>1 else random.randrange(1000); secs=int(sys.argv[2]) if len(sys.argv)>2 else 30
     with sync_playwright() as pw:
@@ -164,4 +175,5 @@ if __name__=='__main__':
         for first in 'BC':
             for op in ('add','delete'): undo_and_redo(b,base,first,op,'alive')
             undo_and_redo(b,base,first,'add','frozen')
+        for mode in ('alive','frozen','closed'): days_at_once(b,base,mode)
         its_own(b,base); random_changes(b,base,seed,secs)
