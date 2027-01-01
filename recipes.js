@@ -1857,8 +1857,10 @@ function recipeUnitsLine(view,meal,shown,multiplier){
  const back=document.createElement('button');back.type='button';back.className='recipe-version-link';back.textContent='Change back';back.onclick=()=>{const live=meals.find(m=>String(m.id)===String(meal.id));if(live)setRecipeUnitsMode(live,'');if(recipeViewer)renderRecipeViewer()};
  p.append(text,back);return p;
 }
+function previewViewedScale(view,value){for(const tab of view.tabCache?.values?.()||[])if(!tab.context&&tab.mealId===view.mealId)tab.previewScale=value;view.previewScale=value}
 function openViewerScale(view,meal,current){
  const real=meals.find(m=>String(m.id)===String(view.mealId))||meal,context=view.context?{...view.context}:null,parent=context?sideParentFor(context):null;
+ if(!context&&view.eventSize?.mealId===String(real.id)){/* O67: a meal planned on a day of an event keeps its own amount */openRecipeScaleWindow({meal:real,current,oneMeal:true,noSwitches:true,showUnits:true,onApply:value=>view.eventSize.apply(value),onDone:()=>{previewViewedScale(view,view.eventSize.size());view.contentChanged=true;renderRecipeViewer()}});return}
  openRecipeScaleWindow({meal:real,context,parent,current,weekDefault:true,onDone:()=>{for(const tab of view.tabCache?.values?.()||[])if(!tab.context&&tab.mealId===String(real.id))delete tab.previewScale;delete view.previewScale;view.contentChanged=true;renderRecipeViewer()}});
 }
 function recipeLinkMessage(view,message){
