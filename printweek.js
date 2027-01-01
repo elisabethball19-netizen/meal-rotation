@@ -10,34 +10,41 @@ function printWeekMeals(from,to){
 /* This week's first day through next week's last, for the tab on screen. */
 function printHandoff(){const from=cookingLocalDate(mealPlanWeekStart(mealPlans.find(p=>p.id===activePlanId)));return printWeekMeals(from,shiftPlanDate(from,13))}
 /* The Shopping List as it stands by store section, without what is already ticked: one list per store. It is drawn off screen on a copy of the
-   saved data, so the week, store and view picked on the page stay as they are. */
-function printShopLists(period){
+   saved data, so the week, store and view picked on the page stay as they are. S469 (her ask 2027-01-01): amounts off = only what to buy;
+   forWhat = the meals, trips or visits each item is for, as its note; storeIds = only these stores. A line that is already ticked inside a row is left out. */
+function printShopRow(row,amounts,forWhat){
+ const lines=row.classList.contains('grocery-merged')?[...row.querySelectorAll('.grocery-merged-items>.master-grocery-item')].filter(x=>!x.querySelector('input[type=checkbox]')?.checked):[row],uses=new Map();
+ const words=lines.map(line=>{const from=[...line.querySelectorAll('.grocery-contribution')].filter(x=>!x.querySelector('input[type=checkbox]')?.checked).map(x=>x.querySelector('.grocery-recipe-link')?.textContent.trim()).filter(Boolean);for(const name of from)uses.set(name.toLowerCase(),name);return (line.dataset.shopText||line.querySelector('input[type=checkbox]')?.getAttribute('aria-label')||'')+(from.length>1&&!groceryQuantityParts(line.dataset.shopText||'')?' ('+from.length+')':'')/* an amount is the total already */}).filter(Boolean);
+ if(!words.length)return '';
+ const merged=row.classList.contains('grocery-merged'),name=merged||!row.groceryManual?row.dataset.shopName:(groceryQuantityParts(words[0])?.name.match(/^\p{L}.*/su)||words)[0];/* a typed item keeps its own words, and '1/2 & 1/2' stays whole */const text=!amounts&&name?name:merged?name+': '+words.join(' + '):words[0];
+ return forWhat&&uses.size?{text,note:'\u2013 '+[...uses.values()].join(', ')}:text;
+}
+function printShopLists(period,{storeIds=null,amounts=true,forWhat=false}={}){
  const saved=bulkRecipeStorageDraft,was=[groceryPeriod,groceryAddItem,restockShownRaw,grocerySearch],lists=[];grocerySearch='';
  try{
   bulkRecipeStorageDraft=new Map(Array.from({length:localStorage.length},(_,i)=>{const key=localStorage.key(i);return [key,localStorage.getItem(key)]}));
   localStorage.setItem(GROCERY_PERIOD_KEY,period);localStorage.setItem(GROCERY_PERIOD_WEEK_KEY,groceryWeekStart());localStorage.setItem('mealRotationHideCheckedGroceriesV1','true');localStorage.removeItem('mealRotationGroceryViewV1');groceryPeriod=period;
   const stores=groceryStores().length?groceryTabStores():[null];
   for(const store of stores){
-   if(store)localStorage.setItem(GROCERY_STORE_VIEW_KEY,store.id);
+   if(store&&storeIds&&!storeIds.includes(store.id))continue;if(store)localStorage.setItem(GROCERY_STORE_VIEW_KEY,store.id);
    const box=document.createElement('div');renderMasterGroceryTab(box);const sections=[];
    for(const fold of box.querySelectorAll('.grocery-fold')){
-    const items=[...fold.querySelector('.grocery-fold-items').children].map(row=>{if(!row.classList.contains('grocery-merged'))return row.dataset.shopText||row.querySelector('input[type=checkbox]')?.getAttribute('aria-label')||'';
-     const parts=[...row.querySelectorAll('.grocery-merged-amounts>span:not(.grocery-merged-got)')].map(x=>x.textContent);return row.dataset.shopName+(parts.length?': '+parts.join(' + '):'')}).filter(Boolean);
+    const items=[...fold.querySelector('.grocery-fold-items').children].map(row=>printShopRow(row,amounts,forWhat)).filter(Boolean);
     if(items.length)sections.push({name:fold.querySelector('.grocery-fold-name').textContent,items});
    }
-   if(sections.length)lists.push({title:store?store.name+' list':'Shopping list',sections});
+   if(sections.length)lists.push({store:store?.id||'',title:store?store.name+' list':'Shopping list',sections});
   }
  }finally{bulkRecipeStorageDraft=saved;[groceryPeriod,groceryAddItem,restockShownRaw,grocerySearch]=was}
  return lists;
 }
-function printWeekData(offset,{layout='list',shop=true}={}){
+function printWeekData(offset,{layout='list',shop=true,storeIds=null,amounts=true,forWhat=false}={}){
  const plan=mealPlans.find(p=>p.id===activePlanId),start=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),offset*7),dates=[0,1,2,3,4,5,6].map(n=>shiftPlanDate(start,n)),short=date=>parseCookingLocalDate(date).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  const {meals:list,todos}=printWeekMeals(start,dates[6]),tabs=new Set(list.map(m=>m.planId)).size>1,plans=showMealPlanTabs?mealPlans:[plan],calendar=readTaskCalendar(),names=plans.map(p=>planNamesFor(p.id,true));
  const days=dates.map(date=>{const day=taskCalendarDay(date,calendar),events=[];if(day?.trip)events.push('Away: '+String(day.trip.name||'Trip'));else{if(day?.company)events.push('Company: '+String(day.company.name||'Visit'));const own=Array.isArray(day?.plans)?day.plans:day?.busy;if(Array.isArray(own))events.push(...own.map(String))/* S378: plans also has the short appointments that don't make dinner busy */}
   for(const own of names)if(own[date]&&!events.some(e=>e.toLowerCase().includes(own[date].toLowerCase())))events.push(own[date]);
   return {name:planWeekday(date),date:short(date),meals:list.filter(m=>m.date===date).map(m=>({label:tabs?m.plan:'',name:m.name,sides:m.sides})),events,tasks:todos.filter(t=>t.due===date).map(({text,done})=>({text,done}))}});
  return {layout,title:(offset?'Next':'This')+' week’s '+(tabs?'meals':mealPlanTitleNoun().toLowerCase()),range:short(dates[0])+' – '+short(dates[6]),days,withMeals:true,withTasks:false,
-  also:[...new Set(plans.flatMap(p=>(offset?nextWeekExtras(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupIds&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current'):[]};
+  also:[...new Set(plans.flatMap(p=>(offset?nextWeekExtras(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupIds&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current',{storeIds,amounts,forWhat}):[]};
 }
 function openPrintWeek(){
  let saved={};try{const v=JSON.parse(localStorage.getItem(PRINT_CHOICES_KEY)||'{}');if(v&&typeof v==='object')saved=v}catch(_){}
@@ -45,11 +52,18 @@ function openPrintWeek(){
  let week=rotationWeekOffset?1:0,layout=PRINT_LAYOUTS.some(([id])=>id===saved.layout)?saved.layout:'list';
  const group=(name,label,rows,now,pick)=>{const set=document.createElement('div');set.setAttribute('role','radiogroup');set.setAttribute('aria-label',label);for(const [value,text,small,icon]of rows){const row=document.createElement('label'),radio=document.createElement('input'),words=document.createElement('span');row.className='recipe-bulk-choice';radio.type='radio';radio.name=name;radio.value=value;radio.checked=value===now;radio.onchange=()=>pick(value);words.textContent=text;if(small){const s=document.createElement('small');s.textContent=small;words.append(s)}row.append(radio,words);if(icon)row.insertAdjacentHTML('beforeend','<svg class="print-layout-icon" viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>');set.append(row)}return set};
  const title=document.createElement('p');title.className='print-label';title.textContent='Layout';
- const shopRow=document.createElement('label'),shop=document.createElement('input');shopRow.className='settings-display-option print-shop';shop.type='checkbox';shop.className='preference-switch';shop.setAttribute('role','switch');shop.checked=saved.shop!==false;shopRow.append(shop,document.createTextNode('Shopping list'));decoratePreferenceSwitches(shopRow);
- body.append(group('print-week','Week',[[0,'This week'],[1,'Next week']],week,v=>{week=v}),title,group('print-layout','Layout',PRINT_LAYOUTS.map(([id,name,text])=>[id,name,text,PRINT_ICONS[id]]),layout,v=>{layout=v}),shopRow);
+ const toggle=(words,on)=>{const row=document.createElement('label'),box=document.createElement('input');row.className='settings-display-option print-shop';box.type='checkbox';box.className='preference-switch';box.setAttribute('role','switch');box.checked=on;row.append(box,document.createTextNode(words));decoratePreferenceSwitches(row);return [row,box]};
+ const [shopRow,shop]=toggle('Shopping list',saved.shop!==false),[amountsRow,amounts]=toggle('Amounts',saved.amounts!==false),[forRow,forWhat]=toggle('What it\u2019s for',saved.forWhat===true);
+ /* S469: every store is on each time, so a list is never left out by something picked another week; each says how much is left to buy */
+ const more=document.createElement('div'),stores=groceryStores().length?groceryTabStores():[],picks=new Map();more.className='print-shop-more';
+ if(stores.length){const set=document.createElement('div');set.setAttribute('role','group');set.setAttribute('aria-label','Stores');for(const store of stores){const row=document.createElement('label'),box=document.createElement('input'),words=document.createElement('span'),left=document.createElement('small');row.className='recipe-bulk-choice';box.type='checkbox';box.checked=true;box.value=store.id;words.append(store.name,left);row.append(box,words);set.append(row);picks.set(store.id,{box,left})}more.append(set)}
+ more.append(amountsRow,forRow);
+ const count=()=>{if(!stores.length)return;const lists=printShopLists(week?'next':'current');for(const [id,{left}]of picks){const n=(lists.find(l=>l.store===id)?.sections||[]).reduce((sum,s)=>sum+s.items.length,0);left.textContent=n?n+(n===1?' item':' items'):'Nothing to buy'}};
+ const mute=()=>{more.classList.toggle('is-off',!shop.checked);for(const box of more.querySelectorAll('input'))box.disabled=!shop.checked};shop.onchange=mute;count();mute();
+ body.append(group('print-week','Week',[[0,'This week'],[1,'Next week']],week,v=>{week=v;count()}),title,group('print-layout','Layout',PRINT_LAYOUTS.map(([id,name,text])=>[id,name,text,PRINT_ICONS[id]]),layout,v=>{layout=v}),shopRow,more);
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div'),go=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';go.type=cancel.type='button';setIconButton(go,'print','Print');setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();
- go.onclick=()=>{try{const choice={layout,shop:shop.checked};if(choice.layout!==saved.layout||choice.shop!==saved.shop)try{localStorage.setItem(PRINT_CHOICES_KEY,JSON.stringify(choice))}catch(_){}const data=printWeekData(week,choice);d.close();setTimeout(()=>printWeek(data,printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
+ go.onclick=()=>{try{const choice={layout,shop:shop.checked,amounts:amounts.checked,forWhat:forWhat.checked};if(Object.keys(choice).some(key=>choice[key]!==saved[key]))try{localStorage.setItem(PRINT_CHOICES_KEY,JSON.stringify(choice))}catch(_){}const data=printWeekData(week,{...choice,storeIds:stores.length?[...picks].filter(([,pick])=>pick.box.checked).map(([id])=>id):null});d.close();setTimeout(()=>printWeek(data,printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
  actions.append(go,cancel);d.panel.append(body,error,actions);
 }
 function printHelp(){
