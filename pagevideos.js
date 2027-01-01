@@ -38,8 +38,8 @@ const pvFrontMeals=way=>pvTitle('This Week’s Dinners')+pvTabs([['This week',tr
 /* the link at the end of a video goes to the next one here, in the order you would use the pages; the second word is what the link calls it. The last one has no link */
 const PAGE_VIDEO_ORDER=[['meals','Meals'],['recipes','Recipes'],['helpers','Three handy helpers'],['recipe','A recipe’s page'],['groceries','Groceries'],['notes','Kitchen notes'],['ai','Ask AI']];
 
-/* the new groups in the Regroup your meals scene: name, recipes, where they come from, nights */
-const PV_NEW_GROUPS=[['Easy weekend',6,'All of Pizza Night, all of Pasta',['Saturday','Sunday']],['Latin',6,'All of Tacos, all of Grill',['Monday','Friday']],['Soup',4,'All of Soup, 1 from Sheet Pan',['Wednesday']],['Asian',5,'All of Stir-Fry, 2 others',['Tuesday','Thursday']]];
+/* the new groups in the Regroup your meals scene: name, how many, a few recipes, nights */
+const PV_NEW_GROUPS=[['Easy weekend',6,'Skillet ziti, Pulled pork',['Saturday','Sunday']],['Latin',6,'Fish tacos, Carne asada',['Monday','Friday']],['Soup',4,'Minestrone, Chicken noodle soup',['Wednesday']],['Asian',5,'Beef and broccoli, Ramen',['Tuesday','Thursday']]];
 function pvDays(days){return appPlansMeals()?'<span class="pv-end" style="white-space:nowrap;display:flex;gap:3px">'+days.map(d=>pvPill(orderedDays().indexOf(d))).join('')+'</span>':''}
 const PAGE_VIDEOS={
 
@@ -91,8 +91,7 @@ helpers:{card:false,
    '<div class="pv-screen k-tidy">'+back('Tidy up recipes')+job('Possible duplicates','1 is an exact copy',2,'dups-row')+job('Missing steps','Has ingredients, but no steps',3)+job('Names to clean up','Drops extra words, such as “Recipe”',4)+'</div>'+
    '<div class="pv-screen k-dups"><div class="pv-toast k-deleted">Deleted Banana bread<b>Undo</b></div>'+back('Possible duplicates')+pvFold('copies',dup('Identical','Same ingredients and steps',[['Banana bread','Sweets · 7 ingredients','one'],['Banana bread','Sweets · 7 ingredients','two']]))+dup('Similar','',[['Potato soup','Soup · 6 ingredients'],['Easy potato soup','Soup · 7 ingredients']],'<div class="pv-only"><b>Only in the second</b><br>2 slices bacon</div>')+'</div>'+
    pvWindow('spices','Find spice mixes','<div class="pv-pick-part">In rotation</div>'+pick('spice-1','Taco soup','chili powder, cumin, paprika, oregano')+pick('spice-2','White bean chili','cumin, coriander, oregano')+'<div class="pv-pick-part">Paused</div>'+pick('spice-3','Pot roast','onion powder, thyme, salt')+pvOk('spiced'))+
-   pvWindow('ideas','Regroup your meals','<div class="pv-nights"><small style="margin:0">Are there any groups you already want?</small></div><div class="pv-line-row pv-pick pv-two"><span>Easy weekend<small>Quick, Slow cooker</small></span>'+pvDays(['Saturday','Sunday'])+'</div><div class="pv-button k-suggest">Suggest groups</div>')+
-   pvWindow('group','Your new groups',PV_NEW_GROUPS.map(([name,count,from,days])=>'<div class="pv-line-row pv-pick pv-two"><span>'+name+' ('+count+')<small>'+from+'</small></span>'+pvDays(days)+'</div>').join('')+'<div class="pv-button k-add-group">Use these groups</div>')+
+   pvWindow('group','Your 4 new groups',PV_NEW_GROUPS.map(([name,count,some,days])=>'<div class="pv-line-row pv-pick pv-two"><span>'+name+' ('+count+')<small>'+some+'</small></span>'+pvDays(days)+'</div>').join('')+'<div class="pv-button k-add-group">Use these groups</div>')+
    pvWindow('menu','Recipes',pvMenu('columns','Two column view')+pvMenu('grip','Reorder groups')+pvMenu('chef','Tidy up recipes','tidy-row')+pvMenu('jar','Find spice mixes','find')+pvMenu('groups','Regroup your meals','groups-row'),'pv-sheet')},
  scenes:[
   {say:['Three handy','helpers.'],title:'',secs:1.4},
@@ -103,7 +102,7 @@ helpers:{card:false,
   {say:['Tidy up','recipes'],title:'2 of 3',secs:1.5,do:[[.5,'back','soup'],[.5,'back','jar'],[.5,'scroll','all',0]]},
   {say:['Delete your','duplicates.'],secs:6.6,do:[[1,'tap','dots'],[1.25,'up','menu'],[2,'tap','tidy-row',.3],[2.05,'down','menu'],[2.25,'go','tidy'],[3.15,'tap','dups-row',.4],[3.4,'go','dups'],[4.9,'tap','trash-two'],[5.05,'close','copies'],[5.1,'show','deleted']]},
   {say:['Regroup','your meals'],title:'3 of 3',secs:1.5,do:[[.5,'back','dups'],[.5,'back','tidy']]},
-  {say:['Set up fresh','groups.'],secs:6.4,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','groups-row',.3],[1.85,'down','menu'],[2.05,'up','ideas'],[3.1,'tap','suggest',.3],[3.15,'down','ideas'],[3.35,'up','group'],[4.9,'tap','add-group'],[4.95,'down','group'],[5.15,'close','old-group'],[5.15,'open','new-group']]},
+  {say:['Set up fresh','groups.'],secs:5.2,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','groups-row',.3],[1.85,'down','menu'],[2.05,'up','group'],[3.7,'tap','add-group'],[3.75,'down','group'],[3.95,'close','old-group'],[3.95,'open','new-group']]},
  ]},
 
 groceries:{card:false,
