@@ -1,7 +1,7 @@
-"""O63 (v1199): trips and company entered once, shared with Smorgas Chored both ways. Runs the REAL two apps side by side on one address (needs the task-planner
+"""O63 (v1202): trips and company entered once, shared with Smorgas Chored both ways. Runs the REAL two apps side by side on one address (needs the task-planner
 repository next to this one), regular with regular and test with test, at 360px: adding in either app, name / dates / kind following, events both already had,
-deleting in one or both with Undo, several meals, overlapping and long trips, repeating and past ones, backups, no loop of saves. Made-up names only.
-Run: python3 tests/v1199_shared_events_browser.py (shots in /tmp/v1199)"""
+deleting in one or both with Undo, several meals, overlapping and long trips, repeating ones (S443) and past ones, backups, no loop of saves. Made-up names only.
+Run: python3 tests/v1202_shared_events_browser.py (shots in /tmp/v1202)"""
 import json
 import sys
 import threading
@@ -12,7 +12,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from v1165_week_tabs_browser import Quiet, ROOT, SEED
-OUT = Path('/tmp/v1199'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1202'); OUT.mkdir(exist_ok=True)
 TASKS = ROOT.parent / 'task-planner'
 
 
@@ -129,6 +129,30 @@ def run(b, base, name):
     a, k = board(), tasks(); p.reload(); t.reload(); settle(); settle(); assert board() == a and tasks() == k, (a, board(), k, tasks())
     # a year of both apps saves nothing odd in the backup
     assert ev("()=>{validateBackupStorage(captureBackupStorage());return true}") and not [x for x in ev('Object.keys(captureBackupStorage())') if 'shared' in x.lower()]
+    # S443: one that repeats every year or month comes with its next turn; a change or Undo here is the whole series there
+    had = len(board()); add({'kind': 'trip', 'name': 'Family Campout', 'date': '2026-08-19', 'endDate': '2026-08-23', 'repeat': 'year', 'packing': {'2027-08-19': {'typeId': None, 'items': [], 'autoPack': False}}}, {'kind': 'company', 'name': 'Cousins', 'date': '2026-12-20', 'endDate': '2026-12-20', 'repeat': 'month'})
+    of = lambda name_: [x[1:] for x in board() if x[0] == name_]
+    there = lambda name_: t.evaluate("n=>appData.events.filter(e=>e.name===n).map(e=>[e.date,e.endDate,repeatOf(e)])", name_)
+    assert of('Family Campout') == [['trip', '2027-08-19', '2027-08-23']] and of('Cousins') == [['company', '2027-01-20', '2027-01-20']] and len(board()) == had + 2, board()
+    m = marks(); ev('()=>syncSharedEvents()'); t.evaluate('()=>takeBoardEvents()'); settle(); m = marks(); ev('()=>syncSharedEvents()'); t.evaluate('()=>takeBoardEvents()'); settle(); assert marks() == m, 'no change, no save'
+    ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(300); p.screenshot(path=str(OUT / f'{tag}-yearly-plan-ahead.png')); p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(300)
+    days = lambda a, n: [f'2027-08-{d:02d}' for d in range(a, a + n)]
+    own(days(20, 4), 'Family Campout', 'trip', was={'name': 'Family Campout', 'from': '2027-08-19', 'to': '2027-08-23'})
+    assert there('Family Campout') == [['2026-08-20', '2026-08-23', 'year']] and t.evaluate("Object.keys(appData.events.find(e=>e.name==='Family Campout').packing)") == ['2027-08-20'], there('Family Campout')
+    ev("()=>document.getElementById('undo').click()"); settle(); assert there('Family Campout') == [['2026-08-19', '2026-08-23', 'year']] and of('Family Campout') == [['trip', '2027-08-19', '2027-08-23']], (there('Family Campout'), board())
+    edit('Family Campout', {'date': '2026-08-21', 'endDate': '2026-08-24'}); assert of('Family Campout') == [['trip', '2027-08-21', '2027-08-24']], board()
+    edit('Cousins', {'date': '2026-12-31', 'endDate': '2026-12-31'}); settle(); assert of('Cousins') == [['company', '2026-12-31', '2026-12-31']], board()  # into another month: still one
+    # deleting asks with "every year"; only here leaves the series, and next year's turn comes
+    delete_here('2027-08-21', '2027-08-24', 'Delete it only here'); settle(); assert not of('Family Campout') and there('Family Campout'), (board(), there('Family Campout'))
+    c.clock.set_system_time(datetime(2027, 8, 26, 19, tzinfo=timezone.utc)); p.reload(); t.reload(); settle(); settle(); ev('()=>syncSharedEvents()'); settle()
+    assert of('Family Campout') == [['trip', '2028-08-21', '2028-08-24']] and len(of('Cousins')) == 1 and of('Cousins')[0][1] == '2027-08-31' and len(there('Cousins')) == 1, (board(), tasks())
+    # a turn that is over makes room for the next, still once
+    c.clock.set_system_time(datetime(2027, 9, 2, 19, tzinfo=timezone.utc)); p.reload(); t.reload(); settle(); settle(); ev('()=>syncSharedEvents()'); settle(); t.evaluate('()=>takeBoardEvents()'); settle()
+    assert of('Cousins') == [['company', '2027-09-30', '2027-09-30']] and there('Cousins') == [['2026-12-31', '2026-12-31', 'month']] and len(there('Family Campout')) == 1, (board(), there('Cousins'))
+    delete_here('2028-08-21', '2028-08-24', 'Delete it in both apps, every year'); settle()
+    if p.get_by_text('Not yet', exact=True).count(): p.get_by_text('Not yet', exact=True).first.click(); p.wait_for_timeout(2200); settle()  # Start next week is open after all those weeks; sharing waits for it
+    assert not there('Family Campout') and not of('Family Campout'), (there('Family Campout'), p.evaluate("[...document.querySelectorAll('[aria-modal=true],dialog[open]')].map(x=>x.innerText)"), ev('mealPersistence.paused'))
+    t.evaluate('()=>undoChange()'); settle(); assert there('Family Campout')
     # erased and started over there: its list is empty, and the events here go to it again
     assert not errors, errors; c.close(); print('PASS', name)
 
