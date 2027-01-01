@@ -1,4 +1,4 @@
-"""v777 (O5, her 'Go with B'): Change meal chooser like Add a side. Always-visible search ('Search recipes or type a meal'),
+"""v777 (O5, her 'Go with B'): Change meal chooser like Add a side. Always-visible search ('Search or type a meal'),
 no magnifier and no +; a typed new name offers 'Add ... as a one-time meal' / 'as a new recipe'; tabs 'Choose a meal' |
 'Swap day' (days listed in the dialog); the next scheduled meal of each of the day's groups is outlined with a note and the
 list opens scrolled to the one Use next recipe gives; choosing it + check works like Use next recipe (this week, next week).
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         p.evaluate('h777.choose("Wednesday","Soup")'); p.wait_for_timeout(500)
         d = opened(p)
         assert d.locator('[aria-label="Search recipes"]').count() == 0 and d.locator('[aria-label="Create New Meal"]').count() == 0, 'no magnifier, no +'
-        s = d.locator('input[type=search]'); assert s.is_visible() and s.get_attribute('placeholder') == 'Search recipes or type a meal'
+        s = d.locator('input[type=search]'); assert s.is_visible() and s.get_attribute('placeholder') == 'Search or type a meal'
         assert d.get_by_role('tab').count() == 0 and d.locator('.weekday-swap-open').inner_text().strip() == 'Swap day'  # v860 (D21): no switch
         assert [x.strip() for x in d.locator('.smallbtn:visible').all_inner_texts()] == ['Swap day', 'Suggest meal'], 'only Swap day and Suggest meal above the search (v863, S342)'
         # 2 next scheduled meal outlined, scrolled to; choosing it = Use next recipe

@@ -1,5 +1,5 @@
 """S441 (v1196, Elisabeth 2026-12-31 9:17 PM Pacific: 'this list is frozen. I can't scroll'): a long saved menu and the other saved menu windows scroll with a real
-finger drag that starts on a name, an arrow, a gap or a heading, and Use this menu is in sight without scrolling. Both app files.
+finger drag that starts on a name, an arrow, a gap or a heading. Since O61 (v1203): using a menu and changing one are two windows, and Change meal has the filter. Both app files.
 Run: python3 tests/v1196_menu_scroll_browser.py (shots in /tmp/v1196)"""
 import json
 import sys
@@ -12,8 +12,8 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from v1165_week_tabs_browser import Quiet, ROOT
 OUT = Path('/tmp/v1196'); OUT.mkdir(exist_ok=True)
-SEED = '''()=>{const items=[],trip=[];for(let n=1;n<=12;n++){meals.push({...JSON.parse(JSON.stringify(meals[0])),id:900+n,name:'Soup number '+n,cat:meals[0].cat,rotation:true,recipeStatus:'rotation'});items.push({...menuItemFrom(meals.at(-1),0,activePlanId)})}persist();
- changeEventMenus(v=>{putEventMenu(v,{id:'m1',name:'Sick days',byDay:false,days:0,items,trip});putEventMenu(v,{id:'m2',name:'Camping',byDay:true,days:12,items:items.map((x,i)=>({...x,id:'c'+i,day:i+1})),trip})});renderList()}'''
+SEED = '''()=>{const items=[],trip=[];for(let n=1;n<=12;n++){meals.push({...JSON.parse(JSON.stringify(meals[0])),id:900+n,name:'Soup number '+n,cat:meals[0].cat,rotation:true,recipeStatus:'rotation',labels:['sick']});items.push({...menuItemFrom(meals.at(-1),0,activePlanId)})}persist();
+ changeEventMenus(v=>{putEventMenu(v,{id:'m2',name:'Camping',byDay:true,days:12,items:items.map((x,i)=>({...x,id:'c'+i,day:i+1})),trip})});renderList()}'''
 # the nearest box that is showing more than fits
 SCROLLER = '''sel=>{for(let e=[...document.querySelectorAll(sel)].at(-1);e;e=e.parentElement)if(e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(getComputedStyle(e).overflowY))return e;return null}'''
 
@@ -52,25 +52,19 @@ def run(b, base, name, size):
             if top(sel) < before + min(60, room(sel) - 2): bad.append((what, before, top(sel)))
         if bad: fails.append((name, size['width'], label, bad))
     fails = []
-    for menu in ('m1', 'm2'):
-        ev("id=>{openEventMenu(eventMenus().find(m=>m.id===id))}", menu); p.wait_for_timeout(250)
-        use = p.locator('.event-menu-dialog .event-menu-use'); seen = use.count() and use.bounding_box()
-        foot = p.locator('.event-menu-dialog>.meal-unified-actions').bounding_box()
-        if not seen or seen['y'] + seen['height'] > foot['y'] + 1: fails.append((name, menu, 'Use this menu is not in sight'))
-        p.screenshot(path=str(OUT / f'{name.split(".")[0]}-{menu}-{size["width"]}.png'))
-        row = '.event-menu-dialog .plan-ahead-item:nth-child(6)'
-        scrolls(menu, '.event-menu-rows', [('name', row + ' .plan-span-name', (.3, .5)), ('arrow', row + ' .plan-ahead-chevron', (.5, .5)), ('gap', row, (.99, .98)), ('name field', '.event-menu-dialog .plan-name-field', (.5, .5)), ('switch', '.event-menu-dialog .trip-cooks', (.8, .5))] if size['height'] > 700 else [('name', '.event-menu-dialog .plan-ahead-item:nth-child(2) .plan-span-name', (.3, .5))])
-        p.locator('.event-menu-dialog').get_by_text('Add a meal', exact=True).click(); p.wait_for_timeout(300)
-        scrolls('Add a meal', '.serving-add-results', [('row', '.serving-add-results>*:nth-child(3)', (.4, .5)), ('edge', '.serving-add-results>*:nth-child(3)', (.97, .5))])
-        p.locator('.serving-add-dialog').get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
-        p.locator('.event-menu-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200)
-    # the saved menus on one day, and in Change meal
-    for label, opener, sel in (('one day', "()=>{openPlanMealPicker(activePlanId,'2027-01-05',[],()=>{})}", '.plan-meal-picker'), ('Change meal', "()=>{const e=recipePlanEntries(activePlanId)[2];openWeekdayMealChooser(e.day,e.cat,e.meal)}", '.weekday-meal-picker')):
-        ev(opener); p.wait_for_timeout(250); p.locator(sel + ' .event-menu-choices .master-category-title').first.click(); p.wait_for_timeout(250)
-        scrolls(label, sel + ' .event-menu-choices', [('title', sel + ' .event-menu-choices .master-category-title', (.5, .5)), ('meal', sel + ' .event-menu-choices .weekday-meal-choice >> nth=2', (.4, .5))])
-        p.screenshot(path=str(OUT / f'{name.split(".")[0]}-{label.replace(" ", "-")}.png'))
-        p.keyboard.press('Escape'); p.wait_for_timeout(200)
-        if p.locator(sel).count(): p.locator(sel).get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
+    ev("()=>{openUseMenu(eventMenus()[0],{use:()=>false})}"); p.wait_for_timeout(250); p.screenshot(path=str(OUT / f'{name.split(".")[0]}-use-{size["width"]}.png'))
+    scrolls('use', '.event-menu-ticks', [('name', '.event-menu-ticks>*:nth-child(5) .serving-tick-name', (.3, .5)), ('tick', '.event-menu-ticks>*:nth-child(5) input', (.5, .5)), ('day', '.event-menu-ticks>*:nth-child(5) small', (.5, .5)), ('date', '.event-menu-when', (.5, .5)), ('heading', '.event-menu-use strong', (.3, .5))])
+    p.get_by_label('Change this menu').click(); p.wait_for_timeout(250); row = '.event-menu-dialog .plan-ahead-item:nth-child(6)'
+    scrolls('change', '.event-menu-rows', [('name', row + ' .plan-span-name', (.3, .5)), ('day', row + ' .menu-day-chip', (.5, .5)), ('arrow', row + ' .plan-ahead-chevron', (.5, .5)), ('gap', row, (.99, .98)), ('name field', '.event-menu-dialog .plan-name-field', (.5, .5))])
+    p.locator('.event-menu-dialog').get_by_text('Add a meal', exact=True).click(); p.wait_for_timeout(300)
+    scrolls('Add a meal', '.serving-add-results', [('row', '.serving-add-results>*:nth-child(3)', (.4, .5)), ('edge', '.serving-add-results>*:nth-child(3)', (.97, .5))])
+    p.locator('.serving-add-dialog').get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
+    for box in ('.event-menu-dialog', '.event-menu-use'): p.locator(box).get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200)
+    # the filter's list on one day of Plan ahead, and in Change meal
+    for label, opener, sel, rows in (('one day', "()=>{openPlanMealPicker(activePlanId,'2027-01-05',[],()=>{})}", '.plan-meal-picker', '.plan-ahead-choice'), ('Change meal', "()=>{const e=recipePlanEntries(activePlanId)[2];openWeekdayMealChooser(e.day,e.cat,e.meal)}", '.weekday-meal-picker', '.weekday-meal-choice')):
+        ev(opener); p.wait_for_timeout(250); p.locator(sel).get_by_label('Filter recipes').click(); p.wait_for_timeout(250); p.locator('.groups-facet-dialog').get_by_text('sick', exact=True).click(); p.locator('.groups-facet-dialog').get_by_label('Apply filter').click(); p.wait_for_timeout(300)
+        scrolls(label, f'{sel} {rows}', [('meal', f'{sel} {rows} >> nth=3', (.4, .5)), ('edge', f'{sel} {rows} >> nth=3', (.97, .5))]); p.screenshot(path=str(OUT / f'{name.split(".")[0]}-{label.replace(" ", "-")}.png'))
+        p.locator(sel).get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
     ev("()=>{openPlanAheadDialog()}"); p.wait_for_timeout(300)
     if top('.plan-ahead-dialog .plan-ahead-section') >= 0: scrolls('Plan ahead', '.plan-ahead-dialog .plan-ahead-section', [('heading', '.plan-ahead-dialog .plan-ahead-section h4', (.1, .5))])
     c.close(); return fails + errors
@@ -81,7 +75,7 @@ if __name__ == '__main__':
     bad = []
     with sync_playwright() as pw:
         b = pw.chromium.launch()
-        for name in ('index.html', 'meal-rotation-test.html'):
-            for size in ({'width': 360, 'height': 780}, {'width': 412, 'height': 820}): bad += run(b, f'http://127.0.0.1:{server.server_port}/', name, size)
+        for size in ({'width': 360, 'height': 780}, {'width': 412, 'height': 820}):
+            for name in ('index.html', 'meal-rotation-test.html'): bad += run(b, f'http://127.0.0.1:{server.server_port}/', name, size)
         b.close()
     print('\n'.join(map(str, bad)) or 'PASS'); sys.exit(bool(bad))
