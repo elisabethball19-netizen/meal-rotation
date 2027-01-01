@@ -68,6 +68,16 @@ def run(b, name):
     assert 0 < box['y'] <= t0 + 1 and box['y'] + box['height'] <= foot, ('the opened row shows in full (S425)', t0, box, foot)
     acts = r.locator('.group-inline-actions .group-action-label').all_inner_texts(); assert {'Edit recipe', 'Schedule', 'Groceries', 'Scale', 'Pause', 'Favorite', 'Adjust'} <= set(acts), acts
     p.screenshot(path=str(OUT / (tag + '-open.png')))
+    # S444: the icons start 24px in from the name, and the columns are as far apart as in Groups; no label is cut off, also with the largest text
+    grid = lambda root: p.evaluate('''s=>{const e=document.querySelector(s),n=document.createRange();n.selectNodeContents(e.querySelector('.master-category-meal-name'));const b=[...e.querySelectorAll('.group-inline-actions button')],x=[...new Set(b.map(i=>i.querySelector('svg').getBoundingClientRect().left))].sort((i,j)=>i-j);
+      return {inset:Math.round(x[0]-n.getBoundingClientRect().left),step:x.at(-1)-x[0],cut:b.filter(i=>{const l=i.querySelector('.group-action-label');return l.scrollWidth>l.clientWidth}).map(i=>i.textContent)}}''', root + '.group-recipe-expanded')
+    g = grid('.all-recipes-row'); assert g['inset'] == 24 and not g['cut'], g
+    size = p.evaluate("document.body.dataset.mealTextSize||''"); ev("document.body.dataset.mealTextSize='extra'"); big = grid('.all-recipes-row'); assert not big['cut'], big; p.screenshot(path=str(OUT / (tag + '-open-extra.png')))
+    ev("(()=>{const b=document.body;%s})()" % ("b.dataset.mealTextSize='%s'" % size if size else "delete b.dataset.mealTextSize"))
+    ev("openMasterCategories('Vegetables')"); p.wait_for_timeout(500)
+    if not p.locator('.master-category-meal.group-recipe-expanded').count(): p.locator('.master-category-meal .group-recipe-toggle').first.click(); p.wait_for_timeout(400)
+    assert abs(grid('.master-category-meal')['step'] - g['step']) < 1, (grid('.master-category-meal'), g)
+    tab('all'); ev("expandedGroupRecipe=null;renderList()"); r.locator('.group-recipe-toggle').click(); p.wait_for_timeout(600)
     r.locator('.group-inline-actions button', has_text='Pause').click(); p.wait_for_timeout(500); assert now() == 'All recipes' and 'Paused' in grey('Zz filler 09')
     p.locator('#undo').click(); p.wait_for_timeout(500); assert now() == 'All recipes' and 'Paused' not in grey('Zz filler 09')
 
@@ -160,5 +170,5 @@ def run(b, name):
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
-    for n in ['index.html', 'meal-rotation-test.html']: run(b, n)
+    for n in (sys.argv[1:] or ["index.html", "meal-rotation-test.html"]): run(b, n)
     b.close()

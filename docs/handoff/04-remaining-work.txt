@@ -16,6 +16,7 @@ MAINTENANCE RULES
 - Do not revive superseded Up Next/Back Burner statuses, stars, nested side confirmation chains, or standalone skip/rotate actions in the main meal popup.
 
 SONNET
+- S444 (Elisabeth's note and picture 2027-01-01 7:54 AM Pacific) BUILT v1203, awaiting a look: on an opened recipe in All recipes the icons start a little in from the name and the columns are closer together.
 - S443 (Elisabeth's pictures 2026-12-31 11:03 PM: 'These are my events in tasks. Where are they in meals?'; BUILT v1202 with Smorgas Chored v424, awaiting a look) Trips and company that repeat every year or month come over too, their next turn. Deleting one says it is for every year there.
 - O63 (Elisabeth’s ask 2026-12-31 8:45 PM Pacific: 'event dates would be nice to transfer once'; BUILT v1199 with Smorgas Chored v419, awaiting a look) Trips and company are entered once, in either app, and show in both; changed dates and names follow, deleting asks whether to take it out of both. Meals and tasks stay in their own app.
 - O58 (Elisabeth’s ask 2026-12-31 2:30 PM Pacific; BUILT v1178, LIVE, awaiting a look) A video for each page of each app, ready to use later: Recipes, Groceries, a recipe's page, Kitchen notes, Ask AI here; Smorgas Chored and Today in their own repository. In the app under the ?, their cards switched off for now (card:true in pagevideos.js). All words and scenes are in pagevideos.js, made to be changed by hand: docs/handoff/11-page-videos.txt.
