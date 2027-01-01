@@ -75,7 +75,8 @@ def run(browser, name):
     # nothing moves the page behind, and it can be opened again
     p.locator('#help').click(); wait(200); row.click(); wait(300); assert box.count() == 1; p.keyboard.press('Escape'); wait(300); assert box.count() == 0
     # after setup: the offer first, then the card on Not now; none after Show me around
-    fresh(); x(f"{store}.setItem(TOUR_OFFER_KEY,'pending');render()"); assert card.count() == 0; wait(400); p.get_by_role('button', name='Not now').click(); wait(400); assert card.count() == 1
+    fresh(); x(f"{store}.setItem(TOUR_OFFER_KEY,'pending');render()"); wait(400); assert p.get_by_role('dialog').count() == 1  # S436: the card stands behind the question
+    p.get_by_role('button', name='Not now').click(); wait(400); assert card.count() == 1
     x(f"{store}.setItem(TOUR_OFFER_KEY,'pending');render()"); wait(400); p.get_by_role('button', name='Show me around').click(); wait(700); assert card.count() == 0 and x('!!mealTour'); x('endMealTour()'); wait(200); assert card.count() == 0
     # the words fit and every size shows the whole stage; for someone who picks every meal too
     for own in (False, True):
