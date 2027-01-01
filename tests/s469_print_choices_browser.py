@@ -44,6 +44,7 @@ def run(b, base, name, width):
         openit(); panel.get_by_text(week, exact=True).tap(); want = ev(f"printShopLists('{period}').map(l=>l.sections.reduce((n,s)=>n+s.items.length,0))")
         assert [stores.nth(i).locator('small').text_content() for i in range(3)] == [f'{want[0]} items', f'{want[1]} items', 'Nothing to buy']
         if period == 'current':
+            assert len(set(panel.locator('.print-shop input').evaluate_all('xs=>xs.map(x=>x.getBoundingClientRect().left)'))) == 1  # the switches are in one line
             p.screenshot(path=str(OUT / f'{name.split(".")[0]}-{width}.png')); words = go(); assert 'WinCo list' in words and 'Costco list' in words and 'Target' not in words and p.locator('.pw-page').count() == 3; done()
         else:
             stores.nth(0).tap(); tap('What it’s for'); tap('Amounts'); words = go(); assert 'Costco list' in words and 'WinCo' not in words and '– Sheet-pan' in words and '2 chicken thighs' not in words and p.locator('.pw-page').count() == 2; done()
