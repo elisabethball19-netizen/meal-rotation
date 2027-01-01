@@ -1,4 +1,4 @@
-"""S455 (Elisabeth 2027-01-01 9:15 and 11:33 AM Pacific): breakfasts and lunches of a trip, days that fold, one meal on several days, Shopping List card, saved menus. S459 (12:08 PM): no Snacks; one Other meals card under the days of every event, and saved snacks move into it. O66 (12:13 to 12:45 PM): a section for each meal with the days inside, a chooser where every day keeps its own pick, and the event's tab in the look of the Menu page. Both app files at 360px.
+"""S455 (Elisabeth 2027-01-01 9:15 and 11:33 AM Pacific): breakfasts and lunches of a trip, days that fold, one meal on several days, Shopping List card, saved menus. S459 (12:08 PM): no Snacks; one Other meals card under the days of every event, and saved snacks move into it. Both app files at 360px.
 Run: python3 tests/v1216_trip_day_meals_browser.py (shots in /tmp/v1216)"""
 import json
 import sys
@@ -29,52 +29,51 @@ def run(b, base, name):
     ev("n=>{const b=JSON.parse(JSON.stringify(meals[0]));cats.push('Breakfasts');for(const [id,name,cat,ingredients]of [[901,'Campfire chili',b.cat,['2 cans beans']],[910,n,'Breakfasts',['1 cup oats','2 cups milk']],[911,'Scrambled eggs','Breakfasts',['4 eggs']]])meals.push({...b,id,name,cat,ingredients,lastCooked:null});persist();renderList()}", LONG)
     menu = lambda w=0: ev("w=>(w?previewMealPlanAdvance(null,null,activePlanId).entries:getDisplayedWeekdayMealsForPlan(mealPlans.find(p=>p.id===activePlanId))).filter(e=>!e.linkedTo).map(e=>e.day.slice(0,3)+' '+e.meal.name)", w)
     data = lambda: ev("()=>allDayMeals(activePlanId).map(r=>[r.date.slice(5),r.part,plannedMealName(r)]).sort((a,b)=>a.join().localeCompare(b.join()))")
-    dinners = lambda: ev("()=>plannedMealsFor(activePlanId).map(p=>p.date).sort()")
     other = lambda: ev("()=>allTripRecipes(activePlanId).map(r=>r.trip+': '+plannedMealName(r))")
     def more(text, root='.plan-ahead-dialog'):
         p.locator(root + ' .trip-recipe-add').first.click(); d = p.get_by_role('dialog', name='Add other meals'); d.locator('input[type=search]').fill(text); d.get_by_text('as just a name').click(); d.get_by_label('Add recipe', exact=True).click(); p.wait_for_timeout(450)
     rec = lambda k: ev("k=>readPlannedMeals()[k]?.[String(activePlanId)]??null", k)
     shot = lambda n: (p.wait_for_timeout(250), p.screenshot(path=str(OUT / f'{name.split(".")[0]}-{n}.png')))
-    pop = p.locator('.plan-meal-picker'); tick = lambda k: p.locator(f'.plan-part input[value={k}]'); sec = lambda k: p.locator(f'.plan-part[data-part={k}]'); rows = lambda k: sec(k).locator('.plan-span-row'); fold = lambda k: sec(k).locator('.plan-part-head .right-chevron').click()
-    heads = lambda: p.locator('.plan-part-name strong').all_inner_texts(); said = lambda k: sec(k).locator('.plan-part-name small').inner_text(); names = lambda k: rows(k).locator('.plan-span-name').all_inner_texts(); circles = pop.locator('.day-part-circles button')
-    days = p.locator('#list .event-days .days-card'); summary = lambda: p.locator('#list .days-head>:is(.days-name,.days-summary)').all_inner_texts(); cell = lambda d, k: days.nth(d).locator(f'.days-row[data-part={k}]')
+    pop = p.locator('.plan-meal-picker'); blocks = p.locator('.plan-span .event-day-block'); lines = p.locator('.day-part-line'); tick = lambda k: p.locator(f'.event-part-ticks input[value={k}]')
+    summary = lambda root='.plan-span': p.locator(root + ' .event-day-sum').all_inner_texts()
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
     save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(450)); use = lambda: (pop.get_by_label('Save', exact=True).click(), p.wait_for_timeout(450))
     edit = lambda a='2026-12-30', z='2027-01-02': (ev("([a,z])=>openPlanAheadDialog(a,z,true)", [a, z]), p.wait_for_timeout(300))
-    def typed(text): pop.locator('input[type=search]').fill(text); pop.locator('.weekday-add-row').click()
+    def typed(text, days=()):
+        pop.locator('input[type=search]').fill(text); pop.locator('.weekday-add-row').click()
+        for i in days: pop.locator('.day-part-circles button').nth(i).click()
     tab = lambda: (ev("()=>{mealsEventsOpen=true;renderList({readOnly:true});scrollTo(0,0)}"), p.wait_for_timeout(300))
     m0, m1 = menu(), menu(1)
 
-    # a new trip: three headings, only Dinner ticked and open; ticking opens a section with the days in it
-    ev("()=>openPlanAheadDialog('2026-12-30','2027-01-02',false,true)"); p.wait_for_timeout(250); assert not heads() and p.locator('.plan-span-row').count() == 4
+    # a new trip: nothing but Dinner is ticked and the days look as before; ticking gives folded days, the first one open
+    ev("()=>openPlanAheadDialog('2026-12-30','2027-01-02',false,true)"); p.wait_for_timeout(250); assert not p.locator('.event-part-ticks').is_visible()
     p.get_by_label('Name for these days (optional)').fill('Barnes Campout'); p.locator('.event-kind-choice input[value=trip]').check(); p.wait_for_timeout(150)
-    assert heads() == ['Breakfast', 'Lunch', 'Dinner'] and tick('dinner').is_checked() and not tick('lunch').is_checked() and rows('dinner').count() == 4 and not rows('breakfast').count(); shot('1')
-    tick('dinner').click(); assert tick('dinner').is_checked()  # never none
-    tick('breakfast').click(); tick('dinner').click(); assert not tick('dinner').is_checked() and not rows('dinner').count(); tick('dinner').click(); sec('lunch').locator('.plan-part-name').click(); assert tick('lunch').is_checked() and [rows(k).count() for k in ('breakfast', 'lunch', 'dinner')] == [4, 4, 4]; shot('2')
+    assert p.locator('.event-part-ticks label').all_inner_texts() == ['Breakfast', 'Lunch', 'Dinner'] and tick('dinner').is_checked() and not tick('lunch').is_checked() and not blocks.count(); shot('1')
+    tick('breakfast').click(); assert blocks.count() == 4 and lines.count() == 2; tick('dinner').click(); tick('breakfast').click(); assert tick('breakfast').is_checked()  # never none
+    for k in ('dinner', 'lunch'): tick(k).click()
+    assert [x.split('\n')[0] for x in lines.all_inner_texts()] == ['Breakfast', 'Lunch', 'Dinner'] and summary() == ['Wednesday'] + ['Nothing planned yet'] * 3; shot('2')
 
-    # the chooser: a tap on a day goes to that day, each keeps its own; X and Back change nothing
-    rows('breakfast').nth(0).locator('.iconbtn').click(); p.wait_for_timeout(300); assert pop.locator('h3').inner_text() == 'Choose breakfast' and pop.locator('.master-category-title').first.get_attribute('aria-expanded') == 'true'
-    assert circles.count() == 4 and circles.nth(0).get_attribute('aria-pressed') == 'true' and pop.get_by_text('Suggest meal').is_visible() and not pop.get_by_text('Swap day').count()
-    pop.locator('[data-meal-id="910"]').click(); circles.nth(1).click(); pop.locator('[data-meal-id="911"]').click(); p.go_back(); p.wait_for_timeout(450); assert not pop.count() and names('breakfast') == ['Choose a meal'] * 4
-    rows('breakfast').nth(0).locator('.iconbtn').click(); p.wait_for_timeout(300); pop.locator('[data-meal-id="910"]').click(); circles.nth(2).click(); assert pop.locator('[aria-pressed=true][data-meal-id]').count() == 0 and circles.nth(0).get_attribute('aria-label') == 'Wed, Dec 30, ' + LONG and circles.nth(0).locator('i').is_visible() and not circles.nth(1).locator('i').is_visible()
-    pop.locator('[data-meal-id="910"]').click(); circles.nth(3).click(); typed('Toast'); circles.nth(0).click(); assert pop.locator('[data-meal-id="910"]').get_attribute('aria-pressed') == 'true' and pop.locator('input[type=search]').input_value() == ''; circles.nth(3).click(); assert pop.locator('input[type=search]').input_value() == 'Toast'; pop.locator('input[type=search]').fill(''); p.wait_for_timeout(100); assert not circles.nth(3).locator('i').is_visible()
-    pop.locator('[data-meal-id="911"]').click(); pop.locator('[data-meal-id="911"]').click(); assert not circles.nth(3).locator('i').is_visible()  # a second tap takes it back
-    # Suggest meal gives something out of that group for the chosen day, and the chooser stays
-    circles.nth(1).click(); pop.get_by_text('Suggest meal').click(); p.wait_for_timeout(300); assert p.locator('.suggest-meal-name').inner_text() == 'Scrambled eggs'; p.get_by_label('Use this meal').click(); p.wait_for_timeout(700); assert pop.count() and pop.locator('[data-meal-id="911"]').get_attribute('aria-pressed') == 'true' and circles.nth(1).locator('i').is_visible(); shot('3'); use()
-    assert names('breakfast') == [LONG, 'Scrambled eggs', LONG, 'Choose a meal'], names('breakfast')
-    # changing one starts at what it has; nothing tapped changes nothing
-    rows('breakfast').nth(1).locator('.right-chevron').click(); p.get_by_label('Change breakfast for Thu, Dec 31').click(); p.wait_for_timeout(300); assert circles.nth(1).get_attribute('aria-pressed') == 'true' and pop.locator('[data-meal-id="911"]').get_attribute('aria-pressed') == 'true'; circles.nth(0).click(); use(); assert names('breakfast') == [LONG, 'Scrambled eggs', LONG, 'Choose a meal']
+    # breakfast for two days out of the Breakfasts group; X and Back change nothing
+    lines.nth(0).locator('.iconbtn').click(); p.wait_for_timeout(300); assert pop.locator('h3').inner_text() == 'Choose breakfast' and pop.locator('.master-category-title').first.get_attribute('aria-expanded') == 'true'
+    assert pop.locator('.day-part-circles button[aria-pressed=true]').count() == 1 and pop.get_by_text('Suggest meal').is_visible() and not pop.get_by_text('Swap day').count()
+    pop.locator('[data-meal-id="910"]').click(); p.go_back(); p.wait_for_timeout(450); assert not pop.count() and blocks.count() == 4 and not lines.nth(0).locator('small').count()
+    lines.nth(0).locator('.iconbtn').click(); p.wait_for_timeout(300); pop.locator('.day-part-circles button').nth(0).click(); assert pop.get_by_label('Save', exact=True).is_disabled(); pop.locator('.day-part-circles button').nth(0).click(); pop.locator('.day-part-circles button').nth(2).click(); pop.locator('[data-meal-id="910"]').click(); shot('3'); use()
+    assert summary() == ['Wednesday', 'Nothing planned yet', LONG, 'Nothing planned yet']
+    # Suggest meal gives something out of that group, on the chosen days
+    blocks.nth(1).locator('.event-day-sum').click(); lines.nth(3).locator('.iconbtn').click(); p.wait_for_timeout(300); pop.get_by_text('Suggest meal').click(); p.wait_for_timeout(300); assert p.locator('.suggest-meal-name').inner_text() == 'Scrambled eggs'; p.get_by_label('Use this meal').click(); p.wait_for_timeout(700); assert 'Scrambled eggs' in lines.nth(3).inner_text()
+    # replacing one on another day says so
+    lines.nth(0).locator('.iconbtn').click(); p.get_by_label('Change breakfast for Wed, Dec 30').click(); p.wait_for_timeout(300); assert pop.locator('[data-meal-id="910"]').get_attribute('aria-pressed') == 'true'; pop.locator('.day-part-circles button').nth(1).click(); assert pop.locator('.day-part-days [role=status]').inner_text() == 'Replaces Scrambled eggs on Thu'; pop.get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(450); assert 'Scrambled eggs' in lines.nth(3).inner_text()
     # Other meals, right under the last day and above Suggest: no day asked, a typed name and a long one
     assert p.evaluate("()=>{const e=s=>[...document.querySelectorAll('.plan-ahead-form>*')].findIndex(x=>x.matches(s)||x.querySelector(':scope>'+s));return [e('.trip-recipes')-e('.plan-span'),e('.plan-suggest:not(.event-menu-line)')-e('.trip-recipes')]}") == [1, 1]
     box = p.locator('.plan-ahead-dialog .trip-recipes'); assert box.locator('strong').inner_text() == 'Other meals'; more('Trail mix'); more('Granola bars, apples'); assert box.locator('.inline-side-name').all_inner_texts() == ['Trail mix', 'Granola bars, apples']; shot('4')
-    # dinner the same way
-    rows('dinner').nth(0).locator('.iconbtn').click(); p.wait_for_timeout(300); assert pop.locator('h3').inner_text() == 'Choose dinner' and circles.count() == 4; pop.locator('input[type=search]').fill('chili'); pop.locator('[data-meal-id="901"]').click(); use()
+    # dinner through the same lines
+    lines.nth(2).locator('.iconbtn').click(); p.wait_for_timeout(300); assert pop.locator('h3').inner_text().startswith("Choose Wednesday's meal") and not pop.locator('.day-part-circles').count(); pop.locator('input[type=search]').fill('chili'); pop.locator('[data-meal-id="901"]').click(); use()
     # rename, remove
     p.get_by_label('Actions for Granola bars, apples').click(); box.get_by_label('Rename', exact=True).or_(box.get_by_text('Rename')).first.click(); p.get_by_role('dialog', name='Rename').locator('input').fill('Granola bars'); p.get_by_role('dialog', name='Rename').get_by_label('Save name').click(); p.wait_for_timeout(450); assert 'Granola bars' in box.inner_text() and 'apples' not in box.inner_text()
     more('Chips'); p.get_by_label('Actions for Chips').click(); p.get_by_label('Remove Chips').click(); assert 'Chips' not in box.inner_text()
     # folding
-    for k in ('breakfast', 'lunch', 'dinner'): fold(k)
-    assert [said(k) for k in ('breakfast', 'lunch', 'dinner')] == [LONG + ' · Scrambled eggs', 'Nothing planned yet', 'Campfire chili'] and not p.locator('.plan-span-row').count(); shot('5')
+    for i in (0, 1): blocks.nth(i).locator('.right-chevron').first.click()
+    assert summary() == [LONG + ' · Campfire chili', 'Scrambled eggs', LONG, 'Nothing planned yet'] and not lines.count(), summary(); shot('5')
     assert p.evaluate("document.querySelector('.plan-ahead-dialog').scrollWidth<=document.querySelector('.plan-ahead-dialog').clientWidth+1") if p.locator('.plan-ahead-dialog').count() else True
     # without a name they can't be kept
     p.get_by_label('Name for these days (optional)').fill(''); p.get_by_label('Save planned meals').click(); assert 'Give these days a name' in p.locator('.recipe-bulk-error').first.inner_text(); p.get_by_label('Name for these days (optional)').fill('Barnes Campout')
@@ -84,13 +83,13 @@ def run(b, base, name):
     assert menu() == m0 and [x for x in menu(1) if x[:3] in ('Wed', 'Thu', 'Fri', 'Sat')] == ['Wed Campfire chili'], menu(1)  # the week only knows its dinners
     undo(); assert data() == [] and other() == [] and rec('parts') is None and menu(1) == m1; redo(); assert sorted(data()) == want and other() == snacks
 
-    # the trip's tab looks like the Menu page: a day is a card, the first two open, a name opens its recipe
-    tab(); assert summary() == ['Wednesday', 'Thursday', LONG, 'Nothing planned yet'], summary(); assert days.nth(0).locator('.days-tab').all_inner_texts() == ['Breakfast', 'Lunch', 'Dinner'] and cell(0, 'lunch').locator('.days-none').is_visible(); shot('6')
-    cell(0, 'breakfast').locator('.days-mealname').click(); p.wait_for_timeout(400); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(500)
-    days.nth(3).locator('.days-summary').click(); p.wait_for_timeout(300); assert days.nth(3).locator('.days-row').count() == 3; p.get_by_label('Choose lunch for Sat, Jan 2').click(); p.wait_for_timeout(300); typed('Sandwiches'); circles.nth(1).click(); typed('Wraps'); use(); assert ['12-31', 'lunch', 'Wraps'] in data() and ['01-02', 'lunch', 'Sandwiches'] in data() and len(data()) == 5 and 'Sandwiches' in cell(3, 'lunch').inner_text()
+    # the trip's tab: folded; opened, its lines work and save at once
+    tab(); assert summary('#list')[:2] == [LONG + ' · Campfire chili', 'Scrambled eggs'] and not lines.count(); shot('6')
+    p.locator('#list .event-day-sum').nth(3).click(); p.wait_for_timeout(300); assert lines.count() == 3; lines.nth(1).locator('.iconbtn').click(); p.wait_for_timeout(300); typed('Sandwiches', (1,)); use(); assert ['12-31', 'lunch', 'Sandwiches'] in data() and ['01-02', 'lunch', 'Sandwiches'] in data() and 'Sandwiches' in lines.nth(1).inner_text()
     undo(); assert sorted(data()) == want; shot('7')
-    p.get_by_label('Change breakfast for Wed, Dec 30').click(); p.wait_for_timeout(300); pop.locator('[data-meal-id="911"]').click(); use(); assert ['12-30', 'breakfast', 'Scrambled eggs'] in data() and len(data()) == 3; undo(); assert sorted(data()) == want
-    p.get_by_label('Change dinner for Wed, Dec 30').click(); p.wait_for_timeout(300); assert circles.count() == 4 and circles.nth(0).locator('i').is_visible(); circles.nth(1).click(); pop.locator('input[type=search]').fill('chili'); pop.locator('[data-meal-id="901"]').click(); use(); assert 'Thu Campfire chili' in menu(1) and 'Wed Campfire chili' in menu(1), menu(1); undo(); assert 'Thu Campfire chili' not in menu(1)
+    p.locator('#list .event-day-sum').nth(0).click(); p.wait_for_timeout(300); lines.nth(0).locator('.day-part-name').click(); p.wait_for_timeout(400); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(500)
+    lines.nth(0).locator('.iconbtn').click(); p.get_by_label('Change breakfast for Wed, Dec 30').click(); p.wait_for_timeout(300); pop.locator('.day-part-circles button').nth(0).click(); pop.locator('.day-part-circles button').nth(3).click(); use()  # off Wednesday, on Saturday
+    assert [x[0] for x in data() if x[2] == LONG] == ['01-01', '01-02']; undo()
     # the same card on the tab: adds at once, a day for its dinner, and off again
     card = p.locator('#list .event-trip-recipes'); more('Juice', '#list'); assert other() == snacks + ['Barnes Campout: Juice']; p.get_by_label('Actions for Juice').click(); p.wait_for_timeout(300); card.get_by_text('Reschedule').click(); p.locator('.trip-day-choice input').nth(2).check(); p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(); p.wait_for_timeout(450); assert other() == snacks and 'Thu Juice' in menu(1), menu(1); undo()
     p.get_by_label('Actions for Juice').click() if not p.get_by_label('Remove Juice').count() else None
@@ -104,17 +103,12 @@ def run(b, base, name):
     undo(); assert ev('manualGroceryItems().length') == before and ev('tripRecipeNotices().length') == 1
 
     # another name and one day longer: they stay; other dates: they move along; a day less: its meals go; all with one Undo
-    edit(); assert tick('lunch').is_checked() and rows('breakfast').count() == 4; p.get_by_label('Name for these days (optional)').fill('Barnes Camp'); p.get_by_label('Meal date').fill('Dec 30 to Jan 3'); p.get_by_label('Meal date').press('Tab'); save(); assert sorted(data()) == want and other() == ['Barnes Camp: Trail mix', 'Barnes Camp: Granola bars'] and rec('parts') == {'Barnes Camp@2027-01-03': ['breakfast', 'lunch', 'dinner']}, rec('parts'); undo(); assert rec('parts') == {'Barnes Campout@2027-01-02': ['breakfast', 'lunch', 'dinner']}
-    edit(); p.get_by_label('Meal date').fill('Jan 11 to Jan 14'); p.get_by_label('Meal date').press('Tab'); save(); assert sorted({x[0] for x in data()}) == ['01-11', '01-12', '01-13'] and len(data()) == 3 and other() == snacks and dinners() == ['2027-01-11'], dinners(); undo(); assert sorted(data()) == want and dinners() == ['2026-12-30'] and 'Wed Campfire chili' in menu(1)
-    # S472: its dinner went along, next week too; a day another plan has keeps that one, and then the dinner stays where it was; dates changed twice, or back again, lose nothing
-    ev("()=>{const l=plannedMealsFor(activePlanId).map(p=>({...p}));putPlannedMeal(l,'2027-02-01',meals.find(m=>m.id===911));savePlannedMeals(activePlanId,l)}"); edit(); p.get_by_label('Meal date').fill('Feb 1 to Feb 4'); p.get_by_label('Meal date').press('Tab'); save(); assert dinners() == ['2026-12-30', '2027-02-01'], dinners(); undo(); undo()
-    edit()
-    for d in ('Jan 11 to Jan 14', 'Dec 30 to Jan 2'): p.get_by_label('Meal date').fill(d); p.get_by_label('Meal date').press('Tab'); p.wait_for_timeout(150)
-    save(); assert dinners() == ['2026-12-30'] and sorted(data()) == want and 'Wed Campfire chili' in menu(1)
+    edit(); assert tick('lunch').is_checked() and len(summary()) == 4; p.get_by_label('Name for these days (optional)').fill('Barnes Camp'); p.get_by_label('Meal date').fill('Dec 30 to Jan 3'); p.get_by_label('Meal date').press('Tab'); save(); assert sorted(data()) == want and other() == ['Barnes Camp: Trail mix', 'Barnes Camp: Granola bars'] and rec('parts') == {'Barnes Camp@2027-01-03': ['breakfast', 'lunch', 'dinner']}, rec('parts'); undo(); assert rec('parts') == {'Barnes Campout@2027-01-02': ['breakfast', 'lunch', 'dinner']}
+    edit(); p.get_by_label('Meal date').fill('Jan 11 to Jan 14'); p.get_by_label('Meal date').press('Tab'); save(); assert sorted({x[0] for x in data()}) == ['01-11', '01-12', '01-13'] and len(data()) == 3 and other() == snacks; undo(); assert sorted(data()) == want
     edit(); p.get_by_label('Meal date').fill('Dec 30 to Dec 31'); p.get_by_label('Meal date').press('Tab'); save(); assert sorted({x[0] for x in data()}) == ['12-30', '12-31']; undo(); assert sorted(data()) == want
     # unticked: empty lines go, planned ones stay; the switch off keeps them
-    edit(); tick('lunch').click(); assert not rows('lunch').count(); tick('breakfast').click(); fold('breakfast'); assert names('breakfast') == [LONG, 'Scrambled eggs', LONG]; tick('breakfast').click(); save(); assert sorted(data()) == want and rec('parts') == {'Barnes Campout@2027-01-02': ['breakfast', 'dinner']}; undo()
-    edit(); p.locator('.trip-cooks input').evaluate('e=>e.click()'); p.wait_for_timeout(150); assert not p.locator('.plan-part input').count() and heads() == ['Breakfast', 'Dinner'] and rows('breakfast').count() == 3; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(400)
+    edit(); tick('lunch').click(); blocks.nth(3).locator('.right-chevron').first.click(); assert p.locator('.plan-span .day-part-line').all_inner_texts() == ['Breakfast', 'Dinner']; save(); assert sorted(data()) == want and rec('parts') == {'Barnes Campout@2027-01-02': ['breakfast', 'dinner']}; undo()
+    edit(); p.locator('.trip-cooks input').evaluate('e=>e.click()'); p.wait_for_timeout(150); assert not p.locator('.event-part-ticks').is_visible() and len(summary()) == 3; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(400)
     cook0 = rec('cook')
     # company has them too; its blank dinners keep the usual meals
     edit(); p.locator('.event-kind-choice input[value=company]').check(); p.wait_for_timeout(150); assert box.is_visible() and box.locator('.inline-side-row').count() == 2 and tick('breakfast').is_checked() and p.locator('.plan-span-hint').inner_text() == 'A blank dinner keeps its usual meal.'; save(); assert sorted(data()) == want and other() == snacks and len(menu(1)) == 7 and ev('tripRecipeNotices().length') == 1; tab(); more('Cheese and crackers', '#list'); assert len(other()) == 3 and rec('cook') == cook0, rec('cook'); undo(); undo(); assert len(menu(1)) == len([x for x in m1 if x[:3] not in ('Wed', 'Thu', 'Fri', 'Sat')]) + 1
@@ -138,11 +132,11 @@ def run(b, base, name):
     # a trip that is running: today's card is open, the day in this week says what This week has
     p.clock.set_fixed_time(datetime(2026, 12, 31, 19, tzinfo=timezone.utc)); p.reload(); p.wait_for_timeout(1200)
     if p.get_by_text('Not now', exact=True).count(): p.get_by_text('Not now', exact=True).first.click()
-    tab(); assert summary()[0] == 'Today' and 'Scrambled eggs' in cell(0, 'breakfast').inner_text() and len(data()) == 3, summary(); shot('10')
+    tab(); assert summary('#list')[0] == 'Thursday' and 'Scrambled eggs' in lines.nth(0).inner_text() and len(data()) == 3, summary('#list'); shot('10')
     edit('2026-12-31'); save(); assert len(data()) == 3  # a past day's stay for the saved menu
 
     # a Lunch meal of its own in the title: no Lunch tick, and a word why
-    ev("()=>{const a=mealPlans[0];mealPlans.push({...JSON.parse(JSON.stringify(a)),id:'lunchplan',name:'Lunch'});showMealPlanTabs=true;renderList()}"); edit('2026-12-31'); assert heads() == ['Breakfast', 'Dinner'] and p.locator('.plan-span .plan-span-hint').inner_text() == 'Lunch has its own list: choose it in the title on Meals.'; shot('11')
+    ev("()=>{const a=mealPlans[0];mealPlans.push({...JSON.parse(JSON.stringify(a)),id:'lunchplan',name:'Lunch'});showMealPlanTabs=true;renderList()}"); edit('2026-12-31'); assert p.locator('.event-part-ticks label').all_inner_texts() == ['Breakfast', 'Dinner'] and p.locator('.event-part-ticks p').inner_text() == 'Lunch has its own list: choose it in the title on Meals.'; shot('11')
     # snacks saved by v1216 to v1218 become Other meals, each once; also in a saved menu, and only-snacks ticks fall back to dinner. Reading twice gives the same.
     got = ev('''()=>{const v={version:1,plans:{},parts:{a:{'Camp@2027-02-03':['snacks']}},recipes:{a:[{id:'r1',trip:'Camp',on:'2027-02-03',name:'trail mix'}]},dayMeals:{a:[{id:'s2',trip:'Camp',on:'2027-02-03',date:'2027-02-02',part:'snacks',name:'Trail mix',ingredients:['nuts']},{id:'s3',trip:'Camp',on:'2027-02-03',date:'2027-02-02',part:'snacks',mealId:'910',shop:'added'},{id:'s1',trip:'Camp',on:'2027-02-03',date:'2027-02-01',part:'snacks',mealId:'910',shop:'added'},{id:'b',trip:'Camp',on:'2027-02-03',date:'2027-02-01',part:'breakfast',name:'Eggs'}],b:[{id:'s4',trip:'Visit',on:'2027-02-09',date:'2027-02-09',part:'snacks',name:'Nuts'}]},menus:[{id:'m',name:'Camp',byDay:true,days:2,items:[],extra:[{id:'x',day:1,part:'snacks',name:'Nuts'},{id:'y',day:2,part:'snacks',name:'Nuts'},{id:'z',day:2,part:'lunch',name:'Wraps'}]}]};const one=JSON.stringify(snacksToOtherMeals(v));return [JSON.parse(one),one===JSON.stringify(snacksToOtherMeals(JSON.parse(one)))]}''')
     v, twice = got; assert twice and v['recipes'] == {'a': [{'id': 'r1', 'trip': 'Camp', 'on': '2027-02-03', 'name': 'trail mix', 'ingredients': ['nuts']}, {'id': 's1', 'trip': 'Camp', 'on': '2027-02-03', 'mealId': '910', 'shop': 'added'}], 'b': [{'id': 's4', 'trip': 'Visit', 'on': '2027-02-09', 'name': 'Nuts'}]} and [r['id'] for r in v['dayMeals']['a']] == ['b'] and 'b' not in v['dayMeals'], v

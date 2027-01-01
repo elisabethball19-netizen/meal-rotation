@@ -60,7 +60,7 @@ def run(b, name):
     cooked = ev("allRecipesRows(groupsFacets,'az').filter(r=>r.cooked!==null).length"); assert cooked == 3, cooked
     assert sort('Least recently cooked')[:3] == [two, one, four] and names()[3:] == sorted(names()[3:], key=str.casefold); assert 'Never cooked' in grey('Loose recipe')
     assert sort('Most recently cooked')[:3] == [four, one, two] and ev("allRecipesRows(groupsFacets,'newest').slice(0,3).map(r=>r.meal.id).join()") == '4,1,2'
-    ev("[[2,5],[4,3],[1,3]].forEach(([i,n])=>{for(const x of sharedRecipeMembers(meals.find(m=>m.id===i)))x.starRating=n});renderList()"); assert sort('Most stars first')[:3] == [two, one, four] and '5★' in grey(two) and 'Not rated' in grey('Loose recipe'), (names()[:3], grey(two))
+    ev("[[2,5],[4,3],[1,3]].forEach(([i,n])=>{for(const x of sharedRecipeMembers(meals.find(m=>m.id===i)))x.starRating=n});renderList()"); assert sort('Most stars first')[:3] == [two, one, four] and '★ 5' in grey(two) and 'Not rated' in grey('Loose recipe'), (names()[:3], grey(two))
     assert sort('Shortest first')[:3] == [one, two, four] and '25m' in grey(one) and '3h 20m' in grey(four), (names()[:3], grey(four))
     assert sort('Longest first')[:3] == [four, two, one]
     p.locator('.master-sort-recipes').click(); p.wait_for_timeout(300); assert p.locator('.keep-meal-choice input:checked').get_attribute('value') == 'long'; p.screenshot(path=str(OUT / (tag + '-sort.png'))); p.go_back(); p.wait_for_timeout(400)

@@ -91,7 +91,7 @@ def run(b, base, name):
     pick('4 stars and up', '3 stars and up'); assert chip('4 stars and up').get_attribute('aria-pressed') == 'false'; apply(); assert names() == {A, B, 9001}; off()
     pick('Not rated yet'); apply(); n = names(); assert C in n and not n & {A, B, 9001, 9002}; off()
     ev("i=>{meals.find(m=>m.id===i).needsTweaking=true;persist()}", A)
-    pick('3 stars and up', 'Needs adjusting'); apply(); assert names() == {A}; off()
+    pick('3 stars and up', 'Needs tweaking'); apply(); assert names() == {A}; off()
 
     # odd saved values count as not rated; reload and a backup keep the stars
     assert ev("[0,6,2.5,'x',null,undefined,'4'].map(v=>recipeStars({starRating:v}))") == [0, 0, 0, 0, 0, 0, 4]

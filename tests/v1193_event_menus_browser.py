@@ -94,8 +94,8 @@ def run(b, base, name):
     plan_ahead(); p.locator('.event-menus .plan-visit').click(); p.wait_for_timeout(200); p.locator('.event-menu-use').get_by_label('Use this menu').click(); p.wait_for_timeout(200); dates('2027-06-17'); assert ticks()[0] == LONG + ' | Thu, Jun 17' and not planned()[-1][0] > '2027-06'; shot('use-dated')
     p.locator('.event-menu-use .serving-tick-row').nth(1).click(); p.locator('.event-menu-use').get_by_label('Use this menu').click(); p.wait_for_timeout(600)
     assert not p.locator('.recipe-bulk-dialog').count(); assert ev("[...document.querySelectorAll('.week-tabs [aria-selected=true]')].map(b=>b.textContent)") == ['Camping']
-    day = lambda: [' '.join(x.split()) for x in p.locator('.event-days .days-card').all_inner_texts()]
-    assert day() == ['THU 17 ' + LONG, 'FRI 18 —', 'SAT 19 Hot dogs and corn'], day(); assert p.locator('.event-trip-recipes .inline-side-name').all_text_contents() == ['Banana bread']; shot('used')
+    day = lambda: [' '.join(x.split()) for x in p.locator('.event-day-card').all_inner_texts()]
+    assert day() == ['THU 17 ' + LONG, 'FRI 18 Choose a meal', 'SAT 19 Hot dogs and corn'], day(); assert p.locator('.event-trip-recipes .inline-side-name').all_text_contents() == ['Banana bread']; shot('used')
     undo(); assert not [x for x in planned() if x[0] > '2027-06'] and not ev("mealsEvents().length"); redo(); assert len([x for x in planned() if x[0] > '2027-06']) == 2
     kept = menus()
     ev("()=>{const d=plannedMealsFor().map(p=>({...p}));putPlannedMeal(d,'2027-06-19',{id:905});const n=planNamesFor();n['2027-06-20']='Camping';putPlannedMeal(d,'2027-06-20',{custom:true,name:'Pizza in town'});savePlannedMeals(activePlanId,d,n)}"); assert menus() == kept

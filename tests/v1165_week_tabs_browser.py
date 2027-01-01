@@ -47,7 +47,7 @@ def run(b, base, name):
     tabs = lambda: ev("[...document.querySelectorAll('.rotation-week-controls [role=tab]')].map(b=>b.textContent+(b.getAttribute('aria-selected')==='true'?'*':''))")
     tab = lambda t: (tidy(), p.locator('.rotation-week-controls [role=tab]', has_text=t).click(), p.wait_for_timeout(300))
     title = lambda: ev("document.querySelector('.meal-plan-title').textContent.trim()")
-    days = lambda: ev("[...document.querySelectorAll('.event-part')].map(s=>[...s.querySelectorAll('.days-card')].map(c=>[c.querySelector('.days-chip').textContent,[...c.querySelectorAll('.days-mealname,.days-none')].map(x=>x.textContent).join(', ')]))")
+    days = lambda: ev("[...document.querySelectorAll('.event-part')].map(s=>[...s.querySelectorAll('.event-day-card')].map(c=>[c.querySelector('.plan-date').textContent,c.querySelector('.plan-span-name').textContent]))")
     under = lambda: ev("[...document.querySelectorAll('.planned-ahead-card strong')].map(x=>x.textContent)")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
     wide = lambda: ev("document.documentElement.scrollWidth-innerWidth")
@@ -63,14 +63,13 @@ def run(b, base, name):
     assert tabs() == ['This week*', 'Next week', 'Lake Tahoe'] and under() == ['Planned ahead'] and fits(), (tabs(), under()); shot('week')
     tab('Next week'); assert under() == ['Planned ahead']; tab('Lake Tahoe')
     assert title() == 'Lake Tahoe' and tabs()[2] == 'Lake Tahoe*' and under() == [] and not p.locator('#list .plan-meal-card,#todaysTodo').count()
-    assert days() == [[['FRI15', 'Shrimp tacos'], ['SAT16', LONG], ['SUN17', '—']]], days(); assert wide() <= 0; shot('trip')
+    assert days() == [[['FRI15', 'Shrimp tacos'], ['SAT16', LONG], ['SUN17', 'Choose a meal']]], days(); assert wide() <= 0; shot('trip')
     assert not p.locator('.planned-ahead-fold').count() and p.locator('.event-trip-recipes').count() == 1
     # choose a meal, its icons, Undo; the tab stays
-    p.get_by_label('Choose dinner for Sun, Jan 17').click(); p.locator('.plan-meal-picker input[type=search]').fill('ziti'); p.locator('.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(400)
-    assert days()[0][2] == ['SUN17', 'Baked ziti'] and tabs()[2] == 'Lake Tahoe*'; undo(); assert days()[0][2][1] == '—' and tabs()[2] == 'Lake Tahoe*'; redo()
-    # a name opens the recipe; taking a meal off is in the event's window (O66)
-    p.locator('.days-card .days-mealname').first.click(); p.wait_for_timeout(400); assert p.locator('#recipeViewer').is_visible(); p.go_back(); p.wait_for_timeout(400); assert tabs()[2] == 'Lake Tahoe*' and not p.locator('.event-part .plan-ahead-act').count(); shot('open')
-    p.locator('.event-part .planned-ahead-title').click(); p.locator('.plan-span .plan-span-row').nth(1).locator('.right-chevron').click(); p.get_by_label('Delete plan for Sat, Jan 16').click(); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(500); assert days()[0][1][1] == '—'; undo(); assert days()[0][1][1] == LONG
+    p.locator('.event-day-card').nth(2).locator('.plan-ahead-chevron').click(); p.locator('.plan-meal-picker input[type=search]').fill('ziti'); p.locator('.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(400)
+    assert days()[0][2] == ['SUN17', 'Baked ziti'] and tabs()[2] == 'Lake Tahoe*'; undo(); assert days()[0][2][1] == 'Choose a meal' and tabs()[2] == 'Lake Tahoe*'; redo()
+    p.locator('.event-day-card').nth(1).locator('.plan-ahead-chevron').click(); p.wait_for_timeout(200); assert p.locator('.event-day-card .plan-ahead-act').count() == 4; shot('open')
+    p.get_by_label('Delete plan for Sat, Jan 16').click(); p.wait_for_timeout(300); assert days()[0][1][1] == 'Choose a meal'; undo(); assert days()[0][1][1] == LONG
     # a recipe for the trip without a day
     p.locator('.trip-recipe-add').click(); p.locator('.serving-add-dialog .serving-add-search').fill('banana'); p.locator('.serving-add-dialog .serving-add-row[data-meal-id]').first.click(); p.locator('.serving-add-dialog').get_by_label('Add recipe', exact=True).click(); p.wait_for_timeout(300)
     assert not p.locator('.trip-day-choice').count()  # S459: its days have their own +
@@ -86,18 +85,16 @@ def run(b, base, name):
     # two events: Events, each with a heading that folds and is remembered
     plan({'2027-01-15': ['Lake Tahoe with everyone and the cousins', 905], '2027-01-16': ['Lake Tahoe with everyone and the cousins', 0], '2027-01-22': ['Grandma’s visit', 'Pizza from the place on the corner']}, [['Lake Tahoe with everyone and the cousins', 'trip', True]])
     assert tabs() == ['This week', 'Next week', 'Events*'] and title() == 'Events' and [len(x) for x in days()] == [2, 1] and wide() <= 0; shot('events')
-    fold = p.locator('.planned-ahead-fold'); assert fold.count() == 2; fold.first.click(); assert not p.locator('.days-card').first.is_visible() and p.locator('.days-card').last.is_visible()
-    tab('This week'); tab('Events'); assert not p.locator('.days-card').first.is_visible(); p.locator('.planned-ahead-fold').first.click(); assert p.locator('.days-card').first.is_visible()
+    fold = p.locator('.planned-ahead-fold'); assert fold.count() == 2; fold.first.click(); assert not p.locator('.event-day-card').first.is_visible() and p.locator('.event-day-card').last.is_visible()
+    tab('This week'); tab('Events'); assert not p.locator('.event-day-card').first.is_visible(); p.locator('.planned-ahead-fold').first.click(); assert p.locator('.event-day-card').first.is_visible()
 
     # company that starts this week and runs into the next: the days say what the weeks say, and this week's open there
     long = 'Grandma and Grandpa and all of the cousins'
     plan({'2026-12-27': [long, 0], '2026-12-28': [long, 902], '2026-12-29': [long, 0]}, [[long, 'company']])
     assert tabs() == ['This week', 'Next week', long + '*'] and title() == long and fits() and wide() <= 0, tabs()
     week = ev("recipePlanEntries(activePlanId).filter(e=>e.day==='Sunday'&&!e.linkedTo&&!e.servingParentId).map(e=>e.meal.name).join(', ')"); nxt = ev("previewMealPlanAdvance(null,null,activePlanId).entries.filter(e=>e.day==='Tuesday'&&!e.linkedTo&&!e.servingParentId)[0].meal.name")
-    assert days() == [[['SUN27', week], ['MON28', 'Baked ziti'], ['TUE29', nxt]]], days(); shot('company')
-    # changing a day of this week from here changes this week; the chooser starts at what the week has; one Undo
-    sunday = lambda: ev("getDisplayedWeekdayMeals().filter(e=>e.day==='Sunday'&&!e.linkedTo&&!e.servingParentId).map(e=>e.meal.name).join(', ')"); p.get_by_label('Change dinner for Sun, Dec 27').click(); p.wait_for_timeout(300); assert p.locator('.day-part-circles i:visible').count() == 3 and p.locator('.plan-meal-picker [data-meal-id][aria-pressed=true]').count() == 1
-    p.locator('.plan-meal-picker input[type=search]').fill('shrimp tacos'); p.locator('.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(500); assert sunday() == 'Shrimp tacos' == days()[0][0][1], (sunday(), days()); undo(); assert sunday() == week == days()[0][0][1], (sunday(), week)
+    assert days() == [[['SUN27', 'This week' + week], ['MON28', 'Baked ziti'], ['TUE29', nxt]]], days(); shot('company')
+    p.locator('.event-day-card').first.locator('.plan-ahead-chevron').click(); p.wait_for_timeout(500); assert tabs()[0] == 'This week*' and p.locator('.plan-meal-card[data-date="2026-12-27"]').is_visible()
     # the day it is over, its tab is gone, also while it was showing
     tab(long[:12]); p.clock.set_fixed_time(datetime(2026, 12, 30, 19, tzinfo=timezone.utc)); ev('()=>renderList({readOnly:true})'); assert tabs()[:2] == ['This week*', 'Next week'] and len(tabs()) == 2, tabs()
     line = ev("()=>{const s=document.querySelector('.start-week-text'),t=document.querySelector('.week-tabs');return s&&[s.getBoundingClientRect().top>=t.getBoundingClientRect().bottom-1,s.classList.contains('start-week-due')]}"); assert line == [True, True], line; shot('start')
@@ -106,7 +103,7 @@ def run(b, base, name):
     # a trip without planned meals: no days, only Other meals
     plan({'2027-01-15': ['Boise', 0], '2027-01-16': ['Boise', 0]}, [['Boise', 'trip', False]]); tab('Boise'); assert days() == [[]] and p.locator('.trip-recipe-add').is_visible(); shot('no-meals')
     # a birthday is an event too, with Other meals (S459)
-    plan({'2027-02-02': ['Birthday', 0]}, [['Birthday', 'other']]); tab('Birthday'); assert days() == [[['TUE2', '—']]] and p.locator('.trip-recipe-add').count() == 1
+    plan({'2027-02-02': ['Birthday', 0]}, [['Birthday', 'other']]); tab('Birthday'); assert days() == [[['TUE2', 'Choose a meal']]] and p.locator('.trip-recipe-add').count() == 1
     # a to-do that leads to a meal shows its week
     ev('()=>tourPage("top",1)'); assert tabs()[1] == 'Next week*'
 
@@ -114,7 +111,7 @@ def run(b, base, name):
     tab('Birthday'); ev("()=>{const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';delete c.plannedNamesV1;showMealPlanTabs=true;mealPlans.push(c);renderList()}"); p.wait_for_timeout(200)
     meal = lambda n: (p.locator('.meals-menu-open').click(), p.locator('.meals-menu .keep-meal-choice', has_text=n).click(), p.wait_for_timeout(500))
     assert tabs()[2] == 'Birthday*' and fits() and p.locator('.meals-menu-small').text_content() == 'Dinner'; shot('meals')
-    meal('Lunch'); assert tabs()[2] == 'Birthday*' and title() == 'BirthdayLunch' and days() == [[['TUE2', '—']]], (tabs(), title())
+    meal('Lunch'); assert tabs()[2] == 'Birthday*' and title() == 'BirthdayLunch' and days() == [[['TUE2', 'Choose a meal']]], (tabs(), title())
     tab('This week'); assert tabs() == ['This week*', 'Next week', 'Birthday'] and title() == 'This Week’s Lunches', (tabs(), title()); meal('Dinner'); assert title() == 'This Week’s Dinners'
     # S419: the day and the arrow sit at the top of a day card; the circles in Settings are in from their heading
     ev('()=>showMealsTab(0)'); p.wait_for_timeout(300)

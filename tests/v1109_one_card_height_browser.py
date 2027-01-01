@@ -86,7 +86,7 @@ def run(b, base, name):
     ev('()=>{showLastCooked=false}'); week(0); same('this', 62); week(1); same('next', 62, gone=0)
     ev("()=>document.body.style.setProperty('--meal-text-factor','1.25')"); week(0); same('large-text', 67.8, 49.8); ev("()=>document.body.style.removeProperty('--meal-text-factor')")
     # v1165: the days of an event are the same height
-    ev('()=>{mealsEventsOpen=true;renderList({readOnly:true})}'); hs = ev("[...document.querySelectorAll('.event-days .days-card')].map(x=>+x.getBoundingClientRect().height.toFixed(1))"); assert len(hs) > 3 and min(hs) >= 58 and hs.count(min(hs)) >= len(hs) - 2, hs; ev('()=>{mealsEventsOpen=false}')
+    ev('()=>{mealsEventsOpen=true;renderList({readOnly:true})}'); hs = ev("[...document.querySelectorAll('.event-day-card')].map(x=>+x.getBoundingClientRect().height.toFixed(1))"); assert len(hs) > 3 and min(hs) == 62 and hs.count(62) >= len(hs) - 2, hs; ev('()=>{mealsEventsOpen=false}')
     # opening one card leaves the others as they are; closing it brings its height back
     week(0); was = ev(read); p.locator('.plan-meal-card .meal-actions-toggle').nth(1).click(); p.wait_for_timeout(400); now = ev(read); assert now[1][1] > 100 and [x[1] for x in now[2:]] == [x[1] for x in was[2:]], now
     p.locator('.plan-meal-card .meal-actions-toggle').nth(1).click(); p.wait_for_timeout(400); assert ev(read) == was
