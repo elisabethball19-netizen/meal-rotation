@@ -43,7 +43,7 @@ def run(b, name):
         assert p.locator('.recipe-options-sheet .recipe-favorite').count() == n, label; p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); wait(400); ev("finishRecipeViewerClose();window.history.replaceState({},'');0"); wait(200)
         # filter, swipe, Ask AI, Help, Suggest from, tutorial words, videos
         assert ('favorite' in ev("groupFacetPresets().map(x=>x[0])")) is on and ev('!!swipeActionRunner(mine())') is on and ev("swipeActionPref()") == ('favorite' if on else 'off')
-        assert ('Our family favorites' in ev("aiProfileLines().join('\\n')")) is on and ev("suggestFromLabel('liked')") == ('Favorites and pinned' if on else '4+ stars or pinned')
+        assert ('Our family favorites' in ev("aiProfileLines().join('\\n')")) is on and ev("suggestFromLabel('liked')") == ('Hearts, 4+ stars, pins' if on else '4+ stars or pinned')
         for top in ('true', 'false'):
             ev(f"showTop={top};renderList({{readOnly:true}});0"); p.locator('#help').click(); wait(250); words = p.locator('[role=dialog]').last.inner_text(); assert ('avorite' in words) is on, (label, words); p.locator('[role=dialog]').last.get_by_role('button',name='Close',exact=True).click(); wait(200)
         for key in ('meals', 'recipes'):
@@ -54,11 +54,18 @@ def run(b, name):
     # a filter for favorites that is on goes away with the switch
     ev("groupsFacets={presets:['favorite','quick'],tags:[]};setAppPlansMeals(false);0"); assert ev('groupsFacets.presets') == ['quick']; ev("groupsFacets={presets:[],tags:[]};0")
     look(False, 'own'); assert ev("JSON.stringify(meals.map(m=>[m.id,m.favorite]))") == saved
-    # S480: 4 and 5 stars stand in for the heart here, never 3, and never while the app plans
+    # S480: 4 and 5 stars stand in for the heart here, never 3
     told = lambda: ev("aiProfileLines().join('\\n').split('Our family favorites')[1]?.split('\\n\\n')[0]||''"); liked = lambda: ev("suggestMealPools(activePlanId,'2030-01-01').total('liked')")
     nm = ev('mine().name'); none = liked()
     for stars, n in ((3, 0), (4, 1), (5, 1)): ev(f"mine().starRating={stars};0"); assert (nm in told()) == bool(n) and liked() == none + n, (stars, told(), liked())
-    ev("setAppPlansMeals(true);mine().favorite=undefined;0"); assert nm not in told(); ev("mine().favorite=true;0"); assert nm in told(); ev("setAppPlansMeals(false);0")
+    # S481: while the app plans, stars count along with the heart; a paused recipe with stars isn't suggested, the plan stays as it is, and hearts are named first
+    ev("setAppPlansMeals(true);mine().favorite=undefined;mine().starRating=undefined;0"); plan = ev("JSON.stringify([getDisplayedWeekdayMeals(),previewMealPlanAdvance()?.entries].map(a=>a.map(e=>[e.day,e.meal?.id])))"); base = liked(); assert nm not in told()
+    for stars, n in ((3, 0), (4, 1), (5, 1)): ev(f"mine().starRating={stars};0"); assert (nm in told()) == bool(n) and liked() == base + n, (stars, told(), liked())
+    assert ev("JSON.stringify([getDisplayedWeekdayMeals(),previewMealPlanAdvance()?.entries].map(a=>a.map(e=>[e.day,e.meal?.id])))") == plan
+    ev("window.hearted=meals.find(m=>m.cat&&m.cat!==''&&groupUsesRotation(m.cat)&&m.id>mine().id&&m.name!==mine().name)||meals.find(m=>m.cat&&groupUsesRotation(m.cat)&&m.name!==mine().name);window.wasHeart=hearted.favorite;hearted.favorite=true;0"); t = told(); assert t.index('- ' + ev('hearted.name')) < t.index(nm), t; ev("hearted.favorite=wasHeart;0")
+    ev("setRecipeStatus(mine(),'up-next');0"); assert liked() == base; ev("setRecipeStatus(mine(),'rotation');0"); assert liked() == base + 1
+    ev("showTop=true;renderList({readOnly:true});localStorage.setItem(SUGGEST_FROM_KEY,'liked');openSuggestMeal(activePlanId,'Wednesday','2030-01-02',1,'');0"); wait(300); assert 'Hearts, 4+ stars, pins' in p.locator('.suggest-meal-panel').inner_text(); p.screenshot(path=OUT / f'{tag}-plans-suggest.png'); p.locator('.suggest-meal-panel').get_by_role('button', name='Cancel').click(); wait(200)
+    ev("mine().favorite=true;setAppPlansMeals(false);0")
     # Suggest from, on a window of its own
     ev("showTop=true;renderList({readOnly:true});openSuggestFrom(suggestMealPools(activePlanId,cookingLocalDate(new Date())),'any','',()=>{});0"); wait(300); words = p.locator('[role=dialog],dialog').last.inner_text(); assert '4+ stars or pinned' in words and 'avorite' not in words, words; p.screenshot(path=OUT / f'{tag}-from.png'); p.locator('[role=dialog],dialog').last.get_by_role('button', name=re.compile('Cancel|Close')).first.click(); wait(300)
     # the filter window

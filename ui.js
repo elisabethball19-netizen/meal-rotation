@@ -1394,8 +1394,8 @@ function favoriteApplies(meal){return !!meal&&appPlansMeals()&&(!meal.cat||group
 /* S433: an opened card on Recipes has Favorite, except while the recipe is paused or has no group */
 function favoriteOnCard(meal){return [meal,...meals.filter(m=>m!==meal&&meal.linkGroup&&m.linkGroup===meal.linkGroup)].some(m=>recipeStatus(m)==='rotation'&&(!m.cat||groupUsesRotation(m.cat)))}
 function recipeIsFavorite(meal){return meal?.favorite===true&&favoriteApplies(meal)}
-/* S480 (her yes 2027-01-01): for someone who picks their own meals, 4 and 5 stars say what the heart says elsewhere (Suggest meal, Ask AI) */
-function recipeIsLoved(meal){return appPlansMeals()?recipeIsFavorite(meal):starsApply(meal)&&recipeStars(meal)>=4}
+/* S480, S481 (her yeses 2027-01-01): in Suggest meal and Ask AI 4 and 5 stars count like a heart. They never change which meals the app plans */
+function recipeIsLoved(meal){return recipeIsFavorite(meal)||starsApply(meal)&&recipeStars(meal)>=4}
 function recipeFavoriteButton(meal){
  const b=document.createElement('button');b.type='button';b.className='recipe-personal-icon recipe-favorite-toggle';b.dataset.recipeFavorite=String(meal.id);b.setAttribute('aria-pressed',String(meal.favorite===true));setRecipeToolbarIcon(b,'heart',(meal.favorite===true?'Remove from favorites: ':'Add to favorites: ')+(meal.name||'Recipe'));
  b.onclick=e=>{e.preventDefault();e.stopPropagation();const current=meals.find(m=>String(m.id)===String(meal.id));if(current)toggleRecipeFavorite(current)};
@@ -9437,7 +9437,7 @@ function planMealSuggestions(planId,date,taken=new Set(),groupCount=new Map(),{l
 /* v1029 (S308, her ask 2026-12-26 1:58 PM): 'Suggest meal' on an opened empty day, for people who pick their own meals. One idea at a time, from the
    place chosen in 'Suggest from' (remembered). Never a side, nor a meal that is planned within two weeks of that day in any meal tab. */
 const SUGGEST_FROM_KEY='mealRotationSuggestFromV1';
-const SUGGEST_FROM=[['any','Any meal'],['liked','Favorites and pinned'],['made','Made before'],['new','Not tried yet']];
+const SUGGEST_FROM=[['any','Any meal'],['liked','Hearts, 4+ stars, pins'],['made','Made before'],['new','Not tried yet']];
 function suggestFromGroup(value){return value.startsWith('group:')?sequenceGroup(value.slice(6))||null:null}
 /* v1030 (S309, her yes 2026-12-26 2:30 PM): 'Unassigned meals' is a place of its own. Those recipes are in no group, so the name, tags and ingredients say which are sides */
 function suggestUnassigned(m){return m.cat===''&&!m.aiRecipe&&!m.clippedRecipe}
