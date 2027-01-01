@@ -11,9 +11,10 @@ function pageVideoStage(key){
  const video=PAGE_VIDEOS[key],el=(cls,html='',parent=null)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;parent?.append(d);return d};
  const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,d)=>cl((t-a)/d),mix=(a,b,p)=>a+(b-a)*p,out=p=>1-(1-p)**4,io=p=>p<.5?8*p**4:1-(-2*p+2)**4/2,over=p=>1+2.4*(p-1)**3+1.4*(p-1)**2,see=(e,o)=>{e.style.opacity=o;e.style.visibility=o>0?'inherit':'hidden'};
  const S=[0];for(const scene of video.scenes)S.push(+(S[S.length-1]+scene.secs).toFixed(3));
- const END=S[S.length-1],LENGTH=END+1.7,all=[...video.scenes.map(scene=>scene.say),['Your turn!']];
- const root=el('pv'),backs=all.map((say,i)=>{const b=el('pv-back','',root);b.style.background=i===all.length-1?PAGE_VIDEO_DARK:PAGE_VIDEO_BACKS[i%PAGE_VIDEO_BACKS.length];return b}),stage=el('pv-stage','',root);
- const heads=all.map((say,i)=>el('pv-head'+(i===all.length-1?' pv-last':''),say.map(line=>'<span><i>'+line+'</i></span>').join(''),stage));
+ const END=S[S.length-1],LENGTH=END+1.7,all=[...video.scenes.map(scene=>scene.say),['Your turn!']],titles=video.scenes.map((scene,i)=>scene.title!==undefined?i:-1).filter(i=>i>=0);
+ let tint=0;
+ const root=el('pv'),backs=all.map((say,i)=>{const b=el('pv-back','',root);b.style.background=i===all.length-1||titles.includes(i)?PAGE_VIDEO_DARK:PAGE_VIDEO_BACKS[tint++%PAGE_VIDEO_BACKS.length];return b}),stage=el('pv-stage','',root);
+ const heads=all.map((say,i)=>el('pv-head'+(i===all.length-1||titles.includes(i)?' pv-last':''),(titles.includes(i)&&video.scenes[i].title?'<small>'+video.scenes[i].title+'</small>':'')+say.map(line=>'<span><i>'+line+'</i></span>').join(''),stage));
  const phone=el('pv-phone','',stage),view=el('pv-view pv-page-'+key,'<div class="pv-page">'+video.page()+'</div>'+(video.more?video.more():'')+'<div class="pv-shade"></div>',phone),tap=el('pv-tap','',view),goose=el('pv-goose-box',pageVideoGoose(key),stage),part=q=>goose.querySelector(q);
  /* the actions of all scenes: what each drawn thing does, and when. A thing starts as the opposite of its first action (what is opened first, starts closed) */
  const find=name=>{const list=[...view.querySelectorAll('.k-'+name)];if(!list.length)console.warn('Page video '+key+': nothing is called '+name);return list};
@@ -51,20 +52,22 @@ function pageVideoStage(key){
   see(shade,.5*dark);pages.forEach(p=>{p.style.transform='translateX('+-away*90+'px)'})};
  /* where the finger goes: the middle of the thing it taps, measured once the picture is on the page */
  let measured=false;const measure=()=>{place.forEach(e=>{e.style.transform=''});/* rows still sliding in at the start would put the finger off the picture */const zero=view.getBoundingClientRect(),scale=zero.width/view.offsetWidth||1;for(const p of taps){act(p.t);const r=p.e.getBoundingClientRect();p.px=(r.left-zero.left+r.width*p.x)/scale;p.py=(r.top-zero.top+r.height*p.y)/scale}measured=true};
- const hops=[.7];for(const p of taps)if(p.t+.1-hops[hops.length-1]>1.1)hops.push(p.t+.1);hops.push(END+.7);
+ const hops=[.7];for(const p of taps)if(p.t+.1-hops[hops.length-1]>1.1)hops.push(p.t+.1);hops.push(END+.7);for(const i of titles)if(i)hops.push(S[i]+.45);
+ /* a title card (title: in pagevideos.js): the phone goes away and the goose stands in the middle, as at the end. 1 while it is there */
+ const card=t=>Math.max(0,...titles.map(i=>(i&&!titles.includes(i-1)?io(seg(t,S[i]-.15,.45)):t>=S[i]?1:0)*(1-(titles.includes(i+1)?t>=S[i+1]?1:0:io(seg(t,S[i+1]-.25,.5))))));
  const render=t=>{
   t=cl(t,0,LENGTH);
   backs.forEach((b,i)=>{const p=i?out(seg(t,S[i]-.1,.55)):1;b.style.clipPath='inset('+(1-p)*100+'% 0 0 0)';b.style.visibility=p>0?'visible':'hidden'});
-  heads.forEach((h,i)=>{const from=S[i]+(i?.12:.05),to=S[i+1]||99,on=t>=from&&t<to;h.style.visibility=on?'visible':'hidden';if(on)h.querySelectorAll('i').forEach((l,j)=>{const p=out(seg(t,from+j*.08,.45)),q=seg(t,to-.2,.2)**3;l.style.transform='translateY('+((1-p)*112-q*112)+'%)'})});
-  const drop=seg(t,END-.15,.45)**3;phone.style.transform='translateY('+((1-out(seg(t,0,.5)))*520+drop*800)+'px)';
+  heads.forEach((h,i)=>{const from=S[i]+(i?.12:.05),to=S[i+1]||99,on=t>=from&&t<to;h.style.visibility=on?'visible':'hidden';const small=h.querySelector('small');if(small)small.style.opacity=out(seg(t,from,.45))*(1-seg(t,to-.2,.2));if(on)h.querySelectorAll('i').forEach((l,j)=>{const p=out(seg(t,from+j*.08,.45)),q=seg(t,to-.2,.2)**3;l.style.transform='translateY('+((1-p)*112-q*112)+'%)'})});
+  const drop=seg(t,END-.15,.45)**3;const titled=card(t);phone.style.transform='translateY('+((1-out(seg(t,0,.5)))*520+Math.max(drop,titled)*800)+'px)';root.classList.toggle('pv-dark',titles.some(i=>t>=S[i]+(i?.2:0)&&t<S[i+1]+.2));
   if(!measured&&root.isConnected&&view.offsetWidth)measure();
   place.forEach((e,i)=>{e.style.transform='translateX('+(1-out(seg(t,.15+i*.05,.5)))*330+'px)'});
   act(t);
   let seen=0;if(measured)for(const p of taps){const d=p.by?p.d:0;if(t>=p.t-p.lead&&t<p.t+d+.35){const i=out(seg(t,p.t-p.lead,.3)),o=seg(t,p.t+d+.08,.25),press=p.by?seg(t,p.t-.08,.1)*(1-o):Math.sin(Math.PI*seg(t,p.t-.08,.2)),far=p.by?io(seg(t,p.t,d)):0;seen=i*(1-o);tap.style.transform='translate('+(p.px+far*(p.by?.[0]||0))+'px,'+(p.py+far*(p.by?.[1]||0))+'px) scale('+(1.5-.5*i)*(1-.25*press)*(1+o*.7)+')'}}see(tap,seen);
   /* the goose stands on the phone, hops when something happens, and ends in the middle */
-  const end=io(seg(t,END-.2,.7));let hop=0,squash=0;for(const a of hops){const p=seg(t,a,.42),l=seg(t,a+.42,.22);if(p>0&&p<1)hop=Math.sin(Math.PI*p);if(l>0&&l<1)squash=Math.sin(Math.PI*l)}
+  const end=Math.max(titled,io(seg(t,END-.2,.7)));let hop=0,squash=0;for(const a of hops){const p=seg(t,a,.42),l=seg(t,a+.42,.22);if(p>0&&p<1)hop=Math.sin(Math.PI*p);if(l>0&&l<1)squash=Math.sin(Math.PI*l)}
   const come=over(seg(t,.35,.45)),bob=Math.sin(t*Math.PI*2)*.012,size=mix(.2,.44,end);
-  goose.style.visibility=t>.35?'visible':'hidden';goose.style.transform='translate('+mix(303,176,end)+'px,'+(mix(168,420,end)-hop*22)+'px) scale('+size*(1+.07*squash-.03*hop)+','+size*come*(1-.1*squash+.05*hop+bob)+')';
+  goose.style.visibility=t>.35?'visible':'hidden';goose.style.transform='translate('+mix(303,176,end)+'px,'+(mix(168,420+90*titled,end)-hop*22)+'px) scale('+size*(1+.07*squash-.03*hop)+','+size*come*(1-.1*squash+.05*hop+bob)+')';
   part('.pv-hat').setAttribute('transform','translate(0 '+(-hop*26+squash*5)+') rotate('+hop*-6+' 340 60)');part('.pv-wing').setAttribute('transform','rotate('+-hop*26+' 270 312)');part('.pv-eye').setAttribute('ry',t%2.1>1.3&&t%2.1<1.43?1.5:10.5);
  };
  render(0);return {root,stage,render,length:LENGTH,scenes:S};

@@ -4385,7 +4385,8 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .page-video-dialog:has(.page-video-done) .page-video-line{visibility:hidden}.page-video-dialog:has(.page-video-done) .page-video-icon{color:#faf0e6}
 .pv{position:absolute;inset:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#242424;user-select:none;-webkit-user-select:none}.pv-back{position:absolute;inset:0}
 .pv-stage{position:absolute;left:0;top:calc(52px + env(safe-area-inset-top,0px));width:360px;height:640px;transform-origin:0 0}
-.pv-head{position:absolute;left:24px;top:22px;font-size:39px;line-height:1.08;font-weight:800;letter-spacing:-.035em;color:#02442c;white-space:nowrap}.pv-head span{display:block;overflow:hidden;padding:0 .08em .14em 0;margin-bottom:-.14em}.pv-head i{display:block;font-style:normal}.pv-head.pv-last{left:0;width:360px;top:70px;font-size:52px;text-align:center;color:#faf0e6}
+.pv-head{position:absolute;left:24px;top:22px;font-size:39px;line-height:1.08;font-weight:800;letter-spacing:-.035em;color:#02442c;white-space:nowrap}.pv-head span{display:block;overflow:hidden;padding:0 .08em .14em 0;margin-bottom:-.14em}.pv-head i{display:block;font-style:normal}.pv-head.pv-last{left:0;width:360px;top:70px;font-size:52px;text-align:center;color:#faf0e6}.pv-last small{display:block;margin:-6px 0 8px;font-size:21px;font-weight:650;letter-spacing:0;color:#f4c95d}
+.page-video-dialog:has(.pv-dark) .page-video-icon{color:#faf0e6}.page-video-dialog:has(.pv-dark) .page-video-line span{background:#faf0e640}.page-video-dialog:has(.pv-dark) .page-video-line i{background:#faf0e6}
 .pv-phone{position:absolute;left:24px;top:168px;width:312px;height:900px;border:4px solid #141a17;border-radius:30px;background:#fff;overflow:hidden;box-shadow:0 14px 34px #001e1240}.pv-view{position:absolute;left:0;top:0;width:304px;height:468px}.pv-page{position:absolute;left:0;top:0;width:304px;height:892px}.pv svg{flex:none}.pv *{--lit:0;--on:0}.pv-heart,.pv-switch i,.pv-line-row>span{--on:inherit}
 .pv-title{position:absolute;left:14px;right:12px;top:14px;display:flex;align-items:center;font-size:18px;font-weight:650;white-space:nowrap}.pv-end{display:grid;margin-left:auto}
 .pv-tabs{position:absolute;left:12px;right:12px;top:46px;height:34px;display:flex;gap:4px;border-bottom:1px solid #c9ced4}.pv-tabs b{height:34px;padding:0 13px;border:1px solid #c9ced4;border-radius:9px 9px 0 0;background:#eceef0;color:#4a5563;font-size:14px;font-weight:400;line-height:32px;white-space:nowrap}.pv-tabs .pv-on{border-bottom-color:#fff;background:#fff;color:#242424;font-weight:650}.pv-page-recipes .pv-tabs b,.pv-page-helpers .pv-tabs b,.pv-page-notes .pv-tabs b{padding:0 9px;font-size:13px}
@@ -19990,6 +19991,7 @@ function dismissOnboardingHint(){
 
    CHANGE THE WORDS: say:['Mark your','favorites.'] is the big text of a scene, one part for each line. Keep a line under about 14 letters, so it fits beside the goose.
    CHANGE THE TIME: secs is how long a scene lasts. Aim for 2 to 4 seconds, and nothing standing still for more than 2.
+   A TITLE CARD between parts: {say:['Tidy up','recipes'],title:'2 of 3',secs:1.5} fills the whole screen; title is the small line above the words ('' for none).
    LEAVE A SCENE OUT: delete everything from its { to its }, and the comma. Things that a later scene needs (a card that was opened, a window) must still happen.
    CHANGE WHAT HAPPENS: do is a list of [when, what, which]. When is in seconds from the start of that scene. Which is a name given in the drawing: class="k-meal" is called 'meal'.
      tap          the finger taps it. The two numbers after it move the finger: 0,0 is the top left corner, 1,1 the bottom right
@@ -20076,12 +20078,15 @@ helpers:{card:false,
    pvWindow('group','New group','<div class="pv-field pv-typed">Slow cooker</div>'+['Slow cooker beef stew','Slow cooker pot roast','Slow cooker meatballs','Crock pot pulled pork','Crock pot chicken chili'].map((name,i)=>pick('fit-'+i,name).replace('pv-pick','pv-pick pv-on')).join('')+(appPlansMeals()?'<div class="pv-nights">Nights: <b>Sun</b><small>Takes turns with Soup.</small></div>':'')+'<div class="pv-button k-add-group">Add group</div>')+
    pvWindow('menu','Recipes',pvMenu('columns','Two column view')+pvMenu('grip','Reorder groups')+pvMenu('chef','Tidy up recipes','tidy-row')+pvMenu('jar','Find spice mixes','find')+pvMenu('groups','Suggested groups','groups-row'),'pv-sheet')},
  scenes:[
-  {say:['Three handy','helpers.'],secs:1.5},
+  {say:['Three handy','helpers.'],title:'',secs:1.4},
+  {say:['Find spice','mixes'],title:'1 of 3',secs:1.5},
   {say:['Mix spices','ahead.'],secs:5.5,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.9,'tap','find',.3],[1.95,'down','menu'],[2.15,'up','spices'],[3.2,'tap','spice-1',.3],[3.2,'on','spice-1'],[3.8,'tap','spiced'],[3.85,'down','spices'],[4,'scroll','all',420],[4.55,'open','new-mix'],[4.55,'text','mixes-count','3'],[4.55,'text','mixes-on','3']]},
   {say:['Enough for','a whole jar.'],secs:3.1,do:[[.8,'tap','mix',.4],[1.05,'go','jar']]},
   {say:['Your recipe','asks for it.'],secs:3.8,do:[[.8,'tap','use'],[1.05,'go','soup'],[1.8,'on','mix-line'],[2.6,'on','mix-step']]},
-  {say:['Delete your','duplicates.'],secs:6.6,do:[[.05,'back','soup'],[.05,'back','jar'],[.05,'scroll','all',0],[1,'tap','dots'],[1.25,'up','menu'],[2,'tap','tidy-row',.3],[2.05,'down','menu'],[2.25,'go','tidy'],[3.15,'tap','dups-row',.4],[3.4,'go','dups'],[4.9,'tap','trash-two'],[5.05,'close','copies'],[5.1,'show','deleted']]},
-  {say:['Group what','you have.'],secs:6.4,do:[[.05,'back','dups'],[.05,'back','tidy'],[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','groups-row',.3],[1.85,'down','menu'],[2.05,'up','ideas'],[3.1,'tap','idea',.3],[3.15,'down','ideas'],[3.35,'up','group'],[4.9,'tap','add-group'],[4.95,'down','group'],[5.15,'open','new-group'],[5.15,'on','new-box']]},
+  {say:['Tidy up','recipes'],title:'2 of 3',secs:1.5,do:[[.5,'back','soup'],[.5,'back','jar'],[.5,'scroll','all',0]]},
+  {say:['Delete your','duplicates.'],secs:6.6,do:[[1,'tap','dots'],[1.25,'up','menu'],[2,'tap','tidy-row',.3],[2.05,'down','menu'],[2.25,'go','tidy'],[3.15,'tap','dups-row',.4],[3.4,'go','dups'],[4.9,'tap','trash-two'],[5.05,'close','copies'],[5.1,'show','deleted']]},
+  {say:['Suggested','groups'],title:'3 of 3',secs:1.5,do:[[.5,'back','dups'],[.5,'back','tidy']]},
+  {say:['Group what','you have.'],secs:6.4,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','groups-row',.3],[1.85,'down','menu'],[2.05,'up','ideas'],[3.1,'tap','idea',.3],[3.15,'down','ideas'],[3.35,'up','group'],[4.9,'tap','add-group'],[4.95,'down','group'],[5.15,'open','new-group'],[5.15,'on','new-box']]},
  ]},
 
 groceries:{card:false,
@@ -20153,9 +20158,10 @@ function pageVideoStage(key){
  const video=PAGE_VIDEOS[key],el=(cls,html='',parent=null)=>{const d=document.createElement('div');d.className=cls;d.innerHTML=html;parent?.append(d);return d};
  const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,d)=>cl((t-a)/d),mix=(a,b,p)=>a+(b-a)*p,out=p=>1-(1-p)**4,io=p=>p<.5?8*p**4:1-(-2*p+2)**4/2,over=p=>1+2.4*(p-1)**3+1.4*(p-1)**2,see=(e,o)=>{e.style.opacity=o;e.style.visibility=o>0?'inherit':'hidden'};
  const S=[0];for(const scene of video.scenes)S.push(+(S[S.length-1]+scene.secs).toFixed(3));
- const END=S[S.length-1],LENGTH=END+1.7,all=[...video.scenes.map(scene=>scene.say),['Your turn!']];
- const root=el('pv'),backs=all.map((say,i)=>{const b=el('pv-back','',root);b.style.background=i===all.length-1?PAGE_VIDEO_DARK:PAGE_VIDEO_BACKS[i%PAGE_VIDEO_BACKS.length];return b}),stage=el('pv-stage','',root);
- const heads=all.map((say,i)=>el('pv-head'+(i===all.length-1?' pv-last':''),say.map(line=>'<span><i>'+line+'</i></span>').join(''),stage));
+ const END=S[S.length-1],LENGTH=END+1.7,all=[...video.scenes.map(scene=>scene.say),['Your turn!']],titles=video.scenes.map((scene,i)=>scene.title!==undefined?i:-1).filter(i=>i>=0);
+ let tint=0;
+ const root=el('pv'),backs=all.map((say,i)=>{const b=el('pv-back','',root);b.style.background=i===all.length-1||titles.includes(i)?PAGE_VIDEO_DARK:PAGE_VIDEO_BACKS[tint++%PAGE_VIDEO_BACKS.length];return b}),stage=el('pv-stage','',root);
+ const heads=all.map((say,i)=>el('pv-head'+(i===all.length-1||titles.includes(i)?' pv-last':''),(titles.includes(i)&&video.scenes[i].title?'<small>'+video.scenes[i].title+'</small>':'')+say.map(line=>'<span><i>'+line+'</i></span>').join(''),stage));
  const phone=el('pv-phone','',stage),view=el('pv-view pv-page-'+key,'<div class="pv-page">'+video.page()+'</div>'+(video.more?video.more():'')+'<div class="pv-shade"></div>',phone),tap=el('pv-tap','',view),goose=el('pv-goose-box',pageVideoGoose(key),stage),part=q=>goose.querySelector(q);
  /* the actions of all scenes: what each drawn thing does, and when. A thing starts as the opposite of its first action (what is opened first, starts closed) */
  const find=name=>{const list=[...view.querySelectorAll('.k-'+name)];if(!list.length)console.warn('Page video '+key+': nothing is called '+name);return list};
@@ -20193,20 +20199,22 @@ function pageVideoStage(key){
   see(shade,.5*dark);pages.forEach(p=>{p.style.transform='translateX('+-away*90+'px)'})};
  /* where the finger goes: the middle of the thing it taps, measured once the picture is on the page */
  let measured=false;const measure=()=>{place.forEach(e=>{e.style.transform=''});/* rows still sliding in at the start would put the finger off the picture */const zero=view.getBoundingClientRect(),scale=zero.width/view.offsetWidth||1;for(const p of taps){act(p.t);const r=p.e.getBoundingClientRect();p.px=(r.left-zero.left+r.width*p.x)/scale;p.py=(r.top-zero.top+r.height*p.y)/scale}measured=true};
- const hops=[.7];for(const p of taps)if(p.t+.1-hops[hops.length-1]>1.1)hops.push(p.t+.1);hops.push(END+.7);
+ const hops=[.7];for(const p of taps)if(p.t+.1-hops[hops.length-1]>1.1)hops.push(p.t+.1);hops.push(END+.7);for(const i of titles)if(i)hops.push(S[i]+.45);
+ /* a title card (title: in pagevideos.js): the phone goes away and the goose stands in the middle, as at the end. 1 while it is there */
+ const card=t=>Math.max(0,...titles.map(i=>(i&&!titles.includes(i-1)?io(seg(t,S[i]-.15,.45)):t>=S[i]?1:0)*(1-(titles.includes(i+1)?t>=S[i+1]?1:0:io(seg(t,S[i+1]-.25,.5))))));
  const render=t=>{
   t=cl(t,0,LENGTH);
   backs.forEach((b,i)=>{const p=i?out(seg(t,S[i]-.1,.55)):1;b.style.clipPath='inset('+(1-p)*100+'% 0 0 0)';b.style.visibility=p>0?'visible':'hidden'});
-  heads.forEach((h,i)=>{const from=S[i]+(i?.12:.05),to=S[i+1]||99,on=t>=from&&t<to;h.style.visibility=on?'visible':'hidden';if(on)h.querySelectorAll('i').forEach((l,j)=>{const p=out(seg(t,from+j*.08,.45)),q=seg(t,to-.2,.2)**3;l.style.transform='translateY('+((1-p)*112-q*112)+'%)'})});
-  const drop=seg(t,END-.15,.45)**3;phone.style.transform='translateY('+((1-out(seg(t,0,.5)))*520+drop*800)+'px)';
+  heads.forEach((h,i)=>{const from=S[i]+(i?.12:.05),to=S[i+1]||99,on=t>=from&&t<to;h.style.visibility=on?'visible':'hidden';const small=h.querySelector('small');if(small)small.style.opacity=out(seg(t,from,.45))*(1-seg(t,to-.2,.2));if(on)h.querySelectorAll('i').forEach((l,j)=>{const p=out(seg(t,from+j*.08,.45)),q=seg(t,to-.2,.2)**3;l.style.transform='translateY('+((1-p)*112-q*112)+'%)'})});
+  const drop=seg(t,END-.15,.45)**3;const titled=card(t);phone.style.transform='translateY('+((1-out(seg(t,0,.5)))*520+Math.max(drop,titled)*800)+'px)';root.classList.toggle('pv-dark',titles.some(i=>t>=S[i]+(i?.2:0)&&t<S[i+1]+.2));
   if(!measured&&root.isConnected&&view.offsetWidth)measure();
   place.forEach((e,i)=>{e.style.transform='translateX('+(1-out(seg(t,.15+i*.05,.5)))*330+'px)'});
   act(t);
   let seen=0;if(measured)for(const p of taps){const d=p.by?p.d:0;if(t>=p.t-p.lead&&t<p.t+d+.35){const i=out(seg(t,p.t-p.lead,.3)),o=seg(t,p.t+d+.08,.25),press=p.by?seg(t,p.t-.08,.1)*(1-o):Math.sin(Math.PI*seg(t,p.t-.08,.2)),far=p.by?io(seg(t,p.t,d)):0;seen=i*(1-o);tap.style.transform='translate('+(p.px+far*(p.by?.[0]||0))+'px,'+(p.py+far*(p.by?.[1]||0))+'px) scale('+(1.5-.5*i)*(1-.25*press)*(1+o*.7)+')'}}see(tap,seen);
   /* the goose stands on the phone, hops when something happens, and ends in the middle */
-  const end=io(seg(t,END-.2,.7));let hop=0,squash=0;for(const a of hops){const p=seg(t,a,.42),l=seg(t,a+.42,.22);if(p>0&&p<1)hop=Math.sin(Math.PI*p);if(l>0&&l<1)squash=Math.sin(Math.PI*l)}
+  const end=Math.max(titled,io(seg(t,END-.2,.7)));let hop=0,squash=0;for(const a of hops){const p=seg(t,a,.42),l=seg(t,a+.42,.22);if(p>0&&p<1)hop=Math.sin(Math.PI*p);if(l>0&&l<1)squash=Math.sin(Math.PI*l)}
   const come=over(seg(t,.35,.45)),bob=Math.sin(t*Math.PI*2)*.012,size=mix(.2,.44,end);
-  goose.style.visibility=t>.35?'visible':'hidden';goose.style.transform='translate('+mix(303,176,end)+'px,'+(mix(168,420,end)-hop*22)+'px) scale('+size*(1+.07*squash-.03*hop)+','+size*come*(1-.1*squash+.05*hop+bob)+')';
+  goose.style.visibility=t>.35?'visible':'hidden';goose.style.transform='translate('+mix(303,176,end)+'px,'+(mix(168,420+90*titled,end)-hop*22)+'px) scale('+size*(1+.07*squash-.03*hop)+','+size*come*(1-.1*squash+.05*hop+bob)+')';
   part('.pv-hat').setAttribute('transform','translate(0 '+(-hop*26+squash*5)+') rotate('+hop*-6+' 340 60)');part('.pv-wing').setAttribute('transform','rotate('+-hop*26+' 270 312)');part('.pv-eye').setAttribute('ry',t%2.1>1.3&&t%2.1<1.43?1.5:10.5);
  };
  render(0);return {root,stage,render,length:LENGTH,scenes:S};

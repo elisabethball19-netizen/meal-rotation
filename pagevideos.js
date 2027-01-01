@@ -5,6 +5,7 @@
 
    CHANGE THE WORDS: say:['Mark your','favorites.'] is the big text of a scene, one part for each line. Keep a line under about 14 letters, so it fits beside the goose.
    CHANGE THE TIME: secs is how long a scene lasts. Aim for 2 to 4 seconds, and nothing standing still for more than 2.
+   A TITLE CARD between parts: {say:['Tidy up','recipes'],title:'2 of 3',secs:1.5} fills the whole screen; title is the small line above the words ('' for none).
    LEAVE A SCENE OUT: delete everything from its { to its }, and the comma. Things that a later scene needs (a card that was opened, a window) must still happen.
    CHANGE WHAT HAPPENS: do is a list of [when, what, which]. When is in seconds from the start of that scene. Which is a name given in the drawing: class="k-meal" is called 'meal'.
      tap          the finger taps it. The two numbers after it move the finger: 0,0 is the top left corner, 1,1 the bottom right
@@ -91,12 +92,15 @@ helpers:{card:false,
    pvWindow('group','New group','<div class="pv-field pv-typed">Slow cooker</div>'+['Slow cooker beef stew','Slow cooker pot roast','Slow cooker meatballs','Crock pot pulled pork','Crock pot chicken chili'].map((name,i)=>pick('fit-'+i,name).replace('pv-pick','pv-pick pv-on')).join('')+(appPlansMeals()?'<div class="pv-nights">Nights: <b>Sun</b><small>Takes turns with Soup.</small></div>':'')+'<div class="pv-button k-add-group">Add group</div>')+
    pvWindow('menu','Recipes',pvMenu('columns','Two column view')+pvMenu('grip','Reorder groups')+pvMenu('chef','Tidy up recipes','tidy-row')+pvMenu('jar','Find spice mixes','find')+pvMenu('groups','Suggested groups','groups-row'),'pv-sheet')},
  scenes:[
-  {say:['Three handy','helpers.'],secs:1.5},
+  {say:['Three handy','helpers.'],title:'',secs:1.4},
+  {say:['Find spice','mixes'],title:'1 of 3',secs:1.5},
   {say:['Mix spices','ahead.'],secs:5.5,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.9,'tap','find',.3],[1.95,'down','menu'],[2.15,'up','spices'],[3.2,'tap','spice-1',.3],[3.2,'on','spice-1'],[3.8,'tap','spiced'],[3.85,'down','spices'],[4,'scroll','all',420],[4.55,'open','new-mix'],[4.55,'text','mixes-count','3'],[4.55,'text','mixes-on','3']]},
   {say:['Enough for','a whole jar.'],secs:3.1,do:[[.8,'tap','mix',.4],[1.05,'go','jar']]},
   {say:['Your recipe','asks for it.'],secs:3.8,do:[[.8,'tap','use'],[1.05,'go','soup'],[1.8,'on','mix-line'],[2.6,'on','mix-step']]},
-  {say:['Delete your','duplicates.'],secs:6.6,do:[[.05,'back','soup'],[.05,'back','jar'],[.05,'scroll','all',0],[1,'tap','dots'],[1.25,'up','menu'],[2,'tap','tidy-row',.3],[2.05,'down','menu'],[2.25,'go','tidy'],[3.15,'tap','dups-row',.4],[3.4,'go','dups'],[4.9,'tap','trash-two'],[5.05,'close','copies'],[5.1,'show','deleted']]},
-  {say:['Group what','you have.'],secs:6.4,do:[[.05,'back','dups'],[.05,'back','tidy'],[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','groups-row',.3],[1.85,'down','menu'],[2.05,'up','ideas'],[3.1,'tap','idea',.3],[3.15,'down','ideas'],[3.35,'up','group'],[4.9,'tap','add-group'],[4.95,'down','group'],[5.15,'open','new-group'],[5.15,'on','new-box']]},
+  {say:['Tidy up','recipes'],title:'2 of 3',secs:1.5,do:[[.5,'back','soup'],[.5,'back','jar'],[.5,'scroll','all',0]]},
+  {say:['Delete your','duplicates.'],secs:6.6,do:[[1,'tap','dots'],[1.25,'up','menu'],[2,'tap','tidy-row',.3],[2.05,'down','menu'],[2.25,'go','tidy'],[3.15,'tap','dups-row',.4],[3.4,'go','dups'],[4.9,'tap','trash-two'],[5.05,'close','copies'],[5.1,'show','deleted']]},
+  {say:['Suggested','groups'],title:'3 of 3',secs:1.5,do:[[.5,'back','dups'],[.5,'back','tidy']]},
+  {say:['Group what','you have.'],secs:6.4,do:[[.8,'tap','dots'],[1.05,'up','menu'],[1.8,'tap','groups-row',.3],[1.85,'down','menu'],[2.05,'up','ideas'],[3.1,'tap','idea',.3],[3.15,'down','ideas'],[3.35,'up','group'],[4.9,'tap','add-group'],[4.95,'down','group'],[5.15,'open','new-group'],[5.15,'on','new-box']]},
  ]},
 
 groceries:{card:false,
