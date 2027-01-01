@@ -1,4 +1,4 @@
-"""S457: several items at once in Add grocery item, separated by commas: what counts as a comma between items, Keep as one item, Repeat weekly for each, one Undo and Redo, X,
+"""S457: several items at once in Add grocery item, separated by commas: what counts as a comma between items, the switch 'Add as 2 separate items' (on; off = one item), Repeat weekly for each, one Undo and Redo, X,
 each item at its own store, a picked store for all, Edit grocery item untouched. Both app files at 360px. Run: python3 tests/v1214_several_items_browser.py (shots in /tmp/v1214)"""
 import json, sys
 from pathlib import Path
@@ -22,15 +22,15 @@ def run(browser, name):
                        'cheese (brie, feta), ham': ['cheese (brie, feta)', 'ham'], 'cheese (brie, ham': ['cheese (brie', 'ham'], 'milk, eggs, and bread': ['milk', 'eggs', 'bread'], 'milk, and': ['milk', 'and'], 'half and half, eggs': ['half and half', 'eggs']}.items():
         assert split(text) == want, (text, split(text))
     ev("saveManualGroceryItems([]);groceryTabActive=true;showTop=true;allMealsActive=false;aiTabActive=false;editId=null;renderList({readOnly:true})"); wait()
-    field = p.locator('.manual-grocery-field'); keep = p.get_by_role('switch', name='Keep as one item'); repeat = p.get_by_role('switch', name='Repeat weekly'); adds = p.locator('.manual-grocery-adds')
+    field = p.locator('.manual-grocery-field'); split_switch = p.get_by_role('switch', name='separate items'); repeat = p.get_by_role('switch', name='Repeat weekly')
     save = lambda: (p.get_by_role('button', name='Save grocery item').click(), wait(300)); cancel = lambda: (p.get_by_role('button', name='Cancel', exact=True).click(), wait(300))
     start = lambda text='': (ev('openManualGroceryEditor()'), wait(300), field.fill(text), wait(100))
     shut = lambda: not p.locator('[role=dialog]').count()
-    start(); assert not keep.is_visible() and not adds.is_visible(); shot('empty')
-    field.press_sequentially('milk'); assert not adds.is_visible(); y = repeat.bounding_box()['y']
-    field.press_sequentially(', eggs'); assert adds.inner_text() == 'Adds 2 items: milk · eggs' and repeat.bounding_box()['y'] == y; shot('two')
-    y = keep.bounding_box()['y']; keep.check(force=True); assert adds.inner_text() == 'Adds 1 item: milk, eggs' and keep.bounding_box()['y'] == y
-    field.fill('milk'); assert not keep.is_visible(); field.fill('milk, eggs'); assert not keep.is_checked(); cancel(); assert texts() == [] and shut()
+    start(); assert not split_switch.count(); shot('empty')
+    field.press_sequentially('milk'); assert not split_switch.count(); y = repeat.bounding_box()['y']
+    field.press_sequentially(', eggs'); assert 'Add as 2 separate items' in p.locator('[role=dialog]').inner_text() and split_switch.is_checked() and repeat.bounding_box()['y'] == y; shot('two')
+    y = split_switch.bounding_box()['y']; split_switch.uncheck(force=True); assert split_switch.bounding_box()['y'] == y and 'Add as 2 separate items' in p.locator('[role=dialog]').inner_text(); field.press('End'); field.press_sequentially(', ham'); assert split_switch.get_attribute('aria-label') == 'Add as 3 separate items' and not split_switch.is_checked(); shot('off')
+    field.fill('milk'); assert not split_switch.count(); field.fill('milk, eggs'); assert split_switch.is_checked(); cancel(); assert texts() == [] and shut()
     # X leaves nothing; the check adds each, one Undo takes all of them back, Redo brings them again
     steps = ev('history.length'); start(LONG); shot('long'); assert p.evaluate('document.documentElement.scrollWidth') <= 360; save(); assert len(texts()) == 5 and texts()[1] == '12 eggs' and shut() and repeats() == [] and ev('history.length') == steps + 1, texts()
     shot('list'); p.locator('#undo').click(); wait(); assert texts() == []; p.locator('#redo').click(); wait(); assert len(texts()) == 5; p.locator('#undo').click(); wait()
@@ -38,10 +38,10 @@ def run(browser, name):
     start('milk, eggs'); repeat.check(force=True); field.press('Enter'); wait(300); assert texts() == repeats() == ['milk', 'eggs']
     assert ev('new Set(manualGroceryItems().map(i=>i.regularId)).size') == 2 and ev('manualGroceryItems().every(i=>regularGroceryItems().some(r=>r.id===i.regularId&&r.name===i.text))')
     p.locator('#undo').click(); wait(); assert texts() == repeats() == []; p.locator('#redo').click(); wait(); assert texts() == repeats() == ['milk', 'eggs']; p.locator('#undo').click(); wait()
-    start('chicken, boneless'); keep.check(force=True); save(); assert texts() == ['chicken, boneless']
+    start('chicken, boneless'); split_switch.uncheck(force=True); save(); assert texts() == ['chicken, boneless']
     start(' , '); save(); assert not shut(); cancel()
     # Edit keeps its commas and has no such switch
-    ev('openManualGroceryEditor(manualGroceryItems()[0])'); wait(300); assert field.input_value() == 'chicken, boneless' and not keep.is_visible(); field.fill('chicken, skinless'); save(); assert texts() == ['chicken, skinless']
+    ev('openManualGroceryEditor(manualGroceryItems()[0])'); wait(300); assert field.input_value() == 'chicken, boneless' and not split_switch.count(); field.fill('chicken, skinless'); save(); assert texts() == ['chicken, skinless']
     # stores: each at its usual one; a picked one for all; on a store's own tab all go there
     at = lambda t: ev('groceryStoresFor([{text:%s}])[0]' % json.dumps(t))
     ev("(()=>{const s=groceryShop();saveGroceryShop({...s,stores:{...s.stores,list:[{id:'store-0',name:'WinCo'},{id:'store-1',name:'Costco'}]}});saveManualGroceryItems([]);renderList({readOnly:true})})()"); wait()
