@@ -1363,6 +1363,8 @@ function toggleRecipeFavorite(meal){
 /* v950 (D11, her pick 2026-12-24): favorites only do something in weekly groups (they bring a meal up more often), so a recipe that is only in
    other groups (Veggies, Drinks) and a side on a card show no heart anywhere. A heart set earlier stays saved and shows again if the group turns weekly. */
 function favoriteApplies(meal){return !!meal&&(!meal.cat||groupUsesRotation(meal.cat)||!!meal.linkGroup&&meals.some(m=>m.linkGroup===meal.linkGroup&&m.cat&&groupUsesRotation(m.cat)))}
+/* S433: an opened card on Recipes has Favorite, except while the recipe is paused or has no group */
+function favoriteOnCard(meal){return [meal,...meals.filter(m=>m!==meal&&meal.linkGroup&&m.linkGroup===meal.linkGroup)].some(m=>(!appPlansMeals()||recipeStatus(m)==='rotation')&&(!m.cat||groupUsesRotation(m.cat)))}
 function recipeIsFavorite(meal){return meal?.favorite===true&&favoriteApplies(meal)}
 function recipeFavoriteButton(meal){
  const b=document.createElement('button');b.type='button';b.className='recipe-personal-icon recipe-favorite-toggle';b.dataset.recipeFavorite=String(meal.id);b.setAttribute('aria-pressed',String(meal.favorite===true));setRecipeToolbarIcon(b,'heart',(meal.favorite===true?'Remove from favorites: ':'Add to favorites: ')+(meal.name||'Recipe'));
@@ -9414,8 +9416,9 @@ function offerSpiceMixRename(mix,done=null){
  ok.onclick=()=>{const name=field.value.replace(/\s+/g,' ').trim();if(name&&name!==mix.name){const before=captureState();mix.name=name;snapshot(before);persist()}d.close();if(recipeViewer)renderRecipeViewer();else if(typeof renderList==='function')renderList({readOnly:true});done?.()};
  no.onclick=()=>{d.close();done?.()};actions.append(ok,no);d.panel.append(used,field,actions);
 }
+function spiceMixNamed(meal){return /\b(?:mix|seasoning|rub|blend|spices?)\s*$/i.test(String(meal.name||'').trim())}/* the recipe is a mix itself, such as Taco seasoning */
 function spiceMixCandidate(meal){
- if(!meal||meal.spiceMix||meal._scheduledEditorDraft||meal.temporaryMeal||/\b(?:mix|seasoning|rub|blend|spices?)\s*$/i.test(String(meal.name||'').trim()))return null;
+ if(!meal||meal.spiceMix||meal._scheduledEditorDraft||meal.temporaryMeal||spiceMixNamed(meal))return null;
  let all;try{all=cookingItemTokens(meal)}catch(e){return null}
  const info=new Map();for(const i of all.ingredients){if(syncIngredientHeading(i.text))continue;const s=spiceMixLineInfo(i.text);if(s)info.set(i.token,s)}
  if(info.size<3)return null;
@@ -9461,8 +9464,11 @@ function saveSpiceMixes(chosen,report=null){
  if(report){report.used=used;report.renames=renames}
  return chosen.length-used;
 }
+/* S431: the recipes listed for a mix come in rotation first, then paused, then the ones whose group has neither (sides, Unassigned, or every recipe when someone picks their own meals) */
+const SPICE_MIX_PARTS=['In rotation','Paused','Other recipes'];
+function spiceMixPart(meal){const held=sharedRecipeMembers(meal).filter(m=>m.cat&&!m._scheduledEditorDraft&&groupHasStatuses(m.cat));return !held.length?2:held.some(m=>recipeStatus(m)==='rotation')?0:1}
 function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from Tidy up recipes, as one of its pages */
- const single=!!only,title=single?'Make a spice mix':tidy?'Spice mixes to save':'Find spice mixes';
+ const single=!!only,title=single?'Create spice mix':tidy?'Spice mixes to save':'Find spice mixes';
  const d=recipeBulkDialog(title,null,true);d.overlay.classList.add('spice-mix-dialog');if(tidy){d.overlay.classList.add('tidy-page');const head=document.createElement('div'),back=document.createElement('button');head.className='tidy-page-head';back.type='button';back.className='iconbtn tidy-back';back.setAttribute('aria-label','Back from '+title);back.innerHTML=TIDY_BACK_SVG;back.onclick=()=>x.click();head.append(back,d.panel.firstElementChild);d.panel.append(head);const close=d.layer.close;d.layer.close=(...a)=>{close(...a);after?.()}}
  const intro=document.createElement('p');intro.className='muted spice-mix-intro';
  intro.textContent=single?'Save these spices as a bulk mix in your Mixes group.':'Select which recipes you’d like to create bulk mixes for.';
@@ -9471,8 +9477,8 @@ function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from
  const chosen=()=>[...picks.values()].filter(p=>p.ticked&&shown.has(p.cand.key));
  const sync=()=>{if(save){const none=!chosen().length;save.disabled=none;save.setAttribute('aria-disabled',String(none))}};
  const draw=()=>{body.replaceChildren();shown.clear();
-  const list=single?only:spiceMixFindings().found;
-  for(const cand of list){const pick=picks.get(cand.key)||{cand,name:cand.name,ticked:single};pick.cand=cand;picks.set(cand.key,pick);shown.add(cand.key);const label=cand.meal.name||'Untitled meal';
+  const parts=new Map(),list=single?only:spiceMixFindings().found;let part=-1;if(!single){for(const cand of list)parts.set(cand,spiceMixPart(cand.meal));list.sort((a,b)=>parts.get(a)-parts.get(b))/* by name inside each part */}
+  for(const cand of list){if(!single&&parts.get(cand)!==part){part=parts.get(cand);if(part<2||list.some(c=>parts.get(c)<2)){const head=document.createElement('p');head.className='group-ideas-kind';head.textContent=SPICE_MIX_PARTS[part];body.append(head)}}const pick=picks.get(cand.key)||{cand,name:cand.name,ticked:single};pick.cand=cand;picks.set(cand.key,pick);shown.add(cand.key);const label=cand.meal.name||'Untitled meal';
    const card=document.createElement('div');card.className='spice-mix-card';card.dataset.mealId=String(cand.meal.id);
    const top=document.createElement('div');top.className='spice-mix-top';
    const pickLabel=document.createElement('label');pickLabel.className='spice-mix-pick';const tick=document.createElement('input');tick.type='checkbox';tick.className='spice-mix-tick';tick.checked=pick.ticked;tick.setAttribute('aria-label','Save a mix from '+label);tick.onchange=()=>{pick.ticked=tick.checked;sync()};

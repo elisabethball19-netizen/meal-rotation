@@ -63,6 +63,11 @@ def run(browser, name):
     d = p.locator('.spice-mix-dialog')
     assert d.count() == 1 and d.locator('.spice-mix-card').count() == 3, d.inner_text()
     assert 'Select which recipes you\u2019d like to create bulk mixes for.' in d.inner_text()
+    # S431: in rotation, then paused, then the rest, by name in each; a heading only with something under it. S430: the two select icons are a pair
+    order = d.locator('.spice-mix-body>*').evaluate_all("els=>els.map(e=>e.classList.contains('group-ideas-kind')?'# '+e.textContent:e.querySelector('.spice-mix-from').textContent)")
+    heads = [x for x in order if x.startswith('# ')]; assert heads == [h for h in ['# In rotation', '# Paused', '# Other recipes'] if h in heads], order
+    for part in '|'.join(order).split('# ')[1:]: names = [x for x in part.split('|')[1:] if x]; assert names and names == sorted(names, key=str.lower), order
+    row = d.locator('.spice-mix-selectactions button').evaluate_all("els=>els.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right]})"); assert row[1][0] - row[0][1] <= 4.5 and row[2][0] - row[1][1] > 30, row
     save = d.get_by_label('Save ticked mixes')
     assert save.is_disabled() and save.get_attribute('aria-disabled') == 'true', 'nothing ticked yet'
     assert float(save.evaluate('b=>getComputedStyle(b).opacity')) < 0.5, 'greyed out'
@@ -198,7 +203,7 @@ def run(browser, name):
     assert p.evaluate("(()=>{const t=document.querySelector('#recipeViewer .spice-mix-tip'),h=[...document.querySelectorAll('#recipeViewer h2')].find(x=>x.textContent==='Ingredients');return !!(t.compareDocumentPosition(h)&Node.DOCUMENT_POSITION_FOLLOWING)})()"), 'tip sits above the Ingredients heading'
     p.screenshot(path=str(OUT / (name.split('.')[0] + '-tip.png')))
     tip.get_by_role('button', name='Make mix').click(); p.wait_for_timeout(400)
-    d = p.get_by_role('dialog', name='Make a spice mix')
+    d = p.get_by_role('dialog', name='Create spice mix')
     assert d.count() == 1 and d.locator('.spice-mix-card').count() == 1 and d.locator('.spice-mix-tick').is_checked() and d.locator('.spice-mix-not').count() == 0
     d.get_by_label('Save ticked mixes').click(); p.wait_for_timeout(500)
     assert ev("mixT.count('Chicken Shawarma Mix')") == 1

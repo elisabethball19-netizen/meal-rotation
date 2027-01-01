@@ -45,8 +45,7 @@ def run(b, name):
     p.locator('#recipeSectionDialog textarea').fill('NOPE'); p.locator('#recipeSectionDialog button[aria-label="Cancel"]').evaluate('e=>e.click()'); p.wait_for_timeout(300)
     assert json.loads(p.evaluate('h103.get()'))['notes'] == 'Edited while cooking'
     # v705: S10 filled icon, S11 Tags header without tags, S12 order, S13 no sideways overflow
-    p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300); fill = p.evaluate("getComputedStyle(document.querySelector('.recipe-adjust-icon circle')).fill")
-    assert fill in ('rgb(255, 243, 196)',), fill; p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); p.wait_for_timeout(400)
+    fill = p.evaluate("getComputedStyle(document.querySelector('#recipeViewer .recipe-tweaking-heading svg')).fill"); assert fill == 'rgb(255, 243, 196)', fill  # S433: a marked recipe has its note, no row in the three dots
     p.evaluate('h103.link()'); p.evaluate('h103.open()'); p.wait_for_timeout(900)
     heads = p.evaluate("[...document.querySelectorAll('#recipeViewer h2')].map(h=>h.textContent)")
     assert heads.index('Notes') < heads.index('Linked recipes') < heads.index('Tags'), heads

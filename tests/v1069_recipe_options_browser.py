@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v1069'); OUT.mkdir(exist_ok=True)
-ALL = ['Edit recipe', 'Scale recipe', 'Add to favorites', 'Ask AI about this recipe', 'Needs Adjusting', 'Share recipe', 'Schedule recipe', 'See what this page does', 'Rating']
+ALL = ['Edit recipe', 'Scale recipe', 'Create spice mix', 'Ask AI about this recipe', 'Needs Adjusting', 'Share recipe', 'Schedule recipe', 'Rating', 'See what this page does']  # S432, S433: the heart is on the recipe's card
 
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
 
@@ -77,9 +77,16 @@ def run(b, url, name):
     # stars: the menu stays open, a second tap clears, the choice is saved
     view(905); menu(); sheet.get_by_label('Rate 4 stars').click(); p.wait_for_timeout(200); assert sheet.count() == 1 and meal(905, 'starRating') == 4 and sheet.locator('.recipe-star.is-on').count() == 4; shot('menu-stars')
     sheet.get_by_label('Clear the 4 stars rating').click(); assert meal(905, 'starRating') is None; sheet.get_by_label('Rate 5 stars').click(); back(); assert open_page()
-    # heart
-    tap('Add to favorites'); assert meal(905, 'favorite') is True and open_page(); menu(); assert labels()[2] == 'Remove from favorites' and sheet.locator('.recipe-star.is-on').count() == 5; shot('menu-set'); back()
-    tap('Remove from favorites'); assert meal(905, 'favorite') is None
+    # S432: too few dry spices = muted; enough = Create spice mix; then it opens the mix, and a second recipe with the same spices uses it
+    menu(); row = sheet.locator('.recipe-spice-mix'); assert row.is_disabled() and 'Not enough dry spices in one step' in row.inner_text() and sheet.locator('.recipe-star.is-on').count() == 5; shot('menu-set'); back()
+    ev("()=>{for(const id of [905,901]){const m=meals.find(m=>m.id===id);m.ingredients=['1 lb beef','2 tsp chili powder','1 tsp ground cumin','1 tsp paprika'];m.instructions=[{type:'step',text:'Stir in the chili powder, cumin and paprika.'}]}persist();renderRecipeViewer()}")
+    clear = lambda: ev("()=>document.querySelectorAll('#aiToast,.serving-undo-toast').forEach(e=>e.remove())")
+    tap('Create spice mix'); mix = p.get_by_role('dialog', name='Create spice mix'); assert mix.count() == 1; back(); assert not mix.count() and open_page() and not ev('meals.some(m=>m.spiceMix)')
+    tap('Create spice mix'); mix.locator('.spice-mix-save').click(); p.wait_for_timeout(600); clear(); assert ev('meals.filter(m=>m.spiceMix).length') == 1
+    menu(); assert labels()[2] == 'Open spice mix'; back(); tap('Open spice mix'); assert ev("!!meals.find(m=>String(m.id)===String(recipeViewer.activeTab.mealId)).spiceMix"); view(901); menu(); assert labels()[2] == 'Use saved spice mix'; shot('menu-mix'); back()
+    ev("()=>{const m=meals.find(m=>m.id===901);m.name='Taco seasoning';renderRecipeViewer()}"); menu(); assert not sheet.locator('.recipe-spice-mix').count(); back(); ev("n=>{meals.find(m=>m.id===901).name=n;meals=meals.filter(m=>!m.spiceMix);persist()}", LONG); view(905)
+    # S433: a paused recipe's card has no heart, so its menu keeps the row, both ways
+    view(904); tap('Add to favorites'); assert meal(904, 'favorite') is True; tap('Remove from favorites'); assert meal(904, 'favorite') is None; view(905)
     # every window a row opens: it shows, Back closes only that window, then Back closes the recipe
     for label, sel in (('Scale recipe', '.recipe-scale-window'), ('Ask AI about this recipe', '.ai-recipe-menu'), ('Needs Adjusting', '#needsTweakingDialog'), ('Share recipe', '.share-recipe-sheet'), ('Schedule recipe', '.schedule-multiple-panel')):
         tap(label); assert p.locator(sel).count() == 1 and open_page(), label
@@ -87,7 +94,8 @@ def run(b, url, name):
     back(); assert not open_page()
     # needs adjusting, saved: its row changes and the page still shows the note
     view(905); tap('Needs Adjusting'); p.locator('#needsTweakingNote').fill('Less salt'); p.locator('#needsTweakingDialog').get_by_role('button', name='Save').first.click(); p.wait_for_timeout(500)
-    assert meal(905, 'needsTweaking') is True and p.locator('.recipe-tweaking-status').is_visible(); menu(); assert 'Edit Needs Adjusting note' in labels(); shot('menu-adjust'); back()
+    assert meal(905, 'needsTweaking') is True and p.locator('.recipe-tweaking-status').is_visible(); menu(); assert not [x for x in labels() if 'djusting' in x]; shot('menu-adjust'); back()
+    for part in ('.recipe-tweaking-note', '.recipe-tweaking-heading', '.recipe-tweaking-edit'): p.locator('#recipeViewer ' + part).click(); p.wait_for_timeout(300); assert p.locator('#needsTweakingNote').input_value() == 'Less salt', part; back(); assert open_page()  # S433: tapping the note opens it
     # scaled: the menu says so
     ev('()=>{recipeViewer.previewScale=2;renderRecipeViewer()}'); menu(); assert 'Serves 8 · 2× the recipe' in sheet.inner_text(), sheet.inner_text(); back()
     # a hidden timer's icon sits before the dots
