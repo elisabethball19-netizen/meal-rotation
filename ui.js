@@ -13,7 +13,7 @@ let lowerOpenGroups=new Set();
 let activeTabMenuId=null;
 function captureSettingsDraft(){
  saveActiveMealPlan();
- return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,holdTime:holdTime(),offerRecipeTiming:readRecipeTiming().ask,showLastCooked,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,showCompletedToday:makeAheadDisplayPrefs.showCompletedToday,autoCloseTodo:makeAheadDisplayPrefs.autoCloseTodo,manualRecipeOrdering,showMealPlanTabs,weekMenu:weekMenuPref,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes,plannedMeals:localStorage.getItem(PLANNED_MEALS_KEY)/* S317 */});
+ return JSON.stringify({weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters,weekdayColors,pinnedCats,expandedCats,autoPinTopCategories,applyPinsToAllTabs,timeDisplayPrefs,mealTextSize,holdTime:holdTime(),offerRecipeTiming:readRecipeTiming().ask,showLastCooked,showRatings,showMakeAheadReminders:makeAheadDisplayPrefs.showMakeAheadReminders,automaticMarinating:makeAheadDisplayPrefs.automaticMarinating,automaticDefrost:makeAheadDisplayPrefs.automaticDefrost,automaticSourdough:makeAheadDisplayPrefs.automaticSourdough,showCompletedToday:makeAheadDisplayPrefs.showCompletedToday,autoCloseTodo:makeAheadDisplayPrefs.autoCloseTodo,manualRecipeOrdering,showMealPlanTabs,weekMenu:weekMenuPref,mealPlans,activePlanId,startWeekday,masterOpenMode,masterPinsOverride,familyTastes,plannedMeals:localStorage.getItem(PLANNED_MEALS_KEY)/* S317 */});
 }
 function restoreSettingsDraft(json){
  if(!json)return;
@@ -25,7 +25,7 @@ function restoreSettingsDraft(json){
  weekdayCategories=JSON.parse(JSON.stringify(state.weekdayCategories));weekdayMealOverrides={...state.weekdayMealOverrides};weekdayRecipeFilters=JSON.parse(JSON.stringify(state.weekdayRecipeFilters||{}));
  weekdayColors={...state.weekdayColors};pinnedCats=[...state.pinnedCats];expandedCats=[...state.expandedCats];
  autoPinTopCategories=true;applyPinsToAllTabs=!!state.applyPinsToAllTabs;timeDisplayPrefs=JSON.parse(JSON.stringify(state.timeDisplayPrefs));
-  showLastCooked=state.showLastCooked!==false;saveLastCookedVisibility();showMealPlanTabs=!!state.showMealPlanTabs;if(Object.hasOwn(state,'weekMenu'))setWeekMenu(state.weekMenu);if(['all','current','across','none'].includes(state.masterOpenMode))masterOpenMode=state.masterOpenMode;masterPinsOverride=state.masterPinsOverride!==false;saveMasterOpeningPrefs();mealPlans=JSON.parse(JSON.stringify(state.mealPlans));activePlanId=state.activePlanId;startWeekday=state.startWeekday;autoPinTopCategories=true;
+  showLastCooked=state.showLastCooked!==false;saveLastCookedVisibility();showRatings=state.showRatings!==false;saveRatingVisibility();showMealPlanTabs=!!state.showMealPlanTabs;if(Object.hasOwn(state,'weekMenu'))setWeekMenu(state.weekMenu);if(['all','current','across','none'].includes(state.masterOpenMode))masterOpenMode=state.masterOpenMode;masterPinsOverride=state.masterPinsOverride!==false;saveMasterOpeningPrefs();mealPlans=JSON.parse(JSON.stringify(state.mealPlans));activePlanId=state.activePlanId;startWeekday=state.startWeekday;autoPinTopCategories=true;
  try{
  localStorage.setItem('mealRotationWeekdayCategoriesV1',JSON.stringify(weekdayCategories));
  localStorage.setItem('mealRotationWeekdayMealOverridesV1',JSON.stringify(weekdayMealOverrides));
@@ -246,6 +246,12 @@ function populateCookedDateSetting(parent){
  const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=showLastCooked;
  check.onchange=()=>{showLastCooked=check.checked;saveLastCookedVisibility();renderList()};
  label.append(check,document.createTextNode('Show last cooked dates'));parent.append(label);
+}
+function populateRatingSetting(parent){/* S470 (Elisabeth's ask 2027-01-01) */
+ const label=document.createElement('label');label.className='settings-display-option';
+ const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=showRatings;
+ check.onchange=()=>{showRatings=check.checked;saveRatingVisibility();renderList()};
+ label.append(check,document.createTextNode('Show my ratings in recipe lists'));parent.append(label);
 }
 function populateTimeSettings(parent){
  for(const [field,title] of [['cooking','Show cooking times'],['marinate','Show marinade time']]){
@@ -1045,7 +1051,7 @@ topPanel=document.createElement('div');topPanel.id='topSettingsPanel';topPanel.c
   if(plans)populateAutoMoveSetting(weekGroup.content);
 }
 ;let settings=document.createElement('button');settings.id='settings';settings.className='iconbtn';settings.title='Settings and backups';settings.setAttribute('aria-label','Settings and backups');settings.setAttribute('aria-expanded','false');settings.innerHTML='<svg viewBox="0 0 24 24">'+appIconSvg.settings+'</svg>';actions.append(settings);let panel=document.createElement('div');panel.id='settingsPanel';panel.className='settings-panel hidden';const upperSplit=splitPlanSettings();
-const displayGroup=makeSettingsGroup('display','Display'),collapsedOptions=document.createElement('fieldset'),collapsedHeading=document.createElement('legend');collapsedOptions.className='collapsed-card-options';collapsedHeading.textContent='Show on collapsed meal cards';collapsedOptions.append(collapsedHeading);populateTimeSettings(collapsedOptions);populateCookedDateSetting(collapsedOptions);const subs=displaySubgroups(displayGroup.content);collapsedOptions.setAttribute('aria-label','Show on collapsed meal cards');collapsedHeading.hidden=true;subs.cards.content.append(collapsedOptions);populateMakeAheadSetting(subs.make.content);/* v668: resume pop-up replaced by the master grocery list */populateActionLabelsSetting(subs.cards.content);populateSwipeActionSetting(subs.cards.content);const aiGroup=makeSettingsGroup('ai','Ask AI');/* v639: Ask AI is its own settings section */{const status=document.createElement('span');status.className='settings-substatus settings-group-status';const summary=aiGroup.details.querySelector('summary');summary.insertBefore(status,summary.querySelector('.settings-chevron'));const refreshStatus=()=>{status.textContent=aiFeaturesOn()?'':'Off'};aiGroup.content.addEventListener('change',refreshStatus);refreshStatus()}populateAiFeaturesSetting(aiGroup.content);populateAiTargetSetting(aiGroup.content);populateExploreSetting(aiGroup.content);populateHowWasItSetting(aiGroup.content);/* v637: moved here from Weekly schedule; the note under Explore is gone */
+const displayGroup=makeSettingsGroup('display','Display'),collapsedOptions=document.createElement('fieldset'),collapsedHeading=document.createElement('legend');collapsedOptions.className='collapsed-card-options';collapsedHeading.textContent='Show on collapsed meal cards';collapsedOptions.append(collapsedHeading);populateTimeSettings(collapsedOptions);populateCookedDateSetting(collapsedOptions);populateRatingSetting(collapsedOptions);const subs=displaySubgroups(displayGroup.content);collapsedOptions.setAttribute('aria-label','Show on collapsed meal cards');collapsedHeading.hidden=true;subs.cards.content.append(collapsedOptions);populateMakeAheadSetting(subs.make.content);/* v668: resume pop-up replaced by the master grocery list */populateActionLabelsSetting(subs.cards.content);populateSwipeActionSetting(subs.cards.content);const aiGroup=makeSettingsGroup('ai','Ask AI');/* v639: Ask AI is its own settings section */{const status=document.createElement('span');status.className='settings-substatus settings-group-status';const summary=aiGroup.details.querySelector('summary');summary.insertBefore(status,summary.querySelector('.settings-chevron'));const refreshStatus=()=>{status.textContent=aiFeaturesOn()?'':'Off'};aiGroup.content.addEventListener('change',refreshStatus);refreshStatus()}populateAiFeaturesSetting(aiGroup.content);populateAiTargetSetting(aiGroup.content);populateExploreSetting(aiGroup.content);populateHowWasItSetting(aiGroup.content);/* v637: moved here from Weekly schedule; the note under Explore is gone */
 
 
 
@@ -1388,6 +1394,8 @@ function recipeFavoriteButton(meal){
    starRating is 1 to 5, or missing when not rated; shared by a recipe's copies in other groups. */
 function recipeStars(meal){const n=Number(meal?.starRating);return Number.isInteger(n)&&n>=1&&n<=5?n:0}
 function starsApply(meal){return !!meal&&!meal.spiceMix&&!meal.leftoversCard&&!meal.temporaryMeal&&!meal.deletedRecipe}
+/* S470: the small '5★' in a recipe list's grey line */
+function markRating(el,stars){el.textContent=stars+'★';el.setAttribute('role','img');el.setAttribute('aria-label',stars+(stars===1?' star':' stars'))}
 function starRow(value,onPick){
  const row=document.createElement('div');row.className='recipe-stars';row.setAttribute('role','group');
  const paint=n=>{value=n;row.dataset.stars=String(n);row.setAttribute('aria-label',n?'Rated '+n+(n===1?' star':' stars'):'Not rated yet');[...row.querySelectorAll('.recipe-star')].forEach((b,i)=>{const at=i+1,label=at===n?'Clear the '+n+(n===1?' star':' stars')+' rating':'Rate '+at+(at===1?' star':' stars');b.classList.toggle('is-on',at<=n);b.setAttribute('aria-pressed',String(at===n));b.setAttribute('aria-label',label);b.title=label})};
@@ -5482,10 +5490,10 @@ function groupInlineAction(action,closeKey=null){
  if(modal){const observer=new MutationObserver(()=>{if(!modal.isConnected){observer.disconnect();if(closeKey&&!showTop&&editId===null&&!recipeViewer)renderList({readOnly:true});restoreGroupReturnScroll()}});observer.observe(document.body,{subtree:true,childList:true})}else restoreGroupReturnScroll();
 }
 function setLastCookedValue(button,meal){button.replaceChildren(document.createTextNode('Last cooked: '));const value=document.createElement('u');value.textContent=(lastCookedLabel(meal)||'Last cooked Never').replace(/^Last cooked:?\s*/,'');button.append(value)}
-function groupMealTimes(info,meal,expanded){
- const parts=[],prefs=timeDisplayPrefs.category;if(expanded||prefs.cooking){for(const [key,label]of [['prep','prep'],['cook','cook'],['total','total']]){const value=meal[key];if(value!==''&&value!=null&&time(value)!=='—')parts.push(time(value)+' '+label)}}
+function groupMealTimes(info,meal,expanded,stars=0){
+ const parts=[],prefs=timeDisplayPrefs.category;if(stars)parts.push(stars);if(expanded||prefs.cooking){for(const [key,label]of [['prep','prep'],['cook','cook'],['total','total']]){const value=meal[key];if(value!==''&&value!=null&&time(value)!=='—')parts.push(time(value)+' '+label)}}
  if((expanded||prefs.marinate)&&String(meal.marinate||'').trim()){const value=displayMarinateTime(meal.marinate);if(value)parts.push(value+' marinate')}
- if(parts.length){const line=document.createElement('div'),flow=document.createElement('span');line.className='times';flow.className='time-flow';/* v744 (S79): each time is a segment; CSS draws the dot between them and hides it on a wrapped line */for(const part of parts){if(flow.childNodes.length)flow.append(document.createTextNode(' '));const segment=document.createElement('span');segment.className='time-segment';segment.textContent=part;flow.append(segment)}line.append(flow);info.append(line)}
+ if(parts.length){const line=document.createElement('div'),flow=document.createElement('span');line.className='times';flow.className='time-flow';/* v744 (S79): each time is a segment; CSS draws the dot between them and hides it on a wrapped line */for(const part of parts){if(flow.childNodes.length)flow.append(document.createTextNode(' '));const segment=document.createElement('span');segment.className='time-segment';if(part===stars)markRating(segment,stars);else segment.textContent=part;flow.append(segment)}line.append(flow);info.append(line)}
 }
 /* v1058-v1059 (O50, her circle 2026-12-26 9:04 PM): a mix has the same down arrow as every other recipe, with its cart and pencil behind it, on All recipes and in the Mixes group. In the group 'Used in' stays on the closed row (v794) */
 function appendMixRowActions(row,nameLine,meal,key,open){
@@ -5500,7 +5508,7 @@ function appendMixRowActions(row,nameLine,meal,key,open){
 function appendGroupInlineActions(row,info,nameLine,meal,category){
  const key=groupRecipeKey(meal,category),open=expandedGroupRecipe===key&&!(recipeBulkMode&&recipeOrganizeKind!=='select');/* v653: an open card stays open (and selectable) while meals are ticked */if(!meal.spiceMix&&(recipeStatus(meal)==='rotation'||row.dataset.upNextStar!==undefined))row.dataset.heartRoom='1';row.classList.toggle('group-recipe-expanded',open);
  if(meal.spiceMix){appendMixRowActions(row,nameLine,meal,key,open);return}
- groupMealTimes(info,meal,open);
+ groupMealTimes(info,meal,open,(open||showRatings)&&!row.classList.contains('all-recipes-row')/* its own grey line has it */&&starsApply(meal)?recipeStars(meal):0);
  const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+meal.name);toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode&&recipeOrganizeKind!=='select';/* v654: an open card keeps its chevron while meals are ticked */toggle.onclick=e=>{e.preventDefault();e.stopPropagation();toggleGroupRecipe(row,key,open)};controls.append(toggle);nameLine.append(controls);
  if(row.dataset.upNextStar!==undefined&&!meal.spiceMix){/* v654: the pin lives in the open card where the heart sits; closed, a pinned meal shows a faint pin behind its name *//* v664: the pin moved into the open card's action grid */}
@@ -5990,10 +5998,10 @@ function openAllRecipesSort(){
 function allRecipesMeta(row,sort,open){
  const names=[...new Set(row.members.map(m=>m.cat||(m.aiRecipe?'AI recipes':m.clippedRecipe?'Clipped recipes':'Unassigned')))],bits=[names.join(', ')],m=row.meal;
  if(m.cat&&groupHasStatuses(m.cat)&&recipeStatus(m)==='up-next')bits.push('Paused');
- if(row.stars)bits.push('★ '+row.stars);else if(sort==='stars')bits.push('Not rated');
+ if(row.stars){if(open||showRatings||sort==='stars')bits.push(row.stars)}else if(sort==='stars')bits.push('Not rated');
  if(!open&&row.total!==null&&(timeDisplayPrefs.category.cooking||sort==='short'||sort==='long'))bits.push(time(row.total));
  if(!open&&(showLastCooked||sort==='oldest'||sort==='newest')){const cooked=lastCookedLabel(row.members.find(x=>recipeLastCookedTime(x)===row.cooked)||m);if(cooked)bits.push(cooked);else if(sort==='oldest'||sort==='newest')bits.push('Never cooked')}
- const line=document.createElement('div');line.className='all-recipes-meta';bits.forEach((bit,i)=>{if(i)line.append(' · ');const s=document.createElement('span');s.textContent=bit;if(bit.startsWith('★')){s.setAttribute('role','img');s.setAttribute('aria-label',row.stars+(row.stars===1?' star':' stars'))}line.append(s)});return line;
+ const line=document.createElement('div');line.className='all-recipes-meta';bits.forEach((bit,i)=>{if(i)line.append(' · ');const s=document.createElement('span');if(bit===row.stars)markRating(s,bit);else s.textContent=bit;line.append(s)});return line;
 }
 /* A row is the group page's own row: the name opens the recipe, the arrow its actions */
 function allRecipesRow(row,sort){

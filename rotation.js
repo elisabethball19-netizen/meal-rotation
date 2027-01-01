@@ -14,6 +14,9 @@ let showLastCooked=localStorage.getItem(cookedDateVisibilityKey)!=='false';
 const manualRecipeOrderingKey='mealRotationManualRecipeOrderingV1';
 let manualRecipeOrdering=false; // setting removed 2026-11-23; saved value ignored
 function saveManualRecipeOrdering(){}
+const ratingVisibilityKey='mealRotationShowRatingsV1';/* S470: my stars on closed rows of the Recipes page */
+let showRatings=localStorage.getItem(ratingVisibilityKey)!=='false';
+function saveRatingVisibility(){try{localStorage.setItem(ratingVisibilityKey,String(showRatings))}catch(e){}}
 function saveLastCookedVisibility(){try{localStorage.setItem(cookedDateVisibilityKey,String(showLastCooked))}catch(e){}}
 const mealChooserSortKey='mealRotationChooserCookedSortV1';
 const mealChooserUndatedKey='mealRotationChooserIncludeUndatedV1';
