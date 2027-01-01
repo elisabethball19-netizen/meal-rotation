@@ -20611,7 +20611,7 @@ function groupsPageSearchBox(){
 /* v913 (her ask 2026-12-22 8:17 AM): the Meal Groups filter picks preset values and tags (not typed text). Every pick must match.
    Screen state only. groupsFacetMatch is a plain test so other pages could reuse it. */
 let groupsFacets={presets:[],tags:[]};
-const GROUP_FACET_PRESETS=[['never','Never cooked'],['quick','Quick (30 minutes or less)'],['stale','Not cooked in 2+ months'],['favorite','Favorites'],['tweak','Needs tweaking'],['rotation','In rotation'],['paused','Paused']];
+const GROUP_FACET_PRESETS=[['never','Never cooked'],['quick','Quick (30 minutes or less)'],['stale','Not cooked in 2+ months'],['favorite','Favorites'],['tweak','Needs adjusting'],['rotation','In rotation'],['paused','Paused']];
 const GROUP_FACET_STARS=[['stars4','4 stars and up'],['stars3','3 stars and up'],['unrated','Not rated yet']];/* S324: one at a time */
 function groupFacetPresets(){return appPlansMeals()?GROUP_FACET_PRESETS:GROUP_FACET_PRESETS.filter(([key])=>key!=='rotation'&&key!=='paused')}
 function groupsFacetsOn(){return groupsFacets.presets.length>0||groupsFacets.tags.length>0}

@@ -1,4 +1,4 @@
-"""v913 (her ask 2026-12-22): the recipe filter picks presets and tags (Never cooked, Quick, Not cooked in 2+ months, Favorites, Needs tweaking,
+"""v913 (her ask 2026-12-22): the recipe filter picks presets and tags (Never cooked, Quick, Not cooked in 2+ months, Favorites, Needs adjusting,
 In rotation, Paused, every tag). Every pick must match; a 'Showing N recipes: ... Clear' line; struck funnel while on; Clear all; Back closes the
 sheet; nothing is saved. v1054 (O50): it is on the All recipes tab and narrows that list; a recipe in two groups is one row.
 Run: python3 tests/v913_groups_facet_filter_browser.py  (360px shots in /tmp/v913)"""
@@ -24,7 +24,7 @@ def run(b, name):
     fb.click(); p.wait_for_timeout(400)
     sheet = p.locator('[role=dialog][aria-label="Filter recipes"]'); assert sheet.is_visible()
     chips = sheet.locator('.ai-ingredient-chip').all_inner_texts()
-    assert chips[:7] == ['Never cooked', 'Quick (30 minutes or less)', 'Not cooked in 2+ months', 'Favorites', 'Needs tweaking', 'In rotation', 'Paused'], chips
+    assert chips[:7] == ['Never cooked', 'Quick (30 minutes or less)', 'Not cooked in 2+ months', 'Favorites', 'Needs adjusting', 'In rotation', 'Paused'], chips
     assert set(chips[7:]) >= {'Chicken', 'Spicy'}, chips
     p.screenshot(path=str(OUT / (name + '-sheet.png')))
     chip = lambda t: sheet.locator('.ai-ingredient-chip', has_text=t).first
@@ -75,7 +75,7 @@ def run(b, name):
     never = only('Never cooked'); assert 2 in never and 1 not in never, never
     assert 1 not in only('Not cooked in 2+ months')
     assert only('Favorites') == [3]
-    assert set(only('Needs tweaking')) == {4}
+    assert set(only('Needs adjusting')) == {4}
     assert only('Paused') == [50]
     rot = only('In rotation'); assert 50 not in rot and 1 in rot, rot
     assert set(only('Spicy')) == {1, 10}
