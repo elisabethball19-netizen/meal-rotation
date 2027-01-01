@@ -69,7 +69,7 @@ def run(b, base, name):
     # a typed name on Tuesday, a recipe on Friday, then the rest
     p.get_by_label('Choose a meal for Tue, Jan 5, 2027').last.click(); p.wait_for_timeout(200); shot('picker')
     sugg = ev("[...document.querySelectorAll('.plan-meal-picker .weekday-meal-choice>span:first-child')].map(e=>e.textContent)")
-    assert sugg and p.locator('.plan-meal-picker .master-category-card').count() > 3 and p.locator('.plan-meal-picker h3').inner_text() == "Choose Tuesday's meal\nJan 5, 2027" and p.locator('.weekday-suggest-open').is_visible(), sugg[:4]
+    assert sugg and p.locator('.plan-meal-picker .master-category-card').count() > 3 and p.locator('.plan-meal-picker h3').inner_text() == 'Choose dinner' and p.locator('.weekday-suggest-open').is_visible(), sugg[:4]
     assert 'Paused pie' not in sugg
     p.locator('.plan-meal-picker input').fill('Prime rib for Grandma'); p.locator('.plan-meal-picker .weekday-add-row').click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
     p.get_by_label('Choose a meal for Fri, Jan 8, 2027').first.click(); p.locator('.plan-meal-picker input').fill('ziti'); p.locator('.plan-meal-picker [data-meal-id]', has_text='Baked ziti').click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)

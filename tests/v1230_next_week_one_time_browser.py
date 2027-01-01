@@ -1,5 +1,5 @@
 """S474: a one-time meal (and a new recipe) typed in Change meal on Next week: days with a group, without one, with two groups, emptied days, trip days,
-and weeks picked by hand; cancel, Undo, Redo, reload, groceries, Start next week. Both app files at 360px.
+and weeks picked by hand; cancel, Undo, Redo, reload, Start next week. Both app files at 360px.
 Run: python3 tests/v1230_next_week_one_time_browser.py (shots in /tmp/v1230)"""
 import json, sys, threading
 from datetime import datetime, timezone

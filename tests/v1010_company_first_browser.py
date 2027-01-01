@@ -52,7 +52,7 @@ def run(b, base, name):
     base_state = ev('captureState()')
 
     listed = lambda date, **o: ev("([d,o])=>planMealSuggestions(activePlanId,d,new Set(),new Map(),o).map(m=>m.name)", [date, o])
-    def picker(date): p.get_by_label('Choose a meal for ' + date).first.click(); p.wait_for_timeout(200); out = p.locator('.plan-meal-picker .weekday-meal-choice>span:first-child').all_inner_texts(); return out
+    def picker(date): p.locator(f'[aria-label="Choose a meal for {date}"],[aria-label="Choose dinner for {date}"]').first.click(); p.wait_for_timeout(200); out = p.locator('.plan-meal-picker .weekday-meal-choice>span:first-child').all_inner_texts(); return out
     def close(n=1):
         for _ in range(n): p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(250)
     company = {LONG, 'Honey garlic pork chops'}
