@@ -108,7 +108,7 @@ def run(b, base, name):
     # 5. sick days: a new menu by hand, without days; names are needed once; used from today, asked about a planned meal; deleting brings the usual meals back
     clock(2026, 12, 25); ev("()=>{const v=readPlannedMeals();delete v.names;delete v.cook;delete v.recipes;v.plans={};localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v))}"); draw()
     usual = ev("recipePlanEntries(activePlanId).filter(e=>!e.linkedTo&&!e.servingParentId).map(e=>[e.day,e.meal.name])")
-    plan_ahead(); p.locator('.event-menu-new').click(); p.wait_for_timeout(200); assert dlg().get_by_text('Use this menu').is_disabled(); dlg().get_by_label('Save menu').click(); assert dlg().locator('.recipe-bulk-error').inner_text() == 'Give the menu a name.'
+    plan_ahead(); p.locator('.event-menu-new').click(); p.wait_for_timeout(200); assert dlg().get_by_text('Use this menu').is_hidden(); dlg().get_by_label('Save menu').click(); assert dlg().locator('.recipe-bulk-error').inner_text() == 'Give the menu a name.'
     dlg().get_by_label('Menu name').fill('camping'); dlg().get_by_label('Save menu').click(); assert 'already have a menu' in dlg().locator('.recipe-bulk-error').inner_text()
     dlg().get_by_label('Menu name').fill('Sick days'); dlg().get_by_label('Save menu').click(); assert dlg().locator('.recipe-bulk-error').inner_text() == 'Add a meal first.'
     assert not dlg().locator('.trip-recipes').is_visible(); add('chicken noodle'); add('rice porr'); add('Toast and tea', False); assert rows() == ['Chicken noodle soup', 'Rice porridge', 'Toast and tea'], rows(); shot('sick')

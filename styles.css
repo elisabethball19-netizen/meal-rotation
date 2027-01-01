@@ -2454,7 +2454,7 @@ body:has([role=dialog]) .settings-footer,body:has(.editor) .settings-footer{bott
 .plan-ahead-text{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:transparent;padding:6px 4px}
 .plan-ahead-date{font-size:12px;color:#6a7480}
 .plan-ahead-meal{font-size:calc(15px * var(--meal-text-factor, 1))}
-.plan-ahead-dialog{overflow-y:auto!important;max-height:calc(100dvh - 32px)}
+.recipe-bulk-dialog>.plan-ahead-dialog{overflow-y:auto!important;max-height:calc(100dvh - 32px)}/* S441: with the parent's name, or '.recipe-bulk-dialog>div' wins and nothing here scrolls */
 .plan-ahead-dialog .plan-ahead-form{overflow:visible;flex:none}
 .plan-ahead-dialog>.plan-ahead-section{flex:none}
 .plan-ahead-dialog>.meal-unified-actions{position:sticky;bottom:-18px;background:#fff;padding:6px 0 4px;margin-top:4px;border-top:1px solid #eceff2;z-index:2}
@@ -2462,7 +2462,7 @@ body:has([role=dialog]) .settings-footer,body:has(.editor) .settings-footer{bott
 .plan-ahead-dialog .plan-ahead-results .serving-add-row{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:10px 12px!important;border-radius:10px;border:0;background:transparent;width:100%;text-align:left;color:#242424}
 .plan-ahead-dialog .plan-ahead-results .serving-add-row small{color:#69717a;font-size:12px}
 .plan-ahead-dialog .plan-ahead-results [aria-pressed=true]{background:#ecf7f2;font-weight:600}
-.plan-ahead-dialog .master-category-card{margin-bottom:6px;border:1px solid #dde1e6;border-radius:10px;overflow:hidden}
+.plan-ahead-dialog .master-category-card{margin-bottom:6px;border:1px solid #dde1e6;border-radius:10px;overflow:clip}/* S441: hidden here stops a swipe that starts on the card */
 .plan-ahead-dialog .master-category-title{display:flex;align-items:center;width:100%;min-height:44px;padding:10px;gap:8px;border:0;border-radius:0;background:#f5f5f5;font:inherit;text-align:left;color:inherit}
 .plan-ahead-dialog .master-category-title svg{width:20px;height:20px;flex:0 0 20px;stroke:currentColor;stroke-width:2;fill:none}
 .plan-ahead-dialog .master-category-title strong{flex:1}
@@ -4176,7 +4176,7 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 body:has(.event-menus) .serving-undo-toast{z-index:36001}/* the Undo toast shows above Plan ahead */.event-menus{margin-top:4px}.menu-day-chip{flex:none;min-width:54px;box-sizing:border-box;padding:5px 7px;border-radius:8px;background:#eef3ef;color:#23303c;font-size:14px;font-weight:600;text-align:center;white-space:nowrap}
 .event-menu-rows .plan-ahead-actions{padding-left:0}.event-menu-rows .plan-span-name small{display:block;font-size:12px;color:#637080}.event-menu-rows .plan-span-name span{display:block}
 .event-menu-rows .event-menu-day-off{flex:none;color:#555}.event-menu-rows .event-menu-day-off svg{width:20px;height:20px}
-.event-menu-dialog .plan-suggest:disabled{color:#9aa3a0}.event-menu-place .schedule-days+.schedule-days{margin-top:12px}.event-menu-place .schedule-days>p{margin:0 0 2px;font-size:14px}
+.event-menu-place .schedule-days+.schedule-days{margin-top:12px}.event-menu-place .schedule-days>p{margin:0 0 2px;font-size:14px}
 .event-menu-choice-name{margin:8px 8px 2px;font-size:13px;font-weight:600;color:#637080}.event-menu-notice{margin:8px 0}.serving-search-row{display:flex;align-items:center;gap:4px}.serving-search-row .serving-add-search{flex:1;min-width:0}.serving-search-filter{flex:0 0 44px;width:44px;height:44px}.serving-add-content .groups-facet-line{margin:6px 2px 8px}.event-menu-choices .weekday-meal-choice{width:100%}
 .plan-suggest{display:flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;border:0;background:none;padding:8px 0;color:#22563c;font:inherit;font-size:15px;font-weight:650}
 .plan-span-hint{margin:0;font-size:13px}
@@ -4412,7 +4412,7 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 #list.top-summary .plan-card-recipe{align-items:flex-start}#list.top-summary .plan-card-recipe>.recipe-personal-name{align-items:flex-start}
 .plan-meal-card .plan-card-recipe>.meal-actions-toggle{top:calc(18px * var(--meal-text-factor,1) * .65);transform:translateY(-50%)}
 #list .event-day-card>.plan-span-row{align-items:start}.plan-meal-card .plan-card-recipe .week-favorite-watermark{top:calc(18px * var(--meal-text-factor,1) * .65)}.plan-card-recipe .recipe-name-with-timer{align-items:flex-start}.plan-card-recipe .recipe-list-timer{margin-top:calc(18px * var(--meal-text-factor,1) * .65 - 14px)}
-/* O61: Find freezer meals, and the line under a recipe's steps when it was opened from Smorgas Chored */
+/* O62: Find freezer meals, and the line under a recipe's steps when it was opened from Smorgas Chored */
 .freezer-dialog .freezer-row{align-items:flex-start;line-height:1.35;font-size:16px}.freezer-dialog .freezer-row input{margin-top:1px!important}.freezer-dialog .freezer-row small{display:block;margin-top:2px;font-size:13.5px}.freezer-dialog .freezer-part{margin:12px 0 0;font-size:14px}.freezer-dialog .group-ideas-kind~.group-ideas-kind{margin-top:20px}
 #recipeViewer .freezer-steps p{margin:0 0 8px;line-height:1.45}.add-to-groceries-list .group-ideas-kind{margin:14px 0 2px}.add-to-groceries-list .group-ideas-kind:first-child{margin-top:4px}#recipeViewer .cook-done-line{display:flex;align-items:flex-start;gap:10px;margin:18px 0 6px;padding:12px 0 4px;border-top:1px solid #e5e8eb;border-radius:0;font-size:calc(16px * var(--meal-text-factor,1));line-height:22px;cursor:pointer}#recipeViewer .cook-done-line input[type=checkbox]{flex:none;margin:1px 0 0;border-radius:4px!important}#recipeViewer .cook-done-line.done span{color:#9aa3a0;text-decoration:line-through}
 /* O57: the short moving picture of a page (pagevideo.js) */

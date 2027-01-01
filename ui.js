@@ -4081,7 +4081,7 @@ function openGroupsPageMenu(){
  row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
  row('<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>','Tidy up recipes',()=>openTidyRecipes());
  row('<path d="M9 3h6v3H9z"/><path d="M8 6h8l1.5 3v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V9z"/><path d="M9.5 13.5h5"/>','Find spice mixes',()=>openSpiceMixReview());/* S429: here too, not only on the Mixes group, which doesn't exist before the first mix */
- row(FREEZER_ICON,'Find freezer meals',()=>openFreezerMeals());/* O61 */
+ row(FREEZER_ICON,'Find freezer meals',()=>openFreezerMeals());/* O62 */
  row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Regroup your meals',()=>openRegroup());
  if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
  centerMoreRows(dialog.box);
@@ -5198,7 +5198,7 @@ function groceriesSettingsGroup(){
   const label=document.createElement('label'),check=document.createElement('input');label.className='settings-display-option';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=eventGroceriesOn(kind);check.onchange=()=>{try{localStorage.setItem(EVENT_GROCERIES_ON_KEY,JSON.stringify({...eventGroceriesPicks(),[kind]:check.checked}))}catch(e){}r.hidden=!check.checked;renderList({readOnly:true})};label.append(check,document.createTextNode('Offer '+EVENT_GROCERY_TITLE[kind].toLowerCase()+(kind==='trip'?' when Smorgas Chored has a trip':' when Smorgas Chored has company')));eventSwitches.push(label);group.content.append(r)}
  /* O47, S332 */group.content.append(...groceryStoresSetting(()=>{renderList({readOnly:true});const links=group.content.querySelector('.shopping-store-options');if(links){links.previousElementSibling.remove();links.remove();populateShoppingLinksSetting(group.content);decoratePreferenceSwitches(group.content)}}));
  group.content.append(...eventSwitches);
- populateAutoCleanGrocerySetting(group.content);populateShopDaySetting(group.content);/* O61 */populateShoppingLinksSetting(group.content);
+ populateAutoCleanGrocerySetting(group.content);populateShopDaySetting(group.content);/* O62 */populateShoppingLinksSetting(group.content);
  return group.details;
 }
 function deletedRecipesSettingsGroup(){
@@ -5809,7 +5809,7 @@ function groupsPageSearchBox(){
 /* v913 (her ask 2026-12-22 8:17 AM): the Meal Groups filter picks preset values and tags (not typed text). Every pick must match.
    Screen state only. groupsFacetMatch is a plain test so other pages could reuse it. */
 let groupsFacets={presets:[],tags:[]};
-const GROUP_FACET_PRESETS=[['never','Never cooked'],['quick','Quick (30 minutes or less)'],['stale','Not cooked in 2+ months'],['favorite','Favorites'],['tweak','Needs tweaking'],['rotation','In rotation'],['paused','Paused']];
+const GROUP_FACET_PRESETS=[['never','Never cooked'],['quick','Quick (30 minutes or less)'],['stale','Not cooked in 2+ months'],['favorite','Favorites'],['tweak','Needs adjusting'],['rotation','In rotation'],['paused','Paused']];
 const GROUP_FACET_STARS=[['stars4','4 stars and up'],['stars3','3 stars and up'],['unrated','Not rated yet']];/* S324: one at a time */
 function groupFacetPresets(){return appPlansMeals()?GROUP_FACET_PRESETS:GROUP_FACET_PRESETS.filter(([key])=>key!=='rotation'&&key!=='paused')}
 function groupsFacetsOn(){return groupsFacets.presets.length>0||groupsFacets.tags.length>0}
@@ -9591,7 +9591,7 @@ function openEventMenu(source,{event=null,isNew=false,onDone=()=>{},onUse=()=>{}
    return wrap};
   if(menu.byDay)for(let day=1,n=menuDayCount(menu);day<=n;day++){const mine=list.filter(i=>i.day===day);if(mine.length)for(const item of mine)rows.append(rowFor(day,item));else rows.append(rowFor(day,null))}
   else for(const item of list)rows.append(rowFor(0,item));
-  const none=!menu.items.length&&!(menu.trip.length&&isTrip());use.disabled=none;
+  const none=!menu.items.length&&!(menu.trip.length&&isTrip());use.hidden=none;
  }
  const isTrip=()=>menuIsTrip({...menu,name:name.value}),drawTrip=()=>{tripBox.hidden=!isTrip();draw()};tripBox.append(tripRecipeSection(menu.trip,()=>draw(),{staged:true,days:null,put:()=>{}}));
  name.addEventListener('input',()=>{error.textContent='';drawTrip()});
@@ -9604,7 +9604,7 @@ function openEventMenu(source,{event=null,isNew=false,onDone=()=>{},onUse=()=>{}
  remove.onclick=()=>{changeEventMenus(v=>{v.menus=eventMenus().filter(m=>m.id!==menu.id);if(Array.isArray(v.menuLinks))v.menuLinks=v.menuLinks.filter(l=>l.menu!==menu.id)});d.close();onDone();showServingUndoToast('The menu '+source.name+' is deleted',onDone)};
  use.onclick=()=>{const next=finished();if(!next)return;const today=cookingLocalDate(new Date()),length=next.byDay?Math.max(1,menuDayCount(next)):1;
   openPlanDatePopup({title:'When is '+next.name+'?',value:next.byDay?'':today,valueTo:next.byDay?'':today,range:true,min:today,taken:new Set(mealPlans.flatMap(p=>plannedMealsFor(p.id).map(x=>x.date))),onPick:async(from,to)=>{/* one tap on the first day of a menu by day takes all its days */if(next.byDay&&from===to&&length>1)to=shiftPlanDate(from,Math.min(length,PLAN_SPAN_MAX)-1);if(await useEventMenu(next,from,to,dirty(next)?v=>store(v,next):null)){d.close();onUse()}}})};
- actions.append(save,remove,cancel);form.append(name,byDayRow,rows,add,tripBox,use,error);d.panel.append(form,actions);decoratePreferenceSwitches(byDayRow);drawTrip();return d;
+ actions.append(save,remove,cancel);use.classList.add('event-menu-use');/* S441: first, in sight however long the menu is */form.append(use,name,byDayRow,rows,add,tripBox,error);d.panel.append(form,actions);decoratePreferenceSwitches(byDayRow);drawTrip();return d;
 }
 // 'menu', 'keep', or null when the window is closed.
 function askMenuOrPlanned(title,use,keep){

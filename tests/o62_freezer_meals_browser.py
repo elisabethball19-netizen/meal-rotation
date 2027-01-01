@@ -1,12 +1,12 @@
-"""O61 (Elisabeth 2026-12-31): freezer meals and spice mixes shared with Smorgas Chored. Both app files: Find freezer meals (three kinds, in rotation first, what is left out), one
+"""O62 (Elisabeth 2026-12-31): freezer meals and spice mixes shared with Smorgas Chored. Both app files: Find freezer meals (three kinds, in rotation first, what is left out), one
 Undo and Redo, unticking, steps the person edited, the freezer steps above Notes (first when opened from the task), 'Mark as made in Smorgas Chored' and when it is gone, a mix as
 Made it and back, the Shopping List's offer with its X and Undo, Settings > Groceries > Shopping day, the hand-off itself. Made-up recipes only.
-Run: python3 tests/o61_freezer_meals_browser.py [index.html|meal-rotation-test.html]  (360px shots in /tmp/o61)"""
+Run: python3 tests/o62_freezer_meals_browser.py [index.html|meal-rotation-test.html]  (360px shots in /tmp/o62)"""
 import sys, json; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += r'''window.o61={run:code=>eval(code)};'''
-OUT = Path('/tmp/o61'); OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.o62={run:code=>eval(code)};'''
+OUT = Path('/tmp/o62'); OUT.mkdir(parents=True, exist_ok=True)
 SEED = r'''(()=>{const base=JSON.parse(JSON.stringify(meals[0]));let n=9000;const mk=(name,cat,rot,ing,steps,x={})=>({...JSON.parse(JSON.stringify(base)),id:++n,name,cat,rotation:!!rot,recipeStatus:rot?'rotation':'up-next',labels:[],ingredients:ing,instructions:steps.map(text=>({type:'step',text})),linkGroup:'',linkedMealIds:[],serveWithEntriesV1:[],simpleSides:[],makeAheadTasks:[],notes:'',...x});
 const mix=(name,tsp,stock)=>mk(name,'Mixes',0,['2 tbsp chili powder','1 tbsp cumin','1 tbsp paprika'],['Use about 1 tbsp.'],{spiceMix:{version:1,source:'recipe:9001',sourceName:'Turkey chili',lines:['2 tbsp chili powder','1 tbsp cumin','1 tbsp paprika'],...(stock?{stock}:{})}});
 cats=['Soup','Easy','Tacos','Sides','Mixes'];for(const c of cats)groupIdentity(c,true);const v=JSON.parse(localStorage.getItem(GROUP_ROTATION_KEY)||'{}');for(const c of ['Sides','Mixes'])v[groupIdentity(c)]=false;localStorage.setItem(GROUP_ROTATION_KEY,JSON.stringify(v));
@@ -23,7 +23,7 @@ weekdayMealOverrides={};persist();saveActiveMealPlan();history.length=0;cookShar
 
 def run(b, name):
     c, p, errors, prefix = sb.open_page(b, name, 360, 740); wait = p.wait_for_timeout; test = 'test' in name
-    ev = lambda code: p.evaluate('c=>o61.run(c)', code.replace('localStorage', 'testStorage') if test else code)
+    ev = lambda code: p.evaluate('c=>o62.run(c)', code.replace('localStorage', 'testStorage') if test else code)
     shot = lambda label: p.screenshot(path=str(OUT / (name.split('.')[0] + '-' + label + '.png')))
     meal = lambda n: ev("(m=>m&&({id:String(m.id),labels:m.labels,notes:m.freezerNotes||'',line:m.freezerLine||'',stock:m.spiceMix?.stock||null}))(meals.find(m=>m.name===%s))" % json.dumps(n))
     share = lambda: ev("(()=>{cookShareLast=null;writeCookShare();return JSON.parse(localStorage.getItem(COOK_SHARE_KEY))})()")
@@ -83,7 +83,7 @@ def run(b, name):
     for t in turns: t['date'] = '2026-11-15'
     picks(turns); wait(200); ev("renderList({readOnly:true})"); assert not n.count(), 'not after the day'
     # ---- Shopping day
-    ev("(()=>{const g=groceriesSettingsGroup();g.open=true;g.id='o61set';document.body.append(g)})()"); r = p.locator('#o61set .settings-shop-day'); r.scroll_into_view_if_needed(); assert 'First day of my week' in r.inner_text(); r.evaluate('e=>e.click()'); wait(300); p.locator('.setup-pick', has_text='Saturday').click(); wait(300); assert 'Saturday' in r.inner_text() and share()['shopDay'] == 'Saturday'; ev("document.getElementById('o61set').remove()")
+    ev("(()=>{const g=groceriesSettingsGroup();g.open=true;g.id='o62set';document.body.append(g)})()"); r = p.locator('#o62set .settings-shop-day'); r.scroll_into_view_if_needed(); assert 'First day of my week' in r.inner_text(); r.evaluate('e=>e.click()'); wait(300); p.locator('.setup-pick', has_text='Saturday').click(); wait(300); assert 'Saturday' in r.inner_text() and share()['shopDay'] == 'Saturday'; ev("document.getElementById('o62set').remove()")
     # ---- kept through a backup, and erased with everything
     assert ev("JSON.parse(captureState()).meals.find(m=>m.name.startsWith('Beef')).freezerNotes") == stew['notes']
     ev("meals=meals.filter(m=>m.spiceMix);renderList();openFreezerMeals()"); wait(200); assert 'No freezer meals found' in d.inner_text() and not save.count(); p.go_back(); wait(300); assert not d.count()

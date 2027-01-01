@@ -1,4 +1,4 @@
-/* O61 (Elisabeth 2026-12-31): freezer meals and spice mixes across Smorgas Board and Smorgas Chored.
+/* O62 (Elisabeth 2026-12-31): freezer meals and spice mixes across Smorgas Board and Smorgas Chored.
    1. Recipes > three dots > Find freezer meals: looks through the saved recipes on the phone (no AI) for what freezes well, in three kinds. A ticked one gets the tag
       Freezer-friendly and short freezer steps (meal.freezerNotes, plain text, above Notes; meal.freezerLine, the few words shown under its name in Smorgas Chored).
    2. Smorgas Chored's 'Make freezer meals' or 'Make spice mixes' task lets the person choose from them. This app writes 'sharedHandoffV1:freezerAndMixes'
