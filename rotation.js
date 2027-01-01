@@ -1282,7 +1282,7 @@ function openHelpModal(){
    ...live('.master-sort-recipes','Sort','Put the list in another order, like shortest first.'),
    ...live('.master-filter-groups','Filter','Show only some of your recipes, like favorites or quick ones.'),
    ...live('.master-edit-groups','Edit groups','Add, rename, move or delete a group.'),
-   ...live('.master-layout-toggle','More',recipesTab()==='notes'?'Bring back deleted ready-made notes.':'Reorder your groups, tidy up recipes or see suggested groups.')]],
+   ...live('.master-layout-toggle','More',recipesTab()==='notes'?'Bring back deleted ready-made notes.':'Reorder your groups, tidy up recipes or regroup your meals.')]],
   ['Tabs',[bold('Groups'),' has your recipes in their meal groups. ',bold('All recipes'),' has every recipe in one list that you can sort and filter. ',bold('Kitchen notes'),' has lists you look up while cooking.']],
   ['Tap a group',plans?['Tap a group’s name to see its meals. The app plans the ones under ',bold('In rotation'),'. The ones under ',bold('Paused'),' are saved, but not planned.']:'Tap a group’s name to see its meals. Pinned meals come first.'],
   ['Edit with a hold','Hold a meal, a group’s name or a note, then let go, to edit it.'],
