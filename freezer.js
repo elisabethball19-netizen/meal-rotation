@@ -184,7 +184,10 @@ function openCookGroceries(turn,recipes,refresh){
 }
 /* ---- Settings > Groceries > Shopping day ---- */
 function shopDay(){try{const day=localStorage.getItem(SHOP_DAY_KEY);return weekdays.includes(day)?day:''}catch(e){return ''}}
+/* Only once Smorgas Chored has been opened on this phone: alone here the setting would do nothing. */
+function choredInUse(){try{return [TASK_CALENDAR_KEY,COOK_PICKS_KEY].some(k=>localStorage.getItem(k)!==null)}catch(e){return false}}
 function populateShopDaySetting(parent){
+ if(!choredInUse())return;
  const row=document.createElement('button'),copy=document.createElement('span'),text=document.createElement('span'),help=document.createElement('small'),note=document.createElement('small');row.type='button';row.className='settings-display-option settings-swipe-option settings-shop-day';copy.className='settings-display-option-copy';text.textContent='Shopping day';help.className=note.className='settings-display-option-help';
  const choices=[['','First day of my week'],...orderedDays().map(d=>[d,d])],draw=()=>{help.textContent=choices.find(([k])=>k===shopDay())[1];help.insertAdjacentHTML('beforeend','<svg class="settings-swipe-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>')};
  note.textContent='Smorgas Chored asks about freezer meals and spice mixes the day before. In a week with a groceries task there, that task’s day counts.';draw();copy.append(text,help,note);row.append(copy);

@@ -82,7 +82,8 @@ def run(b, name):
     turns[0]['picks'].append(P(meal('Lemon garlic chicken thighs')['id'])); picks(turns); wait(300); assert n.count() == 2 and 'Lemon garlic' in n.nth(0).inner_text() + n.nth(1).inner_text() and 'Turkey chili' not in n.nth(0).inner_text(), 'only what was added since'
     for t in turns: t['date'] = '2026-11-15'
     picks(turns); wait(200); ev("renderList({readOnly:true})"); assert not n.count(), 'not after the day'
-    # ---- Shopping day
+    # ---- Shopping day, only with Smorgas Chored in use
+    assert ev("(()=>{const own=[TASK_CALENDAR_KEY,COOK_PICKS_KEY].map(k=>[k,localStorage.getItem(k)]);own.forEach(([k])=>localStorage.removeItem(k));const n=()=>{const d=document.createElement('div');populateShopDaySetting(d);return d.children.length},off=n();localStorage.setItem(TASK_CALENDAR_KEY,'{}');const on=n();localStorage.removeItem(TASK_CALENDAR_KEY);own.forEach(([k,v])=>v!==null&&localStorage.setItem(k,v));return [off,on]})()") == [0, 1], 'hidden without Smorgas Chored'
     ev("(()=>{const g=groceriesSettingsGroup();g.open=true;g.id='o62set';document.body.append(g)})()"); r = p.locator('#o62set .settings-shop-day'); r.scroll_into_view_if_needed(); assert 'First day of my week' in r.inner_text(); r.evaluate('e=>e.click()'); wait(300); p.locator('.setup-pick', has_text='Saturday').click(); wait(300); assert 'Saturday' in r.inner_text() and share()['shopDay'] == 'Saturday'; ev("document.getElementById('o62set').remove()")
     # ---- kept through a backup, and erased with everything
     assert ev("JSON.parse(captureState()).meals.find(m=>m.name.startsWith('Beef')).freezerNotes") == stew['notes']
