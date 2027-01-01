@@ -60,13 +60,13 @@ def run(browser, name):
     assert title == ['More grocery options'], title  # v1042: the + floats at the bottom right: tips and Import a list left the title row
     # S387: Show tips is the first row in Help, muted until a Groceries tip is closed
     p.locator('#help').click(); p.wait_for_timeout(300)
-    assert p.locator('.help-tips-row').is_disabled(); p.locator('[aria-label=Close]').last.click(); p.wait_for_timeout(400)
+    assert p.locator('.help-tips-row:not(.help-video-row)').is_disabled(); p.locator('[aria-label=Close]').last.click(); p.wait_for_timeout(400)
     tipx = p.locator('#list').get_by_role('button', name='Hide this tip').first
     assert tipx.count() == 1, 'the Groceries tip is shown'
     if tipx.count():
         tipx.click(); p.wait_for_timeout(400)
         p.locator('#help').click(); p.wait_for_timeout(300)
-        p.screenshot(path=str(OUT / (tag + '-menu-tips.png'))); p.locator('.help-tips-row').click(); p.wait_for_timeout(500)
+        p.screenshot(path=str(OUT / (tag + '-menu-tips.png'))); p.locator('.help-tips-row:not(.help-video-row)').click(); p.wait_for_timeout(500)
         assert p.locator('#list').get_by_role('button', name='Hide this tip').count() >= 1, 'tip back'
     # v864: the + pop-up holds Import a list (not when editing an item)
     p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
@@ -150,6 +150,31 @@ def run(browser, name):
     p.locator('.grocery-import-dialog').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
     p.reload(); p.wait_for_timeout(2500); assert p.locator('.grocery-import-dialog').count() == 0, 'only once'
     ev('o31.pending(4*36e5)'); p.reload(); p.wait_for_timeout(2500); assert p.locator('.grocery-import-dialog').count() == 0, 'an old wait is ignored'
+    # S456: the box has shown (the app flashed before her AI opened), then the phone closes the app: the box comes back, also with what was pasted
+    ev('o31.groc()'); p.wait_for_timeout(300)
+    d = open_import(p); assert d.count() == 1
+    p.reload(); p.wait_for_timeout(2500); d = p.locator('.grocery-import-dialog')
+    assert d.count() == 1 and ev('o31.onGroc()'), 'the box is back after the phone closed the app'
+    d.locator('textarea').fill('ube\noat milk'); d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(400)
+    p.reload(); p.wait_for_timeout(2500)
+    assert d.count() == 1 and d.locator('textarea').input_value() == 'ube\noat milk', 'pasted text kept'
+    p.screenshot(path=str(OUT / (tag + '-box-back.png')))
+    d.get_by_role('button', name='Review list').click(); p.wait_for_timeout(400)
+    p.locator('.add-to-groceries-dialog').get_by_role('button', name='Add to shopping list').click(); p.wait_for_timeout(600)
+    assert d.count() == 0 and [i[0] for i in ev('o31.items()')[-2:]] == ['ube', 'oat milk'], ev('o31.items()')
+    p.reload(); p.wait_for_timeout(2500); assert d.count() == 0, 'added: not asked again'
+    for how in ['back', 'outside']:
+        ev('o31.groc()'); p.wait_for_timeout(300); d = open_import(p); assert d.count() == 1
+        p.go_back() if how == 'back' else p.mouse.click(5, 5); p.wait_for_timeout(400); assert d.count() == 0, how
+        p.reload(); p.wait_for_timeout(2500); assert d.count() == 0, how + ' ends the wait'
+    # S456: several lines pasted in Add grocery item open in Import a list; one line is pasted as usual
+    ev('o31.groc()'); p.wait_for_timeout(300); p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
+    paste = '(e,t)=>{const c=new DataTransfer();c.setData("text/plain",t);return e.dispatchEvent(new ClipboardEvent("paste",{clipboardData:c,bubbles:true,cancelable:true}))}'
+    f = p.locator('.manual-grocery-field')
+    assert f.evaluate(paste, 'eggs\n') is True and d.count() == 0, 'one line: as usual'
+    f.evaluate(paste, 'eggs\nrice'); p.wait_for_timeout(600)
+    assert p.locator('[role=dialog][aria-label="Add grocery item"]').count() == 0 and d.count() == 1 and d.locator('textarea').input_value() == 'eggs\nrice'
+    p.go_back(); p.wait_for_timeout(400); assert d.count() == 0 and ev('o31.onGroc()'), 'Back closes only the box'
     # v867: the closable tip in the + pop-up, back with Show tips
     ev('o31.groc()'); p.wait_for_timeout(500)
     p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
@@ -159,7 +184,7 @@ def run(browser, name):
     p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
     p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     assert tip.count() == 0, 'stays closed'; p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
-    p.locator('#help').click(); p.wait_for_timeout(300); p.locator('.help-tips-row').click(); p.wait_for_timeout(500)
+    p.locator('#help').click(); p.wait_for_timeout(300); p.locator('.help-tips-row:not(.help-video-row)').click(); p.wait_for_timeout(500)
     p.locator('.grocery-add-manual').click(); p.wait_for_timeout(400)
     assert tip.count() == 1, 'Show tips brings it back'; p.locator('[role=dialog][aria-label="Add grocery item"]').get_by_role('button', name='Cancel').click()
     assert not errors, errors
@@ -169,6 +194,6 @@ def run(browser, name):
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
-    for n in ['index.html', 'meal-rotation-test.html']:
+    for n in sys.argv[1:] or ['index.html', 'meal-rotation-test.html']:
         run(b, n)
     b.close()
