@@ -86,10 +86,8 @@ def run(b, base, name):
     ev("()=>document.getElementById('undo').click()"); settle(); assert ['Tahoe', 'trip', '2027-01-14', '2027-01-17'] in tasks() and ['Tahoe', 'trip', '2027-01-14', '2027-01-17'] in board(), ('Undo here is followed there', tasks(), board())
     # Undo there of its own change, and of an event just added, here and there
     edit('Tahoe', {'endDate': '2027-01-16'}); assert ['Tahoe', 'trip', '2027-01-14', '2027-01-16'] in board(); t.evaluate('()=>undoChange()'); settle(); assert ['Tahoe', 'trip', '2027-01-14', '2027-01-17'] in board() and ['Tahoe', 'trip', '2027-01-14', '2027-01-17'] in tasks(), (board(), tasks())
-    add({'kind': 'trip', 'name': 'Slip', 'date': '2027-04-01', 'endDate': '2027-04-01'}); assert [x for x in board() if x[0] == 'Slip']; t.evaluate('()=>undoChange()'); settle(); settle(); assert not [x for x in tasks() if x[0] == 'Slip'], 'an added event she takes back does not return'
-    ev("()=>{const n=planNamesFor();delete n['2027-04-01'];savePlannedMeals(activePlanId,plannedMealsFor(),n)}"); settle(); assert not [x for x in board() + tasks() if x[0] == 'Slip']
-    own(['2027-04-05'], 'Slip two trip', 'trip'); assert [x for x in tasks() if x[0] == 'Slip two trip']; ev("()=>document.getElementById('undo').click()"); settle(); settle(); assert not [x for x in board() if x[0] == 'Slip two trip'], board()
-    t.evaluate("()=>commitChange('x',d=>removeEvents(d,d.events.filter(e=>e.name.startsWith('Slip')).map(e=>e.id)))"); settle()
+    add({'kind': 'trip', 'name': 'Slip', 'date': '2027-04-01', 'endDate': '2027-04-01'}); assert [x for x in board() if x[0] == 'Slip']; t.evaluate('()=>undoChange()'); settle(); settle(); assert not [x for x in tasks() + board() if x[0] == 'Slip'], 'an added event she takes back leaves both apps (S466)'
+    own(['2027-04-05'], 'Slip two trip', 'trip'); assert [x for x in tasks() if x[0] == 'Slip two trip']; ev("()=>document.getElementById('undo').click()"); settle(); settle(); assert not [x for x in board() + tasks() if x[0] == 'Slip two trip'], (board(), tasks())
     # the kind, and back
     edit('Tahoe', {'kind': 'company'}); assert ['Tahoe', 'company', '2027-01-14', '2027-01-17'] in board(), board(); edit('Tahoe', {'kind': 'trip'})
     # overlapping: the days another event has stay there, and the real dates are not touched

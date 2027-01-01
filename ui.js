@@ -9559,6 +9559,13 @@ function trackSharedEvents(planId,kind){
  if(kind?.was&&kind.name&&kind.on){const e=list.find(e=>e.plan===String(planId)&&sharedFits(e,kind.was));if(e){e.name=kind.name;e.from=e.to=kind.on}}
  const groups=sharedEventGroups();keepSharedEntries(list.filter(e=>{const g=groups.find(g=>g.plan===e.plan&&sharedFits(e,g))||groups.find(g=>sharedFits(e,g));if(g){Object.assign(e,{plan:g.plan,from:g.from,to:g.to});return true}if(e.to>=today)gone.push({id:e.id,task:e.task||null,both:sharedDeleteBoth,on:e.full?.end>e.to?e.full.end:e.to,at:Date.now()});return false}),gone);
 }
+/* S466: Undo of an event just added, or Redo of a deletion, takes it off in Smorgas Chored too, if the event there came from this one. was: the shared entries before the step. */
+function trackSharedUndo(was){
+ const h=sharedTaskList();if(!h)return;const v=readPlannedMeals(),today=cookingLocalDate(new Date()),groups=sharedEventGroups(),gone=[...(v.gone||[])];let changed=false;
+ for(const e of was){if(e.to<today||(v.shared||[]).some(x=>x.id===e.id)||groups.some(g=>sharedFits(e,g)))continue;const at=gone.findIndex(g=>g.id===e.id),there=h.events.find(x=>x?.id===e.task||x?.board===e.id);
+  if(at>=0)gone[at]={...gone[at],at:Date.now()};else if(there?.base)gone.push({id:e.id,task:there.id,both:true,on:e.full?.end>e.to?e.full.end:e.to,at:Date.now()});else continue;changed=true}
+ if(changed){v.gone=gone;storePlannedRecord(v)}
+}
 // The same event under another name, or a day longer or shorter: a word in common, or the same kind on mostly the same days.
 function sameSharedEvent(a,b){
  if(a.start>b.end||a.end<b.start||a.kind!==b.kind&&a.kind!=='other')return 0;const length=(x,y)=>Math.round((Date.parse(y)-Date.parse(x))/864e5)+1;
