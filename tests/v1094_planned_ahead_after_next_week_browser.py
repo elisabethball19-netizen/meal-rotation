@@ -70,8 +70,18 @@ def run(b, base, name):
     # the first day after next week, a recipe and a typed one, are on the card, on This week and on Next week
     one('Jan 4', 'baked ziti'); one('Jan 6', 'Roast night', True); want = [['Planned ahead', '', 'true', ['Baked ziti', 'Roast night']]]; assert cards() == want, cards()
     ev('()=>{rotationWeekOffset=1;renderList()}'); assert cards() == want; ev('()=>{rotationWeekOffset=0;renderList()}'); shot('card')
-    # all of them are listed in the Plan ahead window
-    openit(); assert p.locator('.plan-ahead-row .plan-ahead-meal').all_inner_texts() == ['Soup night', 'Ham dinner', 'Shrimp tacos', 'Honey garlic pork chops', 'Baked ziti', 'Roast night']; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300)
+    # S438: the Plan ahead window lists only the ones after next week too; closing it, with X or the check, keeps every plan
+    listed = lambda: p.locator('.plan-ahead-row .plan-ahead-meal').all_inner_texts()
+    had = plans(); assert len(had) == 6; openit(); assert listed() == ['Baked ziti', 'Roast night'], listed(); shot('list')
+    heads = ev("[...document.querySelectorAll('.plan-ahead-dialog h4')].filter(h=>h.offsetParent&&h.textContent!=='Suggestions').map(h=>{const c=getComputedStyle(h);return [h.textContent,c.fontSize,c.fontWeight,c.color,c.textTransform,h.getBoundingClientRect().left]})"); assert [h[0] for h in heads] == ['Saved menus', 'Planned'] and heads[0][1:] == heads[1][1:], heads
+    save(); assert plans() == had
+    # one added with + for a day of next week shows in the list until it is saved
+    openit(); field('Jan 1'); p.get_by_label('Search recipes to plan').fill('lemon'); p.locator('.plan-ahead-choice').first.click(); p.locator('.plan-ahead-add').click(); p.wait_for_timeout(200); assert len(listed()) == 3, listed(); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300)
+    assert plans() == had
+    # each can be changed, emptied or put back on its day; a day changed there doesn't bring its old plan back into the list
+    acts = lambda w, d: (ev('w=>{rotationWeekOffset=w;renderList()}', w), p.wait_for_timeout(200), print('   ', d, ev("d=>{const c=[...document.querySelectorAll('#list .plan-meal-card,#list .meal')].find(x=>x.innerText.toUpperCase().includes(d));c?.querySelector('.right-chevron,[aria-expanded]')?.click();return c?[...document.querySelectorAll('#list button')].map(b=>b.getAttribute('aria-label')||b.textContent).filter(x=>/^(Edit|Change|Groceries|Empty|Restore|Scale|Reschedule|Choose)/.test(x)).join(' / '):'no card'}", d)))
+    acts(0, 'SOUP NIGHT'); acts(1, 'HAM DINNER'); acts(1, 'SHRIMP TACOS'); ev('()=>{rotationWeekOffset=0;renderList()}')
+    openit(); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300)
     # an event keeps its days in next week on its card
     openit(); field('Dec 28 to 29'); nf().fill('Cousins'); choose('2026-12-28', 'lemon pea'); save(); assert cards()[0][0] == 'Cousins' and len(cards()[0][3]) == 2 and cards()[1:] == want, cards()
     # moving a planned meal: change it on its day, empty the day, delete it: never a card for next week

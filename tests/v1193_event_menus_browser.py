@@ -49,7 +49,7 @@ def run(b, base, name):
         p.locator('.event-menu-dialog').get_by_text('Add a meal', exact=True).click(); pick(text, recipe)
     def pick(text, recipe=True):
         p.locator('.serving-add-dialog .serving-add-search').fill(text); p.wait_for_timeout(150)
-        (p.locator('.serving-add-dialog .serving-add-row[data-meal-id]').first if recipe else p.locator('.serving-add-dialog .serving-add-simple').first).click()
+        (p.locator('.serving-add-dialog .serving-add-row[data-meal-id], .serving-add-dialog .serving-tick-row').first if recipe else p.locator('.serving-add-dialog .serving-add-simple').first).click()
         p.locator('.serving-add-dialog .meal-unified-actions button').first.click(); p.wait_for_timeout(250)
     def dates(first, last=None):
         pop = p.locator('.plan-date-popup')
@@ -142,6 +142,45 @@ def run(b, base, name):
     ev("()=>{const n={};n['2026-12-26']=n['2026-12-27']='Visit from Aunt May';savePlannedMeals(activePlanId,[],n,[],{name:'Visit from Aunt May',kind:'company',on:'2026-12-27'})}"); had = [x[1] for x in week() if x[0] in ('Saturday', 'Sunday')]
     clock(2026, 12, 28); ev("()=>{advanceMealPlanWeek();renderList()}"); p.wait_for_timeout(300); assert note() == ['Save the meals from Visit from Aunt May as a menu for next time?'], note()
     p.get_by_label('Save Visit from Aunt May as a menu').click(); p.wait_for_timeout(200); assert [i['name'] for i in menus()[-1]['items']] == had, (menus()[-1], had)
+
+    # 8b. S439: a planned meal changed on its day, in a week that ended before menus kept their days: the menu has what the day showed, not the first plan
+    def trip(cooks):
+        ev("()=>{const v=readPlannedMeals();for(const k of ['menuDays','menuAsked','menus','names','kinds','cook'])delete v[k];v.plans={};storePlannedRecord(v)}")
+        put([['2026-12-29', 902], ['2026-12-30', 0], ['2026-12-31', 903], ['2027-01-01', 'Pizza night']], 'Idaho', 'trip', cooks)
+        draw(); card = p.locator('.plan-meal-card[data-date="2026-12-29"]', has_text='Campfire chili'); card.locator('.meal-actions-toggle').click(); p.wait_for_timeout(300); card.get_by_role('button', name='Change meal').first.click(); p.wait_for_timeout(300)
+        p.locator('.weekday-meal-picker input[type=search]').fill('shrimp'); p.wait_for_timeout(200); p.locator('.weekday-meal-picker .weekday-meal-choice', has_text='Shrimp tacos').first.click(); p.locator('.weekday-meal-picker .meal-unified-actions button').first.click(); p.wait_for_timeout(300)
+        for _ in range(2):
+            if p.locator('[role=dialog]').count(): p.keyboard.press('Escape'); p.wait_for_timeout(150)
+        assert [x[1] for x in week() if x[0] == 'Tuesday'] == ['Shrimp tacos'], week()
+    draft = lambda: ev("()=>{const e=endedEvents().find(x=>x.name==='Idaho');return e&&eventMenuDraft(e).items.map(i=>[i.day,i.name])}")
+    for cooks in (False, True):
+        state = ev('captureState()'); rec = ev("localStorage.getItem(PLANNED_MEALS_KEY)"); back = ev("localStorage.getItem('mealRotationLastRotationBeforeV1')")
+        trip(cooks); assert ['2026-12-29', 'Campfire chili'] in planned(), planned()
+        clock(2027, 1, 4); ev("()=>{advanceMealPlanWeek();renderList()}"); p.wait_for_timeout(200)
+        want = draft(); assert [1, 'Shrimp tacos'] in want and [4, 'Pizza night'] in want and [3, 'Chicken noodle soup'] in want and 'Campfire chili' not in str(want), want
+        ev("()=>{const v=readPlannedMeals();delete v.menuDays;storePlannedRecord(v)}"); assert draft() == want, (draft(), want)  # as for a week that ended before v1193: read from the Rotate back copy
+        clock(2027, 1, 11); ev("()=>{advanceMealPlanWeek();renderList()}"); assert draft() == want, (draft(), want)  # and kept when one more week ends
+        ev("([s,r,b])=>{restoreState(JSON.parse(s));localStorage.setItem(PLANNED_MEALS_KEY,r);b===null?localStorage.removeItem('mealRotationLastRotationBeforeV1'):localStorage.setItem('mealRotationLastRotationBeforeV1',b);persist();renderList()}", [state, rec, back]); clock(2026, 12, 28)
+    # a meal left unticked in Start next week wasn't cooked, so it isn't in the menu
+    trip(True); clock(2027, 1, 4)
+    ev("()=>{const plan=mealPlans[0],all=rotationSelectionEntries(plan).filter(e=>rotationSelectable(e,plan));advanceMealPlanWeek(new Set(all.filter(e=>e.day!=='Tuesday').map(e=>weekdaySlotKey(e.day,e.cat))));renderList()}"); got = draft(); assert 'Shrimp' not in str(got) and [3, 'Chicken noodle soup'] in got, got
+    ev("()=>{const v=readPlannedMeals();delete v.menuDays;storePlannedRecord(v)}"); assert draft() == got, (draft(), got)
+    ev("([s,r])=>{restoreState(JSON.parse(s));localStorage.setItem(PLANNED_MEALS_KEY,r);persist();renderList()}", [state, rec]); clock(2026, 12, 28)
+
+    # 8c. S440: the filter of All recipes in Add a meal, also for paused and ungrouped recipes, and several at once
+    ev("()=>{meals.push({...JSON.parse(JSON.stringify(meals.find(m=>m.id===902))),id:904,name:'Rice porridge'});for(const [id,x]of [[903,{}],[904,{rotation:false,recipeStatus:'up-next'}],[906,{cat:''}]])Object.assign(meals.find(m=>m.id===id),{labels:['sick'],...x});groupsFacets={presets:[],tags:[]};persist();renderList()}")
+    D = p.locator('.serving-add-dialog'); ticks = lambda: D.locator('.serving-tick-row').all_inner_texts(); flt = lambda: p.locator('.groups-facet-dialog')
+    plan_ahead(); p.locator('.event-menu-new').click(); p.wait_for_timeout(200); dlg().get_by_label('Menu name').fill('Sick week'); dlg().get_by_text('Add a meal', exact=True).click(); p.wait_for_timeout(200); shot('add-meal')
+    D.get_by_label('Filter recipes').click(); p.wait_for_timeout(250); flt().get_by_text('sick', exact=True).click(); shot('add-filter'); flt().get_by_label('Apply filter').click(); p.wait_for_timeout(250)
+    assert [' / '.join(t.split('\n')) for t in ticks()] == ['Banana bread / Unassigned', 'Chicken noodle soup / Slow Cooker / Soup', 'Rice porridge / Quick Pasta · Paused'], ticks(); assert ev('groupsFacetsOn()') is False
+    for i in (1, 2): D.locator('.serving-tick-row input').nth(i).check()
+    shot('add-filtered'); assert 'Showing 3 recipes: sick.' in D.inner_text(); D.locator('.serving-add-search').fill('chili'); p.wait_for_timeout(150); assert ticks() == [], ticks(); D.locator('.serving-add-search').fill('porr'); p.wait_for_timeout(150); assert len(ticks()) == 1
+    D.locator('.serving-add-search').fill(''); D.get_by_label('Turn off filter').click(); p.wait_for_timeout(150); assert D.locator('.master-category-card').count() > 1 and not D.locator('.groups-facet-line').count()
+    D.locator('.meal-unified-actions button').first.click(); p.wait_for_timeout(300); assert rows() == ['Chicken noodle soup', 'Rice porridge'], rows(); shot('added')
+    dlg().get_by_text('Give each meal a day').click(); dlg().get_by_text('Add a meal', exact=True).click(); p.wait_for_timeout(200); D.get_by_label('Filter recipes').click(); p.wait_for_timeout(200); flt().get_by_text('sick', exact=True).click(); flt().get_by_label('Close without filtering').click(); p.wait_for_timeout(200); assert not D.locator('.groups-facet-line').count()
+    D.locator('.serving-add-search').fill('chili'); p.wait_for_timeout(150); D.locator('.serving-tick-row input').first.check(); D.locator('.serving-add-search').fill('shrimp'); p.wait_for_timeout(150); D.locator('.serving-tick-row input').first.check(); D.locator('.meal-unified-actions button').first.click(); p.wait_for_timeout(300)
+    assert rows() == ['Day 1 Chicken noodle soup', 'Day 2 Rice porridge', 'Day 3 Campfire chili', 'Day 4 Shrimp tacos'], rows()
+    dlg().get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
 
     # 9. Dinner and Lunch: a menu holds both and puts each back in its own meal, as one Undo step
     ev("()=>{const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';mealPlans.push(c);showMealPlanTabs=true;renderList()}"); p.wait_for_timeout(200)
