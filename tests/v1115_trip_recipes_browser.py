@@ -96,17 +96,17 @@ def run(b, base, name):
         for line in text.split('\n'): p.get_by_label('New side ingredient').fill(line); p.locator('.simple-side-groceries').get_by_text('Add', exact=True).click()
         p.locator('.simple-side-groceries').get_by_label('Save', exact=True).click()
     findr = lambda t, save='Add recipe': (p.locator('.serving-add-dialog .serving-add-search').fill(t), p.locator('.serving-add-dialog .serving-add-simple' if 'typed' in t else '.serving-add-dialog .serving-add-row[data-meal-id]').first.click(), p.locator('.serving-add-dialog').get_by_label(save, exact=True).click(), p.wait_for_timeout(300))
-    pickr = lambda t: (findr(t), p.wait_for_timeout(300), p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(), p.wait_for_timeout(300))
+    pickr = lambda t: (findr(t), p.wait_for_timeout(300), p.locator('.trip-day-choice').get_by_label('Save', exact=True).click() if p.locator('.trip-day-choice').count() else None, p.wait_for_timeout(300))
     addrow = lambda scope: p.locator(scope + ' .trip-recipe-add').click()
     manual = lambda: ev("()=>manualGroceryItems().map(i=>[i.text,i.recipeName||''])")
     shop = lambda on: (p.locator(f"#mealBottomNav [data-destination={'grocery' if on else 'top'}]").click(), p.wait_for_timeout(500))
     ev("()=>{meals.find(m=>m.id===902).name='Banana bread';meals.find(m=>m.id===902).ingredients=['3 bananas','2 cups flour','Topping:','1 tsp cinnamon'];persist();renderList()}")
     # added while the trip is made, meals off: nothing on the page but the card that holds it; X in the window saves nothing
-    openit(); field('Dec 26 to 27'); nf().fill('Idaho'); assert p.locator('.plan-ahead-dialog .trip-recipes').count() == 1 and not p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); pick('trip'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible()
+    openit(); field('Dec 26 to 27'); nf().fill('Idaho'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); nf().fill(''); assert not p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); nf().fill('Idaho'); pick('trip'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible()
     addrow('.plan-ahead-dialog'); shot('picker'); pickr('banana'); shot('window'); w = p.locator('.plan-ahead-dialog .trip-recipes')
     # S375, in the window: the same row and actions; X takes it off
     w.get_by_label('Actions for Banana bread').click(); p.wait_for_timeout(300); shot('window-open'); assert w.locator('.side-action-grid button').all_inner_texts() == ['Groceries', 'Reschedule'], w.locator('.side-action-grid button').all_inner_texts()
-    w.get_by_label('Take Banana bread off the trip').click(); p.wait_for_timeout(200); assert w.locator('.inline-side-name').count() == 0; addrow('.plan-ahead-dialog'); pickr('banana'); assert w.locator('.inline-side-name').all_inner_texts() == ['Banana bread']
+    w.get_by_label('Remove Banana bread').click(); p.wait_for_timeout(200); assert w.locator('.inline-side-name').count() == 0; addrow('.plan-ahead-dialog'); pickr('banana'); assert w.locator('.inline-side-name').all_inner_texts() == ['Banana bread']
     p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200); assert saved() == [] and names() == {}
     openit(); field('Dec 26 to 27'); nf().fill('Idaho'); pick('trip'); addrow('.plan-ahead-dialog'); pickr('banana'); save()
     assert saved() == [['Idaho', '2026-12-27', '902', '']] and tops() == ['Idaho'] and recs() == ['Banana bread'] and p.locator('#list>.trip-empty-card').count() == 2, (saved(), tops(), recs())
@@ -117,7 +117,7 @@ def run(b, base, name):
     p.locator('#list .trip-recipes [data-trip-recipe] .inline-side-name').click(); p.wait_for_timeout(500); assert p.locator('#recipeViewer').inner_text().find('Banana bread') >= 0; p.go_back(); p.wait_for_timeout(500)
     addrow('#list'); pickr('honey'); addrow('#list'); pickr('typed snack mix'); assert recs() == ['Banana bread', 'Honey garlic pork chops', 'typed snack mix'], recs()
     p.get_by_label('Actions for typed snack mix').click(); p.locator('.trip-recipes button', has_text='Groceries').click(); p.wait_for_timeout(200); groc_typed('Pretzels\nRaisins'); p.wait_for_timeout(300); assert ev("()=>allTripRecipes(activePlanId)[2].ingredients") == ['Pretzels', 'Raisins']
-    p.get_by_label('Actions for Honey garlic pork chops').click(); full('open-options'); p.get_by_label('Take Honey garlic pork chops off the trip').click(); p.wait_for_timeout(300); assert recs() == ['Banana bread', 'typed snack mix'] and toast() == 'Honey garlic pork chops is off the trip', toast(); undo(); assert len(recs()) == 3; redo(); assert len(recs()) == 2
+    p.get_by_label('Actions for Honey garlic pork chops').click(); full('open-options'); p.get_by_label('Remove Honey garlic pork chops').click(); p.wait_for_timeout(300); assert recs() == ['Banana bread', 'typed snack mix'] and toast() == 'Honey garlic pork chops is no longer planned', toast(); undo(); assert len(recs()) == 3; redo(); assert len(recs()) == 2
     # S375: the same look as Sides on a meal; the same actions; Scale (its groceries too), Undo each; opening one closes the other cards
     look = lambda sel: ev("s=>{const b=document.querySelector(s),f=e=>{const c=getComputedStyle(e);return [c.fontSize,c.fontWeight,Math.round(e.getBoundingClientRect().height),Math.round(e.getBoundingClientRect().left-b.getBoundingClientRect().left)].join()};return ['.inline-sides-header strong','.inline-sides-header .serving-icon-action','.inline-side-heading','.side-arrow-toggle','.inline-side-name','.inline-side-trash','.side-action-grid','.side-action-grid button'].map(q=>q+' '+(q.includes('grid')&&!q.includes('button')||q.includes('trash')||q.includes('header .')?'':f(b.querySelector(q))))}", sel)
     acts = lambda: p.locator('.trip-recipes .side-action-grid button').all_inner_texts()

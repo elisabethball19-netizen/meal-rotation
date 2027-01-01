@@ -72,7 +72,7 @@ def run(b, base, name):
     p.get_by_label('Delete plan for Sat, Jan 16').click(); p.wait_for_timeout(300); assert days()[0][1][1] == 'Choose a meal'; undo(); assert days()[0][1][1] == LONG
     # a recipe for the trip without a day
     p.locator('.trip-recipe-add').click(); p.locator('.serving-add-dialog .serving-add-search').fill('banana'); p.locator('.serving-add-dialog .serving-add-row[data-meal-id]').first.click(); p.locator('.serving-add-dialog').get_by_label('Add recipe', exact=True).click(); p.wait_for_timeout(300)
-    p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(); p.wait_for_timeout(400)
+    assert not p.locator('.trip-day-choice').count()  # S459: its days have their own +
     assert p.locator('.event-trip-recipes .inline-side-name').all_text_contents() == ['Banana bread'] and tabs()[2] == 'Lake Tahoe*'; shot('trip-recipe')
     # the dates open the event's window; deleting it goes back to This week, Undo brings the tab back
     p.locator('.event-part .planned-ahead-title').click(); p.wait_for_timeout(300); assert p.locator('.plan-ahead-dialog').count() == 1; p.go_back(); p.wait_for_timeout(300)
@@ -100,10 +100,10 @@ def run(b, base, name):
     line = ev("()=>{const s=document.querySelector('.start-week-text'),t=document.querySelector('.week-tabs');return s&&[s.getBoundingClientRect().top>=t.getBoundingClientRect().bottom-1,s.classList.contains('start-week-due')]}"); assert line == [True, True], line; shot('start')
     p.clock.set_fixed_time(datetime(2026, 12, 25, 19, tzinfo=timezone.utc)); ev('()=>renderList({readOnly:true})')
 
-    # a trip without planned meals: no days, only For the trip
+    # a trip without planned meals: no days, only Other meals
     plan({'2027-01-15': ['Boise', 0], '2027-01-16': ['Boise', 0]}, [['Boise', 'trip', False]]); tab('Boise'); assert days() == [[]] and p.locator('.trip-recipe-add').is_visible(); shot('no-meals')
-    # a birthday is an event too; no For the trip
-    plan({'2027-02-02': ['Birthday', 0]}, [['Birthday', 'other']]); tab('Birthday'); assert days() == [[['TUE2', 'Choose a meal']]] and not p.locator('.trip-recipe-add').count()
+    # a birthday is an event too, with Other meals (S459)
+    plan({'2027-02-02': ['Birthday', 0]}, [['Birthday', 'other']]); tab('Birthday'); assert days() == [[['TUE2', 'Choose a meal']]] and p.locator('.trip-recipe-add').count() == 1
     # a to-do that leads to a meal shows its week
     ev('()=>tourPage("top",1)'); assert tabs()[1] == 'Next week*'
 

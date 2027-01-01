@@ -96,14 +96,20 @@ def run(b, base, name):
         for line in text.split('\n'): p.get_by_label('New side ingredient').fill(line); p.locator('.simple-side-groceries').get_by_text('Add', exact=True).click()
         p.locator('.simple-side-groceries').get_by_label('Save', exact=True).click()
     findr = lambda t, save='Add recipe': (p.locator('.serving-add-dialog .serving-add-search').fill(t), p.locator('.serving-add-dialog .serving-add-simple' if 'typed' in t else '.serving-add-dialog .serving-add-row[data-meal-id]').first.click(), p.locator('.serving-add-dialog').get_by_label(save, exact=True).click(), p.wait_for_timeout(300))
-    pickr = lambda t: (findr(t), p.wait_for_timeout(300), p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(), p.wait_for_timeout(300))
+    pickr = lambda t: (findr(t), p.wait_for_timeout(300), p.locator('.trip-day-choice').get_by_label('Save', exact=True).click() if p.locator('.trip-day-choice').count() else None, p.wait_for_timeout(300))
     addrow = lambda scope: p.locator(scope + ' .trip-recipe-add').click()
     manual = lambda: ev("()=>manualGroceryItems().map(i=>[i.text,i.recipeName||''])")
     shop = lambda on: (p.locator(f"#mealBottomNav [data-destination={'grocery' if on else 'top'}]").click(), p.wait_for_timeout(500))
     ev("()=>{meals.find(m=>m.id===902).name='Banana bread';meals.find(m=>m.id===902).ingredients=['3 bananas','2 cups flour','Topping:','1 tsp cinnamon'];persist();renderList()}")
     # S371: recipes for a trip with one of its days. Today is Wed Dec 23
-    pickd = lambda t, d='': (findr(t), p.wait_for_timeout(300), p.locator(f'.trip-day-choice input[value="{d}"]').check(), p.wait_for_timeout(80))
-    okd = lambda: (p.locator('.trip-day-choice').get_by_label('Save', exact=True).click(), p.wait_for_timeout(350))
+    def asked(t, d):  # S459: a trip whose days are on the page doesn't ask for a day; Reschedule gives one
+        if d and not p.locator('.trip-day-choice').count():
+            box = p.locator('.plan-ahead-dialog .trip-recipes' if p.locator('.plan-ahead-dialog').count() else '#list .trip-recipes').first; row = box.locator('.inline-side-row').last
+            if row.locator('.side-arrow-toggle').get_attribute('aria-expanded') != 'true': row.locator('.side-arrow-toggle').click(); p.wait_for_timeout(300)
+            p.locator('.trip-recipes button:visible', has_text='Reschedule').last.click(); p.wait_for_timeout(200)
+        if p.locator('.trip-day-choice').count(): p.locator(f'.trip-day-choice input[value="{d}"]').check()
+    pickd = lambda t, d='': (findr(t), p.wait_for_timeout(300), asked(t, d), p.wait_for_timeout(80))
+    okd = lambda: (p.locator('.trip-day-choice').get_by_label('Save', exact=True).click() if p.locator('.trip-day-choice').count() else None, p.wait_for_timeout(350))
     dayrows = lambda: ev("()=>[...document.querySelectorAll('.trip-day-choice .schedule-day')].map(r=>[r.querySelector('input').value,r.querySelector('input').checked,r.querySelector('input').disabled,r.querySelector('.schedule-day-note')?.textContent||''])")
     # in the window, meals off: a day makes it that day's meal, the switch stays off, the other days stay Away
     openit(); field('Dec 24 to 29'); nf().fill('Idaho'); pick('trip'); addrow('.plan-ahead-dialog'); pickd('banana'); assert dayrows() == [['', True, False, '']] + [[f'2026-12-{d}', False, False, ''] for d in range(24, 30)], dayrows(); shot('choose-day'); okd(); assert len(rows()) == 0
