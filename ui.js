@@ -3953,6 +3953,9 @@ function regroupWindow(title,text=''){
  const intro=document.createElement('p');intro.className='regroup-intro';intro.textContent=text;intro.hidden=!text;d.panel.append(intro);d.intro=intro;d.heading=d.panel.querySelector('strong');return d;
 }
 function regroupMainButton(d,text,run,second=false){const b=document.createElement('button');b.type='button';b.className=second?'regroup-second':'regroup-main';b.textContent=text;b.onclick=run;d.panel.append(b);return b}
+/* The app's own footer: [icon, label, run]. The X in the corner goes, so there is only one. */
+function regroupIcons(d,list){const row=document.createElement('div');row.className='meal-unified-actions';for(const [icon,label,run]of list){const b=document.createElement('button');b.type='button';setIconButton(b,icon,label);b.onclick=run;row.append(b)}d.panel.querySelector('.regroup-close')?.remove();d.panel.append(row)}
+function regroupAsk(text,kind){const answer=appDialog(text,null,kind);document.body.lastElementChild.style.zIndex='37000';/* over these windows */return answer}
 function regroupError(d){const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','alert');d.panel.append(error);return error}
 function regroupNote(text,className=''){const p=document.createElement('p');p.className='muted regroup-note '+className;p.textContent=text;p.hidden=!text;return p}
 function regroupNightPills(nights){const line=document.createElement('span');line.className='regroup-nights';const days=orderedDays().filter(d=>nights.has(d));if(days.length)fillGroupDaysLine(line,days.map(d=>d.slice(0,3)));return line}
@@ -3961,7 +3964,7 @@ function regroupFold(className,text){const b=document.createElement('button');b.
 function groupCountText(n){return n+(n===1?' recipe':' recipes')}
 function askRegroupName(title,value,check,done){
  const d=regroupWindow(title),field=document.createElement('input');field.type='text';field.className='setup-combine-name';field.setAttribute('aria-label','Group name');field.value=value;d.panel.append(field);const error=regroupError(d);
- regroupMainButton(d,'Save',()=>{const name=field.value.trim();try{check(name)}catch(e){error.textContent=e.message;return}d.close();done(name)});field.oninput=()=>{error.textContent=''};field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.blur()}};
+ regroupIcons(d,[['save','Save',()=>{const name=field.value.trim();try{check(name)}catch(e){error.textContent=e.message;return}d.close();done(name)}],['cancel','Cancel',()=>d.close()]]);field.oninput=()=>{error.textContent=''};field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.blur()}};
 }
 /* Closes the window under one that has just closed: each takes back its own Back step, one after the other. */
 function regroupCloseNext(d){d.overlay.style.visibility='hidden';groupHistorySettled.then(()=>d.close())}
@@ -3980,19 +3983,41 @@ function openRegroup(){
   list.replaceChildren(...set.groups.map(g=>regroupRow(g.name+' ('+g.ids.length+')',g.ids.map(id=>set.recipes.get(id).name).join(', '),()=>openRegroupGroup(s,g),set.nights?regroupNightPills(g.nights):null)));
   const bare=set.nights?orderedDays().filter(day=>set.has[day].length&&!set.groups.some(g=>g.nights.has(day))):[],idle=set.nights?set.groups.filter(g=>!g.nights.size).map(g=>g.name):[],lost=regroupLostExtras(set);
   note.textContent=[bare.length?listDays(bare)+(bare.length>1?' have':' has')+' no group.':'',idle.length?listDays(idle)+(idle.length>1?' have':' has')+' no night yet.':'',...lost.map(([c,t])=>t+' will no longer be added to your list for '+c+'.')].filter(Boolean).join(' ');note.hidden=!note.textContent};
- regroupMainButton(d,'Use these groups',()=>{try{applyRegroup(s.set)}catch(e){error.textContent=e.message;return}regroupLanded(d)});regroupMainButton(d,'Try something different',()=>openRegroupOther(s,d),true);s.draw();
+ regroupMainButton(d,'Use these groups',()=>{try{applyRegroup(s.set)}catch(e){error.textContent=e.message;return}s.used=true;regroupLanded(d)});const more=document.createElement('div');more.className='regroup-more';for(const [text,run]of [['Adjust these groups',()=>openRegroupAdjust(s)],['Try something different',()=>openRegroupOther(s,d)]])more.append(regroupMainButton(d,text,run,true));d.panel.append(more);s.draw();
+ /* groups changed by hand are not thrown away by one wrong tap */
+ let asking=false;d.layer.guard=()=>{if(!s.edited||s.used)return true;if(!asking){asking=true;regroupAsk('Close without using these groups?','yesno').then(yes=>{asking=false;if(yes&&d.overlay.isConnected)d.close(false,true)})}return false};s.quit=()=>d.close();
 }
-/* One group: what is in it, and everything that can be changed about it. */
+/* The changes that can be made to the groups on screen; the group window and 'Adjust these groups' share them. */
+function regroupTaken(s,g=null){return [...cats.filter(regroupKept),...s.set.groups.filter(x=>x!==g).map(x=>x.name)]}
+function regroupRename(s,g,done){askRegroupName('Rename group',g.name,name=>validateNewMealGroupName(name,regroupTaken(s,g)),name=>{g.name=name;done()})}
+function regroupChangeNights(s,g,done){openGroupWeekdayPicker(g.name,{picked:g.nights,onPick:next=>{g.nights=new Set(next);queueMicrotask(done)/* once the picker has closed */},hint:'Groups on the same night take turns.',tip:'regroup-nights',has:day=>s.set.groups.filter(x=>x!==g&&x.nights.has(day)).map(x=>x.name)})}
+function regroupCombine(s,g,done){const set=s.set;askRegroupChoice('Combine '+g.name+' with','',set.groups.filter(x=>x!==g).map(x=>[x,x.name]),null,x=>{const name=regroupJoinNames(g.name,x.name),free=!regroupTaken(s,g).some(n=>n!==x.name&&n.toLocaleLowerCase()===name.toLocaleLowerCase());if(free&&name.length<32)g.name=name;g.ids.push(...x.ids);for(const k of x.kinds)g.kinds.add(k);for(const day of x.nights)g.nights.add(day);x.ids=[];done()})}
+function regroupNew(s,done){askRegroupName('New group','',name=>validateNewMealGroupName(name,regroupTaken(s)),name=>groupHistorySettled.then(()=>done({name,kinds:new Set(),ids:[],nights:new Set()})))}
+/* Tick the recipes that should go to one group; each row says where it is now. */
+function regroupMoveInto(s,g,done){
+ const set=s.set,d=regroupWindow('Move to '+g.name,'Tick the recipes to move.'),body=document.createElement('div'),chosen=new Set();body.className='regroup-body';
+ for(const x of set.groups)if(x!==g)for(const id of x.ids){const label=document.createElement('label');label.className='recipe-bulk-choice';const c=document.createElement('input');c.type='checkbox';c.className='check';c.onchange=()=>{c.checked?chosen.add(id):chosen.delete(id);error.textContent=''};const t=document.createElement('span'),now=document.createElement('small');t.textContent=set.recipes.get(id).name;now.className='regroup-now';now.textContent=x.name;t.append(now);label.append(c,t);body.append(label)}
+ d.panel.append(body);const error=regroupError(d);regroupIcons(d,[['save','Move the ticked recipes',()=>{if(!chosen.size){error.textContent='Tick at least one recipe.';return}for(const x of set.groups)if(x!==g)x.ids=x.ids.filter(id=>!chosen.has(id));g.ids.push(...chosen);if(!set.groups.includes(g))set.groups.push(g);d.close();done()}],['cancel','Cancel',()=>d.close()]]);
+}
+/* One group: what is in it, and everything that can be changed about it. Check keeps the changes, the arrow goes back without them, X leaves regrouping. */
 function openRegroupGroup(s,g){
- const set=s.set,d=regroupWindow('Group',' '),taken=x=>[...cats.filter(regroupKept),...set.groups.filter(y=>y!==x).map(y=>y.name)],acts=document.createElement('div');acts.className='regroup-acts';const act=(text,run)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=run;acts.append(b)};
- const changed=()=>{s.fix();if(set.groups.includes(g))draw();else regroupCloseNext(d)};
- act('Rename',()=>askRegroupName('Rename group',g.name,name=>validateNewMealGroupName(name,taken(g)),name=>{g.name=name;changed()}));
- if(set.nights)act('Nights',()=>openGroupWeekdayPicker(g.name,{picked:g.nights,onPick:next=>{g.nights=new Set(next);changed()},hint:'Groups on the same night take turns.',tip:'regroup-nights',has:day=>set.groups.filter(x=>x!==g&&x.nights.has(day)).map(x=>x.name)}));
- if(set.groups.length>1)act('Combine',()=>askRegroupChoice('Combine '+g.name+' with','',set.groups.filter(x=>x!==g).map(x=>[x,x.name]),null,x=>{const name=regroupJoinNames(g.name,x.name),free=!taken(g).some(n=>n!==x.name&&n.toLocaleLowerCase()===name.toLocaleLowerCase());if(free&&name.length<32)g.name=name;g.ids.push(...x.ids);for(const k of x.kinds)g.kinds.add(k);for(const day of x.nights)g.nights.add(day);x.ids=[];changed()}));
- const hint=regroupNote(set.groups.length>1?'Tap a recipe to move it to another group.':'Tap a recipe to move it to a new group.'),list=document.createElement('div');list.className='regroup-list';d.panel.append(acts,hint,list);regroupMainButton(d,'Done',()=>d.close());
+ const set=s.set,d=regroupWindow('Group',' '),acts=document.createElement('div');acts.className='regroup-acts';const act=(text,run)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=run;acts.append(b)};
+ const state=()=>JSON.stringify(set.groups.map(x=>[x.name,x.ids,[...x.nights]])),first=state(),was=set.groups.map(x=>[x,{name:x.name,ids:[...x.ids],kinds:new Set(x.kinds),nights:new Set(x.nights)}]),wasEdited=s.edited,restore=()=>{set.groups=was.map(([x,old])=>Object.assign(x,old));s.edited=wasEdited;s.draw()};
+ const changed=()=>{s.fix();if(set.groups.includes(g))draw();else{d.layer.guard=null;regroupCloseNext(d)}};
+ act('Rename',()=>regroupRename(s,g,changed));if(set.nights)act('Nights',()=>regroupChangeNights(s,g,changed));if(set.groups.length>1)act('Combine',()=>regroupCombine(s,g,changed));
+ const hint=regroupNote(set.groups.length>1?'Tap a recipe to move it to another group.':'Tap a recipe to move it to a new group.'),list=document.createElement('div');list.className='regroup-list';d.panel.append(acts,hint,list);
+ let asking=false;const keep=()=>d.close(false,true);d.layer.guard=()=>{if(state()===first)return true;if(!asking){asking=true;regroupAsk('Save changes to '+g.name+'?','yesnocancel').then(answer=>{asking=false;if(answer===null||!d.overlay.isConnected)return;if(!answer)restore();keep()})}return false};
+ regroupIcons(d,[['back','Back to the groups',()=>d.close()],['save','Keep these changes',keep],['cancel','Close Regroup your meals',()=>{const go=()=>{d.overlay.style.visibility='hidden';keep();s.edited=false;groupHistorySettled.then(s.quit)};if(!s.edited){go();return}regroupAsk('Close without using these groups?','yesno').then(yes=>{if(yes&&d.overlay.isConnected)go()})}]]);
  const draw=()=>{d.heading.textContent=g.name;d.overlay.setAttribute('aria-label',g.name);const days=orderedDays().filter(x=>g.nights.has(x)),paused=[...regroupHomes(set).home].filter(([,name])=>name===g.name).length-g.ids.length;
   d.intro.textContent=groupCountText(g.ids.length)+(set.nights?days.length?', on '+listDays(days):', no night yet':'')+'.'+(paused>0?' '+(paused===1?'1 paused recipe comes':paused+' paused recipes come')+' along.':'');d.intro.hidden=false;const top=list.scrollTop;
-  list.replaceChildren(...g.ids.map(id=>{const m=set.recipes.get(id);return regroupRow(m.name,'',()=>askRegroupChoice(m.name,'Move to:',[...set.groups.map(x=>[x,x.name]),['new','New group']],g,x=>{const go=to=>{g.ids=g.ids.filter(v=>v!==id);to.ids.push(id);changed()};if(x!=='new'){go(x);return}groupHistorySettled.then(()=>askRegroupName('New group','',name=>validateNewMealGroupName(name,taken(null)),name=>{const made={name,kinds:new Set(),ids:[],nights:new Set()};set.groups.push(made);go(made)}))}))}));list.scrollTop=top};draw();
+  list.replaceChildren(...g.ids.map(id=>{const m=set.recipes.get(id);return regroupRow(m.name,'',()=>askRegroupChoice(m.name,'Move to:',[...set.groups.map(x=>[x,x.name]),['new','New group']],g,x=>{const go=to=>{g.ids=g.ids.filter(v=>v!==id);to.ids.push(id);changed()};if(x!=='new'){go(x);return}groupHistorySettled.then(()=>regroupNew(s,made=>{set.groups.push(made);go(made)}))}))}));list.scrollTop=top};draw();
+}
+/* Keeps these groups: each row is one change, then the groups show again with it. */
+function openRegroupAdjust(s){
+ const set=s.set,d=regroupWindow('Adjust these groups','What would you like to change?'),list=document.createElement('div');list.className='regroup-list';const many=set.groups.length>1,done=()=>{s.fix();regroupCloseNext(d)},which=(title,run)=>()=>askRegroupChoice(title,'',set.groups.map(g=>[g,g.name]),null,g=>groupHistorySettled.then(()=>run(g)));
+ const rows=[['Rename a group','',which('Rename which group?',g=>regroupRename(s,g,done))]];if(set.nights)rows.push(['Change a group’s nights','',which('Change nights for which group?',g=>regroupChangeNights(s,g,done))]);
+ if(many)rows.push(['Combine two groups','',which('Combine which group?',g=>regroupCombine(s,g,done))],['Move recipes','Pick a group, then tick what goes in it',which('Move recipes to which group?',g=>regroupMoveInto(s,g,done))]);rows.push(['Add a group','Name it, then tick what goes in it',()=>regroupNew(s,g=>regroupMoveInto(s,g,done))]);
+ list.append(...rows.map(r=>regroupRow(...r)));d.panel.append(list);regroupMainButton(d,'Back to the groups',()=>d.close(),true);
 }
 /* Not quite right: each row makes the groups again in another way. */
 function openRegroupOther(s,first){
@@ -4003,7 +4028,7 @@ function openRegroupOther(s,first){
   rows.push(regroupRow(wants.length?'Add another group I want':'Add a group I want','Like Easy weekend, or Soup and curry',()=>openRegroupWant(-1,added)));
   if(less!==null)rows.push(regroupRow('Fewer, bigger groups','',pick(()=>{s.more=less})));if(more!==null)rows.push(regroupRow('More, smaller groups','',pick(()=>{s.more=more})));
   for(const [way,title,small]of [['mix','Group by a mix','Like the first groups you saw'],['cuisine','Group by cuisine','Latin, Asian, Italian'],['main','Group by main ingredient','Chicken, beef, fish']])if(way!==s.way)rows.push(regroupRow(title,small,pick(()=>{s.way=way;s.more=0})));
-  rows.push(regroupRow('Pick names from a list','Empty groups you fill yourself',async()=>{first.overlay.style.visibility='hidden';d.close();await groupHistorySettled;first.close();await groupHistorySettled;openExampleGroups()}));list.replaceChildren(...rows)};draw();
+  rows.push(regroupRow('Pick names from a list','Empty groups you fill yourself',async()=>{s.edited=false;first.overlay.style.visibility='hidden';d.close();await groupHistorySettled;first.close();await groupHistorySettled;openExampleGroups()}));list.replaceChildren(...rows)};draw();
 }
 function regroupWantText(w){const n=(w.recipes||[]).filter(id=>meals.some(m=>sharedRecipeIdentity(m)===id)).length;return [...(w.picks||[]).map(k=>REGROUP_PICKS.find(p=>p[0]===k)?.[1]).filter(Boolean).map(t=>t.replace(' (30 min or less)','')),...(n?[groupCountText(n)+' you picked']:[])].join(', ')}
 function openRegroupWant(at,done){
@@ -4025,8 +4050,8 @@ function openRegroupWant(at,done){
  /* a common name ticks what it likely means, until the person ticks something */
  field.oninput=()=>{const name=field.value;if(!hands){picks.clear();for(const [k]of REGROUP_PICKS)if(REGROUP_WORDS[k].test(name))picks.add(k);if(picks.has('m-fish')&&picks.has('seafood'))picks.delete('m-fish');for(const [k,c]of checks)c.checked=picks.has(k)}if(!nightHands){nights=new Set(/week-?ends?\b/i.test(name)?['Saturday','Sunday']:orderedDays().filter(day=>new RegExp('\\b'+day+'s?\\b','i').test(name)));line.paint()}count()};
  field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.blur()}};
- d.panel.append(body);const error=regroupError(d);regroupMainButton(d,at<0?'Add this group':'Save',()=>{const name=field.value.trim(),list=regroupWants();try{validateNewMealGroupName(name,[...cats.filter(regroupKept),...list.filter((_,i)=>i!==at).map(w=>w.name)]);if(!picks.size&&!recipes.size)throw Error('Tick what goes in this group.')}catch(e){error.textContent=e.message;return}
-  const want={name,nights:orderedDays().filter(x=>nights.has(x)),picks:[...picks],recipes:[...recipes]};if(at<0)list.push(want);else list[at]=want;try{saveRegroupWants(list)}catch(e){error.textContent='This could not be saved.';return}d.close();done()});
+ d.panel.append(body);const error=regroupError(d);regroupIcons(d,[['save',at<0?'Add this group':'Save',()=>{const name=field.value.trim(),list=regroupWants();try{validateNewMealGroupName(name,[...cats.filter(regroupKept),...list.filter((_,i)=>i!==at).map(w=>w.name)]);if(!picks.size&&!recipes.size)throw Error('Tick what goes in this group.')}catch(e){error.textContent=e.message;return}
+  const want={name,nights:orderedDays().filter(x=>nights.has(x)),picks:[...picks],recipes:[...recipes]};if(at<0)list.push(want);else list[at]=want;try{saveRegroupWants(list)}catch(e){error.textContent='This could not be saved.';return}d.close();done()}],['cancel','Cancel',()=>d.close()]]);
  count();if(at<0&&matchMedia('(hover:hover)').matches)field.focus({preventScroll:true});
 }
 /* Groceries that came with every meal of a group follow when most of the new group is that old group; otherwise they stop, and the window says so. */
