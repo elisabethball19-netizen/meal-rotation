@@ -1,11 +1,11 @@
 /* Bump this version when changing the offline app shell. */
-const SHELL_VERSION = 'v1195';
+const SHELL_VERSION = 'v1196';
 const CACHE_PREFIX = `meal-rotation-shell:${self.registration.scope}:`;
 const CACHE_NAME = CACHE_PREFIX + SHELL_VERSION;
 const SHELL_FILES = [
   './', './index.html', './meal-rotation-test.html', './pwa.js',
   './styles.css', './state.js', './import-export.js', './recipes.js',
-  './rotation.js', './grocery.js', './onboarding.js', './serving.js', './printweek.js', './pagevideos.js', './pagevideo.js', './ui.js',
+  './rotation.js', './grocery.js', './onboarding.js', './serving.js', './printweek.js', './freezer.js', './pagevideos.js', './pagevideo.js', './ui.js',
   './manifest.webmanifest', './manifest-test.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './icons/test-icon-192.png', './icons/test-icon-512.png', './icons/test-apple-touch-icon.png',
@@ -19,7 +19,7 @@ const SHELL_URLS = new Set(SHELL_FILES.map(path => new URL(path, self.registrati
    seconds of each other (Last-Modified), and updates are at least half a minute apart: a wider gap means the files do not belong together. Every push needs its own number. */
 const PAGE_FILES = {
   'index.html': ['./index.html', './styles.css', './state.js', './import-export.js', './recipes.js', './rotation.js',
-    './grocery.js', './onboarding.js', './serving.js', './printweek.js', './pagevideos.js', './pagevideo.js', './ui.js', './pwa.js'],
+    './grocery.js', './onboarding.js', './serving.js', './printweek.js', './freezer.js', './pagevideos.js', './pagevideo.js', './ui.js', './pwa.js'],
   'meal-rotation-test.html': ['./meal-rotation-test.html', './pwa.js']
 };
 /* S426 (from Task Planner, its S364): the page itself says which files it needs. The lists above are those of this worker's own version: a file that came with a later

@@ -244,7 +244,7 @@ function createMealPersistence(provider){
  function reload(){if(hasDrafts())throw Error('Unsaved editor changes are still open. Save or cancel them before reloading.');suspended=true;window.dispatchEvent(new Event('mealRotationBeforeStorageReset'));location.reload()}
  /* S279: also ours, saved without the usual name: older view settings, and the meals handed to Today and Task Planner (they would keep showing
     the old ones). Task Planner's own hand-offs, and what is on its way to it (trip food, bought supplies), stay. */
- const erasable=key=>owned(key)||key==='sharedHandoffV1:mealTodos'||/^mr(LastActive|DisplaySection|MasterButtonHint)V1$/.test(key);
+ const erasable=key=>owned(key)||key==='sharedHandoffV1:mealTodos'||key==='sharedHandoffV1:freezerAndMixes'||/^mr(LastActive|DisplaySection|MasterButtonHint)V1$/.test(key);
  function startFresh(){
   // Explicitly confirmed destruction is deletion-only, even at quota or with a bad journal.
   suspended=true;

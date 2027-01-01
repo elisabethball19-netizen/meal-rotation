@@ -4377,6 +4377,9 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 #list.top-summary .plan-card-recipe{align-items:flex-start}#list.top-summary .plan-card-recipe>.recipe-personal-name{align-items:flex-start}
 .plan-meal-card .plan-card-recipe>.meal-actions-toggle{top:calc(18px * var(--meal-text-factor,1) * .65);transform:translateY(-50%)}
 #list .event-day-card>.plan-span-row{align-items:start}.plan-meal-card .plan-card-recipe .week-favorite-watermark{top:calc(18px * var(--meal-text-factor,1) * .65)}.plan-card-recipe .recipe-name-with-timer{align-items:flex-start}.plan-card-recipe .recipe-list-timer{margin-top:calc(18px * var(--meal-text-factor,1) * .65 - 14px)}
+/* O61: Find freezer meals, and the line under a recipe's steps when it was opened from Smorgas Chored */
+.freezer-dialog .freezer-row{align-items:flex-start;line-height:1.35;font-size:16px}.freezer-dialog .freezer-row input{margin-top:1px!important}.freezer-dialog .freezer-row small{display:block;margin-top:2px;font-size:13.5px}.freezer-dialog .freezer-part{margin:12px 0 0;font-size:14px}.freezer-dialog .group-ideas-kind~.group-ideas-kind{margin-top:20px}
+#recipeViewer .freezer-steps p{margin:0 0 8px;line-height:1.45}.add-to-groceries-list .group-ideas-kind{margin:14px 0 2px}.add-to-groceries-list .group-ideas-kind:first-child{margin-top:4px}#recipeViewer .cook-done-line{display:flex;align-items:flex-start;gap:10px;margin:18px 0 6px;padding:12px 0 4px;border-top:1px solid #e5e8eb;border-radius:0;font-size:calc(16px * var(--meal-text-factor,1));line-height:22px;cursor:pointer}#recipeViewer .cook-done-line input[type=checkbox]{flex:none;margin:1px 0 0;border-radius:4px!important}#recipeViewer .cook-done-line.done span{color:#9aa3a0;text-decoration:line-through}
 /* O57: the short moving picture of a page (pagevideo.js) */
 .page-video-card.onboarding-hint{align-items:center;margin:8px 0 6px;padding:4px 10px 4px 4px}.page-video-card .onboarding-dismiss{margin:0 -5px 0 0}
 .page-video-open{flex:1;min-width:0;display:flex;align-items:center;gap:11px;min-height:56px;margin:0;padding:4px 8px;border:0;background:none;color:#26332c;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
@@ -4655,7 +4658,7 @@ function createMealPersistence(provider){
  function reload(){if(hasDrafts())throw Error('Unsaved editor changes are still open. Save or cancel them before reloading.');suspended=true;window.dispatchEvent(new Event('mealRotationBeforeStorageReset'));location.reload()}
  /* S279: also ours, saved without the usual name: older view settings, and the meals handed to Today and Task Planner (they would keep showing
     the old ones). Task Planner's own hand-offs, and what is on its way to it (trip food, bought supplies), stay. */
- const erasable=key=>owned(key)||key==='sharedHandoffV1:mealTodos'||/^mr(LastActive|DisplaySection|MasterButtonHint)V1$/.test(key);
+ const erasable=key=>owned(key)||key==='sharedHandoffV1:mealTodos'||key==='sharedHandoffV1:freezerAndMixes'||/^mr(LastActive|DisplaySection|MasterButtonHint)V1$/.test(key);
  function startFresh(){
   // Explicitly confirmed destruction is deletion-only, even at quota or with a bad journal.
   suspended=true;
@@ -7022,15 +7025,15 @@ function restoreRecipeViewerHistory(saved){
    index.html?recipe=<mealId>&plan=<planId>&date=<YYYY-MM-DD> (plan and date optional: with them the recipe opens as that day's meal or side,
    at its scale). The parameters are removed at once, so a reload or Back never opens it again; an unknown or deleted recipe opens the app as usual. */
 function openRecipeFromLink(){try{
- const params=new URLSearchParams(window.location.search),raw=params.get('recipe');if(raw===null)return false;const planId=params.get('plan'),date=params.get('date');
- for(const name of ['recipe','plan','date'])params.delete(name);const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
+ const params=new URLSearchParams(window.location.search),raw=params.get('recipe');if(raw===null)return false;const planId=params.get('plan'),date=params.get('date'),cookTurn=params.get('task');/* O61: &task=<turn> = opened from a freezer meals or spice mixes task in Smorgas Chored */
+ for(const name of ['recipe','plan','date','task'])params.delete(name);const rest=params.toString();window.history.replaceState(window.history.state,'',window.location.pathname+(rest?'?'+rest:'')+window.location.hash);
  if(typeof mealPersistence!=='undefined'&&mealPersistence.recovery)return false;
  const meal=meals.find(m=>String(m.id)===String(raw).trim()&&!m.deletedRecipe&&!m._scheduledEditorDraft);if(!meal)return false;
  let context=null;const plan=planId&&mealPlans.find(p=>String(p.id)===String(planId));
  if(plan&&/^\d{4}-\d{2}-\d{2}$/.test(date||'')){const dated=(source,pending)=>{for(const entry of source?.entries||[])if(entry.meal&&String(entry.meal.id)===String(meal.id)&&cookingLocalDate(scheduledOccurrenceDate({...entry,planId:source.plan.id},source.plan.rotationCalendar))===date)return pending?pendingContext(source.plan,entry):cookingContext(source.plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo);return null};
   context=dated({plan,entries:recipePlanEntries(plan.id)},false);if(!context)try{context=dated(previewMealPlanAdvance(null,null,plan.id),true)}catch(_){}}
  if(recipeViewer&&typeof closeRecipeViewer==='function')closeRecipeViewer();
- showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=false;render();openSavedMealRecipe(meal,context);
+ showTop=true;groceryTabActive=false;allMealsActive=false;aiTabActive=false;render();openSavedMealRecipe(meal,context);if(cookTurn&&recipeViewer?.mealId===String(meal.id)){recipeViewer.cookTurn={id:cookTurn,recipe:String(raw).trim(),day:cookingLocalDate(new Date())};renderRecipeViewer()}
  /* v863 (her note 2026-12-19 12:43 PM): opened by a link there was no tap first, so the X showed its focus ring; keep focus there without the ring, as after a tap */
  const focused=document.activeElement;if(focused&&focused.closest?.('#recipeViewer')){focused.blur();focused.focus({preventScroll:true,focusVisible:false})}return true}catch(_){return false}}
 window.addEventListener('pageshow',event=>{if(event.persisted)openRecipeFromLink()});
@@ -7598,7 +7601,7 @@ function mealHandoffMeals(today,last){
  }catch(_){/* one tab that cannot be read never blocks the others */}});
  return out.sort((a,b)=>a.date.localeCompare(b.date)||a._tab-b._tab||a._order-b._order).map(({_tab,_order,...meal})=>meal);
 }
-function writeMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null;try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return;if(typeof applyMealTodoTicks==='function'&&applyMealTodoTicks()){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null}const value=mealTodoHandoff(),body=JSON.stringify({...value,writtenAt:''});if(body===mealTodoHandoffLast&&testStorage.getItem(MEAL_TODO_HANDOFF_KEY))return;testStorage.setItem(MEAL_TODO_HANDOFF_KEY,JSON.stringify(value));mealTodoHandoffLast=body}catch(_){/* the hand-off never blocks the meal app */}}
+function writeMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null;writeCookShare();/* O61 */try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return;if(typeof applyMealTodoTicks==='function'&&applyMealTodoTicks()){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=null}const value=mealTodoHandoff(),body=JSON.stringify({...value,writtenAt:''});if(body===mealTodoHandoffLast&&testStorage.getItem(MEAL_TODO_HANDOFF_KEY))return;testStorage.setItem(MEAL_TODO_HANDOFF_KEY,JSON.stringify(value));mealTodoHandoffLast=body}catch(_){/* the hand-off never blocks the meal app */}}
 function scheduleMealTodoHandoff(){clearTimeout(mealTodoHandoffTimer);mealTodoHandoffTimer=setTimeout(writeMealTodoHandoff,800)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mealTodoHandoffTimer)writeMealTodoHandoff();else if(!document.hidden)scheduleMealTodoHandoff()});window.addEventListener('pagehide',()=>{if(mealTodoHandoffTimer)writeMealTodoHandoff()});
 /* v845 (O29 two-way ticks; her choice 2026-12-19 'Yes, tick it in both apps'): a meal to-do ticked or unticked in the Task Planner
@@ -8011,11 +8014,11 @@ function openNeedsTweaking(meal,updated=null,editing=false){
 function openRecipeSectionEditor(meal,kind){
  if(kind==='ingredients'||kind==='steps'){openViewedRecipeEditor(kind);return}/* v738 (O14): the normal editor, showing only that section */
  meal=meals.find(current=>String(current.id)===String(meal?.id));if(!meal)return;
- const noun=kind==='tags'?'tags':'notes';
+ const noun=kind==='tags'?'tags':kind==='freezer'?'freezer steps':'notes',textKey=kind==='freezer'?'freezerNotes':'notes';
  if(recipeViewer?.linkEdit){recipeLinkMessage(recipeViewer,'Save or cancel ingredient links before editing '+noun+'.');return}
  const focus=document.activeElement,shade=document.createElement('div');shade.id='recipeSectionDialog';shade.style.cssText='position:fixed;inset:0;z-index:35000;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px';
  const panel=document.createElement('section');panel.className='recipe-tweaking-popup';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','recipeSectionTitle');panel.style.cssText='background:#fff;color:#242424;border-radius:16px;padding:18px;width:100%;max-width:480px;max-height:85dvh;overflow:auto;box-shadow:0 12px 36px #0003';
- const heading=document.createElement('h2');heading.id='recipeSectionTitle';heading.textContent=kind==='tags'?'Edit tags':'Edit notes';heading.style.cssText='margin:0 0 2px;font-size:20px';
+ const heading=document.createElement('h2');heading.id='recipeSectionTitle';heading.textContent='Edit '+noun;heading.style.cssText='margin:0 0 2px;font-size:20px';
  const recipe=document.createElement('p');recipe.textContent=meal.name||'Recipe';recipe.style.cssText='margin:2px 0 8px;color:#65717e;overflow-wrap:anywhere;font-size:14px';
  const status=document.createElement('p');status.setAttribute('role','status');status.style.cssText='margin:6px 0 0;color:#825a13;font-size:14px';
  let body,read,firstField;
@@ -8028,8 +8031,8 @@ function openRecipeSectionEditor(meal,kind){
   plus.onclick=addTag;field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};add.append(field,plus);body.append(chips,add);draw();firstField=field;
   read=()=>{const v=field.value.trim().replace(/\s+/g,' ');return v&&!tags.some(t=>labelKey(t)===labelKey(v))?[...tags,v]:[...tags]};
  }else{
-  const label=document.createElement('label');label.htmlFor='recipeSectionNotes';label.textContent='Notes';label.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
-  const field=document.createElement('textarea');field.id='recipeSectionNotes';field.rows=6;field.value=String(meal.notes||'');field.setAttribute('aria-label','Recipe notes');field.style.cssText='display:block;width:100%;resize:vertical;min-height:140px;margin:6px 0 4px;border:1px solid #ccc;border-radius:9px;padding:10px;font:inherit;font-size:16px;background:#fff;color:#242424';
+  const label=document.createElement('label');label.htmlFor='recipeSectionNotes';label.textContent=kind==='freezer'?'Freezer steps':'Notes';label.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+  const field=document.createElement('textarea');field.id='recipeSectionNotes';field.rows=6;field.value=String(meal[textKey]||'');field.setAttribute('aria-label',kind==='freezer'?'Freezer steps':'Recipe notes');field.style.cssText='display:block;width:100%;resize:vertical;min-height:140px;margin:6px 0 4px;border:1px solid #ccc;border-radius:9px;padding:10px;font:inherit;font-size:16px;background:#fff;color:#242424';
   body=document.createElement('div');body.append(label,field);firstField=field;read=()=>field.value;
  }
  const inert=[...document.body.children].map(el=>[el,el.inert]);for(const [el]of inert)el.inert=true;
@@ -8038,7 +8041,7 @@ function openRecipeSectionEditor(meal,kind){
  const save=document.createElement('button'),cancel=document.createElement('button');save.type=cancel.type='button';setIconButton(save,'save','Save '+noun);setIconButton(cancel,'cancel','Cancel');
  save.onclick=()=>{if(!meals.includes(meal)){status.textContent='This recipe changed. Close and reopen it.';return}
   if(kind==='tags'){const next=read();if(JSON.stringify(next)===JSON.stringify(recipeLabels(meal))){close();return}snapshot();assignSharedRecipeFields(meal,{labels:next})}
-  else{const raw=read(),next=raw===String(meal.notes||'')?String(meal.notes||''):raw.trim();if(next===String(meal.notes||'')){close();return}snapshot();assignSharedRecipeFields(meal,{notes:next||undefined,notesFromOriginal:undefined})}
+  else{const raw=read(),was=String(meal[textKey]||''),next=raw===was?was:raw.trim();if(next===was){close();return}snapshot();assignSharedRecipeFields(meal,kind==='freezer'?{freezerNotes:next||undefined}:{notes:next||undefined,notesFromOriginal:undefined})}
   persist();close();refreshNeedsTweakingViews()};
  cancel.onclick=close;actions.append(save,cancel);panel.append(heading,recipe,body,status,actions);
  shade.append(panel);shade.addEventListener('click',e=>{if(e.target===shade)close()});
@@ -8074,6 +8077,7 @@ function renderRecipeViewer(){
  };
  // v607/v608: spice mixes (the one-time tip above Ingredients, batch stepper on a mix, folded mix row in a source recipe; display only).
  const mixParts=!v.linkEdit&&typeof spiceMixViewerParts==='function'?spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem):null;if(mixParts?.top)destination.append(mixParts.top);
+ const cookPick=viewedCookPick(v,realMeal),freezerFirst=cookPick?.turn.kind==='meals'&&!!realMeal.freezerNotes,freezerSection=()=>{section('Freezer steps',sectionPencil('Edit freezer steps','freezer'));destination.append(freezerStepsNode(realMeal.freezerNotes))};if(freezerFirst)freezerSection();/* O61: first only when opened from the freezer task (her pick); otherwise right above Notes */
  section('Ingredients',realMeal.spiceMix?mixParts?.headSlot||null:realMeal.leftoversCard?null:sectionPencil('Edit ingredients','ingredients'));const ul=document.createElement('ul');ul.className='recipe-viewer-ingredients';{const line=recipeUnitsLine(v,realMeal,meal,multiplier);if(line)destination.append(line)}if(mixParts?.before)destination.append(mixParts.before);
  for(const item of recipeViewerIngredientOrder(meal,items)){if(mixParts?.claim(item,ul))continue;const li=document.createElement('li');li.append(v.linkEdit?buildRecipeLinkIngredient(v,item,meal,multiplier,session):tapItem(item,'ingredients'));ul.append(li)}
  if(ul.children.length)destination.append(ul);else{const p=document.createElement('p');p.className='muted';p.textContent='No ingredients saved yet.';destination.append(p)}
@@ -8088,6 +8092,7 @@ function renderRecipeViewer(){
  if(!stepCount&&!realMeal.spiceMix){const p=document.createElement('p');p.className='muted recipe-import-status';p.setAttribute('role','status');p.textContent=v.importMessage||'Instructions have not been imported. You can add them in Edit meal or view the original recipe.';destination.append(p)}
  const linked=[...new Set((Array.isArray(meal.linkedMealIds)?meal.linkedMealIds:[]).map(String))].map(id=>meals.find(m=>String(m.id)===String(id))).filter(m=>m&&m.id!==meal.id);
  if(meal.recipeImportReferences?.length){const review=document.createElement('button');review.type='button';review.className='recipe-linked-link';review.textContent='Review related recipe references ('+meal.recipeImportReferences.length+')';review.onclick=()=>{if(v.linkEdit){recipeLinkMessage(v,'Save or cancel ingredient links before reviewing related recipes.');return}openRecipeImportReview([meal],false)};destination.append(review)}
+ appendCookDoneLine(destination,v,realMeal);if(realMeal.freezerNotes&&!freezerFirst)freezerSection();
  {const notesPencil=sectionPencil('Edit notes','notes');if(meal.notes||notesPencil){section('Notes',notesPencil);if(mixParts?.status)destination.append(mixParts.status);if(meal.notes){if(meal.notesFromOriginal&&typeof dismissibleTip==='function'){const host=document.createElement('div');host.className='notes-original-tip-host';const tip=document.createElement('p');tip.className='muted notes-original-tip';tip.textContent='These notes were for the original recipe.';host.append(tip);dismissibleTip(host,tip,'notes-for-original-recipe:'+meal.id);destination.append(host)}const p=document.createElement('div');p.className='recipe-viewer-notes';if(notesPencil)holdToEdit(p,()=>openRecipeSectionEditor(realMeal,'notes'));p.textContent=normalizeRecipeText(meal.notes);destination.append(p)}}}/* v706: Notes header and pencil show even with no notes */
  if(linked.length){section('Linked recipes');for(const child of linked){const link=document.createElement('button');link.type='button';link.className='recipe-linked-link recipe-footer-linked';link.textContent=child.name;link.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>');link.onclick=()=>openLinkedRecipeTab(child);destination.append(link)}}/* v705 (S12): linked recipes sit below the notes */
  {const tags=recipeLabels(meal),tagPencil=sectionPencil('Edit tags','tags');if(tags.length||tagPencil){section('Tags',tagPencil);if(tags.length){const row=document.createElement('div');row.className='recipe-tag-chips recipe-viewer-tags';if(tagPencil)holdToEdit(row,()=>openRecipeSectionEditor(realMeal,'tags'));for(const t of tags){const c=document.createElement('span');c.className='recipe-tag-chip';c.textContent=t;row.append(c)}destination.append(row)}}}/* v558: tags shown as chips */
@@ -9923,7 +9928,7 @@ function captureHistoryCounterpart(target){
  if(target.scaleUndo)current.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));
  if(Object.hasOwn(target,'ingredientMasterUndo'))current.ingredientMasterUndo=testStorage.getItem('mealRotationIngredientMasterV1');/* v668 */
  if(target.manualGroceriesUndo)current.manualGroceriesUndo=manualGroceryItems();if(target.restockTicksUndo)current.restockTicksUndo=restockTicks();/* S254 */
- if(target.tripFoodAddsUndo)current.tripFoodAddsUndo=tripFoodAdds();/* S244 */if(target.eventNoticesUndo)current.eventNoticesUndo=eventNoticeAnswers();
+ if(target.tripFoodAddsUndo)current.tripFoodAddsUndo=tripFoodAdds();/* S244 */if(target.eventNoticesUndo)current.eventNoticesUndo=eventNoticeAnswers();if(target.cookShopUndo)current.cookShopUndo=cookTasks().shop;/* O61 */
  if(target.autoMoveUndo!==undefined)current.autoMoveUndo=autoMoveUndoState();
  if(target.startWeekUndo){current.startWeekUndo=true;current.skippedCookingState=JSON.parse(JSON.stringify({keys:target.skippedCookingState.keys,sessions:cookingSessions.occurrences,scales:occurrenceScales.occurrences}))}
  if(target.recipePhotoUndo)current.recipePhotoUndo={refs:recipePhotoReferences(Object.keys(target.recipePhotoUndo.refs))};
@@ -9985,7 +9990,7 @@ function finishScheduleChangeUndo(before){
  history[history.length-1]=JSON.stringify(before);
 }
 
-function restoreState(state){if(Object.hasOwn(state,'ingredientMasterUndo')){/* v668 */if(state.ingredientMasterUndo===null)testStorage.removeItem('mealRotationIngredientMasterV1');else testStorage.setItem('mealRotationIngredientMasterV1',state.ingredientMasterUndo)}if(Object.hasOwn(state,'autoMoveUndo')&&typeof restoreAutoMoveState==='function')restoreAutoMoveState(state.autoMoveUndo);if(state.scaleUndo)writeOccurrenceScales(JSON.parse(JSON.stringify(state.scaleUndo)));if(Object.hasOwn(state,'groceryTextUndo')){if(state.groceryTextUndo===null)testStorage.removeItem('mealRotationGroceryTextOverridesV1');else testStorage.setItem('mealRotationGroceryTextOverridesV1',state.groceryTextUndo)}if(Object.hasOwn(state,'groceryRemovedUndo')){/* S307 */if(state.groceryRemovedUndo===null)testStorage.removeItem('mealRotationGroceryRemovedV1');else testStorage.setItem('mealRotationGroceryRemovedV1',state.groceryRemovedUndo)}if(Object.hasOwn(state,'sideGroups')){if(state.sideGroups===null)testStorage.removeItem(SIDE_GROUPS_KEY);else testStorage.setItem(SIDE_GROUPS_KEY,state.sideGroups)}if(Object.hasOwn(state,'groupGroceryExtras')){/* O25 */if(state.groupGroceryExtras===null)testStorage.removeItem('mealRotationGroupGroceryExtrasV1');else testStorage.setItem('mealRotationGroupGroceryExtrasV1',state.groupGroceryExtras)}if(Object.hasOwn(state,'groupRotation')){if(state.groupRotation===null)testStorage.removeItem(GROUP_ROTATION_KEY);else testStorage.setItem(GROUP_ROTATION_KEY,state.groupRotation)}for(const [field,key]of [['deletedRecipes','mealRotationDeletedRecipesV1'],['recipeDislikes','mealRotationRecipeDislikesV1'],['kitchenNotes','mealRotationKitchenNotesV1']/* O48 */])if(Object.hasOwn(state,field)){if(state[field]===null)testStorage.removeItem(key);else testStorage.setItem(key,state[field])}if(Array.isArray(state.upNextOrder))testStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(state.upNextOrder));if(state.manualGroceriesUndo)saveManualGroceryItems(state.manualGroceriesUndo);if(state.restockTicksUndo)saveRestockTicks(state.restockTicksUndo);/* S254 */if(state.tripFoodAddsUndo)saveTripFoodAdds(state.tripFoodAddsUndo);/* S244 */if(state.eventNoticesUndo)saveEventNoticeAnswers(state.eventNoticesUndo);if(Object.hasOwn(state,'plannedMealsUndo')){if(state.plannedMealsUndo===null)testStorage.removeItem('mealRotationPlannedMealsV1');else testStorage.setItem('mealRotationPlannedMealsV1',state.plannedMealsUndo)}if(Object.hasOwn(state,'regularGroceriesUndo')){if(state.regularGroceriesUndo===null)testStorage.removeItem('mealRotationRegularGroceriesV1');else testStorage.setItem('mealRotationRegularGroceriesV1',state.regularGroceriesUndo)}if(state.recipePhotoUndo){try{restoreRecipePhotoReferences(state.recipePhotoUndo.refs)}catch(e){}return}if(state.scheduleChangeUndo)state=restoreScheduleUndoState(state);if(state.groupUndoGrocery)state=restoreGroupGroceryUndo(state);const wasRestoring=restoringRotationCalendars;restoringRotationCalendars=true;try{if(Object.hasOwn(state,'groupIdentities')){if(state.groupIdentities===null)testStorage.removeItem(GROUP_IDENTITIES_KEY);else testStorage.setItem(GROUP_IDENTITIES_KEY,state.groupIdentities)}if(Object.prototype.hasOwnProperty.call(state,'lastRotationBefore')){try{if(state.lastRotationBefore===null)testStorage.removeItem('mealRotationLastRotationBeforeV1');else if(typeof state.lastRotationBefore==='string')testStorage.setItem('mealRotationLastRotationBeforeV1',state.lastRotationBefore)}catch(e){}}if(!restoreMasterGroupOrder(state.masterGroupOrder))return;cats=state.cats;active=state.active;meals=state.meals;if(Array.isArray(state.mealPlans)&&state.mealPlans.length){mealPlans=JSON.parse(JSON.stringify(state.mealPlans));activePlanId=state.activePlanId||mealPlans[0].id;showMealPlanTabs=!!state.showMealPlanTabs;autoPinTopCategories=true;}else saveActiveMealPlan();checkedIngredients=new Set(state.checkedIngredients||[]);groceryOccurrenceChecks=state.groceryOccurrenceChecks?JSON.parse(JSON.stringify(state.groceryOccurrenceChecks)):{version:1,checks:{}};groceryCheckStorageInvalid=false;saveGroceryOccurrenceChecks();if(state.weekdayCategories)weekdayCategories=state.weekdayCategories;if(state.weekdayMealOverrides)weekdayMealOverrides=state.weekdayMealOverrides;if(state.weekdayRecipeFilters){weekdayRecipeFilters=state.weekdayRecipeFilters;saveWeekdayRecipeFilters();}if(state.pinnedCats)pinnedCats=state.pinnedCats;if(state.expandedCats)expandedCats=state.expandedCats;if(typeof state.autoPinTopCategories==='boolean')autoPinTopCategories=true;if(typeof state.applyPinsToAllTabs==='boolean'){applyPinsToAllTabs=state.applyPinsToAllTabs;testStorage.setItem('mealRotationApplyPinsAllTabsV1',String(applyPinsToAllTabs))}if(['all','current','across','none'].includes(state.masterOpenMode))masterOpenMode=state.masterOpenMode;if(typeof state.masterPinsOverride==='boolean')masterPinsOverride=state.masterPinsOverride;saveMasterOpeningPrefs();if(state.startWeekday)startWeekday=state.startWeekday;if(state.topCounts)topCounts=state.topCounts;categoryColors=state.categoryColors&&typeof state.categoryColors==='object'?{...state.categoryColors}:{};saveCategoryColors();weekdayColors=state.weekdayColors&&typeof state.weekdayColors==='object'?{...state.weekdayColors}:deriveWeekdayColors(categoryColors);saveWeekdayColors();id=Math.max(0,...meals.map(m=>Number(m.id)||0))+1;editId=null;newRecipeDraftId=null;editorCategoryBaseline=null;editorDraftCategories=null;stopMealEditorPositioning();menuCat=null;if(state.skippedCookingState)restoreSkippedCookingState(state.skippedCookingState);if(state.bulkRecipeUndoLabels){recipeLabelCatalog=[...state.bulkRecipeUndoLabels];saveRecipeLabelCatalog()}if(state.bulkRecipeUndoSelections)restoreBulkRecipeSelections(state.bulkRecipeUndoSelections);if(state.groupUndoIngredientSelections){const selected=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');for(const [key,value]of Object.entries(state.groupUndoIngredientSelections)){if(value===null)delete selected[key];else selected[key]=value}testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selected))}if(state.bulkRecipeUndoNewSelections?.length){const values=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');for(const key of state.bulkRecipeUndoNewSelections)if(!meals.some(m=>String(m.id)===key))delete values[key];testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(values))}if(state.bulkRecipeUndoExclusions){for(const key of state.bulkRecipeUndoExclusions)masterGroceryExcludedMealKeys.add(key);saveMasterGroceryMealExclusions()}persist();try{testStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));saveWeekdayCategories();saveWeekdayMealOverrides();saveTopCounts();testStorage.setItem('mealRotationPinnedCategoriesV1',JSON.stringify(pinnedCats));testStorage.setItem('mealRotationApplyPinsAllTabsV1',String(applyPinsToAllTabs));testStorage.setItem('mealRotationExpandedCategoriesV1',JSON.stringify(expandedCats));testStorage.setItem('mealRotationStartWeekdayV1',startWeekday);testStorage.setItem('mealRotationAutoPinTopCategoriesV1',String(autoPinTopCategories))}catch(e){}resetGroceriesForNewTopMeals(new Set(getDisplayedWeekdayMeals().map(({meal})=>String(meal.id))));render()}finally{restoringRotationCalendars=wasRestoring}}
+function restoreState(state){if(Object.hasOwn(state,'ingredientMasterUndo')){/* v668 */if(state.ingredientMasterUndo===null)testStorage.removeItem('mealRotationIngredientMasterV1');else testStorage.setItem('mealRotationIngredientMasterV1',state.ingredientMasterUndo)}if(Object.hasOwn(state,'autoMoveUndo')&&typeof restoreAutoMoveState==='function')restoreAutoMoveState(state.autoMoveUndo);if(state.scaleUndo)writeOccurrenceScales(JSON.parse(JSON.stringify(state.scaleUndo)));if(Object.hasOwn(state,'groceryTextUndo')){if(state.groceryTextUndo===null)testStorage.removeItem('mealRotationGroceryTextOverridesV1');else testStorage.setItem('mealRotationGroceryTextOverridesV1',state.groceryTextUndo)}if(Object.hasOwn(state,'groceryRemovedUndo')){/* S307 */if(state.groceryRemovedUndo===null)testStorage.removeItem('mealRotationGroceryRemovedV1');else testStorage.setItem('mealRotationGroceryRemovedV1',state.groceryRemovedUndo)}if(Object.hasOwn(state,'sideGroups')){if(state.sideGroups===null)testStorage.removeItem(SIDE_GROUPS_KEY);else testStorage.setItem(SIDE_GROUPS_KEY,state.sideGroups)}if(Object.hasOwn(state,'groupGroceryExtras')){/* O25 */if(state.groupGroceryExtras===null)testStorage.removeItem('mealRotationGroupGroceryExtrasV1');else testStorage.setItem('mealRotationGroupGroceryExtrasV1',state.groupGroceryExtras)}if(Object.hasOwn(state,'groupRotation')){if(state.groupRotation===null)testStorage.removeItem(GROUP_ROTATION_KEY);else testStorage.setItem(GROUP_ROTATION_KEY,state.groupRotation)}for(const [field,key]of [['deletedRecipes','mealRotationDeletedRecipesV1'],['recipeDislikes','mealRotationRecipeDislikesV1'],['kitchenNotes','mealRotationKitchenNotesV1']/* O48 */])if(Object.hasOwn(state,field)){if(state[field]===null)testStorage.removeItem(key);else testStorage.setItem(key,state[field])}if(Array.isArray(state.upNextOrder))testStorage.setItem(UP_NEXT_ORDER_KEY,JSON.stringify(state.upNextOrder));if(state.manualGroceriesUndo)saveManualGroceryItems(state.manualGroceriesUndo);if(state.restockTicksUndo)saveRestockTicks(state.restockTicksUndo);/* S254 */if(state.tripFoodAddsUndo)saveTripFoodAdds(state.tripFoodAddsUndo);/* S244 */if(state.eventNoticesUndo)saveEventNoticeAnswers(state.eventNoticesUndo);if(state.cookShopUndo)saveCookTasks({...cookTasks(),shop:state.cookShopUndo});/* O61 */if(Object.hasOwn(state,'plannedMealsUndo')){if(state.plannedMealsUndo===null)testStorage.removeItem('mealRotationPlannedMealsV1');else testStorage.setItem('mealRotationPlannedMealsV1',state.plannedMealsUndo)}if(Object.hasOwn(state,'regularGroceriesUndo')){if(state.regularGroceriesUndo===null)testStorage.removeItem('mealRotationRegularGroceriesV1');else testStorage.setItem('mealRotationRegularGroceriesV1',state.regularGroceriesUndo)}if(state.recipePhotoUndo){try{restoreRecipePhotoReferences(state.recipePhotoUndo.refs)}catch(e){}return}if(state.scheduleChangeUndo)state=restoreScheduleUndoState(state);if(state.groupUndoGrocery)state=restoreGroupGroceryUndo(state);const wasRestoring=restoringRotationCalendars;restoringRotationCalendars=true;try{if(Object.hasOwn(state,'groupIdentities')){if(state.groupIdentities===null)testStorage.removeItem(GROUP_IDENTITIES_KEY);else testStorage.setItem(GROUP_IDENTITIES_KEY,state.groupIdentities)}if(Object.prototype.hasOwnProperty.call(state,'lastRotationBefore')){try{if(state.lastRotationBefore===null)testStorage.removeItem('mealRotationLastRotationBeforeV1');else if(typeof state.lastRotationBefore==='string')testStorage.setItem('mealRotationLastRotationBeforeV1',state.lastRotationBefore)}catch(e){}}if(!restoreMasterGroupOrder(state.masterGroupOrder))return;cats=state.cats;active=state.active;meals=state.meals;if(Array.isArray(state.mealPlans)&&state.mealPlans.length){mealPlans=JSON.parse(JSON.stringify(state.mealPlans));activePlanId=state.activePlanId||mealPlans[0].id;showMealPlanTabs=!!state.showMealPlanTabs;autoPinTopCategories=true;}else saveActiveMealPlan();checkedIngredients=new Set(state.checkedIngredients||[]);groceryOccurrenceChecks=state.groceryOccurrenceChecks?JSON.parse(JSON.stringify(state.groceryOccurrenceChecks)):{version:1,checks:{}};groceryCheckStorageInvalid=false;saveGroceryOccurrenceChecks();if(state.weekdayCategories)weekdayCategories=state.weekdayCategories;if(state.weekdayMealOverrides)weekdayMealOverrides=state.weekdayMealOverrides;if(state.weekdayRecipeFilters){weekdayRecipeFilters=state.weekdayRecipeFilters;saveWeekdayRecipeFilters();}if(state.pinnedCats)pinnedCats=state.pinnedCats;if(state.expandedCats)expandedCats=state.expandedCats;if(typeof state.autoPinTopCategories==='boolean')autoPinTopCategories=true;if(typeof state.applyPinsToAllTabs==='boolean'){applyPinsToAllTabs=state.applyPinsToAllTabs;testStorage.setItem('mealRotationApplyPinsAllTabsV1',String(applyPinsToAllTabs))}if(['all','current','across','none'].includes(state.masterOpenMode))masterOpenMode=state.masterOpenMode;if(typeof state.masterPinsOverride==='boolean')masterPinsOverride=state.masterPinsOverride;saveMasterOpeningPrefs();if(state.startWeekday)startWeekday=state.startWeekday;if(state.topCounts)topCounts=state.topCounts;categoryColors=state.categoryColors&&typeof state.categoryColors==='object'?{...state.categoryColors}:{};saveCategoryColors();weekdayColors=state.weekdayColors&&typeof state.weekdayColors==='object'?{...state.weekdayColors}:deriveWeekdayColors(categoryColors);saveWeekdayColors();id=Math.max(0,...meals.map(m=>Number(m.id)||0))+1;editId=null;newRecipeDraftId=null;editorCategoryBaseline=null;editorDraftCategories=null;stopMealEditorPositioning();menuCat=null;if(state.skippedCookingState)restoreSkippedCookingState(state.skippedCookingState);if(state.bulkRecipeUndoLabels){recipeLabelCatalog=[...state.bulkRecipeUndoLabels];saveRecipeLabelCatalog()}if(state.bulkRecipeUndoSelections)restoreBulkRecipeSelections(state.bulkRecipeUndoSelections);if(state.groupUndoIngredientSelections){const selected=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');for(const [key,value]of Object.entries(state.groupUndoIngredientSelections)){if(value===null)delete selected[key];else selected[key]=value}testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selected))}if(state.bulkRecipeUndoNewSelections?.length){const values=JSON.parse(testStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');for(const key of state.bulkRecipeUndoNewSelections)if(!meals.some(m=>String(m.id)===key))delete values[key];testStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(values))}if(state.bulkRecipeUndoExclusions){for(const key of state.bulkRecipeUndoExclusions)masterGroceryExcludedMealKeys.add(key);saveMasterGroceryMealExclusions()}persist();try{testStorage.setItem('mealRotationCheckedIngredientsV1',JSON.stringify([...checkedIngredients]));saveWeekdayCategories();saveWeekdayMealOverrides();saveTopCounts();testStorage.setItem('mealRotationPinnedCategoriesV1',JSON.stringify(pinnedCats));testStorage.setItem('mealRotationApplyPinsAllTabsV1',String(applyPinsToAllTabs));testStorage.setItem('mealRotationExpandedCategoriesV1',JSON.stringify(expandedCats));testStorage.setItem('mealRotationStartWeekdayV1',startWeekday);testStorage.setItem('mealRotationAutoPinTopCategoriesV1',String(autoPinTopCategories))}catch(e){}resetGroceriesForNewTopMeals(new Set(getDisplayedWeekdayMeals().map(({meal})=>String(meal.id))));render()}finally{restoringRotationCalendars=wasRestoring}}
 // Photos are optional presentation data; recipe and scheduling saves never await reads.
 function recipePhotoReferences(ids){return Object.fromEntries(meals.filter(m=>ids.includes(String(m.id))).map(m=>[String(m.id),Object.hasOwn(m,'recipePhotoId')?{present:true,value:m.recipePhotoId}:{present:false}]))}
 function restoreRecipePhotoReferences(refs,recordUndo=false,expected=null){
@@ -12856,22 +12861,22 @@ const MIX_GROCERY_KEY='mealRotationMixGroceryChoicesV1';
 function mixGroceryChoices(meal){try{const r=JSON.parse(testStorage.getItem(MIX_GROCERY_KEY)||'{}')[sharedRecipeIdentity(meal)];return r&&typeof r==='object'&&Array.isArray(r.on)?r:null}catch(e){return null}}
 function saveMixGroceryChoices(meal,record){let all={};try{all=JSON.parse(testStorage.getItem(MIX_GROCERY_KEY)||'{}')||{}}catch(e){}all[sharedRecipeIdentity(meal)]=record;testStorage.setItem(MIX_GROCERY_KEY,JSON.stringify(all))}
 function openAddRecipeToGroceries(meal,multiplier=1,options={}){
- const factor=Number(multiplier)>0?Number(multiplier):1;
+ const factor=Number(multiplier)>0?Number(multiplier):1,multiplierFor=factor;
  if(meal?.spiceMix&&typeof spiceMixSpellOut==='function')spiceMixSpellOut(meal);
  /* v623: skip headings the same way Edit groceries does */
  const hidden=hiddenShoppingLines();const lines=Array.isArray(options.lines)?options.lines.map(line=>String(line||'').trim()).filter(Boolean)/* O31: an imported list keeps every line exactly as written */:(Array.isArray(meal?.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line)&&!(typeof groceryNonIngredientLine==='function'&&groceryNonIngredientLine(line))&&!hidden[pendingShoppingNameKey(meal,line)]);
  if(!lines.length){showAppMessage('This recipe has no ingredients to add.');return}
  const d=recipeBulkDialog(options.title||'Edit groceries',null,true);d.overlay.classList.add('add-to-groceries-dialog');/* v824 (S182): the same name as the other grocery windows, no explanation line */
  const saved=options.preset||options.onConfirm?null:mixGroceryChoices(meal);
- const rows=lines.map(line=>({line,text:scaleSecondAmount(line,scaleRecipeIngredient(line,factor),factor),staple:!options.lines&&typeof groceryStapleLine==='function'&&groceryStapleLine(line),note:options.notes?.get(line)||''}));
+ const rows=lines.map((line,i)=>{const source=options.sources?.[i],factor=source?.factor||multiplierFor;return {line,text:scaleSecondAmount(line,scaleRecipeIngredient(line,factor),factor),...(source?{source}:{}),staple:(!options.lines||!!source)&&typeof groceryStapleLine==='function'&&groceryStapleLine(line),note:source?(source.onDay?'Add on the day':''):options.notes?.get(line)||''}});/* O61: options.sources says which recipe each line is from */
  if(saved){const names=saved.names&&typeof saved.names==='object'?saved.names:{};for(const r of rows){r.checked=saved.on.includes(r.line);if(typeof names[r.line]==='string'&&names[r.line].trim()){r.text=names[r.line];r.edited=true;r.savedName=true}}for(const x of Array.isArray(saved.extras)?saved.extras:[])if(x&&String(x.text||'').trim()&&!rows.some(r=>r.text.toLowerCase()===String(x.text).trim().toLowerCase()))rows.push({line:String(x.text).trim(),text:String(x.text).trim(),staple:false,checked:x.on!==false,extra:true})}
- else for(const r of rows)r.checked=options.preset?options.preset.has(ingredientKey(r.line)):!meal?.spiceMix&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(r.line):!r.staple;/* v668: master grocery list; a mix keeps its spices off */
+ else for(const r of rows)r.checked=r.source?.onDay||r.source?.meal.spiceMix?false:options.preset?options.preset.has(ingredientKey(r.line)):!meal?.spiceMix&&typeof ingredientMasterActive==='function'&&ingredientMasterActive()?ingredientMasterLineOn(r.line):!r.staple;/* v668: master grocery list; a mix keeps its spices off */
  const list=document.createElement('div');list.className='recipe-bulk-choice-list add-to-groceries-list';
  const ok=document.createElement('button'),no=document.createElement('button');ok.type=no.type='button';ok.className='example-groups-add add-to-groceries-save';setIconButton(no,'cancel','Cancel');no.onclick=()=>d.close();setIconButton(ok,'save',options.onConfirm?'Add to shopping list':'Save');
  const addNow=document.createElement('button');addNow.type='button';addNow.className='example-groups-add add-to-groceries-add';setIconButton(addNow,'grocery-add','Add to shopping list now');
  let typed=()=>'';const sync=()=>{const n=rows.filter(r=>r.checked).length,none=!n&&!typed()&&!options.emptyOk;if(options.onConfirm){ok.disabled=none;return}addNow.disabled=none;addNow.style.opacity=none?'.4':''};
  let boxes=[];
- const renderRows=()=>{list.replaceChildren();boxes=[];for(const r of rows){const label=document.createElement('label');label.className='recipe-bulk-choice'+(r.staple?' add-to-groceries-staple':'');const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=r.checked;const t=document.createElement('span');t.className='add-to-groceries-text';t.textContent=r.text;check.onchange=()=>{r.checked=check.checked;sync();list.dispatchEvent(new Event('change'))};
+ const renderRows=()=>{list.replaceChildren();boxes=[];let from=null;for(const r of rows){if(r.source&&r.source.meal!==from){from=r.source.meal;const head=document.createElement('p');head.className='group-ideas-kind';head.textContent=from.name;list.append(head)}const label=document.createElement('label');label.className='recipe-bulk-choice'+(r.staple?' add-to-groceries-staple':'');const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=r.checked;const t=document.createElement('span');t.className='add-to-groceries-text';t.textContent=r.text;check.onchange=()=>{r.checked=check.checked;sync();list.dispatchEvent(new Event('change'))};
       /* v699 (her design): no pencil; tapping the ingredient opens the edit box, like the regular grocery list */
    t.style.cursor='pointer';t.setAttribute('role','button');t.setAttribute('aria-label','Change '+r.text);t.tabIndex=0;
    const editThis=async event=>{event.preventDefault();event.stopPropagation();/* v625: same Edit ingredient pop-up as Edit groceries, without the hide button */if(typeof editGroceryIngredientDialog!=='function')return;const choice=await editGroceryIngredientDialog(r.text,{bare:true,withDelete:true,lockedDelete:!r.extra,parent:d.overlay});/* v651: delete only what she typed here; recipe lines get the greyed trash */if(choice.action==='delete'&&r.extra){const at=rows.indexOf(r);rows.splice(at,1);renderRows();showStagedUndoToast(ingredientToastName(r.text)+' deleted',d.overlay,()=>{rows.splice(Math.min(at,rows.length),0,r);renderRows()});return}const value=String(choice.value||'').trim();if(choice.action==='save'&&value&&value!==r.text){r.text=value;r.edited=true}renderRows()};
@@ -13286,7 +13291,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
     const target=document.createElement('label');target.className='grocery-checkbox-target';target.append(check);const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(line.line,updateRows,groceryLinkStore([{text:line.line,original:line.contributions[0]?.original||''}])):null;const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.replaceChildren(target,details,actions);row.groceryShowSource=()=>{source.hidden=pencil.hidden=false;name.onclick=null;name.removeAttribute('aria-expanded')};aisles.add(row,line.line,line.contributions[0]?.original);
    });
    if(grouped)[...rows.querySelectorAll(':scope>.grocery-meal-section')].sort((x,y)=>String(x.dataset.sortDate).localeCompare(String(y.dataset.sortDate))||Number(x.dataset.sortPlan||0)-Number(y.dataset.sortPlan||0)).forEach(section=>rows.append(section));/* v574: sections follow the week, Breakfast before Lunch before Dinner */
-   appendSpiceMixNotices(rows,updateRows);
+   appendSpiceMixNotices(rows,updateRows);appendCookNotices(rows,updateRows);/* O61 */
    if(typeof appendEventNotices==='function')appendEventNotices(rows,updateRows);/* S245: above everything else */
    appendManualGroceries(rows,updateRows,aisles);appendRestockGroceries(rows,updateRows);/* S254 */
    if(atStore&&!rows.querySelector('.master-grocery-item')){const msg=document.createElement('p');msg.className='muted grocery-store-empty';msg.textContent=ticked?'Everything on your '+atStore.name+' list is ticked.':'Nothing on your '+atStore.name+' list.';rows.append(msg)}
@@ -17524,6 +17529,7 @@ function openGroupsPageMenu(){
  row('<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke-width="3.4"/>','Reorder groups',()=>beginGroupReorder('',null));
  row('<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>','Tidy up recipes',()=>openTidyRecipes());
  row('<path d="M9 3h6v3H9z"/><path d="M8 6h8l1.5 3v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V9z"/><path d="M9.5 13.5h5"/>','Find spice mixes',()=>openSpiceMixReview());/* S429: here too, not only on the Mixes group, which doesn't exist before the first mix */
+ row(FREEZER_ICON,'Find freezer meals',()=>openFreezerMeals());/* O61 */
  row('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>','Regroup your meals',()=>openRegroup());
  if(weekdayGroupOrderNeedsReset())row(appIconSvg.repeat,'Reset group order',()=>{if(resetWeekdayGroupOrder())renderList()});
  centerMoreRows(dialog.box);
@@ -18646,7 +18652,7 @@ function groceriesSettingsGroup(){
   const label=document.createElement('label'),check=document.createElement('input');label.className='settings-display-option';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=eventGroceriesOn(kind);check.onchange=()=>{try{testStorage.setItem(EVENT_GROCERIES_ON_KEY,JSON.stringify({...eventGroceriesPicks(),[kind]:check.checked}))}catch(e){}r.hidden=!check.checked;renderList({readOnly:true})};label.append(check,document.createTextNode('Offer '+EVENT_GROCERY_TITLE[kind].toLowerCase()+(kind==='trip'?' when Smorgas Chored has a trip':' when Smorgas Chored has company')));eventSwitches.push(label);group.content.append(r)}
  /* O47, S332 */group.content.append(...groceryStoresSetting(()=>{renderList({readOnly:true});const links=group.content.querySelector('.shopping-store-options');if(links){links.previousElementSibling.remove();links.remove();populateShoppingLinksSetting(group.content);decoratePreferenceSwitches(group.content)}}));
  group.content.append(...eventSwitches);
- populateAutoCleanGrocerySetting(group.content);populateShoppingLinksSetting(group.content);
+ populateAutoCleanGrocerySetting(group.content);populateShopDaySetting(group.content);/* O61 */populateShoppingLinksSetting(group.content);
  return group.details;
 }
 function deletedRecipesSettingsGroup(){
@@ -20134,6 +20140,199 @@ function dismissOnboardingHint(){
  try{testStorage.setItem(ONBOARDING_DISMISSED_KEY,'true')}catch(_){/* Keep it dismissed in this tab if storage is unavailable. */}
  document.getElementById('onboardingHint')?.remove();
 }
+/* O61 (Elisabeth 2026-12-31): freezer meals and spice mixes across Smorgas Board and Smorgas Chored.
+   1. Recipes > three dots > Find freezer meals: looks through the saved recipes on the phone (no AI) for what freezes well, in three kinds. A ticked one gets the tag
+      Freezer-friendly and short freezer steps (meal.freezerNotes, plain text, above Notes; meal.freezerLine, the few words shown under its name in Smorgas Chored).
+   2. Smorgas Chored's 'Make freezer meals' or 'Make spice mixes' task lets the person choose from them. This app writes 'sharedHandoffV1:freezerAndMixes'
+      {app:'meal-rotation',version:1,writtenAt,shopDay,meals:[{id,ids,name,on,line,kept}],mixes:[{id,ids,name,on,line,state,kept}],ticks:[{turn,id,done,at}]}.
+      kept:false = only there because it is picked (no longer tagged); state 'low', 'new' (not made yet) or 'ok'; shopDay a weekday, or '' for the first day of the week.
+   3. Smorgas Chored writes 'sharedHandoffV1:cookPicks' {app:'task-planner',version:1,writtenAt,turns:[{id,kind:'meals'|'mixes',date,picks:[{id,done,at}]}]}: the
+      Shopping List offers their ingredients, a recipe opened from the task has 'Mark as made in Smorgas Chored' under its steps, and a finished mix counts as Made it here.
+      The latest tap in either app wins.
+   Storage times and safety words only from FoodSafety.gov and university extension pages (docs/handoff/03, FREEZER MEALS). Never guess one.
+   After a change here: python3 scripts/copy_freezer.py copies it into meal-rotation-test.html. */
+const FREEZER_TAG='Freezer-friendly',COOK_SHARE_KEY='sharedHandoffV1:freezerAndMixes',COOK_PICKS_KEY='sharedHandoffV1:cookPicks',COOK_TASKS_KEY='mealRotationCookTasksV1',SHOP_DAY_KEY='mealRotationShopDayV1';
+const FREEZER_ICON='<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.500 4 12 6.200 14.500 4M9.500 20l2.500-2.200 2.500 2.200M3.600 10.600l3.200-1.300-.6-3.300M20.400 13.400l-3.200 1.300.6 3.300M20.400 10.600l-3.200-1.300.6-3.300M3.600 13.400l3.200 1.300-.6 3.300"/>';
+function freezerTagged(meal){return recipeLabels(meal).some(t=>/^freez(?:er|able)\b/i.test(t))}
+function freezerWords(list){return list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list.at(-1)}
+/* What freezes well. {kind:'whole'|'raw'|'own'|'', out:[what to add on the day]}. Seafood, dishes built on cream or milk and fried or crispy ones are left out. */
+function freezerCheck(meal){
+ const lines=(Array.isArray(meal.ingredients)?meal.ingredients:[]).map(x=>String(typeof x==='string'?x:x?.text||'')).filter(x=>x.trim()),all=lines.join('\n').toLowerCase();
+ const steps=instructionBlocks(meal.instructions).filter(b=>b.type!=='section').map(b=>String(b.text||'')).join(' ').toLowerCase(),name=String(meal.name||'').toLowerCase();
+ if(!lines.length||!steps.trim())return {kind:'',out:[]};
+ const own=/\b(freeze option|freezes? (?:well|beautifully)|freezer meal|these freeze|(?:can|may) (?:also )?(?:be frozen|freeze)|(?:frozen|freezer|freeze) (?:for )?(?:up to|for months)|freeze (?:it |them )?(?:for )?(?:up to )?\d+ months?)\b/.test(steps+' '+String(meal.notes||'').toLowerCase());
+ const sea=/\b(shrimp|prawns?|fish fillets?|tilapia|cod|salmon|tuna|clams?|mussels?|scallops?|crab|snapper|halibut)\b/.test(all.replace(/fish sauce/g,''));
+ const meat=/\b(chicken|beef|pork|lamb|turkey|steaks?|ribs|chuck|brisket|sirloin|flank|sausages?|thighs?|drumsticks?)\b/.test(all.replace(/(chicken|beef|pork|turkey)\s+(stock|broth|bouillon|consomme)/g,''));
+ const main=lines.filter(l=>!/topping|garnish|optional|to serve|for serving/i.test(l)).join('\n').toLowerCase();
+ const dairy=/\b(heavy cream|half (?:and|&) half|sour cream|alfredo|cream cheese|oat cream|mayonnaise|cups? (?:whole |2% )?milk)\b|\d+% milk\b/.test(main);
+ const fried=/\b(crispy|fried|fritters?|stir[- ]?fry|saltado)\b/.test(name),spuds=/\b(tater tots?|hash ?browns?)\b/.test(all);
+ const slow=/\b(slow[- ]cook\w*|crock[- ]?pot|instant pot|pressure cook\w*|dutch oven|brais\w+|kho)\b/.test(name+' '+steps),cooker=/\b(slow[- ]cook|crock[- ]?pot|instant pot|pressure cook)/.test(name+' '+steps);
+ const simmer=/\bsimmer\w*\b[^.]{0,80}?\b(\d+)[^.]{0,8}?\s*(min|hour|hr)/.exec(steps),long=!!simmer&&(simmer[2]!=='min'||Number(simmer[1])>=15);
+ const tough=/\b(chuck|shoulder|butt|brisket|short ribs|stew(?:ing)? (?:beef|meat)|shank)\b/.test(all),ground=/\bground (?:beef|turkey|pork|chicken|lamb)\b/.test(all);
+ const soup=/\b(soup|stew|chili(?!-)|curry|thukpa|khao soi|soto|meat sauce|spaghetti sauce)\b/.test(name)&&!/noodle bowls/.test(name);
+ const dish=soup||/\b(sauce|meatloaf|meatballs?|casserole|lasagna|enchiladas?|shepherd|turnovers?|peroshkis?|stuffed shells|ziti|beans|lentils?|rendang|birria|carnitas|pot roast|pulled|braised|broth|sopa|congee)\b/.test(name);
+ const marinated=/\bmarinat|\bmarinad/.test(steps+' '+all)||/\b(?:refrigerate|fridge)\b[^.]{0,60}\b(overnight|up to (?:12|24) hours)/.test(steps)||/\b(overnight|up to (?:12|24) hours ahead|night before)\b/.test(steps);
+ const brief=/\(max\)/.test(steps)||/baking (?:soda|powder)/.test(all)||/marinat\w*[^.]{0,40}\b(?:5|10|15) min/.test(steps);/* marinades that spoil the meat when left long */
+ let kind='';
+ if(!spuds){
+  if(!sea&&!dairy&&!fried&&(slow&&(tough||dish||long)||cooker&&meat||soup||tough&&long||ground&&(dish||long)||dish&&(slow||long||/\bbake\b/.test(steps))))kind='whole';
+  else if(own)kind='own';
+  else if(meat&&!sea&&marinated&&!brief)kind='raw';
+  if(kind==='whole'&&marinated&&/casserole/.test(name)&&/\brice\b/.test(name))kind='raw';
+ }
+ const out=[];
+ if(kind==='whole'){
+  if(/\bpotato(?:es)?\b/.test(all.replace(/potato starch|sweet potato noodles/g,''))&&!/pur[ée]e|blend/.test(steps))out.push('potatoes');
+  if(/\b(noodles|pasta|macaroni|penne|spaghetti|linguine|fettuccine|rigatoni)\b/.test(all)&&!/shells|lasagna|ziti/.test(name))out.push('noodles');
+ }
+ const herbs=kind==='whole'?['cilantro','parsley','green onions'].filter(h=>new RegExp('\\b(?:fresh |chopped )*'+(h==='green onions'?'(?:green onions?|scallions?)':h)+'\\b').test(all.replace(/dried (?:parsley|cilantro)/g,''))):[];
+ return {kind,out,herbs,slow:cooker,meat:/\b(chicken|turkey)\b/.test(name+' '+main)?'poultry':'meat',ground,sausage:/\bsausages?\b/.test(main)};
+}
+/* The steps saved with a recipe; the person can edit them like its notes. Times: FoodSafety.gov's cold food storage chart. */
+function freezerText(check){
+ if(check.kind==='raw'){const time=check.sausage?'1–2 months':check.ground?'3–4 months':check.meat==='poultry'?'9 months':'4 months';
+  return ['Put the raw meat and its marinade in a freezer bag. Press out the air, write the date on it and freeze it flat.','Thaw it in the fridge, starting the day before, then cook it as written.'+(check.slow?' Never put it in the slow cooker frozen.':''),'Best within '+time+' (FoodSafety.gov).'].join('\n')}
+ if(check.kind==='own')return ['The recipe says how to freeze it, in its steps or notes.','Thaw it in the fridge, and heat anything already cooked to 165°F.'].join('\n');
+ const out=freezerWords(check.out),herbs=freezerWords(check.herbs);
+ return ['Cook it as written'+(out?', but leave out the '+out:'')+'.','Cool it quickly in shallow containers, then freeze it with the date on it.','On the day: thaw it in the fridge, starting the day before, and heat it to 165°F.'+(out?' Cook the '+out+' and add them.':'')+(herbs?' Add the '+herbs+' last.':''),'Best within 2–3 months (FoodSafety.gov).'].join('\n');
+}
+function freezerLine(check){return check.kind==='raw'?'Freeze the raw meat in its marinade':check.out.length?'Add the '+freezerWords(check.out)+' on the day':''}
+const FREEZER_KINDS=[['whole','Freeze the whole dish'],['most','Freeze most of it'],['raw','Freeze the raw meat in its marinade'],['tagged','Others you tagged']];
+function freezerFindings(){
+ const seen=new Set(),found=[],weekly=cats.some(groupHasStatuses);
+ for(const meal of meals){
+  if(!meal.name||meal.spiceMix||meal._scheduledEditorDraft||meal.temporaryMeal||meal.leftoversCard||meal.deletedRecipe)continue;
+  const key=sharedRecipeIdentity(meal);if(seen.has(key))continue;seen.add(key);
+  const members=sharedRecipeMembers(meal).filter(m=>!m._scheduledEditorDraft),tagged=freezerTagged(meal);
+  /* dinners only: a recipe in no group counts when its name says it is one; sides, breads and other groups without turns don't */
+  const dinner=members.some(m=>m.cat?(weekly?groupHasStatuses(m.cat):!mealInSideGroup(m)&&!spiceMixNamed(m)&&suggestMealRole(m)!=='side'):suggestMealRole(m)==='main');
+  if(!tagged&&(!dinner||spiceMixNamed(meal)))continue;
+  const check=freezerCheck(meal);if(!check.kind&&!tagged)continue;
+  found.push({key,meal,check,tagged,part:spiceMixPart(meal),kind:!check.kind?'tagged':check.kind==='raw'?'raw':check.out.length?'most':'whole'});
+ }
+ return found.sort((a,b)=>a.part-b.part||String(a.meal.name).localeCompare(String(b.meal.name)));
+}
+function saveFreezerMeals(rows){/* rows: [{meal,check,on}], all changes in one Undo step */
+ const changes=rows.filter(r=>r.on!==freezerTagged(r.meal)||r.on&&r.check.kind&&!r.meal.freezerNotes);if(!changes.length)return 0;
+ const before=captureState();
+ try{for(const {meal,check,on}of changes){const labels=recipeLabels(meal),own=meal.freezerNotes&&meal.freezerNotes!==freezerText(check);
+   if(on){const known=allRecipeLabels().find(t=>labelKey(t)===labelKey(FREEZER_TAG))||FREEZER_TAG;assignSharedRecipeFields(meal,{labels:freezerTagged(meal)?labels:[...labels,known],...(check.kind&&!meal.freezerNotes?{freezerNotes:freezerText(check),freezerLine:freezerLine(check)||undefined}:{})})}
+   else assignSharedRecipeFields(meal,{labels:labels.filter(t=>!/^freez(?:er|able)\b/i.test(t)),...(own?{}:{freezerNotes:undefined,freezerLine:undefined})})/* steps the person wrote themselves stay */}
+  snapshot(before);persist()}catch(e){restoreState(JSON.parse(before));persist();throw e}
+ return changes.length;
+}
+function openFreezerMeals(){
+ const d=recipeBulkDialog('Find freezer meals',null,true);d.overlay.classList.add('spice-mix-dialog','freezer-dialog');
+ const intro=document.createElement('p'),body=document.createElement('div');intro.className='muted spice-mix-intro';intro.textContent='Tick the ones to keep as freezer meals.';body.className='spice-mix-body';d.panel.append(intro,body);
+ const found=freezerFindings(),rows=found.map(f=>({...f,on:f.tagged})),save=document.createElement('button'),x=document.createElement('button');
+ const line=(cls,text)=>{const p=document.createElement('p');p.className=cls;p.textContent=text;return p},dirty=()=>rows.some(r=>r.on!==r.tagged||r.on&&r.check.kind&&!r.meal.freezerNotes),sync=()=>{save.disabled=!dirty()};
+ for(const [kind,title]of FREEZER_KINDS){const list=rows.filter(r=>r.kind===kind);if(!list.length)continue;body.append(line('group-ideas-kind',title));let paused=false;
+  for(const r of list){if(r.part===1&&!paused){paused=true;body.append(line('freezer-part muted','Paused'))}
+   const label=document.createElement('label'),check=document.createElement('input'),words=document.createElement('span'),name=document.createElement('span');label.className='recipe-bulk-choice freezer-row';label.dataset.mealId=String(r.meal.id);check.type='checkbox';check.checked=r.on;check.onchange=()=>{r.on=check.checked;sync()};name.textContent=r.meal.name;words.append(name);
+   const more=kind==='most'?freezerLine(r.check):r.check.kind==='own'?'The recipe says how':'';if(more){const small=document.createElement('small');small.className='muted';small.textContent=more;words.append(small)}
+   label.append(check,words);body.append(label)}}
+ if(!rows.length)body.append(line('tidy-none','No freezer meals found. They come from recipes with steps, like soups, stews, casseroles and marinated meat.'));
+ const actions=document.createElement('div');actions.className='meal-unified-actions';save.type=x.type='button';save.className='spice-mix-save';setIconButton(save,'save','Save freezer meals');setIconButton(x,'cancel','Close Find freezer meals');x.onclick=()=>d.close();
+ save.onclick=()=>{try{saveFreezerMeals(rows)}catch(e){showAppMessage('The freezer meals could not be saved: '+e.message);return}const n=rows.filter(r=>r.on).length;d.close();renderList({readOnly:true});
+  aiToast(n?n+(n===1?' freezer meal. Its':' freezer meals. Their')+' freezer steps are above the recipe’s notes.':'No freezer meals now.')};
+ actions.append(...(rows.length?[save]:[]),x);d.panel.append(actions);sync();
+}
+/* ---- what the two apps tell each other ---- */
+/* Kept here: {ticks:{'turn|id':{done,at}} taps in this app, made:{'turn|id':{day,prev}} mixes counted as made, shop:{turn:[ids]} Shopping List offers already answered} */
+function cookTasks(){try{const v=JSON.parse(testStorage.getItem(COOK_TASKS_KEY)||'{}'),o=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};return {ticks:o(v.ticks),made:o(v.made),shop:o(v.shop)}}catch(e){return {ticks:{},made:{},shop:{}}}}
+function saveCookTasks(next){testStorage.setItem(COOK_TASKS_KEY,JSON.stringify(next))}
+function readCookPicks(){try{const h=JSON.parse(testStorage.getItem(COOK_PICKS_KEY)||'null');if(!h||h.app!=='task-planner'||h.version!==1||!Array.isArray(h.turns))return [];
+ return h.turns.filter(t=>t&&typeof t.id==='string'&&t.id&&Array.isArray(t.picks)).map(t=>({id:t.id,kind:t.kind==='mixes'?'mixes':'meals',date:/^\d{4}-\d{2}-\d{2}$/.test(t.date)?t.date:'',picks:t.picks.filter(p=>p&&typeof p.id==='string'&&p.id).map(p=>({id:p.id,done:p.done===true,at:typeof p.at==='string'?p.at:''}))}))}catch(e){return []}}
+function cookPickRecipe(id){return meals.find(m=>String(m.id)===String(id)&&!m._scheduledEditorDraft&&!m.deletedRecipe)||null}
+function cookPickDone(turn,pick,tasks=cookTasks()){const own=tasks.ticks[turn.id+'|'+pick.id];return own&&own.at>=pick.at?own.done===true:pick.done}
+function cookMixStock(mix){
+ if(!mix.spiceMix?.stock)return {state:'new',line:''};const left=spiceMixLeftTsp(mix),one=spiceMixOneUseTsp(mix),low=left<=0||one>0&&left-spiceMixPlannedTsp(mix)<one-.001;
+ return low?{state:'low',line:left>0?'About '+spiceMixAmountText(left)+' left':'None left'}:{state:'ok',line:'Made '+new Date(mix.spiceMix.stock.made+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+}
+function cookShare(){
+ const picked=new Set(readCookPicks().flatMap(t=>t.picks.map(p=>p.id))),seen=new Set(),out={meals:[],mixes:[]};
+ for(const meal of meals){if(!meal.name||meal._scheduledEditorDraft||meal.temporaryMeal||meal.leftoversCard||meal.deletedRecipe)continue;const key=sharedRecipeIdentity(meal);if(seen.has(key))continue;
+  const ids=sharedRecipeMembers(meal).map(m=>String(m.id)),kept=!!meal.spiceMix||freezerTagged(meal);if(!kept&&!ids.some(id=>picked.has(id)))continue;seen.add(key);
+  const row={id:ids[0],ids,name:String(meal.name),on:meal.spiceMix?spiceMixStatus(meal)==='rotation':spiceMixPart(meal)!==1,kept};
+  if(meal.spiceMix){let stock={state:'ok',line:''};try{stock=cookMixStock(meal)}catch(e){}out.mixes.push({...row,...stock})}else out.meals.push({...row,line:String(meal.freezerLine||'')})}
+ for(const list of [out.meals,out.mixes])list.sort((a,b)=>a.name.localeCompare(b.name));
+ const ticks=Object.entries(cookTasks().ticks).map(([key,t])=>{const cut=key.lastIndexOf('|');return {turn:key.slice(0,cut),id:key.slice(cut+1),done:t.done===true,at:t.at}});
+ return {app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),shopDay:shopDay(),...out,ticks};
+}
+let cookShareLast=null;
+function writeCookShare(){try{if(typeof mealPersistence!=='undefined'&&mealPersistence.paused)return;if(typeof editId!=='undefined'&&editId!==null)return;/* a half-edited recipe is not shared */const value=cookShare(),body=JSON.stringify({...value,writtenAt:''});if(body===cookShareLast&&testStorage.getItem(COOK_SHARE_KEY))return;testStorage.setItem(COOK_SHARE_KEY,JSON.stringify(value));cookShareLast=body}catch(e){/* sharing never blocks this app */}}
+/* A mix finished in either app counts as Made it here; taking the check off puts back what was there, unless the mix was changed since. */
+function settleCookMixes(){try{
+ if(typeof mealPersistence!=='undefined'&&mealPersistence.paused||editId!==null)return false;const turns=readCookPicks().filter(t=>t.kind==='mixes');if(!turns.length)return false;
+ const tasks=cookTasks();let changed=false;
+ for(const turn of turns)for(const pick of turn.picks){const key=turn.id+'|'+pick.id,mix=cookPickRecipe(pick.id),made=tasks.made[key],done=cookPickDone(turn,pick,tasks);if(!mix?.spiceMix||done===!!made)continue;
+  if(done){const at=tasks.ticks[key]?.at>pick.at?tasks.ticks[key].at:pick.at,day=cookingLocalDate(at?new Date(at):new Date()),tsp=spiceMixLinesTsp(spiceMixLines(mix))*recipeDefaultMultiplier(mix.id);
+   if(!(tsp>0))continue;const prev=JSON.parse(JSON.stringify(mix.spiceMix));if(!(prev.stock?.made>day))mix.spiceMix={...mix.spiceMix,buyAsked:true,stock:{made:day,tsp,uses:[]}};tasks.made[key]={day,prev}}
+  else{const s=mix.spiceMix.stock;if(s&&s.made===made.day&&!(s.uses||[]).length){const {stock,buyAsked}=made.prev||{};const next={...mix.spiceMix};if(stock)next.stock=stock;else delete next.stock;if(buyAsked)next.buyAsked=true;else delete next.buyAsked;mix.spiceMix=next}delete tasks.made[key]}
+  changed=true}
+ if(!changed)return false;saveCookTasks(tasks);persist();return true}catch(e){return false}}
+function tidyCookTasks(){/* what belongs to turns Smorgas Chored no longer lists goes after 60 days */
+ const tasks=cookTasks(),live=new Set(readCookPicks().map(t=>t.id)),old=new Date(Date.now()-60*864e5).toISOString();let n=0;
+ for(const [key,t]of Object.entries(tasks.ticks))if(!live.has(key.slice(0,key.lastIndexOf('|')))&&!(t?.at>old)){delete tasks.ticks[key];delete tasks.made[key];n++}
+ for(const [key,t]of Object.entries(tasks.made))if(!live.has(key.slice(0,key.lastIndexOf('|')))&&!(t?.day>old.slice(0,10))){delete tasks.made[key];n++}
+ if(live.size)for(const turn of Object.keys(tasks.shop))if(!live.has(turn)){delete tasks.shop[turn];n++}
+ if(n)saveCookTasks(tasks);
+}
+let cookPicksSeen=null;
+function refreshCookTasks(){/* coming back from Smorgas Chored, or both open */
+ if(document.hidden)return;const raw=testStorage.getItem(COOK_PICKS_KEY),news=raw!==cookPicksSeen;cookPicksSeen=raw;const made=settleCookMixes();writeCookShare();if(!news&&!made)return;
+ if(recipeViewer?.cookTurn){if(!recipeViewer.linkEdit&&!document.getElementById('recipeSectionDialog')&&!groupDialogStack.length)renderRecipeViewer()}
+ else if(groceryTabActive&&showTop&&!recipeViewer&&!document.querySelector('[role="dialog"],.modal-overlay'))renderList({readOnly:true});
+}
+window.addEventListener('storage',e=>{if(e.key===null||String(e.key).endsWith(COOK_PICKS_KEY))refreshCookTasks()});
+document.addEventListener('visibilitychange',()=>refreshCookTasks());window.addEventListener('focus',()=>refreshCookTasks());
+setTimeout(()=>{try{tidyCookTasks()}catch(e){}refreshCookTasks()},1300);
+/* ---- a recipe opened from the task ---- */
+/* The turn a recipe was opened for, or null: only on the day it was opened, and while Smorgas Chored still has that pick. */
+function viewedCookPick(v,meal){const open=v?.cookTurn;if(!open||open.day!==cookingLocalDate(new Date())||!sharedRecipeMembers(meal).some(m=>String(m.id)===open.recipe))return null;
+ const turn=readCookPicks().find(t=>t.id===open.id),pick=turn?.picks.find(p=>p.id===open.recipe);return pick?{turn,pick}:null}
+function appendCookDoneLine(destination,v,meal){
+ const found=viewedCookPick(v,meal);if(!found)return;const {turn,pick}=found,row=document.createElement('label'),box=document.createElement('input'),words=document.createElement('span');
+ row.className='cook-done-line';box.type='checkbox';box.checked=cookPickDone(turn,pick);words.textContent='Mark as made in Smorgas Chored';row.classList.toggle('done',box.checked);
+ box.onchange=()=>{const tasks=cookTasks();tasks.ticks[turn.id+'|'+pick.id]={done:box.checked,at:new Date().toISOString()};try{saveCookTasks(tasks)}catch(e){box.checked=!box.checked;showAppMessage('Could not save. '+e.message);return}settleCookMixes();writeCookShare();renderRecipeViewer()};
+ row.append(box,words);destination.append(row);
+}
+function freezerStepsNode(text){const p=document.createElement('div');p.className='recipe-viewer-notes freezer-steps';for(const line of normalizeRecipeText(text).split('\n').filter(x=>x.trim())){const step=document.createElement('p');step.textContent=line;p.append(step)}return p}
+/* ---- the Shopping List's offer ---- */
+function cookShopWaiting(){
+ const tasks=cookTasks(),today=cookingLocalDate(new Date());
+ return readCookPicks().filter(t=>t.date&&t.date>=today).map(turn=>{const answered=new Set(Array.isArray(tasks.shop[turn.id])?tasks.shop[turn.id]:[]);
+  return {turn,recipes:turn.picks.filter(p=>!answered.has(p.id)&&!cookPickDone(turn,p,tasks)).map(p=>({id:p.id,meal:cookPickRecipe(p.id)})).filter(r=>r.meal&&cookShopLines(r.meal).length)}}).filter(x=>x.recipes.length);
+}
+function cookShopLines(meal){if(meal.spiceMix)spiceMixSpellOut(meal);const hidden=hiddenShoppingLines();return (Array.isArray(meal.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line)&&!groceryNonIngredientLine(line)&&!hidden[pendingShoppingNameKey(meal,line)])}
+function answerCookShop(turn,ids){const tasks=cookTasks();tasks.shop[turn.id]=[...new Set([...(tasks.shop[turn.id]||[]),...ids])];saveCookTasks(tasks)}
+function cookTurnDay(date){const d=new Date(date+'T12:00:00'),days=Math.round((d-new Date(cookingLocalDate(new Date())+'T12:00:00'))/864e5);return days===0?'today’s':days<7?d.toLocaleDateString(undefined,{weekday:'long'})+'’s':'the '+d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function appendCookNotices(rows,refresh){
+ if(groceryPeriod==='none')return;let waiting=[];try{waiting=cookShopWaiting()}catch(e){}
+ rows.prepend(...waiting.map(({turn,recipes})=>{
+  const box=document.createElement('div'),p=document.createElement('span'),what=turn.kind==='mixes'?'spice mixes':'freezer meals',ids=recipes.map(r=>r.id);box.className='spice-mix-tip spice-mix-notice cook-notice';box.dataset.turn=turn.id;p.className='spice-mix-tip-text';p.append('Add the ingredients for '+cookTurnDay(turn.date)+' '+what+', ');
+  recipes.forEach((r,i)=>{const name=document.createElement('span');name.className='spice-mix-notice-name';name.setAttribute('role','button');name.tabIndex=0;name.textContent=r.meal.name;name.onclick=()=>openRecipeViewer(r.meal);name.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();name.onclick()}};p.append(name,i===recipes.length-1?'':i===recipes.length-2?' and ':', ')});p.append(', to your shopping list?');
+  const ok=document.createElement('button'),x=document.createElement('button'),acts=document.createElement('div');ok.type=x.type='button';ok.className='iconbtn spice-mix-notice-yes';x.className='iconbtn spice-mix-tip-close';setIconButton(ok,'save','Choose ingredients for these '+what);setIconButton(x,'cancel','Close the '+what+' reminder');
+  ok.onclick=()=>openCookGroceries(turn,recipes,refresh);x.onclick=()=>{const undo=JSON.parse(captureState());undo.cookShopUndo=cookTasks().shop;snapshot(JSON.stringify(undo));answerCookShop(turn,ids);refresh()};
+  acts.className='spice-mix-tip-actions';acts.append(ok,x);box.append(p,acts);return box}));
+}
+function openCookGroceries(turn,recipes,refresh){
+ const sources=recipes.flatMap(({meal})=>{const later=freezerCheck(meal),factor=meal.spiceMix?recipeDefaultMultiplier(meal.id):recipeBaseMultiplier(meal.id);return cookShopLines(meal).map(line=>({meal,line,factor,
+  onDay:!meal.spiceMix&&!!meal.freezerLine&&/^Add the /.test(meal.freezerLine)&&(later.out.includes('potatoes')&&/\bpotato(?:es)?\b/i.test(line)||later.out.includes('noodles')&&/\b(?:noodles|pasta|macaroni|penne|spaghetti|linguine|fettuccine|rigatoni)\b/i.test(line))}))});
+ openAddRecipeToGroceries(null,1,{title:turn.kind==='mixes'?'Groceries for spice mixes':'Groceries for freezer meals',lines:sources.map(s=>s.line),sources,onConfirm:chosen=>{
+  const before=manualGroceryItems(),added=chosen.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false,...(r.source?{recipeId:String(r.source.meal.id),recipeName:r.source.meal.name||''}:{})})),undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;undo.cookShopUndo=cookTasks().shop;
+  try{saveManualGroceryItems([...before,...added]);answerCookShop(turn,recipes.map(r=>r.id))}catch(e){showAppMessage('Could not add to your shopping list. '+e.message);return}
+  snapshot(JSON.stringify(undo));refresh();renderList({readOnly:true});aiToast(added.length+(added.length===1?' ingredient was':' ingredients were')+' added to your shopping list.')}});
+}
+/* ---- Settings > Groceries > Shopping day ---- */
+function shopDay(){try{const day=testStorage.getItem(SHOP_DAY_KEY);return weekdays.includes(day)?day:''}catch(e){return ''}}
+function populateShopDaySetting(parent){
+ const row=document.createElement('button'),copy=document.createElement('span'),text=document.createElement('span'),help=document.createElement('small'),note=document.createElement('small');row.type='button';row.className='settings-display-option settings-swipe-option settings-shop-day';copy.className='settings-display-option-copy';text.textContent='Shopping day';help.className=note.className='settings-display-option-help';
+ const choices=[['','First day of my week'],...orderedDays().map(d=>[d,d])],draw=()=>{help.textContent=choices.find(([k])=>k===shopDay())[1];help.insertAdjacentHTML('beforeend','<svg class="settings-swipe-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>')};
+ note.textContent='Smorgas Chored asks about freezer meals and spice mixes the day before. In a week with a groceries task there, that task’s day counts.';draw();copy.append(text,help,note);row.append(copy);
+ row.onclick=()=>obPick('Shopping day',shopDay(),choices,day=>{try{if(day)testStorage.setItem(SHOP_DAY_KEY,day);else testStorage.removeItem(SHOP_DAY_KEY)}catch(e){}draw();writeCookShare()});parent.append(row);
+}
+/* end of freezer.js */
 /* THE WORDS AND SCENES OF THE PAGE VIDEOS ("See what this page does", O57, O58). Made to be changed by hand; pagevideo.js plays them.
 
    TURN A PAGE'S CARD ON: change card:false to card:true at that page below. The card then shows by itself at the top of that page, once for each person.
