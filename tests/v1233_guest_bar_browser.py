@@ -1,5 +1,5 @@
-"""O67 (Elisabeth's idea 2027-01-01 12:47 PM Pacific): a bar on a visit's tab scales all its recipes for the guests, with their groceries; one meal can have its own amount. S476: an event
-moved by a day takes its meals along. Both app files at 360px. Run: python3 tests/v1232_guest_bar_browser.py (shots in /tmp/v1232)"""
+"""O67 (Elisabeth's idea 2027-01-01 12:47 PM Pacific): a bar on a visit's tab scales all its recipes for the guests, with their groceries; one meal can have its own amount. S477: an event
+moved by a day takes its meals along. Both app files at 360px. Run: python3 tests/v1233_guest_bar_browser.py (shots in /tmp/v1233)"""
 import json
 import sys
 import threading
@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from v1165_week_tabs_browser import Quiet, ROOT
-OUT = Path('/tmp/v1232'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/v1233'); OUT.mkdir(exist_ok=True)
 
 
 def run(b, base, name):
@@ -68,7 +68,7 @@ def run(b, base, name):
     # another name, other dates: it goes along; deleted: it goes, Undo brings it back; a reload keeps it
     rec = lambda: ev("()=>readPlannedMeals().scaled?.[String(activePlanId)]??null"); ev("()=>openPlanAheadDialog('2026-12-26','2026-12-29',true)"); p.wait_for_timeout(300); p.get_by_label('Name for these days (optional)').fill('The Balls'); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(450); assert list(rec()) == ['The Balls@2026-12-29'] and size()['Sat'] == 2; undo(); assert list(rec()) == ['Ball family@2026-12-29']
     move = lambda d: (ev("()=>openPlanAheadDialog('2026-12-26','2026-12-29',true)"), p.wait_for_timeout(300), p.get_by_label('Meal date').fill(d), p.get_by_label('Meal date').press('Tab'), p.get_by_label('Save planned meals').click(), p.wait_for_timeout(450))
-    # S476: moved by one day, the same number of days: breakfasts and dinners go along
+    # S477: moved by one day, the same number of days: breakfasts and dinners go along
     was = ev("()=>[plannedMealsFor(activePlanId),allDayMeals(activePlanId)].map(l=>l.map(r=>r.date.slice(5)).sort())"); assert was == [['12-28', '12-29'], ['12-26', '12-27']], was; move('Dec 27 to Dec 30'); now = ev("()=>[plannedMealsFor(activePlanId),allDayMeals(activePlanId)].map(l=>l.map(r=>r.date.slice(5)).sort())"); assert now == [['12-29', '12-30'], ['12-27', '12-28']] and list(rec()) == ['Ball family@2026-12-30'], (now, rec()); assert size()['Sat'] == 1 and size()['Sun'] == 2 and size(1)['Wed'] == 2; undo(); assert ev("()=>[plannedMealsFor(activePlanId),allDayMeals(activePlanId)].map(l=>l.map(r=>r.date.slice(5)).sort())") == was
     move('Dec 25 to Dec 28'); assert ev("()=>[plannedMealsFor(activePlanId),allDayMeals(activePlanId)].map(l=>l.map(r=>r.date.slice(5)).sort())") == [['12-27', '12-28'], ['12-25', '12-26']]; undo()
     move('Dec 26 to Dec 30'); assert ev("()=>[plannedMealsFor(activePlanId),allDayMeals(activePlanId)].map(l=>l.map(r=>r.date.slice(5)).sort())") == was and list(rec()) == ['Ball family@2026-12-30']; undo()  # a day longer: nothing moves
