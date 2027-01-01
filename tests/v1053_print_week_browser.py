@@ -45,7 +45,7 @@ def run(b, base, name, width):
 
     def ask(layout, week='This week', shop=True):
         opener.tap(); wait(250); panel.get_by_text(week, exact=True).tap(); panel.locator(f'input[value={layout}]').check(force=True)
-        sw = panel.locator('.print-shop input'); sw.is_checked() == shop or panel.locator('.print-shop').tap(); go.tap(); wait(350)
+        sw = panel.get_by_role('switch', name='Shopping list'); sw.is_checked() == shop or panel.locator('.print-shop').first.tap(); go.tap(); wait(350)
         assert panel.count() == 0 and p.locator('#printWeek').count() == 1
 
     def pdf(n, paper='Letter', **more):
@@ -79,7 +79,7 @@ def run(b, base, name, width):
             assert pdf(f'{layout}-{week[:4]}-turned', landscape=True) == pages; assert 'Dec' in p.title() or '–' in p.title(); done()
             assert p.locator('#printWeek,#printWeekStyle').count() == 0 and p.title() == title and not p.evaluate("document.body.classList.contains('pw-printing')")
     ask('list', shop=False); assert p.locator('.pw-page').count() == 1 and 'Shopping list' not in text(); done()
-    opener.tap(); wait(250); assert panel.locator('input[value=list]').is_checked() and not panel.locator('.print-shop input').is_checked(); p.go_back(); wait(300)  # remembered
+    opener.tap(); wait(250); assert panel.locator('input[value=list]').is_checked() and not panel.get_by_role('switch', name='Shopping list').is_checked(); p.go_back(); wait(300)  # remembered
     assert keep() == before and ev('captureState()') == state, 'printing changes nothing'
     # next week open on the page is picked in the window
     p.locator('.rotation-compact-header').get_by_text('Next week', exact=True).tap(); wait(500); opener.tap(); wait(250); assert panel.locator('input[name=print-week]').nth(1).is_checked(); p.go_back(); wait(300)
