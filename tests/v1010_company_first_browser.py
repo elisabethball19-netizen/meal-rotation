@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from plan_add import NameBox, leave_overview, open_add
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v1010'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -45,8 +46,8 @@ def run(b, base, name):
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
     dlg = lambda: p.locator('.plan-ahead-dialog').last
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
-    openit = lambda: (tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250))
-    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400))
+    openit = lambda: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), open_add(p))
+    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400), leave_overview(p))
     field = lambda t: (p.get_by_label('Meal date').fill(t), p.get_by_label('Meal date').press('Enter'), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(200))
     day = lambda d: p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
     base_state = ev('captureState()')
@@ -58,7 +59,7 @@ def run(b, base, name):
     company = {LONG, 'Honey garlic pork chops'}
     # the app plans the week: Company first, on a far day and on a day of next week, also when one is already on this week
     openit(); field('Jan 8 to 14'); assert 'Company meals' not in (picker('Fri, Jan 8, 2027'), p.locator('.plan-meal-picker').inner_text())[1]; close(2)  # S453: the ordinary Change meal window, except for company
-    visit = lambda: (p.get_by_label('Name for these days (optional)').fill('Company coming'), p.wait_for_timeout(100))
+    visit = lambda: (NameBox(p, ev).fill('Company coming'), p.wait_for_timeout(100))
     openit(); field('Jan 8 to 14'); visit(); got = picker('Fri, Jan 8, 2027'); assert set(got[:3]) == company | {'Paused pie'}, got; close(2)
     ev("()=>{const m=meals.find(m=>m.id===901);applyRecipeBulk(['901'],{},{mealSelection:{planId:activePlanId,week:0,day:'Saturday',category:getDisplayedWeekdayMealsForPlan(mealPlans[0]).find(e=>e.day==='Saturday').cat,mealId:'901'}})}")
     assert LONG in ev("recipePlanEntries(activePlanId).map(e=>e.meal?.name)"), 'on this week'
@@ -73,7 +74,7 @@ def run(b, base, name):
     # an ordinary week picked by hand: the list starts with Company, Suggest the rest does not push them; an event name brings them back
     assert set(listed('2026-12-30', list=True)[:4]) == tagged
     openit(); field('Dec 29 to 30'); p.get_by_text('Suggest the rest').click(); assert not tagged & {r[1] for r in rows()}, rows(); close()
-    openit(); field('Dec 29 to 30'); p.get_by_label('Name for these days (optional)').fill('Company coming'); p.get_by_text('Suggest the rest').click(); assert {r[1] for r in rows()} <= tagged, rows()
+    openit(); field('Dec 29 to 30'); NameBox(p, ev).fill('Company coming'); p.get_by_text('Suggest the rest').click(); assert {r[1] for r in rows()} <= tagged, rows()
     save()
     assert not errors, errors
     c.close(); print('PASS', name)

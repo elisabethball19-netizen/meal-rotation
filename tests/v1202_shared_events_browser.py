@@ -12,6 +12,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from v1165_week_tabs_browser import Quiet, ROOT, SEED
+from plan_add import leave_overview
 OUT = Path('/tmp/v1202'); OUT.mkdir(exist_ok=True)
 TASKS = ROOT.parent / 'task-planner'
 
@@ -100,7 +101,7 @@ def run(b, base, name):
             if pick: p.locator('.event-menu-ask').get_by_text(pick, exact=True).click(); p.get_by_label('Use this choice').click()
             else: p.locator('.event-menu-ask').get_by_label('Cancel').click()
         p.wait_for_timeout(300)
-    delete_here('2027-01-18', '2027-01-19', ''); assert p.locator('.plan-ahead-dialog').count() == 1; p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(300)
+    delete_here('2027-01-18', '2027-01-19', ''); assert p.locator('.plan-ahead-dialog').count() == 1; p.locator('.plan-ahead-dialog').locator('.meal-unified-actions button').last.click(); p.wait_for_timeout(300)
     delete_here('2027-01-18', '2027-01-19', 'Delete it only here'); settle(); settle(); assert not [x for x in board() if x[0] == 'Uncle Bo'] and [x for x in tasks() if x[0] == 'Uncle Bo'], (board(), tasks())
     ev('()=>syncSharedEvents()'); p.reload(); settle(); settle(); assert not [x for x in board() if x[0] == 'Uncle Bo'], board()
     # in both, with Undo there
@@ -119,7 +120,7 @@ def run(b, base, name):
     t.evaluate("()=>undoChange()"); settle(); assert [x for x in tasks() if x[0] == 'World tour'] and len([x for x in board() if x[0] == 'World tour']) == 1
     # an open window here waits: what it saves and what arrives are both kept
     ev("()=>openPlanAheadDialog('2027-03-01','2027-03-02')"); p.wait_for_timeout(200); add({'kind': 'trip', 'name': 'Beach house', 'date': '2027-03-10', 'endDate': '2027-03-12'}); assert not [x for x in board() if x[0] == 'Beach house']
-    p.locator('.plan-name-field').fill('Aunt May visits'); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(2600); settle(); assert ['Beach house', 'trip', '2027-03-10', '2027-03-12'] in board() and ['Aunt May visits', 'company', '2027-03-01', '2027-03-02'] in tasks(), (board(), tasks())
+    p.locator('.event-kind-choice input[value=company]').click(); p.locator('.plan-name-field').fill('Aunt May visits'); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(2600); settle(); assert ['Beach house', 'trip', '2027-03-10', '2027-03-12'] in board() and ['Aunt May visits', 'company', '2027-03-01', '2027-03-02'] in tasks(), (board(), tasks())
     # a second meal with the same event: still one event, and both follow
     ev("()=>{const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';mealPlans.push(c);showMealPlanTabs=true;const n={'2027-03-10':'Beach house','2027-03-11':'Beach house'};savePlannedMeals('lunch',[],n);renderList()}"); settle()
     edit('Beach house', {'name': 'Shore house', 'date': '2027-03-11', 'endDate': '2027-03-13'}); assert ev("[planNamesFor(mealPlans[0].id)['2027-03-13'],Object.keys(planNamesFor('lunch'))]") == ['Shore house', ['2027-03-11', '2027-03-12']] and len([x for x in tasks() if 'house' in x[0]]) == 1, (board(), tasks())
@@ -129,23 +130,22 @@ def run(b, base, name):
     assert ev("()=>{validateBackupStorage(captureBackupStorage());return true}") and not [x for x in ev('Object.keys(captureBackupStorage())') if 'shared' in x.lower()]
     # S459: her report 2027-01-01. Made in Smorgas Chored with its Plan ahead left open, new dates set here: they go there, and stay
     def change(a, z):
-        top = not p.locator('.plan-ahead-dialog').get_by_label('Open calendar').is_visible()  # S464: no event open = the month is there by itself
-        if not top: p.locator('.plan-ahead-dialog').get_by_label('Open calendar').click(); p.wait_for_timeout(250)
+        p.locator('.plan-ahead-dialog').last.get_by_label('Open calendar').click(); p.wait_for_timeout(250)
         for x in dict.fromkeys((a, z)):
-            while not p.locator(f'.plan-ahead-day[data-date="{x}"]').count(): p.get_by_label('Next month').click(); p.wait_for_timeout(150)
-            p.locator(f'.plan-ahead-day[data-date="{x}"]').click(); p.wait_for_timeout(150)
-        if not top: p.get_by_label('Use this date').first.click()
-        p.wait_for_timeout(200); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(300)
+            while not p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{x}"]').count(): p.get_by_label('Next month').last.click(); p.wait_for_timeout(150)
+            p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{x}"]').click(); p.wait_for_timeout(150)
+        p.get_by_label('Use this date').first.click()
+        p.wait_for_timeout(200); p.get_by_label('Save planned meals').click(); p.wait_for_timeout(300); leave_overview(p)
     both = lambda n: ([x[1:] for x in board() if x[0] == n], [x[1:] for x in tasks() if x[0] == n])
     at = lambda a, z: ([['company', a, z]], [['company', a, z]])
     t.evaluate("()=>openPlanAhead('2027-02-15')"); t.wait_for_timeout(300); ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(300)
-    add({'kind': 'company', 'name': 'Nana', 'date': '2027-02-15', 'endDate': '2027-02-17'}); assert not both('Nana')[0], 'an open window here waits'
-    p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); ev("()=>openPlanAheadDialog()"); assert both('Nana') == at('2027-02-15', '2027-02-17') and not p.locator('.plan-visit', has_text='Nana').count(), 'opening the window again brings it in first, so it is never a loose Company coming card'
-    p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200); ev("()=>openPlanAheadDialog('2027-02-15','2027-02-17',true)"); p.wait_for_timeout(250); change('2027-02-22', '2027-02-23'); settle()
+    add({'kind': 'company', 'name': 'Nana', 'date': '2027-02-15', 'endDate': '2027-02-17'}); assert both('Nana')[0] and p.locator('.plan-ahead-dialog .plan-name-head', has_text='Nana').count() == 1, 'S483: Plan ahead itself has nothing to save, so it comes in and shows at once'
+    p.locator('.plan-ahead-dialog').locator('.meal-unified-actions button').last.click(); ev("()=>openPlanAheadDialog()"); assert both('Nana') == at('2027-02-15', '2027-02-17') and not p.locator('.plan-visit', has_text='Nana').count(), 'opening the window again brings it in first, so it is never a loose Company coming card'
+    p.locator('.plan-ahead-dialog').locator('.meal-unified-actions button').last.click(); p.wait_for_timeout(200); ev("()=>openPlanAheadDialog('2027-02-15','2027-02-17',true)"); p.wait_for_timeout(250); change('2027-02-22', '2027-02-23'); settle()
     assert both('Nana') == at('2027-02-22', '2027-02-23'), ('with Plan ahead open there', both('Nana')); assert 'Nana' not in (txt := t.locator('.form-dialog').last.inner_text()).split('COMING UP')[0], ('the open list moved it too', txt)
     p.reload(); settle(); settle(); t.go_back(); settle(); assert both('Nana') == at('2027-02-22', '2027-02-23'), ('and they stay', both('Nana'))
     # moved there into this week or next week, it stays in Plan ahead's Planned list, with its meals kept
-    edit('Nana', {'date': '2026-12-30', 'endDate': '2026-12-31'}); assert both('Nana') == at('2026-12-30', '2026-12-31'); ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(200); assert p.locator('.plan-ahead-dialog .plan-name-head', has_text='Nana').count() == 1, 'listed by name'; p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200); edit('Nana', {'date': '2027-02-22', 'endDate': '2027-02-23'})
+    edit('Nana', {'date': '2026-12-30', 'endDate': '2026-12-31'}); assert both('Nana') == at('2026-12-30', '2026-12-31'); ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(200); assert p.locator('.plan-ahead-dialog .plan-name-head', has_text='Nana').count() == 1, 'listed by name'; p.locator('.plan-ahead-dialog').locator('.meal-unified-actions button').last.click(); p.wait_for_timeout(200); edit('Nana', {'date': '2027-02-22', 'endDate': '2027-02-23'})
     # a window there with something to save waits; then the new dates still come, whatever it saved
     t.evaluate("()=>openEventDialog(appData.events.find(e=>e.name==='Nana'),null)"); t.wait_for_timeout(300); ev("()=>openPlanAheadDialog('2027-02-22','2027-02-23',true)"); p.wait_for_timeout(250); change('2027-02-24', '2027-02-26'); settle()
     assert both('Nana')[1] == [['company', '2027-02-22', '2027-02-23']]; t.locator('.form-dialog').last.get_by_label('Save', exact=True).click(); t.wait_for_timeout(1200); settle(); assert both('Nana') == at('2027-02-24', '2027-02-26'), both('Nana')
@@ -159,7 +159,7 @@ def run(b, base, name):
     there = lambda name_: t.evaluate("n=>appData.events.filter(e=>e.name===n).map(e=>[e.date,e.endDate,repeatOf(e)])", name_)
     assert of('Family Campout') == [['trip', '2027-08-19', '2027-08-23']] and of('Cousins') == [['company', '2027-01-20', '2027-01-20']] and len(board()) == had + 2, board()
     m = marks(); ev('()=>syncSharedEvents()'); t.evaluate('()=>takeBoardEvents()'); settle(); m = marks(); ev('()=>syncSharedEvents()'); t.evaluate('()=>takeBoardEvents()'); settle(); assert marks() == m, 'no change, no save'
-    ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(300); p.screenshot(path=str(OUT / f'{tag}-yearly-plan-ahead.png')); p.locator('.plan-ahead-dialog').get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(300)
+    ev("()=>openPlanAheadDialog()"); p.wait_for_timeout(300); p.screenshot(path=str(OUT / f'{tag}-yearly-plan-ahead.png')); p.locator('.plan-ahead-dialog').locator('.meal-unified-actions button').last.click(); p.wait_for_timeout(300)
     days = lambda a, n: [f'2027-08-{d:02d}' for d in range(a, a + n)]
     own(days(20, 4), 'Family Campout', 'trip', was={'name': 'Family Campout', 'from': '2027-08-19', 'to': '2027-08-23'})
     assert there('Family Campout') == [['2026-08-20', '2026-08-23', 'year']] and t.evaluate("Object.keys(appData.events.find(e=>e.name==='Family Campout').packing)") == ['2027-08-20'], there('Family Campout')

@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import events_under_week
+from plan_add import NameBox, leave_overview, open_add
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/s370'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -51,12 +52,12 @@ def run(b, base, name):
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
     dlg = lambda: p.locator('.plan-ahead-dialog').last
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
-    openit = lambda: (tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250))
-    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400))
+    openit = lambda: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), open_add(p))
+    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400), leave_overview(p))
     field = lambda t: (p.get_by_label('Meal date').fill(t), p.get_by_label('Meal date').press('Enter'), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(200))
     day = lambda d: p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
 
-    names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
+    names = lambda: ev('planNamesFor()'); nf = lambda: NameBox(p, ev)
     cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name,.trip-recipes .inline-side-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
     def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .weekday-add-row' if 'typed' in text else '.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
@@ -136,15 +137,14 @@ def run(b, base, name):
     ev(f"()=>{{const id=activePlanId;{store}.setItem(PLANNED_MEALS_KEY,JSON.stringify({{version:1,plans:{{[id]:[{{id:'x',date:'2026-12-26',mealId:'902',applied:'2026-12-26'}},{{id:'y',date:'2026-12-31',mealId:'903'}},{{id:'z',date:'2027-01-20',name:'Pizza night'}}]}},names:{{[id]:Object.fromEntries(['2026-12-26','2026-12-27','2026-12-28','2026-12-29'].map(d=>[d,'Idaho']).concat([['2027-01-10','Company'],['2027-01-11','Company']]))}}}}));renderList();leaveWeekEmpty(['Sunday'],null,true);setNextWeekEmptyDays(id,['Monday'],true)}}")
     assert 'Idaho' in tops() and days()[6] == 'Sun away', (tops(), days()); week(1); assert days()[0] == 'Mon away' and 'Idaho' in tops(), (days(), tops()); week(0)
     # Planned in Plan ahead: one order by date, a day on its own looks like the events: name, then date, the same left edge and height
-    openit(); lst = ev("()=>[...document.querySelector('.plan-ahead-list').children].map(x=>x.innerText.replace(/\\n+/g,' / '))"); assert lst[0].startswith('Idaho / ') and lst[1].endswith(' / Thu, Dec 31') and lst[2].startswith('Company') and lst[3] == 'Pizza night / Wed, Jan 20, 2027' and len(lst) == 4, lst  # S461: Idaho is on this and next week, so only its name is listed; the plan for Dec 31 was written without putting it on its day, so it stays listed
-    look = ev("()=>[...document.querySelector('.plan-ahead-list').children].map(x=>{const b=x.querySelector('b,.plan-ahead-meal'),s=x.querySelector('small,.plan-ahead-date'),f=e=>{const c=getComputedStyle(e);return [e.getBoundingClientRect().left,c.fontSize,c.fontWeight,c.color].join()};return [f(b),f(s),Math.round(x.getBoundingClientRect().height)].join('|')})"); assert len(set(look)) <= 2 and look[0].split('|')[:2] == look[1].split('|')[:2], look
-    shot('planned'); p.locator('.plan-ahead-text', has_text='Pizza night').click(); p.wait_for_timeout(150); shot('planned-open')
+    (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250)); lst = ev("()=>[...document.querySelector('.plan-ahead-section:not(.plan-day-section) .plan-ahead-list').children].map(x=>x.innerText.replace(/\\n+/g,' / '))"); assert lst[0].startswith('Idaho / ') and lst[1].endswith(' / Thu, Dec 31') and lst[2].startswith('Company') and lst[3] == 'Pizza night / Wed, Jan 20, 2027' and len(lst) == 4, lst  # S461: Idaho is on this and next week, so only its name is listed; the plan for Dec 31 was written without putting it on its day, so it stays listed
+    look = ev("()=>[...document.querySelector('.plan-ahead-section:not(.plan-day-section) .plan-ahead-list').children].map(x=>{const b=x.querySelector('b,.plan-ahead-meal'),s=x.querySelector('small,.plan-ahead-date'),f=e=>{const c=getComputedStyle(e);return [e.getBoundingClientRect().left,c.fontSize,c.fontWeight,c.color].join()};return [f(b),f(s),Math.round(x.getBoundingClientRect().height)].join('|')})"); assert len(set(look)) <= 2 and look[0].split('|')[:2] == look[1].split('|')[:2], look
+    shot('planned'); p.locator('.plan-ahead-text', has_text='Pizza night').click(); p.wait_for_timeout(150); shot('planned-open'); leave_overview(p)
     # its window: the whole trip; typing its own dates back is fine, a longer one too; saved, the days are left empty as it says
-    p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); ev("()=>openPlanAheadDialog('2026-12-26','2026-12-29',true)"); p.wait_for_timeout(200); f = p.get_by_label('Meal date'); assert f.input_value() == 'Sat, Dec 26 – Tue, Dec 29' and cooks() is False, f.input_value(); assert not p.locator('.plan-ahead-list').is_visible(), 'S374: only while nothing is open'; shot('edit')
+    ev("()=>openPlanAheadDialog('2026-12-26','2026-12-29',true)"); p.wait_for_timeout(200); f = p.get_by_label('Meal date'); assert f.input_value() == 'Sat, Dec 26 – Tue, Dec 29' and cooks() is False, f.input_value(); assert not p.locator('.plan-ahead-list').is_visible(), 'S374: only while nothing is open'; shot('edit')
     field('Dec 26 to 30'); assert f.input_value() == 'Sat, Dec 26 – Wed, Dec 30' and p.locator('.recipe-bulk-error').last.inner_text() == '', f.input_value(); field('Dec 26 to 29'); assert f.input_value() == 'Sat, Dec 26 – Tue, Dec 29'; save()
     week(1); assert days()[:3] == ['Mon away', 'Tue away', 'Wed'], days(); week(0); assert ev("()=>Object.keys(readPlannedMeals().names[activePlanId])")[:4] == ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29']
-    # S374: hidden once dates are picked, back after Add (the meal joins it) and when the dates are cleared
-    openit(); L = p.locator('.plan-ahead-list'); assert L.is_visible(); field('Feb 3'); assert not L.is_visible(); field(''); assert L.is_visible(); field('Feb 3 to 5'); assert not L.is_visible(); field('Feb 3'); p.get_by_label('Search recipes to plan').fill('shrimp'); p.locator('.plan-ahead-choice').first.click(); p.get_by_label('Add to planned meals').click(); p.wait_for_timeout(150); assert L.is_visible() and 'Shrimp tacos' in L.inner_text(), L.inner_text(); p.get_by_label('Cancel', exact=True).last.click()
+    openit(); assert p.locator('.plan-ahead-dialog').last.locator('.plan-ahead-list').count() == 0, 'S483: the list is in the overview only'; p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200); leave_overview(p)
     assert ev('document.documentElement.scrollWidth') <= 360
     assert not errors, errors
     c.close(); print('PASS', name)

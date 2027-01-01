@@ -4492,3 +4492,8 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .regroup-fold{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0;border:0;border-bottom:1px solid #e5e8eb;background:none;color:#242424;font:inherit;font-size:16px;text-align:left}.regroup-fold>span{flex:none}.regroup-fold>small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:13.5px;color:#5f6b76}.regroup-fold+div{padding-left:12px}
 .regroup-fit{display:flex;align-items:center;gap:6px;min-height:44px;margin-top:6px;padding:0;border:0;background:none;color:#242424;font:inherit;font-size:16px;font-weight:600}.regroup-fit:disabled{color:#5f6b76;opacity:1}.regroup-fit:disabled>.regroup-chev{display:none}.regroup-fit-list p{margin:0;padding:5px 0;font-size:15px;line-height:1.3}
 /* end O60 */
+/* S483: Plan ahead's + stands out like the floating + (as in Smorgas Chored); the kinds in two columns; its window's headings */
+.plan-ahead-dialog .plan-ahead-plus{width:44px;height:44px;padding:9px;border:1px solid #cbd2d9;border-radius:11px;background:#fff;box-shadow:0 4px 14px #0006,0 1px 4px #0003;color:#333}
+.plan-ahead-dialog .event-kind-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.plan-add-label{margin:8px 0 0;font-size:calc(17px * var(--meal-text-factor,1));font-weight:600;color:#242424}
+.plan-day-none{margin:0;padding:6px 0}

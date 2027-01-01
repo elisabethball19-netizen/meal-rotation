@@ -11,6 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from v1165_week_tabs_browser import Quiet, ROOT
+from plan_add import NameBox
 OUT = Path('/tmp/v1193'); OUT.mkdir(exist_ok=True)
 LONG = 'Foil packet sausage and potatoes with a very long name that wraps twice'
 SEED = '''()=>{const add=(id,name,cat)=>meals.push({...JSON.parse(JSON.stringify(meals[0])),id,name,cat,rotation:true,recipeStatus:'rotation',ingredients:['1 lb '+name.split(' ')[0].toLowerCase()]});
@@ -129,7 +130,7 @@ def run(b, base, name):
     ev("()=>{savePlannedMeals(activePlanId,[],{})}"); before = ev("localStorage.getItem(PLANNED_MEALS_KEY)")
     def event(a, z, name):
         ev("([a,z])=>{openPlanAheadDialog(a,z)}", [a, z]); p.wait_for_timeout(300)
-        if name: p.locator('.plan-ahead-dialog .plan-name-field').fill(name); p.wait_for_timeout(150)
+        if name: NameBox(p, ev).fill(name); p.wait_for_timeout(150)
     span = lambda: [' '.join(x.split()) for x in p.locator('.plan-ahead-dialog .plan-span .plan-span-row').all_inner_texts()]; line = lambda: p.locator('.plan-ahead-dialog .event-menu-line')
     event('2027-07-01', '2027-07-02', 'Camping again'); assert line().is_visible(); shot('event'); line().click(); p.wait_for_timeout(250); assert p.locator('.event-menu-choice .plan-visit b').all_inner_texts() == ['Camping', 'Christmas']; shot('event-choice')
     p.locator('.event-menu-choice .plan-visit').first.click(); p.wait_for_timeout(250); assert not p.locator('.event-menu-when').is_visible(); t = ticks(); assert t[0].endswith('Thu, Jul 1') and t[2].endswith('No day left') and t[3].endswith('No day left') and t[4] == 'Banana bread | Other meals', t; shot('event-ticks')
@@ -204,7 +205,7 @@ def run(b, base, name):
     dlg().get_by_text('Add a meal', exact=True).click(); p.wait_for_timeout(200); D.get_by_label('Filter recipes').click(); p.wait_for_timeout(200); flt().get_by_text('sick', exact=True).click(); flt().get_by_label('Close without filtering').click(); p.wait_for_timeout(200); assert not D.locator('.groups-facet-line').count()
     D.locator('.serving-add-search').fill('chili'); p.wait_for_timeout(150); D.locator('.serving-tick-row input').first.check(); D.locator('.serving-add-search').fill('shrimp'); p.wait_for_timeout(150); D.locator('.serving-tick-row input').first.check(); D.locator('.meal-unified-actions button').first.click(); p.wait_for_timeout(300)
     assert rows() == ['Day 1 Chicken noodle soup', 'Day 2 Rice porridge', 'Day 3 Campfire chili', 'Day 4 Shrimp tacos'], rows()
-    dlg().get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200)
+    dlg().get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(200); p.locator('.plan-ahead-dialog .meal-unified-actions button').last.click(); p.wait_for_timeout(200)
 
     # 9. Dinner and Lunch: a menu holds both and puts each back in its own meal, as one Undo step
     ev("()=>{const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';mealPlans.push(c);showMealPlanTabs=true;renderList()}"); p.wait_for_timeout(200)

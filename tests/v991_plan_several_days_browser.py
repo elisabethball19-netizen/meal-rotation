@@ -10,6 +10,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from plan_add import NameBox, leave_overview, open_add
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v991'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -48,21 +49,22 @@ def run(b, base, name):
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
     dlg = lambda: p.locator('.plan-ahead-dialog').last
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
-    openit = lambda: (tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250))
-    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400))
+    openit = lambda: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), open_add(p))
+    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400), leave_overview(p))
     field = lambda t: (p.get_by_label('Meal date').fill(t), p.get_by_label('Meal date').press('Enter'), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(200))
     day = lambda d: p.locator(f'.plan-ahead-month .plan-ahead-day[data-date="{d}"]').click()
     base_state = ev('captureState()')
 
     # --- no Task Planner: no company shortcut; calendar range
-    openit(); assert p.locator('.plan-visit').count() == 0
+    openit = lambda plus=True: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), plus and open_add(p))
+    openit(False); assert p.locator('.plan-visit').count() == 0
     p.get_by_label('Next month').click()  # S464: the month is always there
     day('2027-01-04')
     day('2027-01-09'); shot('calendar')
     assert p.locator('.plan-ahead-day.in-range').count() == 6
     day('2027-01-12'); assert p.locator('.plan-ahead-day[aria-pressed=true]').count() == 1, 'a third tap starts over'
     day('2027-01-05'); day('2027-01-04'); day('2027-01-09')  # an earlier tap becomes the first day
-    p.wait_for_timeout(200)
+    p.wait_for_timeout(200); open_add(p)
     assert p.get_by_label('Meal date').input_value() == 'Mon, Jan 4 – Sat, Jan 9'
     assert [r[0] for r in rows()] == [f'2027-01-0{n}' for n in range(4, 10)]
     assert not p.get_by_label('Search recipes to plan').is_visible()
@@ -88,7 +90,7 @@ def run(b, base, name):
     # X and phone Back save nothing
     p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); assert plans() == []
     openit(); field('Jan 4 to 9'); p.get_by_text('Suggest the rest').click(); p.go_back(); p.wait_for_timeout(400)
-    assert p.locator('.plan-ahead-dialog').count() == 0 and plans() == []
+    assert p.locator('.plan-ahead-dialog').count() == 1 and plans() == []; p.go_back(); p.wait_for_timeout(400); assert p.locator('.plan-ahead-dialog').count() == 0
     # typed ranges
     openit()
     for text, want in (('Jan 4 - 9', 'Mon, Jan 4 – Sat, Jan 9'), ('Dec 30 to Jan 2', 'Wed, Dec 30 – Sat, Jan 2'), ('Mon, Jan 4 – Sat, Jan 9', 'Mon, Jan 4 – Sat, Jan 9'), ('Jan 6', 'Wed, Jan 6, 2027')):
@@ -169,11 +171,11 @@ def run(b, base, name):
     days = {f'2027-01-0{n}': {'company': comp} for n in range(4, 10)}; days['2027-01-06'] = {'company': comp, 'trip': {'id': 't', 'name': 'Lake Tahoe', 'start': '2027-01-06', 'end': '2027-01-06'}}
     days['2027-01-15'] = {'company': {'id': 'g2', 'name': 'Sam', 'guests': 1}}
     ev(f"v=>{store}.setItem('{key}',v)", json.dumps({'app': 'task-planner', 'version': 1, 'days': days}))
-    openit(); assert p.locator('.plan-visit').all_inner_texts() == ['Grandma\nMon, Jan 4 – Sat, Jan 9 · 3 guests', 'Sam\nFri, Jan 15, 2027 · 1 guest'], p.locator('.plan-visit').all_inner_texts()
+    openit(False); assert p.locator('.plan-visit').all_inner_texts() == ['Grandma\nMon, Jan 4 – Sat, Jan 9 · 3 guests', 'Sam\nFri, Jan 15, 2027 · 1 guest'], p.locator('.plan-visit').all_inner_texts()
     shot('company'); p.locator('.plan-visit').first.click(); p.wait_for_timeout(200); assert rows()[2][1] == 'Away · Lake Tahoe'
     p.get_by_text('Suggest the rest').click(); assert rows()[2][1] == 'Away · Lake Tahoe' and sum(r[1] == 'Choose a meal' for r in rows()) == 0; shot('away')
     p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300)
-    openit(); p.locator('.plan-visit').nth(1).click(); assert p.get_by_label('Search recipes to plan').is_visible() and not p.locator('.plan-span').is_visible()
+    openit(False); p.locator('.plan-visit').nth(1).click(); assert p.get_by_label('Search recipes to plan').is_visible() and not p.locator('.plan-span').is_visible()
     # a meal chosen first goes on the first free day
     p.get_by_label('Search recipes to plan').fill('shrimp'); p.locator('.plan-ahead-choice').first.click(); field('Jan 18 to 20'); assert [r[1] for r in rows()] == ['Shrimp tacos', 'Choose a meal', 'Choose a meal']
     p.get_by_label('Cancel', exact=True).last.click()

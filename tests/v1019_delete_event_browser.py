@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import events_under_week
+from plan_add import NameBox, leave_overview, open_add
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/v1019'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -47,12 +48,12 @@ def run(b, base, name):
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
     dlg = lambda: p.locator('.plan-ahead-dialog').last
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
-    openit = lambda: (tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250))
-    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400))
+    openit = lambda: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), open_add(p))
+    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400), leave_overview(p))
     field = lambda t: (p.get_by_label('Meal date').fill(t), p.get_by_label('Meal date').press('Enter'), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(200))
     day = lambda d: p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
 
-    names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
+    names = lambda: ev('planNamesFor()'); nf = lambda: NameBox(p, ev)
     cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
     def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .weekday-add-row' if 'typed' in text else '.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
@@ -78,14 +79,14 @@ def run(b, base, name):
     # X and phone Back after opening it change nothing
     p.locator('.planned-ahead-title').first.click(); p.wait_for_timeout(300); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); p.locator('.planned-ahead-title').first.click(); p.wait_for_timeout(300); p.go_back(); p.wait_for_timeout(400); assert p.locator('.recipe-bulk-dialog').count() == 0 and state() == full
     # reached from the list inside Plan ahead; the days made longer first: the neighbour keeps its name and dinner
-    openit(); assert not trash().is_visible(); p.locator('.plan-name-head').first.click(); assert trash().is_visible(); field('Jan 8 to 15'); assert trash().is_visible(); trash().click(); p.wait_for_timeout(400)
+    (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250)); assert not trash().is_visible(); p.locator('.plan-name-head').first.click(); assert trash().is_visible(); field('Jan 8 to 15'); assert trash().is_visible(); trash().click(); p.wait_for_timeout(400); leave_overview(p)
     assert [x[:2] for x in cards()] == [full[0][1][:2], full[0][2][:2]] and cards()[0][3] == full[0][1][3], cards(); undo(); assert state() == full
     # made shorter first: the whole saved event still goes
     p.locator('.planned-ahead-title').first.click(); field('Jan 9 to 10'); nf().fill('Other name'); trash().click(); p.wait_for_timeout(400); assert [x[0] for x in cards()] == ['Birthday', 'Planned ahead'] and len(plans()) == 2; undo(); assert state() == full
     # S354 (v1102): the name opens a window about that event only; no pencil; the arrow folds the card and opens nothing
     assert p.locator('.planned-ahead-card button[aria-label^="Edit"]').count() == 2 and p.locator('.planned-ahead-head').first.locator('button').count() == 2
     p.locator('.planned-ahead-fold').first.click(); assert cards()[0][2] == 'false' and p.locator('.recipe-bulk-dialog').count() == 0; p.locator('.planned-ahead-fold').first.click()
-    head = lambda: p.locator('.plan-ahead-dialog > strong').first.inner_text(); listed = lambda: p.locator('.plan-ahead-dialog .plan-ahead-section').first.is_visible()
+    head = lambda: p.locator('.plan-ahead-dialog > strong').first.inner_text(); listed = lambda: p.locator('.plan-ahead-dialog .plan-ahead-section:not(.plan-day-section)').first.is_visible()
     p.locator('.planned-ahead-title').nth(1).click(); p.wait_for_timeout(300); assert head() == 'Edit Birthday' and not listed(); shot('edit-event')
     # a new name stays in the box while the days change; one Undo step
     nf().fill('Party'); field('Jan 15 to 17'); assert nf().input_value() == 'Party'; save(); assert cards()[1][:2] == ['Party', 'Fri, Jan 15 – Sun, Jan 17']; undo(); assert state() == full
@@ -95,11 +96,11 @@ def run(b, base, name):
     p.locator('.planned-ahead-title').nth(1).click(); field('Jan 15'); assert [r[1] for r in rows()] == ['Honey garlic pork chops'] and nf().input_value() == 'Birthday'; field(''); assert len(rows()) == 1; save(); assert cards()[1][0] == 'Birthday' and len(cards()[1][3]) == 1, cards()
     p.locator('.planned-ahead-title').nth(1).click(); assert head() == 'Edit Birthday' and len(rows()) == 1; trash().click(); p.wait_for_timeout(400); undo(); undo(); assert state() == full
     # the unnamed card and the calendar icon still open Plan ahead with its list
-    p.locator('.planned-ahead-title').nth(2).click(); p.wait_for_timeout(300); assert head() == 'Plan ahead' and listed(); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300)
-    openit(); assert head() == 'Plan ahead' and listed(); p.get_by_label('Cancel', exact=True).last.click(); p.wait_for_timeout(300); assert state() == full
+    p.locator('.planned-ahead-title').nth(2).click(); p.wait_for_timeout(300); assert head() == 'Plan ahead' and listed(); leave_overview(p); p.wait_for_timeout(300)
+    (tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250)); assert head() == 'Plan ahead' and listed(); leave_overview(p); p.wait_for_timeout(300); assert state() == full
     # an event without dinners, and days without a name
     openit(); field('Feb 1 to 3'); nf().fill('Snow days'); save(); p.locator('.planned-ahead-title').last.click(); trash().click(); p.wait_for_timeout(400); assert toast() == 'Snow days deleted' and state() == full, toast()
-    openit(); field('Feb 1 to 3'); choose('2027-02-01', 'baked ziti'); save(); openit(); p.locator('.plan-name-head').last.click(); assert trash().get_attribute('aria-label') == 'Delete the plan for these days'; trash().click(); p.wait_for_timeout(400); assert toast() == 'Mon, Feb 1 – Wed, Feb 3 deleted, with its planned meal', toast(); assert state() == full
+    openit(); field('Feb 1 to 3'); choose('2027-02-01', 'baked ziti'); save(); tidy(); p.locator('.plan-ahead-open').first.click(); p.wait_for_timeout(250); p.locator('.plan-name-head').last.click(); assert trash().get_attribute('aria-label') == 'Delete the plan for these days'; trash().click(); p.wait_for_timeout(400); assert toast() == 'Mon, Feb 1 – Wed, Feb 3 deleted, with its planned meal', toast(); assert state() == full
     # deleting meals keeps the event and all its days (her report): the first, a middle and the last day, down to none, on the Meals page; also after a reload
     openit(); field('Mar 1 to 4'); nf().fill('Balls Visit'); choose('2027-03-01', 'baked ziti'); choose('2027-03-02', 'shrimp'); choose('2027-03-04', 'honey'); save()
     visit = lambda: next((x for x in cards() if x[0] == 'Balls Visit'), None); card = lambda: p.locator('.planned-ahead-card[aria-label="Balls Visit"]')
@@ -115,7 +116,7 @@ def run(b, base, name):
     card().locator('.planned-ahead-title').click(); assert trash().is_visible(); trash().click(); p.wait_for_timeout(400); assert toast() == 'Balls Visit deleted' and state() == full
     # days without a name keep their days too; a lone dinner has no event to keep
     openit(); field('Mar 1 to 3'); choose('2027-03-02', 'baked ziti'); save(); r = p.locator('.planned-ahead-card').last; r.locator('[data-date="2027-03-02"] .plan-ahead-chevron').click(); r.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); assert cards()[-1][3] == ['Shrimp tacos'] + [empty] * 3, cards()
-    openit(); p.locator('.plan-name-head').last.click(); trash().click(); p.wait_for_timeout(400); assert state() == full
+    tidy(); p.locator('.plan-ahead-open').first.click(); p.wait_for_timeout(250); p.locator('.plan-name-head').last.click(); trash().click(); p.wait_for_timeout(400); assert state() == full
     p.locator('[data-date="2027-01-20"] .plan-ahead-chevron').click(); p.locator('.planned-ahead-card').last.get_by_label('Delete plan for').click(); p.wait_for_timeout(300); assert [x[0] for x in cards()] == [LONG[:60].strip(), 'Birthday']; undo(); assert state() == full
     # an event in next week whose day had a meal chosen by hand: planning over it, then deleting that, keeps the day and shows the meal it goes back to
     ev("()=>{const s=plannedDateSlot(activePlanId,'2026-12-30');rotationWeekOffset=1;applyRecipeBulk(['902'],{},{mealSelection:{planId:activePlanId,week:1,day:s.day,category:s.cat,replaceFuture:[],mealId:'902',occasional:false,sourceKey:null,destinationKey:s.key},render:false});rotationWeekOffset=0;renderList()}"); assert 'WednesdayBaked ziti' in menu(1)

@@ -46,7 +46,7 @@ def run(b, base, name):
     m0, m1 = menu(), menu(1)
 
     # a new trip: three headings, only Dinner ticked and open; ticking opens a section with the days in it
-    ev("()=>openPlanAheadDialog('2026-12-30','2027-01-02',false,true)"); p.wait_for_timeout(250); assert not heads() and p.locator('.plan-span-row').count() == 4
+    ev("()=>openPlanAheadDialog('2026-12-30','2027-01-02',false,true)"); p.wait_for_timeout(250); assert p.locator('.event-kind-choice input[value=trip]').is_checked() and p.locator('.plan-span-row').count() == 4
     p.get_by_label('Name for these days (optional)').fill('Barnes Campout'); p.locator('.event-kind-choice input[value=trip]').check(); p.wait_for_timeout(150)
     assert heads() == ['Breakfast', 'Lunch', 'Dinner'] and tick('dinner').is_checked() and not tick('lunch').is_checked() and rows('dinner').count() == 4 and not rows('breakfast').count(); shot('1')
     tick('dinner').click(); assert tick('dinner').is_checked()  # never none
@@ -77,7 +77,7 @@ def run(b, base, name):
     assert [said(k) for k in ('breakfast', 'lunch', 'dinner')] == [LONG + ' · Scrambled eggs', 'Nothing planned yet', 'Campfire chili'] and not p.locator('.plan-span-row').count(); shot('5')
     assert p.evaluate("document.querySelector('.plan-ahead-dialog').scrollWidth<=document.querySelector('.plan-ahead-dialog').clientWidth+1") if p.locator('.plan-ahead-dialog').count() else True
     # without a name they can't be kept
-    p.get_by_label('Name for these days (optional)').fill(''); p.get_by_label('Save planned meals').click(); assert 'Give these days a name' in p.locator('.recipe-bulk-error').first.inner_text(); p.get_by_label('Name for these days (optional)').fill('Barnes Campout')
+    p.get_by_label('Name for these days (optional)').fill(''); p.get_by_label('Save planned meals').click(); assert 'Give it a name' in p.locator('.recipe-bulk-error').first.inner_text(); p.get_by_label('Name for these days (optional)').fill('Barnes Campout')
     assert data() == []; save()
     want = [['01-01', 'breakfast', LONG], ['12-30', 'breakfast', LONG], ['12-31', 'breakfast', 'Scrambled eggs']]; snacks = ['Barnes Campout: Trail mix', 'Barnes Campout: Granola bars']; assert other() == snacks
     assert sorted(data()) == want and rec('parts') == {'Barnes Campout@2027-01-02': ['breakfast', 'lunch', 'dinner']}, (data(), rec('parts'))

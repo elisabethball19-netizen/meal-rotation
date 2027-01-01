@@ -82,11 +82,11 @@ def run(b, base, name):
     assert tip.locator('button').count() == 1 and p.get_by_text('pick several days').count() == 0; tip.scroll_into_view_if_needed(); shot('6-tip')
     p.locator('.plan-ahead-open').first.click(); p.wait_for_timeout(200)  # S464: the month is there at once
     for d in ('2026-12-23', '2026-12-27'): p.locator(f'.plan-ahead-month .plan-ahead-day[data-date="{d}"]').click()
-    p.wait_for_timeout(400)
+    p.locator('.plan-ahead-plus').click(); p.wait_for_timeout(400)
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
     assert rows() == [['2026-12-23', 'Sheet-pan chicken & potatoes'], ['2026-12-24', 'Choose a meal'], ['2026-12-25', 'Unpinned paused lasagna'], ['2026-12-26', 'Choose a meal'], ['2026-12-27', 'Choose a meal']], rows(); shot('6-several-days')
     p.get_by_text('Suggest the rest', exact=True).click(); p.wait_for_timeout(200); r = [x[1] for x in rows()]; assert 'Choose a meal' not in r and len(set(r)) == 5, r
-    p.get_by_label('Save planned meals').click(); p.wait_for_timeout(500); assert set(week()) == {'Mon', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'}, week(); undo(); assert set(week()) == {'Mon', 'Wed', 'Fri'}, week()
+    p.get_by_label('Save planned meals').click(); p.wait_for_timeout(500); p.locator('.plan-ahead-dialog .meal-unified-actions button').last.click(); p.wait_for_timeout(300); assert set(week()) == {'Mon', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'}, week(); undo(); assert set(week()) == {'Mon', 'Wed', 'Fri'}, week()
     # --- next week by hand, then Start next week
     p.get_by_text('Next week', exact=True).first.click(); p.wait_for_timeout(300); assert [t[1] for t in texts()] == ['Choose a meal'] * 7
     pick('Tuesday', 'Lemon pea pasta'); pick('Wednesday', 'Baked ziti'); assert nextw() == {'Tue': 'Lemon pea pasta', 'Wed': 'Baked ziti'}, nextw(); shot('7-next-week')
@@ -145,7 +145,7 @@ def run(b, base, name):
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))); threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    b = pw.chromium.launch(args=['--no-sandbox'])
     files = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
     if files == ['meal-rotation-test.html']: files.insert(0, 'index.html')  # the test page starts from the sample week made there
     for f in files: run(b, f'http://127.0.0.1:{server.server_port}/', f)

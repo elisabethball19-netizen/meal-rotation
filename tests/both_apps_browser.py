@@ -90,7 +90,7 @@ class World:
     def b_save(s): s.p.get_by_label('Save planned meals').click(); s.wait(20 if FAST else 1000)
     def b_dates(s,text): f=s.p.locator('.plan-ahead-dialog .plan-ahead-date-field').first; f.fill(text); f.press('Enter'); f.blur(); s.wait(100)
     def b_add(s,name,text,kind):
-        s.b("()=>openPlanAheadDialog()"); s.wait(150); s.b_dates(text); s.p.locator('.plan-name-field').fill(name); s.wait(100); s.p.locator(f'.event-kind-choice input[value={kind}]').check(); s.b_save()
+        s.b("()=>openPlanAheadDialog()"); s.wait(150); s.p.locator('.plan-ahead-plus').click(); s.wait(150); s.b_dates(text); s.p.locator(f'.event-kind-choice input[value={kind}]').check(); s.p.locator('.plan-name-field').fill(name); s.wait(100); s.b_save(); s.p.locator('.plan-ahead-dialog .meal-unified-actions button').last.click(); s.wait(100)
     def b_move(s,name,text): s.b_open(name); s.b_dates(text); s.b_save()
     def b_rename(s,name,new): s.b_open(name); s.p.locator('.plan-name-field').fill(new); s.b_save()
     def b_delete(s,name,both=True):

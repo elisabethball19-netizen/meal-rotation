@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import events_under_week
+from plan_add import NameBox, leave_overview, open_add
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path('/tmp/s368'); OUT.mkdir(exist_ok=True)
 LONG = 'Slow-cooker beef stew with root vegetables and a very long name that wraps'
@@ -51,12 +52,12 @@ def run(b, base, name):
     plans = lambda: ev('plannedMealsFor().map(p=>[p.date,p.mealId==null?p.name:meals.find(m=>String(m.id)===String(p.mealId)).name]).sort()')
     dlg = lambda: p.locator('.plan-ahead-dialog').last
     rows = lambda: ev("[...document.querySelectorAll('.plan-span .plan-span-row')].map(r=>[r.dataset.date,r.querySelector('.plan-span-name').textContent])")
-    openit = lambda: (tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250))
-    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400))
+    openit = lambda: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), open_add(p))
+    save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400), leave_overview(p))
     field = lambda t: (p.get_by_label('Meal date').fill(t), p.get_by_label('Meal date').press('Enter'), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(200))
     day = lambda d: p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
 
-    names = lambda: ev('planNamesFor()'); nf = lambda: p.get_by_label('Name for these days (optional)')
+    names = lambda: ev('planNamesFor()'); nf = lambda: NameBox(p, ev)
     cards = lambda: ev("[...document.querySelectorAll('.planned-ahead-card')].map(c=>[c.querySelector('strong').textContent,c.querySelector('.planned-ahead-title small')?.textContent||'',c.querySelector('.planned-ahead-fold').getAttribute('aria-expanded'),[...c.querySelectorAll('.plan-span-name,.trip-recipes .inline-side-name')].map(x=>x.textContent)])")
     undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
     def choose(date, text): p.locator(f'.plan-span .plan-span-row[data-date="{date}"] .plan-span-name').click(); p.locator('.plan-meal-picker input[type=search]').fill(text); p.locator('.plan-meal-picker .weekday-add-row' if 'typed' in text else '.plan-meal-picker [data-meal-id]').first.click(); p.locator('.plan-meal-picker').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
@@ -102,7 +103,7 @@ def run(b, base, name):
     shop = lambda on: (p.locator(f"#mealBottomNav [data-destination={'grocery' if on else 'top'}]").click(), p.wait_for_timeout(500))
     ev("()=>{meals.find(m=>m.id===902).name='Banana bread';meals.find(m=>m.id===902).ingredients=['3 bananas','2 cups flour','Topping:','1 tsp cinnamon'];persist();renderList()}")
     # added while the trip is made, meals off: nothing on the page but the card that holds it; X in the window saves nothing
-    openit(); field('Dec 26 to 27'); nf().fill('Idaho'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); nf().fill(''); assert not p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); nf().fill('Idaho'); pick('trip'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible()
+    openit(); field('Dec 26 to 27'); nf().fill('Idaho'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); p.locator('.event-kind-choice input[value=meal]').click(); p.wait_for_timeout(80); assert not p.locator('.plan-ahead-dialog .trip-recipes').is_visible(); pick('trip'); assert p.locator('.plan-ahead-dialog .trip-recipes').is_visible()
     addrow('.plan-ahead-dialog'); shot('picker'); pickr('banana'); shot('window'); w = p.locator('.plan-ahead-dialog .trip-recipes')
     # S375, in the window: the same row and actions; X takes it off
     w.get_by_label('Actions for Banana bread').click(); p.wait_for_timeout(300); shot('window-open'); assert w.locator('.side-action-grid button').all_inner_texts() == ['Groceries', 'Reschedule'], w.locator('.side-action-grid button').all_inner_texts()
