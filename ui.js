@@ -628,7 +628,7 @@ function savePendingSelection(change){
  const key=pendingChoiceKey(change.day,cat);pending.choices[key]={day:change.day,groupId:cat?groupIdentity(cat,true):'@day',mealId:change.mealId,provenance:change.automatic?'automatic':'manual',empty:!!change.empty};if(Array.isArray(pending.emptyDaysV1)&&!change.empty){pending.emptyDaysV1=pending.emptyDaysV1.filter(day=>day!==change.day);if(!pending.emptyDaysV1.length)delete pending.emptyDaysV1}/* D19: picking a meal for a day left empty ahead fills it */
  if(change.sourceKey){const duplicate=source.entries.find(e=>simpleSideOccurrenceKey(plan,e)===change.sourceKey);if(duplicate){const replacement=futureReplacement(source,duplicate,change.mealId);pending.choices[pendingChoiceKey(duplicate.day,duplicate.cat)]={day:duplicate.day,groupId:groupIdentity(duplicate.cat,true),mealId:String(replacement.id),provenance:'automatic'}}}
  real.pendingNextWeekV1=pending;
- {const date=cookingLocalDate(cookingDateInWeek(change.day,mealPlanWeekStart(plan))),list=plannedMealsFor(real.id);if(list.some(p=>p.date===date&&p.mealId==null))writePlannedMeals(real.id,list.filter(p=>p.date!==date||p.mealId!=null))}/* O37: choosing something else for that day takes the typed dinner off the plan */
+ {const date=cookingLocalDate(cookingDateInWeek(change.day,mealPlanWeekStart(plan))),list=plannedMealsFor(real.id);gone=p=>p.date===date&&p.mealId==null&&plannedSlotIs(source,change.day,cat,p.slot);if(list.some(gone))writePlannedMeals(real.id,list.filter(p=>!gone(p)))}/* O37: choosing something else for that day takes the typed dinner off the plan */
 }
 function futureReplacement(source,entry,avoid){const used=new Set(source.entries.map(e=>String(e.meal.id)));const next=automaticSlotCandidates(source.plan,entry.day,entry.cat,meals,source.entries).find(m=>String(m.id)!==String(avoid)&&!used.has(String(m.id)));if(!next)throw Error('No different eligible meal is available for '+entry.day+' next week. Keep your selections or choose another meal.');return next}
 function futureDuplicateInfo(plan,meal){const source=previewMealPlanAdvance(null,null,plan.id);return source.entries.filter(e=>String(e.meal.id)===String(meal.id)&&!e.linkedTo&&!e.batchExtra&&!e.meal.leftoversCard&&!slotPinned(source.plan,e)/* v653: a pinned slot or the Leftovers card is never swapped out as a duplicate */).map(entry=>{const saved=plan.pendingNextWeekV1?.choices?.[pendingChoiceKey(entry.day,entry.cat)];return {source,entry,provenance:saved?saved.provenance:(manualWeekdayMealChoice(source.plan,entry.day,entry.cat,entry.meal.id)?'unknown':'automatic')}})}
@@ -5042,7 +5042,8 @@ function applyRecipeBulk(ids,patch,options={}){
   saveUpNextOrder();if(options.upNextFirst)placeUpNextFirst(meals.find(m=>String(m.id)===options.upNextFirst));if(options.promoteQueue){const incoming=meals.filter(m=>sharedIds.has(String(m.id))&&m.rotation&&groupUsesRotation(m.cat));for(const record of incoming){meals.splice(meals.indexOf(record),1);const first=meals.findIndex(m=>m.cat===record.cat&&m.rotation);meals.splice(first<0?meals.length:first,0,record);record.rotationPromotionPriority=Math.max(Date.now(),...meals.map(m=>Number(m.rotationPromotionPriority)||0))+1;record.rotationSectionPromotion=true}}freezeRecipeBulkSchedule(schedules);if(!departing.size)preserveBulkEmptySlots(schedules);if(departing.size)detachRecipeOccurrences(departing,schedules,grocery,true);else{saveWeekdayMealOverrides();reconcileRotatedGroceryChecks(grocery,[])}
   if(removed.size){{const timers=readStoredCookingTimers();if(timers.some(t=>removed.has(String(t.recipeId)))){writeStoredCookingTimers(timers.flatMap(timer=>{if(!removed.has(String(timer.recipeId)))return [timer];const owner=memory.meals.find(m=>String(m.id)===String(timer.recipeId)),peer=owner?.linkGroup&&meals.find(m=>memory.meals.some(old=>String(old.id)===String(m.id)&&old.linkGroup===owner.linkGroup));return peer?[{...timer,recipeId:String(peer.id),recipeName:peer.name,context:null}]:[]}))}}reparentDeletedBulkChildren(removed,schedules,raw);pruneBulkRecipeReferences(meals,mealPlans,removed);weekdayMealOverrides={...mealPlans.find(p=>p.id===activePlanId).weekdayMealOverrides};const selections=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}');before.bulkRecipeUndoSelections={};for(const id of removed){if(Object.hasOwn(selections,id))before.bulkRecipeUndoSelections[id]=selections[id];delete selections[id]}localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(selections));const history=pruneBulkRotationHistory(localStorage.getItem(ROTATION_BACK_KEY),removed);if(history)localStorage.setItem(ROTATION_BACK_KEY,history);for(const plan of mealPlans){const key='mealRotationLastTopMealIdsV1:'+plan.id,raw=localStorage.getItem(key);if(raw)localStorage.setItem(key,JSON.stringify(JSON.parse(raw).filter(id=>!removed.has(String(id)))))}before.bulkRecipeUndoExclusions=[...masterGroceryExcludedMealKeys].filter(key=>removed.has(String(key).slice(String(key).lastIndexOf('::')+2)));masterGroceryExcludedMealKeys=new Set([...masterGroceryExcludedMealKeys].filter(key=>!removed.has(String(key).slice(String(key).lastIndexOf('::')+2))));saveMasterGroceryMealExclusions();resetCookingContexts(c=>removed.has(String(c.mealId))||removed.has(String(c.parentId)));clearOccurrenceScales(c=>removed.has(String(c.mealId))||removed.has(String(c.parentId)))}
   for(const plan of mealPlans){const prior=memory.mealPlans.find(p=>p.id===plan.id);for(const [key,choice]of Object.entries(plan.cycleSlotChoices||{})){const old=prior?.cycleSlotChoices?.[key];if(old&&String(old.mealId)===String(choice.mealId)){if(Object.hasOwn(old,'retain'))choice.retain=old.retain;else delete choice.retain}}}
-  if(options.createScheduledRecipe){const draft=options.createScheduledRecipe,created=meals.find(meal=>meal.id===transaction.createdRecipeId);withSchedulingPlan(draft.target.planId,()=>applyManualWeekdayMeal(draft.target.day,draft.target.category,created,null,!!draft.target.occasional,{quiet:true,schedulingOnly:true,beforeState:before}));transaction.allowedDays.push({planId:draft.target.planId,day:draft.target.day})}
+  if(options.createScheduledRecipe?.target.week===1){/* S474 */const target=options.createScheduledRecipe.target,planned=localStorage.getItem(PLANNED_MEALS_KEY);clearAllocationMemo();savePendingSelection({planId:target.planId,week:1,day:target.day,category:target.occasional?null:target.category,mealId:String(transaction.createdRecipeId),occasional:!!target.occasional});if(localStorage.getItem(PLANNED_MEALS_KEY)!==planned)before.plannedMealsUndo=planned}
+  else if(options.createScheduledRecipe){const draft=options.createScheduledRecipe,created=meals.find(meal=>meal.id===transaction.createdRecipeId);withSchedulingPlan(draft.target.planId,()=>applyManualWeekdayMeal(draft.target.day,draft.target.category,created,null,!!draft.target.occasional,{quiet:true,schedulingOnly:true,beforeState:before}));transaction.allowedDays.push({planId:draft.target.planId,day:draft.target.day})}
   if(options.mealSelection)applyRecipeScheduleSelection(options.mealSelection,transaction);
   if(options.scheduleMeals){const batch=options.scheduleMeals;if(!Array.isArray(batch.targets)||!batch.targets.length||batch.targets.length>7||new Set(batch.targets.map(target=>target.planId+'|'+target.day)).size!==batch.targets.length)throw Error('Choose valid weekdays.');
    const futurePlan=mealPlans.find(plan=>plan.id===batch.targets[0].planId);replaceFutureDuplicates(futurePlan,meals.find(meal=>String(meal.id)===String(ids[0])),batch.replaceFuture);
@@ -6711,7 +6712,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
  const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;gap:8px;flex-shrink:0';
  const title=document.createElement('h3');title.textContent='Choose '+day+"'s "+(assigned.length>1?category+' ':'')+'meal';title.style.cssText='margin:0;min-width:0;flex:1;overflow-wrap:anywhere';if(part){title.textContent='Choose '+dayPartName(part).toLowerCase();if(planned.dates.length<2){const when=document.createElement('small');when.className='plan-picker-date';when.textContent=planDateLabel(planned.date);title.append(when)}box.setAttribute('aria-label',title.textContent+' for '+planDateLabel(planned.date))}else if(planned){const when=document.createElement('small');when.className='plan-picker-date';when.textContent=planDateLabel(planned.date).replace(/^[^,]*, /,'');title.append(when);box.setAttribute('aria-label','Choose a meal for '+planDateLabel(planned.date))}
  const searchButton=document.createElement('button');searchButton.type='button';searchButton.setAttribute('aria-label','Search recipes');searchButton.title='Search recipes';searchButton.setAttribute('aria-expanded','false');searchButton.style.cssText='border:0;background:transparent;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;color:#444';header.append(title);/* O5 (v777): no magnifier; the search box is always there */
- const search=document.createElement('input');search.type='search';search.placeholder=pickerWeek&&!planned?'Search recipes':'Search or type a meal'/* S445: shorter, the filter is beside it */;search.setAttribute('aria-label',search.placeholder);search.className='serving-add-search weekday-chooser-search';search.enterKeyHint='done';search.style.flexShrink='0';search.style.marginBottom='0';let facets={presets:[],tags:[]};const filter=recipeFilterRow(search,()=>facets,next=>{facets=next;if(!search.value.trim()&&pendingAdd){pendingAdd=null;pendingMeal=currentMeal}list.scrollTop=0;renderChoices()});/* S445 */filter.row.style.flexShrink='0';
+ const search=document.createElement('input');search.type='search';search.placeholder='Search or type a meal'/* S445: shorter, the filter is beside it; S474: Next week takes a typed meal too */;search.setAttribute('aria-label',search.placeholder);search.className='serving-add-search weekday-chooser-search';search.enterKeyHint='done';search.style.flexShrink='0';search.style.marginBottom='0';let facets={presets:[],tags:[]};const filter=recipeFilterRow(search,()=>facets,next=>{facets=next;if(!search.value.trim()&&pendingAdd){pendingAdd=null;pendingMeal=currentMeal}list.scrollTop=0;renderChoices()});/* S445 */filter.row.style.flexShrink='0';
  let mode='choose',pendingAdd=null,swapPick=null;if(planned?.typed){search.value=planned.typed;pendingAdd='once'}const onDays=new Set(part?[planned.date]:[]);const nextOptions=[];/* O5 (v777): the day's next meals (marked in the list) and the typed 'Add' rows */
  const list=document.createElement('div');list.className='weekday-meal-picker-list';list.style.cssText='overflow-y:auto;min-height:0;flex:1;overscroll-behavior:contain';
  function recipeButton(meal,showGroup=false){
@@ -6749,7 +6750,7 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
    const found=new Map(),words=search.value.trim(),sure=filter.found();if(filter.on()){for(const meal of sure)if(!words||mealMatchesSearch(meal,words))found.set(String(meal.id),mealLinkedCopies(meal).filter(copy=>copy.cat)[0]?mealLinkedCopies(meal).filter(copy=>copy.cat):[meal]);list.append(filter.line(sure.length))}
    else for(const cat of order)for(const meal of masterRecipeOrder(cat).filter(meal=>mealMatchesSearch(meal,search.value))){const key=mealLinkedCopies(meal).map(copy=>String(copy.id)).sort().join('|')||String(meal.id);if(!found.has(key))found.set(key,[]);found.get(key).push(meal)}
    const matches=[...found.values()].map(copies=>copies.find(meal=>meal.cat===category)||copies[0]);
-   const typed=search.value.trim(),typedKey=typed.toLocaleLowerCase(),canAdd=!!typed&&(planned||!pickerWeek)&&!matches.some(meal=>String(meal.name||'').trim().toLocaleLowerCase()===typedKey);
+   const typed=search.value.trim(),typedKey=typed.toLocaleLowerCase(),canAdd=!!typed&&!matches.some(meal=>String(meal.name||'').trim().toLocaleLowerCase()===typedKey);
    if(canAdd)list.append(addRow('once',typed),...(planned?[]:[addRow('recipe',typed)]));else if(pendingAdd)pendingAdd=null;
    for(const meal of matches)list.append(recipeButton(meal,true));
    if(!matches.length&&!canAdd){const empty=document.createElement('p');empty.textContent='No matching meals.';empty.style.color='#666';list.append(empty)}
@@ -6786,7 +6787,8 @@ function openWeekdayMealChooser(day,category,currentMeal,occasional=false,option
   if(mode==='swap'){if(!swapPick||signature()!==initialSignature)return;close();applyWeekSwap(pickerPlanId,day,swapCat,currentMeal,pickerWeek,swapPick);return}
   {const option=nextOptionFor(pendingMeal);if(option&&!pendingAdd&&String(pendingMeal.id)!==String(currentMeal?.id)){await option.run();return}}
   if(pendingAdd){const name=search.value.trim();if(!name)return;
-   if(pendingAdd==='recipe'){const target={planId:activePlanId,day,category,occasional};overlay.style.display='none';const opened=openCreateScheduledRecipe(target,{complete:close,cancel:()=>{overlay.style.display='flex'}});if(!opened){overlay.style.display='flex';return}const field=$('name');if(field){field.value=name;field.dispatchEvent(new Event('input',{bubbles:true}))}return}
+   if(pendingAdd==='recipe'){const target={planId:activePlanId,day,category,occasional,...(pickerWeek?{week:1}:{})};overlay.style.display='none';const opened=openCreateScheduledRecipe(target,{complete:close,cancel:()=>{overlay.style.display='flex'}});if(!opened){overlay.style.display='flex';return}const field=$('name');if(field){field.value=name;field.dispatchEvent(new Event('input',{bubbles:true}))}return}
+   if(pickerWeek){try{saveNextWeekOneTime(pickerPlanId,day,occasional?null:category,name)}catch(error){await showAppMessage('Meal could not be changed: '+error.message);return}expandedPlanCards.delete(options.cardIdentity);close();return}/* S474 */
    let saved=false;try{withSchedulingPlan(pickerPlanId,()=>{saved=saveOneTimeMeal(day,category,name)})}catch(error){await showAppMessage('Meal could not be changed: '+error.message);return}if(saved){expandedPlanCards.delete(options.cardIdentity);close();renderList()}return}
   if(!pendingMeal||String(pendingMeal.id)===String(currentMeal?.id)){close();return}
   if(groceryCheckStorageInvalid){showAppMessage('Saved grocery check states could not be read. Export a backup before repairing this browser data.');return}
@@ -9046,8 +9048,8 @@ function tripRecipes(planId,group){return allTripRecipes(planId).filter(r=>r.tri
 function newTripRecipe(value){return {id:newPlannedId(),...(value.custom?{name:value.name}:{mealId:String(value.id)})}}
 /* S371 (her ask 2026-12-27 3:29 PM Pacific): a trip's recipe can get one of its days, which makes it that day's planned meal. A trip without an answer keeps the one it shows,
    and the meals of its other days stay as they are. */
-function saveTripMeal(planId,group,list,value,date,names=null){
- const draft=plannedMealsFor(planId).map(p=>({...p})),open=eventKind(planId,group)==='trip'&&savedTripCooks(planId,group.name,group.to)===null,cooks=open?tripCooks(planId,group):null;putPlannedMeal(draft,date,value);keepPlanCardScroll();
+function saveTripMeal(planId,group,list,value,date,names=null,slot=undefined){
+ const draft=plannedMealsFor(planId).map(p=>({...p})),open=eventKind(planId,group)==='trip'&&savedTripCooks(planId,group.name,group.to)===null,cooks=open?tripCooks(planId,group):null;putPlannedMeal(draft,date,value,slot);keepPlanCardScroll();
  return savePlannedMeals(planId,draft,names,[],{name:group.name,recipes:list,on:group.to,was:group,cooks,keep:open&&!cooks?group:null});
 }
 function tripDays(group,planned){const today=cookingLocalDate(new Date()),out=[];for(let x=group.from<today?today:group.from;x<=group.to;x=shiftPlanDate(x,1)){const item=planned.find(p=>p.date===x);out.push({date:x,has:item?plannedMealName(item):''})}return out}
@@ -9212,12 +9214,13 @@ function planEventLabel(planId,date){
 }
 function writePlannedMeals(planId,list){const all=readPlannedMeals();if(list.length)all.plans[String(planId)]=list;else delete all.plans[String(planId)];storePlannedRecord(all)}
 // The main meal slot shown on that date in this week (0) or next week (1), if any.
-function plannedDateSlot(planId,date,fill=false){
+function plannedDateSlot(planId,date,fill=false,slot=''){
  const plan=mealPlans.find(p=>p.id===planId);if(!plan)return null;
  const current={week:0,plan:planId===activePlanId?{...plan,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:plan,entries:null};current.entries=getDisplayedWeekdayMealsForPlan(current.plan);
  let next=null;try{const preview=previewMealPlanAdvance(null,null,planId);if(preview)next={week:1,plan:preview.plan,entries:preview.entries}}catch(e){}
+ const wanted=source=>entry=>slot!=='@day'&&(!slot||!swapDayGroups(source.plan,entry.day).some(cat=>plannedSlotId(cat)===slot)||plannedSlotId(entry.cat)===slot);/* S474: a group that is no longer on that day gives way to the day's first */
  for(const source of [current,next].filter(Boolean))for(const entry of source.entries){
-  if(entry.linkedTo||entry.servingParentId||entry.occasional||!entry.cat||entry.cat==='@day')continue;
+  if(entry.linkedTo||entry.servingParentId||entry.occasional||!entry.cat||entry.cat==='@day'||!wanted(source)(entry))continue;
   if(cookingLocalDate(scheduledOccurrenceDate({...entry,planId},source.plan.rotationCalendar))!==date)continue;
   return {week:source.week,day:entry.day,cat:entry.cat,mealId:String(entry.meal.id),mealName:entry.meal.name,key:simpleSideOccurrenceKey(source.plan,entry)};
  }
@@ -9227,7 +9230,7 @@ function plannedDateSlot(planId,date,fill=false){
   const when=cookingDateInWeek(day,start);if(week)when.setDate(when.getDate()+7);if(cookingLocalDate(when)!==date)continue;
   const source=week?next:current;if(!source)return null;
   const groups=(source.plan.weekdayCategories?.[day]||[]),assigned=(Array.isArray(groups)?groups:[groups]).filter(g=>g&&cats.includes(g));
-  if(assigned.length){/* O37: a night whose group has nothing to give still takes a planned meal; one left empty on purpose only when it was just planned (fill) */const group=swapDayGroups(source.plan,day)[0];if(!group||source.entries.some(e=>e.day===day&&e.meal&&!e.linkedTo))return null;const emptied=Object.entries(weekSchedule(source.plan).slots||{}).some(([k,v])=>k.startsWith(day+'::')&&v?.kind==='empty')||source.plan.cycleSlotChoices?.[weekdaySlotKey(day,group)]?.empty===true;return emptied&&!fill?null:{week,day,cat:group,mealId:null,mealName:null,key:null}}
+  if(assigned.length&&slot!=='@day'){/* O37: a night whose group has nothing to give still takes a planned meal; one left empty on purpose only when it was just planned (fill) */const dayGroups=swapDayGroups(source.plan,day),own=dayGroups.find(cat=>slot&&plannedSlotId(cat)===slot),group=own||dayGroups[0];if(!group||source.entries.some(e=>e.day===day&&e.meal&&!e.linkedTo&&(!own||e.cat===own)))return null;const emptied=Object.entries(weekSchedule(source.plan).slots||{}).some(([k,v])=>k.startsWith(day+'::')&&v?.kind==='empty')||source.plan.cycleSlotChoices?.[weekdaySlotKey(day,group)]?.empty===true;return emptied&&!fill?null:{week,day,cat:group,mealId:null,mealName:null,key:null}}
   const existing=source.entries.find(e=>e.day===day&&e.occasional&&!e.linkedTo&&!e.servingParentId);
   return {week,day,cat:null,occasional:true,mealId:existing?String(existing.meal.id):null,mealName:existing?.meal?.name||null,key:existing?simpleSideOccurrenceKey(source.plan,existing):null};
  }
@@ -9235,7 +9238,7 @@ function plannedDateSlot(planId,date,fill=false){
 }
 // Removing or changing an applied plan puts the day back to the meal it replaced, unless the day was changed since.
 function revertPlannedMeal(planId,item){
- if(!item||item.applied!==item.date||planId!==activePlanId)return false;const slot=plannedDateSlot(planId,item.date);if(!slot)return false;
+ if(!item||item.applied!==item.date||planId!==activePlanId)return false;const slot=plannedDateSlot(planId,item.date,false,item.slot);if(!slot)return false;
  const savedWeek=rotationWeekOffset;
  try{
   if(item.mealId==null){if(slot.week!==0)return false;const cat=slot.occasional?'@day':slot.cat,record=weekSchedule(mealPlans.find(p=>p.id===planId)).slots[temporarySlotKey(slot.day,cat)];if(record?.kind!=='once'||record.meal?.name!==item.name)return false;rotationWeekOffset=0;resumeWeekSlot(slot.day,cat);return true}
@@ -9258,10 +9261,10 @@ function applyPlannedMeals(planId=activePlanId,fresh=null){
  const list=plannedMealsFor(planId),today=cookingLocalDate(new Date());let changed=false,applied=0;
  for(const item of list){
   if(item.date<today||item.applied===item.date&&item.mealId!=null)continue;
-  const slot=plannedDateSlot(planId,item.date,!!fresh?.has(item.date));if(!slot)continue;
+  const slot=plannedDateSlot(planId,item.date,!!fresh?.has(item.date),item.slot);if(!slot)continue;
   if(item.applied===item.date){if(slot.week!==1)continue;item.applied=null;changed=true}
   // A custom (typed) planned meal goes in as that day's one-time meal.
-  if(item.mealId==null){if(planId!==activePlanId)continue;if(slot.week!==0){if(fresh?.has(item.date)&&mealPlans.find(p=>p.id===planId)?.pendingNextWeekV1?.emptyDaysV1?.includes(slot.day))setNextWeekEmptyDays(planId,[slot.day],false);continue}const skipped=Object.entries(weekSchedule(mealPlans.find(p=>p.id===planId)).slots||{}).some(([k,v])=>k.startsWith(slot.day+'::')&&v?.kind==='empty');if(skipped&&!fresh?.has(item.date))continue;if(slot.mealName!==item.name){item.replaced=slot.mealId;writePlannedMeals(planId,list);const savedWeek=rotationWeekOffset;try{rotationWeekOffset=slot.week;if(saveOneTimeMeal(slot.day,slot.occasional?'@day':slot.cat,item.name,Array.isArray(item.ingredients)?item.ingredients:[],'once-plan-'+item.id)!==false)applied++}catch(e){continue}finally{rotationWeekOffset=savedWeek}}item.applied=item.date;changed=true;continue}
+  if(item.mealId==null){if(planId!==activePlanId)continue;if(slot.week!==0){if(fresh?.has(item.date)&&mealPlans.find(p=>p.id===planId)?.pendingNextWeekV1?.emptyDaysV1?.includes(slot.day))setNextWeekEmptyDays(planId,[slot.day],false);if(fresh?.has(item.date))fillNextWeekSlot(planId,slot.day,slot.cat);continue}const skipped=Object.entries(weekSchedule(mealPlans.find(p=>p.id===planId)).slots||{}).some(([k,v])=>k.startsWith(slot.day+'::')&&v?.kind==='empty');if(skipped&&!fresh?.has(item.date))continue;if(slot.mealName!==item.name){item.replaced=slot.mealId;writePlannedMeals(planId,list);const savedWeek=rotationWeekOffset;try{rotationWeekOffset=slot.week;if(saveOneTimeMeal(slot.day,slot.occasional?'@day':slot.cat,item.name,Array.isArray(item.ingredients)?item.ingredients:[],'once-plan-'+item.id)!==false)applied++}catch(e){continue}finally{rotationWeekOffset=savedWeek}}item.applied=item.date;changed=true;continue}
   if(slot.mealId!==String(item.mealId)){
    if(slot.week===1){const choice=mealPlans.find(p=>p.id===planId)?.pendingNextWeekV1?.choices?.[pendingChoiceKey(slot.day,slot.cat)];if(!choice||choice.provenance==='automatic')item.auto=true}
    item.replaced=slot.mealId;if(slot.week===0&&slot.mealId===null&&!slot.occasional){const under=underlyingSlotMeal(mealPlans.find(p=>p.id===planId),slot.day,slot.cat)?.meal;if(under&&!under.temporaryMeal)item.under=String(under.id)}/* S376 */writePlannedMeals(planId,list);const savedWeek=rotationWeekOffset;
@@ -9302,10 +9305,29 @@ function parsePlanDateRange(text,today){
 function plannedMealName(item){return item.mealId==null?item.name:meals.find(m=>String(m.id)===String(item.mealId))?.name||'Recipe'}
 function newPlannedId(){return crypto.randomUUID?.()||'plan-'+Date.now()+'-'+Math.random().toString(36).slice(2)}/* a function: opening the app can need it before this line runs (S317) */
 // Puts a meal (a recipe, or {custom,name}) on a date in a list of planned meals; the date's Shop early choice stays.
-function putPlannedMeal(draft,date,value){
- const old=draft.find(p=>p.date===date);if(old&&(value.custom?old.mealId==null&&old.name===value.name:String(old.mealId??'')===String(value.id)))return old;
- const record={id:newPlannedId(),date,...(value.custom?{name:value.name,...(value.ingredients?.length?{ingredients:value.ingredients}:{})}:{mealId:String(value.id)}),shopEarly:old?.shopEarly===true,...(old?.shopEarly&&old.shopFrom?{shopFrom:old.shopFrom}:{}),applied:null};
+function putPlannedMeal(draft,date,value,slot){/* S474: slot = which of a day's several groups (none = the day's first one); without it, the day's own record */
+ const old=slot===undefined?draft.find(p=>p.date===date&&!p.slot)||draft.find(p=>p.date===date):draft.find(p=>p.date===date&&(p.slot||'')===slot);if(old&&(value.custom?old.mealId==null&&old.name===value.name:String(old.mealId??'')===String(value.id)))return old;
+ const keep=slot===undefined?old?.slot:slot,record={id:newPlannedId(),date,...(keep?{slot:keep}:{}),...(value.custom?{name:value.name,...(value.ingredients?.length?{ingredients:value.ingredients}:{})}:{mealId:String(value.id)}),shopEarly:old?.shopEarly===true,...(old?.shopEarly&&old.shopFrom?{shopFrom:old.shopFrom}:{}),applied:null};
  if(old)draft[draft.indexOf(old)]=record;else draft.push(record);return record;
+}
+/* S474 (Elisabeth's ask 2027-01-01 1:25 PM Pacific: 'I should be able to add a one-time meal next week as well'): a meal typed in Next week's Change meal is the same record as a dinner
+   typed in Plan ahead, so the page, the groceries and Start next week treat it alike. */
+function plannedSlotId(cat){return cat?groupIdentity(cat,true):'@day'}
+// Whether a planned meal's place is that group's (or, without one, the day's own) on that day of the week shown in source.
+function plannedSlotIs(source,day,cat,slot){
+ if(slot)return slot===plannedSlotId(cat);const groups=swapDayGroups(source.plan,day);if(groups.length<2&&(cat||!groups.length))return true;
+ const main=source.entries.find(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!e.batchExtra&&e.meal&&e.cat&&e.cat!=='@day'&&!e.occasional);return (main?.cat||groups[0])===cat;
+}
+function saveNextWeekOneTime(planId,day,cat,name){
+ const source=previewMealPlanAdvance(null,null,planId);if(!source)throw Error('Next week changed. Reopen the picker.');if(cat==='@day'||!cats.includes(cat))cat=null;
+ const date=cookingLocalDate(cookingDateInWeek(day,mealPlanWeekStart(source.plan))),value={custom:true,name:String(name).trim()},slot=swapDayGroups(source.plan,day).length>(cat?1:0)&&!plannedSlotIs(source,day,cat,'')?plannedSlotId(cat):'',trip=ownTripOn(planId,date);
+ if(trip)return saveTripMeal(planId,trip,tripRecipes(planId,trip),value,date,null,slot);
+ const draft=plannedMealsFor(planId).map(p=>({...p}));putPlannedMeal(draft,date,value,slot);keepPlanCardScroll();return savePlannedMeals(planId,draft);
+}
+// A meal left out of Next week first (Empty day, or swapped away) and then typed: the emptiness goes, or the typed meal would not go in.
+function fillNextWeekSlot(planId,day,cat){
+ const choices=mealPlans.find(p=>p.id===planId)?.pendingNextWeekV1?.choices,key=pendingChoiceKey(day,cat);if(!choices?.[key]?.empty)return;
+ servingTransaction(()=>{const pending=mealPlans.find(p=>p.id===planId).pendingNextWeekV1;delete pending.choices[key]});if(typeof clearAllocationMemo==='function')clearAllocationMemo();
 }
 // Company visits on Task Planner's calendar from today on (none without Task Planner): a shortcut to their dates.
 function comingVisits(){
@@ -9679,12 +9701,12 @@ function plannedCardsClosed(){try{const v=JSON.parse(localStorage.getItem(PLANNE
 // Whether a planned meal shows on its own day of This week or Next week: asked by the cards under the week and by Plan ahead's list.
 function plannedOnDay(planId){
  const plan=mealPlans.find(p=>p.id===planId);let typed=null;
- return item=>{if(item.blank)return true;if(item.mealId!=null)return plannedDateSlot(planId,item.date)?.mealId===String(item.mealId);if(!typed){typed=new Set();try{for(const e of [...recipePlanEntries(planId),...(previewMealPlanAdvance(null,null,planId)?.entries||[])])if(e.meal)typed.add(String(e.meal.id))}catch(e){}}return typed.has('once-plan-'+item.id)||(plan?.pendingNextWeekV1?.emptyDaysV1||[]).includes(planWeekday(item.date))};
+ return item=>{if(item.blank)return true;if(item.mealId!=null)return plannedDateSlot(planId,item.date,false,item.slot)?.mealId===String(item.mealId);if(!typed){typed=new Set();try{for(const e of [...recipePlanEntries(planId),...(previewMealPlanAdvance(null,null,planId)?.entries||[])])if(e.meal)typed.add(String(e.meal.id))}catch(e){}}return typed.has('once-plan-'+item.id)||(plan?.pendingNextWeekV1?.emptyDaysV1||[]).includes(planWeekday(item.date))};
 }
 function appendPlannedAhead(list,week=0,events=false){
  const planId=activePlanId,plan=mealPlans.find(p=>p.id===planId);if(!plan)return;
  const today=cookingLocalDate(new Date()),last=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),6+7*week);
- const shown=plannedMealsFor(planId).filter(p=>p.date>=today&&p.date>last&&!(p.mealId!=null&&p.applied===p.date&&(slot=>slot?slot.mealId!==String(p.mealId):p.date<=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),13)&&Object.values(plan.pendingNextWeekV1?.choices||{}).some(c=>c.empty&&c.mealId===String(p.mealId)&&c.day===planWeekday(p.date))/* v1026: emptied on Next week */)(plannedDateSlot(planId,p.date)))).sort((a,b)=>a.date.localeCompare(b.date));/* a planned day she has since changed on Next week is no longer listed */
+ const shown=plannedMealsFor(planId).filter(p=>p.date>=today&&p.date>last&&!(p.mealId!=null&&p.applied===p.date&&(slot=>slot?slot.mealId!==String(p.mealId):p.date<=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),13)&&Object.values(plan.pendingNextWeekV1?.choices||{}).some(c=>c.empty&&c.mealId===String(p.mealId)&&c.day===planWeekday(p.date))/* v1026: emptied on Next week */)(plannedDateSlot(planId,p.date,false,p.slot)))).sort((a,b)=>a.date.localeCompare(b.date));/* a planned day she has since changed on Next week is no longer listed */
  /* O42: days of a remembered span that have no meal yet, unless one was chosen for that day on Next week */
  const names=eventNamesFor(planId)/* S420 */,nextEnd=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),13),chosenNext=new Set(Object.values(plan.pendingNextWeekV1?.choices||{}).filter(c=>c.provenance!=='automatic').map(c=>c.day));
  /* S299 (her ask 2026-12-26): every day of an event stays on its card. One with another meal chosen on Next week shows that meal. */
@@ -9761,14 +9783,15 @@ function showTypedPlans(plan,entries){
  const typed=plannedMealsFor(plan.id).filter(p=>p.mealId==null);if(!typed.length)return entries;
  const start=mealPlanWeekStart(plan),pending=plan.pendingNextWeekV1,off=new Set(pending?.week===plan.mealPlanWeekStartV1&&Array.isArray(pending.emptyDaysV1)?pending.emptyDaysV1:[]);
  for(const day of orderedDays()){
-  const date=cookingLocalDate(cookingDateInWeek(day,start)),item=typed.find(p=>p.date===date);if(!item||off.has(day))continue;
-  const mains=entries.filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!e.batchExtra&&e.meal),group=swapDayGroups(plan,day)[0]||null,main=mains.find(e=>e.cat&&e.cat!=='@day'&&!e.occasional)||mains[0]||null,cat=main?.occasional?'@day':main?.cat||group||'@day';
+  const date=cookingLocalDate(cookingDateInWeek(day,start));if(off.has(day))continue;
+  for(const item of typed.filter(p=>p.date===date)){/* S474: one for each of the day's groups */
+  const mains=entries.filter(e=>e.day===day&&!e.linkedTo&&!e.servingParentId&&!e.batchExtra&&e.meal),groups=swapDayGroups(plan,day),own=item.slot==='@day'?'@day':groups.find(cat=>plannedSlotId(cat)===item.slot)||null,group=own||groups[0]||null,main=own?mains.find(e=>own==='@day'?e.occasional||e.cat==='@day':e.cat===own&&!e.occasional)||null:mains.find(e=>e.cat&&e.cat!=='@day'&&!e.occasional)||mains[0]||null,cat=main?.occasional?'@day':main?.cat||group||'@day';
   const meal={id:'once-plan-'+item.id,name:item.name,cat,rotation:false,temporaryMeal:true,plannedId:item.id,ingredients:Array.isArray(item.ingredients)?[...item.ingredients]:[]},entry={day,cat,meal,scheduleOnly:true,temporary:true};
   const at=main?entries.indexOf(main):entries.findIndex(e=>orderedDays().indexOf(e.day)>orderedDays().indexOf(day));
   entries=entries.filter(e=>!(main&&e.day===day&&e!==main&&(String(e.linkedTo??'')===String(main.meal.id)||String(e.servingParentId??'')===String(main.meal.id))));
   if(main)entries.splice(entries.indexOf(main),1,entry);else entries.splice(at<0?entries.length:at,0,entry);
   if(plan.rotationCalendar)plan.rotationCalendar={...plan.rotationCalendar,occurrences:{...plan.rotationCalendar.occurrences,[rotationOccurrenceKey({...entry,planId:plan.id})]:date}};
- }
+ }}
  return entries;
 }
 // Next week's card of such a dinner: its options change the plan.
@@ -9777,7 +9800,7 @@ function typedPlanButtons(planId,itemId){
  const edit=change=>{const draft=plannedMealsFor(planId).map(p=>({...p})),p=draft.find(x=>x.id===itemId);if(!p)return;change(draft,p);keepPlanCardScroll();savePlannedMeals(planId,draft)};
  return [makeServingButton('Edit meal','rename',()=>openNameDialog('Rename meal',item.name,value=>edit((draft,p)=>{if(p.name!==value){p.name=value;p.applied=null}}))),
   makeServingButton('Change meal','shuffle',()=>{/* S314 */const day=planWeekday(item.date),meal={id:'once-plan-'+item.id,name:item.name},swap=!appPlansMeals()&&weekSwapTargets(planId,day,'@day',meal.id,1).some(t=>!t.disabled)?close=>openPickerSwapDialog(planId,day,'@day',meal,1,close):null;
-   openPlanMealPicker(planId,item.date,plannedMealsFor(planId),value=>edit(draft=>putPlannedMeal(draft,item.date,value)),{swap})}),
+   openPlanMealPicker(planId,item.date,plannedMealsFor(planId),value=>edit(draft=>putPlannedMeal(draft,item.date,value,item.slot||'')),{swap})}),
   makeServingButton('Groceries','grocery',()=>{const draft=plannedMealsFor(planId).map(p=>({...p})),p=draft.find(x=>x.id===itemId);if(p)openPlanGroceries(planId,p,()=>{keepPlanCardScroll();savePlannedMeals(planId,draft)})}),
   makeServingButton('Restore meal','restore-meal',()=>edit((draft,p)=>draft.splice(draft.indexOf(p),1)))];
 }

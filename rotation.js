@@ -543,7 +543,7 @@ function openAddMealTabDialog(){
 }
 function validateScheduleTarget(target){
  const plan=mealPlans.find(plan=>plan.id===target.planId);if(!plan||!weekdays.includes(target.day))throw Error('The selected meal or weekday is no longer available.');
- const raw=plan.weekdayCategories?.[target.day],groups=(Array.isArray(raw)?raw:[raw]).filter(cat=>cats.includes(cat));
+ const raw=(target.week===1?previewMealPlanAdvance(null,null,plan.id)?.plan:plan)?.weekdayCategories?.[target.day]/* S474 */,groups=(Array.isArray(raw)?raw:[raw]).filter(cat=>cats.includes(cat));
  if(groups.length&&!target.occasional&&!groups.includes(target.category))throw Error('Choose one of this weekday’s assigned meal slots.');return plan;
 }
 function withSchedulingPlan(planId,action){
