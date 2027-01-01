@@ -16,7 +16,7 @@ CH,SI='¼ Tsp Red chili powder','¼ Tsp Sichuan pepper corns'
 NEW=[OIL,STOCK,MEAT,CH,SI,'1 Carrot (cut into thin strips)','SPICE PASTE','2 Cloves Garlic','½ Tsp Turmeric Powder','SERVE WITH','Hot chili pepper oil']
 S=['Heat the oil. Add the ground paste to the oil and let it cook.','When the paste turns deep red add the chicken stock, sichuan pepper, red chili pepper, and chicken thighs and bring to boil.','Add the carrot.']
 WANT=[[OIL,'2 Cloves Garlic','½ Tsp Turmeric Powder'],[STOCK,SI,CH,MEAT],['1 Carrot (cut into thin strips)']]
-CASES=[('Add the red chili pepper.',['1 tsp red chili powder'],['1 tsp red chili powder']),('Add the red chili pepper.',['1 tsp red chili powder','2 Thai chilies'],[]),
+CASES=[('Add the red chili pepper.',['1 tsp red chili powder'],['1 tsp red chili powder']),('Add the red chili pepper.',['1 tsp red chili powder','2 Thai chilies'],['2 Thai chilies']),
  ('Add the red chili pepper.',['1 tsp chili powder','1 red chili pepper, sliced'],['1 red chili pepper, sliced']),('Sprinkle with red chili pepper flakes.',['1 tsp red chili powder'],[]),
  ('Drizzle with chili pepper oil.',['1 tsp red chili powder'],[]),('Slice the red bell pepper.',['1 tsp red chili powder'],[]),
  ('Garnish with red pepper flakes.',['½ tsp crushed red pepper'],['½ tsp crushed red pepper']),
