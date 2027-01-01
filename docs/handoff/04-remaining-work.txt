@@ -16,6 +16,8 @@ MAINTENANCE RULES
 - Do not revive superseded Up Next/Back Burner statuses, stars, nested side confirmation chains, or standalone skip/rotate actions in the main meal popup.
 
 SONNET
+- S448 (Elisabeth's picture 2027-01-01 8:09 AM Pacific: 'The window slides back and forth, cutting off the first letter'; BUILT v1207, awaiting a look) The lists in Regroup your meals no longer slide sideways: their arrows stuck out 4px. The test measures every list in these windows.
+- S447 (Elisabeth's picture 2027-01-01 8:09 AM Pacific: 'These days should be color coded'; BUILT v1207, awaiting a look) The days in a group's weekday window are pills in their own colors, like the Schedule window; the same window from Regroup your meals, Edit group and a new weekly group (`openGroupWeekdayPicker`).
 - S444 (Elisabeth's note and picture 2027-01-01 7:54 AM Pacific) BUILT v1203, awaiting a look: on an opened recipe in All recipes the icons start a little in from the name and the columns are closer together.
 - S443 (Elisabeth's pictures 2026-12-31 11:03 PM: 'These are my events in tasks. Where are they in meals?'; BUILT v1202 with Smorgas Chored v424, awaiting a look) Trips and company that repeat every year or month come over too, their next turn. Deleting one says it is for every year there.
 - O63 (Elisabeth’s ask 2026-12-31 8:45 PM Pacific: 'event dates would be nice to transfer once'; BUILT v1199 with Smorgas Chored v419, awaiting a look) Trips and company are entered once, in either app, and show in both; changed dates and names follow, deleting asks whether to take it out of both. Meals and tasks stay in their own app.
