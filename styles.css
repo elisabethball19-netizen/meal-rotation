@@ -3181,7 +3181,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 .recipe-tag-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .recipe-tag-chip{display:inline-flex;align-items:center;gap:2px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:#3d4955;font-size:14px;line-height:1.3}
 .recipe-tag-remove{border:0;background:none;color:#5c6670;font-size:18px;line-height:1;padding:0 0 0 6px;min-width:24px;min-height:24px;cursor:pointer}
-.recipe-tags-editor{padding:2px 0 6px}
+.recipe-tags-editor{padding:2px 0 6px}.recipe-tag-note{margin:0 0 8px;font-size:calc(14px * var(--text-factor,1));overflow-wrap:anywhere}
 .master-category-header .master-category-title strong{overflow-wrap:anywhere}
 .week-selector .start-week-text.start-week-due::before{background:#3f7a5c;width:9px;height:9px}/* v565: due dot matches the recipe view's blue dot */
 #editor .meal-editor-sections-top{margin-bottom:0}#editor .meal-editor-sections-top+.meal-group-editor-heading{border-top:1px solid #e1e1de;margin-top:0;padding-top:8px}/* v566: Recipe above Meal Groups */
@@ -3227,6 +3227,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 #recipeBulkToolbar{padding:6px 12px!important;gap:4px!important}
 #recipeBulkToolbar .recipe-bulk-actions{gap:6px!important}
 #recipeBulkToolbar .recipe-bulk-actions>button.recipe-bulk-labeled-action{padding:4px 12px!important}
+@media(max-width:400px){#recipeBulkToolbar{padding:6px 8px!important}#recipeBulkToolbar .recipe-bulk-actions{gap:2px!important}#recipeBulkToolbar .recipe-bulk-actions>button.recipe-bulk-labeled-action{padding:4px 9px!important}}@media(max-width:340px){#recipeBulkToolbar .recipe-bulk-actions>button.recipe-bulk-labeled-action{padding:4px 6px!important}}/* S446: five buttons fit, also with Resume */
 
 /* v601: recipe-row day text sits centered beside the chevron. */
 .master-categories .group-row-actions>.master-meal-weekdays{align-self:center;text-align:center}
