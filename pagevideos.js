@@ -110,7 +110,7 @@ groceries:{card:false,
   return pvTitle('Shopping List')+'<div class="pv-week k-week"><span class="k-week-word">This week · Jan 11 – 17</span>'+PV_ARROW+'</div>'+pvTabs([['All',true,'all'],['Supermarket'],['Warehouse',false,'warehouse']])+'<div class="pv-list pv-low">'+
    pvFold('store-1',part('Produce',row('2 pints cherry tomatoes','tomatoes')+row('3 bell peppers','peppers')+row('2 limes','limes')+row('3 cups shredded cabbage','cabbage')))+pvFold('store-2',pvFold('towels',part('Household',row('Paper towels','towel').replace('pv-in',''))))+
    part('Meat',row('1½ lb chicken thighs','chicken')+row('1 lb ground beef','beef')+pvFold('next-1',row('2 lb pork shoulder','pork')))+part('Pantry',row('1½ cups rice','rice')+row('12 oz spaghetti','spaghetti')+pvFold('next-2',row('2 cans black beans','beans')))+'</div>'+pvPlus('plus')},
- more:()=>pvWindow('add','Add grocery item',pvField('item','e.g. 2 cartons oat milk')+'<div class="pv-line-row pv-plain">'+pvSwitch('repeat')+'<span>Repeat weekly</span></div>'+pvOk('added'))+
+ more:()=>pvWindow('add','Add grocery item',pvField('item','e.g. 2 cartons oat milk, bread')+'<div class="pv-line-row pv-plain">'+pvSwitch('repeat')+'<span>Repeat weekly</span></div>'+pvOk('added'))+
   pvWindow('weeks','Shopping for',[['This week','Jan 11 – 17','week-1'],['Next week','Jan 18 – 24','week-2'],['Both weeks','Jan 11 – 24','week-3']].map(([text,dates,k],i)=>'<div class="pv-line-row pv-pick k-'+k+(i?'':' pv-on')+'"><i class="pv-round"></i><span>'+text+'</span><em class="pv-when">'+dates+'</em></div>').join(''),'pv-sheet'),
  scenes:[
   {say:['Your list','writes itself.'],secs:1.6},

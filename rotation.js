@@ -1042,7 +1042,7 @@ function captureHistoryCounterpart(target){
  if(Object.hasOwn(target,'plannedMealsUndo'))current.plannedMealsUndo=localStorage.getItem(PLANNED_MEALS_KEY);/* O37: Redo brings planned meals back too */
  if(target.scaleUndo)current.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));
  if(Object.hasOwn(target,'ingredientMasterUndo'))current.ingredientMasterUndo=localStorage.getItem('mealRotationIngredientMasterV1');/* v668 */
- if(target.manualGroceriesUndo)current.manualGroceriesUndo=manualGroceryItems();if(target.restockTicksUndo)current.restockTicksUndo=restockTicks();/* S254 */
+ if(target.manualGroceriesUndo)current.manualGroceriesUndo=manualGroceryItems();if(Object.hasOwn(target,'regularGroceriesUndo'))current.regularGroceriesUndo=localStorage.getItem(REGULAR_GROCERIES_KEY);/* S457 */if(target.restockTicksUndo)current.restockTicksUndo=restockTicks();/* S254 */
  if(target.tripFoodAddsUndo)current.tripFoodAddsUndo=tripFoodAdds();/* S244 */if(target.eventNoticesUndo)current.eventNoticesUndo=eventNoticeAnswers();if(target.cookShopUndo)current.cookShopUndo=cookTasks().shop;/* O62 */
  if(target.autoMoveUndo!==undefined)current.autoMoveUndo=autoMoveUndoState();
  if(target.startWeekUndo){current.startWeekUndo=true;current.skippedCookingState=JSON.parse(JSON.stringify({keys:target.skippedCookingState.keys,sessions:cookingSessions.occurrences,scales:occurrenceScales.occurrences}))}
@@ -1246,7 +1246,7 @@ function openHelpModal(){
   ['Search','Type an item, or a section like Produce, to find it. Tap the X to see the whole list again.'],
   ['Filter meals',['Tap ',art(appIconSvg.more),' and Filter meals to pick which meals to shop for. A line above the list tells you when some are left out. Tap Clear there to bring them all back.']],
   ['Hide checked','This switch appears beside the title once you tick something. Turn it on to hide what you’ve ticked.'],
-  ['Add an item',['Tap the floating ',art(appIconSvg.add),' at the bottom right to add something no meal needs. Turn on Repeat weekly to add it every week.']],
+  ['Add an item',['Tap the floating ',art(appIconSvg.add),' at the bottom right to add something no meal needs. Put a comma between items to add several at once. Turn on Repeat weekly to add it every week.']],
   ['Tap the week',['Tap the down arrow ',art(appIconSvg.down),' beside the week to shop for this week, next week or both.']],
   ['Tap an item',['Tap an item to see which meal needs it. Then tap the pencil ',art(appIconSvg.rename),' to edit it, or just hold the item. When items are sorted by meal, tapping an item edits it. The trash can ',art(appIconSvg.delete),' there takes it off this week’s list only.']],
   ['Merged items',['When items are in store sections, similar ones share a row, like lime juice and lime wedges. Tap the row to see each one, or to unmerge them. To merge others, hold one, drag it onto the other and pause until it lights up, or tap ',art(appIconSvg.more),' and Merge items. The app remembers both.']],
