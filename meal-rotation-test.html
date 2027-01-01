@@ -4303,7 +4303,7 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 /* S333 (her note 2026-12-27): the title row's icons are one size, one line and evenly apart, 44px buttons 2px apart like Groceries; the line under the title stays clear of them */#list>.meal-plan-title.has-plan-ahead{gap:0;padding-bottom:6px;margin-bottom:6px!important}.meal-plan-title.has-plan-ahead>button{flex:none;width:44px;min-width:44px;height:44px;margin:-8px 0 -10px 2px;color:#444}.meal-plan-title.has-plan-ahead>.plan-print-open{margin-left:auto}
 .print-week-panel .print-label{margin:14px 0 2px;font-size:14px;font-weight:650;color:#626970}.print-week-panel .recipe-bulk-choice small{display:block;font-size:13px;color:#69707d}
 .print-layout-icon{flex:none;width:28px;height:28px;margin-left:auto;fill:none;stroke:#555;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.print-week-panel .print-shop{display:flex;align-items:center;margin-top:16px}.print-help-text{margin:0 0 8px;font-size:15px;line-height:1.45}ul.print-help-text{padding-left:20px}ul.print-help-text li{margin:6px 0}
+.print-week-panel .print-shop{display:flex;align-items:center;margin-top:16px}/* S469: what goes on the shopping list; muted while the list is off */.print-shop-more{margin-left:14px}.print-shop-more .print-shop{margin-top:10px}.print-shop-more.is-off{opacity:.45}#printWeek .pw-shop .pw-task small{white-space:normal}.print-help-text{margin:0 0 8px;font-size:15px;line-height:1.45}ul.print-help-text{padding-left:20px}ul.print-help-text li{margin:6px 0}
 /* v1063 (O51): Share recipe sheet, and a shared recipe shown before it is saved (full page, the recipe page's sizes) */
 .share-recipe-note{display:block;font-size:13px;font-weight:400;line-height:1.3;margin-top:2px}
 .recipe-timer-dialog.shared-recipe{padding:0;background:#fff}
@@ -9688,34 +9688,41 @@ function printWeekMeals(from,to){
 /* This week's first day through next week's last, for the tab on screen. */
 function printHandoff(){const from=cookingLocalDate(mealPlanWeekStart(mealPlans.find(p=>p.id===activePlanId)));return printWeekMeals(from,shiftPlanDate(from,13))}
 /* The Shopping List as it stands by store section, without what is already ticked: one list per store. It is drawn off screen on a copy of the
-   saved data, so the week, store and view picked on the page stay as they are. */
-function printShopLists(period){
+   saved data, so the week, store and view picked on the page stay as they are. S469 (her ask 2027-01-01): amounts off = only what to buy;
+   forWhat = the meals, trips or visits each item is for, as its note; storeIds = only these stores. A line that is already ticked inside a row is left out. */
+function printShopRow(row,amounts,forWhat){
+ const lines=row.classList.contains('grocery-merged')?[...row.querySelectorAll('.grocery-merged-items>.master-grocery-item')].filter(x=>!x.querySelector('input[type=checkbox]')?.checked):[row],uses=new Map();
+ const words=lines.map(line=>{const from=[...line.querySelectorAll('.grocery-contribution')].filter(x=>!x.querySelector('input[type=checkbox]')?.checked).map(x=>x.querySelector('.grocery-recipe-link')?.textContent.trim()).filter(Boolean);for(const name of from)uses.set(name.toLowerCase(),name);return (line.dataset.shopText||line.querySelector('input[type=checkbox]')?.getAttribute('aria-label')||'')+(from.length>1&&!groceryQuantityParts(line.dataset.shopText||'')?' ('+from.length+')':'')/* an amount is the total already */}).filter(Boolean);
+ if(!words.length)return '';
+ const merged=row.classList.contains('grocery-merged'),name=merged||!row.groceryManual?row.dataset.shopName:(groceryQuantityParts(words[0])?.name.match(/^\p{L}.*/su)||words)[0];/* a typed item keeps its own words, and '1/2 & 1/2' stays whole */const text=!amounts&&name?name:merged?name+': '+words.join(' + '):words[0];
+ return forWhat&&uses.size?{text,note:'\u2013 '+[...uses.values()].join(', ')}:text;
+}
+function printShopLists(period,{storeIds=null,amounts=true,forWhat=false}={}){
  const saved=bulkRecipeStorageDraft,was=[groceryPeriod,groceryAddItem,restockShownRaw,grocerySearch],lists=[];grocerySearch='';
  try{
   bulkRecipeStorageDraft=new Map(Array.from({length:testStorage.length},(_,i)=>{const key=testStorage.key(i);return [key,testStorage.getItem(key)]}));
   testStorage.setItem(GROCERY_PERIOD_KEY,period);testStorage.setItem(GROCERY_PERIOD_WEEK_KEY,groceryWeekStart());testStorage.setItem('mealRotationHideCheckedGroceriesV1','true');testStorage.removeItem('mealRotationGroceryViewV1');groceryPeriod=period;
   const stores=groceryStores().length?groceryTabStores():[null];
   for(const store of stores){
-   if(store)testStorage.setItem(GROCERY_STORE_VIEW_KEY,store.id);
+   if(store&&storeIds&&!storeIds.includes(store.id))continue;if(store)testStorage.setItem(GROCERY_STORE_VIEW_KEY,store.id);
    const box=document.createElement('div');renderMasterGroceryTab(box);const sections=[];
    for(const fold of box.querySelectorAll('.grocery-fold')){
-    const items=[...fold.querySelector('.grocery-fold-items').children].map(row=>{if(!row.classList.contains('grocery-merged'))return row.dataset.shopText||row.querySelector('input[type=checkbox]')?.getAttribute('aria-label')||'';
-     const parts=[...row.querySelectorAll('.grocery-merged-amounts>span:not(.grocery-merged-got)')].map(x=>x.textContent);return row.dataset.shopName+(parts.length?': '+parts.join(' + '):'')}).filter(Boolean);
+    const items=[...fold.querySelector('.grocery-fold-items').children].map(row=>printShopRow(row,amounts,forWhat)).filter(Boolean);
     if(items.length)sections.push({name:fold.querySelector('.grocery-fold-name').textContent,items});
    }
-   if(sections.length)lists.push({title:store?store.name+' list':'Shopping list',sections});
+   if(sections.length)lists.push({store:store?.id||'',title:store?store.name+' list':'Shopping list',sections});
   }
  }finally{bulkRecipeStorageDraft=saved;[groceryPeriod,groceryAddItem,restockShownRaw,grocerySearch]=was}
  return lists;
 }
-function printWeekData(offset,{layout='list',shop=true}={}){
+function printWeekData(offset,{layout='list',shop=true,storeIds=null,amounts=true,forWhat=false}={}){
  const plan=mealPlans.find(p=>p.id===activePlanId),start=shiftPlanDate(cookingLocalDate(mealPlanWeekStart(plan)),offset*7),dates=[0,1,2,3,4,5,6].map(n=>shiftPlanDate(start,n)),short=date=>parseCookingLocalDate(date).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  const {meals:list,todos}=printWeekMeals(start,dates[6]),tabs=new Set(list.map(m=>m.planId)).size>1,plans=showMealPlanTabs?mealPlans:[plan],calendar=readTaskCalendar(),names=plans.map(p=>planNamesFor(p.id,true));
  const days=dates.map(date=>{const day=taskCalendarDay(date,calendar),events=[];if(day?.trip)events.push('Away: '+String(day.trip.name||'Trip'));else{if(day?.company)events.push('Company: '+String(day.company.name||'Visit'));const own=Array.isArray(day?.plans)?day.plans:day?.busy;if(Array.isArray(own))events.push(...own.map(String))/* S378: plans also has the short appointments that don't make dinner busy */}
   for(const own of names)if(own[date]&&!events.some(e=>e.toLowerCase().includes(own[date].toLowerCase())))events.push(own[date]);
   return {name:planWeekday(date),date:short(date),meals:list.filter(m=>m.date===date).map(m=>({label:tabs?m.plan:'',name:m.name,sides:m.sides})),events,tasks:todos.filter(t=>t.due===date).map(({text,done})=>({text,done}))}});
  return {layout,title:(offset?'Next':'This')+' week’s '+(tabs?'meals':mealPlanTitleNoun().toLowerCase()),range:short(dates[0])+' – '+short(dates[6]),days,withMeals:true,withTasks:false,
-  also:[...new Set(plans.flatMap(p=>(offset?nextWeekExtras(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupIds&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current'):[]};
+  also:[...new Set(plans.flatMap(p=>(offset?nextWeekExtras(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupIds&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current',{storeIds,amounts,forWhat}):[]};
 }
 function openPrintWeek(){
  let saved={};try{const v=JSON.parse(testStorage.getItem(PRINT_CHOICES_KEY)||'{}');if(v&&typeof v==='object')saved=v}catch(_){}
@@ -9723,11 +9730,18 @@ function openPrintWeek(){
  let week=rotationWeekOffset?1:0,layout=PRINT_LAYOUTS.some(([id])=>id===saved.layout)?saved.layout:'list';
  const group=(name,label,rows,now,pick)=>{const set=document.createElement('div');set.setAttribute('role','radiogroup');set.setAttribute('aria-label',label);for(const [value,text,small,icon]of rows){const row=document.createElement('label'),radio=document.createElement('input'),words=document.createElement('span');row.className='recipe-bulk-choice';radio.type='radio';radio.name=name;radio.value=value;radio.checked=value===now;radio.onchange=()=>pick(value);words.textContent=text;if(small){const s=document.createElement('small');s.textContent=small;words.append(s)}row.append(radio,words);if(icon)row.insertAdjacentHTML('beforeend','<svg class="print-layout-icon" viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>');set.append(row)}return set};
  const title=document.createElement('p');title.className='print-label';title.textContent='Layout';
- const shopRow=document.createElement('label'),shop=document.createElement('input');shopRow.className='settings-display-option print-shop';shop.type='checkbox';shop.className='preference-switch';shop.setAttribute('role','switch');shop.checked=saved.shop!==false;shopRow.append(shop,document.createTextNode('Shopping list'));decoratePreferenceSwitches(shopRow);
- body.append(group('print-week','Week',[[0,'This week'],[1,'Next week']],week,v=>{week=v}),title,group('print-layout','Layout',PRINT_LAYOUTS.map(([id,name,text])=>[id,name,text,PRINT_ICONS[id]]),layout,v=>{layout=v}),shopRow);
+ const toggle=(words,on)=>{const row=document.createElement('label'),box=document.createElement('input');row.className='settings-display-option print-shop';box.type='checkbox';box.className='preference-switch';box.setAttribute('role','switch');box.checked=on;row.append(box,document.createTextNode(words));decoratePreferenceSwitches(row);return [row,box]};
+ const [shopRow,shop]=toggle('Shopping list',saved.shop!==false),[amountsRow,amounts]=toggle('Amounts',saved.amounts!==false),[forRow,forWhat]=toggle('What it\u2019s for',saved.forWhat===true);
+ /* S469: every store is on each time, so a list is never left out by something picked another week; each says how much is left to buy */
+ const more=document.createElement('div'),stores=groceryStores().length?groceryTabStores():[],picks=new Map();more.className='print-shop-more';
+ if(stores.length){const set=document.createElement('div');set.setAttribute('role','group');set.setAttribute('aria-label','Stores');for(const store of stores){const row=document.createElement('label'),box=document.createElement('input'),words=document.createElement('span'),left=document.createElement('small');row.className='recipe-bulk-choice';box.type='checkbox';box.checked=true;box.value=store.id;words.append(store.name,left);row.append(box,words);set.append(row);picks.set(store.id,{box,left})}more.append(set)}
+ more.append(amountsRow,forRow);
+ const count=()=>{if(!stores.length)return;const lists=printShopLists(week?'next':'current');for(const [id,{left}]of picks){const n=(lists.find(l=>l.store===id)?.sections||[]).reduce((sum,s)=>sum+s.items.length,0);left.textContent=n?n+(n===1?' item':' items'):'Nothing to buy'}};
+ const mute=()=>{more.classList.toggle('is-off',!shop.checked);for(const box of more.querySelectorAll('input'))box.disabled=!shop.checked};shop.onchange=mute;count();mute();
+ body.append(group('print-week','Week',[[0,'This week'],[1,'Next week']],week,v=>{week=v;count()}),title,group('print-layout','Layout',PRINT_LAYOUTS.map(([id,name,text])=>[id,name,text,PRINT_ICONS[id]]),layout,v=>{layout=v}),shopRow,more);
  const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
  const actions=document.createElement('div'),go=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';go.type=cancel.type='button';setIconButton(go,'print','Print');setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();
- go.onclick=()=>{try{const choice={layout,shop:shop.checked};if(choice.layout!==saved.layout||choice.shop!==saved.shop)try{testStorage.setItem(PRINT_CHOICES_KEY,JSON.stringify(choice))}catch(_){}const data=printWeekData(week,choice);d.close();setTimeout(()=>printWeek(data,printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
+ go.onclick=()=>{try{const choice={layout,shop:shop.checked,amounts:amounts.checked,forWhat:forWhat.checked};if(Object.keys(choice).some(key=>choice[key]!==saved[key]))try{testStorage.setItem(PRINT_CHOICES_KEY,JSON.stringify(choice))}catch(_){}const data=printWeekData(week,{...choice,storeIds:stores.length?[...picks].filter(([,pick])=>pick.box.checked).map(([id])=>id):null});d.close();setTimeout(()=>printWeek(data,printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
  actions.append(go,cancel);d.panel.append(body,error,actions);
 }
 function printHelp(){
@@ -16567,7 +16581,21 @@ function clearedSlotMeal(plan,item){const slot=weekSchedule(plan).slots?.[tempor
    {tripId:[names]} is the food switched on for each trip in Task Planner; the picker lists it first, above Trip groceries. */
 const TASK_CALENDAR_KEY='sharedHandoffV1:taskCalendar',CALENDAR_ASKED_KEY='mealRotationCalendarAskedV1',EVENT_GROCERIES_KEY='mealRotationEventGroceriesV1';
 const EVENT_GROCERY_TITLE={trip:'Trip groceries',company:'Company snacks'},EASY_MINUTES=30;
-function readTaskCalendar(){try{const h=JSON.parse(testStorage.getItem(TASK_CALENDAR_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&h.days&&typeof h.days==='object'&&!Array.isArray(h.days)?h:null}catch(e){return null}}
+function readTaskCalendar(){try{const h=JSON.parse(testStorage.getItem(TASK_CALENDAR_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&h.days&&typeof h.days==='object'&&!Array.isArray(h.days)?withOwnEvents(h):null}catch(e){return null}}
+/* S471: a trip or visit given another date or name here, or deleted here in both apps, while Smorgas Chored is closed or asleep: until that app has read it, its days are still the
+   old ones. Here they are already the new ones, so the notes on the days, the guests and the food for it follow right away. Only what Smorgas Chored has not changed itself since it was last read here. */
+function withOwnEvents(h){
+ const out=readSharedOut();if(!out||!Array.isArray(h.events))return h;const base=id=>String(id).replace(/@.*$/,''),same=(a,b)=>SHARED_FIELDS.every(k=>a[k]===b[k]),moves=[];
+ for(const item of h.events){if(!validSharedEvent(item)||!['trip','company'].includes(item.kind))continue;const now=sharedEventState(item);
+  if((out.gone||[]).some(g=>g?.both&&(g.task===item.id||g.id===item.board))){moves.push([item,null]);continue}
+  const own=(out.events||[]).find(e=>e?.task===item.id&&validSharedEvent(e)),seen=own&&out.seen?.[own.id];if(seen&&same(seen,now)&&!same(sharedEventState(own),seen))moves.push([item,own])}
+ if(!moves.length)return h;const days={...h.days},tripFood={...h.tripFood},put=[];
+ for(const [item,own]of moves){const id=base(item.id)+'@'+item.start;let was=null;
+  for(let d=item.start,n=0;d<=item.end&&n<370;d=shiftPlanDate(d,1),n++)if(days[d]?.[item.kind]?.id===id){const {[item.kind]:event,...rest}=days[d];was=event;if(Object.keys(rest).length)days[d]=rest;else delete days[d]}
+  if(!own||!['trip','company'].includes(own.kind))continue;const event={...(was||{}),id:base(item.id)+'@'+own.start,name:own.name,start:own.start,end:own.end};if(own.kind==='company')event.guests=was?.guests??null;else delete event.guests;if(tripFood[id])tripFood[event.id]=tripFood[id];put.push([own,event])}
+ for(const [own,event]of put)for(let d=own.start,n=0;d<=own.end&&n<370;d=shiftPlanDate(d,1),n++)if((!h.from||d>=h.from)&&(!h.to||d<=h.to)&&!days[d]?.[own.kind])days[d]={...days[d],[own.kind]:event};
+ return {...h,days:Object.fromEntries(Object.entries(days).sort(([a],[b])=>a.localeCompare(b))),tripFood};
+}
 function taskCalendarDay(date,h=readTaskCalendar()){const d=h?.days?.[date];return d&&typeof d==='object'?d:null}
 function calendarDayBusy(d){return !!d&&!d.trip&&(Array.isArray(d.busy)&&d.busy.length>0||d.dayKind==='busy'||d.dayKind==='off')}
 function calendarDayHasNote(d){return !!d&&(!!d.trip||!!d.company||calendarDayBusy(d))}
@@ -24774,8 +24802,8 @@ function takeSharedEvents(){
   const kept=[...history],undo=JSON.parse(captureState());undo.plannedMealsUndo=testStorage.getItem(PLANNED_MEALS_KEY);
   if(applySharedEvent(list,at,null)){dropped.push(at.name);known.delete(at.id);foldUndoSteps(undo,kept);history.splice(0,history.length,...kept);snapshot(JSON.stringify(undo));finishScheduleChangeUndo(undo)}
  }
- syncUndoLook();writeSharedEvents(known,taken,list);
- if(changed||dropped.length){if(showTop&&!groceryTabActive&&!allMealsActive){keepPlanCardScroll();renderList({readOnly:true})}if(dropped.length)showServingUndoToast(dropped.join(' and ')+' deleted')}
+ syncUndoLook();const days=()=>JSON.stringify(readTaskCalendar()?.days||{}),shownDays=days();writeSharedEvents(known,taken,list);const own=days()!==shownDays;/* S471 */
+ if(own||changed||dropped.length){if(showTop&&!groceryTabActive&&!allMealsActive){keepPlanCardScroll();renderList({readOnly:true})}if(dropped.length)showServingUndoToast(dropped.join(' and ')+' deleted')}
  return changed||!!dropped.length;
 }
 // An event as the other app should see it: its real dates where not all of them fit here.
@@ -25172,7 +25200,7 @@ function openPlanAheadDialog(from='',to=from,edit=false,cooks=null){if(typeof fr
  /* the chosen days were a whole span and are now changed to a longer or shorter one: days left out are no longer part of it */
  const trimSpan=(from,to)=>{if(!picked||!from||!only&&(to<picked||from>pickedTo))return;if(only||planNameGroups(names).some(x=>x.from===picked&&x.to===pickedTo))for(const date of pickedDates())if(date<from||date>to)delete names[date]};
  const loadName=(suggested='')=>{const dates=pickedDates(),used=new Set(dates.map(date=>names[date]).filter(Boolean));nameField.value=event?event.name:used.size?(used.size===1&&names[dates[0]]||''):suggested||calendarPlanName(dates);nameTyped=false};
- /* S469: its dinners move along too, as when the dates change in Smorgas Chored (applySharedEvent); a day another plan has keeps that one, and one that falls after the last day stays where it was */
+ /* S472: its dinners move along too, as when the dates change in Smorgas Chored (applySharedEvent); a day another plan has keeps that one, and one that falls after the last day stays where it was */
  const moveDinners=(mine,days,from,to)=>{if(!mine)return;const moving=draft.filter(p=>p.date>=picked&&p.date<=pickedTo&&mine(p));for(const p of moving){const date=shiftDate(p.date,days);if(date<from||date>to||draft.some(x=>x.date===date&&!moving.includes(x)))continue;const next={...p,date,applied:null};if(p.shopFrom)next.shopFrom=shiftDate(p.shopFrom,days);draft[draft.indexOf(p)]=next}};
  let visit='';/* S461: a visit from Smorgas Chored picked from Company coming keeps its name on other dates; without it the new dates would not be saved */
  const setPicked=(date,to=date,suggested='')=>{const moved=!event&&!suggested&&visit&&date&&nameField.value.trim()===visit?visit:'';if(!moved)stageName();trimSpan(date,to);const was=event;if(!date||event)visit='';else if(suggested)visit=suggested;event=date&&(savedGroups.find(g=>g.from===date&&g.to===to)||(event&&(only||event.from<=to&&event.to>=date)?event:null))||null;if(only)event=only;if(picked&&date&&(date>pickedTo||to<picked))/* S455: all other dates: its breakfasts move along, day for day */{const days=Math.round((Date.parse(date)-Date.parse(picked))/864e5);for(const r of mealsDraft)r.date=shiftDate(r.date,days);moveDinners(event&&event===was?()=>true:!event&&!was&&nameField.value.trim()?p=>!plannedMealsFor(planId).some(x=>x.id===p.id):null,days,date,to)}picked=date;pickedTo=to;if(!was||event!==was){loadName(moved||suggested);if(moved&&!event){nameField.value=moved;nameTyped=true}kindPicked=moved&&!event?'company':null;if(was)cooksPicked=null;if(event||was)loadRecipes()}/* the same event keeps the name in the box, typed or not */dateField.value=shownDates();if(spanning()&&chosen){/* a meal chosen before the days goes on the first day without one */const day=spanDates().find(x=>!draft.some(p=>p.date===x));if(day)putPlannedMeal(draft,day,chosen.custom?{...chosen,ingredients:groceries.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}:chosen);chosen=null;groceries.value=''}if(shopFrom&&picked&&shopFrom>=picked)shopFrom='';error.textContent='';draw()};

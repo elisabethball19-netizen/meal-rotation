@@ -3101,7 +3101,21 @@ function clearedSlotMeal(plan,item){const slot=weekSchedule(plan).slots?.[tempor
    {tripId:[names]} is the food switched on for each trip in Task Planner; the picker lists it first, above Trip groceries. */
 const TASK_CALENDAR_KEY='sharedHandoffV1:taskCalendar',CALENDAR_ASKED_KEY='mealRotationCalendarAskedV1',EVENT_GROCERIES_KEY='mealRotationEventGroceriesV1';
 const EVENT_GROCERY_TITLE={trip:'Trip groceries',company:'Company snacks'},EASY_MINUTES=30;
-function readTaskCalendar(){try{const h=JSON.parse(localStorage.getItem(TASK_CALENDAR_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&h.days&&typeof h.days==='object'&&!Array.isArray(h.days)?h:null}catch(e){return null}}
+function readTaskCalendar(){try{const h=JSON.parse(localStorage.getItem(TASK_CALENDAR_KEY)||'null');return h&&h.app==='task-planner'&&h.version===1&&h.days&&typeof h.days==='object'&&!Array.isArray(h.days)?withOwnEvents(h):null}catch(e){return null}}
+/* S471: a trip or visit given another date or name here, or deleted here in both apps, while Smorgas Chored is closed or asleep: until that app has read it, its days are still the
+   old ones. Here they are already the new ones, so the notes on the days, the guests and the food for it follow right away. Only what Smorgas Chored has not changed itself since it was last read here. */
+function withOwnEvents(h){
+ const out=readSharedOut();if(!out||!Array.isArray(h.events))return h;const base=id=>String(id).replace(/@.*$/,''),same=(a,b)=>SHARED_FIELDS.every(k=>a[k]===b[k]),moves=[];
+ for(const item of h.events){if(!validSharedEvent(item)||!['trip','company'].includes(item.kind))continue;const now=sharedEventState(item);
+  if((out.gone||[]).some(g=>g?.both&&(g.task===item.id||g.id===item.board))){moves.push([item,null]);continue}
+  const own=(out.events||[]).find(e=>e?.task===item.id&&validSharedEvent(e)),seen=own&&out.seen?.[own.id];if(seen&&same(seen,now)&&!same(sharedEventState(own),seen))moves.push([item,own])}
+ if(!moves.length)return h;const days={...h.days},tripFood={...h.tripFood},put=[];
+ for(const [item,own]of moves){const id=base(item.id)+'@'+item.start;let was=null;
+  for(let d=item.start,n=0;d<=item.end&&n<370;d=shiftPlanDate(d,1),n++)if(days[d]?.[item.kind]?.id===id){const {[item.kind]:event,...rest}=days[d];was=event;if(Object.keys(rest).length)days[d]=rest;else delete days[d]}
+  if(!own||!['trip','company'].includes(own.kind))continue;const event={...(was||{}),id:base(item.id)+'@'+own.start,name:own.name,start:own.start,end:own.end};if(own.kind==='company')event.guests=was?.guests??null;else delete event.guests;if(tripFood[id])tripFood[event.id]=tripFood[id];put.push([own,event])}
+ for(const [own,event]of put)for(let d=own.start,n=0;d<=own.end&&n<370;d=shiftPlanDate(d,1),n++)if((!h.from||d>=h.from)&&(!h.to||d<=h.to)&&!days[d]?.[own.kind])days[d]={...days[d],[own.kind]:event};
+ return {...h,days:Object.fromEntries(Object.entries(days).sort(([a],[b])=>a.localeCompare(b))),tripFood};
+}
 function taskCalendarDay(date,h=readTaskCalendar()){const d=h?.days?.[date];return d&&typeof d==='object'?d:null}
 function calendarDayBusy(d){return !!d&&!d.trip&&(Array.isArray(d.busy)&&d.busy.length>0||d.dayKind==='busy'||d.dayKind==='off')}
 function calendarDayHasNote(d){return !!d&&(!!d.trip||!!d.company||calendarDayBusy(d))}
@@ -9625,8 +9639,8 @@ function takeSharedEvents(){
   const kept=[...history],undo=JSON.parse(captureState());undo.plannedMealsUndo=localStorage.getItem(PLANNED_MEALS_KEY);
   if(applySharedEvent(list,at,null)){dropped.push(at.name);known.delete(at.id);foldUndoSteps(undo,kept);history.splice(0,history.length,...kept);snapshot(JSON.stringify(undo));finishScheduleChangeUndo(undo)}
  }
- syncUndoLook();writeSharedEvents(known,taken,list);
- if(changed||dropped.length){if(showTop&&!groceryTabActive&&!allMealsActive){keepPlanCardScroll();renderList({readOnly:true})}if(dropped.length)showServingUndoToast(dropped.join(' and ')+' deleted')}
+ syncUndoLook();const days=()=>JSON.stringify(readTaskCalendar()?.days||{}),shownDays=days();writeSharedEvents(known,taken,list);const own=days()!==shownDays;/* S471 */
+ if(own||changed||dropped.length){if(showTop&&!groceryTabActive&&!allMealsActive){keepPlanCardScroll();renderList({readOnly:true})}if(dropped.length)showServingUndoToast(dropped.join(' and ')+' deleted')}
  return changed||!!dropped.length;
 }
 // An event as the other app should see it: its real dates where not all of them fit here.
@@ -10023,7 +10037,7 @@ function openPlanAheadDialog(from='',to=from,edit=false,cooks=null){if(typeof fr
  /* the chosen days were a whole span and are now changed to a longer or shorter one: days left out are no longer part of it */
  const trimSpan=(from,to)=>{if(!picked||!from||!only&&(to<picked||from>pickedTo))return;if(only||planNameGroups(names).some(x=>x.from===picked&&x.to===pickedTo))for(const date of pickedDates())if(date<from||date>to)delete names[date]};
  const loadName=(suggested='')=>{const dates=pickedDates(),used=new Set(dates.map(date=>names[date]).filter(Boolean));nameField.value=event?event.name:used.size?(used.size===1&&names[dates[0]]||''):suggested||calendarPlanName(dates);nameTyped=false};
- /* S469: its dinners move along too, as when the dates change in Smorgas Chored (applySharedEvent); a day another plan has keeps that one, and one that falls after the last day stays where it was */
+ /* S472: its dinners move along too, as when the dates change in Smorgas Chored (applySharedEvent); a day another plan has keeps that one, and one that falls after the last day stays where it was */
  const moveDinners=(mine,days,from,to)=>{if(!mine)return;const moving=draft.filter(p=>p.date>=picked&&p.date<=pickedTo&&mine(p));for(const p of moving){const date=shiftDate(p.date,days);if(date<from||date>to||draft.some(x=>x.date===date&&!moving.includes(x)))continue;const next={...p,date,applied:null};if(p.shopFrom)next.shopFrom=shiftDate(p.shopFrom,days);draft[draft.indexOf(p)]=next}};
  let visit='';/* S461: a visit from Smorgas Chored picked from Company coming keeps its name on other dates; without it the new dates would not be saved */
  const setPicked=(date,to=date,suggested='')=>{const moved=!event&&!suggested&&visit&&date&&nameField.value.trim()===visit?visit:'';if(!moved)stageName();trimSpan(date,to);const was=event;if(!date||event)visit='';else if(suggested)visit=suggested;event=date&&(savedGroups.find(g=>g.from===date&&g.to===to)||(event&&(only||event.from<=to&&event.to>=date)?event:null))||null;if(only)event=only;if(picked&&date&&(date>pickedTo||to<picked))/* S455: all other dates: its breakfasts move along, day for day */{const days=Math.round((Date.parse(date)-Date.parse(picked))/864e5);for(const r of mealsDraft)r.date=shiftDate(r.date,days);moveDinners(event&&event===was?()=>true:!event&&!was&&nameField.value.trim()?p=>!plannedMealsFor(planId).some(x=>x.id===p.id):null,days,date,to)}picked=date;pickedTo=to;if(!was||event!==was){loadName(moved||suggested);if(moved&&!event){nameField.value=moved;nameTyped=true}kindPicked=moved&&!event?'company':null;if(was)cooksPicked=null;if(event||was)loadRecipes()}/* the same event keeps the name in the box, typed or not */dateField.value=shownDates();if(spanning()&&chosen){/* a meal chosen before the days goes on the first day without one */const day=spanDates().find(x=>!draft.some(p=>p.date===x));if(day)putPlannedMeal(draft,day,chosen.custom?{...chosen,ingredients:groceries.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}:chosen);chosen=null;groceries.value=''}if(shopFrom&&picked&&shopFrom>=picked)shopFrom='';error.textContent='';draw()};
