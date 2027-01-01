@@ -1272,7 +1272,7 @@ function openHelpModal(){
   ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
   ['Print the week',['Tap the printer ',art(appIconSvg.print),' at the top to print this week or next week for a paper planner, or to save it as a PDF. Pick a list, a grid or a half page.']],
   ...(mealsEvents().length?[['Trips and company','While a trip, a visit or another event is planned, it has its own tab beside Next week. Tap its dates there to change or delete it.']]:[]),
-  ['Saved menus',['For meals that come back, like camping, company or sick days. Tap the calendar ',art(appIconSvg.calendar),' at the top, and under Saved menus make a menu or put one on new dates. After a trip or visit, the app asks whether to save its meals as a menu. Changes to a day leave the menu as it is.']],
+  ['Saved menus',['For events that come back, like camping or company. After a trip or visit, the app asks whether to save its meals as a menu. Next time, tap the calendar ',art(appIconSvg.calendar),' at the top and choose the days, then tap Use a saved menu. You can also tap a menu in the list there. The pencil changes the menu itself.']],
   ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],
   ['Add a recipe',['Open Recipes, then tap the ',art(appIconSvg.add),' at the bottom of the page.']],
   bottomBar,
