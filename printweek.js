@@ -46,26 +46,35 @@ function printWeekData(offset,{layout='list',shop=true,storeIds=null,amounts=tru
  return {layout,title:(offset?'Next':'This')+' week’s '+(tabs?'meals':mealPlanTitleNoun().toLowerCase()),range:short(dates[0])+' – '+short(dates[6]),days,withMeals:true,withTasks:false,
   also:[...new Set(plans.flatMap(p=>(offset?nextWeekExtras(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupIds&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current',{storeIds,amounts,forWhat}):[]};
 }
-/* S474 (her yes 2027-01-01): shopOnly = from the Shopping List's three dots, the same window without the meals: the weeks offered there, the stores and the two switches */
+/* S474 (her yes 2027-01-01): the list by itself, without the week's meals */
 function printShopData(period,choice){return {title:'Shopping list',range:groceryWeekDates(period),withTasks:false,shop:printShopLists(period,choice)}}
-function openPrintWeek(shopOnly=false){
+/* S476 (her ask 2027-01-01 1:49 PM Pacific: every choice from any page): one window for Meals and the Shopping List. The page only decides what is on to start with and comes first:
+   the meals on Meals (and the list as last time), only the list on Groceries, and the week that page shows. */
+function openPrintWeek(fromList=false){
  let saved={};try{const v=JSON.parse(localStorage.getItem(PRINT_CHOICES_KEY)||'{}');if(v&&typeof v==='object')saved=v}catch(_){}
- const d=recipeBulkDialog(shopOnly?'Print shopping list':'Print'),body=document.createElement('div');d.panel.classList.add('schedule-multiple-panel','print-week-panel');d.panel.firstElementChild.setAttribute('role','heading');d.panel.firstElementChild.setAttribute('aria-level','2');body.className='schedule-multiple-body';
- let week=shopOnly?['next','both'].includes(groceryPeriod)?groceryPeriod:'current':rotationWeekOffset?1:0,layout=PRINT_LAYOUTS.some(([id])=>id===saved.layout)?saved.layout:'list';
+ const d=recipeBulkDialog('Print'),body=document.createElement('div');d.panel.classList.add('schedule-multiple-panel','print-week-panel');d.panel.firstElementChild.setAttribute('role','heading');d.panel.firstElementChild.setAttribute('aria-level','2');body.className='schedule-multiple-body';
+ let week=fromList?['next','both'].includes(groceryPeriod)?groceryPeriod:'current':rotationWeekOffset?'next':'current',layout=PRINT_LAYOUTS.some(([id])=>id===saved.layout)?saved.layout:'list';
  const group=(name,label,rows,now,pick)=>{const set=document.createElement('div');set.setAttribute('role','radiogroup');set.setAttribute('aria-label',label);for(const [value,text,small,icon]of rows){const row=document.createElement('label'),radio=document.createElement('input'),words=document.createElement('span');row.className='recipe-bulk-choice';radio.type='radio';radio.name=name;radio.value=value;radio.checked=value===now;radio.onchange=()=>pick(value);words.textContent=text;if(small){const s=document.createElement('small');s.textContent=small;words.append(s)}row.append(radio,words);if(icon)row.insertAdjacentHTML('beforeend','<svg class="print-layout-icon" viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>');set.append(row)}return set};
- const title=document.createElement('p');title.className='print-label';title.textContent='Layout';
  const toggle=(words,on)=>{const row=document.createElement('label'),box=document.createElement('input');row.className='settings-display-option print-shop';box.type='checkbox';box.className='preference-switch';box.setAttribute('role','switch');box.checked=on;row.append(box,document.createTextNode(words));decoratePreferenceSwitches(row);return [row,box]};
- const [shopRow,shop]=toggle('Shopping list',saved.shop!==false),[amountsRow,amounts]=toggle('Amounts',saved.amounts!==false),[forRow,forWhat]=toggle('What it\u2019s for',saved.forWhat===true);
+ const [mealsRow,withMeals]=toggle('Meals',!fromList),[shopRow,shop]=toggle('Shopping list',fromList||saved.shop!==false),[amountsRow,amounts]=toggle('Amounts',saved.amounts!==false),[forRow,forWhat]=toggle('What it\u2019s for',saved.forWhat===true);
  /* S469: every store is on each time, so a list is never left out by something picked another week; each says how much is left to buy */
  const more=document.createElement('div'),stores=groceryStores().length?groceryTabStores():[],picks=new Map();more.className='print-shop-more';
  if(stores.length){const set=document.createElement('div');set.setAttribute('role','group');set.setAttribute('aria-label','Stores');for(const store of stores){const row=document.createElement('label'),box=document.createElement('input'),words=document.createElement('span'),left=document.createElement('small');row.className='recipe-bulk-choice';box.type='checkbox';box.checked=true;box.value=store.id;words.append(store.name,left);row.append(box,words);set.append(row);picks.set(store.id,{box,left})}more.append(set)}
- more.append(amountsRow,forRow);const weeks=shopOnly?[['current','This week'],['next','Next week'],['both','Both weeks']]:[[0,'This week'],[1,'Next week']],period=()=>shopOnly?week:week?'next':'current';
- const count=()=>{if(!stores.length)return;const lists=printShopLists(period());for(const [id,{left}]of picks){const n=(lists.find(l=>l.store===id)?.sections||[]).reduce((sum,s)=>sum+s.items.length,0);left.textContent=n?n+(n===1?' item':' items'):'Nothing to buy'}};
- const mute=()=>{more.classList.toggle('is-off',!shop.checked);for(const box of more.querySelectorAll('input'))box.disabled=!shop.checked};shop.onchange=mute;count();if(!shopOnly)mute();
- const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');
- const weekRows=group('print-week','Week',weeks,week,v=>{week=v;error.textContent='';count()});if(shopOnly){more.classList.add('is-alone');body.append(weekRows,more)}else body.append(weekRows,title,group('print-layout','Layout',PRINT_LAYOUTS.map(([id,name,text])=>[id,name,text,PRINT_ICONS[id]]),layout,v=>{layout=v}),shopRow,more);
+ more.append(amountsRow,forRow);
+ const count=()=>{if(!stores.length)return;const lists=printShopLists(week);for(const [id,{left}]of picks){const n=(lists.find(l=>l.store===id)?.sections||[]).reduce((sum,s)=>sum+s.items.length,0);left.textContent=n?n+(n===1?' item':' items'):'Nothing to buy'}};
+ const error=document.createElement('p');error.className='recipe-bulk-error';error.setAttribute('role','status');body.addEventListener('change',()=>{error.textContent=''});
+ const layouts=group('print-layout','Layout',PRINT_LAYOUTS.map(([id,name,text])=>[id,name,text,PRINT_ICONS[id]]),layout,v=>{layout=v});layouts.classList.add('print-shop-more');
+ const mute=(part,on)=>{part.classList.toggle('is-off',!on);for(const box of part.querySelectorAll('input'))box.disabled=!on};withMeals.onchange=()=>mute(layouts,withMeals.checked);shop.onchange=()=>mute(more,shop.checked);count();mute(layouts,withMeals.checked);mute(more,shop.checked);
+ const mealPart=[mealsRow,layouts],shopPart=[shopRow,more];body.append(group('print-week','Week',[['current','This week'],['next','Next week'],['both','Both weeks']],week,v=>{week=v;count()}),...(fromList?[...shopPart,...mealPart]:[...mealPart,...shopPart]));
  const actions=document.createElement('div'),go=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';go.type=cancel.type='button';setIconButton(go,'print','Print');setIconButton(cancel,'cancel','Cancel');cancel.onclick=()=>d.close();
- go.onclick=()=>{try{const choice={...(shopOnly?{}:{layout,shop:shop.checked}),amounts:amounts.checked,forWhat:forWhat.checked};if(Object.keys(choice).some(key=>choice[key]!==saved[key]))try{localStorage.setItem(PRINT_CHOICES_KEY,JSON.stringify({...saved,...choice}))}catch(_){}const full={...choice,storeIds:stores.length?[...picks].filter(([,pick])=>pick.box.checked).map(([id])=>id):null},data=shopOnly?printShopData(week,full):printWeekData(week,full);if(shopOnly&&!data.shop.length){error.textContent=stores.length&&!full.storeIds.length?'Pick a store to print.':'Nothing to buy, so there is nothing to print.';return}d.close();setTimeout(()=>printWeek(data,printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
+ go.onclick=()=>{try{const choice={layout,...(fromList?{}:{shop:shop.checked}),amounts:amounts.checked,forWhat:forWhat.checked},storeIds=stores.length?[...picks].filter(([,pick])=>pick.box.checked).map(([id])=>id):null;
+  if(!withMeals.checked&&!shop.checked){error.textContent='Turn on Meals or Shopping list.';return}
+  const list=shop.checked?printShopData(week,{storeIds,amounts:choice.amounts,forWhat:choice.forWhat}):null;
+  if(!withMeals.checked&&!list.shop.length){error.textContent=storeIds&&!storeIds.length?'Pick a store to print.':'Nothing to buy, so there is nothing to print.';return}
+  const weeks=withMeals.checked?(week==='both'?[0,1]:[week==='next'?1:0]).map(offset=>printWeekData(offset,{layout,shop:false})):[];
+  if(list)if(weeks.length===1)weeks[0].shop=list.shop;else if(list.shop.length)weeks.push(list);/* both weeks: each week's meals, then one list for the two */
+  if(Object.keys(choice).some(key=>choice[key]!==saved[key]))try{localStorage.setItem(PRINT_CHOICES_KEY,JSON.stringify({...saved,...choice}))}catch(_){}
+  d.close();setTimeout(()=>printWeek({...weeks[0],then:weeks.slice(1)},printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
  actions.append(go,cancel);d.panel.append(body,error,actions);
 }
 function printHelp(){
@@ -77,6 +86,7 @@ function printHelp(){
    days: 7 × { name: 'Monday', date: 'Dec 28', meals: [{ label, name, sides: [] }], events: ['Trip'], tasks: [{ text, note, done }] }
    shop: [{ title, sections: [{ name, items: ['text' or a task] }], cols: 2, also: 'Also buy' }]; daily: [{ name, days: [true × 7] }]; also: ['Other meals this week']
    Without days only the lists are printed (packing lists).
+   then: more sets of pages after these (only here, S476: two weeks at once).
    The pages are put in #printWeek, hidden on screen, and the phone's own print screen prints them. They have no fixed paper size:
    each fills the page it gets (Letter or A4), and the text grows with the paper's width (--w is 1% of it), so lines break where they
    were measured. The text shrinks until a page fits; what still doesn't fit goes on another page.
@@ -239,7 +249,9 @@ function printWeek(data, noScreen) {
   clearPrintedWeek();
   const style = document.createElement('style'); style.id = 'printWeekStyle'; style.textContent = PRINT_CSS + '@page{margin:0}';
   const root = document.createElement('div'); root.id = 'printWeek'; root.className = 'is-measuring'; root.setAttribute('aria-hidden', 'true');
-  document.head.append(style); document.body.append(root); printPages(data, root); root.className = '';
+  document.head.append(style); document.body.append(root);
+  for (const part of [data, ...(data.then || [])]) { const box = document.createElement('div'); root.append(box); printPages(part, box); root.append(...box.children); box.remove(); }
+  root.className = '';
   document.body.classList.add('pw-printing'); clearPrintedWeek.title = document.title; document.title = `${data.title} ${data.range}`;
   let opened = false; const seen = () => { opened = true; };
   window.addEventListener('beforeprint', seen, { once: true });

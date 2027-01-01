@@ -45,7 +45,7 @@ def run(b, base, name, width):
 
     def ask(layout, week='This week', shop=True):
         opener.tap(); wait(250); panel.get_by_text(week, exact=True).tap(); panel.locator(f'input[value={layout}]').check(force=True)
-        sw = panel.get_by_role('switch', name='Shopping list'); sw.is_checked() == shop or panel.locator('.print-shop').first.tap(); go.tap(); wait(350)
+        sw = panel.get_by_role('switch', name='Shopping list'); sw.is_checked() == shop or panel.locator('.print-shop').filter(has_text='Shopping list').tap(); go.tap(); wait(350)
         assert panel.count() == 0 and p.locator('#printWeek').count() == 1
 
     def pdf(n, paper='Letter', **more):

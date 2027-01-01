@@ -1256,7 +1256,7 @@ function openHelpModal(){
   ['Tap a section name','Tap a name like Produce to close that section, and again to open it.'],
   ['Your store’s sections',['When items are in store sections, hold an item or a section name and drag it. The app remembers the order. Tap ',art(appIconSvg.more),' and Store sections to add, rename or delete one.']],
   ['More than one store',['In Settings, open Groceries, turn on Display store tabs, and tick the stores you shop at. Your list then has a tab for each store, and each tab has its own sections. To move one item, hold it and pick its store. To move several, tick them on the All tab. The app remembers them for next time.']],
-  ['Print the list',['Tap ',art(appIconSvg.more),' and Print to print it or save it as a PDF. Pick the stores, and whether to print amounts and what each item is for.']],
+  ['Print the list',['Tap ',art(appIconSvg.more),' and Print to print it or save it as a PDF. Pick the stores, and whether to print amounts and what each item is for. Turn on Meals there to print those too.']],
   ['Master grocery list','In Settings, open Groceries to find it. Choose once which ingredients you buy and which you always have at home.'],
   ['Store links','Turn them on in Settings, under Groceries, to look up each item at your store.']
  ]:page==='ai'?[
@@ -1274,7 +1274,7 @@ function openHelpModal(){
   ['Tap a group name','The small name above a meal is its group. Tap it to open that group.']]:[['Tap an empty day','Choose a meal for it, or type one, like Dinner out. For an idea, tap the day’s down arrow, then Suggest meal.'],
   ['Pick several days',['Tap the calendar ',art(appIconSvg.calendar),' at the top to fill in several days at once.']],
   ['Let the app plan','In Settings, under Weekly schedule, turn on Plan my meals for me.']]),
-  ['Print the week',['Tap the printer ',art(appIconSvg.print),' at the top to print this week or next week for a paper planner, or to save it as a PDF. Pick a list, a grid or a half page.']],
+  ['Print the week',['Tap the printer ',art(appIconSvg.print),' at the top to print this week, next week or both for a paper planner, or to save it as a PDF. Pick a list, a grid or a half page, and whether to add the shopping list.']],
   ...(mealsEvents().length?[['Trips and company','While a trip, a visit or another event is planned, it has its own tab beside Next week. Tap its dates there to change or delete it.']]:[]),
   ['Saved menus',['For events that come back, like camping or company. After a trip or visit, the app asks whether to save its meals as a menu. Next time, tap the calendar ',art(appIconSvg.calendar),' at the top and choose the days, then tap Use a saved menu. You can also tap a menu in the list there. The pencil changes the menu itself.']],
   ['Start next week',plans?'Untick any meal you didn’t cook, and it stays for next week.':'Check the meals you cooked. The rest move to next week, and the other days start empty.'],

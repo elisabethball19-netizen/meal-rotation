@@ -49,7 +49,7 @@ def run(b, base, name, width):
         else:
             stores.nth(0).tap(); tap('What it’s for'); tap('Amounts'); words = go(); assert 'Costco list' in words and 'WinCo' not in words and '– Sheet-pan' in words and '2 chicken thighs' not in words and p.locator('.pw-page').count() == 2; done()
     openit(); assert all(stores.nth(i).locator('input').is_checked() for i in range(3)) and not switch('Amounts').is_checked() and switch('What it’s for').is_checked()
-    tap('Shopping list'); assert panel.locator('.print-shop-more.is-off').count() == 1 and panel.locator('.print-shop-more input:not(:disabled)').count() == 0; tap('Shopping list'); assert panel.locator('.print-shop-more input:disabled').count() == 0
+    tap('Shopping list'); assert panel.locator('.print-shop-more.is-off').count() == 1 and panel.locator('.print-shop-more.is-off input:not(:disabled)').count() == 0; tap('Shopping list'); assert panel.locator('.print-shop-more input:disabled').count() == 0
     for i in range(3): stores.nth(i).tap()
     words = go(); assert ' list' not in words and p.locator('.pw-page').count() == 1; done()
     openit(); tap('Amounts'); panel.get_by_role('button', name='Cancel').tap(); wait(250); openit(); assert not switch('Amounts').is_checked(); p.go_back(); wait(250)
