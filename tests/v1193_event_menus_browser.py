@@ -1,0 +1,165 @@
+"""D27 (v1193): saved menus for events that come back. The card after an event, the menu window, Use this menu on new dates, a changed event, sick days,
+several meals, one meal from a menu on a day, a week that ended, deleted recipes, Undo and Redo, backup, reload. Both app files at 360px.
+Run: python3 tests/v1193_event_menus_browser.py (shots in /tmp/v1193)"""
+import json
+import sys
+import threading
+from datetime import datetime, timezone
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from v1165_week_tabs_browser import Quiet, ROOT
+OUT = Path('/tmp/v1193'); OUT.mkdir(exist_ok=True)
+LONG = 'Foil packet sausage and potatoes with a very long name that wraps twice'
+SEED = '''()=>{const add=(id,name,cat)=>meals.push({...JSON.parse(JSON.stringify(meals[0])),id,name,cat,rotation:true,recipeStatus:'rotation',ingredients:['1 lb '+name.split(' ')[0].toLowerCase()]});
+ add(901,%s,'Slow Cooker / Soup');add(902,'Campfire chili','Quick Pasta');add(903,'Chicken noodle soup','Slow Cooker / Soup');add(904,'Rice porridge','Quick Pasta');add(905,'Shrimp tacos','Tacos & Bowls');add(906,'Banana bread','Sheet Pan');persist();showMealPlanTabs=false;renderList()}''' % json.dumps(LONG)
+MENUS = "JSON.parse(localStorage.getItem(PLANNED_MEALS_KEY)||'{}').menus||[]"
+
+
+def run(b, base, name):
+    tag = name.split('.')[0]; test = name != 'index.html'; errors = []
+    c = b.new_context(viewport={'width': 360, 'height': 740}, device_scale_factor=2, is_mobile=True, has_touch=True, service_workers='block', timezone_id='America/Boise')
+    p = c.new_page(); p.set_default_timeout(5000); p.on('pageerror', lambda e: errors.append(str(e)))
+    clock = lambda y, m, d: p.clock.set_fixed_time(datetime(y, m, d, 19, tzinfo=timezone.utc))
+    p.clock.install(time=datetime(2026, 12, 25, 19, tzinfo=timezone.utc))  # Friday noon in Boise; the week starts Mon Dec 21
+    c.add_init_script("""for(const k of ["","mealRotationTestSandboxV1:"])localStorage.setItem(k+"mealRotationBackupNudgeV1",'{"first":"2026-12-25","asked":"2027-12-31"}')""")  # no backup reminder over the page
+    if test:
+        c.add_init_script("for(const [k,v] of Object.entries(%s))if(localStorage.getItem('mealRotationTestSandboxV1:'+k)===null)localStorage.setItem('mealRotationTestSandboxV1:'+k,v)" % json.dumps(run.sample))
+    p.goto(base + name); p.wait_for_timeout(900)
+    ev = (lambda code, arg=None: p.evaluate('([s,a])=>inApp(s,a)', [code.replace('localStorage', 'testStorage'), arg])) if test else p.evaluate
+    if not test: ev('quickStartSampleWeek()'); p.wait_for_timeout(1200); run.sample = ev('captureBackupStorage()')
+    no = p.get_by_text('Not now', exact=True)
+    if no.count(): no.first.click()
+    p.wait_for_timeout(300); ev(SEED)
+    tidy = lambda: ev("()=>document.querySelectorAll('#aiToast,.page-tip,.serving-undo-toast,.app-notes').forEach(e=>e.remove())")
+    shot = lambda label: (tidy(), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(300), p.screenshot(path=str(OUT / f'{tag}-{label}.png')))
+    draw = lambda: (ev('()=>{mealsEventsOpen=false;renderList({readOnly:true})}'), p.wait_for_timeout(150))
+    menus = lambda: ev(MENUS)
+    note = lambda: [x.strip() for x in p.locator('.event-menu-notice .spice-mix-tip-text').all_text_contents()]
+    undo = lambda: (ev("()=>document.getElementById('undo').click()"), p.wait_for_timeout(300)); redo = lambda: (ev("()=>document.getElementById('redo').click()"), p.wait_for_timeout(300))
+    rows = lambda: [' '.join(x.split()) for x in p.locator('.event-menu-rows .plan-span-row').all_inner_texts()]
+    wide = lambda: ev("document.documentElement.scrollWidth-innerWidth")
+    dlg = lambda: p.locator('.event-menu-dialog')
+    def put(days, event, kind, cooks=None, trip=()):
+        ev('''([days,name,kind,cooks,trip])=>{const names=planNamesFor(),plan=plannedMealsFor().map(p=>({...p}));for(const [date,meal]of days){names[date]=name;if(meal)putPlannedMeal(plan,date,typeof meal==='string'?{custom:true,name:meal}:{id:meal})}
+         savePlannedMeals(activePlanId,plan,names,[],{name,kind,cooks,recipes:trip.map(id=>({id:newPlannedId(),mealId:String(id)})),on:days.at(-1)[0]})}''', [days, event, kind, cooks, list(trip)]); p.wait_for_timeout(200)
+    def add(text, recipe=True):
+        p.locator('.event-menu-dialog').get_by_text('Add a meal', exact=True).click(); pick(text, recipe)
+    def pick(text, recipe=True):
+        p.locator('.serving-add-dialog .serving-add-search').fill(text); p.wait_for_timeout(150)
+        (p.locator('.serving-add-dialog .serving-add-row[data-meal-id]').first if recipe else p.locator('.serving-add-dialog .serving-add-simple').first).click()
+        p.locator('.serving-add-dialog .meal-unified-actions button').first.click(); p.wait_for_timeout(250)
+    def dates(first, last=None):
+        pop = p.locator('.plan-date-popup')
+        for _ in range(14):
+            if pop.locator(f'[data-date="{first}"]').count(): break
+            pop.get_by_label('Next month').click()
+        pop.locator(f'[data-date="{first}"]').click()
+        if last: pop.locator(f'[data-date="{last}"]').click()
+        pop.get_by_label('Use this date').click(); p.wait_for_timeout(600)
+    planned = lambda plan='activePlanId': ev(f"plannedMealsFor({plan}).map(x=>[x.date,plannedMealName(x)]).sort()")
+    def plan_ahead():
+        p.get_by_label('Plan ahead', exact=True).click(); p.wait_for_timeout(300)
+
+    # 1. a trip that ended (planned past the week it is now): the card, its preview, X and Undo, the check and Undo
+    put([['2026-12-28', 901], ['2026-12-29', 902], ['2026-12-30', 0], ['2026-12-31', 'Hot dogs and corn']], 'Camping', 'trip', True, [906]); draw(); assert note() == [], note()
+    ev("()=>{const v=readPlannedMeals();for(const x of v.plans[activePlanId])x.applied=x.date;localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v))}")
+    clock(2027, 1, 1); draw(); assert note() == ['Save the meals from Camping as a menu for next time?'], note(); assert wide() <= 0; shot('card')
+    assert p.locator('.event-menu-notice').bounding_box()['y'] < p.locator('#list .plan-meal-card').first.bounding_box()['y']
+    p.locator('.event-menu-notice .spice-mix-notice-name').click(); p.wait_for_timeout(300); assert rows() == ['Day 1 ' + LONG, 'Day 2 Campfire chili', 'Day 3 No meal', 'Day 4 Hot dogs and corn'], rows(); shot('preview')
+    assert p.locator('.event-menu-dialog .inline-side-name').all_text_contents() == ['Banana bread'] and not p.get_by_label('Delete menu').is_visible()
+    p.go_back(); p.wait_for_timeout(300); assert not dlg().count() and not menus() and len(note()) == 1
+    p.get_by_label('No menu from Camping').click(); p.wait_for_timeout(200); assert not note() and not menus(); undo(); assert len(note()) == 1
+    p.get_by_label('Save Camping as a menu').click(); p.wait_for_timeout(200); assert not note() and [m['name'] for m in menus()] == ['Camping']; undo(); assert not menus() and len(note()) == 1; redo(); assert len(menus()) == 1 and not note()
+
+    # 2. Plan ahead lists it; change, take a day out, move, rename, cancel saves nothing
+    plan_ahead(); assert p.locator('.event-menus .plan-visit').all_inner_texts() == ['Camping\n4 days · 1 for the trip']; shot('list')
+    p.locator('.event-menus .plan-visit').click(); p.wait_for_timeout(300); shot('menu'); assert p.get_by_label('Delete menu').is_visible() and wide() <= 0
+    p.get_by_label('Take day 3 out').click(); assert rows()[2] == 'Day 3 Hot dogs and corn' and len(rows()) == 3
+    p.get_by_label('Show options for Campfire chili').click(); p.wait_for_timeout(100); shot('menu-open'); p.get_by_label('Move Campfire chili').click(); p.wait_for_timeout(200); p.locator('.event-menu-place').get_by_text('Day 1', exact=True).click(); shot('place'); p.locator('.event-menu-place').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
+    assert rows()[:2] == ['Day 1 Campfire chili', 'Day 2 ' + LONG], rows()
+    saved = ev('captureState()'); before = menus(); dlg().get_by_label('Cancel', exact=True).click(); p.wait_for_timeout(200); assert menus() == before and ev('captureState()') == saved and p.locator('.plan-ahead-dialog').count() == 1
+    p.locator('.event-menus .plan-visit').click(); p.wait_for_timeout(200); p.get_by_label('Take day 3 out').click(); dlg().get_by_label('Save menu').click(); p.wait_for_timeout(300)
+    assert len(menus()[0]['items']) == 3 and p.locator('.event-menus .plan-visit small').inner_text() == '3 days · 1 for the trip'
+
+    # 3. used on new dates: one tap takes its days; a longer span leaves a day open; the event is normal and the menu stays
+    p.locator('.event-menus .plan-visit').click(); p.wait_for_timeout(200); dlg().get_by_text('Use this menu').click(); dates('2027-06-17', '2027-06-20')
+    assert not p.locator('.recipe-bulk-dialog').count(); assert ev("[...document.querySelectorAll('.week-tabs [aria-selected=true]')].map(b=>b.textContent)") == ['Camping']
+    day = lambda: [' '.join(x.split()) for x in p.locator('.event-day-card').all_inner_texts()]
+    assert day() == ['THU 17 ' + LONG, 'FRI 18 Campfire chili', 'SAT 19 Hot dogs and corn', 'SUN 20 Choose a meal'], day(); assert p.locator('.event-trip-recipes .inline-side-name').all_text_contents() == ['Banana bread']; shot('used')
+    undo(); assert not [x for x in planned() if x[0] > '2027-06'] and not ev("mealsEvents().length"); redo(); assert len([x for x in planned() if x[0] > '2027-06']) == 3
+    kept = menus()
+    ev("()=>{const d=plannedMealsFor().map(p=>({...p}));putPlannedMeal(d,'2027-06-19',{id:905});putPlannedMeal(d,'2027-06-20',{custom:true,name:'Pizza in town'});savePlannedMeals(activePlanId,d)}"); assert menus() == kept
+    # the same days with other dates and name still know their menu
+    ev("()=>{const g=planNameGroups(planNamesFor()).find(g=>g.name==='Camping'),n=planNamesFor();delete n['2027-06-17'];for(const d in n)if(d>'2027-06')n[d]='Lake camping';savePlannedMeals(activePlanId,plannedMealsFor().filter(p=>p.date!=='2027-06-17').map(p=>({...p})),n,[],{name:'Lake camping',recipes:tripRecipes(activePlanId,g),on:g.to,was:g,cooks:true})}")
+    assert ev("readPlannedMeals().menuLinks.map(l=>l.name)") == ['Lake camping']; undo()
+    # 4. afterwards: the offer to update; the menu's own days stay; same again = no question
+    ev("()=>{const v=readPlannedMeals();for(const x of v.plans[activePlanId])x.applied=x.date;localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v))}")
+    clock(2027, 6, 21); draw(); assert note() == ['Update the menu Camping with the meals you had this time?'], note(); shot('update')
+    p.get_by_label('Update the menu Camping').click(); p.wait_for_timeout(200); assert [(i['day'], i['name']) for i in sorted(menus()[0]['items'], key=lambda i: i['day'])] == [(1, LONG), (2, 'Campfire chili'), (3, 'Shrimp tacos'), (4, 'Pizza in town')], menus(); assert len(menus()) == 1 and not note()
+    undo(); assert len(menus()[0]['items']) == 3 and len(note()) == 1; redo()
+    clock(2027, 7, 1); plan_ahead(); p.locator('.event-menus .plan-visit').click(); p.wait_for_timeout(200); dlg().get_by_text('Use this menu').click(); dates('2027-08-02'); assert [x[0][-2:] for x in planned() if x[0] > '2027-08'] == ['02', '03', '04', '05'], planned()
+    ev("()=>{const v=readPlannedMeals();for(const x of v.plans[activePlanId])x.applied=x.date;localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v))}"); clock(2027, 8, 6); draw(); assert note() == [], note()
+    # a shorter stay says what was left out
+    plan_ahead(); p.locator('.event-menus .plan-visit').click(); p.wait_for_timeout(200); dlg().get_by_text('Use this menu').click(); dates('2027-09-06', '2027-09-07'); assert 'Days 3 to 4 of the menu didn’t fit' in p.locator('.serving-undo-toast').inner_text()
+
+    # 5. sick days: a new menu by hand, without days; names are needed once; used from today, asked about a planned meal; deleting brings the usual meals back
+    clock(2026, 12, 25); ev("()=>{const v=readPlannedMeals();delete v.names;delete v.cook;delete v.recipes;v.plans={};localStorage.setItem(PLANNED_MEALS_KEY,JSON.stringify(v))}"); draw()
+    usual = ev("recipePlanEntries(activePlanId).filter(e=>!e.linkedTo&&!e.servingParentId).map(e=>[e.day,e.meal.name])")
+    plan_ahead(); p.locator('.event-menu-new').click(); p.wait_for_timeout(200); assert dlg().get_by_text('Use this menu').is_disabled(); dlg().get_by_label('Save menu').click(); assert dlg().locator('.recipe-bulk-error').inner_text() == 'Give the menu a name.'
+    dlg().get_by_label('Menu name').fill('camping'); dlg().get_by_label('Save menu').click(); assert 'already have a menu' in dlg().locator('.recipe-bulk-error').inner_text()
+    dlg().get_by_label('Menu name').fill('Sick days'); dlg().get_by_label('Save menu').click(); assert dlg().locator('.recipe-bulk-error').inner_text() == 'Add a meal first.'
+    assert not dlg().locator('.trip-recipes').is_visible(); add('chicken noodle'); add('rice porr'); add('Toast and tea', False); assert rows() == ['Chicken noodle soup', 'Rice porridge', 'Toast and tea'], rows(); shot('sick')
+    sw = dlg().get_by_text('Give each meal a day'); sw.click(); assert rows()[2] == 'Day 3 Toast and tea'; sw.click(); assert rows()[2] == 'Toast and tea'
+    dlg().get_by_label('Save menu').click(); p.wait_for_timeout(300); assert [m['name'] for m in menus()] == ['Camping', 'Sick days']
+    p.locator('.event-menus .plan-visit').nth(1).click(); p.wait_for_timeout(200); dlg().get_by_text('Use this menu').click(); p.wait_for_timeout(200); assert p.locator('.plan-date-popup [aria-pressed=true]').get_attribute('data-date') == '2026-12-25'
+    dates('2026-12-25', '2026-12-26'); week = lambda: ev("recipePlanEntries(activePlanId).filter(e=>!e.linkedTo&&!e.servingParentId).map(e=>[e.day,e.meal.name])")
+    assert [x[1] for x in week() if x[0] in ('Friday', 'Saturday')] == ['Chicken noodle soup', 'Rice porridge'], week(); assert ev("rotationWeekOffset===0&&!mealsEventsOpen"); shot('sick-week')
+    undo(); assert week() == usual, (week(), usual); redo(); assert [x[1] for x in week() if x[0] == 'Friday'] == ['Chicken noodle soup']
+    ev("()=>{savePlannedMeals(activePlanId,[],{})}"); assert week() == usual, week()
+    ask = lambda label: (plan_ahead(), p.locator('.event-menus .plan-visit').nth(1).click(), p.wait_for_timeout(200), dlg().get_by_text('Use this menu').click(), dates('2026-12-25'), p.wait_for_timeout(200), shot('ask') if label == 'Keep Shrimp' else 0, p.locator('.event-menu-ask').get_by_text(label).click(), p.locator('.event-menu-ask').get_by_label('Use this choice').click(), p.wait_for_timeout(500))
+    ev("()=>{savePlannedMeals(activePlanId,[{id:'t',date:'2026-12-25',mealId:'905'}],{})}")
+    ask('Keep Shrimp'); assert planned() == [['2026-12-25', 'Shrimp tacos']], planned(); undo(); ask('Use Chicken'); assert planned() == [['2026-12-25', 'Chicken noodle soup']], planned()
+    # only new meals are offered for a menu without days, and none is taken out
+    ev("()=>{const d=plannedMealsFor().map(p=>({...p})),n=planNamesFor();n['2026-12-26']='Sick days';putPlannedMeal(d,'2026-12-26',{id:902});savePlannedMeals(activePlanId,d,n)}"); clock(2026, 12, 27); draw(); assert note() == ['Update the menu Sick days with the new meals you had?'], note()
+    p.get_by_label('Update the menu Sick days').click(); p.wait_for_timeout(200); assert [i['name'] for i in menus()[1]['items']] == ['Chicken noodle soup', 'Rice porridge', 'Toast and tea', 'Campfire chili']
+
+    # 6. one meal from a menu: on a day of the week, and in Plan ahead's list
+    p.locator('.plan-meal-card[data-date="2026-12-27"] .meal-actions-toggle').click(); p.wait_for_timeout(400); p.locator('.plan-meal-card[data-date="2026-12-27"]').get_by_role('button', name='Change meal').first.click(); p.wait_for_timeout(400)
+    pop = p.locator('.weekday-meal-picker'); pop.locator('.event-menu-choices .master-category-title').click(); p.wait_for_timeout(150); assert pop.locator('.event-menu-choice-name').all_text_contents() == ['Camping', 'Sick days']; assert wide() <= 0; shot('change')
+    pop.locator('.event-menu-choices').get_by_text('Rice porridge').click(); pop.get_by_label('Save', exact=True).click(); p.wait_for_timeout(600); assert ['Sunday', 'Rice porridge'] in week(), week()
+    ev("()=>{openPlanMealPicker(activePlanId,'2027-02-01',[],v=>{window.__v=v})}"); p.wait_for_timeout(200); p.locator('.plan-meal-picker .event-menu-choices .master-category-title').click(); shot('pick-one'); p.locator('.plan-meal-picker').get_by_text('Toast and tea').click(); assert ev('window.__v.custom&&window.__v.name') == 'Toast and tea'
+
+    # 7. a deleted recipe keeps its name; deleting a menu, Undo; backup and reload
+    ev("()=>{meals.splice(meals.findIndex(m=>m.id===904),1);persist();renderList()}"); plan_ahead(); p.locator('.event-menus .plan-visit').nth(1).click(); p.wait_for_timeout(200); assert 'Rice porridge' in rows(); dlg().get_by_label('Delete menu').click(); p.wait_for_timeout(300)
+    assert len(menus()) == 1 and p.locator('.event-menus .plan-visit').count() == 1; p.locator('.serving-undo-toast').get_by_text('Undo').click(); p.wait_for_timeout(300); assert len(menus()) == 2 and p.locator('.event-menus .plan-visit').count() == 2; p.go_back(); p.wait_for_timeout(300)
+    ev("()=>{savePlannedMeals(activePlanId,[],{});const v=readPlannedMeals();delete v.names;storePlannedRecord(v)}"); assert len(menus()) == 2; back = ev('captureBackupStorage()'); ev('d=>validateBackupStorage(d)', back); assert 'Sick days' in back['mealRotationPlannedMealsV1']
+    p.reload(); p.wait_for_timeout(900); assert len(menus()) == 2 and p.locator('#list .plan-meal-card').count(); draw()
+
+    # 8. the week ends before the event is asked about: the meals of its days are kept as they were that week
+    ev("()=>{const n={};n['2026-12-26']=n['2026-12-27']='Visit from Aunt May';savePlannedMeals(activePlanId,[],n,[],{name:'Visit from Aunt May',kind:'company',on:'2026-12-27'})}"); had = [x[1] for x in week() if x[0] in ('Saturday', 'Sunday')]
+    clock(2026, 12, 28); ev("()=>{advanceMealPlanWeek();renderList()}"); p.wait_for_timeout(300); assert note() == ['Save the meals from Visit from Aunt May as a menu for next time?'], note()
+    p.get_by_label('Save Visit from Aunt May as a menu').click(); p.wait_for_timeout(200); assert [i['name'] for i in menus()[-1]['items']] == had, (menus()[-1], had)
+
+    # 9. Dinner and Lunch: a menu holds both and puts each back in its own meal, as one Undo step
+    ev("()=>{const c=JSON.parse(JSON.stringify(mealPlans[0]));c.id='lunch';c.name='Lunch';mealPlans.push(c);showMealPlanTabs=true;renderList()}"); p.wait_for_timeout(200)
+    plan_ahead(); p.locator('.event-menu-new').click(); p.wait_for_timeout(200); dlg().get_by_label('Menu name').fill('Cabin'); assert dlg().locator('.trip-recipes').is_visible(); dlg().get_by_text('Give each meal a day').click()
+    for meal, text in (('Dinner', 'campfire'), ('Lunch', 'shrimp')):
+        add(text); p.locator('.event-menu-place').get_by_text(meal, exact=True).click(); p.locator('.event-menu-place').get_by_label('Save', exact=True).click(); p.wait_for_timeout(200)
+    assert rows() == ['Day 1 Dinner Campfire chili', 'Lunch Shrimp tacos'], rows(); shot('two-meals')
+    dlg().get_by_label('Add a recipe for the trip').click(); p.wait_for_timeout(200); pick('banana'); assert dlg().locator('.inline-side-name').all_text_contents() == ['Banana bread'] and not p.locator('.trip-day-choice').count()
+    dlg().get_by_text('Use this menu').click(); dates('2027-03-05')
+    assert [x for x in planned() if x[0] == '2027-03-05'] == [['2027-03-05', 'Campfire chili']] and planned("'lunch'") == [['2027-03-05', 'Shrimp tacos']] and menus()[-1]['name'] == 'Cabin'
+    undo(); assert not planned("'lunch'") and not [x for x in planned() if x[0] == '2027-03-05'] and menus()[-1]['name'] != 'Cabin'; redo(); assert planned("'lunch'") and menus()[-1]['name'] == 'Cabin'
+    # largest text on a narrow phone
+    p.set_viewport_size({'width': 320, 'height': 640}); ev('()=>{document.body.dataset.mealTextSize="extra";document.body.style.setProperty("--meal-text-factor","1.3")}'); ev("()=>openEventMenu(eventMenus()[0])"); p.wait_for_timeout(300); assert wide() <= 0 and ev("()=>{const d=document.querySelector('.event-menu-dialog');return d.scrollWidth<=d.clientWidth+1}"); shot('narrow')
+    assert not errors, errors; c.close(); print('PASS', name)
+
+
+if __name__ == '__main__':
+    s = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))); threading.Thread(target=s.serve_forever, daemon=True).start()
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        for n in ('index.html', 'meal-rotation-test.html'): run(b, f'http://127.0.0.1:{s.server_port}/', n)

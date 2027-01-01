@@ -77,7 +77,7 @@ def run(b, base, name):
     full = rows(); names = [r[1] for r in full]
     assert len(set(names)) == 6 and 'Choose a meal' not in names and names[1] == 'Prime rib for Grandma' and names[4] == 'Baked ziti', names
     assert {names[0], names[2]} == {LONG, 'Honey garlic pork chops'}, names
-    assert not p.locator('.plan-suggest').is_visible()
+    assert not p.locator('.plan-suggest:not(.event-menu-new)').is_visible()
     p.locator('.plan-span .plan-ahead-chevron').nth(1).click(); p.wait_for_timeout(150); shot('full')
     # delete one, its Undo puts it back; change one
     p.get_by_label('Delete plan for Tue, Jan 5, 2027').click(); assert rows()[1][1] == 'Choose a meal'

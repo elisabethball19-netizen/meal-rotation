@@ -4172,6 +4172,12 @@ body.meal-tour-on .onboarding-hint,body.meal-tour-on .page-tip{display:none!impo
 .suggest-from-open>span:first-child{flex:none;color:#5b6670}.suggest-from-open>span:nth-child(2){min-width:0;overflow-wrap:anywhere}.suggest-from-open>svg{flex:none}
 .suggest-from-list small{flex:none;font-size:13px;color:#5b6670}.suggest-from-list .is-muted{opacity:.45}
 .suggest-from-list h4{margin:14px 0 2px;font-size:14px;color:#5b6670}
+/* D27: saved menus for events that come back */
+body:has(.event-menus) .serving-undo-toast{z-index:36001}/* the Undo toast shows above Plan ahead */.event-menus{margin-top:4px}.menu-day-chip{flex:none;min-width:54px;box-sizing:border-box;padding:5px 7px;border-radius:8px;background:#eef3ef;color:#23303c;font-size:14px;font-weight:600;text-align:center;white-space:nowrap}
+.event-menu-rows .plan-ahead-actions{padding-left:0}.event-menu-rows .plan-span-name small{display:block;font-size:12px;color:#637080}.event-menu-rows .plan-span-name span{display:block}
+.event-menu-rows .event-menu-day-off{flex:none;color:#555}.event-menu-rows .event-menu-day-off svg{width:20px;height:20px}
+.event-menu-dialog .plan-suggest:disabled{color:#9aa3a0}.event-menu-place .schedule-days+.schedule-days{margin-top:12px}.event-menu-place .schedule-days>p{margin:0 0 2px;font-size:14px}
+.event-menu-choice-name{margin:8px 8px 2px;font-size:13px;font-weight:600;color:#637080}.event-menu-notice{margin:8px 0}.event-menu-choices .weekday-meal-choice{width:100%}
 .plan-suggest{display:flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;border:0;background:none;padding:8px 0;color:#22563c;font:inherit;font-size:15px;font-weight:650}
 .plan-span-hint{margin:0;font-size:13px}
 .plan-visits p{margin:8px 0 6px;font-size:14px}
