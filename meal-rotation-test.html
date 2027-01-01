@@ -5562,6 +5562,7 @@ function syncIngredientSpecificity(alias,text,index){
  const family=alias.split(' ').at(-1),after=text.slice(index+1+alias.length).trim().split(/\s+/)[0];
  if(alias==='ice'&&/^(?:bath|water|cream|pack)$/.test(after))return false;
  if(after==='sauce'&&/^(?:worcestershire|sriracha|tabasco|hoisin|teriyaki)$/.test(alias))return true;/* v852 (O20 checker): '1/4 cup Worcestershire' is 'the Worcestershire sauce' in a step */
+ if(after==='flake'&&/(?:^| )chili(?: pepper)?$/.test(alias))return false;/* v1187: 'red chili pepper flakes' is neither the powder nor a pepper */
  if(['free','substitute','oil','sauce','powder','paste','extract','puree','salt','sugar','pepper','milk','broth','stock'].includes(after))return false;
  const qualifiers={oil:new Set(['olive','extra','virgin','neutral','sesame','toasted','annatto','chili','coconut','sunflower','peanut','vegetable','canola','avocado']),sauce:new Set(['thin','thick','light','dark','sweet','hot','chili','fish','soy','oyster','hoisin','tomato','barbecue','bbq']),sugar:new Set(['white','brown','light','dark','coconut','palm','rock','powdered','icing','caster','cane','granulated','raw','turbinado','demerara']),pepper:new Set(['black','white','red','green','yellow','orange','pink','bell','cayenne','chili','sichuan','szechuan']),broth:new Set(['beef','chicken','pork','turkey','duck','fish','seafood','vegetable','mushroom','bone']),stock:new Set(['beef','chicken','pork','turkey','duck','fish','seafood','vegetable','mushroom','bone']),noodle:new Set(['rice','egg','wheat','glass','soba','udon']),milk:new Set(['coconut','almond','oat','soy','rice','cashew','goat','evaporated','condensed'])};
  if(!qualifiers[family])return true;
@@ -5614,7 +5615,7 @@ function recipeVegetableLine(line){const w=syncIngredientNameWords(String(line).
 // Only true other names: no substitutes. Coriander is apart: its leaves are cilantro, its powder and seeds are not.
 const recipeFoodNames=[['green onion','scallion','spring onion'],['cornstarch','corn starch','cornflour'],['chickpea','garbanzo bean','garbanzo'],['eggplant','aubergine'],['zucchini','courgette'],['shrimp','prawn'],['arugula','rocket'],['bell pepper','capsicum'],
  ['powdered sugar','confectioner sugar','confectioner s sugar','icing sugar'],['heavy cream','heavy whipping cream','whipping cream'],['mayonnaise','mayo'],['ketchup','catsup'],['yogurt','yoghurt'],['baking soda','bicarbonate soda','bicarbonate of soda'],
- ['red pepper flake','chili flake','red chili flake'],['bok choy','pak choi','bok choi','pak choy'],['beet','beetroot'],['parmesan','parmigiano reggiano','parmigiano'],...['chicken','beef','vegetable','turkey','fish','pork','bone','seafood','mushroom'].map(k=>[k+' broth',k+' stock'])];
+ ['red pepper flake','chili flake','red chili flake'],...[['sichuan','szechuan','szechwan'],['black'],['white'],['pink']].map(spellings=>spellings.flatMap(k=>[k+' pepper',k+' peppercorn',k+' pepper corn'])),['bok choy','pak choi','bok choi','pak choy'],['beet','beetroot'],['parmesan','parmigiano reggiano','parmigiano'],...['chicken','beef','vegetable','turkey','fish','pork','bone','seafood','mushroom'].map(k=>[k+' broth',k+' stock'])];
 // Every other way to write a name: 'scallion' -> 'green onion', 'spring onion'.
 function recipeOtherFoodNames(alias){
  const padded=' '+alias+' ',out=[];for(const names of recipeFoodNames){const own=names.filter(n=>padded.includes(' '+n+' ')).sort((a,b)=>b.length-a.length)[0];if(own)for(const n of names)if(n!==own)out.push(padded.replace(' '+own+' ',' '+n+' ').trim())}
@@ -5731,6 +5732,9 @@ function recipeIngredientMatches(meal){
  if(!legacy){const own=new Set(aliases.keys());for(const [alias,choices] of [...aliases])for(const other of recipeOtherFoodNames(alias))if(!own.has(other)){const exact=choices.exact.size>0;(exact?choices.exact:choices.derived).forEach(t=>add(other,t,!exact))}
   /* v1166 (S417, her yes 2026-12-30): the one substitute: 'soy sauce' in a step is the coconut aminos, only when no other line lists soy sauce */
   if(!own.has('soy sauce')){const aminos=items.ingredients.filter(i=>/\bcoconut aminos\b/i.test(i.text));if(aminos.length&&!items.ingredients.some(i=>!aminos.includes(i)&&/\b(?:soy sauce|soya sauce|shoyu|tamari)\b/i.test(i.text)))aminos.forEach(i=>add('soy sauce',i.token,true))}
+  /* v1187 (S434): 'red chili pepper' in a step is the chili powder, only when no other line is a chili (a chili oil or sauce is its own food) */
+  const chilis=items.ingredients.filter(i=>/\b(?:chill?i(?:e?s)?|chiles?|cayenne|jalape[nñ]os?|serranos?|habaneros?|pepper flakes)\b/i.test(i.text)&&!/\b(?:oil|sauce|crisp)\b/i.test(i.text));
+  if(chilis.length===1&&/\b(?:chill?i|chile)(?: pepper)? powder\b/i.test(chilis[0].text))for(const name of ['red chili pepper','chili pepper','red chili'])if(!own.has(name))add(name,chilis[0].token,true);
   for(const i of items.ingredients)if(recipeCilantroLine(i.text))for(const name of ['cilantro','coriander leaf','coriander'])if(!own.has(name)){add(name,i.token,true);if(name==='coriander')herbAliases.add(name)}}
  const sectionOrder=[...new Set(items.ingredients.map(i=>sectionOf.get(i.token)??''))];let context;
  const topSection=tokens=>{const c=new Map();for(const t of tokens){const s=sectionOf.get(t)??'';c.set(s,(c.get(s)||0)+1)}let best,n=0;for(const [s,k]of c)if(k>n){best=s;n=k}return best};
