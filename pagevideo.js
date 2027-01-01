@@ -102,7 +102,7 @@ function pointAtHelp(){
  setTimeout(()=>{note.remove();help.classList.remove('help-again-lit')},4500);
 }
 /* the row under the ?, on every page that has a video; Recipes also has the one of its hidden helpers */
-const pageVideoName=key=>key==='helpers'?'See two handy helpers':'See what this page does';
+const pageVideoName=key=>key==='helpers'?'See three handy helpers':'See what this page does';
 function pageVideoHelpRow(closeHelp){
  const page=currentVideoPage();if(!PAGE_VIDEOS[page])return null;const rows=document.createDocumentFragment();
  for(const key of page==='recipes'?['recipes','helpers']:[page]){const b=document.createElement('button');b.type='button';b.className='help-tour-row help-tips-row help-video-row';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg><span>'+pageVideoName(key)+'</span>';b.onclick=()=>{closeHelp();openPageVideo(key)};rows.append(b)}
