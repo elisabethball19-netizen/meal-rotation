@@ -1,5 +1,5 @@
-"""S465, S464 (v1223, Elisabeth 2027-01-01): the month is always open at the top of Plan ahead (one tap = a day, a later one = several, again = none); S483: what is planned
-there shows under it, and one + opens the window with the kinds, the days and the recipe search; food on the Shopping List for a trip or visit that moved later or was deleted is offered to come off. Both app files.
+"""S465, S464 (v1223, Elisabeth 2027-01-01): the month is always open at the top of Plan ahead (S483: one + opens the window
+with the kinds, the days and the recipe search; S485: the month is for looking, a tap on a day shows what is planned there, nothing turns green); food on the Shopping List for a trip or visit that moved later or was deleted is offered to come off. Both app files.
 Run: python3 tests/v1223_plan_calendar_browser.py (shots in /tmp/v1223)"""
 import json
 import sys
@@ -30,7 +30,7 @@ def run(b, base, name):
     top = lambda: p.locator('.plan-ahead-dialog').last
     wait = lambda n=200: p.wait_for_timeout(n)
     month = lambda: top().locator('.plan-ahead-month'); field = lambda: top().get_by_label('Meal date'); name_box = lambda: top().get_by_label('Name for these days (optional)')
-    day = lambda x: month().locator(f'[data-date="{x}"]').click(); on = lambda: month().locator('[aria-pressed=true]').count()
+    day = lambda x: month().locator(f'[data-date="{x}"]').click(); on = lambda: month().locator('[aria-pressed=true],.in-range').count()
     plus = lambda: (top().locator('.plan-ahead-plus').click(), wait()); kind = lambda k: (top().locator(f'.event-kind-choice input[value={k}]').click(), wait(80)); kind_on = lambda: top().locator('.event-kind-choice input:checked').get_attribute('value')
     save = lambda: (top().get_by_label('Save planned meals').click(), wait(300)); shut = lambda: (top().locator('.meal-unified-actions .iconbtn, .meal-unified-actions button').last.click(), wait())
     title = lambda: top().locator('strong').first.inner_text().strip(); shown = lambda: top().locator('.plan-day-section'); windows = lambda: p.locator('.plan-ahead-dialog').count()
@@ -40,13 +40,14 @@ def run(b, base, name):
     assert month().is_visible() and on() == 0 and not shown().is_visible(), 'the month is there at once'
     assert not top().get_by_label('Meal date').count() and not top().locator('.plan-ahead-search').count() and not top().get_by_label('Save planned meals').count(), 'the two boxes are in the window of the +'
     assert top().evaluate('e=>e.scrollWidth<=e.clientWidth+1'); shot('plus')
+    dates = lambda t: (field().fill(t), field().press('Tab'), wait(150))
     b1 = top().locator('.plan-ahead-plus').bounding_box(); assert b1['width'] == 44 and b1['x'] + b1['width'] <= 344 and b1['y'] < month().bounding_box()['y'], b1
-    day('2027-01-12'); assert on() == 1 and 'Nothing planned ahead' in shown().inner_text(), shown().inner_text()
-    day('2027-01-12'); assert on() == 0 and not shown().is_visible(), 'again = none'
-    day('2027-01-20'); day('2027-01-12'); assert on() == 1, 'an earlier day starts again'; day('2027-01-15'); assert on() == 4; shot('days')
+    day('2027-01-12'); assert on() == 0 and shown().inner_text().lower().split('\n')[-1] == 'nothing planned on this day' and shown().locator('p').evaluate('e=>getComputedStyle(e).textAlign') == 'center', shown().inner_text(); shot('empty-day')
+    lines = ev("[...document.querySelectorAll('[data-plan-overview] :is(.plan-day-section,.event-menus,.plan-ahead-section:not(.plan-day-section))')].filter(e=>e.offsetHeight).map(e=>getComputedStyle(e).borderTopWidth)"); assert lines == ['1px', '1px'], lines
+    day('2027-01-14'); assert on() == 0 and 'JAN 14' in shown().inner_text().upper(), 'a later day is another day, not a range'; day('2027-01-14'); assert not shown().is_visible(), 'again hides it'
 
-    # the window of the +: the kinds first, the picked days filled in
-    plus(); assert title() == 'Add to the calendar' and windows() == 2 and kind_on() == 'meal' and 'Jan 12' in field().input_value() and 'Jan 15' in field().input_value(), field().input_value()
+    # the window of the +: the kinds first, no day filled in
+    plus(); assert field().input_value() == ''; dates('Jan 12 to Jan 15'); assert title() == 'Add to the calendar' and windows() == 2 and kind_on() == 'meal' and 'Jan 12' in field().input_value() and 'Jan 15' in field().input_value(), field().input_value()
     spots = [x.bounding_box() for x in top().locator('.event-kind-choice label').all()]; assert len(spots) == 4 and len({round(s['x']) for s in spots}) == 2 and spots[0]['y'] == spots[1]['y'] and spots[2]['y'] == spots[3]['y'], spots
     assert not name_box().count() or not name_box().is_visible(); assert top().evaluate('e=>e.scrollWidth<=e.clientWidth+1'); shot('add-days')
     kind('company'); assert name_box().is_visible(); save(); assert 'Give it a name' in top().inner_text() and windows() == 2, 'an event needs its name'
@@ -56,21 +57,21 @@ def run(b, base, name):
     save(); assert windows() == 1 and title() == 'Plan ahead' and sorted(names()) == [f'2027-01-{n}' for n in range(12, 17)], names()
     assert ev('n=>savedEventKind(activePlanId,n)', LONG) == 'company'
     assert LONG in top().locator('.plan-ahead-section').last.inner_text() and month().locator('.is-planned').count() >= 5, 'it shows at once'; shot('open')
-    day('2027-01-13'); assert LONG in shown().inner_text(); shot('event-day'); shown().locator('.plan-name-head').click(); wait(); assert title() == 'Edit ' + LONG and top().locator('.event-kind-choice label').evaluate_all('x=>x.filter(e=>!e.hidden).length') == 3; shot('event'); shut()
-    plus(); assert title() == 'Edit ' + LONG, 'the + on a day of an event opens it'; shut(); assert windows() == 1 and len(names()) == 5, 'X changes nothing'
+    assert LONG in shown().inner_text() and shown().locator('h4').inner_text().lower() == 'tue, jan 12', 'the day of what was just added shows'; day('2027-01-12'); assert not shown().is_visible(), 'again hides it'
+    day('2027-01-13'); assert LONG in shown().inner_text() and on() == 0 and month().locator('[aria-expanded=true]').count() == 1, 'no green on it'; day('2027-01-16'); assert LONG in shown().inner_text() and on() == 0, 'a later day is not a range'; shot('event-day'); shown().locator('.plan-name-head').click(); wait(); assert title() == 'Edit ' + LONG and top().locator('.event-kind-choice label').evaluate_all('x=>x.filter(e=>!e.hidden).length') == 3; shot('event'); shut()
+    plus(); assert title() == 'Add to the calendar' and field().input_value() == '', 'the + is always something new'; shut(); assert windows() == 1 and len(names()) == 5, 'X changes nothing'
 
     # a meal on one day, by its name; Back; nothing without a day
-    day('2027-02-02') if month().locator('[data-date="2027-02-02"]').count() else None
-    top().get_by_label('Next month').click(); day('2027-02-03'); plus(); assert field().input_value() == 'Wed, Feb 3' and kind_on() == 'meal' and top().locator('.plan-ahead-search').is_visible()
+    plus(); dates('Feb 3'); assert field().input_value() == 'Wed, Feb 3' and kind_on() == 'meal' and top().locator('.plan-ahead-search').is_visible()
     shot('add-meal'); save(); assert windows() == 2 and 'Choose a recipe' in top().inner_text()
     top().locator('.plan-ahead-search').fill('Lasagna night'); wait(); top().get_by_text('Lasagna night').last.click(); wait(80); kind('trip'); assert name_box().is_visible(); kind('meal'); assert 'Lasagna night' in top().locator('.plan-ahead-chosen').inner_text(), 'the meal stays when the kind changes'; save()
     assert planned().get('2027-02-03') == 'Lasagna night' and '2027-02-03' not in names() and windows() == 1 and 'Lasagna night' in shown().inner_text(), planned()
     shot('meal-day'); shown().get_by_label('Show options for Wed, Feb 3').click(); wait(80); assert top().locator('.plan-ahead-actions').count() == 1; shot('meal-open')
     shown().locator('.plan-ahead-actions').get_by_label('Delete').or_(shown().locator('.plan-ahead-actions .iconbtn').last).first.click(); wait(300); assert '2027-02-03' not in planned(), 'a change in the list is saved at once'
     p.locator('.staged-undo-toast .toast-undo').click(); wait(300); assert planned().get('2027-02-03') == 'Lasagna night' and 'Lasagna night' in shown().inner_text(), 'Undo brings it back'
-    day('2027-02-03'); plus(); assert field().input_value() == ''; save(); assert 'Choose a day' in top().inner_text(); p.go_back(); wait(300); assert windows() == 1 and title() == 'Plan ahead', 'Back closes only the window of the +'
+    plus(); assert field().input_value() == ''; save(); assert 'Choose a day' in top().inner_text(); p.go_back(); wait(300); assert windows() == 1 and title() == 'Plan ahead', 'Back closes only the window of the +'
     # several days of meals, then other days: nothing is left behind on the old ones
-    day('2027-02-10'); day('2027-02-12'); plus(); ev('()=>1'); top().locator('.plan-suggest', has_text='Suggest the rest').click(); wait(150); assert top().locator('.plan-span-row').count() == 3
+    plus(); dates('Feb 10 to Feb 12'); top().locator('.plan-suggest', has_text='Suggest the rest').click(); wait(150); assert top().locator('.plan-span-row').count() == 3
     field().fill('Feb 20 to Feb 21'); field().press('Tab'); wait(150); save(); now = planned(); assert not {d for d in now if '2027-02-10' <= d <= '2027-02-12'} and len({d for d in now if d in ('2027-02-20', '2027-02-21')}) == 2, now
     shut(); assert windows() == 0
     ev('()=>document.getElementById("undo").click()'); wait(300); assert '2027-02-20' not in planned(), 'one Undo takes the days back'

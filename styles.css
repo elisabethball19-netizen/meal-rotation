@@ -4496,4 +4496,6 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .plan-ahead-dialog .plan-ahead-plus{width:44px;height:44px;padding:9px;border:1px solid #cbd2d9;border-radius:11px;background:#fff;box-shadow:0 4px 14px #0006,0 1px 4px #0003;color:#333}
 .plan-ahead-dialog .event-kind-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .plan-add-label{margin:8px 0 0;font-size:calc(17px * var(--meal-text-factor,1));font-weight:600;color:#242424}
-.plan-day-none{margin:0;padding:6px 0}
+/* S485: one thin line between the parts of Plan ahead; a day with nothing on it */
+[data-plan-overview] :is(.plan-ahead-month,.plan-ahead-section,.plan-visits):not([hidden])~:is(.plan-ahead-section,.plan-visits,.plan-menus):not([hidden]),[data-plan-overview] .plan-ahead-dialog>.plan-ahead-section{border-top:1px solid #e5e8eb;padding-top:10px}
+.plan-day-none{margin:0;padding:10px 20px 14px;text-align:center;font-size:calc(15px * var(--meal-text-factor,1));color:#242424}
