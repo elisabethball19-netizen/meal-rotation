@@ -118,7 +118,7 @@ Two statuses: In Rotation and Ideas, NOT three.
 In Rotation eligible for automatic rotation; Ideas manually schedulable without promotion.
 Ideas pins: outlined/filled, left column; pinned first. Pin/unpin brings first in corresponding portion. Manual drag within each portion, shared persistent order across memberships, hidden relative order preserved.
 In Rotation down arrow directly moves to Ideas, pins first; Ideas up arrow directly promotes to top of In Rotation. No status popup from arrows or visible reorder arrows.
-Hearts are Favorites, separate from priority pins; preserve underlying values and adjustment notes.
+Hearts are Favorites, separate from priority pins; preserve underlying values and adjustment notes. No hearts show while 'Plan my meals for me' is off (S479, v1235); saved ones are kept.
 Many group memberships represent one logical recipe; no multi-group chain clutter.
 Group create/rename/reorder/collapse/search. Unassigned when no named memberships.
 Use for meal rotation off = plain reference list, no new rotation assignments; statuses preserved. Existing assignments must be removed before disabling, with explanation; no destructive automatic changes.

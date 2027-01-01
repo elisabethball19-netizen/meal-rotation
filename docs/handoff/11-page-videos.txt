@@ -10,7 +10,7 @@ WHERE TO CHANGE THEM, in a browser:
 
 TURN A PAGE'S CARD ON (the card that shows by itself at the top, once for each person): find the page, for example  recipes:{card:false,  and make it  recipes:{card:true,
    Only Meals has it on. With false, the video is still under the ? (a recipe page: under its three dots).
-CHANGE THE BIG WORDS: say:['Mark your','favorites.'] , one part for each line. About 12 letters a line, so it stays clear of the goose. Keep the quote marks; write an apostrophe as the curly one (’).
+CHANGE THE BIG WORDS: say:['Change','the meal.'] , one part for each line. About 12 letters a line, so it stays clear of the goose. Keep the quote marks; write an apostrophe as the curly one (’).
 CHANGE HOW LONG A SCENE LASTS: secs. Two to four seconds; nothing should stand still for more than two.
 SHOW THE TAP: whatever opens needs a tap before it. The first tap of a scene comes at .8 seconds or later, and what it opens .25 later, or the window covers the spot before anyone sees it. Tap something high on the picture when there is a choice. A page that isn't on the bottom bar starts on the page before it, with the tap that gets you there (pvFront, the first scene).
 THE LINK AT THE END ("Next: Recipes"): PAGE_VIDEO_ORDER, near the top of the same file, is the order and the names. Delete a pair from [ to ] and its comma to leave a video out of the row.

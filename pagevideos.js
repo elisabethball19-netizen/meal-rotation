@@ -3,7 +3,7 @@
    TURN A PAGE'S CARD ON: change card:false to card:true at that page below. The card then shows by itself at the top of that page, once for each person.
    With false the video is still there, under the ? (for a recipe: under its three dots).
 
-   CHANGE THE WORDS: say:['Mark your','favorites.'] is the big text of a scene, one part for each line. Keep a line under about 14 letters, so it fits beside the goose.
+   CHANGE THE WORDS: say:['Change','the meal.'] is the big text of a scene, one part for each line. Keep a line under about 14 letters, so it fits beside the goose.
    CHANGE THE TIME: secs is how long a scene lasts. Aim for 2 to 4 seconds, and nothing standing still for more than 2.
    A TITLE CARD between parts: {say:['Tidy up','recipes'],title:'2 of 3',secs:1.5} fills the whole screen; title is the small line above the words ('' for none).
    LEAVE A SCENE OUT: delete everything from its { to its }, and the comma. Things that a later scene needs (a card that was opened, a window) must still happen.
@@ -26,7 +26,9 @@ const PV_ARROW='<svg class="pv-arrow" viewBox="0 0 24 24" width="20" height="20"
 const PV_STAR='<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg>';
 /* the drawn parts; k is the name the scenes use */
 const pvTitle=(text,right='')=>'<div class="pv-title"><span>'+text+'</span>'+right+'</div>',pvTabs=tabs=>'<div class="pv-tabs">'+tabs.map(([text,on,k])=>'<b class="k-'+(k||'')+(on?' pv-on':'')+'">'+text+'</b>').join('')+'</div>';
-const pvFold=(k,html,cls='')=>'<div class="pv-fold k-'+k+' '+cls+'"><div>'+html+'</div></div>',pvAct=(icon,text,k='')=>'<div class="pv-act k-'+k+'">'+(icon==='heart'?PV_HEART:pvSvg(icon))+'<span class="k-'+k+'-word">'+text+'</span></div>';
+const pvFold=(k,html,cls='')=>'<div class="pv-fold k-'+k+' '+cls+'"><div>'+html+'</div></div>',pvAct=(icon,text,k='')=>'<div class="pv-act k-'+k+'">'+(icon==='heart'?PV_HEART:icon==='adjust'?needsTweakingIconSvg().replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"'):pvSvg(icon))+'<span class="k-'+k+'-word">'+text+'</span></div>';
+/* S479: someone who picks every meal has no Favorite on a card, so Adjust stands there */
+const pvLast=(k='')=>appPlansMeals()?pvAct('heart','Favorite',k):pvAct('adjust','Adjust');
 const pvOk=k=>'<div class="pv-check"><span class="k-'+k+'">'+pvSvg('check',24)+'</span></div>',pvWindow=(k,title,html,cls='')=>'<div class="pv-window k-'+k+' '+cls+'"><strong>'+title+'</strong>'+html+'</div>';
 const pvMenu=(icon,text,k='')=>'<div class="pv-menu k-'+k+'">'+pvSvg(icon,20)+'<span>'+text+'</span></div>',pvSwitch=k=>'<span class="pv-switch k-'+k+'"><i></i></span>',pvField=(k,hint)=>'<div class="pv-field"><span class="k-'+k+'">'+hint+'</span></div>',pvPlus=k=>'<div class="pv-plus k-'+k+'">'+pvSvg('add',22)+'</div>',pvDots=k=>'<span class="pv-dots k-'+k+'">•••</span>';
 const pvDay=i=>orderedDays()[i],pvColor=i=>colorForDay(pvDay(i)),pvPill=(i,k='')=>'<em class="pv-pill k-'+k+'" style="background:'+pvColor(i)+'">'+pvDay(i).slice(0,3)+'</em>';
@@ -46,32 +48,32 @@ const PAGE_VIDEOS={
 meals:{card:true,
  page:()=>pvTitle('This Week’s Dinners')+pvTabs([['This week',true],['Next week']])+'<div class="pv-list'+(appPlansMeals()?'':' pv-own')+'">'+[['Pasta','Tomato basil pasta'],['Tacos','Fish stick tacos'],['Soup','Turkey and bean chili'],['Stir-fry','Beef and snap pea stir-fry'],['Pizza','Barbecue chicken pizza'],['Burgers','Turkey burgers'],['Grill','Grilled chicken with corn']].map(([group,name],i)=>
   '<div class="pv-card pv-in'+(i===2?' k-meal':'')+'" style="background:'+pvColor(i)+'"><div class="pv-day">'+pvDay(i).slice(0,3)+'</div><div class="pv-what"><small>'+group+'</small><div class="pv-names"><span'+(i===2?' class="k-now"':'')+'>'+name+'</span>'+(i===2?'<span class="k-new">Potato and corn chowder</span>':'')+'</div></div>'+PV_ARROW+
-  (i===2?pvFold('meal-open','<div class="pv-actions">'+pvAct('rename','Edit recipe')+pvAct('grocery','Groceries','groceries')+pvAct('shuffle','Change meal','change')+pvAct('scale','Scale')+pvAct('skip-meal','Empty day')+pvAct('heart','Favorite','favorite')+'<div class="pv-sides"><b>Sides</b><span class="pv-side k-side">Garlic bread</span><span class="k-side-add">'+pvSvg('add')+'</span></div></div>'):'')+'</div>').join('')+'</div>',
+  (i===2?pvFold('meal-open','<div class="pv-actions">'+pvAct('rename','Edit recipe')+pvAct('grocery','Groceries','groceries')+pvAct('shuffle','Change meal','change')+pvAct('scale','Scale')+pvAct('skip-meal','Empty day')+pvLast('favorite')+'<div class="pv-sides"><b>Sides</b><span class="pv-side k-side">Garlic bread</span><span class="k-side-add">'+pvSvg('add')+'</span></div></div>'):'')+'</div>').join('')+'</div>',
  more:()=>pvWindow('picker','Choose '+pvDay(2)+'’s meal','<div class="pv-group">Soup</div><div class="pv-row pv-on k-pick-1" style="--day:'+pvColor(2)+'">Turkey and bean chili</div><div class="pv-row">Chicken noodle soup</div><div class="pv-row k-pick-3" style="--day:'+pvColor(2)+'">Potato and corn chowder</div>'+pvOk('picked'))+
   pvWindow('shop','Edit groceries',['4 slices bacon, chopped','1 onion, diced','4 potatoes, peeled and diced','4 cups chicken broth','3 cups frozen corn'].map((text,i)=>'<div class="pv-line-row k-item-'+i+'">'+pvSwitch('switch-'+i)+'<span>'+text+'</span></div>').join('')+pvOk('shopped'))+
   '<div class="pv-screen k-recipe"><div class="pv-name">Potato and corn chowder</div><strong>Ingredients</strong>'+['4 slices bacon, chopped','1 onion, diced','4 potatoes, peeled and diced','4 cups chicken broth','3 cups frozen corn','1 cup heavy cream'].map(text=>'<div class="pv-line pv-late">'+text+'</div>').join('')+'<strong class="pv-late">Steps</strong>'+['Cook the bacon in a soup pot over medium heat for 6 minutes until crisp.','Add the onion and cook for 5 minutes.','Add the potatoes and broth, and simmer for 15 minutes.'].map((text,i)=>'<div class="pv-line pv-step pv-late">'+(i+1)+'. '+text+'</div>').join('')+'</div>',
- scenes:[
+ get scenes(){return [
   {say:['This is','your week.'],secs:1.5},
   {say:['Change','the meal.'],secs:4.4,do:[[.8,'tap','meal',.94,.5],[1.05,'open','meal-open'],[1.9,'tap','change',.35],[2.15,'up','picker'],[3.1,'tap','pick-3',.4],[3.15,'off','pick-1'],[3.15,'on','pick-3'],[3.7,'tap','picked'],[3.75,'down','picker'],[3.85,'hide','now'],[3.85,'show','new']]},
-  /* the second words are for someone who picks every meal: there the app doesn't choose, so nothing comes up more often */
-  {get say(){return appPlansMeals()?['Favorites','come up','more often.']:['Mark your','favorites.']},secs:2.8,do:[[1,'tap','favorite',.4],[1,'on','favorite'],[1,'text','favorite-word','Unfavorite']]},
+  /* S479: someone who picks every meal has no Favorite, so the video goes on without this scene */
+  ...(appPlansMeals()?[{say:['Favorites','come up','more often.'],secs:2.8,do:[[1,'tap','favorite',.4],[1,'on','favorite'],[1,'text','favorite-word','Unfavorite']]}]:[]),
   {say:['Edit the','grocery list.'],secs:3.5,do:[[.8,'tap','groceries',.4],[1.05,'up','shop'],[2.15,'tap','switch-1'],[2.15,'off','switch-1'],[2.15,'off','item-1'],[2.9,'tap','shopped'],[2.95,'down','shop']]},
   {say:['Add a','side dish.'],secs:2,do:[[.75,'tap','side-add'],[.85,'show','side']]},
   {say:['Open it','and cook.'],secs:3.1,do:[[.8,'tap','new'],[1.05,'go','recipe']]},
- ]},
+ ]}},
 
 recipes:{card:false,
  page:()=>pvTitle('Recipes','<span class="k-filter pv-end">'+pvSvg('filter',22)+'</span>')+pvTabs([['Groups',true,'tab-groups'],['All recipes',false,'tab-all'],['Kitchen notes']])+
   '<div class="pv-list k-groups">'+[['Pasta',3],['Tacos',3],['Sheet Pan',3],['Stir-Fry',3],['Pizza Night',3],['Grill',3],['Soup',3]].map(([name,count],i)=>'<div class="pv-box pv-in'+(i===1?' k-tacos':'')+'"><div class="pv-box-top"><b>'+name+' (<span'+(i===1?' class="k-count"':'')+'>'+count+'</span>)</b>'+(appPlansMeals()?pvPill(i):'')+PV_ARROW+'</div>'+
    (i===1?pvFold('tacos-open','<div class="pv-sub">In rotation (<span class="k-count-on">3</span>)</div>'+
     pvFold('link-row','<div class="pv-thin">Lemon chicken tacos</div>')+
-    pvFold('paused-row','<div class="pv-thin pv-lit k-recipe" style="background:'+pvColor(1)+'">Fish stick tacos<em class="pv-when k-when"></em>'+PV_ARROW+pvFold('recipe-open','<div class="pv-actions pv-wide">'+pvAct('rename','Edit recipe')+pvAct('grocery','Groceries')+pvAct('calendar','Schedule','schedule')+pvAct('scale','Scale')+pvAct('pause','Pause','pause')+pvAct('heart','Favorite')+'</div>')+'</div>')+
+    pvFold('paused-row','<div class="pv-thin pv-lit k-recipe" style="background:'+pvColor(1)+'">Fish stick tacos<em class="pv-when k-when"></em>'+PV_ARROW+pvFold('recipe-open','<div class="pv-actions pv-wide">'+pvAct('rename','Edit recipe')+pvAct('grocery','Groceries')+pvAct('calendar','Schedule','schedule')+pvAct('scale','Scale')+pvAct('pause','Pause','pause')+pvLast()+'</div>')+'</div>')+
     '<div class="pv-thin">Ground beef tacos</div><div class="pv-thin">Black bean tacos</div><div class="pv-sub">Paused (<span class="k-count-off">0</span>)</div>'):'')+'</div>').join('')+'</div>'+
   '<div class="pv-list k-everything">'+[['Barbecue chicken pizza',1],['Beef and snap pea stir-fry',1],['Black bean tacos'],['Chicken noodle soup'],['Fish stick tacos',1],['Grilled chicken with corn'],['Ground beef tacos',1],['Potato and corn chowder'],['Tomato basil pasta',1]].map(([name,quick])=>{const row='<div class="pv-line-row pv-all">'+name+(quick?'<em class="pv-when">30 min</em>':'')+'</div>';return quick?row:pvFold('slow',row)}).join('')+'</div>'+pvPlus('plus'),
  more:()=>pvWindow('days','Schedule Fish stick tacos',[2,3,4,5].map(i=>'<div class="pv-line-row pv-pick k-day-'+i+'"><i class="pv-round"></i><em class="pv-pill pv-long" style="background:'+pvColor(i)+'">'+pvDay(i)+'</em></div>').join('')+pvOk('days-ok'))+
   pvWindow('ways','Add a recipe',pvMenu('rename','Type it in')+pvMenu('link','Website link','link')+pvMenu('photo','Photo')+pvMenu('linespen','Paste text')+pvMenu('file','Recipe file'),'pv-sheet')+
   pvWindow('site','Website link',pvField('address','https://…')+'<div class="pv-button k-review">Review recipe</div>')+
-  pvWindow('filters','Filter recipes','<div class="pv-chips">'+['Never cooked','Quick (30 minutes or less)','Not cooked in 2+ months','Favorites','4 stars and up'].map((text,i)=>'<span class="pv-chip'+(i===1?' k-quick':'')+'">'+text+'</span>').join('')+'</div>'+pvOk('filtered'),'pv-sheet'),
+  pvWindow('filters','Filter recipes','<div class="pv-chips">'+['Never cooked','Quick (30 minutes or less)','Not cooked in 2+ months',...(appPlansMeals()?['Favorites']:[]),'4 stars and up'].map((text,i)=>'<span class="pv-chip'+(i===1?' k-quick':'')+'">'+text+'</span>').join('')+'</div>'+pvOk('filtered'),'pv-sheet'),
  scenes:[
   {say:['All your','recipes.'],secs:1.5},
   {say:['Plan it for','any day.'],secs:5.3,do:[[.8,'tap','tacos',.93,.5],[1.05,'open','tacos-open'],[1.75,'tap','recipe',.93,.5],[2,'open','recipe-open'],[2.75,'tap','schedule',.4],[3,'up','days'],[3.85,'tap','day-4',.4],[3.85,'on','day-4'],[4.4,'tap','days-ok'],[4.45,'down','days'],[4.6,'text','when',()=>pvDay(4).slice(0,3)]]},

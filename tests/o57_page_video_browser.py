@@ -95,8 +95,8 @@ def run(browser, name):
     # every video: each named thing exists, the finger only taps what is in sight, the big words stay clear of the goose, nothing sticks out, nothing stands still for long
     p.set_viewport_size({'width': 360, 'height': 740}); keys = x("Object.keys(PAGE_VIDEOS)"); assert keys == ['meals', 'recipes', 'helpers', 'groceries', 'recipe', 'notes', 'ai'], keys
     failed = []
-    for key in keys:
-        bad = x("""(()=>{const key='KEY',bad=[],warn=console.warn;console.warn=m=>bad.push(m);const v=pageVideoStage(key);console.warn=warn;document.body.append(v.root);v.root.style.cssText='position:fixed;inset:0;z-index:9999';
+    for own, key in [(False, k) for k in keys] + [(True, k) for k in ('meals', 'recipes')]:  # S479: for someone who picks every meal they have no favorites
+        x(f"mealPlans[0].ownMealsV1={str(own).lower()};0"); bad = x("""(()=>{const key='KEY',bad=[],warn=console.warn;console.warn=m=>bad.push(m);const v=pageVideoStage(key);console.warn=warn;document.body.append(v.root);v.root.style.cssText='position:fixed;inset:0;z-index:9999';
           const view=v.root.querySelector('.pv-view'),box=()=>view.getBoundingClientRect(),S=v.scenes;v.render(.6);
           PAGE_VIDEOS[key].scenes.forEach((scene,i)=>{const quiet=[0,...(scene.do||[]).map(a=>a[0]),scene.secs].sort((a,b)=>a-b);quiet.forEach((q,n)=>{if(n&&q-quiet[n-1]>2.2)bad.push('still for '+(q-quiet[n-1]).toFixed(1)+' in '+scene.say)});if((scene.do||[]).some(a=>a[0]>scene.secs))bad.push('too late in '+scene.say);
             for(const a of scene.do||[])if(['up','go'].includes(a[1])||a[2]==='front'){const before=scene.do.filter(b=>['tap','drag'].includes(b[1])&&b[0]<a[0]).at(-1);if(!before||a[0]-before[0]>1.1)bad.push('opens without a tap: '+a[2]);else if(a[0]-before[0]<.2)bad.push('opens too soon after the tap: '+a[2]);else if(scene.do.find(b=>b[1]==='tap')===before&&before[0]<.75)bad.push('tap too early: '+before[2])}

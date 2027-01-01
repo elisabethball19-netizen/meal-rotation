@@ -95,6 +95,6 @@ def run(b, name):
 
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch()
+    b = pw.chromium.launch(executable_path='/opt/pw-browsers/chromium')
     for n in ['index.html', 'meal-rotation-test.html']: run(b, n)
     b.close()

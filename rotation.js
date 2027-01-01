@@ -1238,7 +1238,7 @@ function openHelpModal(){
    [art(appIconSvg.scale),'Scale','Make more or less.'],
    groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Empty day','Take the meal off that day.'],
    ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
-   [heart.firstElementChild,'Favorite',plans?'Have it come around more often.':'Mark the ones you love. Filter can show just those.'],
+   ...(plans?[[heart.firstElementChild,'Favorite','Have it come around more often.']]:[]),
    [art(needsTweakingIconSvg()),'Adjust','Mark it to tweak next time.'],
    [art(appIconSvg.add),'Sides','Add a side to the meal.']];
  const tapMeal=['Tap a meal’s name to open its recipe. Tap the down arrow ',art(appIconSvg.down),' to see these options:'],bottomBar=['The bottom bar','',[...document.querySelectorAll('#mealBottomNav [data-destination]')].map(b=>[b.querySelector('svg').cloneNode(true),...navText[b.dataset.destination]])];
@@ -1284,7 +1284,7 @@ function openHelpModal(){
  ]:[
   ['At the top','',[
    ...live('.master-sort-recipes','Sort','Put the list in another order, like shortest first.'),
-   ...live('.master-filter-groups','Filter','Show only some of your recipes, like favorites or quick ones.'),
+   ...live('.master-filter-groups','Filter',plans?'Show only some of your recipes, like favorites or quick ones.':'Show only some of your recipes, like quick ones or ones you’ve never cooked.'),
    ...live('.master-edit-groups','Edit groups','Add, rename, move or delete a group.'),
    ...live('.master-layout-toggle','More',recipesTab()==='notes'?'Bring back deleted ready-made notes.':recipesTab()==='all'?'Tidy up recipes, and find spice mixes and freezer meals.':'Reorder your groups, tidy up recipes or regroup your meals.')]],
   ['Tabs',[bold('Groups'),' has your recipes in their meal groups. ',bold('All recipes'),' has every recipe in one list that you can sort and filter. ',bold('Kitchen notes'),' has lists you look up while cooking.']],
@@ -1587,5 +1587,5 @@ function setAppPlansMeals(on,days=null){
    clearAllocationMemo();const now=getDisplayedWeekdayMealsForPlan(plan);for(const [day,{main,sides}]of kept)if(!main.meal.temporaryMeal)moveOwnMealRecords(plan,main,now.find(e=>e.day===day&&e.linkedTo==null&&!e.servingParentId&&String(e.meal.id)===String(main.meal.id)),sides)}
   if(on)for(const meal of meals)if(Number(meal.id)>=since&&meal.cat&&!meal.spiceMix&&!meal.leftoversCard&&recipeStatus(meal)==='up-next')setRecipeStatus(meal,'rotation');
  });
- groupsFacets={...groupsFacets,presets:groupsFacets.presets.filter(key=>key!=='rotation'&&key!=='paused')};
+ groupsFacets={...groupsFacets,presets:groupsFacets.presets.filter(key=>key!=='rotation'&&key!=='paused'&&key!=='favorite')};
 }

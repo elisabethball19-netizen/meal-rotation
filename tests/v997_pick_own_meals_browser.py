@@ -121,9 +121,9 @@ def run(b, base, name):
     assert card.locator('[data-recipe-section=rotation],[data-recipe-section=up-next]').count() == 0 and card.locator('.pin-reorder-caption').count() == 1
     rows2 = lambda: card.locator('.master-category-meal').evaluate_all('e=>e.map(x=>x.dataset.mealId)'); assert rows2()[0] == '904' and len(rows2()) == 5, rows2()
     assert card.get_by_label('Add meal', exact=True).count() == 1; shot('11-one-list')
-    card.locator('.master-category-meal[data-meal-id="902"]').locator('button[aria-expanded]').first.click(); p.wait_for_timeout(400); acts = card.locator('.group-inline-actions').inner_text(); assert 'Pause' not in acts and 'Pin' in acts and 'Favorite' in acts, acts; shot('12-row')
+    card.locator('.master-category-meal[data-meal-id="902"]').locator('button[aria-expanded]').first.click(); p.wait_for_timeout(400); acts = card.locator('.group-inline-actions').inner_text(); assert 'Pause' not in acts and 'Pin' in acts and 'avorite' not in acts, acts; shot('12-row')
     card.locator('.group-inline-actions').get_by_text('Pin', exact=True).click(); p.wait_for_timeout(400); assert set(rows2()[:2]) == {'904', '902'} and ev("recipeStatus(meals.find(m=>m.id===902))") == 'rotation', rows2()
-    assert ev("groupFacetPresets().map(x=>x[0]).join()") == 'never,quick,stale,favorite,tweak' and fits()
+    assert ev("groupFacetPresets().map(x=>x[0]).join()") == 'never,quick,stale,tweak' and fits()
     ev("()=>{const m={...JSON.parse(JSON.stringify(meals[0])),id:id++,name:'Added meanwhile',cat:'Quick Pasta'};meals.push(m);setRecipeStatus(m,'up-next');persist()}")
     ev("()=>openMasterCategoryEditMenu('Quick Pasta')"); p.wait_for_timeout(300)
     shot('12b-edit-group'); auto = p.locator('.group-auto-move-option')
@@ -145,7 +145,7 @@ def run(b, base, name):
 
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))); threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
-    b = pw.chromium.launch( args=['--no-sandbox'])
+    b = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
     files = sys.argv[1:] or ['index.html', 'meal-rotation-test.html']
     if files == ['meal-rotation-test.html']: files.insert(0, 'index.html')  # the test page starts from the sample week made there
     for f in files: run(b, f'http://127.0.0.1:{server.server_port}/', f)
