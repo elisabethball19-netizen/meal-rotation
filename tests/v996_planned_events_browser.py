@@ -120,7 +120,7 @@ def run(b, base, name):
     days = {**{f'2027-04-0{n}': {'company': co} for n in range(1, 5)}, '2027-04-10': {'trip': tr}, '2027-04-11': {'trip': tr}}
     ev(f"v=>{store}.setItem('sharedHandoffV1:taskCalendar',v)", json.dumps({'app': 'task-planner', 'version': 1, 'days': days})); was = names()
     openit(); p.locator('.plan-visit').first.click(); assert nf().input_value() == 'Grandma'; field('Apr 12 to 13'); assert nf().input_value() == 'Grandma'  # other dates for the visit keep its name (S461)
-    p.reload(); p.wait_for_timeout(800); openit(); field('Apr 10 to 11'); assert nf().input_value() == 'Lake Tahoe'; field('Apr 4 to 10'); assert nf().input_value() == ''; save(); assert names() == was
+    p.go_back(); p.wait_for_timeout(300); openit(); field('Apr 10 to 11'); assert nf().input_value() == 'Lake Tahoe'; field('Apr 4 to 10'); assert nf().input_value() == ''; save(); assert names() == was
     openit(); field('Apr 1 to 4'); choose('2027-04-01', 'baked ziti'); save(); assert ['Grandma', 'Thu, Apr 1 – Sun, Apr 4'] in [x[:2] for x in cards()]
     assert not errors, errors
     c.close(); print('PASS', name)
