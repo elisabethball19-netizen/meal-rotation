@@ -85,7 +85,7 @@ def run(b, base, name):
     card = p.locator('.moved-food-notice')
     hand(visit('2027-01-08')); seed(); shop(); assert card.count() == 0, 'still on its date'
     hand(visit('2027-02-09')); shop(); assert card.count() == 1, 'moved to next month'
-    assert card.locator('.spice-mix-tip-text').inner_text() == 'Ball family moved to Tue, Feb 9. Take its snacks off your shopping list?', card.inner_text(); p.screenshot(path=str(OUT / f'{short}-moved.png'))
+    assert card.locator('.spice-mix-tip-text').inner_text() == 'Ball family moved to Tue, Feb 9. Take company snacks off your shopping list?', card.inner_text(); p.screenshot(path=str(OUT / f'{short}-moved.png'))
     card.get_by_label('Take the snacks').click(); p.wait_for_timeout(250); assert items() == [('Oreos', 'b1@2027-01-08'), ('Milk', None)] and card.count() == 0, items()
     p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(300); assert len(items()) == 3 and card.count() == 1, 'Undo'
     card.get_by_label('Keep the snacks').click(); p.wait_for_timeout(250); assert len(items()) == 3 and card.count() == 0; shop(); assert card.count() == 0, 'X keeps them, for good'
