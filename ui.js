@@ -9590,7 +9590,7 @@ function openEventMenu(source,{event=null,isNew=false,onDone=()=>{},onUse=()=>{}
    return wrap};
   if(menu.byDay)for(let day=1,n=menuDayCount(menu);day<=n;day++){const mine=list.filter(i=>i.day===day);if(mine.length)for(const item of mine)rows.append(rowFor(day,item));else rows.append(rowFor(day,null))}
   else for(const item of list)rows.append(rowFor(0,item));
-  const none=!menu.items.length&&!(menu.trip.length&&isTrip());use.disabled=none;
+  const none=!menu.items.length&&!(menu.trip.length&&isTrip());use.hidden=none;
  }
  const isTrip=()=>menuIsTrip({...menu,name:name.value}),drawTrip=()=>{tripBox.hidden=!isTrip();draw()};tripBox.append(tripRecipeSection(menu.trip,()=>draw(),{staged:true,days:null,put:()=>{}}));
  name.addEventListener('input',()=>{error.textContent='';drawTrip()});
@@ -9603,7 +9603,7 @@ function openEventMenu(source,{event=null,isNew=false,onDone=()=>{},onUse=()=>{}
  remove.onclick=()=>{changeEventMenus(v=>{v.menus=eventMenus().filter(m=>m.id!==menu.id);if(Array.isArray(v.menuLinks))v.menuLinks=v.menuLinks.filter(l=>l.menu!==menu.id)});d.close();onDone();showServingUndoToast('The menu '+source.name+' is deleted',onDone)};
  use.onclick=()=>{const next=finished();if(!next)return;const today=cookingLocalDate(new Date()),length=next.byDay?Math.max(1,menuDayCount(next)):1;
   openPlanDatePopup({title:'When is '+next.name+'?',value:next.byDay?'':today,valueTo:next.byDay?'':today,range:true,min:today,taken:new Set(mealPlans.flatMap(p=>plannedMealsFor(p.id).map(x=>x.date))),onPick:async(from,to)=>{/* one tap on the first day of a menu by day takes all its days */if(next.byDay&&from===to&&length>1)to=shiftPlanDate(from,Math.min(length,PLAN_SPAN_MAX)-1);if(await useEventMenu(next,from,to,dirty(next)?v=>store(v,next):null)){d.close();onUse()}}})};
- actions.append(save,remove,cancel);form.append(name,byDayRow,rows,add,tripBox,use,error);d.panel.append(form,actions);decoratePreferenceSwitches(byDayRow);drawTrip();return d;
+ actions.append(save,remove,cancel);use.classList.add('event-menu-use');/* S441: first, in sight however long the menu is */form.append(use,name,byDayRow,rows,add,tripBox,error);d.panel.append(form,actions);decoratePreferenceSwitches(byDayRow);drawTrip();return d;
 }
 // 'menu', 'keep', or null when the window is closed.
 function askMenuOrPlanned(title,use,keep){
