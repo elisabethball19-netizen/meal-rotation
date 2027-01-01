@@ -1,5 +1,5 @@
 """S441 (v1196, Elisabeth 2026-12-31 9:17 PM Pacific: 'this list is frozen. I can't scroll'): a long saved menu and the other saved menu windows scroll with a real
-finger drag that starts on a name, an arrow, a gap or a heading. Since O61 (v1203): using a menu and changing one are two windows, and Change meal has the filter. Both app files.
+finger drag that starts on a name, an arrow, a gap or a heading. Since O61 (v1206): using a menu and changing one are two windows, and Change meal has the filter. Both app files.
 Run: python3 tests/v1196_menu_scroll_browser.py (shots in /tmp/v1196)"""
 import json
 import sys
