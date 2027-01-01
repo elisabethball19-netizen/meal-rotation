@@ -1429,8 +1429,8 @@ function migrateAllVersionFlags(){releaseLegacyAutoSuppressions();let changed=fa
 // Saved grocery choices are never rewritten: lines that existed keep their state; only new lines get a suggestion.
 function remapSelectionsAfterContentChange(meal,oldLines=[],dropId=null){
  try{const key='mealRotationSelectedIngredientsV1',sel=JSON.parse(localStorage.getItem(key)||'{}'),lines=(meal.ingredients||[]).map(l=>String(l)),before=new Set(oldLines.map(String)),suggested=new Set(suggestedGroceryLines(meal));let changed=false;
-  for(const copy of mealLinkedCopies(meal)){const prev=sel[String(copy.id)];if(!Array.isArray(prev))continue;const kept=new Set(prev);sel[String(copy.id)]=lines.filter(l=>before.has(l)?kept.has(l):suggested.has(l));changed=true}
-  if(dropId!=null&&Object.hasOwn(sel,String(dropId))){delete sel[String(dropId)];changed=true}if(changed)localStorage.setItem(key,JSON.stringify(sel))}catch(e){}
+  for(const pick of groceryPickKeys(sel,mealLinkedCopies(meal))){const kept=new Set(sel[pick]);sel[pick]=lines.filter(l=>before.has(l)?kept.has(l):suggested.has(l));changed=true}
+  if(dropId!=null)for(const pick of groceryPickKeys(sel,[{id:dropId}])){delete sel[pick];changed=true}if(changed)localStorage.setItem(key,JSON.stringify(sel))}catch(e){}
 }
 function mergeAiReplacement(saved){
  const original=aiFindRecipe(saved?.aiReplacesRecipeId);if(!saved)return false;const mode=saved.aiReplaceMode==='replace'?'replace':'update';delete saved.aiReplacesRecipeId;delete saved.aiReplaceMode;if(!original){persist();return false}

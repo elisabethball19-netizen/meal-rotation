@@ -8,7 +8,7 @@ exec((Path(__file__).parent / 'v760_other_meals_browser.py').read_text().split("
 t.base.HOOK += """window.h765={
  master:on=>{if(on){syncIngredientMaster()}else{(typeof testStorage!=='undefined'?testStorage:localStorage).removeItem('mealRotationIngredientMasterV1')}return ingredientMasterActive()},
  lines:r=>getGroceryContributions(false,groceryPeriod).filter(g=>String(g.mealId)===String(r)&&g.extraMeal).map(g=>g.original),
- ageStamp:()=>{const s=typeof testStorage!=='undefined'?testStorage:localStorage,v=JSON.parse(s.getItem('mealRotationGroceryWeekChoicesV1')||'{}');for(const k of Object.keys(v))v[k]='2000-01-03';s.setItem('mealRotationGroceryWeekChoicesV1',JSON.stringify(v))},
+ ageStamp:()=>{const s=typeof testStorage!=='undefined'?testStorage:localStorage,v=JSON.parse(s.getItem('mealRotationGroceryWeekChoicesV1')||'{}');for(const k of Object.keys(v))v[k]='2000-01-03';s.setItem('mealRotationGroceryWeekChoicesV1',JSON.stringify(v));/* S477: each week's choice has its own key */const c=JSON.parse(s.getItem('mealRotationSelectedIngredientsV1')||'{}');s.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(Object.fromEntries(Object.entries(c).map(([k,x])=>[k.replace(/@\\d{4}-\\d\\d-\\d\\d$/,'@2000-01-03'),x]))))},
  defaultAll:r=>{const m=meals.find(x=>x.id===r);m.groceryDefaultAll=true;const st=typeof testStorage!=='undefined'?testStorage:localStorage,sel=JSON.parse(st.getItem('mealRotationSelectedIngredientsV1')||'{}');delete sel[String(r)];st.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(sel));persist();renderList({readOnly:true})},
  open:()=>document.querySelectorAll('.plan-meal-card.plan-card-expanded').length
 };"""

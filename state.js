@@ -966,9 +966,9 @@ function renameGrocerySourceChecks(meal,from,to){
   if(occurrence[2]===String(meal.id)&&source[1]===oldKey){const key=JSON.stringify([source[0],newKey,source[2]]);groceryOccurrenceChecks.checks[key]=checked;const amount=groceryOccurrenceChecks.quantities?.[id];if(amount)(groceryOccurrenceChecks.quantities??={})[key]={...amount}}
  }
 }
-function uncheckGrocerySourceLines(meal,lines){
+function uncheckGrocerySourceLines(meal,lines,week=null){/* S477: week = only that week's lines */
  const keys=new Set(lines.map(ingredientKey)),ids=new Set(mealLinkedCopies(meal).map(m=>String(m.id)));
- for(const source of getGroceryContributions(true))if(ids.has(String(source.mealId))&&keys.has(ingredientKey(source.original))){groceryOccurrenceChecks.checks[source.id]=false;delete groceryOccurrenceChecks.quantities?.[source.id]}
+ for(const source of getGroceryContributions(true,week?'both':'rotation'))if(ids.has(String(source.mealId))&&(!week||grocerySourceWeek(source)===week)&&keys.has(ingredientKey(source.original))){groceryOccurrenceChecks.checks[source.id]=false;delete groceryOccurrenceChecks.quantities?.[source.id]}
 }
 
 function normalizeRecipeText(value){

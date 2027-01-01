@@ -873,7 +873,7 @@ function applyGroceryRecipeUpdates(updates){
   for(const {at,text} of items){if(!text){skipped++;continue}pairs.push([String(oldLines[at]),text]);next[at]=text}
   assignSharedRecipeFields(meal,{ingredients:next});
   try{const key='mealRotationSelectedIngredientsV1',sel=JSON.parse(localStorage.getItem(key)||'{}');let changed=false;
-   for(const copy of mealLinkedCopies(meal)){const prev=sel[String(copy.id)];if(!Array.isArray(prev))continue;sel[String(copy.id)]=prev.map(l=>{const hit=pairs.find(([o])=>o===String(l));return hit?hit[1]:l});changed=true}
+   for(const pick of groceryPickKeys(sel,mealLinkedCopies(meal))){sel[pick]=sel[pick].map(l=>{const hit=pairs.find(([o])=>o===String(l));return hit?hit[1]:l});changed=true}
    if(changed)localStorage.setItem(key,JSON.stringify(sel))}catch(e){}
  }
  return {updated:[...byMeal.keys()].length,skipped};
@@ -1395,9 +1395,9 @@ function ingredientMasterSavedChoiceGaps(){
  let saved={};try{saved=JSON.parse(localStorage.getItem('mealRotationSelectedIngredientsV1')||'{}')}catch(e){}
  const next=new Map(),added=[];let changed=false;
  for(const meal of ingredientMasterRecipes()){const lines=meal.ingredients.map(String);next.set(String(meal.id),new Set(lines.map(ingredientKey)));const before=ingredientMasterLineSnapshot?.get(String(meal.id));if(!before||meal.spiceMix)continue;
-  const copies=mealLinkedCopies(meal).filter(copy=>Array.isArray(saved[String(copy.id)]));if(!copies.length)continue;const chosen=new Set(grocerySelectionsForMeal(meal,saved).map(ingredientKey));
-  const fresh=lines.filter(line=>!before.has(ingredientKey(line))&&!chosen.has(ingredientKey(line))&&ingredientMasterLineOn(line));if(!fresh.length)continue;
-  for(const copy of copies){const list=saved[String(copy.id)];for(const line of fresh)if(!list.some(item=>ingredientKey(item)===ingredientKey(line)))list.push(line)}changed=true;
+  const picks=groceryPickKeys(saved,mealLinkedCopies(meal));if(!picks.length)continue;const weeks=picks.filter(key=>groceryPickKey(key).week),chosen=new Set(grocerySelectionsForMeal(meal,saved).map(ingredientKey));
+  const fresh=lines.filter(line=>!before.has(ingredientKey(line))&&(!chosen.has(ingredientKey(line))||weeks.some(key=>!saved[key].some(item=>ingredientKey(item)===ingredientKey(line)))/* S477 */)&&ingredientMasterLineOn(line));if(!fresh.length)continue;
+  for(const key of picks){const list=saved[key];for(const line of fresh)if(!list.some(item=>ingredientKey(item)===ingredientKey(line)))list.push(line)}changed=true;
   if(!added.some(item=>item.id===(typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id))))added.push({id:typeof sharedRecipeIdentity==='function'?sharedRecipeIdentity(meal):String(meal.id),meal,lines:fresh})}
  if(changed)try{localStorage.setItem('mealRotationSelectedIngredientsV1',JSON.stringify(saved))}catch(e){return []}
  ingredientMasterLineSnapshot=next;return added;
@@ -1411,7 +1411,7 @@ function showIngredientMasterNote(count,gaps=[]){if(typeof aiToast!=='function')
 function ingredientMasterSelectionDiff(oldStore,newStore,selections){
  const before={};
  for(const [id,list]of Object.entries(selections)){
-  if(!Array.isArray(list))continue;const meal=meals.find(m=>String(m.id)===id);if(!meal||meal.temporaryMeal||!Array.isArray(meal.ingredients))continue;
+  if(!Array.isArray(list))continue;const own=groceryPickKey(id).id,meal=meals.find(m=>String(m.id)===own);if(!meal||meal.temporaryMeal||!Array.isArray(meal.ingredients))continue;
   let next=[...list];
   for(const line of meal.ingredients){const was=ingredientMasterLineOnIn(oldStore,line),now=ingredientMasterLineOnIn(newStore,line);if(was===now)continue;const present=next.some(item=>ingredientKey(item)===ingredientKey(line));if(now&&!present)next.push(String(line));if(!now&&present)next=next.filter(item=>ingredientKey(item)!==ingredientKey(line))}
   if(JSON.stringify(next)!==JSON.stringify(list)){before[id]=list;selections[id]=next}
