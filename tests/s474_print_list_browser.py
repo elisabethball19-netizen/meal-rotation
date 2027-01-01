@@ -1,7 +1,7 @@
-"""S470: Print in the Shopping List's three dots prints only the list. Both app files: the window has this week, next week and both (the week on the page to start with), the stores and
+"""S474: Print in the Shopping List's three dots prints only the list. Both app files: the window has this week, next week and both (the week on the page to start with), the stores and
 the two switches, no layout; one page per store and no meals; what was picked in Print this week (layout, Shopping list off) is kept; nothing left or no store picked says so and
 prints nothing; X and Back print nothing; the printer on Meals still prints the week.
-Run: python3 tests/s470_print_list_browser.py (shots in /tmp/s470)"""
+Run: python3 tests/s474_print_list_browser.py (shots in /tmp/s474)"""
 import json
 import threading
 from functools import partial
@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from s469_print_choices_browser import STORES
 from v1053_print_week_browser import CUT, ROOT, Quiet
-OUT = Path('/tmp/s470'); OUT.mkdir(exist_ok=True)
+OUT = Path('/tmp/s474'); OUT.mkdir(exist_ok=True)
 SAMPLE = {}
 
 
@@ -57,4 +57,4 @@ if __name__ == '__main__':
         b = pw.chromium.launch(executable_path='/usr/bin/chromium')
         for name, width in (('index.html', 360), ('meal-rotation-test.html', 320)): run(b, f'http://127.0.0.1:{server.server_port}/', name, width)
         b.close()
-    print('PASS s470')
+    print('PASS s474')

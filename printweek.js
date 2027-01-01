@@ -46,7 +46,7 @@ function printWeekData(offset,{layout='list',shop=true,storeIds=null,amounts=tru
  return {layout,title:(offset?'Next':'This')+' week’s '+(tabs?'meals':mealPlanTitleNoun().toLowerCase()),range:short(dates[0])+' – '+short(dates[6]),days,withMeals:true,withTasks:false,
   also:[...new Set(plans.flatMap(p=>(offset?nextWeekExtras(p):extraMeals(p)).filter(x=>!x.skipped&&!(x.groupIds&&!x.mealId)).map(extraMealName)))],shop:shop?printShopLists(offset?'next':'current',{storeIds,amounts,forWhat}):[]};
 }
-/* S470 (her yes 2027-01-01): shopOnly = from the Shopping List's three dots, the same window without the meals: the weeks offered there, the stores and the two switches */
+/* S474 (her yes 2027-01-01): shopOnly = from the Shopping List's three dots, the same window without the meals: the weeks offered there, the stores and the two switches */
 function printShopData(period,choice){return {title:'Shopping list',range:groceryWeekDates(period),withTasks:false,shop:printShopLists(period,choice)}}
 function openPrintWeek(shopOnly=false){
  let saved={};try{const v=JSON.parse(localStorage.getItem(PRINT_CHOICES_KEY)||'{}');if(v&&typeof v==='object')saved=v}catch(_){}
