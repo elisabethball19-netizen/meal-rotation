@@ -1,12 +1,12 @@
-"""O60, O61 (Elisabeth 2026-12-31 and 2027-01-01): Regroup your meals, without AI. Both app files: only recipes in rotation count; wider groups than now; it opens with the new groups and one green button;
+"""O60, O65 (Elisabeth 2026-12-31 and 2027-01-01): Regroup your meals, without AI. Both app files: only recipes in rotation count; wider groups than now; it opens with the new groups and one green button;
 one group opened (rename, nights, combine, move a recipe, a new group); Try something different (a group the person wants, fewer, more, cuisine, main ingredient); nothing changes before 'Use these
 groups'; then this week (turns, a skipped and a one-time meal, sides), next week's pick, paused recipes, other groups, mixed sides and group groceries; one Undo and Redo; X and Back;
-someone who picks every meal; few recipes. Run: python3 tests/o61_regroup_browser.py [index.html|meal-rotation-test.html]  (360px shots in /tmp/o61)"""
+someone who picks every meal; few recipes. Run: python3 tests/o65_regroup_browser.py [index.html|meal-rotation-test.html]  (360px shots in /tmp/o65)"""
 import sys, os, json; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
-sb.fixture.HOOK += r'''window.o61={run:code=>eval(code)};'''
-OUT = Path('/tmp/o61'); OUT.mkdir(parents=True, exist_ok=True)
+sb.fixture.HOOK += r'''window.o65={run:code=>eval(code)};'''
+OUT = Path('/tmp/o65'); OUT.mkdir(parents=True, exist_ok=True)
 SEED = r'''(()=>{localStorage.removeItem(REGROUP_WANTS_KEY);const base=JSON.parse(JSON.stringify(meals[0]));let n=9000;const mk=(name,cat,rot)=>({...JSON.parse(JSON.stringify(base)),id:++n,name,cat,rotation:!!rot,recipeStatus:rot?'rotation':'up-next',labels:[],ingredients:[/bean|minestrone|veg/i.test(name)?'1 can beans':/beef|burger|meat|pot roast/i.test(name)?'1 lb beef':'1 lb chicken',...Array(9).fill(0).map((_,i)=>'1 tsp spice '+i)],instructions:[{type:'step',text:/Pot roast|Pulled/.test(name)?'Cook it in the slow cooker.':'Cook it.'}],prep:20,cook:/Skillet/.test(name)?5:40,total:/Skillet/.test(name)?25:60,marinate:'',linkGroup:'',linkedMealIds:[],serveWithEntriesV1:[],simpleSides:[],makeAheadTasks:[]});
 const on={Tacos:['Fish tacos','Carne asada','Chicken tinga tacos'],Soup:['Chicken noodle soup','Minestrone','Potato leek soup','Chicken and wild rice soup'],Easy:['Pot roast','Pulled pork sandwiches','Skillet ham and potatoes','Skillet sausage and peppers with onions for the whole hungry family','Cuban roast pork','Meatloaf','Spaghetti with meat sauce'],'Serve with rice':['Teriyaki chicken','Beef and broccoli','Red curry with chicken','Chickpea curry','Arroz con pollo','Ginger chicken stir-fry'],Grill:['Burgers','Peruvian chicken skewers','Grilled pork chops'],Pasta:['Lemon linguine','Baked ziti'],Sides:['Green beans'],Breakfast:['Pancakes']};
 const off={Tacos:['Old beef tacos'],Soup:['Old tomato soup'],Easy:['Old chicken and dumplings','Old pizza'],Asian:['Old pho bowls','Old bulgogi'],Breakfast:['Old waffles']};
@@ -22,7 +22,7 @@ NEXT = "previewNextWeekPlans().find(x=>x.plan.id===activePlanId).entries.filter(
 
 def run(b, name):
     c, p, errors, _ = sb.open_page(b, name, 360, 740); wait = p.wait_for_timeout
-    ev = lambda code: p.evaluate('c=>o61.run(c)', code.replace('localStorage', 'testStorage') if 'test' in name else code)
+    ev = lambda code: p.evaluate('c=>o65.run(c)', code.replace('localStorage', 'testStorage') if 'test' in name else code)
     shot = lambda label: p.screenshot(path=str(OUT / (name.split('.')[0] + '-' + label + '.png')))
     dlg = lambda label: p.locator('[role=dialog][aria-label="%s"]' % label)
     names = lambda g, s='': ev("meals.filter(m=>m.cat===%s%s).map(m=>m.name).sort()" % (json.dumps(g), "&&recipeStatus(m)===" + json.dumps(s) if s else ''))

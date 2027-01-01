@@ -4437,7 +4437,7 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .help-again-lit{border-radius:10px;animation:help-again-lit 4.5s ease-out}@keyframes help-again-lit{0%,85%{box-shadow:0 0 0 2px #8caaca inset;background-color:#e7f0fa}100%{box-shadow:0 0 0 2px transparent inset}}
 @media (max-height:700px){.page-video-foot{flex-flow:row wrap;justify-content:center;gap:4px 0;bottom:calc(3% + env(safe-area-inset-bottom,0px))}.page-video-dialog .page-video-foot .page-video-again{padding:0 9px;font-size:15px;white-space:nowrap}.page-video-foot::before{content:'';order:1;flex-basis:100%}.page-video-foot .page-video-again{order:2}}
 
-/* O60, O61: Regroup your meals */
+/* O60, O65: Regroup your meals */
 .regroup-dialog>div{position:relative;display:flex;flex-direction:column}.regroup-dialog [hidden]{display:none!important}.regroup-dialog>div>strong{padding-right:40px;overflow-wrap:anywhere}
 .regroup-dialog .regroup-close{position:absolute;top:10px;right:10px;width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;display:grid;place-items:center}
 .regroup-intro{margin:8px 0 0;font-size:16px;line-height:1.4}.regroup-note{margin:10px 0 0;font-size:14px;line-height:1.4}
@@ -17392,7 +17392,7 @@ function regroupMutation(set){
  const was=new Set(removed);cats=cats.filter(c=>!was.has(c));pinnedCats=pinnedCats.filter(c=>!was.has(c));expandedCats=expandedCats.filter(c=>!was.has(c));for(const p of mealPlans){if(Array.isArray(p.pinnedDisplayOrder))p.pinnedDisplayOrder=p.pinnedDisplayOrder.filter(c=>!was.has(c));if(p.pinnedCats)p.pinnedCats=p.pinnedCats.filter(c=>!was.has(c))}
  if(was.has(active)||!cats.includes(active))active=cats[0]||'';saveTopCounts();saveCategoryColors();saveWeekdayCategories();saveWeekdayMealOverrides();editId=null;menuCat=null;persist();saveActiveMealPlan();
 }
-/* ---- the windows (O61, Elisabeth 2027-01-01: "I don't know what to do with it or where to go"): the finished groups first, one green button, words on every button, wishes behind 'Try something different' */
+/* ---- the windows (O65, Elisabeth 2027-01-01: "I don't know what to do with it or where to go"): the finished groups first, one green button, words on every button, wishes behind 'Try something different' */
 function regroupWindow(title,text=''){
  const d=recipeBulkDialog(title,null,true);d.overlay.classList.add('regroup-dialog');const x=document.createElement('button');x.type='button';x.className='iconbtn regroup-close';setIconButton(x,'cancel','Close');x.onclick=()=>d.close();d.panel.append(x);
  const intro=document.createElement('p');intro.className='regroup-intro';intro.textContent=text;intro.hidden=!text;d.panel.append(intro);d.intro=intro;d.heading=d.panel.querySelector('strong');return d;

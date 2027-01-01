@@ -3947,7 +3947,7 @@ function regroupMutation(set){
  const was=new Set(removed);cats=cats.filter(c=>!was.has(c));pinnedCats=pinnedCats.filter(c=>!was.has(c));expandedCats=expandedCats.filter(c=>!was.has(c));for(const p of mealPlans){if(Array.isArray(p.pinnedDisplayOrder))p.pinnedDisplayOrder=p.pinnedDisplayOrder.filter(c=>!was.has(c));if(p.pinnedCats)p.pinnedCats=p.pinnedCats.filter(c=>!was.has(c))}
  if(was.has(active)||!cats.includes(active))active=cats[0]||'';saveTopCounts();saveCategoryColors();saveWeekdayCategories();saveWeekdayMealOverrides();editId=null;menuCat=null;persist();saveActiveMealPlan();
 }
-/* ---- the windows (O61, Elisabeth 2027-01-01: "I don't know what to do with it or where to go"): the finished groups first, one green button, words on every button, wishes behind 'Try something different' */
+/* ---- the windows (O65, Elisabeth 2027-01-01: "I don't know what to do with it or where to go"): the finished groups first, one green button, words on every button, wishes behind 'Try something different' */
 function regroupWindow(title,text=''){
  const d=recipeBulkDialog(title,null,true);d.overlay.classList.add('regroup-dialog');const x=document.createElement('button');x.type='button';x.className='iconbtn regroup-close';setIconButton(x,'cancel','Close');x.onclick=()=>d.close();d.panel.append(x);
  const intro=document.createElement('p');intro.className='regroup-intro';intro.textContent=text;intro.hidden=!text;d.panel.append(intro);d.intro=intro;d.heading=d.panel.querySelector('strong');return d;
