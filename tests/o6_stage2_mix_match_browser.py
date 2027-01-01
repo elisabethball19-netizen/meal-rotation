@@ -51,7 +51,7 @@ def run(browser, name):
          'instructions': STEP('Brown the turkey with the chili powder, cumin, garlic powder, smoked paprika and salt.')})
     add({'name': 'Veggie Tacos', 'ingredients': ['1 lb squash', '2 tsp chili powder', '2 tsp cumin', '1 tsp garlic powder', '1 tsp smoked paprika', '1 tsp salt'],
          'instructions': STEP('Roast the squash with the chili powder, cumin, garlic powder, smoked paprika and salt.')})
-    ev("mixT.saveRaw('Shrimp Tacos','Shrimp Taco Mix')")
+    ev("mixT.saveRaw('Shrimp Tacos','Shrimp Taco Mix')"); ev('mixT.made()')  # S458
     assert ev(f"mm.match({LONG!r})") == ['Shrimp Taco Mix', '¼ tsp cayenne pepper'], ev(f"mm.match({LONG!r})")
     for n in ['Beef Bowls', 'Pork Tacos', 'Chicken Tacos']:
         assert ev(f"mm.match({n!r})") is None, n
@@ -74,7 +74,7 @@ def run(browser, name):
     assert ev('mm.mixes()') == ['Taco Mix'], ev('mm.mixes()')
     fold = p.locator('#recipeViewer .spice-mix-fold')
     assert fold.count() == 1 and fold.locator('.spice-mix-head').inner_text() == '2½ tbsp Taco Mix', fold.inner_text()
-    assert fold.locator('.spice-mix-lines li').count() == 5 and 'cayenne' not in fold.inner_text()
+    assert fold.locator('.spice-mix-lines .cooking-item').count() == 5 and 'cayenne' not in fold.inner_text()
     assert 'cayenne pepper' in p.locator('#recipeViewer .recipe-viewer-ingredients').first.inner_text(), 'the extra spice stays a line'
     assert p.locator('#recipeViewer .spice-mix-tip').count() == 0
     # v795: the step calls for the mix (display only)

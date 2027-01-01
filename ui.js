@@ -10281,9 +10281,21 @@ function spiceMixRecordUse(meal,date,multiplier,occurrence=''){
   const tsp=spiceMixRecipeTsp(real,mix)*multiplier;if(!(tsp>0))continue;
   mix.spiceMix={...mix.spiceMix,stock:{...s,uses:[...uses,{r,d:date,o:occurrence,tsp}]}}}
 }
+/* S458 (Elisabeth 2027-01-01): a recipe uses a mix only while the mix is marked as made, which is the jar itself (spiceMix.stock). Every other mix counts as not made, and its recipes show their own spices. */
+function spiceMixIsMade(mix){return !!mix?.spiceMix?.stock}
+function spiceMixJar(mix,multiplier,made=cookingLocalDate(new Date())){const tsp=spiceMixLinesTsp(spiceMixLines(mix))*multiplier;return tsp>0?{made,tsp,uses:[]}:{made,tsp:0,uses:[],unknown:true}/* no amounts to add up: made, without a guess at what is left */}
 function spiceMixMade(mix,multiplier){
- const tsp=spiceMixLinesTsp(spiceMixLines(mix))*multiplier;if(!(tsp>0))return false;const before=captureState();
- mix.spiceMix={...mix.spiceMix,buyAsked:true,stock:{made:cookingLocalDate(new Date()),tsp,uses:[]}};snapshot(before);persist();return true;
+ const before=captureState();mix.spiceMix={...mix.spiceMix,buyAsked:true,stock:spiceMixJar(mix,multiplier)};snapshot(before);persist();
+}
+function spiceMixNotMade(mix){const s=mix.spiceMix.stock,before=captureState(),next={...mix.spiceMix};delete next.stock;mix.spiceMix=next;snapshot(before);persist();
+ return !!s&&(s.made!==cookingLocalDate(new Date())||(s.uses||[]).length>0)}/* true: a jar with a history went, so an Undo is offered */
+/* The check box: at the bottom of a mix (where), and by the mix's name in a recipe */
+function spiceMixMadeLine(mix,multiplier,where='mix'){
+ const row=document.createElement('div'),label=document.createElement('label'),box=document.createElement('input'),words=document.createElement('span'),on=spiceMixIsMade(mix),name=mix.name||'the mix';
+ row.className='cook-done-line spice-mix-made-line'+(where==='recipe'?' in-recipe':'');label.className='spice-mix-made-pick';box.type='checkbox';box.checked=on;
+ words.textContent=on?name+' is made':where==='recipe'?'Mark '+name+' as made':'Mark as made';box.setAttribute('aria-label',on?name+' is made':'Mark '+name+' as made');
+ box.onchange=()=>{const now=box.checked;let gone=false;if(now)spiceMixMade(mix,multiplier);else gone=spiceMixNotMade(mix);renderRecipeViewer();if(gone)showServingUndoToast(name+' is marked as not made.',()=>renderRecipeViewer())};
+ label.append(box,on&&where==='mix'&&spiceMixStockStatus(mix)||words)/* the date and what is left are links inside the line */;row.append(label);return row;
 }
 // This week's planned meals that use the mix and are not yet counted as cooked.
 function spiceMixPlannedTsp(mix){
@@ -10329,20 +10341,27 @@ function appendSpiceMixNotices(rows,refresh){
   if(section){(after.get(section)||section).after(box);after.set(section,box)}else top.push(box)}
  rows.prepend(...top);
 }
-// v801 (S135/S137/S138): 'Made it' sits under the ingredients, its status in Notes, and the note's (i) on the Ingredients line.
-function spiceMixStockBlock(mix,multiplier){
+// S458: 'Mark as made' stands at the bottom of a mix with the date and what is left; the note's (i) stays on the Ingredients line.
+function spiceMixStockBlock(){
  const box=document.createElement('div');box.className='spice-mix-stock';
- const made=document.createElement('button');made.type='button';made.className='tidy-set-btn spice-mix-made';made.textContent='Made it';
- made.onclick=()=>{if(!spiceMixMade(mix,multiplier))return;renderRecipeViewer();showServingUndoToast('Saved: you made '+mix.name+'.',()=>renderRecipeViewer())};
- const note=document.createElement('p');note.className='spice-mix-made-note muted';note.textContent='Tap Made it when you fill the jar. The app then tracks how much is left and asks on your shopping list when it runs low.';
- box.append(made,note);return {box,note};
+ const note=document.createElement('p');note.className='spice-mix-made-note muted';note.textContent='When you fill the jar, check Mark as made at the bottom. Until then your recipes keep their regular spices. After that they use the mix, and your shopping list asks when it runs low.';
+ box.append(note);return {box,note};
+}
+function spiceMixMadeBlock(v,mix,multiplier){
+ const block=document.createElement('div');block.className='spice-mix-made-block';const found=typeof viewedCookPick==='function'?viewedCookPick(v,mix):null;
+ /* opened from the task in Smorgas Chored: its own line does the same, so only one shows, unless the two say different things */
+ if(!found||cookPickDone(found.turn,found.pick)!==spiceMixIsMade(mix))block.append(spiceMixMadeLine(mix,multiplier));
+ else{const status=spiceMixStockStatus(mix);if(status)block.append(status)}
+ if(spiceMixIsMade(mix)&&cookMixStock(mix).state==='low'){const again=document.createElement('button');again.type='button';again.className='tidy-set-btn spice-mix-again';again.textContent='Made a new batch';
+  again.onclick=()=>{spiceMixMade(mix,multiplier);renderRecipeViewer();showServingUndoToast('Saved: a new batch of '+mix.name+'.',()=>renderRecipeViewer())};block.append(again)}
+ return block;
 }
 function spiceMixStockStatus(mix){
  const s=mix.spiceMix?.stock;if(!s)return null;const left=spiceMixLeftTsp(mix),p=document.createElement('p');p.className='spice-mix-stock-status';
  /* v802 (S141/S143): underlined like a Last cooked date; tap to change */
  const link=(text,label,run,cls)=>{const b=document.createElement('button');b.type='button';b.className='spice-mix-stock-link '+cls;b.textContent=text;b.setAttribute('aria-label',label+': '+text);b.onclick=run;return b};
- p.append('Made ',link(new Date(s.made+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}),'Change the made date',()=>openSpiceMixMadeDate(mix),'spice-mix-made-edit'),' · ',
-  ...(left>0?['about ',link(spiceMixAmountText(left),'Change the amount left',()=>openSpiceMixLeft(mix),'spice-mix-left-edit'),' left']:[link('none','Change the amount left',()=>openSpiceMixLeft(mix),'spice-mix-left-edit'),' left']));return p;
+ p.append('Made on ',link(new Date(s.made+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}),'Change the made date',()=>openSpiceMixMadeDate(mix),'spice-mix-made-edit'),
+  ...(s.unknown?[]:left>0?[' · about ',link(spiceMixAmountText(left),'Change the amount left',()=>openSpiceMixLeft(mix),'spice-mix-left-edit'),' left']:[' · ',link('none','Change the amount left',()=>openSpiceMixLeft(mix),'spice-mix-left-edit'),' left']));return p;
 }
 function openSpiceMixLeft(mix){
  const s=mix.spiceMix?.stock;if(!s)return;const d=recipeBulkDialog('Amount left');
@@ -10351,7 +10370,7 @@ function openSpiceMixLeft(mix){
  field.oninput=()=>field.setCustomValidity('');
  ok.onclick=()=>{const text=field.value.trim(),q=parseRecipeQuantity(text+' x'),m=q&&q.rest.match(/^([a-z]+)\.?\s+x$/i),per=m&&SPICE_MIX_UNITS[m[1].toLowerCase()],tsp=/^(?:0|none)$/i.test(text)?0:per?q.lo*per:null;
   if(tsp===null){field.setCustomValidity('Enter an amount with tsp, tbsp or cup.');field.reportValidity();return}
-  if(text!==(spiceMixAmountText(spiceMixLeftTsp(mix))||'0')){const before=captureState();mix.spiceMix={...mix.spiceMix,stock:{...s,tsp:tsp+spiceMixValidUses(mix).reduce((a,u)=>a+u.tsp,0),lowAsked:false}};snapshot(before);persist()}d.close();renderRecipeViewer()};
+  if(text!==(spiceMixAmountText(spiceMixLeftTsp(mix))||'0')){const before=captureState();mix.spiceMix={...mix.spiceMix,stock:{...s,unknown:undefined,tsp:tsp+spiceMixValidUses(mix).reduce((a,u)=>a+u.tsp,0),lowAsked:false}};snapshot(before);persist()}d.close();renderRecipeViewer()};
  no.onclick=()=>d.close();actions.append(ok,no);d.panel.append(field,actions);
 }
 function openSpiceMixMadeDate(mix){
@@ -10370,20 +10389,22 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
   minus.onclick=()=>setViewedRecipeScale(Math.max(1,n-1),{remember:true});plus.onclick=()=>setViewedRecipeScale(Math.min(99,n+1),{remember:true});
   row.append(lead,minus,count,plus,tail);const total=spiceMixAmountText(spiceMixLinesTsp(Array.isArray(meal.ingredients)?meal.ingredients:[])*multiplier);
   const sum=document.createElement('p');sum.className='spice-mix-total';sum.textContent=total?'About '+total+' in all':'';before.append(row,sum);
-  const stock=spiceMixStockBlock(realMeal,multiplier);after=stock.box;headSlot=document.createElement('span');headSlot.className='spice-mix-head-slot';
-  headReady=()=>dismissibleTip(headSlot.parentElement,stock.note,'spice-mix-made-it');status=spiceMixStockStatus(realMeal);
+  const stock=spiceMixStockBlock();after=stock.box;headSlot=document.createElement('span');headSlot.className='spice-mix-head-slot';
+  headReady=()=>dismissibleTip(headSlot.parentElement,stock.note,'spice-mix-mark-made');status=spiceMixMadeBlock(v,realMeal,multiplier);
 
   }
  const otherVersion=typeof viewingOtherVersion==='function'&&viewingOtherVersion(realMeal);/* v803 (S145): a saved mix shows in any version whose spices match; new mixes and offers only from the default */
- const fold=spiceMixFold(realMeal,items);
+ const linked=spiceMixFold(realMeal,items),fold=linked&&spiceMixIsMade(linked.mix)?linked:null;/* S458: not made yet = the recipe's own spices, with one small line under the ingredients */
+ if(linked&&!fold){after=spiceMixMadeLine(linked.mix,recipeDefaultMultiplier(linked.mix.id),'recipe');headReady=()=>{}}
  let tip=null;
- const useMatch=!otherVersion&&!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixUseDismissed().has(sharedRecipeIdentity(realMeal))?spiceMixMatch(realMeal):null;
- if(useMatch){/* v794 (O6 stage 2): a saved mix fits this recipe: offer it (same slim tip as Make mix) */const mix=useMatch.mix,amt=spiceMixAmountText(useMatch.tsp*multiplier);
+ const useMatch=!otherVersion&&!linked&&!v.context&&!realMeal.spiceMix&&!spiceMixUseDismissed().has(sharedRecipeIdentity(realMeal))?spiceMixMatch(realMeal):null;
+ if(useMatch&&!spiceMixIsMade(useMatch.mix)){/* S458: a mix that isn't made is not offered; the three dots still can */}
+ else if(useMatch){/* v794 (O6 stage 2): a saved mix fits this recipe: offer it (same slim tip as Make mix) */const mix=useMatch.mix,amt=spiceMixAmountText(useMatch.tsp*multiplier);
   top=document.createElement('div');top.className='spice-mix-tip spice-mix-use-tip';const p=document.createElement('span');p.className='spice-mix-tip-text';p.textContent='Use '+mix.name+(amt?' (about '+amt+')':'')+(useMatch.extra?' plus the '+spiceMixShortName(useMatch.extra):'')+'?';
   const use=document.createElement('button');use.type='button';use.className='tidy-set-btn spice-mix-make spice-mix-use';use.textContent='Use';use.onclick=()=>{let offer=false;try{offer=useSpiceMix(realMeal,mix)}catch(e){showAppMessage('The mix could not be used: '+e.message);return}renderRecipeViewer();if(offer)offerSpiceMixRename(mix);else aiToast('Using '+mix.name+'.')};
   const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close: don’t use '+mix.name+' here');x.onclick=()=>{const all=spiceMixUseDismissed();all.add(sharedRecipeIdentity(realMeal));try{localStorage.setItem(SPICE_MIX_USE_DISMISS_KEY,JSON.stringify([...all]))}catch(e){}top.remove()};
   const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(use,x);top.append(p,acts)}
- else if(!otherVersion&&!fold&&!v.context&&!realMeal.spiceMix&&!spiceMixTipDone()&&!spiceMixDismissed().has(sharedRecipeIdentity(realMeal))){const cand=spiceMixCandidate(realMeal);if(cand){tip=cand;
+ else if(!otherVersion&&!linked&&!v.context&&!realMeal.spiceMix&&!spiceMixTipDone()&&!spiceMixDismissed().has(sharedRecipeIdentity(realMeal))){const cand=spiceMixCandidate(realMeal);if(cand){tip=cand;
   top=document.createElement('div');top.className='spice-mix-tip';const p=document.createElement('span');p.className='spice-mix-tip-text';p.textContent='Mix these spices ahead? Save them as a bulk mix.';
   const make=document.createElement('button');make.type='button';make.className='tidy-set-btn spice-mix-make';make.textContent='Make mix';make.onclick=()=>{finishSpiceMixTip();const el=top;openSpiceMixReview([cand]);el.remove()};
   const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close spice mix tip');x.onclick=()=>{finishSpiceMixTip();top.remove()};
@@ -10397,6 +10418,7 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
    const chev=document.createElement('button');chev.type='button';chev.className='iconbtn right-chevron spice-mix-chevron';setIconButton(chev,'down','Show the spices in '+mix.name);chev.classList.add('right-chevron');chev.setAttribute('aria-expanded',String(open));
    const sub=document.createElement('ul');sub.className='recipe-viewer-ingredients spice-mix-lines';sub.hidden=!open;
    for(const i of fold.items){const s=document.createElement('li');s.append(tapItem(i,'ingredients'));sub.append(s)}
+   {const s=document.createElement('li');s.append(spiceMixMadeLine(mix,recipeDefaultMultiplier(mix.id),'recipe'));sub.append(s)}/* S458: run out? back to the regular spices */
    const label=()=>chev.setAttribute('aria-label',(sub.hidden?'Show':'Hide')+' the spices in '+mix.name);label();
    chev.onclick=()=>{const now=sub.hidden;sub.hidden=!now;chev.setAttribute('aria-expanded',String(now));label();const all=spiceMixOpenState();if(now)all[key]=true;else delete all[key];try{localStorage.setItem(SPICE_MIX_OPEN_KEY,JSON.stringify(all))}catch(e){}};
    head.append(main,go,chev);li.append(head,sub);ul.append(li);return true}

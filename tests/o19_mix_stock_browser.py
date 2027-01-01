@@ -65,17 +65,17 @@ def run(browser, name):
 
     # Made it: date + amount for the batches shown, closable note, Undo
     ev("mixT.open('Shrimp Taco Mix')"); p.wait_for_timeout(700)
-    block = p.locator('#recipeViewer .spice-mix-stock')
-    assert block.locator('.spice-mix-made-note').is_visible()
+    block = p.locator('#recipeViewer .spice-mix-made-pick input')  # S458: the check box at the bottom
+    assert p.locator('#recipeViewer .spice-mix-made-note').is_visible()
     shot('3-before-made')
-    block.get_by_role('button', name='Made it').click(); p.wait_for_timeout(500)
+    block.click(); p.wait_for_timeout(500)
     info = ev('ms.info()')
     assert info['stock']['tsp'] == 24 and info['left'] == 24, info  # 3 tsp x 8 batches
     assert 'about ½ cup left' in p.locator('#recipeViewer .spice-mix-stock-status').inner_text()
     shot('4-made')
-    p.locator('.serving-undo-toast .toast-undo').click(); p.wait_for_timeout(500)
+    block.click(); p.wait_for_timeout(500)
     assert ev('ms.info()')['stock'] is None
-    p.locator('#recipeViewer .spice-mix-made').click(); p.wait_for_timeout(500)
+    block.click(); p.wait_for_timeout(500)
     p.locator('#recipeViewer .spice-mix-made-note .tip-x').click(); p.wait_for_timeout(200)
     assert not p.locator('#recipeViewer .spice-mix-made-note').is_visible()
     p.locator('#recipeViewer .spice-mix-left-edit').click(); p.wait_for_timeout(300)

@@ -25,6 +25,7 @@ sb.fixture.HOOK += r'''window.mixT={review:()=>openSpiceMixReview(),
  close:()=>{if(recipeViewer)closeRecipeViewer()},
  groups:()=>{showTop=false;groceryTabActive=false;aiTabActive=false;allMealsActive=false;render()},
  info:l=>spiceMixLineInfo(l),
+ made:()=>{for(const m of meals)if(m.spiceMix&&!m.spiceMix.stock)m.spiceMix.stock=spiceMixJar(m,8);persist()},/* S458: recipes use a mix once it's made */
  saveRaw:(n,name)=>saveSpiceMixes([{cand:spiceMixCandidate(meals.find(m=>m.name===n)),name}]),
  addTo:g=>addRecipeToGroup(g),
  addPepper:()=>{const m=meals.find(x=>x.name==='Shrimp Taco Mix');m.ingredients=[...m.ingredients,'¼ tsp black pepper'];const src=meals.find(x=>x.name==='Shrimp Tacos');src.ingredients=[...src.ingredients,'¼ tsp black pepper'];persist()},
@@ -138,7 +139,8 @@ def run(browser, name):
     assert d.locator('.spice-mix-card').count() == 1 and 'Saved' not in d.inner_text() and 'Shrimp' not in d.inner_text(), d.inner_text()
     d.get_by_label('Close Find spice mixes').click(); p.wait_for_timeout(300)
     assert p.locator('.spice-mix-dialog').count() == 0
-    # Source recipe: one folded row, closed by default
+    # Source recipe: one folded row, closed by default (once the mix is made, S458)
+    ev('mixT.made()')
     ev("mixT.open('Shrimp Tacos')"); p.wait_for_timeout(600)
     v = p.locator('#recipeViewer')
     fold = v.locator('.spice-mix-fold')
@@ -207,6 +209,8 @@ def run(browser, name):
     assert d.count() == 1 and d.locator('.spice-mix-card').count() == 1 and d.locator('.spice-mix-tick').is_checked() and d.locator('.spice-mix-not').count() == 0
     d.get_by_label('Save ticked mixes').click(); p.wait_for_timeout(500)
     assert ev("mixT.count('Chicken Shawarma Mix')") == 1
+    assert p.locator('#recipeViewer .spice-mix-fold').count() == 0 and p.locator('#recipeViewer .spice-mix-tip').count() == 0
+    p.locator('#recipeViewer .spice-mix-made-pick input').click(); p.wait_for_timeout(400)  # S458
     assert p.locator('#recipeViewer .spice-mix-fold').count() == 1 and p.locator('#recipeViewer .spice-mix-tip').count() == 0
     ev('mixT.close()'); p.wait_for_timeout(300)
     # tip never returns once used

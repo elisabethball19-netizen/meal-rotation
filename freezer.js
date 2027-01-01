@@ -105,7 +105,7 @@ function readCookPicks(){try{const h=JSON.parse(localStorage.getItem(COOK_PICKS_
 function cookPickRecipe(id){return meals.find(m=>String(m.id)===String(id)&&!m._scheduledEditorDraft&&!m.deletedRecipe)||null}
 function cookPickDone(turn,pick,tasks=cookTasks()){const own=tasks.ticks[turn.id+'|'+pick.id];return own&&own.at>=pick.at?own.done===true:pick.done}
 function cookMixStock(mix){
- if(!mix.spiceMix?.stock)return {state:'new',line:''};const left=spiceMixLeftTsp(mix),one=spiceMixOneUseTsp(mix),low=left<=0||one>0&&left-spiceMixPlannedTsp(mix)<one-.001;
+ if(!mix.spiceMix?.stock)return {state:'new',line:''};const left=spiceMixLeftTsp(mix),one=spiceMixOneUseTsp(mix),low=!mix.spiceMix.stock.unknown&&(left<=0||one>0&&left-spiceMixPlannedTsp(mix)<one-.001);
  return low?{state:'low',line:left>0?'About '+spiceMixAmountText(left)+' left':'None left'}:{state:'ok',line:'Made '+new Date(mix.spiceMix.stock.made+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 }
 /* A recipe's minutes as a whole number, or null when it has none. */
@@ -127,8 +127,8 @@ function settleCookMixes(){try{
  if(typeof mealPersistence!=='undefined'&&mealPersistence.paused||editId!==null)return false;const turns=readCookPicks().filter(t=>t.kind==='mixes');if(!turns.length)return false;
  const tasks=cookTasks();let changed=false;
  for(const turn of turns)for(const pick of turn.picks){const key=turn.id+'|'+pick.id,mix=cookPickRecipe(pick.id),made=tasks.made[key],done=cookPickDone(turn,pick,tasks);if(!mix?.spiceMix||done===!!made)continue;
-  if(done){const at=tasks.ticks[key]?.at>pick.at?tasks.ticks[key].at:pick.at,day=cookingLocalDate(at?new Date(at):new Date()),tsp=spiceMixLinesTsp(spiceMixLines(mix))*recipeDefaultMultiplier(mix.id);
-   if(!(tsp>0))continue;const prev=JSON.parse(JSON.stringify(mix.spiceMix));if(!(prev.stock?.made>day))mix.spiceMix={...mix.spiceMix,buyAsked:true,stock:{made:day,tsp,uses:[]}};tasks.made[key]={day,prev}}
+  if(done){const at=tasks.ticks[key]?.at>pick.at?tasks.ticks[key].at:pick.at,day=cookingLocalDate(at?new Date(at):new Date());
+   const prev=JSON.parse(JSON.stringify(mix.spiceMix));if(!(prev.stock?.made>day))mix.spiceMix={...mix.spiceMix,buyAsked:true,stock:spiceMixJar(mix,recipeDefaultMultiplier(mix.id),day)};tasks.made[key]={day,prev}}
   else{const s=mix.spiceMix.stock;if(s&&s.made===made.day&&!(s.uses||[]).length){const {stock,buyAsked}=made.prev||{};const next={...mix.spiceMix};if(stock)next.stock=stock;else delete next.stock;if(buyAsked)next.buyAsked=true;else delete next.buyAsked;mix.spiceMix=next}delete tasks.made[key]}
   changed=true}
  if(!changed)return false;saveCookTasks(tasks);persist();return true}catch(e){return false}}
