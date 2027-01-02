@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         assert btn.count() == 1 and btn.get_attribute('aria-label') == 'Scale' and 'Scale' in btn.inner_text(), 'Scale button in the open row'
         # position: Scale sits beside Schedule, same row, right column (week card: Change meal | Scale)
         pos = r.evaluate('r=>{const q=l=>r.querySelector(`.group-inline-actions button[aria-label="${l}"]`).getBoundingClientRect();return {s:q("Schedule meal"),c:q("Scale"),p:r.querySelector(".group-inline-actions button.recipe-section-move").getBoundingClientRect()}}')
-        assert abs(pos['p']['top'] - pos['c']['top']) < 2 and pos['c']['left'] > pos['p']['left'] + 20, pos  # S497: Scale beside Pause
+        assert abs(pos['p']['top'] - pos['c']['top']) < 2 and pos['c']['left'] > pos['p']['left'] + 20, pos  # S499: Scale beside Pause
         assert pos['s']['top'] > pos['c']['top'] + 20 and abs(pos['p']['left'] - pos['s']['left']) < 2, 'Schedule stays under Pause'
         before = p.evaluate('h825.mult()'); assert len(before) == 2 and all(x['m'] == 1 for x in before), before
         h0 = p.evaluate('h825.hist()'); d0 = p.evaluate('h825.defs()')
