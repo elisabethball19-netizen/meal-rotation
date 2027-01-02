@@ -1,5 +1,5 @@
-"""S496 (was S488, S491): the order of the buttons as seen on screen, on a meal card, its side, an Other meal and a recipe row on Recipes, with labels and
-with icons only, Ask AI on and off. No Change side. Run: python3 tests/s496_button_order_browser.py (shots in /tmp/s488)"""
+"""S497 (was S488, S491): the order of the buttons as seen on screen, on a meal card, its side, an Other meal and a recipe row on Recipes, with labels and
+with icons only, Ask AI on and off. No Change side. Run: python3 tests/s497_button_order_browser.py (shots in /tmp/s488)"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))

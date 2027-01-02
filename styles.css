@@ -3637,7 +3637,7 @@ body.hide-action-labels .inline-side-body .side-action-grid{grid-template-column
 body.hide-action-labels .inline-side-body .side-action-grid>button{width:100%!important;min-width:0!important;justify-self:stretch!important;}
 .plan-meal-card .week-name-tail{white-space:nowrap}.plan-meal-card .mealname .week-name-needs{display:inline-flex!important;vertical-align:middle;margin:-4px 0 -4px 4px!important;width:24px;min-width:24px;height:24px;min-height:24px;padding:4px!important;align-self:auto!important}
 
-/* S496 (Elisabeth's marked pictures 2027-01-01): one order for every row of card buttons, labels on or off. The right column is Groceries, Scale, Adjust, Favorite;
+/* S497 (Elisabeth's marked pictures 2027-01-01): one order for every row of card buttons, labels on or off. The right column is Groceries, Scale, Adjust, Favorite;
    the left one Edit, then taking it off (Empty day, Skip, Pause), then Change meal or Schedule, then Ask AI. A side: Edit, Groceries / Skip side, Scale / Ask AI, Adjust. An Other meal has Pin in Change meal's place */
 body .shared-meal-action-grid.shared-meal-action-grid>button{order:9}
 body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Edit recipe"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Edit meal"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Edit side"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Rename"]{order:1}

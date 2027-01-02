@@ -391,7 +391,7 @@ function renderServingDraft(host,session,refresh){
     const skip=!onceParent&&(side.type==='fixed'||side.type==='rotating')&&session.parent?.id!=null?(sometimes?makeServingButton('Restore side','restore-meal',()=>{restoreSkippedSide(session,meal.id,skipRange);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>openSkipSide(session,meal.name,meal.id,skipRange,()=>{session.restoredSides&&session.restoredSides.delete(side.id);refresh()}))):null;
     const [,adjust]=servingPersonalButtons(meal);
     /* S488: no Change side any more, the X and the + do it; the Mix it up and Just this week lines still open changeServingSide */
-    row2.append(...[skip,sideScale,ai,adjust].filter(Boolean))}/* S496: on screen styles.css sets the order of every card's buttons */
+    row2.append(...[skip,sideScale,ai,adjust].filter(Boolean))}/* S497: on screen styles.css sets the order of every card's buttons */
    if(side.type==='simple'&&auto&&session.parent?.id!=null&&String(side.name||'').trim()){/* v933 (D10): a typed side can be skipped and saved as a recipe; Skip side works like a recipe side's */
     const settle=()=>!session.dirty||commitServingSession(session);
     const skip=onceParent?null:sometimes?makeServingButton('Restore side','restore-meal',()=>{restoreSkippedSide(session,side.id,skipRange);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>openSkipSide(session,side.name,side.id,skipRange,()=>{session.restoredSides&&session.restoredSides.delete(side.id);refresh()}));
