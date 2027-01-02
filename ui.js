@@ -7911,7 +7911,7 @@ async function prepareIngredientPhotoForOcr(file){
 }
 /* S505: under this the reader is guessing (a photo lying on its side scores about 40, a readable page 70 or more) */
 const PHOTO_READ_FLOOR=55;
-function photoUnreadableMessage(){return 'Your phone could not read this photo. Try again closer to the page, straight above it and in good light'+(typeof aiFeaturesOn==='function'&&aiFeaturesOn()?', or ask '+aiTargetName()+' to read it.':', or type the recipe in.')}
+function photoUnreadableMessage(){return 'Your phone could not read this photo. Try again closer to the page, straight above it and in good light'+', or ask '+aiTargetName()+' to read it.'}
 function turnedPhotoCopy(source,quarters){
   const scale=Math.min(1,1800/Math.max(source.width,source.height)),w=Math.round(source.width*scale),h=Math.round(source.height*scale),side=quarters%2===1;
   const canvas=document.createElement('canvas');canvas.width=side?h:w;canvas.height=side?w:h;const ctx=canvas.getContext('2d');
@@ -9061,7 +9061,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
    const button=document.createElement('button');button.type='button';button.className='ingredient-tool';button.title=title;button.setAttribute('aria-label',title);button.innerHTML=source?($(source)?.innerHTML||''):'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>';
    if(kind==='paste'){button.onclick=()=>root.wholeRecipeImport?.('paste');importRow.append(button);continue}
    if(kind==='link')button.onclick=()=>root.wholeRecipeImport?.('link');
-   else{const mk=cam=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(cam)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};importRow.append(input);return input},gal=mk(false),cam=mk(true);button.onclick=()=>openPhotoSourceMenu(()=>cam.click(),()=>gal.click(),typeof aiFeaturesOn==='function'&&aiFeaturesOn()?()=>root.wholeRecipeImport?.('photo-ai'):null)}
+   else{const mk=cam=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(cam)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};importRow.append(input);return input},gal=mk(false),cam=mk(true);button.onclick=()=>openPhotoSourceMenu(()=>cam.click(),()=>gal.click(),()=>root.wholeRecipeImport?.('photo-ai'))}
    importRow.append(button);
   }
   nameSlot.before(importRow); // v436: above the name - import first, or type a name below
