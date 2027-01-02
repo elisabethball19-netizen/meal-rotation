@@ -40,9 +40,9 @@ def run(b,name):
     assert r[0]['excludeIds']==['21'] and set(['12','20','21','22','23'])<=set(r[0]['knownIds']),r
     picks=p.evaluate('d21.picks(8)'); assert '21' not in picks and len(set(picks))>=3,picks  # left-out dish never comes up
     assert p.evaluate('d21.depth()')>depth
-    # Change side opens with its own ticks (Brussels unticked, group partly ticked)
+    # The Mix it up line opens Change side with its own ticks (Brussels unticked, group partly ticked)
     main=sb.card(p,2); main.locator('.inline-side-row .side-arrow-toggle').first.click()
-    main.get_by_role('button',name='Change side').first.click(); d=p.locator('.serving-add-dialog'); d.wait_for()
+    main.locator('button.side-mix-note').first.click(); d=p.locator('.serving-add-dialog'); d.wait_for()
     veg=group(d,'Vegetables'); assert veg.locator('.serving-tick-head input').evaluate('x=>x.indeterminate')
     assert not veg.locator('.serving-tick-row',has_text='Brussels sprouts hash').locator('input').is_checked()
     # Back closes without a change

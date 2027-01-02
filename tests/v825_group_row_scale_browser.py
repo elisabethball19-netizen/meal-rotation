@@ -106,7 +106,7 @@ with sync_playwright() as pw:
         # icons-only mode: same order as the week card (Edit, Schedule, Groceries, Ask AI, Pause, Scale)
         p.evaluate("document.body.classList.add('hide-action-labels')"); p.wait_for_timeout(200); r = t.row(p, 100)
         order = r.evaluate('r=>[...r.querySelectorAll(".group-inline-actions>button")].map(b=>({l:b.getAttribute("aria-label").split(" ")[0],t:b.getBoundingClientRect().top,x:b.getBoundingClientRect().left})).sort((a,b)=>Math.round(a.t/4)-Math.round(b.t/4)||a.x-b.x).map(b=>b.l)')
-        assert order[:6] == ['Edit', 'Schedule', 'Groceries', 'Ask', 'Pause', 'Scale'], order
+        assert [x for x in order if x not in ('Remove','Favorite','Add')][:6] == ['Edit', 'Schedule', 'Groceries', 'Pause', 'Scale', 'Adjust:'], order
         sizes = r.evaluate('r=>[...r.querySelectorAll(".group-inline-actions>button svg")].map(s=>Math.round(s.getBoundingClientRect().width)+"x"+Math.round(s.getBoundingClientRect().height))'); assert len(set(sizes)) == 1, sizes
         p.screenshot(path=str(OUT / (tag + '-3-icons-only.png'))); p.evaluate("document.body.classList.remove('hide-action-labels')")
 

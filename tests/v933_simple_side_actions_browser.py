@@ -1,4 +1,4 @@
-"""v933 (D10): a typed side (no recipe) has Change side, Skip side / Restore side and Save as recipe next to Edit side and Groceries.
+"""v933 (D10): a typed side (no recipe) has Skip side / Restore side and Save as recipe next to Edit side and Groceries.
 Skip leaves its groceries and the Today hand-off out until restored; Save as recipe opens the full-page editor and puts the new recipe in the side's place in one Undo step.
 Run: python3 tests/v933_simple_side_actions_browser.py (360px shots in /tmp/v933)"""
 import os, sys
@@ -34,7 +34,7 @@ def run(b, name):
         return row(t)
     labels = lambda r: [x.strip() for x in r.locator('.side-action-grid>button').evaluate_all("b=>b.map(x=>x.getAttribute('aria-label'))")]
     p.evaluate('d10.labels(true)'); r = opened()
-    assert labels(r) == ['Edit side', 'Groceries', 'Change side', 'Skip side', 'Save as recipe'], labels(r)
+    assert labels(r) == ['Edit side', 'Groceries', 'Skip side', 'Save as recipe'], labels(r)
     cut = r.locator('.side-action-grid>button>span').evaluate_all('s=>s.filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent)'); assert not cut, cut
     p.screenshot(path=OUT / (tag + '-open.png'))
     # Skip and Restore: groceries and hand-off
@@ -47,14 +47,8 @@ def run(b, name):
     p.reload(); p.wait_for_timeout(900); assert p.evaluate("d10.groc('2 cucumbers')") == 0, 'skip survives a reload'
     r = opened(); r.get_by_role('button', name='Restore side').click(); p.wait_for_timeout(500)
     assert p.evaluate("d10.groc('2 cucumbers')") > 0 and p.evaluate('d10.hand()') == hand
-    p.evaluate('d10.labels(false)'); r = opened(); assert labels(r) == ['Edit side', 'Change side', 'Groceries', 'Skip side', 'Save as recipe'], labels(r); p.screenshot(path=OUT / (tag + '-icons.png')); p.evaluate('d10.labels(true)')
-    # Change side: cancel, then a new typed name, then Undo
-    before = sides(); opened().get_by_role('button', name='Change side').click(); p.wait_for_timeout(400); d = p.get_by_role('dialog').last; p.screenshot(path=OUT / (tag + '-change.png'))
-    d.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(400); assert sides() == before
-    opened().get_by_role('button', name='Change side').click(); p.wait_for_timeout(400); d = p.get_by_role('dialog').last
-    d.get_by_label('Search recipes or type a side').fill('Pickles'); p.wait_for_timeout(300); d.locator('.serving-add-simple').click(); d.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
-    assert ['simple', 'Pickles'] in sides() and ['simple', NAME] not in sides() and len(sides()) == len(before), sides()
-    p.locator('#undo').dispatch_event('click'); p.wait_for_timeout(500); assert sides() == before, sides()
+    p.evaluate('d10.labels(false)'); r = opened(); assert labels(r) == ['Edit side', 'Groceries', 'Skip side', 'Save as recipe'], labels(r); p.screenshot(path=OUT / (tag + '-icons.png')); p.evaluate('d10.labels(true)')
+    before = sides()
     # Save as recipe: cancel and Back leave everything alone
     n = p.evaluate('d10.count()')
     for how in ('cancel', 'back'):
@@ -84,7 +78,7 @@ def run(b, name):
         g.first.click(); p.wait_for_timeout(300)
     act.first.click(); p.wait_for_timeout(500)
     r = p.locator('.group-sides-box .inline-side-row', has_text='cucumbers').first; r.locator('.side-arrow-toggle').click(); p.wait_for_timeout(500)
-    r = p.locator('.group-sides-box .inline-side-row', has_text='cucumbers').first; assert labels(r)[2:] == ['Change side', 'Skip side', 'Save as recipe'], labels(r)
+    r = p.locator('.group-sides-box .inline-side-row', has_text='cucumbers').first; assert labels(r)[2:] == ['Skip side', 'Save as recipe'], labels(r)
     cut = r.locator('.side-action-grid>button>span').evaluate_all('s=>s.filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent)'); assert not cut, cut
     r.scroll_into_view_if_needed(); p.screenshot(path=OUT / (tag + '-groups.png'))
     r.get_by_role('button', name='Save as recipe').click(); p.wait_for_timeout(800); p.locator('#editor .editor>.actions').get_by_role('button', name='Save').click(); p.wait_for_timeout(1200)

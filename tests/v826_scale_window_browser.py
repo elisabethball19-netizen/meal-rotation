@@ -155,7 +155,7 @@ with sync_playwright() as pw:
         sb = r.locator('.inline-side-body .side-action-grid')
         labels = sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
         short = [x.split(':')[0].split(' about ')[0] for x in labels]
-        assert short == ['Edit recipe', 'Groceries', 'Change side', 'Scale', 'Skip side', 'Ask AI', 'Adjust'], ('v828 (S193) labels on', short)
+        assert short == ['Edit recipe', 'Groceries', 'Scale', 'Skip side', 'Adjust', 'Ask AI'], ('S488 labels on', short)
         vis = sb.locator('button').evaluate_all('bs=>bs.map(b=>[b.getAttribute("aria-label").split(":")[0].split(" about ")[0],Math.round(b.getBoundingClientRect().top),Math.round(b.getBoundingClientRect().left)]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0])')
         assert vis == short, ('shown in that order on screen', vis)
         boxes = sb.locator('button').evaluate_all('bs=>bs.map(b=>{const k=b.getBoundingClientRect();return [k.left,k.right,k.top]})')
@@ -168,22 +168,11 @@ with sync_playwright() as pw:
         sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6-groups-side-row.png')))
         p.evaluate('h826.labels(false)'); p.wait_for_timeout(300); r = t.row(p, 100); sb = r.locator('.inline-side-body .side-action-grid')
         short = [x.split(':')[0].split(' about ')[0] for x in sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')]
-        assert short == ['Edit recipe', 'Change side', 'Groceries', 'Ask AI', 'Skip side', 'Scale', 'Adjust'], ('v828 (S193) icons only', short)
+        assert short == ['Edit recipe', 'Groceries', 'Skip side', 'Scale', 'Adjust', 'Ask AI'], ('S488 icons only', short)
         edge = r.evaluate('r=>{const box=r.querySelector(".group-sides-box").getBoundingClientRect();return [...r.querySelectorAll(".inline-side-body .side-action-grid>button svg")].map(b=>b.getBoundingClientRect().right-box.right)}'); assert max(edge) <= 0.5, ('icons inside the Sides box', edge)
-        pos = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().top))'); assert len(set(pos)) == 2 and pos[3] == pos[0] and pos[4] > pos[0] and pos[6] == pos[4], ('rows of four and three', pos)
+        pos = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().top))'); assert len(set(pos)) == 2 and pos[2] == pos[0] and pos[3] > pos[0] and pos[5] == pos[3], ('two rows of three', pos)
         sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6b-groups-side-icons.png')))
         p.evaluate('h826.labels(true)'); p.wait_for_timeout(300)
-        # v828 (S193): Change side replaces the side in place (from now on), one Undo
-        before = ev(p, 'h826.sides()'); r = t.row(p, 100); sb = r.locator('.inline-side-body .side-action-grid')
-        sb.get_by_role('button', name='Change side').click(); p.wait_for_timeout(400)
-        cd = p.get_by_role('dialog').last; assert 'Change side for' in cd.inner_text() and cd.get_by_role('tab').count() == 0, 'D21: one list, no Choose a side / Mix it up tabs'
-        cd.screenshot(path=str(OUT / (tag + '-8-change-side.png')))
-        # D21: the current side opens ticked; untick it first (both ticked = they take turns)
-        cd.get_by_label('Search recipes or type a side').fill('Independent taco'); p.wait_for_timeout(300); was = cd.locator('.serving-tick-row', has_text='Independent taco').first.locator('input'); assert was.is_checked(), 'current side ticked'; was.uncheck()
-        cd.get_by_label('Search recipes or type a side').fill('Soup idea 104'); p.wait_for_timeout(300)
-        cd.locator('.serving-tick-row', has_text='Soup idea 104').first.locator('input').check(); cd.get_by_role('button', name='Use this side').click(); p.wait_for_timeout(600)
-        after = ev(p, 'h826.sides()'); assert '104' in after and '201' not in after and len(after) == len(before), (before, after)
-        p.locator('#undo').click(); p.wait_for_timeout(500); assert ev(p, 'h826.sides()') == before, 'Undo puts the old side back'
         # ---- Other meals: This week only on and muted
         p.evaluate('h826.extra()'); p.wait_for_timeout(300)
         assert sw(p, 'This week only').is_checked() and not sw(p, 'This week only').is_disabled() and note(p) == '', 'v827 (S191): can turn it off'

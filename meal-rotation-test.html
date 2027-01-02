@@ -3583,7 +3583,7 @@ button.side-mix-note{display:block;background:none;border:0;padding:0;min-height
 .inline-side-heading .inline-side-name{margin-left:-8px;}
 /* v722 (S39): icons only; two rows of four */
 body.hide-action-labels .shared-meal-action-grid,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid{grid-template-columns:repeat(4,56px)!important;justify-content:start!important;gap:0!important;}
-body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1002: nine icons stay in two rows */
+body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1002: nine icons stay in two rows */body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(8)):not(:has(>[aria-label^="Ask AI"])){grid-template-columns:repeat(5,minmax(0,56px))!important}/* S488: the same rows with Ask AI off */
 body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid>button,body.hide-action-labels .inline-side-body .side-action-grid>button{justify-content:center!important;min-height:36px!important;padding:0!important;}
 body.hide-action-labels .shared-meal-action-grid>button>span,body.hide-action-labels .group-action-label,body.hide-action-labels .inline-side-body .side-action-grid>button>span{display:none!important;}
 body.hide-action-labels .inline-side-body .side-action-grid{grid-template-columns:repeat(3,56px)!important;justify-content:start!important;gap:0!important;margin-top:9px!important;}/* v770: same space under the name as with labels */
@@ -3611,8 +3611,8 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Groceries"]{order:2}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Change meal"]{order:3}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Scale"]{order:4}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Empty day"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore side"]{order:5}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Ask AI"]{order:6}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Empty day"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore side"]{order:5}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:20!important}/* S488: always the last one, so nothing else moves when Ask AI is turned off */
 /* v754 (S100): labelled Meal Groups order matches the week card; icons-only keeps its order */
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button{order:7}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
@@ -3620,13 +3620,11 @@ body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>butt
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:3}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}/* v824 (S183, her choice A): Pause sits where the week card's Empty day is, so the cell beside Schedule (Scale on the week card) stays empty */
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.group-scale-action{order:4}/* v825 (S184): Scale where the week card's Scale is */
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:6}
 /* v755 (S100): icons-only Meal Groups order follows the week card's positions */
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button{order:7}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:2}/* v824 (S183): Schedule where the week card's Change meal is */
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:3}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:4}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.group-scale-action{order:6}/* v825 (S184): after Pause, like the week card *//* Pause where Empty day is */
 
@@ -3861,7 +3859,7 @@ body .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid.s
 /* v827 (S192): the Scale box fills its whole icon box; drawn at 84% in Ask AI rows so it looks the same size as the pencil, thumb and star */
 .ai-job-icon[data-job=scale] svg{transform:scale(.84)}
 /* v826 (S188): a recipe side with Scale has 7 icons; icons only, they sit in two rows of four (not 3+3+1) */
-body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,56px))!important}/* v828: shrinks to fit the narrower Meal Groups Sides box */
+body.hide-action-labels .extra-meals-card .inline-side-body .side-action-grid:has(>button:nth-child(6)),body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,56px))!important}/* v828: shrinks to fit the narrower Meal Groups Sides box */
 /* v828 (S193): with Change side the labels need about 205px; the icons line up under the side name like the main meal's, a little less side padding, a real gap */
 body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid{margin-left:-4px;column-gap:4px!important;grid-template-columns:minmax(0,max-content) minmax(0,max-content)!important}body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid>button{padding:5px 2px!important;min-width:0!important;max-width:100%}body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid>button>span{overflow:hidden;text-overflow:ellipsis}/* never overlap: a label that cannot fit ends in an ellipsis */
 body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid{width:calc(100% + 12px)!important;max-width:none!important;margin-right:-8px}/* v829 (her note 10:34): the Meal Groups Sides box keeps its 8px right margin (the row color shows beside it); the labelled side icons use the box's right padding instead */
@@ -10186,9 +10184,9 @@ function openHelpModal(){
    groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, get an idea, or swap days.'],
    [art(appIconSvg.scale),'Scale','Make more or less.'],
    groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Empty day','Take the meal off that day.'],
-   ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
    ...(plans?[[heart.firstElementChild,'Favorite','Have it come around more often.']]:[]),
    [art(needsTweakingIconSvg()),'Adjust','Mark it to tweak next time.'],
+   ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
    [art(appIconSvg.add),'Sides','Add a side to the meal, just this week or every time.']];
  const tapMeal=['Tap a meal’s name to open its recipe. Tap the down arrow ',art(appIconSvg.down),' to see these options:'],bottomBar=['The bottom bar','',[...document.querySelectorAll('#mealBottomNav [data-destination]')].map(b=>[b.querySelector('svg').cloneNode(true),...navText[b.dataset.destination]])];
  const jobText={idea:['New recipe idea','Get ideas for new recipes.'],fridge:['What’s in my fridge','Say what you have, and get recipes that use it.'],write:['Get a recipe','Say what you’d like. AI can write it, or find real ones on websites.'],convert:['Change a recipe','Make it less spicy, dairy-free or quicker.'],scale:['Scale a recipe','Rewrite it at a new size.'],like:['Would I like it?','Check a recipe against your family’s tastes.'],ask:['Ask a question','Ask anything about a recipe.'],out:['Out of an ingredient','Get a swap for what’s missing.'],feedback:['Give feedback','Say how a meal went.'],regroup:['Group ideas','Get simpler ways to group your recipes.']};
@@ -26328,16 +26326,13 @@ function renderServingDraft(host,session,refresh){
     const ai=typeof aiFeaturesOn!=='function'||aiFeaturesOn()?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null,labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
     const skip=!onceParent&&(side.type==='fixed'||side.type==='rotating')&&session.parent?.id!=null?(sometimes?makeServingButton('Restore side','restore-meal',()=>{restoreSkippedSide(session,meal.id,skipRange);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>openSkipSide(session,meal.name,meal.id,skipRange,()=>{session.restoredSides&&session.restoredSides.delete(side.id);refresh()}))):null;
     const [,adjust]=servingPersonalButtons(meal);
-    const changeSide=(auto||session.groupRow)&&session.parent?.id!=null&&typeof changeServingSide==='function'?makeServingButton('Change side','shuffle',()=>{if(auto&&session.dirty)commitServingSession(session);changeServingSide(session,side,changed)}):null;
-    /* v828 (S193, her idea 10:03): Change side sits where the main meal's Change meal (Meal Groups: Schedule) is, so every icon is in the same place:
-       labels on Edit, Groceries / Change side, Scale / Skip side, Ask AI / Adjust (Change side stays in the left column, on the right it is cut off in the Recipes page's narrow Sides box); icons only Edit, Change side, Groceries / Ask AI, Skip side, Scale, Adjust (v950, D11: no Favorite on a side) */
-    if(labelled)row2.append(...[changeSide,sideScale,skip,ai,adjust].filter(Boolean));else{if(changeSide){const edit=row2.querySelector('[aria-label="Edit recipe"]');if(edit)edit.after(changeSide);else row2.append(changeSide)}row2.append(...[ai,skip,sideScale,adjust].filter(Boolean))}}
-   if(side.type==='simple'&&auto&&session.parent?.id!=null&&String(side.name||'').trim()){/* v933 (D10): a typed side can be changed, skipped and saved as a recipe; Change side and Skip side work like a recipe side's */
-    const settle=()=>!session.dirty||commitServingSession(session),labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
-    const change=makeServingButton('Change side','shuffle',()=>{if(settle())changeServingSide(session,side,changed)});
+    /* S488: no Change side any more, the X and the + do it; the Mix it up and Just this week lines still open changeServingSide */
+    if(labelled)row2.append(...[sideScale,skip,adjust,ai].filter(Boolean));else row2.append(...[skip,sideScale,adjust,ai].filter(Boolean))}
+   if(side.type==='simple'&&auto&&session.parent?.id!=null&&String(side.name||'').trim()){/* v933 (D10): a typed side can be skipped and saved as a recipe; Skip side works like a recipe side's */
+    const settle=()=>!session.dirty||commitServingSession(session);
     const skip=onceParent?null:sometimes?makeServingButton('Restore side','restore-meal',()=>{restoreSkippedSide(session,side.id,skipRange);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>openSkipSide(session,side.name,side.id,skipRange,()=>{session.restoredSides&&session.restoredSides.delete(side.id);refresh()}));
     const save=makeServingButton('Save as recipe','linespen',()=>{if(settle())saveSimpleSideAsRecipe(session,liveSide(session,side))});save.classList.add('side-save-recipe');
-    if(labelled)row2.append(...[change,skip,save].filter(Boolean));else{row2.firstElementChild.after(change);row2.append(...[skip,save].filter(Boolean))}}
+    row2.append(...[skip,save].filter(Boolean))}
    if(row2.childElementCount)body.append(row2);/* v711 (S20): closable notes instead of pop-ups */
    {const sName=String(meal?.name||side.name||'This side').trim(),kind=sometimes?'cleared':(session.restoredSides&&session.restoredSides.has(side.id)?'restored':'');const noteKey=kind==='cleared'?'side-cleared-note':'side-restored-note';if(kind&&!readHiddenTips()[noteKey]){const note=document.createElement('div');note.className='side-state-note';note.dataset.kind=kind;const t=document.createElement('span');t.textContent=kind==='cleared'?(weekOff&&!alwaysOff?sName+' ingredients will not be added to your shopping list '+(session.target?.week?'next week. It comes back the week after.':'this week. It comes back next week.'):sName+' ingredients will not be added to your weekly shopping list until you restore it.'):sName+' ingredients added to shopping list.';const x=document.createElement('button');x.type='button';x.className='side-state-note-close';x.textContent='\u00d7';x.setAttribute('aria-label','Close note');x.onclick=e=>{e.preventDefault();e.stopPropagation();setSideTipsHidden(true,noteKey)};note.append(t,x);body.append(note)}}
    row.append(body);
