@@ -52,8 +52,8 @@ with sync_playwright() as pw:
         assert btn.count() == 1 and btn.get_attribute('aria-label') == 'Scale' and 'Scale' in btn.inner_text(), 'Scale button in the open row'
         # position: Scale sits beside Schedule, same row, right column (week card: Change meal | Scale)
         pos = r.evaluate('r=>{const q=l=>r.querySelector(`.group-inline-actions button[aria-label="${l}"]`).getBoundingClientRect();return {s:q("Schedule meal"),c:q("Scale"),p:r.querySelector(".group-inline-actions button.recipe-section-move").getBoundingClientRect()}}')
-        assert abs(pos['p']['top'] - pos['c']['top']) < 2 and pos['c']['left'] > pos['p']['left'] + 20, pos  # S499: Scale beside Pause
-        assert pos['s']['top'] > pos['c']['top'] + 20 and abs(pos['p']['left'] - pos['s']['left']) < 2, 'Schedule stays under Pause'
+        assert abs(pos['s']['top'] - pos['c']['top']) < 2 and pos['c']['left'] > pos['s']['left'] + 20, pos  # S503: Scale beside Schedule
+        assert pos['p']['top'] > pos['c']['top'] + 20 and abs(pos['p']['left'] - pos['s']['left']) < 2, 'Pause stays under Schedule'
         before = p.evaluate('h825.mult()'); assert len(before) == 2 and all(x['m'] == 1 for x in before), before
         h0 = p.evaluate('h825.hist()'); d0 = p.evaluate('h825.defs()')
         # cancel and invalid and same value change nothing
@@ -103,10 +103,10 @@ with sync_playwright() as pw:
         info = r.evaluate('r=>{const c=r.querySelector(".group-scale-badge").getBoundingClientRect(),g=r.querySelector(".group-row-actions").getBoundingClientRect();return {chipRight:c.right,ctlLeft:g.left,chipH:c.height,rowH:r.getBoundingClientRect().height}}'); assert info['chipRight'] <= info['ctlLeft'] + 1, info
         names = r.evaluate('r=>[...r.querySelectorAll("button,span,div")].filter(e=>e.children.length==0&&e.textContent.trim().length>20).map(e=>Math.round(e.getBoundingClientRect().height))'); print(tag, 'closed row height', info['rowH'], 'name line heights', names)
         r = open_row(p); r.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-2-open-labels.png')))
-        # icons-only mode: same order as the week card (Edit, Schedule, Groceries, Ask AI, Pause, Scale)
+        # icons-only mode: same order as the week card (Edit, Groceries, Schedule, Scale, Pause, Adjust)
         p.evaluate("document.body.classList.add('hide-action-labels')"); p.wait_for_timeout(200); r = t.row(p, 100)
         order = r.evaluate('r=>[...r.querySelectorAll(".group-inline-actions>button")].map(b=>({l:b.getAttribute("aria-label").split(" ")[0],t:b.getBoundingClientRect().top,x:b.getBoundingClientRect().left})).sort((a,b)=>Math.round(a.t/4)-Math.round(b.t/4)||a.x-b.x).map(b=>b.l)')
-        assert [x for x in order if x not in ('Remove','Favorite','Add')][:6] == ['Edit', 'Groceries', 'Pause', 'Scale', 'Schedule', 'Adjust:'], order
+        assert [x for x in order if x not in ('Remove','Favorite','Add')][:6] == ['Edit', 'Groceries', 'Schedule', 'Scale', 'Pause', 'Adjust:'], order
         sizes = r.evaluate('r=>[...r.querySelectorAll(".group-inline-actions>button svg")].map(s=>Math.round(s.getBoundingClientRect().width)+"x"+Math.round(s.getBoundingClientRect().height))'); assert len(set(sizes)) == 1, sizes
         p.screenshot(path=str(OUT / (tag + '-3-icons-only.png'))); p.evaluate("document.body.classList.remove('hide-action-labels')")
 
