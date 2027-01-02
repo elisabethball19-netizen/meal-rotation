@@ -6,7 +6,7 @@
       meal.freezerLine: the few words under its name in Smorgas Chored. meal.freezerNotes: the steps older versions kept on the original; freezerMoveOver turns them into a recipe.
    2. Smorgas Chored's 'Make freezer meals' or 'Make spice mixes' task lets the person choose from them. This app writes 'sharedHandoffV1:freezerAndMixes'
       {app:'meal-rotation',version:1,writtenAt,shopDay,meals:[{id,ids,name,on,line,kept,prep,total}],mixes:[{id,ids,name,on,line,state,kept,prep,total}],ticks:[{turn,id,done,at}]}.
-      kept:false = only there because it is picked (no longer tagged); state 'low', 'new' (not made yet) or 'ok'; shopDay a weekday, or '' for the first day of the week;
+      kept:false = only there because it is picked (no longer tagged); state 'low', 'new' (not made yet) or 'ok'; a mix's on: a meal that uses it is in rotation (S509: always true for someone who picks their own meals); shopDay a weekday, or '' for the first day of the week;
       prep and total the recipe's minutes, null when it has none (O64: Smorgas Chored's task takes the prep times).
    3. Smorgas Chored writes 'sharedHandoffV1:cookPicks' {app:'task-planner',version:1,writtenAt,turns:[{id,kind:'meals'|'mixes',date,picks:[{id,done,at}]}]}: the
       Shopping List offers their ingredients, a recipe opened from the task has 'Mark as made in Smorgas Chored' under its steps, and a finished mix counts as Made it here.
@@ -197,7 +197,7 @@ function cookShare(){
  const picked=new Set(readCookPicks().flatMap(t=>t.picks.map(p=>p.id))),seen=new Set(),out={meals:[],mixes:[]};
  for(const meal of meals){if(!meal.name||meal._scheduledEditorDraft||meal.temporaryMeal||meal.leftoversCard||meal.deletedRecipe)continue;const key=sharedRecipeIdentity(meal);if(seen.has(key))continue;if(freezerRecipeOf(meal))continue;const source=freezerSource(meal);
   const ids=[...sharedRecipeMembers(meal),...(source?sharedRecipeMembers(source):[])].map(m=>String(m.id)),kept=!!meal.spiceMix||!!meal.freezerOf||!!meal.cat&&meal.cat===freezerGroupName()||freezerKept(meal);if(!kept&&!ids.some(id=>picked.has(id)))continue;seen.add(key);
-  const row={id:ids[0],ids,name:String(meal.name),on:meal.spiceMix?spiceMixStatus(meal)==='rotation':meal.freezerOf?freezerStatus(meal)==='rotation':spiceMixPart(meal)!==1,kept,prep:cookMinutes(meal.prep)??meal.freezerOf?.prep??null,total:cookMinutes(mealTotalMinutes(meal))??meal.freezerOf?.total??null};
+  const row={id:ids[0],ids,name:String(meal.name),on:meal.spiceMix?!appPlansMeals()||spiceMixStatus(meal)==='rotation':meal.freezerOf?freezerStatus(meal)==='rotation':spiceMixPart(meal)!==1,kept,prep:cookMinutes(meal.prep)??meal.freezerOf?.prep??null,total:cookMinutes(mealTotalMinutes(meal))??meal.freezerOf?.total??null};
   if(meal.spiceMix){let stock={state:'ok',line:''};try{stock=cookMixStock(meal)}catch(e){}out.mixes.push({...row,...stock})}else out.meals.push({...row,line:String(meal.freezerLine||'')})}
  for(const list of [out.meals,out.mixes])list.sort((a,b)=>a.name.localeCompare(b.name));
  const ticks=Object.entries(cookTasks().ticks).map(([key,t])=>{const cut=key.lastIndexOf('|');return {turn:key.slice(0,cut),id:key.slice(cut+1),done:t.done===true,at:t.at}});

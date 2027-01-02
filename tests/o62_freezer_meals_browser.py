@@ -56,6 +56,10 @@ def run(b, name):
     # ---- what Smorgas Chored is told
     s = share(); assert [(m['name'], m['on'], m['line']) for m in s['meals']] == [(FS, True, 'Add the potatoes on the day'), ('Freezer lemon garlic chicken thighs', True, 'Freeze the raw meat in its marinade'), ('Freezer Sunday pasta bake', True, ''), ('Freezer turkey chili', True, '')], s['meals']
     assert len(s['meals'][3]['ids']) == 3 and {m['name']: m['state'] for m in s['mixes']} == {'Taco seasoning': 'low', 'Everyday rub': 'new'} and 'left' in s['mixes'][1]['line'] and s['shopDay'] == '', s['mixes']
+    # S509: a mix is 'on' while a meal that uses it is in rotation; someone who picks their own meals has no rotation, so there every mix is
+    on = lambda: {m['name']: m['on'] for m in ev('cookShare()')['mixes']}; before = on(); assert before['Everyday rub']
+    ev("(()=>{const mix=meals.find(m=>m.name==='Everyday rub'),r=meals.find(m=>m.name==='Sunday pasta bake');window.s509={mix,r,was:mix.spiceMix,rot:r.rotation};mix.spiceMix={...mix.spiceMix,source:sharedRecipeIdentity(r),usedIn:[]};r.rotation=false})()"); assert ev('appPlansMeals()') and not on()['Everyday rub'], on()
+    ev("mealPlans[0].ownMealsV1={}"); assert on()['Everyday rub']; ev("delete mealPlans[0].ownMealsV1;s509.r.rotation=true"); assert on()['Everyday rub']; ev("s509.mix.spiceMix=s509.was;s509.r.rotation=s509.rot"); assert on() == before
     # O64: prep and total for the task's time
     ev("(()=>{const t=meals.find(m=>m.name.startsWith('Beef stew'));t.prep='25';t.cook='120';t.total='';const c=meals.find(m=>m.name.startsWith('Lemon'));c.prep='';c.cook='';c.total='';const k=meals.find(m=>m.name==='Sunday pasta bake');k.prep=15;k.total=60;persist()})()"); got = {m['name']: (m['prep'], m['total']) for m in share()['meals']}
     assert got[FS] == (25, 145) and got['Freezer lemon garlic chicken thighs'] == (None, None) and got['Freezer Sunday pasta bake'] == (15, 60), got
