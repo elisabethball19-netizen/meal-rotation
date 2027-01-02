@@ -63,10 +63,10 @@ def run(b, name):
     # its line opens Change side, on Just this week; Every time there makes it a standing side
     row(BROC).locator('.side-once-note').click(); p.wait_for_timeout(400); d = p.locator('.serving-add-dialog').last; assert d.get_by_label('Just this week').is_checked()
     d.get_by_label('Every time').check(); save(d, 'Use this side'); assert '20' in rules() and sides().count(BROC) == 1 and BROC in sides(1) and 'Leftover rolls' in sides(); assert row(BROC).locator('.side-once-note').count() == 0
-    # a standing side's Change side is as it was
-    row(BROC).get_by_role('button', name='Change side').click(); p.wait_for_timeout(400); d = p.locator('.serving-add-dialog').last; assert d.get_by_role('radio').count() == 0; d.get_by_role('button', name='Cancel').click(); p.wait_for_timeout(300)
+    # S488: no Change side button
+    assert row(BROC).get_by_role('button', name='Change side').count() == 0
     # Change side keeps a this-week side this week's; X removes it from this week alone
-    row('Leftover rolls').get_by_role('button', name='Change side').click(); p.wait_for_timeout(400); d = p.locator('.serving-add-dialog').last; d.get_by_label('Search recipes or type a side').fill('Garlic toast'); save(d, 'Use this side')
+    row('Leftover rolls').locator('.side-once-note').click(); p.wait_for_timeout(400); d = p.locator('.serving-add-dialog').last; d.get_by_label('Search recipes or type a side').fill('Garlic toast'); save(d, 'Use this side')
     assert 'Garlic toast' in sides() and 'Garlic toast' not in rules(); before = rules()
     row('Garlic toast').get_by_role('button', name='Remove side Garlic toast').click(); p.wait_for_timeout(500); assert 'Garlic toast' not in sides() and rules() == before
     # several ticked, just this week: one is picked, no rule is left behind

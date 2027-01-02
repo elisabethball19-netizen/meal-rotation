@@ -11,7 +11,7 @@ LONG = 'Chicken in Salsa Verde Tamal Casserole With a Long Name'
 SEED = """(()=>{for(const [name,x] of [['Loose Soup',{prep:10,cook:60,total:70}],['%s',{}],['Plain Beans',{ingredients:[]}],['Robot Stew',{aiRecipe:true}],['Clip Pie',{clippedRecipe:true}]])
  meals.push({id:id++,name,cat:'',rotation:false,recipeStatus:'up-next',ingredients:['1 egg'],instructions:['Cook'],linkGroup:'',...x});
  persist();syncIngredientMaster();document.getElementById('aiToast')?.remove();v1145.show=k=>{setRecipesTab('groups');showTop=false;groceryTabActive=false;allMealsActive=false;editId=null;for(const s of ['ai','clipped','unassigned'])setGroupPageSectionOpen(s,s===k);render()};v1145.show('unassigned')})()""" % LONG
-WANT = ['Edit recipe', 'Groceries', 'Schedule', 'Scale', 'Ask AI', 'Adjust']
+WANT = ['Edit recipe', 'Groceries', 'Schedule', 'Scale', 'Adjust', 'Ask AI']
 
 
 def run(b, name, width):

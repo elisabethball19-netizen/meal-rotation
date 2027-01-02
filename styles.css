@@ -3629,7 +3629,7 @@ button.side-mix-note{display:block;background:none;border:0;padding:0;min-height
 
 /* v722 (S39): icons only; two rows of four */
 body.hide-action-labels .shared-meal-action-grid,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid{grid-template-columns:repeat(4,56px)!important;justify-content:start!important;gap:0!important;}
-body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1002: nine icons stay in two rows */
+body.hide-action-labels .shared-meal-action-grid:not(.side-action-grid):has(>button:nth-child(9)),body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(9)){grid-template-columns:repeat(5,minmax(0,56px))!important}/* v1002: nine icons stay in two rows */body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid:has(>button:nth-child(8)):not(:has(>[aria-label^="Ask AI"])){grid-template-columns:repeat(5,minmax(0,56px))!important}/* S488: the same rows with Ask AI off */
 body.hide-action-labels .shared-meal-action-grid>button,body.hide-action-labels .master-category-meal .group-inline-actions.shared-meal-action-grid>button,body.hide-action-labels .inline-side-body .side-action-grid>button{justify-content:center!important;min-height:36px!important;padding:0!important;}
 body.hide-action-labels .shared-meal-action-grid>button>span,body.hide-action-labels .group-action-label,body.hide-action-labels .inline-side-body .side-action-grid>button>span{display:none!important;}
 body.hide-action-labels .inline-side-body .side-action-grid{grid-template-columns:repeat(3,56px)!important;justify-content:start!important;gap:0!important;margin-top:9px!important;}/* v770: same space under the name as with labels */
@@ -3642,8 +3642,8 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Groceries"]{order:2}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Change meal"]{order:3}
 body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Scale"]{order:4}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore side"]{order:5}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Ask AI"]{order:6}
+body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Empty day"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore side"]{order:5}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:20!important}/* S488: always the last one, so nothing else moves when Ask AI is turned off */
 /* v754 (S100): labelled Meal Groups order matches the week card; icons-only keeps its order */
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button{order:7}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
@@ -3651,13 +3651,11 @@ body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>butt
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:3}
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}/* v824 (S183, her choice A): Pause sits where the week card's Skip meal is, so the cell beside Schedule (Scale on the week card) stays empty */
 body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.group-scale-action{order:4}/* v825 (S184): Scale where the week card's Scale is */
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:6}
 /* v755 (S100): icons-only Meal Groups order follows the week card's positions */
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button{order:7}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:2}/* v824 (S183): Schedule where the week card's Change meal is */
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:3}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:4}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}
 body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.group-scale-action{order:6}/* v825 (S184): after Pause, like the week card *//* Pause where Skip meal is */
 
@@ -3898,7 +3896,7 @@ body .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid.s
 /* v827 (S192): the Scale box fills its whole icon box; drawn at 84% in Ask AI rows so it looks the same size as the pencil, thumb and star */
 .ai-job-icon[data-job=scale] svg{transform:scale(.84)}
 /* v826 (S188): a recipe side with Scale has 7 icons; icons only, they sit in two rows of four (not 3+3+1) */
-body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,56px))!important}/* v828: shrinks to fit the narrower Meal Groups Sides box */
+body.hide-action-labels .extra-meals-card .inline-side-body .side-action-grid:has(>button:nth-child(6)),body.hide-action-labels .inline-side-body .side-action-grid:has(>button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,56px))!important}/* v828: shrinks to fit the narrower Meal Groups Sides box */
 /* v828 (S193): with Change side the labels need about 205px; the icons line up under the side name like the main meal's, a little less side padding, a real gap */
 body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid{margin-left:-4px;column-gap:4px!important;grid-template-columns:minmax(0,max-content) minmax(0,max-content)!important}body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid>button{padding:5px 2px!important;min-width:0!important;max-width:100%}body:not(.hide-action-labels) .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid>button>span{overflow:hidden;text-overflow:ellipsis}/* never overlap: a label that cannot fit ends in an ellipsis */
 body:not(.hide-action-labels) .group-sides-box .inline-side-row:not(.extra-meal-row) .inline-side-body .side-action-grid{width:calc(100% + 12px)!important;max-width:none!important;margin-right:-8px}/* v829 (her note 10:34): the Meal Groups Sides box keeps its 8px right margin (the row color shows beside it); the labelled side icons use the box's right padding instead */
