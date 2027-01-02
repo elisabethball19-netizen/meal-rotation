@@ -260,7 +260,7 @@ def run(browser, name):
     # The whole-week window: groceries first; ticking onto this week's groceries, never twice, with Undo
     ev('saveManualGroceryItems([{id:"m1",text:"Milk",checked:false}]);follow126.home()')
     ev('openCalendarQuestions(null)'); p.wait_for_timeout(300)
-    assert top().locator('.calendar-question-links').first.locator('button').all_inner_texts() == ['Trip groceries', 'Company snacks']
+    assert top().locator('.calendar-question-links').first.locator('button').all_inner_texts() == ['Trip groceries']
     days = top().locator('.calendar-question-day').all_inner_texts()
     assert days == ['Tuesday is busy with Piano lessons', 'You’re away on Wednesday (Lake Tahoe)', 'You’re away on Thursday (Lake Tahoe)', 'You have three guests coming on Saturday (Grandma)'], days
     assert top().get_by_text('The meals come back after you’re back.').count() == 1 and top().get_by_role('button', name='Leave the whole trip empty').count() == 1, 'the trip hint and the whole-trip choice show once'
@@ -631,7 +631,7 @@ def run(browser, name):
     p.locator('.start-next-week-dialog button', has_text='Start next week →').last.click(); p.wait_for_timeout(1200)
     assert top().get_attribute('aria-label') == 'Coming up this week', 'Start next week asks about the new week'
     txt = top().inner_text()
-    assert 'You have company on Thursday (Thanksgiving with the cousins)' in txt and 'Scale' in txt and 'Company snacks' in txt, txt
+    assert 'You have company on Thursday (Thanksgiving with the cousins)' in txt and 'Scale' in txt and 'Choose snacks' in txt, txt
     p.screenshot(path=str(OUT / f'{short}-9-after-start.png'))
     assert ev("d19.mealOn('Friday')") == '' and ev("mealPlans[0].pendingNextWeekV1") is None, 'Start next week left Friday empty'
     assert ev("!!underlyingSlotMeal(mealPlans[0],'Friday','@day')"), 'its meal is underneath, so Restore can bring it back'

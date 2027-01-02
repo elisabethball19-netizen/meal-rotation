@@ -3962,6 +3962,7 @@ html{-webkit-tap-highlight-color:transparent}
 .calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal.calendar-question-bar{margin:12px -24px 10px;padding:12px 24px;font-size:18px;color:#1f2630}/* S486: the day's color, edge to edge */
+.calendar-questions-dialog .calendar-question-visit{background:#eef1f4}/* S501: several days, so no day's color */
 /* S495: Scale for a visit's meals */
 .visit-scale-window .visit-scale-all{padding:10px 12px 12px;border-radius:10px;background:#f4f6f5}.visit-scale-window .visit-scale-all>strong{display:block;margin:0 0 8px;font-size:16px}
 .visit-scale-window .visit-scale-pills .recipe-scale-grid{display:flex;gap:6px}.visit-scale-window .visit-scale-pills .recipe-scale-option{flex:1 1 0;min-width:0;min-height:44px;padding:10px 0;font-size:16px}.visit-scale-window .visit-scale-pills .recipe-scale-custom{display:flex;align-items:center;gap:12px;margin:10px 0 0;font-size:16px}.visit-scale-window .visit-scale-pills .recipe-scale-custom input{flex:none;width:7em!important}
