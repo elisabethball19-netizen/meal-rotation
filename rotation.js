@@ -1234,12 +1234,12 @@ function openHelpModal(){
  const mealRows=groups=>[
    [art(appIconSvg.rename),'Edit recipe','Permanently change the recipe.'],
    [art(appIconSvg.grocery),'Groceries',groups?'Choose what to buy for the meal.':'Choose what to buy for the meal this week.'],
-   groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, get an idea, or swap days.'],
-   [art(appIconSvg.scale),'Scale','Make more or less.'],
    groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Empty day','Take the meal off that day.'],
+   [art(appIconSvg.scale),'Scale','Make more or less.'],
+   groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, get an idea, or swap days.'],
    [art(needsTweakingIconSvg()),'Adjust','Mark it to tweak next time.'],
-   ...(plans?[[heart.firstElementChild,'Favorite','Have it come around more often.']]:[]),
    ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
+   ...(plans?[[heart.firstElementChild,'Favorite','Have it come around more often.']]:[]),
    [art(appIconSvg.add),'Sides','Add a side to the meal, just this week or every time.']];
  const tapMeal=['Tap a meal’s name to open its recipe. Tap the down arrow ',art(appIconSvg.down),' to see these options:'],bottomBar=['The bottom bar','',[...document.querySelectorAll('#mealBottomNav [data-destination]')].map(b=>[b.querySelector('svg').cloneNode(true),...navText[b.dataset.destination]])];
  const jobText={idea:['New recipe idea','Get ideas for new recipes.'],fridge:['What’s in my fridge','Say what you have, and get recipes that use it.'],write:['Get a recipe','Say what you’d like. AI can write it, or find real ones on websites.'],convert:['Change a recipe','Make it less spicy, dairy-free or quicker.'],scale:['Scale a recipe','Rewrite it at a new size.'],like:['Would I like it?','Check a recipe against your family’s tastes.'],ask:['Ask a question','Ask anything about a recipe.'],out:['Out of an ingredient','Get a swap for what’s missing.'],feedback:['Give feedback','Say how a meal went.'],regroup:['Group ideas','Get simpler ways to group your recipes.']};

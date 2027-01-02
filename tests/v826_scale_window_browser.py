@@ -155,7 +155,7 @@ with sync_playwright() as pw:
         sb = r.locator('.inline-side-body .side-action-grid')
         labels = sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')
         short = [x.split(':')[0].split(' about ')[0] for x in labels]
-        assert short == ['Edit recipe', 'Groceries', 'Scale', 'Adjust', 'Skip side', 'Ask AI'], ('S488 labels on', short)
+        assert short == ['Edit recipe', 'Groceries', 'Skip side', 'Scale', 'Ask AI', 'Adjust'], ('S488 labels on', short)
         vis = sb.locator('button').evaluate_all('bs=>bs.map(b=>[b.getAttribute("aria-label").split(":")[0].split(" about ")[0],Math.round(b.getBoundingClientRect().top),Math.round(b.getBoundingClientRect().left)]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0])')
         assert vis == short, ('shown in that order on screen', vis)
         boxes = sb.locator('button').evaluate_all('bs=>bs.map(b=>{const k=b.getBoundingClientRect();return [k.left,k.right,k.top]})')
@@ -168,7 +168,7 @@ with sync_playwright() as pw:
         sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6-groups-side-row.png')))
         p.evaluate('h826.labels(false)'); p.wait_for_timeout(300); r = t.row(p, 100); sb = r.locator('.inline-side-body .side-action-grid')
         short = [x.split(':')[0].split(' about ')[0] for x in sb.locator('button').evaluate_all('bs=>bs.map(b=>b.getAttribute("aria-label"))')]
-        assert short == ['Edit recipe', 'Groceries', 'Scale', 'Adjust', 'Skip side', 'Ask AI'], ('S488 icons only', short)
+        assert short == ['Edit recipe', 'Groceries', 'Skip side', 'Scale', 'Ask AI', 'Adjust'], ('S488 icons only', short)
         edge = r.evaluate('r=>{const box=r.querySelector(".group-sides-box").getBoundingClientRect();return [...r.querySelectorAll(".inline-side-body .side-action-grid>button svg")].map(b=>b.getBoundingClientRect().right-box.right)}'); assert max(edge) <= 0.5, ('icons inside the Sides box', edge)
         pos = sb.locator('button svg').evaluate_all('ss=>ss.map(s=>Math.round(s.getBoundingClientRect().top))'); assert len(set(pos)) == 2 and pos[2] == pos[0] and pos[3] > pos[0] and pos[5] == pos[3], ('two rows of three', pos)
         sb.scroll_into_view_if_needed(); p.screenshot(path=str(OUT / (tag + '-6b-groups-side-icons.png')))

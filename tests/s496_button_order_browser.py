@@ -1,5 +1,5 @@
-"""S488, S491 (Adjust beside Empty day or Pause, on a side beside Scale): Ask AI is the last button, seen on screen, on a meal card, its side, an Other meal and a recipe row on Recipes, with labels and
-with icons only; turning Ask AI off moves no other button. No Change side. Run: python3 tests/s488_ask_ai_last_browser.py (shots in /tmp/s488)"""
+"""S496 (was S488, S491): the order of the buttons as seen on screen, on a meal card, its side, an Other meal and a recipe row on Recipes, with labels and
+with icons only, Ask AI on and off. No Change side. Run: python3 tests/s496_button_order_browser.py (shots in /tmp/s488)"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -30,15 +30,12 @@ def run(b, name):
         t = p.locator('.group-recipe-toggle').first
         if t.get_attribute('aria-expanded') != 'true': t.click(); p.wait_for_timeout(400)
         out['recipes'] = p.locator('.group-inline-actions').first.evaluate(SEEN); return out
+    ORDER = {'card': ['Edit recipe', 'Groceries', 'Empty day', 'Scale', 'Change meal', 'Adjust', 'Ask AI', 'Favorite'], 'side': ['Edit recipe', 'Groceries', 'Skip side', 'Scale', 'Ask AI', 'Adjust'],
+             'other': ['Edit recipe', 'Groceries', 'Skip meal', 'Scale', 'Pin', 'Adjust', 'Ask AI'], 'recipes': ['Edit recipe', 'Groceries', 'Pause Chili-Garlic Broth Bowls', 'Scale', 'Schedule meal', 'Adjust', 'Ask AI', 'Add to favorites']}
     for labels in (True, False):
-        got = {}
         for ai in (True, False):
-            ev('([l])=>al.set(l,true)', [labels]); ev('o=>al.ai(o)', ai); assert ev('al.isOn()') == ai; got[ai] = grids()
-        for where, on in got[True].items():
-            names = [x[0] for x in on]; before = {'card': 'Empty day' if labels else 'Scale', 'recipes': 'Pause' if labels else 'Scale'}.get(where, 'Scale')  # S491
-            assert names[names.index('Adjust') - 1].startswith(before), (where, labels, names)
-            assert on[-1][0] == 'Ask AI', (where, labels, on); assert on[:-1] == got[False][where], (where, labels, on, got[False][where]); assert not [x for x in on if x[0] == 'Change side']
-        print(labels, {k: [x[0] for x in v] for k, v in got[True].items()})
+            ev('([l])=>al.set(l,true)', [labels]); ev('o=>al.ai(o)', ai); assert ev('al.isOn()') == ai
+            for where, on in grids().items(): assert [x[0] for x in on] == [x for x in ORDER[where] if ai or x != 'Ask AI'], (where, labels, ai, on)
     assert not errors, errors; print(name, 'PASS'); c.close()
 with sync_playwright() as pw:
     b = pw.chromium.launch()

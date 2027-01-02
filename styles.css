@@ -3637,29 +3637,21 @@ body.hide-action-labels .inline-side-body .side-action-grid{grid-template-column
 body.hide-action-labels .inline-side-body .side-action-grid>button{width:100%!important;min-width:0!important;justify-self:stretch!important;}
 .plan-meal-card .week-name-tail{white-space:nowrap}.plan-meal-card .mealname .week-name-needs{display:inline-flex!important;vertical-align:middle;margin:-4px 0 -4px 4px!important;width:24px;min-width:24px;height:24px;min-height:24px;padding:4px!important;align-self:auto!important}
 
-/* v751: labelled week-card and side actions in her order; the icons-only layout keeps its order */
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button{order:7}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label^="Edit recipe"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit side"]{order:1}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Groceries"]{order:2}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Change meal"]{order:3}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Scale"]{order:4}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Empty day"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore meal"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Skip side"],body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Restore side"]{order:5}
-/* S491 (Elisabeth's marked picture): Adjust in the right column, beside Empty day or Pause on a meal and beside Scale on a side; Favorite next to Ask AI */body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Reschedule"]{order:5}body:not(.hide-action-labels) .shared-meal-action-grid:not(.side-action-grid)>button[aria-label^="Adjust"],body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label^="Adjust"]{order:6}body:not(.hide-action-labels) .shared-meal-action-grid.side-action-grid>button[aria-label^="Adjust"]{order:4}body.hide-action-labels .shared-meal-action-grid:not(.group-inline-actions):not(.side-action-grid)>button:is([aria-label^="Favorite"],[aria-label^="Unfavorite"]){order:1}
-body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:20!important}/* S488: always the last one, so nothing else moves when Ask AI is turned off */
-/* v754 (S100): labelled Meal Groups order matches the week card; icons-only keeps its order */
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button{order:7}
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:2}
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:3}
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}/* v824 (S183, her choice A): Pause sits where the week card's Skip meal is, so the cell beside Schedule (Scale on the week card) stays empty */
-body:not(.hide-action-labels) .group-inline-actions.shared-meal-action-grid>button.group-scale-action{order:4}/* v825 (S184): Scale where the week card's Scale is */
-/* v755 (S100): icons-only Meal Groups order follows the week card's positions */
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button{order:7}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Edit recipe"]{order:1}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Schedule meal"]{order:2}/* v824 (S183): Schedule where the week card's Change meal is */
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button[aria-label="Groceries"]{order:3}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.recipe-section-move{order:5}
-body.hide-action-labels .group-inline-actions.shared-meal-action-grid>button.group-scale-action{order:6}/* v825 (S184): after Pause, like the week card *//* Pause where Skip meal is */
+/* S496 (Elisabeth's marked pictures 2027-01-01): one order for every row of card buttons, labels on or off. The right column is Groceries, Scale, Adjust, Favorite;
+   the left one Edit, then taking it off (Empty day, Skip, Pause), then Change meal or Schedule, then Ask AI. A side: Edit, Groceries / Skip side, Scale / Ask AI, Adjust. An Other meal has Pin in Change meal's place */
+body .shared-meal-action-grid.shared-meal-action-grid>button{order:9}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Edit recipe"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Edit meal"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Edit side"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Rename"]{order:1}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Groceries"]{order:2}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Empty day"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Skip meal"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Skip side"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Restore meal"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Restore side"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Reschedule"],body .shared-meal-action-grid.shared-meal-action-grid>button.recipe-section-move{order:3}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Scale"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Save as recipe"]{order:4}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Change meal"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label="Schedule meal"],body .shared-meal-action-grid.shared-meal-action-grid>button.extra-meal-pin-action{order:5}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Adjust"]{order:6}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:7}
+body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Favorite"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Unfavorite"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Add to favorites"],body .shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Remove from favorites"]{order:8}
+body .serving-sides-box:not(.extra-meals-card) .side-action-grid.shared-meal-action-grid.shared-meal-action-grid>button[aria-label^="Ask AI"]{order:5}
+/* no Pause on a recipe without a group: Schedule stands there, so Scale and Adjust stay on the right */
+body .shared-meal-action-grid.shared-meal-action-grid.group-inline-actions:not(:has(>.recipe-section-move))>button[aria-label="Schedule meal"]{order:3}
+body .shared-meal-action-grid.shared-meal-action-grid.group-inline-actions:not(:has(>.recipe-section-move))>button[aria-label^="Ask AI"]{order:5}
 
 /* S103: content opened under a section heading is indented beneath it */
 #editor .editor:not(.section-only-editor) .meal-editor-section:not([data-editor-section=serve])>.settings-group-content{padding-left:24px}
@@ -3793,8 +3785,6 @@ body:has(#editor.meal-editor-page>.editor){overflow:hidden;}
 #editor.meal-editor-page .meal-editor-fields>.master-category-meal,#editor.meal-editor-page .meal-card-edit-mode,#editor.meal-editor-page .meal-card-edit-mode .master-meal-info{padding-bottom:0!important;margin-bottom:0!important;}
 #editor.meal-editor-page .editor summary{border-top:0!important;border-bottom:0!important;}
 #editor.meal-editor-page #editorNotesSection{margin-bottom:0!important;padding-bottom:0!important;}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Edit meal"]{order:1}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Save as recipe"]{order:6}/* v812: one-time actions in the regular meal's order */
 
 /* v812 round 2 */
 #editor.meal-editor-page textarea.meal-editor-grow{max-height:38dvh;}/* S156: leave page under the thumb */
@@ -3802,7 +3792,6 @@ body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions
 #editor .make-ahead-task-editor{margin:0!important;}
 .one-time-rename .iconbtn{flex:0 0 36px;width:36px;min-width:36px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#637080;}
 .one-time-rename .iconbtn svg{width:20px;height:20px;}
-body:not(.hide-action-labels) .shared-meal-action-grid:not(.group-inline-actions)>button[aria-label="Save as recipe"]{order:4}/* swapped with Skip meal */
 .settings-footer button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.settings-footer button:active svg{background:rgba(63,122,92,.22);border-radius:50%;outline:8px solid rgba(63,122,92,.22);}/* S159 */
 
 /* S161: full-page editor, recipe link row sits closer to Last cooked and Ingredients */
