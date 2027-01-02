@@ -77,6 +77,44 @@ function openPrintWeek(fromList=false){
   d.close();setTimeout(()=>printWeek({...weeks[0],then:weeks.slice(1)},printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
  actions.append(go,cancel);d.panel.append(body,error,actions);
 }
+/* S489 (her ask 2027-01-01 4:41 PM Pacific): Print in a recipe's three dots. It prints what the recipe page shows: the size it is scaled to, the units picked, a made spice mix as one line
+   (with its spices), the version on screen and the notes; not the tags, links and buttons. No window, the phone's print screen opens at once. */
+function printRecipeBlocks(view){
+ const out=[],text=el=>(el?.textContent||'').trim().replace(/\s+/g,' '),lines=(el,kind)=>{for(const line of el.textContent.split('\n').map(x=>x.trim()).filter(Boolean))out.push({kind,text:line})};let skip=false,n=0;
+ for(const el of view.content.querySelectorAll('.recipe-pane>*')){
+  const head=el.matches('h2')?el:el.matches('.recipe-section-head')?el.querySelector('h2'):null;
+  if(head){skip=['Tags','Linked recipes'].includes(text(head));n=0;if(!skip)out.push({kind:'head',text:text(head)});continue}
+  if(skip)continue;
+  if(el.matches('h3'))out.push({kind:'sub',text:text(el)}),n=0;
+  else if(el.matches('ul.recipe-viewer-ingredients')){const items=[];for(const li of el.children){const name=text(li.querySelector('.cooking-item')),mix=[...li.querySelectorAll('.spice-mix-lines .cooking-item')].map(text);if(name)items.push({text:name,note:mix.length?'('+mix.join(', ')+')':''})}out.push({kind:'items',items})}
+  else if(el.matches('ol.recipe-viewer-steps'))for(const li of el.children)out.push({kind:'step',n:++n,text:text(li.querySelector('.cooking-item'))});
+  else if(el.matches('.spice-mix-use-list'))for(const li of el.children)out.push({kind:'line',text:text(li.querySelector('.spice-mix-use-line'))});
+  else if(el.matches('.recipe-viewer-notes'))lines(el,'line');
+ }
+ return out.filter((b,i)=>b.kind!=='head'||out[i+1]&&out[i+1].kind!=='head');/* a heading with nothing under it stays off the paper */
+}
+function printRecipeMeta(meal,multiplier){
+ const num=v=>{const x=Number(v);return v!==''&&v!=null&&Number.isFinite(x)&&x>0?x:0},mins=x=>{const h=Math.floor(x/60),m=Math.round(x%60);return [h&&h+' hr',m&&m+' min'].filter(Boolean).join(' ')},prep=num(meal.prep),total=num(meal.total)||(num(meal.cook)?prep+num(meal.cook):0),times=num(multiplier)||1;let from='';
+ try{from=new URL(recipeDisplaySourceUrl(meal)).hostname.replace(/^www\./,'')}catch(_){}
+ return [recipeServingsLine(meal,multiplier)?.textContent,times!==1&&!meal.spiceMix&&formatRecipeQuantity(times)+'\u00d7 the recipe',prep&&'Prep '+mins(prep),total&&'Total '+mins(total),from&&'From '+from].filter(Boolean).join(' \u00b7 ');
+}
+function printRecipe(view,meal,multiplier){
+ const shown=viewingOtherVersion(meal)?{...meal,...aiRecipeContent(meal.aiAltVersion)}:meal,blocks=printRecipeBlocks(view),title=String(shown.name||'Untitled meal').trim();
+ printWeek({title,range:'',draw:root=>drawRecipePages(root,title,printRecipeMeta(shown,multiplier),blocks)},printHelp);
+}
+/* One page when the text can shrink a little to fit it; otherwise full-size text over as many pages as it takes, and no heading is left alone at the end of a page. */
+function drawRecipePages(root,title,meta,blocks){
+ const esc=printEsc,html=b=>b.kind==='items'?'<ul class="pw-ingredients'+(b.items.length>7?' is-two':'')+'">'+b.items.map(i=>'<li'+(/:$/.test(i.text)?' class="pw-for"':'')+'>'+esc(i.text)+(i.note?' <small>'+esc(i.note)+'</small>':'')+'</li>').join('')+'</ul>':b.kind==='head'?'<h2>'+esc(b.text)+'</h2>':b.kind==='sub'?'<h3>'+esc(b.text)+'</h3>':b.kind==='step'?'<div class="pw-step"><b>'+b.n+'.</b><span>'+esc(b.text)+'</span></div>':'<p>'+esc(b.text)+'</p>';
+ const page=(part,k=1,first=true)=>{const el=document.createElement('div');el.className='pw-page';el.innerHTML='<div class="pw-in pw-recipe" style="--k:'+k.toFixed(2)+'"><div class="pw-top"><b>'+esc(title)+(first?'':' (continued)')+'</b></div>'+(first&&meta?'<div class="pw-meta">'+esc(meta)+'</div>':'')+part.reduce((all,b)=>{const last=all.at(-1);if(b.kind==='items'&&last?.kind==='items')last.items=last.items.concat(b.items);else all.push({...b});return all},[]).map(html).join('')+'</div>';root.append(el);return el},fits=el=>{const e=el.firstElementChild;return e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1};
+ for(let k=1.1;k>.819;k-=.04){const el=page(blocks,k);if(fits(el))return;el.remove()}
+ /* over several pages an ingredient list can go on to the next page anywhere (page() puts the pieces back in one list), and a very long paragraph is cut at the end of a sentence */
+ const pieces=blocks.flatMap(b=>b.kind==='items'?b.items.map(item=>({...b,items:[item]})):b.text?.length>1500?(b.text.match(/.{1,1200}(?:[.!?]\s|$)|.{1,1200}(?:\s|$)/gs)||[b.text]).map((text,i)=>({...b,kind:i&&b.kind==='step'?'line':b.kind,text:text.trim()})):[b]);
+ let left=pieces,first=true;
+ while(left.length){let n=left.length,lo=1,hi=left.length;while(lo<=hi){const mid=(lo+hi)>>1,el=page(left.slice(0,mid),1,first),ok=fits(el);el.remove();if(ok){n=mid;lo=mid+1}else{hi=mid-1;if(mid===1)n=1;else n=Math.min(n,mid-1)}}
+  while(n>1&&n<left.length&&['head','sub'].includes(left[n-1].kind))n--;
+  let k=1,el=page(left.slice(0,n),k,first);while(!fits(el)&&k>.4){el.remove();k-=.05;el=page(left.slice(0,n),k,first)}
+  left=left.slice(n);first=false}
+}
 function printHelp(){
  const d=compactMealDialog('Print another way','Print another way');d.shade.dataset.printHelp='';const p=document.createElement('p'),list=document.createElement('ul');p.className=list.className='print-help-text';p.textContent=PRINT_HELP;for(const step of PRINT_HELP_STEPS){const li=document.createElement('li');li.textContent=step;list.append(li)}d.box.append(p,list);
 }
@@ -86,7 +124,7 @@ function printHelp(){
    days: 7 × { name: 'Monday', date: 'Dec 28', meals: [{ label, name, sides: [] }], events: ['Trip'], tasks: [{ text, note, done }] }
    shop: [{ title, sections: [{ name, items: ['text' or a task] }], cols: 2, also: 'Also buy' }]; daily: [{ name, days: [true × 7] }]; also: ['Other meals this week']
    Without days only the lists are printed (packing lists).
-   then: more sets of pages after these (only here, S476: two weeks at once).
+   then: more sets of pages after these (only here, S476: two weeks at once). draw(root): makes its own pages instead (only here, S489: a recipe).
    The pages are put in #printWeek, hidden on screen, and the phone's own print screen prints them. They have no fixed paper size:
    each fills the page it gets (Letter or A4), and the text grows with the paper's width (--w is 1% of it), so lines break where they
    were measured. The text shrinks until a page fits; what still doesn't fit goes on another page.
@@ -250,9 +288,9 @@ function printWeek(data, noScreen) {
   const style = document.createElement('style'); style.id = 'printWeekStyle'; style.textContent = PRINT_CSS + '@page{margin:0}';
   const root = document.createElement('div'); root.id = 'printWeek'; root.className = 'is-measuring'; root.setAttribute('aria-hidden', 'true');
   document.head.append(style); document.body.append(root);
-  for (const part of [data, ...(data.then || [])]) { const box = document.createElement('div'); root.append(box); printPages(part, box); root.append(...box.children); box.remove(); }
+  for (const part of [data, ...(data.then || [])]) { const box = document.createElement('div'); root.append(box); part.draw ? part.draw(box) : printPages(part, box); root.append(...box.children); box.remove(); }
   root.className = '';
-  document.body.classList.add('pw-printing'); clearPrintedWeek.title = document.title; document.title = `${data.title} ${data.range}`;
+  document.body.classList.add('pw-printing'); clearPrintedWeek.title = document.title; document.title = `${data.title} ${data.range}`.trim();
   let opened = false; const seen = () => { opened = true; };
   window.addEventListener('beforeprint', seen, { once: true });
   const done = event => { if (document.querySelector('[data-print-help]')) return; for (const type of ['pointerdown', 'keydown']) document.removeEventListener(type, done, true); clearPrintedWeek(); };

@@ -890,7 +890,7 @@ function menuDishNodes(dishes){
 function renderAllMealsOverview(list){
  overviewWeekOffset=0;
  const section=document.createElement('section');section.className='all-meals-overview days-view';section.setAttribute('aria-label','Menu');/* v583: the Days page is called Menu */
- const heading=document.createElement('h2');heading.textContent='Menu';section.append(heading);
+ const heading=document.createElement('h2');heading.textContent='Menu';section.append(heading);{const printBtn=document.createElement('button');printBtn.type='button';printBtn.className='iconbtn plan-print-open';setIconButton(printBtn,'print','Print');printBtn.onclick=()=>openPrintWeek();section.append(printBtn)}/* S490: the same window as on Meals */
  const scope=showMealPlanTabs?mealPlans:mealPlans.filter(p=>p.id===activePlanId),current=scope.map(p=>{const plan=p.id===activePlanId?{...p,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:p;return {plan,entries:getDisplayedWeekdayMealsForPlan(plan)}}),upcoming=scope.map(p=>previewMealPlanAdvance(null,null,p.id)).filter(Boolean);
  const today=cookingLocalDate(new Date()),dates=[];for(let i=0;i<7;i++){const d=parseCookingLocalDate(today);d.setDate(d.getDate()+i);dates.push(cookingLocalDate(d))}
  const tasks=makeAheadDisplayPrefs.showMakeAheadReminders?daysViewTasks(today):[];
