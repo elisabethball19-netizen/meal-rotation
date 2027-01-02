@@ -3287,6 +3287,7 @@ body.group-reorder-active .master-group-section .master-category-card>.master-ca
 #recipeViewer .spice-mix-use{margin:6px 0 0;font-size:16px}
 #recipeViewer .spice-mix-source{display:inline-flex;align-items:center;gap:2px;padding:6px 0}
 #recipeViewer .spice-mix-source svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none}
+/* S513 */.spice-mix-dialog .spice-mix-ask{flex:none;display:flex;align-items:flex-start;gap:12px;margin:0;padding:12px 0 4px;border-top:1px solid #e3e6ea;border-radius:0;font-size:14px;line-height:1.4}.spice-mix-dialog:has(.spice-mix-ask:not([hidden])) .spice-mix-body>.spice-mix-card:last-child{border-bottom:0}.spice-mix-dialog .spice-mix-ask[hidden]{display:none}.spice-mix-dialog .spice-mix-ask>.preference-switch-control{margin:0}
 .spice-mix-body>.group-ideas-kind{margin:4px 0 2px}.spice-mix-body>.spice-mix-card+.group-ideas-kind{margin-top:20px}.spice-mix-card{padding:6px 0 8px;border-bottom:1px solid #e3e6ea}
 .spice-mix-top{display:flex;align-items:center;gap:8px;min-height:40px}
 .spice-mix-pick{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;font-weight:650}
