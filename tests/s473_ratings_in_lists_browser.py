@@ -1,4 +1,4 @@
-"""S473: my rating on closed rows of the Recipes page. Both app files at 360px: '5★' after Last cooked in Groups and All recipes, or after the times when that is off, nothing extra when not rated, on rows without
+"""S473: my rating on closed rows of the Recipes page. Both app files at 360px: '5★' first on the Last cooked line in Groups (before the times when that is off) and first on All recipes' grey line, nothing extra when not rated, on rows without
 times too, never on mixes, once on an opened row; Settings > Display > Meal cards switch hides it (an opened row and Most stars first still show it), is kept with Save and after a
 reload, undone with Cancel; long names fit at 320px.
 Run: python3 tests/s473_ratings_in_lists_browser.py (shots in /tmp/s473)"""
@@ -41,18 +41,18 @@ def run(b, base, name):
 
     page(); assert (stars(A), stars(B), stars(C), stars(D)) == (['5★'], ['1★'], [], []), [stars(i) for i in (A, B, C, D)]
     line = row(A).locator('.times .time-segment').all_inner_texts(); assert '5★' not in line and len(line) == 3, line
-    def beside(i, n):  # on Last cooked's line, after it, and no taller than without it
+    def beside(i, n):  # first on Last cooked's line, and no taller than without it
         s, u = row(i).locator('.cooked-stars').bounding_box(), row(i).locator('.group-last-cooked u').bounding_box()
-        assert 0 <= s['x'] - u['x'] - u['width'] < 3 and abs(s['y'] + s['height'] / 2 - u['y'] - u['height'] / 2) < 2 and s['x'] + s['width'] <= n - 20, (s, u)
+        assert 0 <= s['x'] - row(i).locator('.group-last-cooked').bounding_box()['x'] < 1 and s['x'] + s['width'] < u['x'] and abs(s['y'] + s['height'] / 2 - u['y'] - u['height'] / 2) < 2 and s['x'] + s['width'] <= n - 20, (s, u)
     row(A).locator('.cooked-stars').tap(); wait(250); assert p.locator('[role=dialog]:visible').count() == 0, 'a tap on the stars is not the date'
     beside(A, 360); beside(B, 360); assert row(B).locator('.times').count() == 0 and row(B).locator('.group-last-cooked').get_attribute('aria-label').endswith(', 1 star')
     high = row(A).bounding_box()['height']; ev('()=>{showRatings=false;renderList()}' if not test else '(()=>{showRatings=false;renderList()})()'); wait(200); bare = row(A).bounding_box()['height']; assert abs(high - bare) < 1.5, (high, bare)
-    ev('()=>{showRatings=true;showLastCooked=false;renderList()}' if not test else '(()=>{showRatings=true;showLastCooked=false;renderList()})()'); wait(200)  # no last cooked: after the times
-    assert row(A).locator('.times .time-segment').all_inner_texts() == line + ['5★'] and row(B).locator('.times').inner_text().strip() == '1★' and row(A).locator('.cooked-stars').count() == 0; row(A).evaluate("e=>e.scrollIntoView({block:'center'})"); p.screenshot(path=str(OUT / f'{tag}-groups-nocooked.png'))
-    tab('All recipes'); assert row(A).locator('.all-recipes-meta').inner_text().endswith('1h · 5★'); tab('Groups'); group(); ev('()=>{showLastCooked=true;renderList()}' if not test else '(()=>{showLastCooked=true;renderList()})()'); wait(200)
+    ev('()=>{showRatings=true;showLastCooked=false;renderList()}' if not test else '(()=>{showRatings=true;showLastCooked=false;renderList()})()'); wait(200)  # no last cooked: before the times
+    assert row(A).locator('.times .time-segment').all_inner_texts() == ['5★'] + line and row(B).locator('.times').inner_text().strip() == '1★' and row(A).locator('.cooked-stars').count() == 0; row(A).evaluate("e=>e.scrollIntoView({block:'center'})"); p.screenshot(path=str(OUT / f'{tag}-groups-nocooked.png'))
+    tab('All recipes'); assert row(A).locator('.all-recipes-meta').inner_text().startswith('5★ · '); tab('Groups'); group(); ev('()=>{showLastCooked=true;renderList()}' if not test else '(()=>{showLastCooked=true;renderList()})()'); wait(200)
     row(A).evaluate("e=>e.scrollIntoView({block:'center'})"); wait(200); p.screenshot(path=str(OUT / f'{tag}-groups.png'))
     row(A).locator('.group-recipe-toggle').tap(); wait(400); assert stars(A) == ['5★']; beside(A, 360); p.screenshot(path=str(OUT / f'{tag}-groups-open.png')); row(A).locator('.group-recipe-toggle').tap(); wait(300)
-    tab('All recipes'); assert (stars(A), stars(B), stars(C), stars(D)) == (['5★'], ['1★'], [], []) and row(A).locator('.all-recipes-meta').inner_text().endswith('2026 · 5★')
+    tab('All recipes'); assert (stars(A), stars(B), stars(C), stars(D)) == (['5★'], ['1★'], [], []) and row(A).locator('.all-recipes-meta').inner_text().startswith('5★ · ')
     row(A).evaluate("e=>e.scrollIntoView({block:'center'})"); wait(200); p.screenshot(path=str(OUT / f'{tag}-all.png'))
     row(A).locator('.group-recipe-toggle').tap(); wait(400); assert stars(A) == ['5★'], stars(A); row(A).locator('.group-recipe-toggle').tap(); wait(300)
     for w in (320, 360): p.set_viewport_size({'width': w, 'height': 780}); wait(250); assert flat(w), w
