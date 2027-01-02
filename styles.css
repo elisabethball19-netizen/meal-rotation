@@ -4034,7 +4034,7 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .setup-import-row+.setup-import-row{border-top:1px solid #e6e8eb}.setup-import-row:active{background:#e3efe7}.setup-import-row>svg{flex:0 0 24px}
 /* v952 (her note 2026-12-24): a setup row says what it takes, and its window has no second choice */
 .setup-import-row>.setup-import-text{display:flex;flex-direction:column;gap:2px;min-width:0}.setup-import-note{color:#6b7280;font-size:12.5px;line-height:1.3}.setup-import-row:disabled{opacity:.45;cursor:default}.setup-import-list+.onboarding-status:empty{display:none}
-/* S505 */.recipe-import-method-body [hidden],.recipe-import-popup .meal-unified-actions[hidden]{display:none!important}.recipe-import-method-body>.smallbtn{min-height:44px;margin:0}.compact-meal-dialog .photo-source-ask{margin-top:10px;text-align:center}
+/* S505 */.recipe-import-method-body [hidden],.recipe-import-popup .meal-unified-actions[hidden]{display:none!important}.recipe-photo-choices{display:grid;gap:10px}.recipe-photo-choices>.smallbtn{min-height:44px;margin:0}.recipe-photo-again{justify-self:center}.compact-meal-dialog .photo-source-ask{margin-top:10px;text-align:center}
 .recipe-import-one .recipe-import-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .setup-loose>.setup-loose-note{width:100%;margin-top:-4px;font-size:14px;line-height:1.4}/* v953 */
 /* v955: Combine groups? in setup, the calm green of the setup notes with the Not scheduled chips */

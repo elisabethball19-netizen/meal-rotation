@@ -52,20 +52,30 @@ def run(browser, name):
         return c, p, errors, p.evaluate, p.wait_for_timeout, box, box.locator('[role=status]').first, box.locator('textarea'), p.get_by_role('button', name='Review recipe', exact=True)
     c, p, errors, ev, wait, box, status, area, review = fresh()
 
+    def step(which):
+        """S514: only the choices, or only what belongs to the one picked, with a way back."""
+        ask, phone, again = (box.get_by_role('button', name=n).is_visible() for n in ('Ask Claude to read it', 'Read it on this phone', 'Try another way'))
+        assert (ask, phone, again, area.is_visible(), review.is_visible()) == ((True, True, False, False, False) if which == 'choose' else (False, False, True, True, True)), which
+        told = box.inner_text(); assert ('In Claude, attach' in told) == (which == 'asked') and ('may be wrong' in told) == (which == 'read') and ('is best at' not in told or which == 'choose'), told
+
     def read(f):
+        if not box.locator('.recipe-photo-ask').is_visible(): box.get_by_role('button', name='Try another way').click(); step('choose')
         ev('__seen.length=0'); box.locator('input[type=file]').set_input_files(f); p.wait_for_function("!/Reading/.test(document.querySelector('.recipe-import-popup [role=status]').textContent)")
     # S510: Ask AI off in Settings has the same choices, like Import a list on Groceries
     ev('s505.ai(false);s505.open()'); wait(500)
     assert box.locator('.recipe-photo-ask').inner_text() == 'Ask Claude to read it' and box.get_by_role('button', name='Read it on this phone').count() == 1
-    assert not area.is_visible() and not review.is_visible(); p.screenshot(path=str(OUT / f'{tag}-no-ai.png'))
+    assert not area.is_visible() and not review.is_visible(); step('choose'); p.screenshot(path=str(OUT / f'{tag}-no-ai.png'))
     ev("__mode='bad'"); read(photo(p, 6))
     assert 'could not read this photo' in status.inner_text() and 'or ask Claude to read it' in status.inner_text() and not area.is_visible() and area.input_value() == '' and len(ev('__seen')) == 4, status.inner_text()
-    p.screenshot(path=str(OUT / f'{tag}-unreadable.png')); p.go_back(); wait(500)
+    step('choose'); p.screenshot(path=str(OUT / f'{tag}-unreadable.png')); p.go_back(); wait(500)
     # a camera photo is handed over upright, then reads into a tidy recipe
     ev("s505.ai(true);__mode='upright';s505.open()"); wait(500); p.screenshot(path=str(OUT / f'{tag}-window.png'))
     read(photo(p, 6)); assert ev('__seen') == [[2200, 2933, True]], ev('__seen')
     assert area.input_value() == 'Lemon Rice\nIngredients\n2 cups rice\n1 tsp salt\nFor the sauce:\n1 lemon\nInstructions\nCook the rice until it is soft.\nAdd the lemon.', area.input_value()
-    p.screenshot(path=str(OUT / f'{tag}-read.png'))
+    step('read'); p.screenshot(path=str(OUT / f'{tag}-read.png'))
+    ev("__mode='hang'"); box.get_by_role('button', name='Try another way').click(); box.locator('input[type=file]').set_input_files(photo(p, 1)); wait(400)
+    assert status.inner_text() == 'Reading photo…' and not box.locator('.recipe-photo-ask').is_visible(); p.screenshot(path=str(OUT / f'{tag}-reading.png'))
+    box.get_by_role('button', name='Try another way').click(); step('choose'); assert status.inner_text() == ''; ev("__mode='upright'")
     read(photo(p, 1)); assert ev('__seen') == [[2200, 2933, True]]
     read(photo(p, 0)); assert ev('__seen.length') == 2 and ev('__seen[1][2]') and 'Lemon Rice' in area.input_value(), ev('__seen')
     review.click(); p.wait_for_function("document.querySelector('#editor #name')?.value==='Lemon Rice'"); wait(600)
@@ -75,11 +85,12 @@ def run(browser, name):
     # Ask Claude to read it, with Ask AI off: the request goes along, the paste box waits, and is back after the app was closed
     ev('s505.open()'); wait(500); box.get_by_role('button', name='Ask Claude to read it').click(); p.wait_for_function('window.__urls?.length')
     url = unquote(ev('__urls.at(-1)')); assert url.startswith('https://claude.ai/new?q=Read the recipe in the photo') and 'Do not add, change or guess' in url
-    assert area.is_visible() and area.input_value() == '' and ev('!!s505.pending()') and 'paste it here' in box.inner_text(); p.screenshot(path=str(OUT / f'{tag}-asked.png'))
+    assert area.is_visible() and area.input_value() == '' and ev('!!s505.pending()') and 'paste it here' in box.inner_text(); step('asked'); p.screenshot(path=str(OUT / f'{tag}-asked.png'))
+    box.get_by_role('button', name='Try another way').click(); step('choose'); assert ev('s505.pending()') is None; ev('__urls.length=0'); box.locator('.recipe-photo-ask').click(); p.wait_for_function('__urls.length')
     review.click(); wait(200); assert status.inner_text() == 'Paste the answer first.'
     area.fill('I see no photo.'); review.click(); wait(300); assert 'No ingredients were found' in status.inner_text() and box.count() == 1
     area.fill(ANSWER); assert ev('s505.pending().text') == ANSWER
-    p.reload(); wait(900); ev('follow126.seed()'); ev('quietSeed()'); ev(STUB); ev('s505.ai(false)'); wait(1500); ev('s505.resume()'); wait(300); assert box.count() == 1; assert area.input_value() == ANSWER, 'back with what was pasted'
+    p.reload(); wait(900); ev('follow126.seed()'); ev('quietSeed()'); ev(STUB); ev('s505.ai(false)'); wait(1500); ev('s505.resume()'); wait(300); assert box.count() == 1; assert area.input_value() == ANSWER, 'back with what was pasted'; step('asked')
     review.click(); p.wait_for_function("document.querySelector('#editor #name')?.value==='Lemon Rice'"); wait(600)
     assert p.locator('#ingredients').input_value().split('\n') == ['2 cups rice', 'For the sauce:', '1 lemon', 'salt, to taste'] and ev('s505.pending()') is None
     assert not errors, errors; c.close(); c, p, errors, ev, wait, box, status, area, review = fresh()
