@@ -4497,3 +4497,12 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 [data-plan-overview] :is(.plan-ahead-dialog,.plan-ahead-form){gap:4px}[data-plan-overview] .plan-ahead-form{margin-top:10px}[data-plan-overview] :is(.plan-ahead-section,.plan-visits) h4{margin:0}[data-plan-overview] .plan-ahead-list:is(div) .plan-name-head,[data-plan-overview] .plan-ahead-list .plan-ahead-row{min-height:48px}[data-plan-overview] .event-menu-new{min-height:44px;padding:4px 0}[data-plan-overview] .plan-ahead-form>p:empty{display:none}
 .plan-day-none{margin:0;padding:4px 20px 12px;text-align:center;font-size:calc(15px * var(--meal-text-factor,1));color:#242424}
 /* S473: my stars first on the Last cooked line */.cooked-stars{white-space:nowrap;cursor:default}.cooked-stars::after{content:'\00b7';margin:0 5px}
+/* S500 (Elisabeth's picture 2027-01-01 5:25 PM: 'The gaps are pretty big'): settings rows stand closer in every section; a row's tap area stays 34px or more, and the two sourdough choices sit right under their switch */
+#settingsPanel .settings-display-option,#settingsPanel .automatic-prep-settings .settings-display-option{min-height:34px!important;padding:2px 0!important}
+#settingsPanel .settings-display-option-with-help{margin-top:0!important}
+#settingsPanel .text-size-options .settings-display-option{min-height:30px!important;padding:2px 0 2px 14px!important}
+#settingsPanel .settings-display-option:has(+p.muted,+.grocery-store-settings:not([hidden]),+.settings-prep-days){min-height:0!important}
+#settingsPanel .settings-display-option:has(+.settings-prep-days)>.preference-switch-control{margin-bottom:-8px}
+#settingsPanel .settings-group-content .automatic-prep-settings p.muted{margin:-2px 0 4px 50px!important}
+#settingsPanel .settings-group-content>.settings-master-list-row{min-height:34px}
+#settingsPanel .settings-display-option-help{margin-top:0}#settingsPanel .settings-display-option.settings-swipe-option{padding:4px 0!important}#settingsPanel .settings-swipe-option .settings-display-option-copy{padding-top:0}#settingsPanel .settings-swipe-option .settings-display-option-help{margin-top:1px}
