@@ -63,10 +63,10 @@ def run(browser, name):
     p.screenshot(path=str(OUT / f'{tag}-unreadable.png')); p.go_back(); wait(500)
     # a camera photo is handed over upright, then reads into a tidy recipe
     ev("s505.ai(true);__mode='upright';s505.open()"); wait(500); p.screenshot(path=str(OUT / f'{tag}-window.png'))
-    read(photo(p, 6)); assert ev('__seen') == [[1200, 1600, True]], ev('__seen')
+    read(photo(p, 6)); assert ev('__seen') == [[2200, 2933, True]], ev('__seen')
     assert area.input_value() == 'Lemon Rice\nIngredients\n2 cups rice\n1 tsp salt\nFor the sauce:\n1 lemon\nInstructions\nCook the rice until it is soft.\nAdd the lemon.', area.input_value()
     p.screenshot(path=str(OUT / f'{tag}-read.png'))
-    read(photo(p, 1)); assert ev('__seen') == [[1200, 1600, True]]
+    read(photo(p, 1)); assert ev('__seen') == [[2200, 2933, True]]
     read(photo(p, 0)); assert ev('__seen.length') == 2 and ev('__seen[1][2]') and 'Lemon Rice' in area.input_value(), ev('__seen')
     review.click(); p.wait_for_function("document.querySelector('#editor #name')?.value==='Lemon Rice'"); wait(600)
     assert p.locator('#ingredients').input_value().split('\n') == ['2 cups rice', '1 tsp salt', 'For the sauce:', '1 lemon'] and 'Cook the rice until it is soft.' in p.locator('#recipeInstructions').input_value() and ev('s505.notes()') == ''
@@ -95,7 +95,15 @@ def run(browser, name):
     text = ev('d=>s505.words(d)', data); assert '\f' in text and text.split('\n')[1] == '2 cups long rice' and 'xq' not in text, text
     table = {'lines': [{'words': row(20, 100 + i * 40, '200 grams') + row(420, 100 + i * 40, 'plain white flour ' + str(i))} for i in range(14)]}
     assert ev('d=>s505.words(d)', table).split('\n')[0] == '200 grams plain white flour 0'
-    for raw, want in {'[1 1/2 tsp salt': '½ tsp salt', 'L1 2 cups milk': '2 cups milk', '[1]: 1 tsp salt': '1 tsp salt', '1 1/2 cups milk': '1½ cups milk', '11 oz pasta': '11 oz pasta', '1 12 oz can tomatoes': '1 12 oz can tomatoes', '1 2 TBS oil': '2 TBS oil', '2 eggs': '2 eggs', '1 large egg': '1 large egg'}.items():
+    # S507: an ad beside the list (few words read well), after a wide gap; a check box read as a letter; an amount that is lost; a full-width line below stays whole
+    names = ['small pasta noodles', 'frozen green peas', 'thick cut bacon (cooked and', 'chopped)', 'grated parmesan cheese']; ad = ['xx', 'Medicine™ helps', 'adults with', 'overweight who', 'weight off.']
+    rows = [{'words': row(20, 60, 'Ingredients')}] + [{'words': ([word('E', 20, 100 + i * 40, 30)] if n != 'chopped)' else []) + row(60, 100 + i * 40, ('' if n == 'chopped)' else '2 cups ') + n) + row(700, 100 + i * 40, a, 75 if i else 0)} for i, (n, a) in enumerate(zip(names, ad))]
+    rows += [{'words': [word('[HE', 20, 300, 33)] + row(70, 300, 'tsp salt to taste') + [word('x', 400, 300, 20)]}, {'words': row(20, 340, 'For the Creamy Dressing:')}, {'words': row(20, 380, '1 cup mayonnaise')}, {'words': row(20, 460, 'a wide line that goes on all the way across the whole page below the ad and stays whole')}]
+    got = ev('d=>s505.text(s505.words(d))', {'lines': rows}).split('\n')
+    assert got == ['Ingredients', '2 cups small pasta noodles', '2 cups frozen green peas', '2 cups thick cut bacon (cooked and chopped)', '2 cups grated parmesan cheese', '? tsp salt to taste', 'For the Creamy Dressing:', '1 cup mayonnaise', 'a wide line that goes on all the way across the whole page below the ad and stays whole'], got
+    amounts = {'lines': [{'words': row(20, 100 + i * 40, 'plain flour') + row(700, 100 + i * 40, '200 grams')} for i in range(6)]}
+    assert ev('d=>s505.words(d)', amounts).split('\n')[0] == 'plain flour 200 grams', 'an amount after a wide gap stays with its name'
+    for raw, want in {'[1 1/2 tsp salt': '½ tsp salt', 'L1 2 cups milk': '2 cups milk', '[1]: 1 tsp salt': '1 tsp salt', '1 1/2 cups milk': '1½ cups milk', '11 oz pasta': '11 oz pasta', '1 12 oz can tomatoes': '1 12 oz can tomatoes', '1 2 TBS oil': '2 TBS oil', '2 eggs': '2 eggs', '=| 3/4 cup milk': '¾ cup milk', 'about 2 cups milk': 'about 2 cups milk', 'add 2 cups milk': 'add 2 cups milk', '1 large egg': '1 large egg'}.items():
         assert ev('t=>s505.line(t)', raw) == want, (raw, ev('t=>s505.line(t)', raw))
     assert ev("s505.text('just some words')") == 'just some words' and ev("s505.text('')") == ''
     assert not errors, errors

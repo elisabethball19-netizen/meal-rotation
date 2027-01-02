@@ -11151,7 +11151,7 @@ function openRecipeImportSourcePicker(initial='website',only=false,fromAdd=false
   if(next==='file'){hint('Supported exports: RecipeSage, Paprika, Mela, MyCookBook, Trello, CSV, JSON / JSON-LD, HTML and ZIP.');fields.file=field('Recipe file',document.createElement('input'));fields.file.type='file';fields.file.accept=RECIPE_FILE_ACCEPT}
   if(next==='trello'){fields.board=field('Trello board link',document.createElement('input'));fields.board.type='url';fields.board.placeholder='https://trello.com/b/…';hint('Public boards may be readable directly. For private or blocked boards, select Recipe file and use Trello’s JSON export.')}
  }
- async function readPhoto(){const current=++generation;controller?.abort();controller=new AbortController();review.disabled=true;if(photoAsked){photoAsked=false;setPhotoRecipePending(false)}fields.text.value='';fields.text.parentElement.hidden=true;actions.hidden=true;status.textContent='Reading photo…';let timer=0;try{if(await ingredientPhotoIsBlank(selectedPhoto))throw Error('No readable text found. Choose a clearer photo.');const reading=controller;timer=setTimeout(()=>{if(current!==generation)return;reading.abort();generation++;review.disabled=false;status.textContent=photoUnreadableMessage()},90000);/* S505: it could stay on 'Reading photo…' for good */const text=await recognizeIngredientPhoto(selectedPhoto,controller.signal);if(current!==generation||!d.overlay.isConnected)return;if(!text.trim())throw Error(photoUnreadableMessage());fields.text.value=photoRecipeText(text);fields.photoReady();status.textContent='Some words may be wrong. Check the text, then review your recipe.'}catch(e){if(current===generation&&d.overlay.isConnected)status.textContent=e.message}finally{clearTimeout(timer);if(current===generation)review.disabled=false}}
+ async function readPhoto(){const current=++generation;controller?.abort();controller=new AbortController();review.disabled=true;if(photoAsked){photoAsked=false;setPhotoRecipePending(false)}fields.text.value='';fields.text.parentElement.hidden=true;actions.hidden=true;status.textContent='Reading photo…';let timer=0;try{if(await ingredientPhotoIsBlank(selectedPhoto))throw Error('No readable text found. Choose a clearer photo.');const reading=controller;timer=setTimeout(()=>{if(current!==generation)return;reading.abort();generation++;review.disabled=false;status.textContent=photoUnreadableMessage()},90000);/* S505: it could stay on 'Reading photo…' for good */const text=await recognizeIngredientPhoto(selectedPhoto,controller.signal);if(current!==generation||!d.overlay.isConnected)return;if(!text.trim())throw Error(photoUnreadableMessage());fields.text.value=photoRecipeText(text);fields.photoReady();status.textContent=(/^\? /m.test(fields.text.value)?'A ? is an amount your phone could not read. Other words':'Some words')+' may be wrong. Check the text, then review your recipe.'}catch(e){if(current===generation&&d.overlay.isConnected)status.textContent=e.message}finally{clearTimeout(timer);if(current===generation)review.disabled=false}}
  for(const [value,label]of [['website','Website link'],['photo','Photo'],['text','Paste text'],['file','Recipe file'],['trello','Trello board link']]){const row=document.createElement('label'),radio=document.createElement('input');radio.type='radio';radio.name='recipeImportMethod';radio.value=value;radio.checked=value===initial;radio.onchange=()=>{if(radio.checked)show(value)};row.append(radio,document.createTextNode(label));methods.append(row)}
  review.onclick=async()=>{
   const current=++generation;controller?.abort();controller=new AbortController();review.disabled=true;status.textContent='Reading recipe…';
@@ -23236,7 +23236,7 @@ async function prepareIngredientPhotoForOcr(file){
        stray letters. The browser draws it upright: always hand over that copy, at a size the reader can manage. */
     const isDark=n&&dark/n>=.57;
     const canvas=document.createElement('canvas');
-    const scale=isDark?Math.min(1.5,1900/Math.max(w,h)):Math.min(1,2200/Math.min(w,h),4000/Math.max(w,h));
+    const scale=isDark?Math.min(1.5,1900/Math.max(w,h)):Math.min(2.2,2200/Math.min(w,h),4800/Math.max(w,h));/* S507: a screenshot of a photo is small: enlarge it, small print reads better */
     canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
     const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return file;
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
@@ -23267,6 +23267,12 @@ function turnedPhotoCopy(source,quarters){
 function photoTextFromWords(data){
   const lines=(data?.lines||[]).map(line=>(line.words||[]).filter(word=>String(word.text||'').trim()&&word.bbox)).filter(words=>words.length);
   if(!lines.length)return String(data?.text||'');
+  const trimEnd=words=>{while(words.length>1&&words.at(-1).confidence<50&&/^\D{1,2}$/.test(words.at(-1).text))words.pop();return words};
+  /* S507: the first word of a line is often a check box, or a check box and its amount read as one: leave out the box, and show '?' where the amount is lost */
+  const unit=/^(?:cups?|tbsp?|tbs|tsp|tablespoons?|teaspoons?|oz|ounces?|lbs?|pounds?)\b/i,starts=/^[\d¼½¾⅓⅔⅛⅜⅝⅞]/;
+  for(const words of lines){trimEnd(words);const [first,next]=words;if(!next)continue;
+    if(first.confidence<60&&starts.test(next.text)&&next.confidence>=60&&(!/^\d+$/.test(first.text)||first.text.length>1&&next.text.includes('/')))words.shift();
+    else if(first.confidence<45&&unit.test(next.text)&&!/\d/.test(first.text))words[0]={...first,text:'?'}}
   const real=word=>word.confidence>=60&&/[a-z]{3,}/i.test(word.text),good=lines.flat().filter(real);
   const middle=word=>(word.bbox.y0+word.bbox.y1)/2,right=Math.max(...lines.flat().map(word=>word.bbox.x1)),bottom=Math.max(...lines.flat().map(word=>word.bbox.y1));
   let gutter=null;
@@ -23283,10 +23289,25 @@ function photoTextFromWords(data){
     const sides=[0,1].map(side=>lines.map(words=>words.filter(word=>real(word)&&Number((word.bbox.x0+word.bbox.x1)/2>=edge(word))===side).length).filter(Boolean));if(sides.some(counts=>counts.filter(count=>count>1).length<counts.length*.3))continue;
     const score=gaps+near/tall-crossed*2;if(!gutter||score>gutter.score)gutter={score,edge};
   }
-  const keep=words=>words.some(real)||/[a-z]{2}/i.test(words.map(word=>word.text).join(' '))&&words.reduce((sum,word)=>sum+word.confidence,0)/words.length>=70;
+  /* S507: an ad or picture beside a list: after a wide gap, several lines go on at the same place. It ends where that block ends, so wide lines above and below stay whole. */
+  if(!gutter&&good.length){
+    const heights=good.map(word=>word.bbox.y1-word.bbox.y0).sort((a,b)=>a-b),tall=heights[heights.length>>1],after=[],before=new Map();
+    for(const words of lines)for(let i=1;i<words.length;i++)if(words[i].bbox.x0-words[i-1].bbox.x1>2.5*tall&&words.slice(0,i).some(real)){after.push(words[i]);before.set(words[i],words.slice(0,i).filter(real).length);break}
+    const groups=after.map(word=>after.filter(other=>Math.abs(other.bbox.x0-word.bbox.x0)<=tall)).sort((a,b)=>b.length-a.length),side=groups[0]||[];
+    if(side.length>=3&&side.filter(word=>before.get(word)>1).length>=side.length*.5/* not a column of amounts */&&side.filter(word=>starts.test(word.text)||unit.test(word.text)).length<side.length*.4){
+      const at=Math.min(...side.map(word=>word.bbox.x0))-tall*.6,from=Math.min(...side.map(middle))-2*tall,block=new Set();let to=Math.max(...side.map(middle));
+      for(const words of lines.slice().sort((a,b)=>middle(a[0])-middle(b[0]))){const i=words.findIndex(word=>word.bbox.x0>=at);if(i<0||i&&words[i].bbox.x0-words[i-1].bbox.x1<1.2*tall)continue;const y=middle(words[i]);if(y<from||y>to+3*tall)continue;to=Math.max(to,y);for(const word of words.slice(i))block.add(word)}
+      gutter={edge:word=>block.has(word)?-Infinity:Infinity};
+    }
+  }
+  const heading=/^\W*(?:\w{1,3}\s+)?(?:ingredients|instructions|directions|method|equipment|notes)\b\W*/i;
+  const keep=words=>words.some(real)||heading.test(words.map(word=>word.text).join(' '))||/[a-z]{2}/i.test(words.map(word=>word.text).join(' '))&&words.reduce((sum,word)=>sum+word.confidence,0)/words.length>=70;
   const write=rows=>rows.filter(words=>words.length&&keep(words)).map(words=>words.map(word=>word.text).join(' ')).join('\n');
   if(!gutter)return write(lines);
-  const columns=[[],[]];for(const words of lines)for(const side of [0,1]){const part=words.filter(word=>Number((word.bbox.x0+word.bbox.x1)/2>=gutter.edge(word))===side);if(part.length&&keep(part))columns[side].push(part)}
+  const columns=[[],[]];const sideOf=word=>Number((word.bbox.x0+word.bbox.x1)/2>=gutter.edge(word));
+  for(const words of lines){/* S507: a line that runs on across the gap belongs to both, so it stays whole */
+    const i=words.findIndex((word,n)=>n&&sideOf(word)!==sideOf(words[n-1])),whole=i>0&&real(words[i])&&real(words[i-1])&&words[i].bbox.x0-words[i-1].bbox.x1<.7*(words[i].bbox.y1-words[i].bbox.y0);
+    for(const side of [0,1]){const part=words.filter(word=>(whole?sideOf(words[0]):sideOf(word))===side);if(part.length&&keep(part))columns[side].push(trimEnd(part))}}
   /* a title above the first column stays on top */
   const top=Math.min(...columns[0].map(words=>middle(words[0]))),above=columns[1].filter(words=>middle(words[0])<top);
   return [write(above),write(columns[0]),write(columns[1].filter(words=>!above.includes(words)))].filter(Boolean).join('\n\f\n');
@@ -23297,20 +23318,21 @@ function photoRecipeText(text){
   const bare=line=>line.replace(/^[^a-z\d]+/i,'').trim(),amount=line=>/^(?:\+\s*)?[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(cleanPhotoIngredientLine(line));
   /* no heading for the ingredients: they start at the first line with an amount */
   const findIngredients=()=>{if(parts.ingredients.length)return;const at=before.findIndex(amount);if(at>=0&&before.slice(at).filter(amount).length>=2)parts.ingredients=before.splice(at)};
-  let turned=false;
+  let turned=false,asideAt=1e9;
   for(const raw of String(text||'').split(/\r?\n/)){const line=raw.trim(),plain=bare(line);if(raw==='\f'){/* the next column */if(into===before)findIngredients();turned=true;continue}if(!plain)continue;
-    if(turned){turned=false;/* an introduction or an ad beside the list: to the notes, not into the recipe */if(into===parts.ingredients&&!amount(line))into=parts.notes}
+    if(turned){turned=false;/* an introduction or an ad beside the list: to the notes, not into the recipe */if(into===parts.ingredients&&!amount(line)){into=parts.notes;asideAt=into.length}}
     if(/^(?:ingredients?\b.{0,16}|(?:what )?you(?:'|’)?(?:ll| will)? need\W*|what you need\W*)$/i.test(plain)&&!/^ingredients? (?:for|in|you)\b/i.test(plain)){into=parts.ingredients;continue}
     if(/^(?:instructions?|directions?|method|preparation|steps|how to (?:make|cook|prepare)(?: it| this)?)\W*$/i.test(plain)){into=parts.steps;continue}
     if(/^(?:(?:recipe |chef(?:'|’)?s )?notes?|tips?)\W*$/i.test(plain)){into=parts.notes;continue}
-    if(/^(?:equipment|nutrition(?: facts)?|comments|reviews)\W*$/i.test(plain)){into=[];continue}
+    if(/^(?:(?:\w{1,3}\s+)?equipment\b(?:\W|\d)*|(?:nutrition(?: facts)?|comments|reviews)\W*)$/i.test(plain)){into=[];continue}
     if(/^(?:makes|serves|servings|yield|prep(?: time)?|cook(?: time)?|total(?: time)?)\b\W*(?:about\s+)?\d/i.test(plain)){facts.push(plain.replace(/\s+\/\s+(?=[a-z])/gi,'\n'));continue}
     into.push(line)}
   findIngredients();
   if(!parts.ingredients.length&&!parts.steps.length)return String(text||'').replace(/\f\n?/g,'').trim();
-  const ingredients=[];for(const raw of parts.ingredients){const line=cleanPhotoIngredientLine(raw).replace(/^\+\s*/,'');if(!/[a-z]{2}/i.test(line))continue;const last=ingredients[ingredients.length-1];
-    if(last&&!/:$/.test(last)&&((last.match(/\(/g)||[]).length>(last.match(/\)/g)||[]).length||/(?:\b(?:and|or|of|with|into|freshly|finely|cut)|,)$/i.test(last)))ingredients[ingredients.length-1]=last+' '+line;else ingredients.push(line)}
+  const ingredients=[];for(const raw of parts.ingredients){const line=cleanPhotoIngredientLine(raw).replace(/^\+\s*/,'').replace(/^(\d)7 ?1 ?BS\b/,'$1 TBS');if(!/[a-z]{2}/i.test(line))continue;const last=ingredients[ingredients.length-1];
+    if(last&&!/:$/.test(last)&&!/:$/.test(line)&&!/^[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(line)/* S507: an amount or a heading never continues the line above */&&((last.match(/\(/g)||[]).length>(last.match(/\)/g)||[]).length||/(?:\b(?:and|or|of|with|into|freshly|finely|cut)|,)$/i.test(last)))ingredients[ingredients.length-1]=last+' '+line;else ingredients.push(line)}
   const steps=[];for(const raw of parts.steps){const starts=/^(?:[•●*·©®«»-]|[eo]\s+(?=[A-Z])|\d{1,2}[.)]\s)/.test(raw),line=raw.replace(/^(?:[•●*·©®«»-]+|[eo](?=\s+[A-Z]))\s*/,'').trim(),last=steps[steps.length-1];if(!/[a-z]{2}/i.test(line))continue;if(last&&!starts&&!/[.!?:]$/.test(last))steps[steps.length-1]=last+' '+line;else steps.push(line)}
+  if(/[™®©]|\b(?:advertisement|sponsored|shop now|learn more)\b/i.test(parts.notes.slice(asideAt).join(' ')))parts.notes.length=Math.min(parts.notes.length,asideAt);/* S507: an ad beside the recipe is no note */
   const title=before.filter(line=>/[a-z]{3}/i.test(line)).map(bare).join('\n');
   return [title,facts.join('\n'),ingredients.length?'Ingredients\n'+ingredients.join('\n'):'',steps.length?'Instructions\n'+steps.join('\n'):'',parts.notes.length?'Notes\n'+parts.notes.join('\n'):''].filter(Boolean).join('\n');
 }
@@ -23407,6 +23429,8 @@ function cleanPhotoIngredientLine(value){
   }
   /* S505: a check box before an amount is also read as '[1', 'L1' or 'ii]' */
   line=line.replace(/^\[?[1iIlLjJ|]{1,2}[\]:]{1,2}\s+(?=[\d¼½¾⅓⅔⅛⅜⅝⅞])/,'').replace(/^i\s+(?=[\d¼½¾⅓⅔⅛⅜⅝⅞])/,'').replace(/^(?:\[[1lIi|R]?\s*|[iIlLjJ|1]{1,3}\]\s*|(?:L[1J]?|[iIlj|]{2,3}|B[l1]|1(?=\s+\d+\s+(?:cups?|tbsp?|tbs|tsp)\b))\s+)(?=[\d¼½¾⅓⅔⅛⅜⅝⅞])/i,'');
+  /* S507: any other scrap of a check box before an amount with its unit */
+  line=line.replace(/^(?!(?:to|of|for|at|and|or|in|by|add|the|a|an|one|two|six|ten|half)\b)[^\d\s¼½¾⅓⅔⅛⅜⅝⅞]{1,4}\s+(?=(?:\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\s+\d+\s*\/\s*\d+)?\s*(?:cups?|tbsp?|tbs|tsp|tablespoons?|teaspoons?|oz|ounces?|lbs?|pounds?|g|kg|ml|cloves?|cans?)\b)/i,'');
   line=line.replace(/^[()\[\]{}]+\s*/,'').trim();
   // Fix common OCR mistakes such as "3Tbsp.unsalted" and "1cup (235ml.)".
   line=line.replace(/^([Il|])\s+(?=(?:cups?|tbsp\.?|tsp\.?|tablespoons?|teaspoons?|lbs?|pounds?|oz\.?|ounces?|eggs?|cloves?)\b)/i,'1 ');
