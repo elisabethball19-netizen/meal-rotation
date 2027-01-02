@@ -3447,6 +3447,22 @@ function eventFoodPending(kind,id){
  for(const name of [...record.on,...(eventIsComing(kind,id)?eventFoodDefaults(kind,id):[])])if(!have.has(eventFoodKey(name))&&!add.has(eventFoodKey(name)))add.set(eventFoodKey(name),name);
  return {add:[...add.values()],off:record.off.filter(k=>have.has(k))};
 }
+/* S504 (Elisabeth 2027-01-01 5:34 PM Pacific: 'I should see my snacks listed under other meals'): what a visit's or trip's list has switched on, for the event's Other meals.
+   `had` keeps the names that went onto the shopping list, so they stay listed after they are bought and cleared; switching one off takes it out. */
+function eventFoodChosen(kind,id){
+ const record=eventFoodRecord(kind,id),key=i=>eventFoodKey(i.name||i.text),own=eventNoticeAnswers()[kind+'|'+id]?.had,names=new Map(),off=new Set(record.off.map(eventFoodKey));
+ const on=new Set([...record.on,...(Array.isArray(own)?own:[]),...(kind==='trip'||eventIsComing(kind,id)?eventFoodDefaults(kind,id):[])].map(eventFoodKey));for(const i of manualGroceryItems())if(!i.event||i.event.kind===kind&&i.event.id===id)on.add(key(i));
+ const all=[...(kind==='trip'?comingTripFood().find(t=>t.id===id)?.items||[]:[]),...eventGroceryItems(kind)];for(const i of all)if(!names.has(key(i)))names.set(key(i),i.name);
+ return {list:[...names].filter(([k])=>on.has(k)&&!off.has(k)).map(([,name])=>name),any:names.size>0};
+}
+// The row for it in an event's Other meals; a tap opens the list. Only for what Smorgas Chored has on its calendar, as everywhere else.
+function eventFoodRow(group,kind){
+ if(kind!=='trip'&&kind!=='company'||!eventGroceriesOn(kind))return null;const h=readTaskCalendar(),today=cookingLocalDate(new Date());let found=null;
+ for(let d=group.from<today?today:group.from;h&&!found&&d<=group.to;d=shiftPlanDate(d,1)){const e=taskCalendarDay(d,h)?.[kind];if(e&&String(e.name||'').trim()===String(group.name).trim())found=e}
+ if(!found)return null;const id=String(found.id),{list,any}=eventFoodChosen(kind,id);if(!list.length&&!(any&&eventIsComing(kind,id)))return null;
+ const row=document.createElement('button'),icon=document.createElement('span'),text=document.createElement('span'),title=document.createElement('span'),names=document.createElement('span');row.type='button';row.className='inline-side-row event-food-row';icon.className='event-food-icon';icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.grocery+'</svg>';
+ text.className='event-food-text';title.className='event-food-title';title.textContent=EVENT_GROCERY_TITLE[kind];names.className='event-food-names';names.textContent=list.join(', ')||'None switched on';text.append(title,names);row.append(icon,text);row.onclick=()=>openGroceryEvent({kind,id});return row;
+}
 function eventOnGroceries(kind,id){return manualGroceryItems().some(i=>i.event?.kind===kind&&i.event.id===id)}
 /* Its food already on the shopping list from before, for no trip or visit yet: the card's check moves it into the section (her note
    2026-12-22 2:50 PM: 'nothing happens', when everything on the list was already there). */
@@ -3456,7 +3472,7 @@ function addEventFood(e){
  const {add,off}=eventFoodPending(e.kind,e.id),adopt=eventFoodAdoptable(e);if(!add.length&&!off.length&&!adopt.size&&!eventOnGroceries(e.kind,e.id)){openGroceryEvent(e);return}
  const key=e.kind+'|'+e.id,before=manualGroceryItems(),answered=eventNoticeAnswers(),record=eventFoodRecord(e.kind,e.id),coming=eventIsComing(e.kind,e.id);
  const decided=[...new Set([...record.decided,...add.map(eventFoodKey),...(coming?(e.kind==='trip'?tripFoodNames(e.id):eventGroceryItems('company').map(i=>eventFoodKey(i.name))):[])])];
- answered[key]={at:new Date().toISOString(),name:e.name,food:[...new Set([...record.food,...decided])],decided,on:[],off:[],open:false};
+ answered[key]={at:new Date().toISOString(),name:e.name,food:[...new Set([...record.food,...decided])],decided,had:e.id?eventFoodChosen(e.kind,e.id).list.map(eventFoodKey):[],on:[],off:[],open:false};
  const undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;undo.eventNoticesUndo=eventNoticeAnswers();
  try{snapshot(JSON.stringify(undo));saveManualGroceryItems([...before.filter(i=>!off.includes(eventFoodKey(i.text))).map(i=>adopt.has(i.id)?{...i,event:{kind:e.kind,id:e.id,name:e.name}}:i),...add.map(text=>({id:newGroceryId('manual'),text,checked:false,...(e.id?{event:{kind:e.kind,id:e.id,name:e.name}}:{})}))]);saveEventNoticeAnswers(answered)}catch(error){showAppMessage('Could not save. '+error.message);return}
  renderList({readOnly:true});clearUndoNote();
@@ -3560,6 +3576,7 @@ function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
  for(const item of [...trips.flatMap(t=>t.items),...items])if(have.has(same(item.name))){started.set(item,same(item.name));if(!off.has(same(item.name)))on.add(same(item.name))}
  for(const r of records.values())for(const name of r.on)on.add(same(name));
  for(const t of startOn)for(const name of eventFoodDefaults(kind,t.id))if(!have.has(same(name)))on.add(same(name));
+ const wasOn=new Set(on);
  const title=EVENT_GROCERY_TITLE[kind],overlay=document.createElement('div');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);overlay.className='event-grocery-window';overlay.style.cssText='position:fixed;inset:0;background:#0008;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
  const box=document.createElement('div');box.style.cssText='background:white;color:#222;border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 30px #0004';
  const heading=document.createElement('h3');heading.textContent=title;heading.style.marginTop='0';
@@ -3615,7 +3632,7 @@ function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
     const nextOff=[...new Set([...r.off.filter(k=>have.has(k)&&!back.has(k)),...[...gone].filter(mark)])],decided=[...new Set([...r.decided,...(startOn.includes(t)?food:food.filter(k=>on.has(k))),...nextOn.map(same)])];
     if(!answered[key]&&!nextOn.length&&!nextOff.length&&decided.length===r.decided.size)continue;
     const pending=nextOn.length>0||nextOff.length>0,was=answered[key]||{};if(pending)waiting=true;
-    const next={...was,name:t.name,food:r.food,decided,on:nextOn,off:nextOff,open:pending||!answered[key]||was.open===true};delete next.at;const old={...was,food:r.food,decided:[...r.decided],on:r.on,off:r.off,open:was.open===true};delete old.at;
+    const next={...was,name:t.name,food:r.food,decided,on:nextOn,off:nextOff,open:pending||!answered[key]||was.open===true,...(Array.isArray(was.had)?{had:was.had.filter(k=>on.has(k)||!wasOn.has(k))}:{})};delete next.at;const old={...was,food:r.food,decided:[...r.decided],on:r.on,off:r.off,open:was.open===true};delete old.at;
     if(!answered[key]||JSON.stringify(Object.entries(next).sort())!==JSON.stringify(Object.entries({name:t.name,...old}).sort()))answered[key]={...next,at:new Date().toISOString()};
    }
    /* food new to the trip goes to Task Planner's packing lists; a typed item left off still joins the master packing list */
@@ -3624,7 +3641,7 @@ function openEventGroceries(kind,{tripId=null,visitId=null,editOnly=false}={}){
    const touched=JSON.stringify(answered)!==before;if(!touched&&!changed)return;
    if(changed){const v=eventGroceryStore();v.lists[kind]={items,seeded:true};saveEventGroceryStore(v)}
    if(touched||sends.length){const undo=JSON.parse(captureState());undo.eventNoticesUndo=noticesBefore;if(linked)undo.tripFoodAddsUndo=packBefore;snapshot(JSON.stringify(undo));/* one Undo step */saveEventNoticeAnswers(answered);sendTripFood(sends)}
-   renderList({readOnly:true});
+   if(!groceryTabActive)keepPlanCardScroll();renderList({readOnly:true});
    const packed=trip&&pack.length;if(touched&&!packed&&!(waiting&&!groceryTabActive))clearUndoNote();else if(touched)showServingUndoToast('List saved'+(packed?', '+(pack.length===1?'1 item':pack.length+' items')+' added to your '+trip.name+' packing list':'')+(waiting&&!groceryTabActive?'. Add it from your Shopping List.':''));
   }catch(error){showAppMessage('Could not save. '+error.message)}};
  save.onclick=()=>{if(input.value.trim())add();finish()};
@@ -9269,7 +9286,7 @@ function openTripMealDay(planId,{item,group},scale=1){
 function saveTripRecipes(planId,group,list,names=null){keepPlanCardScroll();return savePlannedMeals(planId,plannedMealsFor(planId).map(p=>({...p})),names,[],{name:group.name,recipes:list,on:group.to,was:group})}
 // An event's Other meals (S459; "For the trip" until then): what belongs to no day, like snacks or banana bread for the drive. `list` is changed in place; `done` saves or stages it.
 // ask(): whether adding one asks for its day. Only while the days are left out (a trip whose days say Away); otherwise each day has its own +.
-function tripRecipeSection(list,done,{days,put,staged=false,ask=()=>false,usual=1/* O67: the visit's amount */}){
+function tripRecipeSection(list,done,{days,put,staged=false,ask=()=>false,usual=1/* O67: the visit's amount */,food=()=>null/* S504 */}){
  const sizeOf=item=>Number(item.scale)>0?Number(item.scale):usual;
  /* S375 (her ask 2026-12-27 5:53 PM Pacific): looks and works like Sides on a meal: + in the heading, a small arrow opens a row's actions, the X takes it off. In the Plan ahead
     window (staged) only the actions that change the trip. */
@@ -9292,7 +9309,8 @@ function tripRecipeSection(list,done,{days,put,staged=false,ask=()=>false,usual=
      grid.append(...[edit,shop,day,scale,ai,adjust].filter(Boolean))}
     else grid.append(...(meal?[shop,day]:[makeServingButton('Rename','rename',rename),shop,day]).filter(b=>b!==day||days));
     body.append(grid);row.append(body)}
-   rows.append(row)}};
+   rows.append(row)}
+  const more=food();if(more)rows.append(more)};
  draw();return box;
 }
 // A recipe of an event that is on no week yet: it opens in its amount, and Scale there changes that one meal. save(null) = back to the visit's own amount.
@@ -9949,7 +9967,7 @@ function appendPlannedAhead(list,week=0,events=false){
    const chev=document.createElement('button');chev.type='button';chev.className='iconbtn plan-ahead-chevron right-chevron';setIconButton(chev,'down',(open?'Hide':'Show')+' options for '+planDateLabel(item.date));chev.setAttribute('aria-expanded',String(open));chev.onclick=toggle;
    if(meal)holdToEditRecipe(row,meal);else holdToEdit(row,rename);row.append(planDayChip(item.date,true),name,chev);wrap.append(row);
    if(open)wrap.append(plannedMealActions(item,{change,rename,groceries:()=>{const draft=plannedMealsFor(planId).map(p=>({...p})),p=own(draft,item);if(p)openPlanGroceries(planId,p,()=>{keepPlanCardScroll();savePlannedMeals(planId,draft)})},remove:()=>{edit(draft=>{const p=own(draft,item);if(p)draft.splice(draft.indexOf(p),1)});showServingUndoToast(plannedMealName(item)+' is no longer planned')}}));rows.append(wrap)}
-  if(c.recipes){const box=tripRecipeSection(c.recipes.map(r=>({...r})),(next,gone)=>{saveTripRecipes(home(c.event),c.event,next);if(gone)showServingUndoToast(gone)},{days:()=>tripDays(c.event,plannedMealsFor(home(c.event))),put:(value,date,next)=>saveTripMeal(home(c.event),c.event,next,value,date),ask:()=>c.kind==='trip'&&!tripCooks(home(c.event),c.event),usual:visitScales().days.get(c.event.to)||1}),hold=document.createElement('section');hold.className='extra-meals-card serving-sides-box event-trip-recipes';hold.append(box);rows.append(hold)}
+  if(c.recipes){const box=tripRecipeSection(c.recipes.map(r=>({...r})),(next,gone)=>{saveTripRecipes(home(c.event),c.event,next);if(gone)showServingUndoToast(gone)},{days:()=>tripDays(c.event,plannedMealsFor(home(c.event))),put:(value,date,next)=>saveTripMeal(home(c.event),c.event,next,value,date),ask:()=>c.kind==='trip'&&!tripCooks(home(c.event),c.event),usual:visitScales().days.get(c.event.to)||1,food:()=>eventFoodRow(c.event,c.kind)}),hold=document.createElement('section');hold.className='extra-meals-card serving-sides-box event-trip-recipes';hold.append(box);rows.append(hold)}
 };
  draw();list.append(card)}
 }
