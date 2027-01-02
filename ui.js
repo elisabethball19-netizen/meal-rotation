@@ -3227,6 +3227,8 @@ function openCalendarQuestions(onlyDate=null){
  /* S462 (Elisabeth's words 2027-01-01): icons with their words under them, no outlined buttons: [words, icon, action, what it says aloud] */
  const links=(actions)=>{if(!actions.length)return null;const row=document.createElement('div');row.className='calendar-question-links';for(const [label,icon,action,said]of actions){const b=makeServingButton(label,icon,again(action));b.setAttribute('aria-label',said||label);row.append(b)}dialog.box.append(row);return row};
  const line=(text,cls='calendar-question-meal')=>{const p=document.createElement('p');p.className=cls;p.textContent=text;dialog.box.append(p);return p};
+ /* S486 (Elisabeth 2027-01-01): in one day's window the meal stands on a bar in the day's color, side to side; with several days that color is already on each day's line */
+ const mealLine=(text,day)=>{const p=line(text);if(one){p.classList.add('calendar-question-bar');p.style.background=colorForDay(day)}return p};
  const full=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='meal-option-row';b.textContent=label;b.onclick=again(action);dialog.box.append(b);return b};
  // Groceries first: a trip or visit in the shown week or the week after it (her ask 4:35 PM).
  const soon=new Set(),from=allDays[0].date>today?allDays[0].date:today;for(let i=0;i<14;i++){const date=cookingLocalDate(new Date(parseCookingLocalDate(from).getTime()+i*864e5)),d=taskCalendarDay(date,h);if(d?.trip)soon.add('trip');if(d?.company)soon.add('company')}
@@ -3262,12 +3264,12 @@ function openCalendarQuestions(onlyDate=null){
    continue;
   }
   const busy=calendarDayBusy(d);
-  if(eaten&&!entries.length){if(busy&&!d.company){line('Leftovers of '+eaten+' are already an easy dinner.','muted calendar-question-hint');continue}line('Leftovers: '+eaten)}
+  if(eaten&&!entries.length){if(busy&&!d.company){line('Leftovers of '+eaten+' are already an easy dinner.','muted calendar-question-hint');continue}mealLine('Leftovers: '+eaten,day)}
   if(!entries.length){links([[busy&&!d.company?'Easy meal':'Pick a meal',busy&&!d.company?'tag':'add',()=>openWeekdayMealChooser(day,cats[0]||null,null,!cats.length,d.company?{suggest:calendarSuggest('company')}:busy?{suggest:calendarSuggest('easy')}:{})]]);continue}
   for(const entry of entries){
    const meal=entry.meal,actions=[...lead],slow=busy&&!mealIsEasy(meal);
    if(busy&&!slow&&!d.company){line((meal.name||'Meal')+' is already an easy one.','muted calendar-question-hint');continue}
-   line(meal.name||'Meal');
+   mealLine(meal.name||'Meal',day);
    if(d.company){
     const guests=d.company.guests,context=week?pendingContext(plan,entry):cookingContext(plan.id,entry.day,entry.cat,meal,entry.linkedTo);
     if(guests){const factor=guestScale(meal,guests,h.household);

@@ -3972,6 +3972,7 @@ html{-webkit-tap-highlight-color:transparent}
 .calendar-day-note svg{flex:none}.calendar-day-note span{min-width:0;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
+.calendar-questions-dialog .calendar-question-meal.calendar-question-bar{margin:12px -24px 10px;padding:12px 24px;font-size:18px;color:#1f2630}/* S486: the day's color, edge to edge */
 .calendar-questions-dialog .calendar-question-hint{margin:4px 0 2px;font-size:14px}
 .calendar-questions-dialog .calendar-question-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0 6px}/* S462: an icon with its words under it, three to a row */
 .calendar-questions-dialog .calendar-question-links .meal-inline-action{display:flex!important;place-items:initial;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:64px;margin:0;padding:8px 2px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#2f3b48;font-size:13px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
