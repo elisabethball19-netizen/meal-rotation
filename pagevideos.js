@@ -27,8 +27,8 @@ const PV_STAR='<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentCo
 /* the drawn parts; k is the name the scenes use */
 const pvTitle=(text,right='')=>'<div class="pv-title"><span>'+text+'</span>'+right+'</div>',pvTabs=tabs=>'<div class="pv-tabs">'+tabs.map(([text,on,k])=>'<b class="k-'+(k||'')+(on?' pv-on':'')+'">'+text+'</b>').join('')+'</div>';
 const pvFold=(k,html,cls='')=>'<div class="pv-fold k-'+k+' '+cls+'"><div>'+html+'</div></div>',pvAct=(icon,text,k='')=>'<div class="pv-act k-'+k+'">'+(icon==='heart'?PV_HEART:icon==='adjust'?needsTweakingIconSvg().replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"'):pvSvg(icon))+'<span class="k-'+k+'-word">'+text+'</span></div>';
-/* S479: someone who picks every meal has no Favorite on a card, so Adjust stands there */
-const pvLast=(k='')=>appPlansMeals()?pvAct('heart','Favorite',k):pvAct('adjust','Adjust');
+/* S491: Adjust first, then Favorite. S479: someone who picks every meal has no Favorite on a card */
+const pvLast=(k='')=>pvAct('adjust','Adjust')+(k&&appPlansMeals()?pvAct('heart','Favorite',k):'');
 const pvOk=k=>'<div class="pv-check"><span class="k-'+k+'">'+pvSvg('check',24)+'</span></div>',pvWindow=(k,title,html,cls='')=>'<div class="pv-window k-'+k+' '+cls+'"><strong>'+title+'</strong>'+html+'</div>';
 const pvMenu=(icon,text,k='')=>'<div class="pv-menu k-'+k+'">'+pvSvg(icon,20)+'<span>'+text+'</span></div>',pvSwitch=k=>'<span class="pv-switch k-'+k+'"><i></i></span>',pvField=(k,hint)=>'<div class="pv-field"><span class="k-'+k+'">'+hint+'</span></div>',pvPlus=k=>'<div class="pv-plus k-'+k+'">'+pvSvg('add',22)+'</div>',pvDots=k=>'<span class="pv-dots k-'+k+'">•••</span>';
 const pvDay=i=>orderedDays()[i],pvColor=i=>colorForDay(pvDay(i)),pvPill=(i,k='')=>'<em class="pv-pill k-'+k+'" style="background:'+pvColor(i)+'">'+pvDay(i).slice(0,3)+'</em>';

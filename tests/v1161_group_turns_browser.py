@@ -67,7 +67,7 @@ with sync_playwright() as pw:
         J('home()'); p.wait_for_timeout(400); assert row.count() == 1 and row.inner_text().startswith('Juices: Ruby'), row.inner_text()
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); shot('2-closed')
         openrow(); order = row.locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.textContent.trim())'); print(order)
-        assert order[-3:] == ['Change meal', 'Skip meal', 'Adjust'], order
+        assert order[-4:] == ['Adjust', 'Skip meal', 'Change meal', 'Ask AI'], order
         p.locator('.extra-meals-card').scroll_into_view_if_needed(); p.wait_for_timeout(300); shot('3-open')
         assert p.evaluate('document.documentElement.scrollWidth') <= 360
         # Next week: the next one in turn, on its Shopping List and in print
