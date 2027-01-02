@@ -7745,10 +7745,10 @@ function prepCannedMeat(line){
  return new RegExp(box+'(?:(?!\\b(?:and|plus|with)\\b|[+]).)*\\b'+food+'\\b').test(text)||new RegExp('\\b'+food+'\\b.*'+box+'\\.?\\s*(?:[,;)]|drained|$)').test(text)
   ||/\bjarred\b/.test(text)||/\b(?:tuna|salmon)\b.*\bdrained\b|\bdrained\b.*\b(?:tuna|salmon)\b/.test(text)||/\btuna\b.*\b(?:packed\s+in|in\s+(?:spring\s+)?(?:water|(?:olive\s+|vegetable\s+)?oil))\b|\b(?:water|oil)[\s-]packed\b.*\btuna\b|\b(?:chunk|solid)\s+(?:light|white)\b.*\btuna\b|\btuna\s+packets?\b|\bpackets?\b.*\btuna\b/.test(text);
 }
-/* S496: which sourdough to-dos a recipe needs, or null. The words 'sourdough bread' anywhere bring both (her rule 2026-11-20). Otherwise the ingredients decide: a recipe made with
+/* S496: which sourdough to-dos a recipe needs, or null. The words 'sourdough bread' bring both (her rule 2026-11-20), except in 'serve with' words. Otherwise the ingredients decide: a recipe made with
    starter gets Feed unless it takes discard (or has baking soda / powder and doesn't ask for a fed one), and Begin when its dough or batter rests overnight or 8 hours or more. */
 function sourdoughPrep(meal){
- const steps=instructionBlocks(meal.instructions).map(block=>block.text).join('\n'),name=[meal.name,meal.title].filter(Boolean).join('\n'),lines=(meal.ingredients||[]).map(String),all=[name,...lines,steps,meal.notes].filter(Boolean).join('\n');
+ const steps=instructionBlocks(meal.instructions).map(block=>block.text).join('\n'),name=[meal.name,meal.title].filter(Boolean).join('\n'),lines=(meal.ingredients||[]).map(String),all=[name,...lines,steps,meal.notes].filter(Boolean).join('\n').split(/[.!?;\n]+/).filter(part=>!/\b(?:serv(?:e|ed|es|ing)|enjoy|pairs?|goes)\b.*\bsourdough\b|\bsourdough\b.*\b(?:for|to)\s+serv(?:e|ing)\b/i.test(part)).join('\n');/* S497: bread it is only served with is often bought */
  if(/\bsourdough\s+bread\b/i.test(all)||/\bsourdough\s+(?:[\w-]+\s+){1,2}(?:bread|loaf|boule|baguettes?)\b/i.test(name))return {feed:true,begin:'Begin the bread'};
  const starters=lines.filter(line=>/\blevain\b|\bsourdough\s+(?:discard|culture)\b/i.test(line)||/\bstarter\b/i.test(line)&&(/\b(?:sourdough|active|bubbly|ripe|mature|fed|unfed|discard)\b/i.test(line)||/\bsourdough\b/i.test(name)));if(!starters.length)return null;
  const discard=starters.some(line=>/\b(?:discard|unfed)\b/i.test(line)),active=!discard&&starters.some(line=>/\b(?:active|bubbly|ripe|mature|fed|levain)\b/i.test(line)),quick=lines.some(line=>/\bbaking\s+(?:soda|powder)\b/i.test(line)),feed=active||!discard&&!quick;

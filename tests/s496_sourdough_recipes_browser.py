@@ -10,6 +10,10 @@ FEED, BREAD, DOUGH, BATTER = 'Feed the sourdough starter', 'Begin the bread', 'B
 hand = lambda text: [{'id': 'h', 'description': text, 'daysBefore': 1}]
 CASES = [
     ('words as before', dict(name='Tomato soup', ingredients=['4 slices sourdough bread']), [FEED, BREAD]),
+    ('S497 served with', dict(name='Lentil soup', ingredients=['1 cup lentils'], instructions='Simmer. Serve hot with my garlic sourdough bread!'), []),
+    ('S497 for serving', dict(name='Lentil soup', ingredients=['sourdough bread, for serving'], instructions=''), []),
+    ('S497 served with, but also baked', dict(name='Sourdough bread', ingredients=[], instructions='Serve the sourdough bread with butter.'), [FEED, BREAD]),
+    ('S497 the step after it counts', dict(name='Lentil soup', ingredients=[], instructions='Serve hot. Toast the sourdough bread.'), [FEED, BREAD]),
     ('title with a word between', dict(name='Sourdough Country Loaf', ingredients=[]), [FEED, BREAD]),
     ('active starter, overnight', dict(name='Sourdough buns', ingredients=['100 g active sourdough starter'], instructions='Let the dough rise overnight.'), [FEED, DOUGH]),
     ('hours, range', dict(name='Sourdough focaccia', ingredients=['1 cup sourdough starter'], instructions='Let the dough rest 8 to 12 hours.'), [FEED, DOUGH]),
