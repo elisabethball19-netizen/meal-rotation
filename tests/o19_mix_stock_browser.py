@@ -50,7 +50,7 @@ def run(browser, name):
     assert p.locator('.spice-mix-notice').count() == 0
     ev("ms.period('current')"); ev('ms.groceries()'); p.wait_for_timeout(500)
     n = p.locator('.spice-mix-notice')
-    assert n.count() == 1 and n.locator('.spice-mix-tip-text').inner_text() == 'Add the ingredients for Shrimp Taco Mix to your shopping list?'
+    assert n.count() == 1 and n.locator('.spice-mix-tip-text').inner_text() == 'Shrimp Taco Mix hasn’t been made yet. Make it for ' + NAME + '?'
     assert ev('ms.manual()') == []
     shot('1-buy')
     n.locator('.spice-mix-notice-yes').click(); p.wait_for_timeout(500)

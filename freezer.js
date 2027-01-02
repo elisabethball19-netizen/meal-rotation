@@ -5,9 +5,11 @@
       only the second (freezerDayMeal, freezerShopKeys). Until the person changes it, it follows the original (freezerRelink, run before every save).
       meal.freezerLine: the few words under its name in Smorgas Chored. meal.freezerNotes: the steps older versions kept on the original; freezerMoveOver turns them into a recipe.
    2. Smorgas Chored's 'Make freezer meals' or 'Make spice mixes' task lets the person choose from them. This app writes 'sharedHandoffV1:freezerAndMixes'
-      {app:'meal-rotation',version:1,writtenAt,shopDay,meals:[{id,ids,name,on,line,kept,prep,total}],mixes:[{id,ids,name,on,line,state,kept,prep,total}],ticks:[{turn,id,done,at}]}.
+      {app:'meal-rotation',version:1,writtenAt,shopDay,meals:[{id,ids,name,on,line,kept,prep,total}],mixes:[{id,ids,name,on,line,state,kept,prep,total,again}],ticks:[{turn,id,done,at}]}.
       kept:false = only there because it is picked (no longer tagged); state 'low', 'new' (not made yet) or 'ok'; a mix's on: a meal that uses it is in rotation (S509: always true for someone who picks their own meals); shopDay a weekday, or '' for the first day of the week;
       prep and total the recipe's minutes, null when it has none (O64: Smorgas Chored's task takes the prep times).
+      again {at,need,meal} (S512): the person said yes to 'may be running low' or 'Make it for ...?' at that time; need: the day of the first planned meal the jar can't cover, '' when none is
+      planned this week or next. Smorgas Chored then plans making it (planMixes in its js/cook.js). Gone once a new jar is made, or after that message's Undo.
    3. Smorgas Chored writes 'sharedHandoffV1:cookPicks' {app:'task-planner',version:1,writtenAt,turns:[{id,kind:'meals'|'mixes',date,picks:[{id,done,at}]}]}: the
       Shopping List offers their ingredients, a recipe opened from the task has 'Mark as made in Smorgas Chored' under its steps, and a finished mix counts as Made it here.
       The latest tap in either app wins.
@@ -198,7 +200,7 @@ function cookShare(){
  for(const meal of meals){if(!meal.name||meal._scheduledEditorDraft||meal.temporaryMeal||meal.leftoversCard||meal.deletedRecipe)continue;const key=sharedRecipeIdentity(meal);if(seen.has(key))continue;if(freezerRecipeOf(meal))continue;const source=freezerSource(meal);
   const ids=[...sharedRecipeMembers(meal),...(source?sharedRecipeMembers(source):[])].map(m=>String(m.id)),kept=!!meal.spiceMix||!!meal.freezerOf||!!meal.cat&&meal.cat===freezerGroupName()||freezerKept(meal);if(!kept&&!ids.some(id=>picked.has(id)))continue;seen.add(key);
   const row={id:ids[0],ids,name:String(meal.name),on:meal.spiceMix?!appPlansMeals()||spiceMixStatus(meal)==='rotation':meal.freezerOf?freezerStatus(meal)==='rotation':spiceMixPart(meal)!==1,kept,prep:cookMinutes(meal.prep)??meal.freezerOf?.prep??null,total:cookMinutes(mealTotalMinutes(meal))??meal.freezerOf?.total??null};
-  if(meal.spiceMix){let stock={state:'ok',line:''};try{stock=cookMixStock(meal)}catch(e){}out.mixes.push({...row,...stock})}else out.meals.push({...row,line:String(meal.freezerLine||'')})}
+  if(meal.spiceMix){let stock={state:'ok',line:''};try{stock=cookMixStock(meal)}catch(e){}const at=meal.spiceMix.again;let need=null;if(at)try{need=spiceMixNeed(meal)}catch(e){}out.mixes.push({...row,...stock,...(at?{again:{at,need:need?.date||'',meal:need?.name||''}}:{})})}else out.meals.push({...row,line:String(meal.freezerLine||'')})}
  for(const list of [out.meals,out.mixes])list.sort((a,b)=>a.name.localeCompare(b.name));
  const ticks=Object.entries(cookTasks().ticks).map(([key,t])=>{const cut=key.lastIndexOf('|');return {turn:key.slice(0,cut),id:key.slice(cut+1),done:t.done===true,at:t.at}});
  return {app:'meal-rotation',version:1,writtenAt:new Date().toISOString(),shopDay:shopDay(),...out,ticks};
@@ -211,8 +213,8 @@ function settleCookMixes(){try{
  const tasks=cookTasks();let changed=false;
  for(const turn of turns)for(const pick of turn.picks){const key=turn.id+'|'+pick.id,mix=cookPickRecipe(pick.id),made=tasks.made[key],done=cookPickDone(turn,pick,tasks);if(!mix?.spiceMix||done===!!made)continue;
   if(done){const at=tasks.ticks[key]?.at>pick.at?tasks.ticks[key].at:pick.at,day=cookingLocalDate(at?new Date(at):new Date());
-   const prev=JSON.parse(JSON.stringify(mix.spiceMix));if(!(prev.stock?.made>day))mix.spiceMix={...mix.spiceMix,buyAsked:true,stock:spiceMixJar(mix,recipeDefaultMultiplier(mix.id),day)};tasks.made[key]={day,prev}}
-  else{const s=mix.spiceMix.stock;if(s&&s.made===made.day&&!(s.uses||[]).length){const {stock,buyAsked}=made.prev||{};const next={...mix.spiceMix};if(stock)next.stock=stock;else delete next.stock;if(buyAsked)next.buyAsked=true;else delete next.buyAsked;mix.spiceMix=next}delete tasks.made[key]}
+   const prev=JSON.parse(JSON.stringify(mix.spiceMix));if(!(prev.stock?.made>day))mix.spiceMix={...mix.spiceMix,buyAsked:true,again:undefined,stock:spiceMixJar(mix,recipeDefaultMultiplier(mix.id),day)};tasks.made[key]={day,prev}}
+  else{const s=mix.spiceMix.stock;if(s&&s.made===made.day&&!(s.uses||[]).length){const {stock,buyAsked,again}=made.prev||{};const next={...mix.spiceMix};if(stock)next.stock=stock;else delete next.stock;if(buyAsked)next.buyAsked=buyAsked;else delete next.buyAsked;if(again)next.again=again;else delete next.again;mix.spiceMix=next}delete tasks.made[key]}
   changed=true}
  if(!changed)return false;saveCookTasks(tasks);persist();return true}catch(e){return false}}
 function tidyCookTasks(){/* what belongs to turns Smorgas Chored no longer lists goes after 60 days */
@@ -246,7 +248,7 @@ function freezerStepsNode(text){const p=document.createElement('div');p.classNam
 function cookShopWaiting(){
  const tasks=cookTasks(),today=cookingLocalDate(new Date());
  return readCookPicks().filter(t=>t.date&&t.date>=today).map(turn=>{const answered=new Set(Array.isArray(tasks.shop[turn.id])?tasks.shop[turn.id]:[]);
-  return {turn,recipes:turn.picks.filter(p=>!answered.has(p.id)&&!cookPickDone(turn,p,tasks)).map(p=>({id:p.id,meal:cookPickRecipe(p.id)})).filter(r=>r.meal&&cookShopLines(r.meal).length)}}).filter(x=>x.recipes.length);
+  return {turn,recipes:turn.picks.filter(p=>!answered.has(p.id)&&!cookPickDone(turn,p,tasks)).map(p=>({id:p.id,meal:cookPickRecipe(p.id)})).filter(r=>r.meal&&!r.meal.spiceMix?.again/* S512: its ingredients were just added */&&cookShopLines(r.meal).length)}}).filter(x=>x.recipes.length);
 }
 function cookShopLines(meal){if(meal.spiceMix)spiceMixSpellOut(meal);const hidden=hiddenShoppingLines();return (Array.isArray(meal.ingredients)?meal.ingredients:[]).map(line=>String(line||'').trim()).filter(line=>line&&!syncIngredientHeading(line)&&!groceryNonIngredientLine(line)&&!hidden[pendingShoppingNameKey(meal,line)])}
 function answerCookShop(turn,ids){const tasks=cookTasks();tasks.shop[turn.id]=[...new Set([...(tasks.shop[turn.id]||[]),...ids])];saveCookTasks(tasks)}
