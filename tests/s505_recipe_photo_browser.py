@@ -1,7 +1,7 @@
 """S505 (Elisabeth's report 2027-01-01 5:33 PM Pacific: recipe photos came out as garbage). A phone camera saves a photo on its side with a note to turn it; the
 photo reader ignored that note. Both app files at 360px, with made-up recipes and a stand-in for the reader: the reader gets the photo upright; a photo saved
 turned without the note is tried the other ways up; one it can't read says so and shows no stray letters; check boxes, columns, headings and wrapped lines;
-Ask Claude to read it, from the Photo window and from Edit recipe, with the wait kept when the app closes; Ask AI off has neither.
+Ask Claude to read it, from the Photo window and from Edit recipe, with the wait kept when the app closes; the same with Ask AI off (S510).
 Run: python3 tests/s505_recipe_photo_browser.py. Screenshots in /tmp/s505."""
 import struct
 import sys
@@ -54,12 +54,12 @@ def run(browser, name):
 
     def read(f):
         ev('__seen.length=0'); box.locator('input[type=file]').set_input_files(f); p.wait_for_function("!/Reading/.test(document.querySelector('.recipe-import-popup [role=status]').textContent)")
-    # Ask AI off: only the phone's reader
+    # S510: Ask AI off in Settings has the same choices, like Import a list on Groceries
     ev('s505.ai(false);s505.open()'); wait(500)
-    assert box.get_by_role('button').all_inner_texts()[1:] == ['Choose photo', 'Review recipe'] or not box.locator('.recipe-photo-ask').count()
+    assert box.locator('.recipe-photo-ask').inner_text() == 'Ask Claude to read it' and box.get_by_role('button', name='Read it on this phone').count() == 1
     assert not area.is_visible() and not review.is_visible(); p.screenshot(path=str(OUT / f'{tag}-no-ai.png'))
     ev("__mode='bad'"); read(photo(p, 6))
-    assert 'could not read this photo' in status.inner_text() and 'type the recipe in' in status.inner_text() and not area.is_visible() and area.input_value() == '' and len(ev('__seen')) == 4, status.inner_text()
+    assert 'could not read this photo' in status.inner_text() and 'or ask Claude to read it' in status.inner_text() and not area.is_visible() and area.input_value() == '' and len(ev('__seen')) == 4, status.inner_text()
     p.screenshot(path=str(OUT / f'{tag}-unreadable.png')); p.go_back(); wait(500)
     # a camera photo is handed over upright, then reads into a tidy recipe
     ev("s505.ai(true);__mode='upright';s505.open()"); wait(500); p.screenshot(path=str(OUT / f'{tag}-window.png'))
@@ -71,14 +71,15 @@ def run(browser, name):
     review.click(); p.wait_for_function("document.querySelector('#editor #name')?.value==='Lemon Rice'"); wait(600)
     assert p.locator('#ingredients').input_value().split('\n') == ['2 cups rice', '1 tsp salt', 'For the sauce:', '1 lemon'] and 'Cook the rice until it is soft.' in p.locator('#recipeInstructions').input_value() and ev('s505.notes()') == ''
     assert not errors, errors; c.close(); c, p, errors, ev, wait, box, status, area, review = fresh()
-    # Ask Claude to read it: the request goes along, the paste box waits, and is back after the app was closed
+    ev('s505.ai(false)')
+    # Ask Claude to read it, with Ask AI off: the request goes along, the paste box waits, and is back after the app was closed
     ev('s505.open()'); wait(500); box.get_by_role('button', name='Ask Claude to read it').click(); p.wait_for_function('window.__urls?.length')
     url = unquote(ev('__urls.at(-1)')); assert url.startswith('https://claude.ai/new?q=Read the recipe in the photo') and 'Do not add, change or guess' in url
     assert area.is_visible() and area.input_value() == '' and ev('!!s505.pending()') and 'paste it here' in box.inner_text(); p.screenshot(path=str(OUT / f'{tag}-asked.png'))
     review.click(); wait(200); assert status.inner_text() == 'Paste the answer first.'
     area.fill('I see no photo.'); review.click(); wait(300); assert 'No ingredients were found' in status.inner_text() and box.count() == 1
     area.fill(ANSWER); assert ev('s505.pending().text') == ANSWER
-    p.reload(); wait(900); ev('follow126.seed()'); ev('quietSeed()'); ev(STUB); wait(1500); ev('s505.resume()'); wait(300); assert box.count() == 1; assert area.input_value() == ANSWER, 'back with what was pasted'
+    p.reload(); wait(900); ev('follow126.seed()'); ev('quietSeed()'); ev(STUB); ev('s505.ai(false)'); wait(1500); ev('s505.resume()'); wait(300); assert box.count() == 1; assert area.input_value() == ANSWER, 'back with what was pasted'
     review.click(); p.wait_for_function("document.querySelector('#editor #name')?.value==='Lemon Rice'"); wait(600)
     assert p.locator('#ingredients').input_value().split('\n') == ['2 cups rice', 'For the sauce:', '1 lemon', 'salt, to taste'] and ev('s505.pending()') is None
     assert not errors, errors; c.close(); c, p, errors, ev, wait, box, status, area, review = fresh()
@@ -88,7 +89,7 @@ def run(browser, name):
     ev('s505.add()'); wait(900); ev('__urls.length=0'); p.get_by_label('Import recipe from a photo').click(); wait(400); p.screenshot(path=str(OUT / f'{tag}-editor-menu.png'))
     p.get_by_role('button', name='Ask Claude to read it').click(); p.wait_for_function('__urls.length'); wait(300); p.screenshot(path=str(OUT / f'{tag}-editor-paste.png'))
     p.get_by_label('Recipe text').fill(ANSWER); p.get_by_label('Import pasted recipe').click(); wait(700); assert p.locator('#editor #name').input_value() == 'Lemon Rice' and '2 cups rice' in p.locator('#ingredients').input_value()
-    assert not errors, errors; c.close(); c, p, errors, ev, wait, box, status, area, review = fresh(); ev('s505.ai(false)'); ev('s505.add()'); wait(900); p.get_by_label('Import recipe from a photo').click(); wait(400); assert p.get_by_role('button', name='Ask Claude to read it').count() == 0 and p.get_by_role('button', name='Choose photo').is_visible()
+    assert not errors, errors; c.close(); c, p, errors, ev, wait, box, status, area, review = fresh(); ev('s505.ai(false)'); ev('s505.add()'); wait(900); p.get_by_label('Import recipe from a photo').click(); wait(400); assert p.get_by_role('button', name='Ask Claude to read it').is_visible() and p.get_by_role('button', name='Choose photo').is_visible()
     # two columns, one after the other; an amount column stays with its names; stray letters go
     left = ['What you need:', '2 cups long rice', '1 large lemon', '3 sliced carrots', 'salt and pepper']; right = ['How to make it:', 'Cook the rice until soft then', 'drain and leave for five minutes.', 'Add the lemon juice and the', 'carrots and stir them through.']
     data = {'lines': [{'words': row(20, 100 + i * 40, a) + row(420, 100 + i * 40, b)} for i, (a, b) in enumerate(zip(left * 2, right * 2))] + [{'words': row(20, 900, 'xq | ,', 30)}]}
