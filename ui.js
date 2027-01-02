@@ -5475,7 +5475,7 @@ function groceriesSettingsGroup(){
   const label=document.createElement('label'),check=document.createElement('input');label.className='settings-display-option';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=eventGroceriesOn(kind);check.onchange=()=>{try{localStorage.setItem(EVENT_GROCERIES_ON_KEY,JSON.stringify({...eventGroceriesPicks(),[kind]:check.checked}))}catch(e){}r.hidden=!check.checked;renderList({readOnly:true})};label.append(check,document.createTextNode('Offer '+EVENT_GROCERY_TITLE[kind].toLowerCase()+(kind==='trip'?' when Smorgas Chored has a trip':' when Smorgas Chored has company')));eventSwitches.push(label);group.content.append(r)}
  /* O47, S332 */group.content.append(...groceryStoresSetting(()=>{renderList({readOnly:true});const links=group.content.querySelector('.shopping-store-options');if(links){links.previousElementSibling.remove();links.remove();populateShoppingLinksSetting(group.content);decoratePreferenceSwitches(group.content)}}));
  group.content.append(...eventSwitches);
- populateAutoCleanGrocerySetting(group.content);populateShopDaySetting(group.content);/* O62 */populateSpiceMixAskSetting(group.content);/* S513 */populateShoppingLinksSetting(group.content);
+ populateAutoCleanGrocerySetting(group.content);populateShopDaySetting(group.content);/* O62 */populateShoppingLinksSetting(group.content);
  return group.details;
 }
 function deletedRecipesSettingsGroup(){
@@ -10717,7 +10717,7 @@ function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from
  const intro=document.createElement('p');intro.className='muted spice-mix-intro';
  intro.textContent=single?'Save these spices as a bulk mix in your Mixes group.':'Select which recipes you’d like to create bulk mixes for.';
  const body=document.createElement('div');body.className='spice-mix-body';d.panel.append(intro,body);if(!single&&typeof dismissibleTip==='function')dismissibleTip(tidy?d.panel.querySelector('.tidy-page-head'):d.panel/* v943: the i sits level with the page title */,intro,'find-spice-mixes-intro');/* v795: closable like other notes */
- const picks=new Map(),shown=new Set();let save,ask;
+ const picks=new Map(),shown=new Set();let save;
  const chosen=()=>[...picks.values()].filter(p=>p.ticked&&shown.has(p.cand.key));
  const sync=()=>{if(save){const none=!chosen().length;save.disabled=none;save.setAttribute('aria-disabled',String(none))}};
  const draw=()=>{body.replaceChildren();shown.clear();
@@ -10732,11 +10732,10 @@ function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from
    const names=document.createElement('span');names.className='spice-mix-names muted';names.textContent=cand.match?'Use '+cand.match.mix.name+(cand.match.extra?' plus '+spiceMixShortName(cand.match.extra):''):cand.lines.map(spiceMixShortName).filter(Boolean).join(', ');
    words.append(names);card.append(top);body.append(card)}
   if(!list.length){const p=document.createElement('p');p.className='tidy-none spice-mix-none';p.textContent=meals.some(m=>m.spiceMix)?'No new spice mixes found. Your saved mixes are in the '+(spiceMixGroupName()||SPICE_MIX_GROUP)+' group.':'No spice mixes found. They come from recipes with at least three dry spices in one step.';body.append(p)}
-  if(ask)ask.hidden=list.every(c=>c.match)/* nothing, or only recipes that take a saved mix */;sync()};
+  sync()};
  const actions=document.createElement('div');actions.className='meal-unified-actions';save=document.createElement('button');const x=document.createElement('button');save.type=x.type='button';save.classList.add('spice-mix-save');setIconButton(save,'save','Save ticked mixes');setIconButton(x,'cancel','Close '+title);
  x.onclick=()=>{d.close();if(tidy)after?.()};if(tidy)x.hidden=true;
  save.onclick=()=>{const list=chosen();if(!list.length)return;let n=0;const report={};try{n=saveSpiceMixes(list,report)}catch(e){showAppMessage('The mixes could not be saved: '+e.message);return}
-  setSpiceMixAsks(ask.querySelector('input').checked);
   const group=spiceMixGroupName()||SPICE_MIX_GROUP;
   d.close();
   if(recipeViewer)renderRecipeViewer();
@@ -10752,9 +10751,7 @@ function openSpiceMixReview(only=null,after=null,tidy=null){/* tidy: opened from
    btn.onclick=()=>{for(const k of shown)picks.get(k).ticked=on;const scroll=body.scrollTop;draw();body.scrollTop=scroll};return btn});
   const mute=()=>{const st=[...shown].map(k=>picks.get(k).ticked);all[0].disabled=st.every(Boolean);all[1].disabled=!st.some(Boolean)};
   body.addEventListener('change',mute);new MutationObserver(mute).observe(body,{childList:true});actions.classList.add('spice-mix-selectactions');actions.append(...all)}
- actions.append(save,x);
- /* S513: saved with the mixes, so X leaves it as it was */ask=spiceMixAskSwitch(null,' This can be turned off in Settings.');decoratePreferenceSwitches(ask);d.panel.append(ask);
- d.panel.append(actions);draw();
+ actions.append(save,x);d.panel.append(actions);draw();
 }
 // Recipe view parts: the folded mix row in a source recipe, the one-time tip, and the batch stepper on a mix.
 function spiceMixOpenState(){return spiceMixStored(SPICE_MIX_OPEN_KEY,{})}
@@ -10856,16 +10853,18 @@ function spiceMixPlannedTsp(mix){
    sum+=spiceMixRecipeTsp(real,mix)*occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo))}}
  return sum;
 }
-/* S512: the first planned meal, this week or next, that needs more of the mix than there is: {date,name}, or null. Of a mix that isn't made: the first one. */
-function spiceMixNeed(mix){
- const s=mix.spiceMix?.stock;if(s?.unknown)return null;const uses=spiceMixValidUses(mix),keys=new Set(spiceMixUserKeys(mix)),seen=new Set(),rows=[],today=cookingLocalDate(new Date());let left=spiceMixLeftTsp(mix);
- for(const {plan,entries} of groceryPeriodSchedules('both')){
+/* S512: the planned meals of this week and next that use the mix: {date,name,tsp,short}, by day; short = the jar can't cover it (a mix that isn't made covers none). */
+function spiceMixNeeds(mix,schedules=groceryPeriodSchedules('both')){
+ const s=mix.spiceMix?.stock;if(s?.unknown)return [];const uses=spiceMixValidUses(mix),keys=new Set(spiceMixUserKeys(mix)),seen=new Set(),rows=[];let left=spiceMixLeftTsp(mix);
+ for(const {plan,entries} of schedules){
   if(!(showMealPlanTabs&&mealPlans.length>1)&&plan.id!==activePlanId)continue;
   for(const entry of entries){const real=meals.find(m=>String(m.id)===String(entry.meal?.id));if(!real||real.spiceMix)continue;const r=sharedRecipeIdentity(real);if(!keys.has(r))continue;
    const date=cookingLocalDate(scheduledOccurrenceDate({...entry,planId:plan.id},plan.rotationCalendar)),o=JSON.stringify([plan.id,entry.day,String(real.id),date]);if(seen.has(o)||s&&date<s.made||uses.some(u=>u.r===r&&u.d===date))continue;seen.add(o);
    rows.push({date,name:String(real.name||''),tsp:s?spiceMixRecipeTsp(real,mix)*occurrenceMultiplier(cookingContext(plan.id,entry.day,entry.cat,entry.meal,entry.linkedTo)):0})}}
- rows.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);for(const row of rows){left-=row.tsp;if((!s||left<-.001)&&row.date>=today)return {date:row.date,name:row.name}}return null;
+ rows.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);for(const row of rows){left-=row.tsp;row.short=!s||left<-.001}return rows;
 }
+// The first one from today on that needs more of the mix than there is, or null.
+function spiceMixNeed(mix){const today=cookingLocalDate(new Date()),row=spiceMixNeeds(mix).find(r=>r.short&&r.date>=today);return row?{date:row.date,name:row.name}:null}
 // 'One use' is the biggest amount any recipe using the mix takes (recipes in rotation first), so the reminder comes early.
 function spiceMixOneUseTsp(mix){const keys=new Set(spiceMixUserKeys(mix)),users=meals.filter(m=>!m.spiceMix&&!m._scheduledEditorDraft&&keys.has(sharedRecipeIdentity(m))),on=users.filter(m=>recipeStatus(m)==='rotation');return Math.max(0,...(on.length?on:users).map(m=>spiceMixRecipeTsp(m,mix)*recipeDefaultMultiplier(m.id)))}
 // Recipes on this week's menu (her rule 2026-12-16: mix notices only for this week's meals).
@@ -10875,47 +10874,58 @@ function spiceMixOnMenu(mix){
   for(const e of entries){const real=meals.find(m=>String(m.id)===String(e.meal?.id));if(real&&!real.spiceMix&&keys.has(sharedRecipeIdentity(real)))out.add(String(real.id))}}
  return out;
 }
-/* S513: the questions about making mixes can be switched off, in Settings > Groceries and where new mixes are saved. Marking as made and the amount left go on as before. */
+/* S513, S514: the reminders can be switched off, in Settings > Display > Recipe to-dos. Marking as made and the amount left go on as before. */
 function spiceMixAsks(){try{return localStorage.getItem(SPICE_MIX_ASK_KEY)!=='off'}catch(e){return true}}
 function setSpiceMixAsks(on){try{localStorage.setItem(SPICE_MIX_ASK_KEY,on?'on':'off')}catch(e){}}
-function spiceMixAskSwitch(onChange,more=''){
- const label=document.createElement('label'),check=document.createElement('input'),copy=document.createElement('span'),help=document.createElement('small');label.className='settings-display-option spice-mix-ask';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=spiceMixAsks();check.onchange=()=>onChange?.(check.checked);
- copy.className='settings-display-option-copy';help.className='settings-display-option-help';help.textContent='Your shopping list asks when a mix runs low or a planned meal needs it.'+more;copy.append('Ask about making spice mixes',help);label.append(check,copy);return label}
 /* only once there is a mix: before that it would do nothing */
-function populateSpiceMixAskSetting(parent){if(meals.some(m=>m.spiceMix&&!m._scheduledEditorDraft))parent.append(spiceMixAskSwitch(on=>{setSpiceMixAsks(on);renderList({readOnly:true})}))}
-/* S512: an answer about a mix that was never made counts for that week; planned again later, it asks again. (Before: buyAsked true, for good.) */
-function spiceMixWeek(){const plan=mealPlans.find(p=>p.id===activePlanId),c=plan?.rotationCalendar;return cookingLocalDate(parseCookingLocalDate((c?.legacyCalendar||c)?.weekStart)||cookingPlanningWeekStart(new Date()))}
-// 'buy' (never made, used by a recipe in rotation or planned), 'low', or ''.
-function spiceMixNotice(mix){
- if(!spiceMixAsks()||!mix.spiceMix||mix._scheduledEditorDraft||!spiceMixUserNames(mix).length)return '';const s=mix.spiceMix.stock;
- if(!s)return mix.spiceMix.buyAsked!==spiceMixWeek()&&!mix.spiceMix.again&&(spiceMixStatus(mix)==='rotation'||spiceMixOnMenu(mix).size>0)?'buy':'';
- if(s.lowAsked)return '';const one=spiceMixOneUseTsp(mix);return one>0&&spiceMixLeftTsp(mix)-spiceMixPlannedTsp(mix)<one-.001?'low':'';
+function populateSpiceMixAskSetting(parent){
+ if(!meals.some(m=>m.spiceMix&&!m._scheduledEditorDraft))return;
+ const label=document.createElement('label'),check=document.createElement('input'),copy=document.createElement('span'),help=document.createElement('small');label.className='settings-display-option spice-mix-ask';check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=spiceMixAsks();check.onchange=()=>{setSpiceMixAsks(check.checked);renderList()};
+ copy.className='settings-display-option-copy';help.className='settings-display-option-help';help.textContent='When a mix runs low, or a planned meal uses one you haven’t made yet.';copy.append('Spice mix reminders',help);label.append(check,copy);parent.append(label)}
+/* S514 (Elisabeth 2027-01-01): making spice mixes is one row on the To-Do card (renderTodayTodo in recipes.js), not a question per mix on the Shopping List.
+   Next Week's To-Do has the mixes next week's meals need. Today's has them from the day before shopping day on: those needed before the shopping after that.
+   spiceMix.skipTo: the row was checked off, or the mix was left out when choosing, for meals up to that day. */
+function spiceMixShopSpan(){/* the shopping day that counts now (tomorrow's at the latest), and the last day it shops for */
+ const day=shopDay()||orderedDays()[0],d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+1);while(cookingWeekdays[d.getDay()]!==day)d.setDate(d.getDate()-1);
+ const shop=cookingLocalDate(d);d.setDate(d.getDate()+6);return {shop,to:cookingLocalDate(d)}}
+function spiceMixTodos(offset=rotationWeekOffset){
+ const none={list:[],to:''};if(!spiceMixAsks()||!meals.some(m=>m.spiceMix&&!m._scheduledEditorDraft))return none;
+ const today=cookingLocalDate(new Date()),span=spiceMixShopSpan(),list=[];let from=today,to=span.to;
+ if(offset){const plan=mealPlans.find(p=>p.id===activePlanId);if(!plan)return none;const d=mealPlanWeekStart(plan);d.setDate(d.getDate()+7);from=cookingLocalDate(d);d.setDate(d.getDate()+6);to=cookingLocalDate(d)}
+ let schedules=null;
+ for(const mix of meals){if(!mix.spiceMix||mix._scheduledEditorDraft||mix.spiceMix.again||mix.spiceMix.stock?.lowAsked)continue;
+  try{const s=mix.spiceMix.stock,skip=mix.spiceMix.skipTo||'',rows=spiceMixNeeds(mix,schedules||=groceryPeriodSchedules('both')),on=rows.filter(r=>r.date>=from&&r.date<=to&&r.date>skip),need=on.find(r=>r.short);
+   if(need)list.push({mix,kind:s?'low':'buy',need});
+   else if(s){/* covered, but not for one more time after that */const one=spiceMixOneUseTsp(mix),low=one>0&&spiceMixLeftTsp(mix)-rows.filter(r=>r.date<=to).reduce((a,r)=>a+r.tsp,0)<one-.001;
+    if(low&&(offset?on.length>0:span.shop>=today&&today>skip&&(rows.length>0||spiceMixOnMenu(mix).size>0)))list.push({mix,kind:'low',need:null})}
+  }catch(e){}}
+ list.sort((a,b)=>(a.need?.date||'9').localeCompare(b.need?.date||'9'));return {list,to};
 }
-function spiceMixAnswerNotice(mix,kind,again=false){mix.spiceMix={...mix.spiceMix,...(kind==='low'?{stock:{...mix.spiceMix.stock,lowAsked:true}}:{buyAsked:spiceMixWeek()}),...(again?{again:new Date().toISOString()}:{})};persist()}
-/* S512: yes = again (when): Smorgas Chored plans a day to make it (cookShare in freezer.js tells it). Making it, a new amount left, or the message's Undo ends that. */
-function spiceMixNotAgain(mix,kind){const next={...mix.spiceMix};if(!next.again)return;delete next.again;if(kind==='low'&&next.stock)next.stock={...next.stock,lowAsked:false};else delete next.buyAsked;mix.spiceMix=next;persist()}
-function appendSpiceMixNotices(rows,refresh){
- if(groceryPeriod!=='current'&&groceryPeriod!=='both')return;
- const top=[],after=new Map();
- for(const mix of meals){let kind='',menu;try{kind=spiceMixNotice(mix);if(kind)menu=spiceMixOnMenu(mix)}catch(e){}if(!kind||!menu?.size)continue;const need=kind==='buy'?spiceMixNeed(mix):null;if(kind==='buy'&&!need)continue;/* its meals this week are behind us */
-  const box=document.createElement('div');box.className='spice-mix-tip spice-mix-notice';box.dataset.kind=kind;
-  const p=document.createElement('span');p.className='spice-mix-tip-text';
-  const name=document.createElement('button');name.type='button';name.className='spice-mix-notice-name';name.textContent=mix.name;name.onclick=()=>openRecipeViewer(mix);
-  p.append(...(kind==='low'?[name,' may be running low. Add the ingredients to your shopping list?']:[name,' hasn’t been made yet. Make it for '+need.name+'?']));
-  const ok=document.createElement('button');ok.type='button';ok.className='iconbtn spice-mix-notice-yes';setIconButton(ok,'save','Choose ingredients for '+mix.name);
-  ok.onclick=()=>openAddRecipeToGroceries(mix,recipeDefaultMultiplier(mix.id),{addedNote:choredInUse()?' Smorgas Chored will plan a day to make the mix.':'',onAdded:()=>{spiceMixAnswerNotice(mix,kind,true);refresh()},onUndo:()=>spiceMixNotAgain(mix,kind),
-   /* everything is at home: nothing switched on, and the check */onNone:()=>{if(!choredInUse())return;spiceMixAnswerNotice(mix,kind,true);refresh();aiToast('Smorgas Chored will plan a day to make the mix.',{action:{label:'Undo',run:()=>{spiceMixNotAgain(mix,kind);refresh()}}})}});
-  const x=document.createElement('button');x.type='button';x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Close the '+mix.name+' reminder');x.onclick=()=>{const before=captureState();snapshot(before);spiceMixAnswerNotice(mix,kind);refresh()};
-  const acts=document.createElement('div');acts.className='spice-mix-tip-actions';acts.append(ok,x);box.append(p,acts);
-  /* grouped by meal: directly under its meal; otherwise at the top of the list */
-  const section=[...rows.querySelectorAll(':scope>.grocery-meal-section')].find(s=>menu.has(s.dataset.mealId));
-  if(section){(after.get(section)||section).after(box);after.set(section,box)}else top.push(box)}
- rows.prepend(...top);
+function spiceMixTodoText(list){const names=list.map(x=>x.mix.name||'Untitled mix');
+ if(names.length===1)return 'Make a spice mix: '+names[0];const shown=names.length>3?names.slice(0,2):names.slice(0,-1),last=names.length>3?(names.length-2)+' more':names.at(-1);return 'Make spice mixes: '+shown.join(', ')+' and '+last}
+function spiceMixSkip(mix,to){mix.spiceMix={...mix.spiceMix,skipTo:to}}
+function spiceMixTodoRow({list,to}){
+ const row=document.createElement('div'),check=document.createElement('input'),text=document.createElement('button');row.className='make-ahead-reminder spice-mix-todo';check.type='checkbox';check.className='check';text.type='button';text.className='make-ahead-task-link';text.textContent=spiceMixTodoText(list);check.setAttribute('aria-label',text.textContent);
+ check.onchange=()=>{if(!check.checked)return;const before=captureState();for(const {mix}of list)spiceMixSkip(mix,to);snapshot(before);persist();row.classList.add('make-ahead-complete');setTimeout(()=>renderList({readOnly:true}),450)};
+ text.onclick=()=>openMakeSpiceMixes({list,to});row.append(check,text);return row;
 }
+function openMakeSpiceMixes({list,to}){
+ const d=recipeBulkDialog('Make spice mixes',null,true),intro=document.createElement('p'),body=document.createElement('div'),actions=document.createElement('div'),save=document.createElement('button'),x=document.createElement('button'),picked=new Set(list.length===1?list:[]);
+ d.overlay.classList.add('spice-mix-dialog','make-mixes-dialog');intro.className='muted spice-mix-intro';intro.textContent=(list.length===1?'':'Choose which to make. ')+'Next you’ll see '+(list.length===1?'its':'their')+' ingredients for your shopping list.';body.className='spice-mix-body';
+ const sync=()=>{save.disabled=!picked.size;save.setAttribute('aria-disabled',String(save.disabled))};
+ for(const item of list){const {mix,kind,need}=item,card=document.createElement('div'),top=document.createElement('div'),label=document.createElement('label'),tick=document.createElement('input'),words=document.createElement('span'),name=document.createElement('span'),why=document.createElement('span');
+  card.className='spice-mix-card';top.className='spice-mix-top';label.className='spice-mix-pick';tick.type='checkbox';tick.className='spice-mix-tick';tick.checked=picked.has(item);words.className='spice-mix-words';name.className='spice-mix-from';name.textContent=mix.name||'Untitled mix';why.className='spice-mix-names muted';
+  why.textContent=(kind==='low'?'Running low.':'Not made yet.')+(need?' For '+need.name+', '+spiceMixNeedDay(need.date):'');
+  tick.onchange=()=>{if(tick.checked)picked.add(item);else picked.delete(item);sync()};words.append(name,why);label.append(tick,words);top.append(label);card.append(top);body.append(card)}
+ actions.className='meal-unified-actions';save.type=x.type='button';setIconButton(save,'save','Choose their ingredients');setIconButton(x,'cancel','Close Make spice mixes');x.onclick=()=>d.close();
+ save.onclick=()=>{const chosen=list.filter(i=>picked.has(i));if(!chosen.length)return;d.close();openMixGroceries(chosen.map(i=>i.mix),list.filter(i=>!picked.has(i)).map(i=>i.mix),to)};
+ actions.append(save,x);d.panel.append(intro,body,actions);sync();
+}
+function spiceMixNeedDay(date){const d=parseCookingLocalDate(date),days=Math.round((d-parseCookingLocalDate(cookingLocalDate(new Date())))/864e5);return days===0?'today':days===1?'tomorrow':d.toLocaleDateString(undefined,days<7?{weekday:'long'}:{weekday:'short',month:'short',day:'numeric'})}
 // S458: 'Mark as made' stands at the bottom of a mix with the date and what is left; the note's (i) stays on the Ingredients line.
 function spiceMixStockBlock(){
  const box=document.createElement('div');box.className='spice-mix-stock';
- const note=document.createElement('p');note.className='spice-mix-made-note muted';note.textContent='When you fill the jar, check Mark as made at the bottom. Until then your recipes keep their regular spices. After that they use the mix, and your shopping list asks when it runs low.';
+ const note=document.createElement('p');note.className='spice-mix-made-note muted';note.textContent='When you fill the jar, check Mark as made at the bottom. Until then your recipes keep their regular spices. After that they use the mix, and your to-do list reminds you when it runs low.';
  box.append(note);return {box,note};
 }
 function spiceMixMadeBlock(v,mix,multiplier){

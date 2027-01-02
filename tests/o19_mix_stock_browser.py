@@ -1,6 +1,6 @@
 """v798 O19 bulk mix stock: 'Buy the ingredients' notice for a never-made mix in rotation, Made it (date + amount,
 closable note, Undo), use recorded when cooked (and taken back with the cooked date), low = under one use after this
-week's planned meals, notices only on this week's list, nothing added without a tap.
+week's planned meals, S514: as a row on the To-Do card.
 Run: python3 tests/o19_mix_stock_browser.py  (screenshots in /tmp/mix_stock)"""
 import os
 import sys
@@ -14,11 +14,13 @@ OUT = Path(os.environ.get('MIX_STOCK_OUT', '/tmp/mix_stock'))
 OUT.mkdir(parents=True, exist_ok=True)
 sb.fixture.HOOK += r'''window.ms={
  mix:()=>meals.find(m=>m.spiceMix),
- info:()=>{const m=ms.mix(),s=m.spiceMix.stock;return {stock:s?{made:s.made,tsp:s.tsp,uses:s.uses.length}:null,left:spiceMixLeftTsp(m),planned:spiceMixPlannedTsp(m),one:spiceMixOneUseTsp(m),notice:spiceMixNotice(m)}},
+ info:()=>{const m=ms.mix(),s=m.spiceMix.stock;return {stock:s?{made:s.made,tsp:s.tsp,uses:s.uses.length}:null,left:spiceMixLeftTsp(m),planned:spiceMixPlannedTsp(m),one:spiceMixOneUseTsp(m),notice:spiceMixTodos(0).list.find(x=>x.mix===m)?.kind||''}},
  rotate:n=>{const m=meals.find(x=>x.name===n);m.recipeStatus='rotation';m.rotation=true;persist()},
  cook:(n,day)=>{const m=meals.find(x=>x.name===n),d=new Date();d.setDate(d.getDate()+(day||0));spiceMixRecordUse(m,cookingLocalDate(d),1,'t'+(day||0));m.lastCooked=d.toISOString();persist()},
  uncook:n=>{delete meals.find(x=>x.name===n).lastCooked;persist()},
  setLeft:t=>{const m=ms.mix();m.spiceMix.stock={...m.spiceMix.stock,tsp:t,uses:[],lowAsked:false};persist()},
+ skip:()=>{spiceMixSkip(ms.mix(),spiceMixTodos(0).to);persist()},
+ unskip:()=>{delete ms.mix().spiceMix.skipTo;persist()},
  period:p=>{saveGroceryPeriod(p);groceryPeriod=p},
  groceries:()=>{if(recipeViewer)closeRecipeViewer();showTop=true;groceryTabActive=true;aiTabActive=false;allMealsActive=false;renderList()},
  manual:()=>manualGroceryItems().map(i=>i.text),
@@ -40,28 +42,12 @@ def run(browser, name):
     ev(f"mixT.saveRaw({NAME!r},'Shrimp Taco Mix')")
     assert ev('ms.info()')['notice'] == '', 'paused recipe: no buy notice'
     ev(f'ms.rotate({NAME!r})')
-    assert ev('ms.info()')['notice'] == 'buy'
-    ev('ms.groceries()'); p.wait_for_timeout(500)
-    assert p.locator('.spice-mix-notice').count() == 0, 'not on this week: no notice'
-    ev(f'ms.plan({NAME!r})')
+    assert ev('ms.info()')['notice'] == '', 'in rotation, not planned: nothing'
+    ev(f'ms.plan({NAME!r})'); assert ev('ms.info()')['notice'] == 'buy'
 
-    # Buy notice: only on this week's list; nothing is added until she picks
-    ev("ms.period('next')"); ev('ms.groceries()'); p.wait_for_timeout(500)
-    assert p.locator('.spice-mix-notice').count() == 0
+    # S514: a row on the To-Do card (tests/s514_mix_todo_browser.py), nothing on the Shopping List
     ev("ms.period('current')"); ev('ms.groceries()'); p.wait_for_timeout(500)
-    n = p.locator('.spice-mix-notice')
-    assert n.count() == 1 and n.locator('.spice-mix-tip-text').inner_text() == 'Shrimp Taco Mix hasn’t been made yet. Make it for ' + NAME + '?'
-    assert ev('ms.manual()') == []
-    shot('1-buy')
-    n.locator('.spice-mix-notice-yes').click(); p.wait_for_timeout(500)
-    dlg = p.locator('.add-to-groceries-dialog')
-    shot('2-choose')
-    boxes = dlg.locator('.recipe-bulk-choice input')
-    for i in range(boxes.count()):
-        if not boxes.nth(i).is_checked():
-            boxes.nth(i).check()
-    dlg.locator('.add-to-groceries-add').click(); p.wait_for_timeout(600)
-    assert len(ev('ms.manual()')) == 4 and p.locator('.spice-mix-notice').count() == 0
+    assert p.locator('.spice-mix-notice').count() == 0 and ev('ms.manual()') == []
 
     # Made it: date + amount for the batches shown, closable note, Undo
     ev("mixT.open('Shrimp Taco Mix')"); p.wait_for_timeout(700)
@@ -98,18 +84,12 @@ def run(browser, name):
     planned = ev('ms.info()')['planned']
     ev(f'ms.setLeft({planned + 3})'); assert ev('ms.info()')['notice'] == '', ev('ms.info()')
     ev(f'ms.setLeft({planned + 2.5})'); assert ev('ms.info()')['notice'] == 'low', ev('ms.info()')
-    ev('ms.groceries()'); p.wait_for_timeout(500)
-    n = p.locator('.spice-mix-notice[data-kind=low]')
-    assert n.locator('.spice-mix-tip-text').inner_text() == 'Shrimp Taco Mix may be running low. Add the ingredients to your shopping list?'
-    shot('5-low')
-    before = ev('ms.manual()')
-    n.locator('.spice-mix-tip-close').click(); p.wait_for_timeout(400)
-    assert p.locator('.spice-mix-notice').count() == 0 and ev('ms.manual()') == before
+    ev('ms.skip()')
     p.reload(); p.wait_for_timeout(1500)
     info = ev('ms.info()')
     assert info['stock'] and info['notice'] == '', info
     # This week's planned meals count toward 'low'; Start next week (mark cooked) records the use
-    days = ev(f'ms.plan({NAME!r})')
+    ev('ms.unskip()'); days = ev(f'ms.plan({NAME!r})')
     ev('ms.groceries()')
     assert days, days
     planned = ev('ms.info()')['planned']

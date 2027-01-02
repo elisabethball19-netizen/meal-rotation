@@ -1198,7 +1198,7 @@ function getMasterGroceryItems(sources=getGroceryContributions(false,groceryPeri
     const target=document.createElement('label');target.className='grocery-checkbox-target';target.append(check);const shop=typeof shoppingLinkNode==='function'?shoppingLinkNode(line.line,updateRows,groceryLinkStore([{text:line.line,original:line.contributions[0]?.original||''}])):null;const actions=document.createElement('span');actions.className='grocery-row-actions';actions.append(...[shop,pencil].filter(Boolean));row.replaceChildren(target,details,actions);row.groceryShowSource=()=>{source.hidden=pencil.hidden=false;name.onclick=null;name.removeAttribute('aria-expanded')};aisles.add(row,line.line,line.contributions[0]?.original);
    });
    if(grouped)[...rows.querySelectorAll(':scope>.grocery-meal-section')].sort((x,y)=>String(x.dataset.sortDate).localeCompare(String(y.dataset.sortDate))||Number(x.dataset.sortPlan||0)-Number(y.dataset.sortPlan||0)).forEach(section=>rows.append(section));/* v574: sections follow the week, Breakfast before Lunch before Dinner */
-   appendSpiceMixNotices(rows,updateRows);appendCookNotices(rows,updateRows);/* O62 */
+   appendCookNotices(rows,updateRows);/* O62 */
    if(typeof appendEventNotices==='function')appendEventNotices(rows,updateRows);/* S245: above everything else */
    appendManualGroceries(rows,updateRows,aisles);appendRestockGroceries(rows,updateRows);/* S254 */
    if(atStore&&!rows.querySelector('.master-grocery-item')){const msg=document.createElement('p');msg.className='muted grocery-store-empty';msg.textContent=ticked?'Everything on your '+atStore.name+' list is ticked.':'Nothing on your '+atStore.name+' list.';rows.append(msg)}

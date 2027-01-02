@@ -8,7 +8,7 @@
       {app:'meal-rotation',version:1,writtenAt,shopDay,meals:[{id,ids,name,on,line,kept,prep,total}],mixes:[{id,ids,name,on,line,state,kept,prep,total,again}],ticks:[{turn,id,done,at}]}.
       kept:false = only there because it is picked (no longer tagged); state 'low', 'new' (not made yet) or 'ok'; a mix's on: a meal that uses it is in rotation (S509: always true for someone who picks their own meals); shopDay a weekday, or '' for the first day of the week;
       prep and total the recipe's minutes, null when it has none (O64: Smorgas Chored's task takes the prep times).
-      again {at,need,meal} (S512): the person said yes to 'may be running low' or 'Make it for ...?' at that time; need: the day of the first planned meal the jar can't cover, '' when none is
+      again {at,need,meal} (S512): the person chose to make it at that time (mixes chosen together have the same one); need: the day of the first planned meal the jar can't cover, '' when none is
       planned this week or next. Smorgas Chored then plans making it (planMixes in its js/cook.js). Gone once a new jar is made, or after that message's Undo.
    3. Smorgas Chored writes 'sharedHandoffV1:cookPicks' {app:'task-planner',version:1,writtenAt,turns:[{id,kind:'meals'|'mixes',date,picks:[{id,done,at}]}]}: the
       Shopping List offers their ingredients, a recipe opened from the task has 'Mark as made in Smorgas Chored' under its steps, and a finished mix counts as Made it here.
@@ -262,23 +262,39 @@ function appendCookNotices(rows,refresh){
   ok.onclick=()=>openCookGroceries(turn,recipes,refresh);x.onclick=()=>{const undo=JSON.parse(captureState());undo.cookShopUndo=cookTasks().shop;snapshot(JSON.stringify(undo));answerCookShop(turn,ids);refresh()};
   acts.className='spice-mix-tip-actions';acts.append(ok,x);box.append(p,acts);return box}));
 }
-function openCookGroceries(turn,recipes,refresh){
- const sources=recipes.flatMap(({meal})=>{const fresh=new Set(meal.freezerOf?freezerDayLines(meal).map(l=>String(l).trim()):[]),later=freezerCheck(meal),factor=meal.spiceMix?recipeDefaultMultiplier(meal.id):recipeBaseMultiplier(meal.id);return cookShopLines(meal).map(line=>({meal,line,factor,
+/* recipes: [{meal}]; each ingredient line with the recipe it is from */
+function cookGrocerySources(recipes){
+ return recipes.flatMap(({meal})=>{const fresh=new Set(meal.freezerOf?freezerDayLines(meal).map(l=>String(l).trim()):[]),later=freezerCheck(meal),factor=meal.spiceMix?recipeDefaultMultiplier(meal.id):recipeBaseMultiplier(meal.id);return cookShopLines(meal).map(line=>({meal,line,factor,
   onDay:fresh.has(line)||!meal.spiceMix&&!meal.freezerOf&&!!meal.freezerLine&&/^Add the /.test(meal.freezerLine)&&(later.out.includes('potatoes')&&/\bpotato(?:es)?\b/i.test(line)||later.out.includes('noodles')&&/\b(?:noodles|pasta|macaroni|penne|spaghetti|linguine|fettuccine|rigatoni)\b/i.test(line))}))});
+}
+function openCookGroceries(turn,recipes,refresh){
+ const sources=cookGrocerySources(recipes);
  openAddRecipeToGroceries(null,1,{title:turn.kind==='mixes'?'Groceries for spice mixes':'Groceries for freezer meals',lines:sources.map(s=>s.line),sources,onConfirm:chosen=>{
   const before=manualGroceryItems(),added=chosen.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false,...(r.source?{recipeId:String(r.source.meal.id),recipeName:r.source.meal.name||''}:{})})),undo=JSON.parse(captureState());undo.manualGroceriesUndo=before;undo.cookShopUndo=cookTasks().shop;
   try{saveManualGroceryItems([...before,...added]);answerCookShop(turn,recipes.map(r=>r.id))}catch(e){showAppMessage('Could not add to your shopping list. '+e.message);return}
   snapshot(JSON.stringify(undo));refresh();renderList({readOnly:true});aiToast(added.length+(added.length===1?' ingredient was':' ingredients were')+' added to your shopping list.')}});
 }
+/* S514: the mixes picked in Make spice mixes (ui.js): one list of ingredients. Its check is the yes to all of them, also with none switched on (everything is at home). They share one
+   time (again), which Smorgas Chored puts in one task. The ones left out are not asked again for meals up to that day. */
+function openMixGroceries(mixes,left,to){
+ const sources=cookGrocerySources(mixes.map(meal=>({meal}))),finish=chosen=>{
+  const before=manualGroceryItems(),undo=JSON.parse(captureState()),at=new Date().toISOString(),added=chosen.map(r=>({id:newGroceryId('manual'),text:r.text,checked:false,...(r.source?{recipeId:String(r.source.meal.id),recipeName:r.source.meal.name||''}:{})}));undo.manualGroceriesUndo=before;
+  if(added.length)try{saveManualGroceryItems([...before,...added])}catch(e){showAppMessage('Could not add to your shopping list. '+e.message);return}
+  for(const mix of mixes)mix.spiceMix={...mix.spiceMix,again:at,...(mix.spiceMix.stock?{stock:{...mix.spiceMix.stock,lowAsked:true}}:{})};for(const mix of left)spiceMixSkip(mix,to);
+  snapshot(JSON.stringify(undo));persist();renderList({readOnly:true});
+  const words=[added.length?added.length+(added.length===1?' ingredient was':' ingredients were')+' added to your shopping list.':'',choredInUse()?'Smorgas Chored will plan a day to make '+(mixes.length===1?'the mix.':'the mixes.'):''].filter(Boolean).join(' ');if(words)aiToast(words)};
+ if(!sources.length){finish([]);return}
+ openAddRecipeToGroceries(null,1,{title:'Groceries for spice mixes',lines:sources.map(s=>s.line),sources,emptyOk:true,onConfirm:finish});
+}
 /* ---- Settings > Groceries > Shopping day ---- */
 function shopDay(){try{const day=localStorage.getItem(SHOP_DAY_KEY);return weekdays.includes(day)?day:''}catch(e){return ''}}
-/* Only once Smorgas Chored has been opened on this phone: alone here the setting would do nothing. */
+
 function choredInUse(){try{return [TASK_CALENDAR_KEY,COOK_PICKS_KEY].some(k=>localStorage.getItem(k)!==null)}catch(e){return false}}
 function populateShopDaySetting(parent){
- if(!choredInUse())return;
+ const chored=choredInUse();if(!chored&&!meals.some(m=>m.spiceMix&&!m._scheduledEditorDraft))return;/* without either it would do nothing */
  const row=document.createElement('button'),copy=document.createElement('span'),text=document.createElement('span'),help=document.createElement('small'),note=document.createElement('small');row.type='button';row.className='settings-display-option settings-swipe-option settings-shop-day';copy.className='settings-display-option-copy';text.textContent='Shopping day';help.className=note.className='settings-display-option-help';
  const choices=[['','First day of my week'],...orderedDays().map(d=>[d,d])],draw=()=>{help.textContent=choices.find(([k])=>k===shopDay())[1];help.insertAdjacentHTML('beforeend','<svg class="settings-swipe-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>')};
- note.textContent='Smorgas Chored asks about freezer meals and spice mixes the day before. In a week with a groceries task there, that task’s day counts.';draw();copy.append(text,help,note);row.append(copy);
- row.onclick=()=>obPick('Shopping day',shopDay(),choices,day=>{try{if(day)localStorage.setItem(SHOP_DAY_KEY,day);else localStorage.removeItem(SHOP_DAY_KEY)}catch(e){}draw();writeCookShare()});parent.append(row);
+ note.textContent=!chored?'Your to-do list shows spice mixes to make from the day before.':'Smorgas Chored asks about freezer meals and spice mixes the day before. In a week with a groceries task there, that task’s day counts.';draw();copy.append(text,help,note);row.append(copy);
+ row.onclick=()=>obPick('Shopping day',shopDay(),choices,day=>{try{if(day)localStorage.setItem(SHOP_DAY_KEY,day);else localStorage.removeItem(SHOP_DAY_KEY)}catch(e){}draw();writeCookShare();renderTodayTodo()});parent.append(row);
 }
 /* end of freezer.js */
