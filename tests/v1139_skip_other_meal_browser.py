@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         def skip(i, how): btn(i, 'Skip meal').click(); p.wait_for_timeout(300); dialog.get_by_role('button', name=how, exact=True).click(); p.wait_for_timeout(500)
         assert set(p.evaluate('h1139.bought()')) == {'a', 'b'}
         toggle('a'); order = row('a').locator('.side-action-grid>button').evaluate_all('bs=>bs.map(b=>b.textContent.trim())'); print(order)
-        assert order[-3:] == ['Unpin', 'Skip meal', 'Adjust'], order
+        assert order[-4:] == ['Adjust', 'Skip meal', 'Unpin', 'Ask AI'], order
         # S397, S398: pinning and unpinning moves, adds and removes no button, labels on and off, recipe and typed meal
         spots = lambda i: row(i).evaluate("r=>{const o=r.getBoundingClientRect();return Object.fromEntries([...r.querySelectorAll('.side-action-grid>button')].map(b=>{const q=b.querySelector('svg').getBoundingClientRect(),n=(b.getAttribute('aria-label')||b.textContent).trim().replace('Unpin','Pin');return [n,[Math.round(q.left-o.left),Math.round(q.top-o.top)]]}))}")
         for icons in (False, True):

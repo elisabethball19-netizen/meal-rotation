@@ -1237,8 +1237,8 @@ function openHelpModal(){
    groups?[art(appIconSvg.calendar),'Schedule','Put the meal on the day you choose.']:[art(appIconSvg.shuffle),'Change meal','Pick another meal, get an idea, or swap days.'],
    [art(appIconSvg.scale),'Scale','Make more or less.'],
    groups?plans?[art('<path d="M9 5v14M15 5v14"/>'),'Pause','Keep the recipe, but stop planning it. Tap Resume to bring it back.']:[art(appIconSvg.pin),'Pin','Keep it at the top of its group.']:[art(appIconSvg['skip-meal']),'Empty day','Take the meal off that day.'],
-   ...(plans?[[heart.firstElementChild,'Favorite','Have it come around more often.']]:[]),
    [art(needsTweakingIconSvg()),'Adjust','Mark it to tweak next time.'],
+   ...(plans?[[heart.firstElementChild,'Favorite','Have it come around more often.']]:[]),
    ...(aiOn?[[art(appIconSvg.sparkle),'Ask AI','Get help with the recipe.']]:[]),
    [art(appIconSvg.add),'Sides','Add a side to the meal, just this week or every time.']];
  const tapMeal=['Tap a meal’s name to open its recipe. Tap the down arrow ',art(appIconSvg.down),' to see these options:'],bottomBar=['The bottom bar','',[...document.querySelectorAll('#mealBottomNav [data-destination]')].map(b=>[b.querySelector('svg').cloneNode(true),...navText[b.dataset.destination]])];

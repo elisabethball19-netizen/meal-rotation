@@ -1,4 +1,4 @@
-"""S488: Ask AI is the last button, seen on screen, on a meal card, its side, an Other meal and a recipe row on Recipes, with labels and
+"""S488, S491 (Adjust beside Empty day or Pause, on a side beside Scale): Ask AI is the last button, seen on screen, on a meal card, its side, an Other meal and a recipe row on Recipes, with labels and
 with icons only; turning Ask AI off moves no other button. No Change side. Run: python3 tests/s488_ask_ai_last_browser.py (shots in /tmp/s488)"""
 import sys
 from pathlib import Path
@@ -35,6 +35,8 @@ def run(b, name):
         for ai in (True, False):
             ev('([l])=>al.set(l,true)', [labels]); ev('o=>al.ai(o)', ai); assert ev('al.isOn()') == ai; got[ai] = grids()
         for where, on in got[True].items():
+            names = [x[0] for x in on]; before = {'card': 'Empty day' if labels else 'Scale', 'recipes': 'Pause' if labels else 'Scale'}.get(where, 'Scale')  # S491
+            assert names[names.index('Adjust') - 1].startswith(before), (where, labels, names)
             assert on[-1][0] == 'Ask AI', (where, labels, on); assert on[:-1] == got[False][where], (where, labels, on, got[False][where]); assert not [x for x in on if x[0] == 'Change side']
         print(labels, {k: [x[0] for x in v] for k, v in got[True].items()})
     assert not errors, errors; print(name, 'PASS'); c.close()

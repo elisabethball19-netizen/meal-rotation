@@ -387,11 +387,11 @@ function renderServingDraft(host,session,refresh){
    const sideScale=meal&&!meal.deletedRecipe&&!meal.spiceMix&&(auto||session.groupRow)&&session.parent?.id!=null&&!(session.groupRow&&side.type==='rotating')&&typeof openSideScale==='function'?makeServingButton('Scale','scale',()=>{if(auto&&session.dirty)commitServingSession(session);openSideScale(session,meal)}):null;/* v826 (S188): a recipe side has its own Scale */
    const onceParent=session.parent?.temporaryMeal===true||/^once-/.test(String(session.parent?.id||''));/* v650: a one-time meal's sides are made that one time; no Make this week */
    if(meal&&!meal.deletedRecipe){/* v709 (S16): the same recipe actions as the main card; Clear side / Restore side replaces the every-time switch and Make this week */
-    const ai=typeof aiFeaturesOn!=='function'||aiFeaturesOn()?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null,labelled=typeof actionLabelsOn!=='function'||actionLabelsOn();
+    const ai=typeof aiFeaturesOn!=='function'||aiFeaturesOn()?makeServingButton('Ask AI','sparkle',()=>openAiRecipeMenu(meal)):null;
     const skip=!onceParent&&(side.type==='fixed'||side.type==='rotating')&&session.parent?.id!=null?(sometimes?makeServingButton('Restore side','restore-meal',()=>{restoreSkippedSide(session,meal.id,skipRange);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>openSkipSide(session,meal.name,meal.id,skipRange,()=>{session.restoredSides&&session.restoredSides.delete(side.id);refresh()}))):null;
     const [,adjust]=servingPersonalButtons(meal);
     /* S488: no Change side any more, the X and the + do it; the Mix it up and Just this week lines still open changeServingSide */
-    if(labelled)row2.append(...[sideScale,skip,adjust,ai].filter(Boolean));else row2.append(...[skip,sideScale,adjust,ai].filter(Boolean))}
+    row2.append(...[sideScale,adjust,skip,ai].filter(Boolean))}/* S491: Adjust beside Scale */
    if(side.type==='simple'&&auto&&session.parent?.id!=null&&String(side.name||'').trim()){/* v933 (D10): a typed side can be skipped and saved as a recipe; Skip side works like a recipe side's */
     const settle=()=>!session.dirty||commitServingSession(session);
     const skip=onceParent?null:sometimes?makeServingButton('Restore side','restore-meal',()=>{restoreSkippedSide(session,side.id,skipRange);(session.restoredSides||(session.restoredSides=new Set())).add(side.id);refresh()}):makeServingButton('Skip side','skip-meal',()=>openSkipSide(session,side.name,side.id,skipRange,()=>{session.restoredSides&&session.restoredSides.delete(side.id);refresh()}));
