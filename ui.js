@@ -3275,7 +3275,7 @@ function openCalendarQuestions(onlyDate=null){
     if(guests){const factor=guestScale(meal,guests,h.household);
      actions.push(['Scale meal','scale',()=>openRecipeScaleWindow({meal,context,current:factor,weekDefault:true,title:'Scale for '+calendarGuestText(guests)}),'Scale meal for '+guests+' more'])}
     else actions.push(['Scale meal','scale',()=>openRecipeScaleWindow({meal,context,current:planEntryMultiplier(plan,entry,!!week),weekDefault:true})]);
-    /* S462: choosing a company meal and changing the meal are one: the picker opens with Company meals first */actions.push(['Change meal','shuffle',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional,{suggest:calendarSuggest('company')})]);
+    /* S487 (Elisabeth 2027-01-01): a tag and these words, Change meal is on the day card already; the picker opens with Company meals first, the other groups under them */actions.push(['Choose company meal','tag',()=>openWeekdayMealChooser(day,entry.cat,meal,!!entry.occasional,{suggest:calendarSuggest('company')})]);
    }
    if(slow){
     const swap=weekSwapTargets(plan.id,day,entry.cat,meal.id,week).find(t=>{if(t.disabled||!t.entry?.meal||!mealIsEasy(t.entry.meal))return false;const other=allDays.find(x=>x.day===t.day)?.date,o=taskCalendarDay(other,h);return other>=today&&!o?.trip&&!calendarDayBusy(o)});
