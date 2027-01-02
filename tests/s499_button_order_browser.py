@@ -31,7 +31,7 @@ def run(b, name):
         if t.get_attribute('aria-expanded') != 'true': t.click(); p.wait_for_timeout(400)
         out['recipes'] = p.locator('.group-inline-actions').first.evaluate(SEEN); return out
     ORDER = {'card': ['Edit recipe', 'Groceries', 'Empty day', 'Scale', 'Change meal', 'Adjust', 'Ask AI', 'Favorite'], 'side': ['Edit recipe', 'Groceries', 'Skip side', 'Scale', 'Ask AI', 'Adjust'],
-             'other': ['Edit recipe', 'Groceries', 'Skip meal', 'Scale', 'Pin', 'Adjust', 'Ask AI'], 'recipes': ['Edit recipe', 'Groceries', 'Pause Chili-Garlic Broth Bowls', 'Scale', 'Schedule meal', 'Adjust', 'Ask AI', 'Add to favorites']}
+             'other': ['Edit recipe', 'Groceries', 'Skip meal', 'Scale', 'Pin', 'Adjust', 'Ask AI'], 'recipes': ['Edit recipe', 'Groceries', 'Schedule meal', 'Scale', 'Pause Chili-Garlic Broth Bowls', 'Adjust', 'Ask AI', 'Add to favorites']}
     for labels in (True, False):
         for ai in (True, False):
             ev('([l])=>al.set(l,true)', [labels]); ev('o=>al.ai(o)', ai); assert ev('al.isOn()') == ai
