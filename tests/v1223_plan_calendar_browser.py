@@ -44,7 +44,8 @@ def run(b, base, name):
     b1 = top().locator('.plan-ahead-plus').bounding_box(); assert b1['width'] == 44 and b1['x'] + b1['width'] <= 344 and b1['y'] < month().bounding_box()['y'], b1
     day('2027-01-12'); assert on() == 0 and shown().inner_text().lower().split('\n')[-1] == 'nothing planned on this day' and shown().locator('p').evaluate('e=>getComputedStyle(e).textAlign') == 'center', shown().inner_text(); shot('empty-day')
     lines = ev("[...document.querySelectorAll('[data-plan-overview] :is(.plan-day-section,.event-menus,.plan-ahead-section:not(.plan-day-section))')].filter(e=>e.offsetHeight).map(e=>getComputedStyle(e).borderTopWidth)"); assert lines == ['1px', '1px'], lines
-    day('2027-01-14'); assert on() == 0 and 'JAN 14' in shown().inner_text().upper(), 'a later day is another day, not a range'; day('2027-01-14'); assert not shown().is_visible(), 'again hides it'
+    lit = lambda: month().locator('.plan-ahead-day').evaluate_all("x=>x.filter(b=>getComputedStyle(b).backgroundColor==='rgb(211, 232, 220)').map(b=>b.dataset.date).join()")
+    day('2027-01-14'); assert on() == 0 and lit() == '2027-01-14' and 'JAN 14' in shown().inner_text().upper(), 'a later day is another day, not a range; S494 it alone is light green'; day('2027-01-14'); assert not shown().is_visible() and lit() == '', 'again hides it'
 
     # the window of the +: the kinds first, no day filled in
     plus(); assert field().input_value() == ''; dates('Jan 12 to Jan 15'); assert title() == 'Add to the calendar' and windows() == 2 and kind_on() == 'meal' and 'Jan 12' in field().input_value() and 'Jan 15' in field().input_value(), field().input_value()
