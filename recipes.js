@@ -244,6 +244,32 @@ function recipePreparedPick(tokens,lineOf,stepText,alias){
  const how=String(stepText).toLowerCase().match(new RegExp('\\b(minced|mashed|sliced|chopped|diced|grated|crushed|toasted|melted|softened|shredded|cubed|peeled|dried|fresh)\\s+(?:[a-z-]+\\s+)?'+alias.split(' ')[0]))?.[1];
  const same=how?tokens.filter(t=>new RegExp('\\b'+how+'\\b','i').test(lineOf.get(t))):[];return same.length===1?same:[];
 }
+// S506 (Elisabeth's Crispy Fish Tacos, 2027-01-01): a step's general word for a kind of food: 'the fish' is the tilapia or cod, 'the pasta' the linguine. line = ingredient lines of that kind, said = the word in a step.
+// Each links only ingredients no step names, to the first step that uses the word; fish sauce, pasta water or the cheese mixture are other things.
+const recipeFoodKinds=[
+ {said:'fish|fillets?|filets?',line:/\b(?:fish|tilapia|cod|salmon|halibut|haddock|trout|tuna|snapper|mahi|flounder|sole|catfish|sea ?bass|branzino|swordfish|pollock|barramundi|grouper|rockfish|perch|walleye|basa|swai|monkfish|mackerel|sardines?|hake|whiting|arctic char)\b/,first:true},
+ {said:'seafood|shellfish',line:/\b(?:fish|tilapia|cod|salmon|halibut|haddock|snapper|mahi|shrimps?|prawns?|scallops?|clams?|mussels?|crab|crabmeat|lobster|squid|calamari|octopus|oysters?|crawfish|crayfish)\b/},
+ {said:'meats?',line:/\b(?:beef|pork|lamb|veal|venison|chicken|turkey|duck|sausages?|chorizo|bacon|ham|steaks?|brisket|roast)\b/},
+ {said:'cheeses?',line:/\b(?:cheese|cheddar|mozzarella|parmesan|parmigiano|provolone|gouda|gruy[eè]re|feta|cotija|monterey jack|pepper jack|colby|swiss|pecorino|asiago|fontina|havarti|queso fresco|velveeta)\b/,not:/\b(?:cream cheese|cottage|ricotta|mascarpone)\b/,first:true},
+ {said:'pasta|noodles',line:/\b(?:pasta|noodles?|spaghetti|linguin[ei]|fettuc+in[ei]|penne|rigatoni|macaroni|farfalle|fusilli|rotini|ziti|tagliatelle|pappardelle|bucatini|orzo|ravioli|tortellini|gnocchi|cavatappi|gemelli|angel hair|vermicelli|(?:jumbo|medium|small|pasta) shells|udon|soba|ramen)\b/,first:true},
+ {said:'herbs',line:/\b(?:parsley|cilantro|basil|mint|dill|chives?|tarragon|thyme|rosemary|sage|oregano)\b/,not:/\b(?:dried|ground|teaspoons?|tsp)\b/},
+ {said:'greens',line:/\b(?:spinach|kale|chard|arugula|collards?|mustard greens|lettuce|romaine|mesclun|spring mix|watercress)\b/},
+ {said:'nuts',line:/\b(?:walnuts?|pecans?|almonds?|cashews?|pistachios?|hazelnuts?|macadamias?|peanuts?|pine nuts?)\b/,not:/\b(?:butter|milk)\b/,first:true},
+ {said:'berries',line:/\b(?:strawberr|blueberr|raspberr|blackberr|cranberr|elderberr|cherr)(?:y|ies)\b/,first:true},
+ {said:'fruit',line:/\b(?:(?:straw|blue|rasp|black|cran)berr(?:y|ies)|cherr(?:y|ies)|peach(?:es)?|apples?|pears?|mango(?:es)?|plums?|apricots?|nectarines?|pineapple|rhubarb)\b/},
+ {said:'beans',line:/\b(?:beans?|cannellini|chickpeas?|garbanzos?)\b/,not:/\b(?:green|vanilla|coffee|espresso|cocoa) beans?\b|\bbean (?:sprouts?|curd)\b/},
+ {said:'milk',line:/\bmilk\b/,not:/\b(?:butter|condensed|evaporated|powdered|dry) ?milk\b|\bmilk (?:powder|chocolate)\b/,one:true}];
+const recipeKindBefore=new Set('the your all any and or with add in of to on into over top a some both half more remaining rest reserved shredded grated crumbled sliced chopped cubed diced cooked uncooked raw drained rinsed fresh dry dried marinated seasoned prepared browned coated thawed cut whole boil place put season pat cook sprinkle stir fold toss combine mix rinse drain wash grill fry sear bake flip rub brush lay arrange dredge dip remove transfer slice chop mash tender soaked toasted then pour whisk cooled boiled each extra melt layer spread mince soak'.split(' '));
+const recipeKindAfter=new Set('sauce oil stock broth mixture mix water powder paste seasoning rub marinade filling taco tacos sandwich soup stew salad cake cakes sticks stick spatula basket fingers skin bones bone side dough ball balls loaf crust juice juices dressing layer thermometer pounder grinder grater cutter package packet roll rolls shake syrup pan dish bath butter flour crumbs crisps chips topping blend cleaver tenderizer free roux toast bag compote pie jam cobbler spread'.split(' '));
+function recipeKindLine(line,kind){const t=String(line).toLowerCase().replace(/\([^)]*\)?/g,' ').split(/[,;]|\bfor (?:the|serving|garnish)\b/).find(p=>/[a-z]{3,}/.test(p.replace(/\b(?:\d\S*|lbs?|pounds?|ounces?|cups?|large|small|medium)\b/g,' ')))||'';
+ return kind.line.test(t)&&!kind.not?.test(t)&&!/\b(?:sauces?|oil|broth|stock|paste|powder|seasonings?|soup|juice|dressing|bouillon|base|rub|flavou?r(?:ed|ing)?|extract|vinegar|jam|jelly|syrup|flour|crackers?|bread|rolls?|tortillas?|cider|liqueur)\b/.test(t)}
+// The step uses the word for the food itself: not 'until the cheese melts', 'do not add cheese yet' or 'goat cheese' (a name of its own).
+function recipeSaysKind(text,kind){
+ const t=String(text).toLowerCase(),find=new RegExp('\\b('+kind.said+')\\b(?![-\u2019\'])','g');let m;
+ while((m=find.exec(t))){const clause=t.slice(0,m.index).split(/[.;:!?()\n]/).at(-1),before=clause.match(/([a-z]+)[\s-]*$/)?.[1],after=t.slice(m.index+m[0].length).match(/^\s+([a-z]+)/)?.[1];
+  if(before&&!recipeKindBefore.has(before)||after&&recipeKindAfter.has(after)||/\b(?:until|till|when|while|whilst|once|after|before|if|not|don.t|without|because|so)\b[^,]*$/.test(clause)||/^\s+(?:is|are|has|have|was|were|should|will)\b/.test(t.slice(m.index+m[0].length)))continue;return true}
+ return false;
+}
 function recipeIngredientMatches(meal){
  const legacy=recipeLegacyLinker(meal),sectionOf=new Map(),serving=new Set(),cutAliases=new Set(),meatTokens=new Set(),toolTokens=new Set(),tailAliases=new Set();let servingPart=false;
  const all=cookingItemTokens(meal),items=recipeAssociationItems(meal),allowed=new Set(items.ingredients.map(i=>i.token));
@@ -377,6 +403,12 @@ function recipeIngredientMatches(meal){
   {const used=new Set([...matches.values()].flat()),free=items.ingredients.filter(i=>!used.has(i.token)&&!serving.has(i.token)&&recipeVegetableLine(i.text)).map(i=>i.token);
    const step=free.length&&items.steps.find(s=>/\b(?:the|all|remaining|your|with|add)\s+(?:of\s+the\s+|the\s+)?(?:(?:remaining|chopped|sliced|prepared|cut|diced|fresh|other)\s+)?(?:veggies|vegetables|veg)\b(?!\s+(?:oil|broth|stock|peeler|mixture))/i.test(cleanInstructionBlock(s).text.split(/[.!?]+/).filter(x=>!/\b(?:serve|alongside|remove|discard|until|while)\b/i.test(x)).join('. ')));
    if(step&&!manual.has(step.token)&&!items.ingredients.some(i=>/\bvegetables\b|\bveggies\b/i.test(i.text)))matches.set(step.token,[...(matches.get(step.token)||[]),...free.filter(t=>!leftOut.get(step.token)?.has(t))])}
+  /* S506: 'Pat the fish dry' is the tilapia or cod no step names. A step that already links a food of that kind means that one. A single fish, cheese, pasta, nut or berry the step uses before a later step names it links there too. */
+  {const firstAt=new Map();items.steps.forEach((s,i)=>(matches.get(s.token)||[]).forEach(t=>{if(!firstAt.has(t))firstAt.set(t,i)}));
+   for(const kind of recipeFoodKinds){const all=items.ingredients.filter(i=>!syncIngredientHeading(i.text)&&!serving.has(i.token)&&recipeKindLine(i.text,kind));if(!all.length||kind.one&&all.length>1)continue;
+    const at=items.steps.findIndex(s=>!manual.has(s.token)&&!(matches.get(s.token)||[]).some(t=>all.some(i=>i.token===t))&&recipeSaysKind(cleanInstructionBlock(s).text,kind));if(at<0)continue;
+    const step=items.steps[at],add=all.filter(i=>!leftOut.get(step.token)?.has(i.token)&&(!firstAt.has(i.token)||kind.first&&all.length===1&&at<firstAt.get(i.token))).map(i=>i.token);if(!add.length)continue;
+    matches.set(step.token,[...(matches.get(step.token)||[]),...add]);add.forEach(t=>firstAt.set(t,at))}}
   const linked=new Set([...matches.values()].flat());
   for(const step of items.steps){if(manual.has(step.token))continue;const kind=recipeCollectiveKind(cleanInstructionBlock(step).text);if(!kind)continue;
    const extra=items.ingredients.filter(i=>!linked.has(i.token)&&!serving.has(i.token)&&!leftOut.get(step.token)?.has(i.token)&&(kind==='all'||recipeDrySeasoning(i.text))).map(i=>i.token);
