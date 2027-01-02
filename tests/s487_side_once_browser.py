@@ -1,14 +1,14 @@
-"""S486: Add a side on a week card asks 'Just this week' or 'Every time' (starts on Every time). Just this week = that one meal,
+"""S487: Add a side on a week card asks 'Just this week' or 'Every time' (starts on Every time). Just this week = that one meal,
 the recipe's own sides stay as they were. Typed sides, recipe sides, mixes; Next week; Change side turns one into the other;
 Cancel, Back, Undo, reload, Start next week, Meal Groups (no choice there).
-Run: python3 tests/s486_side_once_browser.py (360px shots in /tmp/s486)"""
+Run: python3 tests/s487_side_once_browser.py (360px shots in /tmp/s487)"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from playwright.sync_api import sync_playwright
 import sides_batch127_browser as sb
 from start_week_window_helper import register, enter_due_window
-OUT = Path('/tmp/s486'); OUT.mkdir(exist_ok=True); register(sb.fixture)
+OUT = Path('/tmp/s487'); OUT.mkdir(exist_ok=True); register(sb.fixture)
 sb.fixture.HOOK += r'''window.on={
  main:week=>on.src(week).entries.find(x=>!x.linkedTo&&!x.emptyWeek&&!x.meal.temporaryMeal&&String(x.meal.id)===on.id),
  src:week=>week?previewMealPlanAdvance(null,null,activePlanId):{plan:mealPlans.find(p=>p.id===activePlanId),entries:recipePlanEntries(activePlanId)},
