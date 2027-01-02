@@ -2060,7 +2060,7 @@ body[data-meal-text-size] .shared-meal-action-grid .meal-inline-action{font-size
 #recipeViewer .recipe-timer-more{grid-column:1/-1;justify-self:start;min-height:32px;padding:2px 10px;border:1px solid #c7d0da;border-radius:16px;background:#fff;color:#2b4a3b;font-size:calc(13px * var(--meal-text-factor, 1))}
 /* Plan ahead */
 .all-meals-overview{position:relative}
-.all-meals-overview>.plan-ahead-open{position:absolute;top:-6px;right:0}
+.all-meals-overview>.plan-print-open{position:absolute;top:-10px;right:0;width:44px;min-width:44px;height:44px;color:#444}
 .plan-ahead-list{display:flex;flex-direction:column;max-height:34vh;overflow-y:auto;overscroll-behavior:contain;margin:4px 0 8px}
 .plan-ahead-row{display:flex;align-items:center;gap:4px;padding:4px 0;border-bottom:1px solid #eef1f4}
 .plan-ahead-text{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -4304,7 +4304,7 @@ body:has(.grocery-add-manual) #list::after{content:"";display:block;height:50px}
 /* S333 (her note 2026-12-27): the title row's icons are one size, one line and evenly apart, 44px buttons 2px apart like Groceries; the line under the title stays clear of them */#list>.meal-plan-title.has-plan-ahead{gap:0;padding-bottom:6px;margin-bottom:6px!important}.meal-plan-title.has-plan-ahead>button{flex:none;width:44px;min-width:44px;height:44px;margin:-8px 0 -10px 2px;color:#444}.meal-plan-title.has-plan-ahead>.plan-print-open{margin-left:auto}
 .print-week-panel .recipe-bulk-choice small{display:block;font-size:13px;color:#69707d}
 .print-layout-icon{flex:none;width:28px;height:28px;margin-left:auto;fill:none;stroke:#555;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.print-week-panel .print-shop{display:flex;align-items:center;margin-top:16px}/* S469: what goes on the shopping list; muted while the list is off */.print-shop-more{margin-top:6px}.print-shop-more .print-shop{margin-top:10px}.print-shop-more.is-off{opacity:.45}#printWeek .pw-shop .pw-task small{white-space:normal}.print-help-text{margin:0 0 8px;font-size:15px;line-height:1.45}ul.print-help-text{padding-left:20px}ul.print-help-text li{margin:6px 0}
+.print-week-panel .print-shop{display:flex;align-items:center;margin-top:16px}/* S469: what goes on the shopping list; muted while the list is off */.print-shop-more{margin-top:6px}.print-shop-more .print-shop{margin-top:10px}.print-shop-more.is-off{opacity:.45}#printWeek .pw-shop .pw-task small{white-space:normal}/* S489: a printed recipe */#printWeek .pw-recipe{line-height:1.42}#printWeek .pw-recipe .pw-top{margin-bottom:.55em}#printWeek .pw-recipe .pw-top b{font-size:1.75em}#printWeek .pw-meta{color:#444;font-size:.94em}#printWeek .pw-recipe h2{margin:1em 0 .4em;font-size:1.2em;font-weight:700;line-height:1.3;color:#111}#printWeek .pw-recipe h3{margin:.7em 0 .3em;font-size:1em;font-weight:700;color:#111}#printWeek .pw-recipe p{margin:0 0 .4em;font-size:1em;color:#111}#printWeek .pw-ingredients{margin:0;padding:0;list-style:none}#printWeek .pw-ingredients.is-two{columns:2;column-gap:2.4em}#printWeek .pw-ingredients li{break-inside:avoid;margin:0 0 .28em;padding-left:1em;position:relative}#printWeek .pw-ingredients li::before{content:'\2022';position:absolute;left:.1em}#printWeek .pw-ingredients li.pw-for{padding-left:0;font-weight:650}#printWeek .pw-ingredients li.pw-for::before{content:none}#printWeek .pw-ingredients small{font-size:.86em;color:#444}#printWeek .pw-step{display:flex;gap:.6em;margin-bottom:.5em}#printWeek .pw-step b{flex:none;min-width:1.3em}#printWeek .pw-step span{min-width:0}.print-help-text{margin:0 0 8px;font-size:15px;line-height:1.45}ul.print-help-text{padding-left:20px}ul.print-help-text li{margin:6px 0}
 /* v1063 (O51): Share recipe sheet, and a shared recipe shown before it is saved (full page, the recipe page's sizes) */
 .share-recipe-note{display:block;font-size:13px;font-weight:400;line-height:1.3;margin-top:2px}
 .recipe-timer-dialog.shared-recipe{padding:0;background:#fff}
@@ -7297,6 +7297,7 @@ function openRecipeOptions(view,meal,multiplier,more){
   if(!viewOther&&live().needsTweaking!==true)row('adjust','Needs Adjusting','recipe-adjust-icon',()=>openNeedsTweaking(live(),null));/* S433: once marked, the note under the name (or the yellow icon in the top bar) opens it */
  }
  row('share','Share recipe','recipe-share',()=>shareRecipe(meal));
+ if(!meal.leftoversCard)row('print','Print recipe','recipe-print',view.linkEdit?null:()=>printRecipe(view,meal,multiplier));/* S489 */
  if(!mix&&!viewOther&&!meal.temporaryMeal&&!meal.leftoversCard)row('calendar','Schedule recipe','recipe-schedule',()=>openScheduleMealDialog(meal,view.context?.planId));
  const stars=recipeViewStars(meal);if(stars){const rate=document.createElement('div');fill(rate,'star','Rating');rate.removeAttribute('aria-label');rate.classList.add('recipe-rating-row');rate.append(stars)}/* tapping a star keeps the menu open */
  row('film','See what this page does','recipe-video',()=>openPageVideo('recipe'));/* O58: the same row the other pages have under the ? */
@@ -9770,6 +9771,44 @@ function openPrintWeek(fromList=false){
   d.close();setTimeout(()=>printWeek({...weeks[0],then:weeks.slice(1)},printHelp),120)/* after the window and its Back step are gone */}catch(e){error.textContent='The pages could not be made. '+(e?.message||e)}};
  actions.append(go,cancel);d.panel.append(body,error,actions);
 }
+/* S489 (her ask 2027-01-01 4:41 PM Pacific): Print in a recipe's three dots. It prints what the recipe page shows: the size it is scaled to, the units picked, a made spice mix as one line
+   (with its spices), the version on screen and the notes; not the tags, links and buttons. No window, the phone's print screen opens at once. */
+function printRecipeBlocks(view){
+ const out=[],text=el=>(el?.textContent||'').trim().replace(/\s+/g,' '),lines=(el,kind)=>{for(const line of el.textContent.split('\n').map(x=>x.trim()).filter(Boolean))out.push({kind,text:line})};let skip=false,n=0;
+ for(const el of view.content.querySelectorAll('.recipe-pane>*')){
+  const head=el.matches('h2')?el:el.matches('.recipe-section-head')?el.querySelector('h2'):null;
+  if(head){skip=['Tags','Linked recipes'].includes(text(head));n=0;if(!skip)out.push({kind:'head',text:text(head)});continue}
+  if(skip)continue;
+  if(el.matches('h3'))out.push({kind:'sub',text:text(el)}),n=0;
+  else if(el.matches('ul.recipe-viewer-ingredients')){const items=[];for(const li of el.children){const name=text(li.querySelector('.cooking-item')),mix=[...li.querySelectorAll('.spice-mix-lines .cooking-item')].map(text);if(name)items.push({text:name,note:mix.length?'('+mix.join(', ')+')':''})}out.push({kind:'items',items})}
+  else if(el.matches('ol.recipe-viewer-steps'))for(const li of el.children)out.push({kind:'step',n:++n,text:text(li.querySelector('.cooking-item'))});
+  else if(el.matches('.spice-mix-use-list'))for(const li of el.children)out.push({kind:'line',text:text(li.querySelector('.spice-mix-use-line'))});
+  else if(el.matches('.recipe-viewer-notes'))lines(el,'line');
+ }
+ return out.filter((b,i)=>b.kind!=='head'||out[i+1]&&out[i+1].kind!=='head');/* a heading with nothing under it stays off the paper */
+}
+function printRecipeMeta(meal,multiplier){
+ const num=v=>{const x=Number(v);return v!==''&&v!=null&&Number.isFinite(x)&&x>0?x:0},mins=x=>{const h=Math.floor(x/60),m=Math.round(x%60);return [h&&h+' hr',m&&m+' min'].filter(Boolean).join(' ')},prep=num(meal.prep),total=num(meal.total)||(num(meal.cook)?prep+num(meal.cook):0),times=num(multiplier)||1;let from='';
+ try{from=new URL(recipeDisplaySourceUrl(meal)).hostname.replace(/^www\./,'')}catch(_){}
+ return [recipeServingsLine(meal,multiplier)?.textContent,times!==1&&!meal.spiceMix&&formatRecipeQuantity(times)+'\u00d7 the recipe',prep&&'Prep '+mins(prep),total&&'Total '+mins(total),from&&'From '+from].filter(Boolean).join(' \u00b7 ');
+}
+function printRecipe(view,meal,multiplier){
+ const shown=viewingOtherVersion(meal)?{...meal,...aiRecipeContent(meal.aiAltVersion)}:meal,blocks=printRecipeBlocks(view),title=String(shown.name||'Untitled meal').trim();
+ printWeek({title,range:'',draw:root=>drawRecipePages(root,title,printRecipeMeta(shown,multiplier),blocks)},printHelp);
+}
+/* One page when the text can shrink a little to fit it; otherwise full-size text over as many pages as it takes, and no heading is left alone at the end of a page. */
+function drawRecipePages(root,title,meta,blocks){
+ const esc=printEsc,html=b=>b.kind==='items'?'<ul class="pw-ingredients'+(b.items.length>7?' is-two':'')+'">'+b.items.map(i=>'<li'+(/:$/.test(i.text)?' class="pw-for"':'')+'>'+esc(i.text)+(i.note?' <small>'+esc(i.note)+'</small>':'')+'</li>').join('')+'</ul>':b.kind==='head'?'<h2>'+esc(b.text)+'</h2>':b.kind==='sub'?'<h3>'+esc(b.text)+'</h3>':b.kind==='step'?'<div class="pw-step"><b>'+b.n+'.</b><span>'+esc(b.text)+'</span></div>':'<p>'+esc(b.text)+'</p>';
+ const page=(part,k=1,first=true)=>{const el=document.createElement('div');el.className='pw-page';el.innerHTML='<div class="pw-in pw-recipe" style="--k:'+k.toFixed(2)+'"><div class="pw-top"><b>'+esc(title)+(first?'':' (continued)')+'</b></div>'+(first&&meta?'<div class="pw-meta">'+esc(meta)+'</div>':'')+part.reduce((all,b)=>{const last=all.at(-1);if(b.kind==='items'&&last?.kind==='items')last.items=last.items.concat(b.items);else all.push({...b});return all},[]).map(html).join('')+'</div>';root.append(el);return el},fits=el=>{const e=el.firstElementChild;return e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1};
+ for(let k=1.1;k>.819;k-=.04){const el=page(blocks,k);if(fits(el))return;el.remove()}
+ /* over several pages an ingredient list can go on to the next page anywhere (page() puts the pieces back in one list), and a very long paragraph is cut at the end of a sentence */
+ const pieces=blocks.flatMap(b=>b.kind==='items'?b.items.map(item=>({...b,items:[item]})):b.text?.length>1500?(b.text.match(/.{1,1200}(?:[.!?]\s|$)|.{1,1200}(?:\s|$)/gs)||[b.text]).map((text,i)=>({...b,kind:i&&b.kind==='step'?'line':b.kind,text:text.trim()})):[b]);
+ let left=pieces,first=true;
+ while(left.length){let n=left.length,lo=1,hi=left.length;while(lo<=hi){const mid=(lo+hi)>>1,el=page(left.slice(0,mid),1,first),ok=fits(el);el.remove();if(ok){n=mid;lo=mid+1}else{hi=mid-1;if(mid===1)n=1;else n=Math.min(n,mid-1)}}
+  while(n>1&&n<left.length&&['head','sub'].includes(left[n-1].kind))n--;
+  let k=1,el=page(left.slice(0,n),k,first);while(!fits(el)&&k>.4){el.remove();k-=.05;el=page(left.slice(0,n),k,first)}
+  left=left.slice(n);first=false}
+}
 function printHelp(){
  const d=compactMealDialog('Print another way','Print another way');d.shade.dataset.printHelp='';const p=document.createElement('p'),list=document.createElement('ul');p.className=list.className='print-help-text';p.textContent=PRINT_HELP;for(const step of PRINT_HELP_STEPS){const li=document.createElement('li');li.textContent=step;list.append(li)}d.box.append(p,list);
 }
@@ -9779,7 +9818,7 @@ function printHelp(){
    days: 7 × { name: 'Monday', date: 'Dec 28', meals: [{ label, name, sides: [] }], events: ['Trip'], tasks: [{ text, note, done }] }
    shop: [{ title, sections: [{ name, items: ['text' or a task] }], cols: 2, also: 'Also buy' }]; daily: [{ name, days: [true × 7] }]; also: ['Other meals this week']
    Without days only the lists are printed (packing lists).
-   then: more sets of pages after these (only here, S476: two weeks at once).
+   then: more sets of pages after these (only here, S476: two weeks at once). draw(root): makes its own pages instead (only here, S489: a recipe).
    The pages are put in #printWeek, hidden on screen, and the phone's own print screen prints them. They have no fixed paper size:
    each fills the page it gets (Letter or A4), and the text grows with the paper's width (--w is 1% of it), so lines break where they
    were measured. The text shrinks until a page fits; what still doesn't fit goes on another page.
@@ -9943,9 +9982,9 @@ function printWeek(data, noScreen) {
   const style = document.createElement('style'); style.id = 'printWeekStyle'; style.textContent = PRINT_CSS + '@page{margin:0}';
   const root = document.createElement('div'); root.id = 'printWeek'; root.className = 'is-measuring'; root.setAttribute('aria-hidden', 'true');
   document.head.append(style); document.body.append(root);
-  for (const part of [data, ...(data.then || [])]) { const box = document.createElement('div'); root.append(box); printPages(part, box); root.append(...box.children); box.remove(); }
+  for (const part of [data, ...(data.then || [])]) { const box = document.createElement('div'); root.append(box); part.draw ? part.draw(box) : printPages(part, box); root.append(...box.children); box.remove(); }
   root.className = '';
-  document.body.classList.add('pw-printing'); clearPrintedWeek.title = document.title; document.title = `${data.title} ${data.range}`;
+  document.body.classList.add('pw-printing'); clearPrintedWeek.title = document.title; document.title = `${data.title} ${data.range}`.trim();
   let opened = false; const seen = () => { opened = true; };
   window.addEventListener('beforeprint', seen, { once: true });
   const done = event => { if (document.querySelector('[data-print-help]')) return; for (const type of ['pointerdown', 'keydown']) document.removeEventListener(type, done, true); clearPrintedWeek(); };
@@ -10243,6 +10282,7 @@ function openHelpModal(){
   ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' inside an open group adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Kitchen notes','Lists you look up while cooking, like temperatures and substitutions, are on the Kitchen notes tab. Tap a note to read or change it. Hold it to edit it, or hold and drag to move it. The + at the bottom of the page adds one. In a recipe, the notebook at the top opens them.'],
+  ['Print or share a recipe',['Open the recipe, then tap ',art(appIconSvg.more),' beside its name. It prints at the size it is scaled to.']],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
   ['Shared meals','A meal can be in more than one group. If you edit it in one, it may change in the others too.'],
   ['Last cooked','The last day you cooked the meal. Tap it to change the date.'],
@@ -14382,7 +14422,7 @@ function menuDishNodes(dishes){
 function renderAllMealsOverview(list){
  overviewWeekOffset=0;
  const section=document.createElement('section');section.className='all-meals-overview days-view';section.setAttribute('aria-label','Menu');/* v583: the Days page is called Menu */
- const heading=document.createElement('h2');heading.textContent='Menu';section.append(heading);
+ const heading=document.createElement('h2');heading.textContent='Menu';section.append(heading);{const printBtn=document.createElement('button');printBtn.type='button';printBtn.className='iconbtn plan-print-open';setIconButton(printBtn,'print','Print');printBtn.onclick=()=>openPrintWeek();section.append(printBtn)}/* S490: the same window as on Meals */
  const scope=showMealPlanTabs?mealPlans:mealPlans.filter(p=>p.id===activePlanId),current=scope.map(p=>{const plan=p.id===activePlanId?{...p,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:p;return {plan,entries:getDisplayedWeekdayMealsForPlan(plan)}}),upcoming=scope.map(p=>previewMealPlanAdvance(null,null,p.id)).filter(Boolean);
  const today=cookingLocalDate(new Date()),dates=[];for(let i=0;i<7;i++){const d=parseCookingLocalDate(today);d.setDate(d.getDate()+i);dates.push(cookingLocalDate(d))}
  const tasks=makeAheadDisplayPrefs.showMakeAheadReminders?daysViewTasks(today):[];

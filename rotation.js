@@ -1294,6 +1294,7 @@ function openHelpModal(){
   ['Add a recipe',['Tap the ',art(appIconSvg.add),' at the bottom of the page to add one from a website, a photo, text or a file, or to type it in. The ',art(appIconSvg.add),' inside an open group adds one to that group.']],
   ['Tap a meal',tapMeal,mealRows(true)],
   ['Kitchen notes','Lists you look up while cooking, like temperatures and substitutions, are on the Kitchen notes tab. Tap a note to read or change it. Hold it to edit it, or hold and drag to move it. The + at the bottom of the page adds one. In a recipe, the notebook at the top opens them.'],
+  ['Print or share a recipe',['Open the recipe, then tap ',art(appIconSvg.more),' beside its name. It prints at the size it is scaled to.']],
   ['Select several meals','Tick the boxes beside the meals to move or delete them together.'],
   ['Shared meals','A meal can be in more than one group. If you edit it in one, it may change in the others too.'],
   ['Last cooked','The last day you cooked the meal. Tap it to change the date.'],

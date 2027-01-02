@@ -1823,6 +1823,7 @@ function openRecipeOptions(view,meal,multiplier,more){
   if(!viewOther&&live().needsTweaking!==true)row('adjust','Needs Adjusting','recipe-adjust-icon',()=>openNeedsTweaking(live(),null));/* S433: once marked, the note under the name (or the yellow icon in the top bar) opens it */
  }
  row('share','Share recipe','recipe-share',()=>shareRecipe(meal));
+ if(!meal.leftoversCard)row('print','Print recipe','recipe-print',view.linkEdit?null:()=>printRecipe(view,meal,multiplier));/* S489 */
  if(!mix&&!viewOther&&!meal.temporaryMeal&&!meal.leftoversCard)row('calendar','Schedule recipe','recipe-schedule',()=>openScheduleMealDialog(meal,view.context?.planId));
  const stars=recipeViewStars(meal);if(stars){const rate=document.createElement('div');fill(rate,'star','Rating');rate.removeAttribute('aria-label');rate.classList.add('recipe-rating-row');rate.append(stars)}/* tapping a star keeps the menu open */
  row('film','See what this page does','recipe-video',()=>openPageVideo('recipe'));/* O58: the same row the other pages have under the ? */
