@@ -43,7 +43,7 @@ def main():
                 section(page, title, True)
                 notes += page.evaluate(NOTES)
             text = ' '.join(n['note'] for n in notes)
-            for part in ('we fill in each week', 'Tick two or more', 'Defrost reminders', 'Feed your starter', 'Get recipe ideas'):
+            for part in ('we fill in each week', 'Tick two or more', 'Defrost reminders', 'Get recipe ideas'):
                 assert part in text, (size, part, text)
             looks = {(n['gap'], n['left'], n['size'], n['color']) for n in notes}
             assert len(looks) == 1, (size, notes)

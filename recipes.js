@@ -2046,14 +2046,20 @@ function renderRecipeTweakingStatus(view,meal){
 }
 // Display preferences do not alter recipe tasks or dated occurrence completions.
 const MAKE_AHEAD_DISPLAY_KEY='mealRotationMakeAheadDisplayV1';
-let makeAheadDisplayPrefs={showMakeAheadReminders:true,showCompletedToday:false,autoCloseTodo:true,automaticMarinating:false,automaticDefrost:false,automaticSourdough:false};
-try{const saved=JSON.parse(localStorage.getItem(MAKE_AHEAD_DISPLAY_KEY)||'null');for(const key of Object.keys(makeAheadDisplayPrefs))if(typeof saved?.[key]==='boolean')makeAheadDisplayPrefs[key]=saved[key]}catch(e){}
+let makeAheadDisplayPrefs={showMakeAheadReminders:true,showCompletedToday:false,autoCloseTodo:true,automaticMarinating:false,automaticDefrost:false,automaticSourdough:false,sourdoughFeedDays:2,sourdoughBreadDays:1};
+const SOURDOUGH_DAYS_MAX=7,validSourdoughDays=days=>Number.isInteger(days)&&days>=0&&days<=SOURDOUGH_DAYS_MAX;/* S493 */
+try{const saved=JSON.parse(localStorage.getItem(MAKE_AHEAD_DISPLAY_KEY)||'null');for(const key of Object.keys(makeAheadDisplayPrefs))if(typeof makeAheadDisplayPrefs[key]==='number'?validSourdoughDays(saved?.[key]):typeof saved?.[key]==='boolean')makeAheadDisplayPrefs[key]=saved[key]}catch(e){}
 function saveMakeAheadDisplayPrefs(){try{localStorage.setItem(MAKE_AHEAD_DISPLAY_KEY,JSON.stringify(makeAheadDisplayPrefs))}catch(e){}}
 function populateMakeAheadSetting(parent){
- const add=(key,text,container,flip=false)=>{const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=makeAheadDisplayPrefs[key]!==flip;check.onchange=()=>{makeAheadDisplayPrefs[key]=check.checked!==flip;saveMakeAheadDisplayPrefs();children.hidden=!makeAheadDisplayPrefs.showMakeAheadReminders;renderList()};label.append(check,document.createTextNode(text));container.append(label)};
+ const add=(key,text,container,flip=false)=>{const label=document.createElement('label');label.className='settings-display-option';const check=document.createElement('input');check.type='checkbox';check.setAttribute('role','switch');check.className='preference-switch';check.checked=makeAheadDisplayPrefs[key]!==flip;check.onchange=()=>{makeAheadDisplayPrefs[key]=check.checked!==flip;saveMakeAheadDisplayPrefs();children.hidden=!makeAheadDisplayPrefs.showMakeAheadReminders;drawDays();renderList()};label.append(check,document.createTextNode(text));container.append(label)};
+ /* S493: how many days before the meal each sourdough to-do comes; muted while the switch above is off */
+ const dayRows=[],drawDays=()=>{for(const row of dayRows)row.redraw()};
+ const dayRow=(key,title)=>{const row=document.createElement('button'),copy=document.createElement('span'),text=document.createElement('span'),help=document.createElement('small');row.type='button';row.className='settings-display-option settings-swipe-option settings-prep-days';row.dataset.prepDays=key;copy.className='settings-display-option-copy';text.textContent=title;help.className='settings-display-option-help';
+  row.redraw=()=>{help.textContent=makeAheadTiming(makeAheadDisplayPrefs[key]);help.insertAdjacentHTML('beforeend','<svg class="settings-swipe-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');row.disabled=!makeAheadDisplayPrefs.automaticSourdough;row.classList.toggle('settings-option-disabled',row.disabled)};
+  copy.append(text,help);row.append(copy);row.onclick=()=>obPick(title,makeAheadDisplayPrefs[key],Array.from({length:SOURDOUGH_DAYS_MAX+1},(_,days)=>[days,makeAheadTiming(days)]),days=>{makeAheadDisplayPrefs[key]=days;saveMakeAheadDisplayPrefs();row.redraw();renderList()});dayRows.push(row);children.append(row)};
  const children=document.createElement('div');children.className='automatic-prep-settings';children.hidden=!makeAheadDisplayPrefs.showMakeAheadReminders;
  add('showMakeAheadReminders','Show recipe to-dos',parent);add('showCompletedToday','Hide completed to-dos',children,true);add('autoCloseTodo','Auto close the to-do list when all tasks are completed',children);/* S385: these two were the eye and the X on Today's To-Do */add('automaticMarinating','Automatic marinating reminders',children);add('automaticDefrost','Automatic defrost reminders',children);
- const hint=document.createElement('p');hint.className='muted';hint.textContent='Defrost reminders default to the night before.';children.append(hint);add('automaticSourdough','Automatic sourdough reminders',children);const sourdoughHint=document.createElement('p');sourdoughHint.className='muted';sourdoughHint.textContent='Feed your starter two days before, and start the bread the day before.';children.append(sourdoughHint);parent.append(children);
+ const hint=document.createElement('p');hint.className='muted';hint.textContent='Defrost reminders default to the night before.';children.append(hint);add('automaticSourdough','Automatic sourdough reminders',children);dayRow('sourdoughFeedDays','Feed your starter');dayRow('sourdoughBreadDays','Start the bread');drawDays();parent.append(children);
 }
 function setMakeAheadComplete(item,checked){
  const plan=mealPlans.find(plan=>plan.id===item.plan.id);if(!plan)return;
@@ -2277,9 +2283,9 @@ function recipeMakeAheadTasks(meal){
   if(kind==='marinating'&&sources.marinade)tasks.push({id,autoPrep:kind,description:'Marinate'+(sources.names.length?' '+sources.names.join(' and '):''),...sources.marinade});
   if(kind==='defrost'&&sources.meats.length)tasks.push({id,autoPrep:kind,description:'Defrost '+sources.names.join(' and '),daysBefore:1});
  }
- if(sources.sourdough)for(const [kind,description,daysBefore,pattern] of [['sourdough-feed','Feed the sourdough starter',2,/\b(?:feed|refresh)\w*\b[^.]{0,30}\bstarter\b/i],['sourdough-bread','Begin the bread',1,/\b(?:begin|start|make|bake|mix|prep(?:are)?|knead)\b[^.]{0,25}\b(?:bread|dough|loaf|loaves)\b/i]]){
+ if(sources.sourdough)for(const [kind,description,daysBefore,pattern] of [['sourdough-feed','Feed the sourdough starter',makeAheadDisplayPrefs.sourdoughFeedDays,/\b(?:feed|refresh)\w*\b[^.]{0,30}\bstarter\b/i],['sourdough-bread','Begin the bread',makeAheadDisplayPrefs.sourdoughBreadDays,/\b(?:begin|start|make|bake|mix|prep(?:are)?|knead)\b[^.]{0,25}\b(?:bread|dough|loaf|loaves)\b/i]]){
   if(!automaticPrepEnabled(kind))continue;const id='automatic-prep:'+kind+':v1',saved=raw.find(task=>task?.id===id);
-  if(saved?.autoSuppressed)continue;if(saved){if(validRecipePrepTask(saved))tasks.push(saved);continue}
+  if(saved?.autoSuppressed)continue;if(saved){if(validRecipePrepTask(saved))tasks.push(saved.autoTimingEdited===false?{...saved,daysBefore}:saved);continue}/* only its words were changed: the days still follow Settings */
   if(manual.some(task=>pattern.test(task.description)))continue;tasks.push({id,autoPrep:kind,description,daysBefore});
  }
  return tasks;
