@@ -74,6 +74,31 @@ def run(b, base, name):
     ask('2027-01-06'); tap('Choose meals'); pick = p.locator('.weekday-meal-picker'); assert 'Choose dinner' in pick.inner_text() and pick.locator('.calendar-suggest-card strong').inner_text() == 'Company meals'; shot('4-choose')
     row = pick.locator('.calendar-suggest-card .master-category-meals > *', has_text='Honey Mustard').first; row.click(); p.wait_for_timeout(200); before = mealOn('Wednesday'); pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(600); assert before == 'Thai Boat Noodle' and mealOn('Wednesday') == 'Honey Mustard Chicken', mealOn('Wednesday')
 
+    # S502: Suggest meal starts with the recipes tagged Company, also one from a group the weeks don't use; a paused one, a side and a planned one are left out; the usual group is one tap away
+    near = ev("""()=>{const base=JSON.parse(JSON.stringify(meals.find(m=>/Honey/.test(m.name)))),add=(id,name,cat,labels,x={})=>meals.push({...base,id,name,cat,labels,upNextStar:false,lastCooked:undefined,rotation:true,recipeStatus:'rotation',ingredients:['2 lb chicken'],...x});
+      const g=weekdayCategories.Thursday[0];add(981,'Company roast',g,['Company']);add(982,'Company paella',cats.find(c=>c!==g&&groupUsesRotation(c)&&!mealInSideGroup({cat:c})),['company']);add(983,'Paused company pie',g,['Company'],{rotation:false,recipeStatus:'up-next'});add(984,'Everyday dish',g,[]);add(985,'Loose company lamb','',['Company']);
+      id=990;persist();renderList({readOnly:true});return previewMealPlanAdvance(null,null,activePlanId).entries.map(e=>e.meal.name)}"""); p.wait_for_timeout(200)
+    sug = p.locator('.suggest-meal-panel'); source = lambda: sug.locator('.suggest-from-open>span').nth(1).inner_text(); idea = lambda: sug.locator('.suggest-meal-name').inner_text()
+    def every():
+        seen = [idea()]
+        while sug.get_by_role('button', name='Another idea').is_enabled():
+            sug.get_by_role('button', name='Another idea').click(); p.wait_for_timeout(60)
+            if idea() == seen[0]: break
+            seen.append(idea())
+        return seen
+    def suggest(date='2027-01-07'): ask(date); tap('Choose meals'); pick.get_by_role('button', name='Suggest meal', exact=True).click(); p.wait_for_timeout(400)
+    close = lambda: [(p.go_back(), p.wait_for_timeout(350)) for _ in range(2)]
+    suggest(); assert source() == 'Company meals', source(); got = every(); assert {'Company roast', 'Company paella', 'Loose company lamb'} - set(near) <= set(got) and 'Company paella' in got and not {'Paused company pie', 'Everyday dish'} & set(got) and not set(got) & set(near), (got, near); shot('7-suggest')
+    sug.locator('.suggest-from-open').click(); p.wait_for_timeout(300); frm = p.locator('.suggest-from-panel'); names = frm.locator('label span').all_inner_texts(); assert names[0] == 'Company meals' and p.evaluate('document.documentElement.scrollWidth<=innerWidth'); shot('8-suggest-from')
+    frm.get_by_text('Any meal', exact=True).click(); frm.get_by_role('button', name='Save').click(); p.wait_for_timeout(300); assert source() == 'Any meal' and ev(f"()=>{store}.getItem('mealRotationSuggestFromV1')") is None; close(); suggest(); assert source() == 'Company meals'
+    while idea() != 'Company paella': sug.get_by_role('button', name='Another idea').click()
+    sug.get_by_role('button', name='Use this meal').click(); p.wait_for_timeout(500); pick.locator('button[aria-label=Save]').click(); p.wait_for_timeout(600); assert mealOn('Thursday') == 'Company paella', mealOn('Thursday')
+    suggest('2027-01-08'); assert source() == 'Company meals' and 'Company paella' not in every(); close(); undo()
+    # none left: the usual group, as before; a day without company has no Company meals
+    ev("()=>{for(const m of meals)if([981,982,985].includes(m.id))m.labels=[];persist()}"); ev("d=>{const q=suggestMealPools(activePlanId,d);for(const m of q.ideas('company'))m.labels=[];persist()}", '2027-01-07'); suggest(); assert source() not in ('Company meals', '') and idea(), source(); close()
+    ev("()=>{meals.find(m=>m.id===981).labels=['Company'];persist()}"); assert ev("()=>[suggestMealPools(activePlanId,'2027-01-07').total('company'),suggestMealPools(activePlanId,'2027-01-20').total('company')]")[1] == 0
+    ev("()=>{meals.splice(0,meals.length,...meals.filter(m=>m.id<981||m.id>985));persist();renderList({readOnly:true})}"); p.wait_for_timeout(200)
+
     # Change dates: the meal that was chosen goes along, the app's own stay; Smorgas Chored gets the dates; Undo
     def dates(a, z): tap('Change dates'); pop = p.locator('.plan-date-popup'); pop.locator(f'[data-date="{a}"]').click(); pop.locator(f'[data-date="{z}"]').click(); pop.get_by_role('button', name='Use this date').click(); p.wait_for_timeout(700)
     thursday = mealOn('Thursday'); steps = depth(); ask('2027-01-06'); tap('Change dates'); shot('5-dates'); p.go_back(); p.wait_for_timeout(400); assert event()[0][1:] == ['01-05', '01-09']

@@ -24928,7 +24928,7 @@ function suggestFromGroup(value){return value.startsWith('group:')?sequenceGroup
 /* v1030 (S309, her yes 2026-12-26 2:30 PM): 'Unassigned meals' is a place of its own. Those recipes are in no group, so the name, tags and ingredients say which are sides */
 function suggestUnassigned(m){return m.cat===''&&!m.aiRecipe&&!m.clippedRecipe}
 function suggestMealRole(m){return m.cat||m.upNextStar===true||m.lastCooked?mealDinnerRole(m):dinnerRole(m.name,m.labels||[],m.ingredients)}
-function suggestFromLabel(value){return value==='unassigned'?'Unassigned meals':value==='liked'&&!appPlansMeals()?'4+ stars or pinned':suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
+function suggestFromLabel(value){return value==='company'?'Company meals':value==='unassigned'?'Unassigned meals':value==='liked'&&!appPlansMeals()?'4+ stars or pinned':suggestFromGroup(value)||SUGGEST_FROM.find(([key])=>key===value)?.[1]||''}
 /* v1086 (S342, her yes 2026-12-27 9:12 AM): also in the window where a day's meal is changed. days = that day's groups, not = the meal it has now, later = meals the window already shows as next.
    While the app plans the weeks, next week's meals it only lined up by itself may still be suggested for this week (the plan moves on), and paused recipes are left out unless they are pinned. */
 function suggestMealPools(planId,date,{week=0,days=[],not=null,later=[],planned=null/* S453: the other meals in the Plan ahead window */,company=!!taskCalendarDay(date)?.company,part=''/* S455: its groups need not be weekly ones */}={}){
@@ -24941,13 +24941,17 @@ function suggestMealPools(planId,date,{week=0,days=[],not=null,later=[],planned=
  }
  /* a group that only another meal tab uses (Breakfast) is not suggested here, unless that group is picked by name */
  const groupsOf=p=>[...Object.values(p.weekdayCategories||{}).flat(),...Object.values(p.ownMealsV1?.schedule?.days||{}).flat().map(sequenceGroup)].filter(c=>cats.includes(c)),mine=new Set(mealPlans.filter(p=>p.id===planId).flatMap(groupsOf)),others=new Set(mealPlans.filter(p=>p.id!==planId).flatMap(groupsOf));
- const recent=shiftPlanDate(date,-14),recipes=new Map(),loose=new Map(),pools=new Map(),all=new Map();
+ const recent=shiftPlanDate(date,-14),recipes=new Map(),loose=new Map(),tagged=new Map(),pools=new Map(),all=new Map();
  for(const m of meals){
   if(m.temporaryMeal||m._scheduledEditorDraft||m.deletedRecipe||m.spiceMix||m.freezerOf||m.leftoversCard||suggestMealRole(m)==='side'&&!own.has(m.cat))continue;
-  const key=sharedRecipeIdentity(m);if(suggestUnassigned(m)){loose.set(key,m);continue}
+  const key=sharedRecipeIdentity(m);
+  /* S502: on a day with company, the recipes tagged Company from any group, also one the weeks don't use; not a paused one, nor one only another meal tab uses */
+  if(company&&!part&&mealHasLabel(m,'company')&&(m.cat?cats.includes(m.cat)&&!mealInSideGroup(m)&&!isBuiltinSides(m.cat)&&(mine.has(m.cat)||!others.has(m.cat))&&(!plans||!groupUsesRotation(m.cat)||recipeStatus(m)==='rotation'||m.upNextStar===true):suggestUnassigned(m))&&(!tagged.has(key)||!mine.has(tagged.get(key).cat)&&mine.has(m.cat)))tagged.set(key,m);
+  if(suggestUnassigned(m)){loose.set(key,m);continue}
   if(!m.cat||!cats.includes(m.cat)||!own.has(m.cat)&&(!groupUsesRotation(m.cat)||mealInSideGroup(m)||isBuiltinSides(m.cat)))continue;if(!recipes.has(key))recipes.set(key,[]);recipes.get(key).push(m);
  }
  const put=(value,key,meal)=>{if(!all.has(value)){all.set(value,0);pools.set(value,[])}all.set(value,all.get(value)+1);if(!near.has(key))pools.get(value).push(meal)};
+ for(const [key,m]of tagged)put('company',key,m);
  for(const [key,m]of loose)if(!recipes.has(key))put('unassigned',key,m);
  for(const [key,copies]of recipes){
   const active=plans?copies.filter(m=>recipeStatus(m)==='rotation'||own.has(m.cat)):copies,ours=m=>mine.has(m.cat)||!others.has(m.cat);
@@ -24967,7 +24971,8 @@ function savedSuggestFrom(pools){
 function openSuggestMeal(planId,day,date,week,cardIdentity,picker=null){
  const pools=suggestMealPools(planId,date,{week,...picker}),d=recipeBulkDialog('Suggest '+day+"'s meal",null,!!picker);d.panel.classList.add('schedule-multiple-panel','suggest-meal-panel');const heading=d.panel.firstElementChild;heading.setAttribute('role','heading');heading.setAttribute('aria-level','2');heading.textContent=picker?.part?dayPartName(picker.part):day+"'s meal";
  /* from the Choose a meal window it starts with the day's own groups each time, so a choice made there is not remembered */
- const start=!picker?.days.length?'':picker.days.length>1?'day':'group:'+(readGroupIdentities()[picker.days[0]]||picker.days[0]),dayRow=picker?.days.length>1?(picker.part?dayPartName(picker.part)+' groups':day+'’s groups'):'';
+ /* S502 (Elisabeth 2027-01-01 5:35 PM Pacific): a day with company starts with the company meals, the usual place when none is left */
+ const start=pools.count('company')?'company':!picker?.days.length?'':picker.days.length>1?'day':'group:'+(readGroupIdentities()[picker.days[0]]||picker.days[0]),dayRow=picker?.days.length>1?(picker.part?dayPartName(picker.part)+' groups':day+'’s groups'):'';
  let from=start&&pools.count(start)?start:savedSuggestFrom(pools),ideas=pools.ideas(from),at=0,busy=false;
  const icon=(name,size)=>'<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg[name]+'</svg>';
  const body=document.createElement('div');body.className='suggest-meal-body';const idea=document.createElement('div'),name=document.createElement('p'),note=document.createElement('p');idea.className='suggest-meal-idea';idea.setAttribute('role','status');name.className='suggest-meal-name';note.className='suggest-meal-note';idea.append(name,note);
@@ -24996,7 +25001,7 @@ function openSuggestFrom(pools,current,dayRow,onPick){
  const d=recipeBulkDialog('Suggest from',null,true);d.panel.classList.add('schedule-multiple-panel','suggest-from-panel');d.panel.firstElementChild.setAttribute('role','heading');d.panel.firstElementChild.setAttribute('aria-level','2');let picked=current;
  const list=document.createElement('div');list.className='schedule-multiple-body suggest-from-list';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','Suggest from');
  const row=(value,text)=>{const count=pools.count(value),label=document.createElement('label'),radio=document.createElement('input'),words=document.createElement('span'),number=document.createElement('small');label.className='recipe-bulk-choice';radio.type='radio';radio.name='suggest-from';radio.checked=value===current;radio.disabled=!count&&value!==current;label.classList.toggle('is-muted',radio.disabled);radio.onchange=()=>{picked=value};words.textContent=text;number.textContent=count;label.append(radio,words,number);return label};
- if(dayRow)list.append(row('day',dayRow));for(const [value]of SUGGEST_FROM)list.append(row(value,suggestFromLabel(value)));
+ if(pools.total('company'))list.append(row('company',suggestFromLabel('company')));if(dayRow)list.append(row('day',dayRow));for(const [value]of SUGGEST_FROM)list.append(row(value,suggestFromLabel(value)));
  if(pools.groups.length||pools.total('unassigned')){const heading=document.createElement('h4');heading.textContent='Or one group';list.append(heading);for(const [value,cat]of pools.groups)list.append(row(value,cat));if(pools.total('unassigned'))list.append(row('unassigned','Unassigned meals'))}
  const actions=document.createElement('div'),save=document.createElement('button'),cancel=document.createElement('button');actions.className='meal-unified-actions';save.type=cancel.type='button';setIconButton(save,'save','Save');setIconButton(cancel,'cancel','Cancel');save.onclick=()=>{d.close();onPick(picked)};cancel.onclick=()=>d.close();
  actions.append(save,cancel);d.panel.append(list,actions);
