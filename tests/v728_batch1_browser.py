@@ -22,7 +22,7 @@ def run(b, name):
     # S44 icon order
     p.evaluate("document.querySelector('#recipeViewer .recipe-more').click()"); p.wait_for_timeout(300); labels = p.locator('.recipe-options-sheet .more-option-label').all_inner_texts(); p.evaluate("document.querySelector('.recipe-options-sheet [aria-label^=Close]').click()"); p.wait_for_timeout(400)
     print(tag, 'rows:', labels)
-    assert labels[:2] == ['Edit recipe', 'Scale recipe'] and [x for x in labels if x != 'Show tips'][-4:] == ['Share recipe', 'Schedule recipe', 'Rating', 'See what this page does'], labels  # v1069 (S329): the three dots
+    assert labels[:2] == ['Edit recipe', 'Scale recipe'] and [x for x in labels if x != 'Show tips'][-5:] == ['Share recipe', 'Print recipe', 'Schedule recipe', 'Rating', 'See what this page does'], labels  # v1069 (S329): the three dots
     # S48 bar stays locked while the page scrolls
     p.evaluate("document.getElementById('recipeViewer').scrollTop=700"); p.wait_for_timeout(400)
     st = p.evaluate("(()=>{const bar=document.querySelector('#recipeViewer .recipe-viewer-bar').getBoundingClientRect(),tabs=document.querySelector('#recipeViewer .recipe-tab-strip').getBoundingClientRect();return {scroll:document.getElementById('recipeViewer').scrollTop,barTop:bar.top,barBottom:bar.bottom,tabsTop:tabs.top}})()")

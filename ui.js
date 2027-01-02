@@ -890,7 +890,7 @@ function menuDishNodes(dishes){
 function renderAllMealsOverview(list){
  overviewWeekOffset=0;
  const section=document.createElement('section');section.className='all-meals-overview days-view';section.setAttribute('aria-label','Menu');/* v583: the Days page is called Menu */
- const heading=document.createElement('h2');heading.textContent='Menu';section.append(heading);
+ const heading=document.createElement('h2');heading.textContent='Menu';section.append(heading);{const printBtn=document.createElement('button');printBtn.type='button';printBtn.className='iconbtn plan-print-open';setIconButton(printBtn,'print','Print');printBtn.onclick=()=>openPrintWeek();section.append(printBtn)}/* S490: the same window as on Meals */
  const scope=showMealPlanTabs?mealPlans:mealPlans.filter(p=>p.id===activePlanId),current=scope.map(p=>{const plan=p.id===activePlanId?{...p,weekdayCategories,weekdayMealOverrides,weekdayRecipeFilters}:p;return {plan,entries:getDisplayedWeekdayMealsForPlan(plan)}}),upcoming=scope.map(p=>previewMealPlanAdvance(null,null,p.id)).filter(Boolean);
  const today=cookingLocalDate(new Date()),dates=[];for(let i=0;i<7;i++){const d=parseCookingLocalDate(today);d.setDate(d.getDate()+i);dates.push(cookingLocalDate(d))}
  const tasks=makeAheadDisplayPrefs.showMakeAheadReminders?daysViewTasks(today):[];
@@ -5559,7 +5559,7 @@ function groupInlineAction(action,closeKey=null){
 }
 function setLastCookedValue(button,meal){button.replaceChildren(document.createTextNode('Last cooked: '));const value=document.createElement('u');value.textContent=(lastCookedLabel(meal)||'Last cooked Never').replace(/^Last cooked:?\s*/,'');button.append(value)}
 function groupMealTimes(info,meal,expanded,stars=0){
- const parts=[],prefs=timeDisplayPrefs.category;if(stars)parts.push(stars);if(expanded||prefs.cooking){for(const [key,label]of [['prep','prep'],['cook','cook'],['total','total']]){const value=meal[key];if(value!==''&&value!=null&&time(value)!=='—')parts.push(time(value)+' '+label)}}
+ const parts=stars?[stars]:[],prefs=timeDisplayPrefs.category;if(expanded||prefs.cooking){for(const [key,label]of [['prep','prep'],['cook','cook'],['total','total']]){const value=meal[key];if(value!==''&&value!=null&&time(value)!=='—')parts.push(time(value)+' '+label)}}
  if((expanded||prefs.marinate)&&String(meal.marinate||'').trim()){const value=displayMarinateTime(meal.marinate);if(value)parts.push(value+' marinate')}
  if(parts.length){const line=document.createElement('div'),flow=document.createElement('span');line.className='times';flow.className='time-flow';/* v744 (S79): each time is a segment; CSS draws the dot between them and hides it on a wrapped line */for(const part of parts){if(flow.childNodes.length)flow.append(document.createTextNode(' '));const segment=document.createElement('span');segment.className='time-segment';if(part===stars)markRating(segment,stars);else segment.textContent=part;flow.append(segment)}line.append(flow);info.append(line)}
 }
@@ -5576,13 +5576,16 @@ function appendMixRowActions(row,nameLine,meal,key,open){
 function appendGroupInlineActions(row,info,nameLine,meal,category){
  const key=groupRecipeKey(meal,category),open=expandedGroupRecipe===key&&!(recipeBulkMode&&recipeOrganizeKind!=='select');/* v653: an open card stays open (and selectable) while meals are ticked */if(!meal.spiceMix&&(recipeStatus(meal)==='rotation'||row.dataset.upNextStar!==undefined))row.dataset.heartRoom='1';row.classList.toggle('group-recipe-expanded',open);
  if(meal.spiceMix){appendMixRowActions(row,nameLine,meal,key,open);return}
- groupMealTimes(info,meal,open,(open||showRatings)&&!row.classList.contains('all-recipes-row')/* its own grey line has it */&&starsApply(meal)?recipeStars(meal):0);
+ /* S473: my stars come first on the Last cooked line, or before the times when that isn't shown; All recipes has them on its own grey line */
+ const stars=(open||showRatings)&&!row.classList.contains('all-recipes-row')&&starsApply(meal)?recipeStars(meal):0,cookedShown=open||showLastCooked&&!(category&&groupHasStatuses(category)&&recipeStatus(meal)==='up-next'&&!lastCookedLabel(meal));
+ groupMealTimes(info,meal,open,cookedShown?0:stars);
  const controls=document.createElement('div');controls.className='group-row-actions';row.dataset.groupHasStatus='false';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='iconbtn group-recipe-toggle';setIconButton(toggle,'down','Recipe actions for '+meal.name);toggle.classList.add('right-chevron');toggle.setAttribute('aria-expanded',String(open));toggle.disabled=recipeBulkMode&&recipeOrganizeKind!=='select';/* v654: an open card keeps its chevron while meals are ticked */toggle.onclick=e=>{e.preventDefault();e.stopPropagation();toggleGroupRecipe(row,key,open)};controls.append(toggle);nameLine.append(controls);
  if(row.dataset.upNextStar!==undefined&&!meal.spiceMix){/* v654: the pin lives in the open card where the heart sits; closed, a pinned meal shows a faint pin behind its name *//* v664: the pin moved into the open card's action grid */}
  if(!open&&meal.favorite===true&&appPlansMeals()&&(!category||groupUsesRotation(category))){/* v656: the heart watermark stays while selecting */const mark=document.createElement('span');mark.className='favorite-watermark';mark.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.9 5 6.3 5c2 0 3.5 1.1 4.2 2.4.3.5.9.5 1.2 0C12.4 6.1 13.9 5 15.9 5 19.3 5 21.2 8.6 19.8 11.8 19.5 12.4 12 21 12 21z"/></svg>';const label=document.createElement('span');label.className='sr-only';label.textContent='Favorite';mark.append(label);nameLine.prepend(mark)}
  const cooked=document.createElement('button');cooked.type='button';cooked.className='meal-options-last-cooked group-last-cooked';setLastCookedValue(cooked,meal);cooked.setAttribute('aria-label','Edit last cooked date for '+meal.name);cooked.onclick=e=>{e.stopPropagation();groupInlineAction(()=>editMealCookedDate(meal))};
- if(!open){if(showLastCooked&&!(category&&groupHasStatuses(category)&&recipeStatus(meal)==='up-next'&&!lastCookedLabel(meal)))info.append(cooked);return}
+ if(stars&&cookedShown){const mark=document.createElement('span');mark.className='cooked-stars';markRating(mark,stars);mark.onclick=e=>e.stopPropagation();/* only the date opens its window */cooked.prepend(mark);cooked.setAttribute('aria-label',cooked.getAttribute('aria-label')+', '+mark.getAttribute('aria-label'))}
+ if(!open){if(cookedShown)info.append(cooked);return}
  const panel=document.createElement('div');panel.className='group-inline-panel';panel.append(cooked);
  const actions=document.createElement('div');actions.className='group-inline-actions shared-meal-action-grid';/* v623: labeled two-column grid like the week card; heart sits beside the name */const actionLabel=(button,text)=>{const span=document.createElement('span');span.className='group-action-label';span.textContent=text;button.append(span)};// v514: recipes not in rotation show pencil, calendar (which opens groceries after scheduling), sparkle and move only.
  let pendingMove=null;const extra=[],addExtra=(src,label,wrap)=>{const b=document.createElement('button');b.type='button';b.className='meal-inline-action inline-personal-action';b.innerHTML=src.innerHTML;b.setAttribute('aria-label',src.getAttribute('aria-label')||label);if(src.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',src.getAttribute('aria-pressed'));actionLabel(b,label);const run=src.onclick;b.onclick=e=>{e.preventDefault();e.stopPropagation();wrap?groupInlineAction(()=>run(e)):run(e)};extra.push(b)};/* v664: Favorite, Pin and Needs adjusting are a labeled last row of the grid */
@@ -6066,9 +6069,9 @@ function openAllRecipesSort(){
 function allRecipesMeta(row,sort,open){
  const names=[...new Set(row.members.map(m=>m.cat||(m.aiRecipe?'AI recipes':m.clippedRecipe?'Clipped recipes':'Unassigned')))],bits=[names.join(', ')],m=row.meal;
  if(m.cat&&groupHasStatuses(m.cat)&&recipeStatus(m)==='up-next')bits.push('Paused');
- if(row.stars){if(open||showRatings||sort==='stars')bits.push(row.stars)}else if(sort==='stars')bits.push('Not rated');
  if(!open&&row.total!==null&&(timeDisplayPrefs.category.cooking||sort==='short'||sort==='long'))bits.push(time(row.total));
  if(!open&&(showLastCooked||sort==='oldest'||sort==='newest')){const cooked=lastCookedLabel(row.members.find(x=>recipeLastCookedTime(x)===row.cooked)||m);if(cooked)bits.push(cooked);else if(sort==='oldest'||sort==='newest')bits.push('Never cooked')}
+ if(row.stars){if(open||showRatings||sort==='stars')bits.unshift(row.stars)}else if(sort==='stars')bits.unshift('Not rated');
  const line=document.createElement('div');line.className='all-recipes-meta';bits.forEach((bit,i)=>{if(i)line.append(' · ');const s=document.createElement('span');if(bit===row.stars)markRating(s,bit);else s.textContent=bit;line.append(s)});return line;
 }
 /* A row is the group page's own row: the name opens the recipe, the arrow its actions */
