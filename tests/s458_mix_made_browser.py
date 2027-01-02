@@ -24,7 +24,13 @@ def run(b, name):
     mixed = lambda: v.locator('.spice-mix-fold').count() == 1 and lines()[1] == '1 tbsp ' + MIX and 'chili powder' not in steps() and MIX in steps()
     add(NAME); ev("(()=>{const m=meals.find(m=>m.name===%s);m.recipeStatus='rotation';m.rotation=true})()" % json.dumps(NAME)); p.evaluate('a=>mixT.saveRaw(a[0],a[1])', [NAME, MIX]); wait(200)
     # ---- not made: the recipe's own spices, one small line
-    opened(NAME); assert regular() and line.inner_text() == 'Mark ' + MIX + ' as made' and not box.is_checked() and not v.locator('.spice-mix-tip').count(), lines(); shot('1-recipe-not-made')
+    opened(NAME); assert regular() and line.text_content() == 'Mark ' + MIX + ' as made' and not box.is_checked() and not v.locator('.spice-mix-tip').count(), lines(); shot('1-recipe-not-made')
+    # S508: the line stands above the ingredients, and the icon after the mix's name opens the mix without checking the box; split view opens with the line in sight
+    above = "e=>{const r=e.getBoundingClientRect(),pane=e.closest('.recipe-ingredients-pane').getBoundingClientRect(),h=e.closest('.recipe-ingredients-pane').querySelector('h2').getBoundingClientRect(),u=document.querySelector('#recipeViewer .recipe-viewer-ingredients').getBoundingClientRect();return h.bottom<=r.top+1&&r.bottom<=u.top+1&&r.top>=pane.top&&r.bottom<=pane.bottom+1}"
+    assert line.evaluate(above); icon = line.locator('.spice-mix-open'); icon.click(); wait(500); assert v.locator('.spice-mix-batch').count() == 1 and stock() is None; close() if v.count() else None; close() if v.count() else None
+    for sync in (False, True):
+        ev("(()=>{recipeViewPrefs.mode='split';recipeViewPrefs.syncIngredients=%s})()" % json.dumps(sync)); opened(NAME); wait(900); assert line.evaluate(above), sync; shot('1c-split-' + str(sync)); close()
+    ev("(()=>{recipeViewPrefs.mode='full';recipeViewPrefs.syncIngredients=false})()"); opened(NAME)
     assert line.evaluate("e=>e.getBoundingClientRect().right<=innerWidth"); v.get_by_role('button', name='Recipe options').or_(v.locator('.recipe-options-open')).first.click(); wait(300)
     assert 'not made yet' in p.locator('.recipe-options-sheet').inner_text(); shot('1b-dots'); p.get_by_text('Open spice mix').click(); wait(500)
     # ---- the mix: Mark as made at the bottom, above Notes
@@ -45,7 +51,7 @@ def run(b, name):
     # ---- a second recipe with the same spices: no offer while it isn't made, the offer once it is
     other = 'Smoky chickpea soup'; add(other, ['2 cans chickpeas', *SPICES], STEP.replace('cauliflower', 'chickpeas')); opened(other); assert regular() and not v.locator('.spice-mix-tip').count() and not line.count(); close()
     ev("spiceMixMade(meals.find(m=>m.name===%s),8)" % json.dumps(MIX)); opened(other); assert v.locator('.spice-mix-use').count(); v.locator('.spice-mix-use').click(); wait(400); p.get_by_role('button', name='Keep the name ' + MIX).click(); wait(400); assert v.locator('.spice-mix-fold').count(); close()
-    ev("spiceMixNotMade(meals.find(m=>m.name===%s))" % json.dumps(MIX)); opened(other); assert regular() and line.inner_text() == 'Mark ' + MIX + ' as made'; close()
+    ev("spiceMixNotMade(meals.find(m=>m.name===%s))" % json.dumps(MIX)); opened(other); assert regular() and line.text_content() == 'Mark ' + MIX + ' as made'; close()
     # ---- reload keeps it; the amounts on the mix page stay right while it isn't made
     p.reload(); wait(1500); assert stock() is None; opened(MIX); assert v.locator('.spice-mix-use-line').all_inner_texts()[0].startswith('About 1 tbsp per batch'); close()
     # ---- the Shopping List's choices hold the recipe's own spices

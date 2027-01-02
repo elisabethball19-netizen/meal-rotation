@@ -526,7 +526,8 @@ function configureRecipeIngredientSync(v,meal,ingredientsPane,instructionsPane){
  const relevant=[...new Set(ingredientButtons.filter(b=>state.tokens.includes(b.dataset.cookingToken)).map(b=>b.getClientRects().length?b:b.closest('.spice-mix-fold')?.querySelector('.spice-mix-head')).filter(Boolean))];if(!relevant.length||state.suspended)return;
   const paneBox=ingredientsPane.getBoundingClientRect(),head=ingredientsPane.querySelector('.recipe-section-head.recipe-sync-head'),pane={top:paneBox.top+(head?head.offsetHeight-8:0),bottom:paneBox.bottom}/* v990: the pinned heading covers the top of the list */,first=relevant[0].getBoundingClientRect(),last=relevant.at(-1).getBoundingClientRect();
   if(first.top>=pane.top+8&&last.bottom<=pane.bottom-8)return;
-  ingredientsPane.scrollTo({top:Math.max(0,ingredientsPane.scrollTop+first.top-pane.top-12),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  const start=active===steps[0]&&ingredientsPane.querySelector('.spice-mix-made-line.in-recipe')?.parentElement===ingredientsPane;/* S508: at the first step the line about the spice mix stays in sight; the step's ingredients follow right under it */
+  ingredientsPane.scrollTo({top:start?0:Math.max(0,ingredientsPane.scrollTop+first.top-pane.top-12),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  };
  v.syncToInstruction=token=>{v.syncPinnedStep=token;state.lastStep=null;run(true)};
  const schedule=()=>{cancel();if(!state.suspended&&!v.syncDividerDragging&&!v.syncGeometryHold)timer=setTimeout(run,180)};

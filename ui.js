@@ -10831,11 +10831,12 @@ function spiceMixMade(mix,multiplier){
 }
 function spiceMixNotMade(mix){const s=mix.spiceMix.stock,before=captureState(),next={...mix.spiceMix};delete next.stock;mix.spiceMix=next;snapshot(before);persist();
  return !!s&&(s.made!==cookingLocalDate(new Date())||(s.uses||[]).length>0)}/* true: a jar with a history went, so an Undo is offered */
-/* The check box: at the bottom of a mix (where), and by the mix's name in a recipe */
-function spiceMixMadeLine(mix,multiplier,where='mix'){
+function spiceMixOpenButton(mix){const go=document.createElement('button');go.type='button';go.className='spice-mix-open';go.setAttribute('aria-label','Open '+mix.name);go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';go.onclick=()=>openLinkedRecipeTab(mix);return go}
+/* The check box: at the bottom of a mix (where), and by the mix's name in a recipe. S508: above a recipe's ingredients the name ends with the icon that opens the mix. */
+function spiceMixMadeLine(mix,multiplier,where='mix',open=false){
  const row=document.createElement('div'),label=document.createElement('label'),box=document.createElement('input'),words=document.createElement('span'),on=spiceMixIsMade(mix),name=mix.name||'the mix';
  row.className='cook-done-line spice-mix-made-line'+(where==='recipe'?' in-recipe':'');label.className='spice-mix-made-pick';box.type='checkbox';box.checked=on;
- words.textContent=on?name+' is made':where==='recipe'?'Mark '+name+' as made':'Mark as made';box.setAttribute('aria-label',on?name+' is made':'Mark '+name+' as made');
+ if(open&&!on){/* the icon stays on the line of the name's last word */const cut=name.trim().lastIndexOf(' ')+1,end=document.createElement('span');end.className='spice-mix-made-end';end.append(name.trim().slice(cut),spiceMixOpenButton(mix));words.append('Mark '+name.trim().slice(0,cut),end,' as made')}else words.textContent=on?name+' is made':where==='recipe'?'Mark '+name+' as made':'Mark as made';box.setAttribute('aria-label',on?name+' is made':'Mark '+name+' as made');
  box.onchange=()=>{const now=box.checked;let gone=false;if(now)spiceMixMade(mix,multiplier);else gone=spiceMixNotMade(mix);renderRecipeViewer();if(gone)showServingUndoToast(name+' is marked as not made.',()=>renderRecipeViewer())};
  label.append(box,on&&where==='mix'&&spiceMixStockStatus(mix)||words)/* the date and what is left are links inside the line */;row.append(label);return row;
 }
@@ -10936,8 +10937,8 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
 
   }
  const otherVersion=typeof viewingOtherVersion==='function'&&viewingOtherVersion(realMeal);/* v803 (S145): a saved mix shows in any version whose spices match; new mixes and offers only from the default */
- const linked=spiceMixFold(realMeal,items),fold=linked&&spiceMixIsMade(linked.mix)?linked:null;/* S458: not made yet = the recipe's own spices, with one small line under the ingredients */
- if(linked&&!fold){after=spiceMixMadeLine(linked.mix,recipeDefaultMultiplier(linked.mix.id),'recipe');headReady=()=>{}}
+ const linked=spiceMixFold(realMeal,items),fold=linked&&spiceMixIsMade(linked.mix)?linked:null;/* S458: not made yet = the recipe's own spices, with one small line above the ingredients (S508: seen before cooking starts) */
+ if(linked&&!fold)before=spiceMixMadeLine(linked.mix,recipeDefaultMultiplier(linked.mix.id),'recipe',true);
  let tip=null;
  const useMatch=!otherVersion&&!linked&&!v.context&&!realMeal.spiceMix&&!spiceMixUseDismissed().has(sharedRecipeIdentity(realMeal))?spiceMixMatch(realMeal):null;
  if(useMatch&&!spiceMixIsMade(useMatch.mix)){/* S458: a mix that isn't made is not offered; the three dots still can */}
@@ -10956,7 +10957,7 @@ function spiceMixViewerParts(v,realMeal,meal,items,session,multiplier,tapItem){
    const li=document.createElement('li');li.className='spice-mix-fold';const head=document.createElement('div');head.className='spice-mix-head-row';
    const tokens=fold.items.map(i=>i.token),done=tokens.every(t=>session?.ingredients?.includes(t)),wasDone=(v.spiceMixDone||={})[key];v.spiceMixDone[key]=done;if(open&&done&&wasDone===false){/* v796: an open mix closes once all its spices are checked */open=false;const all=spiceMixOpenState();delete all[key];try{localStorage.setItem(SPICE_MIX_OPEN_KEY,JSON.stringify(all))}catch(e){}}const per=spiceMixAmountText(spiceMixLinesTsp(fold.items.map(i=>i.text))*multiplier);
    const main=document.createElement('button');main.type='button';main.className='cooking-item spice-mix-head';main.textContent=(per?per+' ':'')+mix.name;main.classList.toggle('cooking-complete',done);main.setAttribute('aria-pressed',String(done));main.onclick=()=>toggleSpiceMixIngredients(tokens);
-   const go=document.createElement('button');go.type='button';go.className='spice-mix-open';go.setAttribute('aria-label','Open '+mix.name);go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';go.onclick=()=>openLinkedRecipeTab(mix);
+   const go=spiceMixOpenButton(mix);
    const chev=document.createElement('button');chev.type='button';chev.className='iconbtn right-chevron spice-mix-chevron';setIconButton(chev,'down','Show the spices in '+mix.name);chev.classList.add('right-chevron');chev.setAttribute('aria-expanded',String(open));
    const sub=document.createElement('ul');sub.className='recipe-viewer-ingredients spice-mix-lines';sub.hidden=!open;
    for(const i of fold.items){const s=document.createElement('li');s.append(tapItem(i,'ingredients'));sub.append(s)}
