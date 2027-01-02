@@ -29,7 +29,7 @@ def run(browser, name):
     before = p.evaluate('gp.names()'); rot = [n for n in before if n[2] == 'rotation']
     p.locator('.master-recipe-section[data-recipe-section="rotation"] .row-select-check').first.click(); p.wait_for_timeout(400)  # v652: tick a box, no section menu
     bar = p.locator('.recipe-bulk-actions')
-    assert [t.strip() for t in bar.locator('button').all_inner_texts()] == ['Move', 'Pause', 'Delete', 'Done']
+    assert [t.strip() for t in bar.locator('button').all_inner_texts()] == ['Move', 'Tags', 'Pause', 'Delete', 'Close']
     bar.get_by_role('button', name='Pause').click(); p.wait_for_timeout(600)
     after = p.evaluate('gp.names()')
     assert sum(1 for n in after if n[2] == 'up-next') == sum(1 for n in before if n[2] == 'up-next') + 1, (before, after)
@@ -38,7 +38,7 @@ def run(browser, name):
     assert 'Paused' in names, names
     p.locator('.master-recipe-section[data-recipe-section="up-next"] .row-select-check').first.click(); p.wait_for_timeout(400)
     bar = p.locator('.recipe-bulk-actions')
-    assert [t.strip() for t in bar.locator('button').all_inner_texts()] == ['Move', 'Resume', 'Delete', 'Done']
+    assert [t.strip() for t in bar.locator('button').all_inner_texts()] == ['Move', 'Tags', 'Resume', 'Delete', 'Close']
     bar.get_by_role('button', name='Resume').click(); p.wait_for_timeout(600)
     back = p.evaluate('gp.names()')
     assert sum(1 for n in back if n[2] == 'up-next') == sum(1 for n in before if n[2] == 'up-next'), back

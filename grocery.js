@@ -190,9 +190,9 @@ const groceryPicked=new Set();let groceryPickMenu=null;
 function groceryPicking(){const stores=groceryStores();return !!stores.length&&!groceryStoreView(stores)}
 function groceryPickBar(rows,refresh){
  const bar=document.createElement('div'),count=document.createElement('span'),actions=document.createElement('div');let units=[];bar.className='unassigned-bulk-bar unassigned-float grocery-pick-bar';bar.hidden=true;count.className='unassigned-bulk-count';count.setAttribute('role','status');actions.className='unassigned-bulk-actions';
- const button=(kind,label,run,text=true)=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-labeled-action';setIconButton(b,kind,label);if(text){const t=document.createElement('span');t.textContent=label;b.append(t)}b.onclick=run;actions.append(b);return b};
+ const button=(kind,label,run)=>{const b=document.createElement('button');b.type='button';b.className='recipe-bulk-labeled-action';setIconButton(b,kind,label);const t=document.createElement('span');t.textContent=label;b.append(t);b.onclick=run;actions.append(b);return b};
  const chosen=()=>units.filter(u=>groceryPicked.has(u.id)),parts=picks=>picks.flatMap(u=>u.parts),clear=()=>{groceryPicked.clear();for(const u of units)u.check.checked=false;sync()};
- button('move','Move',()=>openGroceryMove(parts(chosen()).map(p=>p.own),refresh));const remove=button('delete','Remove',()=>removeGroceryPicks(chosen(),refresh));button('cancel','Stop selecting',clear,false);bar.append(count,actions);
+ button('move','Move',()=>openGroceryMove(parts(chosen()).map(p=>p.own),refresh));const remove=button('delete','Remove',()=>removeGroceryPicks(chosen(),refresh));button('cancel','Close',clear);bar.append(count,actions);
  const sync=()=>{const picks=chosen();bar.hidden=!picks.length;count.textContent=picks.length+' selected';remove.disabled=!parts(picks).some(p=>!p.restock)};
  return {bar,show(){
   const on=groceryPicking();units=[];rows.classList.toggle('grocery-picking',on);groceryPickMenu=null;if(!on){groceryPicked.clear();bar.hidden=true;return}

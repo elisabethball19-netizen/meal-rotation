@@ -27,11 +27,16 @@ async def check(page_name, browser):
     assert r == {'tickFirst': 'unassigned-bulk-tick', 'tickInBar': False, 'barLast': True, 'hidden': True, 'arrows': 30, 'checks': 30}, r
     await pg.locator('#uhost .unassigned-row input.check').nth(2).check(); await pg.wait_for_timeout(100)
     r = await pg.evaluate("""()=>{const b=document.querySelector('#uhost .unassigned-float'),s=getComputedStyle(b),m=b.querySelector('.unassigned-move');return {hidden:b.hidden,text:b.querySelector('.unassigned-bulk-count').textContent,pos:s.position,radius:s.borderTopLeftRadius,dir:getComputedStyle(m).flexDirection,moveOn:!m.disabled,del:!!b.querySelector('.unassigned-delete')}}""")
-    assert r['hidden'] is False and r['text'] == '1 selected' and r['pos'] == 'sticky' and r['radius'] == '999px' and r['dir'] == 'row' and r['moveOn'] and r['del'], r
+    assert r['hidden'] is False and r['text'] == '1 selected' and r['pos'] == 'sticky' and r['radius'] == '999px' and r['dir'] == 'column' and r['moveOn'] and r['del'], r
     await pg.locator('#uhost .unassigned-tick-all').first.click(); await pg.wait_for_timeout(100)
     assert await pg.locator('#uhost .unassigned-bulk-count').inner_text() == '30 selected'
     await pg.locator('#uhost .unassigned-tick-all').nth(1).click(); await pg.wait_for_timeout(100)
     assert await pg.evaluate("()=>document.querySelector('#uhost .unassigned-float').hidden")
+    # S511: Close, last in the bar, clears the picks
+    await pg.locator('#uhost .unassigned-row input.check').nth(2).check(); await pg.wait_for_timeout(100)
+    assert [x.strip() for x in await pg.locator('#uhost .unassigned-bulk-actions button').all_inner_texts()] == ['Move', 'Delete', 'Close']
+    await pg.locator('#uhost .unassigned-close').click(); await pg.wait_for_timeout(100)
+    assert await pg.evaluate("()=>document.querySelector('#uhost .unassigned-float').hidden&&!document.querySelector('#uhost input.check:checked')")
     assert not errors, errors
     await pg.close(); print('PASS', page_name)
 

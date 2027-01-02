@@ -47,7 +47,7 @@ def run(b, base, name, width):
     ev("(()=>{const s=groceryShop();saveGroceryShop({...s,stores:{...s.stores,list:[{id:'store-0',name:'WinCo'},{id:'store-1',name:'Costco'}]}});render()})()"); wait(300)
     tabs = p.locator('.grocery-store-tabs [role=tab]'); assert tabs.count() == 3; p.locator('.grocery-store-tabs [role=tab]', has_text='All').tap(); wait(300)
     assert fab.is_visible(); p.locator('.grocery-pick').first.tap(); wait(200); assert p.locator('.grocery-pick-bar').is_visible() and not fab.is_visible(); shot('picked')
-    p.get_by_role('button', name='Stop selecting').tap(); wait(200); assert fab.is_visible()
+    p.get_by_role('button', name='Close').tap(); wait(200); assert fab.is_visible()
     p.locator('.grocery-store-tabs [role=tab]', has_text='Costco').tap(); wait(300); assert fab.is_visible(); shot('empty-store')
     fab.tap(); wait(300); field.fill('Batteries'); p.get_by_role('button', name='Save grocery item').tap(); wait(400); assert p.locator('.master-grocery-item', has_text='Batteries').count() == 1
     # the tutorial: the ring is on the +, the card is above it

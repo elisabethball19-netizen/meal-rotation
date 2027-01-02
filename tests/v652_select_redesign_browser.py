@@ -50,7 +50,7 @@ def run(browser, name):
     assert ev('v20.bulk()') == [True, 2] and card.get_by_label('Deselect all', exact=True).count() == 0
     assert p.locator('.master-categories-heading .master-edit-groups').is_visible()  # v904: the group pencil is in the page header
     p.screenshot(path=str(SHOTS / (tag + '-3-two.png')))
-    p.locator('#recipeBulkToolbar [aria-label="Done"]').click(); p.wait_for_timeout(500)
+    p.locator('#recipeBulkToolbar [aria-label="Close"]').click(); p.wait_for_timeout(500)
     assert ev('v20.bulk()') == [False, 0] and p.locator('#recipeBulkToolbar').count() == 0
     # 5. Pause from the bar: selection ends after the action
     card.locator('[data-recipe-section="rotation"] .row-select-check').first.click(); p.wait_for_timeout(400)
@@ -66,7 +66,7 @@ def run(browser, name):
     p.screenshot(path=str(SHOTS / (tag + '-4-expanded.png')))
     row.locator('.row-select-check').click(); p.wait_for_timeout(500)  # v653: an open card can be ticked and stays open
     assert ev('v20.bulk()') == [True, 1] and card.locator('.group-recipe-expanded').count() == 1
-    p.locator('#recipeBulkToolbar [aria-label="Done"]').click(); p.wait_for_timeout(500)
+    p.locator('#recipeBulkToolbar [aria-label="Close"]').click(); p.wait_for_timeout(500)
     card.locator('.group-recipe-expanded .group-recipe-toggle').click(); p.wait_for_timeout(400)
     # 7. sort sheet opens from the icon
     card.locator('.group-section-sort').click(); p.wait_for_timeout(400)
@@ -95,7 +95,7 @@ def run(browser, name):
     gc.locator('.row-select-check').first.click(); p.wait_for_timeout(500)
     assert ev('v20.bulk()') == [True, 1]
     p.screenshot(path=str(SHOTS / (tag + '-6-plain-all.png')))
-    p.locator('#recipeBulkToolbar [aria-label="Done"]').click(); p.wait_for_timeout(400)
+    p.locator('#recipeBulkToolbar [aria-label="Close"]').click(); p.wait_for_timeout(400)
     assert ev('v20.bulk()') == [False, 0]
     p.screenshot(path=str(SHOTS / (tag + '-7-plain.png')))
     assert not errors, errors

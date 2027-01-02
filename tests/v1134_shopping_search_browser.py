@@ -63,7 +63,7 @@ def run(b, base, name, width):
     # store tabs: the search stays
     ev("(()=>{const s=groceryShop();saveGroceryShop({...s,stores:{...s.stores,list:[{id:'store-0',name:'WinCo'},{id:'store-1',name:'Costco'}]}});render()})()"); wait(300); typed('towel')
     tab = lambda n: (p.locator('.grocery-store-tabs [role=tab]', has_text=n).tap(), wait(300)); tab('All'); assert bar.input_value() == 'towel' and rows() == ['paper towels']; p.locator('.grocery-pick:visible').tap(); typed('chicken'); p.locator('.grocery-pick:visible').first.tap(); wait(); assert p.locator('.unassigned-bulk-count').inner_text() == '2 selected'; shot('picking')
-    p.get_by_role('button', name='Stop selecting').tap(); typed(''); assert not p.locator('.grocery-pick:checked').count()
+    p.get_by_role('button', name='Close').tap(); typed(''); assert not p.locator('.grocery-pick:checked').count()
     t, s = p.locator('.grocery-store-tabs').bounding_box(), bar.bounding_box(); assert s['y'] >= t['y'] + t['height'] and s['height'] >= 44 and p.evaluate('document.documentElement.scrollWidth') <= width
     ev("(()=>{const s=groceryShop();saveGroceryShop({...s,stores:{...s.stores,list:[]}});render()})()"); wait(300)
     # Filter meals

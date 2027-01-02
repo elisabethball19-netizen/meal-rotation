@@ -36,7 +36,7 @@ def run(b, base, name, width, text):
     def open_tags(*ids): pick(*ids); bar.get_by_label('Tags', exact=True).click(); p.wait_for_timeout(300)
 
     start = labels(); pick(901, 902, 903)
-    words = [t.strip() for t in bar.locator('button span').all_inner_texts()]; ok(words == ['Move', 'Pause', 'Tags', 'Delete', 'Done'], f'bar {words}')
+    words = [t.strip() for t in bar.locator('button span').all_inner_texts()]; ok(words == ['Move', 'Tags', 'Pause', 'Delete', 'Close'], f'bar {words}')
     box = bar.bounding_box(); ok(box['x'] >= 0 and box['x'] + box['width'] <= width, f'bar leaves the screen {box}')
     fits = lambda: ev("()=>{const r=[...document.querySelectorAll('#recipeBulkToolbar button')].map(b=>b.getBoundingClientRect());const bar=document.getElementById('recipeBulkToolbar');return bar.scrollWidth<=bar.clientWidth+1&&r.every((x,i)=>x.width>=38&&x.height>=44&&(!i||x.left>=r[i-1].right-.5)&&Math.abs(x.top-r[0].top)<1)}")
     ok(fits(), 'buttons overlap or are cut')

@@ -48,7 +48,7 @@ def run(browser, name):
     # it is remembered; a "just this week" choice gives way
     ev("(()=>{const s=groceryShop(),w=groceryShownWeeks()[0];saveGroceryShop({...s,stores:{...s.stores,week:{milk:{[w]:['store-2']}}}})})()"); draw(); assert at('Milk') == 'store-2'; box('Milk').click(); act('Move'); to('Walmart'); assert at('Milk') == 'store-0' and p.locator('.serving-undo-toast').count()==0
     # Back and the X leave everything as it was; the picks go when the tab changes
-    box('Milk').click(); act('Move'); p.go_back(); wait(); assert bar.is_visible() and at('Milk') == 'store-0'; act('Stop selecting'); assert not bar.is_visible() and not box('Milk').is_checked()
+    box('Milk').click(); act('Move'); p.go_back(); wait(); assert bar.is_visible() and at('Milk') == 'store-0'; act('Close'); assert not bar.is_visible() and not box('Milk').is_checked()
     box('Milk').click(); tab('Costco'); assert not bar.is_visible(); tab('All'); assert not bar.is_visible() and not box('Milk').is_checked()
     # on a store's tab a tick is still "bought"; All shows it crossed out and can still move it
     tab('Costco'); box('ground pork').click(); wait(); assert len(bought()[1]) == 1; tab('All'); assert struck('ground pork') == 'line-through' and not box('ground pork').is_checked(); shot('bought-on-all'); box('ground pork').click(); act('Move'); to('Fred Meyer'); assert at('1 lb ground pork') == 'store-2' and len(bought()[1]) == 1
@@ -59,7 +59,7 @@ def run(browser, name):
     undo(); draw(); assert row('Limes').count() and row('Paper towels').count(); box('Dish soap').click(); act('Move'); to('Costco'); assert at('Dish soap') == 'store-1' and bought() == NONE
     # an open merged row has no boxes of its own; a closed section counts what is left to buy, not what is picked
     row('Limes').locator('.grocery-ingredient-name').click(); wait(); assert not p.locator('.grocery-merged-items input[type=checkbox]').count(); shot('merged-open'); row('Limes').locator('.grocery-ingredient-name').click(); wait()
-    box('Milk').click(); f = p.locator('.grocery-aisle[data-aisle=dairy] .grocery-fold-toggle'); f.click(); assert '2 left' in f.inner_text(), f.inner_text(); f.click(); act('Stop selecting')
+    box('Milk').click(); f = p.locator('.grocery-aisle[data-aisle=dairy] .grocery-fold-toggle'); f.click(); assert '2 left' in f.inner_text(), f.inner_text(); f.click(); act('Close')
     # by meal
     p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Group by meal').click(); wait(); box('1 cup rice').click(); box('Baby spinach').click(); assert '2 selected' in bar.inner_text() and bought() == NONE; shot('by-meal'); act('Move'); to('Fred Meyer'); assert at('1 cup rice') == at('Baby spinach') == 'store-2'; p.get_by_role('button', name='More grocery options').click(); p.wait_for_timeout(300); p.get_by_role('button', name='Show as one list').click(); wait()
     # drag a tab: the order changes, the main store does not
@@ -73,7 +73,7 @@ def run(browser, name):
     assert tabs() == ['All', 'Costco', 'Walmart', 'Fred Meyer'], tabs(); assert {t: at(t) for t in was} == was and ev('groceryShop().stores.list[0].name') == 'Walmart' and at('Something new') == 'store-0'; shot('reordered')
     draw(); assert tabs()[1] == 'Costco'; undo(); assert tabs()[1] == 'Walmart'; redo(); top(); a = p.locator('.grocery-store-tabs [role=tab]', has_text='All').bounding_box(); hold('Fred', a['x'] + 4); assert tabs() == ['All', 'Fred Meyer', 'Costco', 'Walmart'], tabs()
     p.locator('.grocery-store-tabs [role=tab]', has_text='Costco').press('Alt+ArrowLeft'); wait(); assert tabs() == ['All', 'Costco', 'Fred Meyer', 'Walmart']
-    box('Milk').click(); act('Move'); assert p.locator('.keep-meal-choice').all_inner_texts() == ['Costco', 'Fred Meyer', 'Walmart'] and p.locator('.keep-meal-choice input:checked').input_value() == 'store-0'; p.go_back(); wait(); act('Stop selecting')
+    box('Milk').click(); act('Move'); assert p.locator('.keep-meal-choice').all_inner_texts() == ['Costco', 'Fred Meyer', 'Walmart'] and p.locator('.keep-meal-choice input:checked').input_value() == 'store-0'; p.go_back(); wait(); act('Close')
     menu('Stores'); assert [t.split('\n')[0] for t in p.locator('#sg .grocery-store-row:has(input:checked)').all_inner_texts()] == ['Walmart', 'Costco', 'Fred Meyer'] and 'Main store' in p.locator('#sg .grocery-store-row').first.inner_text(), p.locator('.grocery-store-row').all_inner_texts(); ev('document.getElementById("sg").remove()')
     # a hold without moving opens the store; the All tab is not one
     dlg = p.locator('.grocery-store-pop'); wait(700); hold('Costco'); assert dlg.count() and dlg.get_by_label('Store name').input_value() == 'Costco'; p.go_back(); wait(800); assert not dlg.count(); hold('All'); assert not dlg.count()

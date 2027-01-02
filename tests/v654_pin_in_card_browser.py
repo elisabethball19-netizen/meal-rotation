@@ -48,7 +48,7 @@ def run(browser, name):
     assert p.locator('.recipe-bulk-check input:checked').count() == 1, 'v655: and keeps the tick'
     # v655: ticking an open card moves nothing, and Move opens for In rotation meals too
     geo = lambda: ev('()=>{const r=document.querySelector(".group-recipe-expanded");return [Math.round(r.getBoundingClientRect().height),Math.round(r.querySelector(".master-category-meal-name").getBoundingClientRect().width)]}')
-    p.locator('#recipeBulkToolbar button', has_text='Done').click(); p.wait_for_timeout(600)
+    p.locator('#recipeBulkToolbar button', has_text='Close').click(); p.wait_for_timeout(600)
     rr = card.locator('[data-recipe-section="rotation"] .master-category-meal').first
     if not card.locator('.group-recipe-expanded').count(): rr.locator('.group-recipe-toggle').click(); p.wait_for_timeout(500)
     a = geo(); card.locator('.group-recipe-expanded .recipe-bulk-check .check').check(force=True); p.wait_for_timeout(700); b = geo()
