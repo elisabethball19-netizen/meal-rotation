@@ -25,9 +25,10 @@ def run(b, name):
     add(NAME); ev("(()=>{const m=meals.find(m=>m.name===%s);m.recipeStatus='rotation';m.rotation=true})()" % json.dumps(NAME)); p.evaluate('a=>mixT.saveRaw(a[0],a[1])', [NAME, MIX]); wait(200)
     # ---- not made: the recipe's own spices, one small line
     opened(NAME); assert regular() and line.text_content() == 'Mark ' + MIX + ' as made' and not box.is_checked() and not v.locator('.spice-mix-tip').count(), lines(); shot('1-recipe-not-made')
-    # S508: the line stands above the ingredients, and the icon at its end opens the mix without checking the box; split view opens with the line in sight
+    # S508: the line stands above the ingredients, and the icon at the right edge opens the mix without checking the box; split view opens with the line in sight
     above = "e=>{const r=e.getBoundingClientRect(),pane=e.closest('.recipe-ingredients-pane').getBoundingClientRect(),h=e.closest('.recipe-ingredients-pane').querySelector('h2').getBoundingClientRect(),u=document.querySelector('#recipeViewer .recipe-viewer-ingredients').getBoundingClientRect();return h.bottom<=r.top+1&&r.bottom<=u.top+1&&r.top>=pane.top&&r.bottom<=pane.bottom+1}"
-    assert line.evaluate(above); icon = line.locator('.spice-mix-open'); icon.click(); wait(500); assert v.locator('.spice-mix-batch').count() == 1 and stock() is None; close() if v.count() else None; close() if v.count() else None
+    assert line.evaluate(above); icon = line.locator('.spice-mix-open'); gap = icon.evaluate("e=>e.closest('.spice-mix-made-line').getBoundingClientRect().right-e.querySelector('svg').getBoundingClientRect().right"); assert abs(gap - 6) < 1, gap  # the same place as in a mix's Use list
+    icon.click(); wait(500); assert v.locator('.spice-mix-batch').count() == 1 and stock() is None; close() if v.count() else None; close() if v.count() else None
     for sync in (False, True):
         ev("(()=>{recipeViewPrefs.mode='split';recipeViewPrefs.syncIngredients=%s})()" % json.dumps(sync)); opened(NAME); wait(900); assert line.evaluate(above), sync; shot('1c-split-' + str(sync)); close()
     ev("(()=>{recipeViewPrefs.mode='full';recipeViewPrefs.syncIngredients=false})()"); opened(NAME)

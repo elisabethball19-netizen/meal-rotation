@@ -10832,13 +10832,13 @@ function spiceMixMade(mix,multiplier){
 function spiceMixNotMade(mix){const s=mix.spiceMix.stock,before=captureState(),next={...mix.spiceMix};delete next.stock;mix.spiceMix=next;snapshot(before);persist();
  return !!s&&(s.made!==cookingLocalDate(new Date())||(s.uses||[]).length>0)}/* true: a jar with a history went, so an Undo is offered */
 function spiceMixOpenButton(mix){const go=document.createElement('button');go.type='button';go.className='spice-mix-open';go.setAttribute('aria-label','Open '+mix.name);go.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';go.onclick=()=>openLinkedRecipeTab(mix);return go}
-/* The check box: at the bottom of a mix (where), and by the mix's name in a recipe. S508: above a recipe's ingredients the line ends with the icon that opens the mix. */
+/* The check box: at the bottom of a mix (where), and by the mix's name in a recipe. S508: above a recipe's ingredients the icon that opens the mix stands at the right edge, like in a mix's Use list. */
 function spiceMixMadeLine(mix,multiplier,where='mix',open=false){
  const row=document.createElement('div'),label=document.createElement('label'),box=document.createElement('input'),words=document.createElement('span'),on=spiceMixIsMade(mix),name=mix.name||'the mix';
  row.className='cook-done-line spice-mix-made-line'+(where==='recipe'?' in-recipe':'');label.className='spice-mix-made-pick';box.type='checkbox';box.checked=on;
- if(open&&!on){/* the icon ends the line and never wraps away from its last word */const end=document.createElement('span');end.className='spice-mix-made-end';end.append('made',spiceMixOpenButton(mix));words.append('Mark '+name+' as ',end)}else words.textContent=on?name+' is made':where==='recipe'?'Mark '+name+' as made':'Mark as made';box.setAttribute('aria-label',on?name+' is made':'Mark '+name+' as made');
+ words.textContent=on?name+' is made':where==='recipe'?'Mark '+name+' as made':'Mark as made';box.setAttribute('aria-label',on?name+' is made':'Mark '+name+' as made');
  box.onchange=()=>{const now=box.checked;let gone=false;if(now)spiceMixMade(mix,multiplier);else gone=spiceMixNotMade(mix);renderRecipeViewer();if(gone)showServingUndoToast(name+' is marked as not made.',()=>renderRecipeViewer())};
- label.append(box,on&&where==='mix'&&spiceMixStockStatus(mix)||words)/* the date and what is left are links inside the line */;row.append(label);return row;
+ label.append(box,on&&where==='mix'&&spiceMixStockStatus(mix)||words)/* the date and what is left are links inside the line */;row.append(label);if(open&&!on)row.append(spiceMixOpenButton(mix));return row;
 }
 // This week's planned meals that use the mix and are not yet counted as cooked.
 function spiceMixPlannedTsp(mix){
