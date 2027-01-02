@@ -4035,7 +4035,7 @@ body:has(.calendar-questions-dialog) .serving-undo-toast{z-index:36001}/* the Un
 .setup-import-row+.setup-import-row{border-top:1px solid #e6e8eb}.setup-import-row:active{background:#e3efe7}.setup-import-row>svg{flex:0 0 24px}
 /* v952 (her note 2026-12-24): a setup row says what it takes, and its window has no second choice */
 .setup-import-row>.setup-import-text{display:flex;flex-direction:column;gap:2px;min-width:0}.setup-import-note{color:#6b7280;font-size:12.5px;line-height:1.3}.setup-import-row:disabled{opacity:.45;cursor:default}.setup-import-list+.onboarding-status:empty{display:none}
-/* S504 */.recipe-import-method-body [hidden],.recipe-import-popup .meal-unified-actions[hidden]{display:none!important}.recipe-import-method-body>.smallbtn{min-height:44px;margin:0}.compact-meal-dialog .photo-source-ask{margin-top:10px;text-align:center}
+/* S505 */.recipe-import-method-body [hidden],.recipe-import-popup .meal-unified-actions[hidden]{display:none!important}.recipe-import-method-body>.smallbtn{min-height:44px;margin:0}.compact-meal-dialog .photo-source-ask{margin-top:10px;text-align:center}
 .recipe-import-one .recipe-import-field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .setup-loose>.setup-loose-note{width:100%;margin-top:-4px;font-size:14px;line-height:1.4}/* v953 */
 /* v955: Combine groups? in setup, the calm green of the setup notes with the Not scheduled chips */
@@ -4507,3 +4507,7 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 #settingsPanel .settings-group-content .automatic-prep-settings p.muted{margin:-2px 0 4px 50px!important}
 #settingsPanel .settings-group-content>.settings-master-list-row{min-height:34px}
 #settingsPanel .settings-display-option-help{margin-top:0}#settingsPanel .settings-display-option.settings-swipe-option{padding:4px 0!important}#settingsPanel .settings-swipe-option .settings-display-option-copy{padding-top:0}#settingsPanel .settings-swipe-option .settings-display-option-help{margin-top:1px}
+/* S504: a visit's snacks or a trip's food in its Other meals; the icon stands where the other rows have their arrow */
+.trip-recipes .event-food-row{display:flex;gap:8px;align-items:flex-start;width:100%;min-height:44px;padding:0 0 6px;border:0;border-top:1px solid #b7bdc4;border-radius:0;background:transparent;color:#242424;text-align:left;font:inherit;cursor:pointer}.trip-recipes .event-food-row:first-child{border-top:0}
+.event-food-icon{flex:0 0 36px;height:36px;margin-top:3px;display:grid;place-items:center;color:#333}.event-food-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.event-food-text{flex:1;min-width:0;margin-left:-8px;padding-top:9px;display:flex;flex-direction:column;overflow-wrap:anywhere}.event-food-title{font-size:calc(16px * var(--meal-text-factor,1));line-height:24px}.event-food-names{font-size:calc(14px * var(--meal-text-factor,1));line-height:1.35;color:#5c6268}
