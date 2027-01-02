@@ -4462,8 +4462,10 @@ html body:has(.meals-menu) #mealBottomNav{display:flex!important}
 .plan-ahead-dialog .event-kind-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .plan-add-label{margin:8px 0 0;font-size:calc(17px * var(--meal-text-factor,1));font-weight:600;color:#242424}
 /* S485: one thin line between the parts of Plan ahead; a day with nothing on it */
-[data-plan-overview] :is(.plan-ahead-month,.plan-ahead-section,.plan-visits):not([hidden])~:is(.plan-ahead-section,.plan-visits,.plan-menus):not([hidden]),[data-plan-overview] .plan-ahead-dialog>.plan-ahead-section{border-top:1px solid #e5e8eb;padding-top:10px}
-.plan-day-none{margin:0;padding:10px 20px 14px;text-align:center;font-size:calc(15px * var(--meal-text-factor,1));color:#242424}
+[data-plan-overview] :is(.plan-ahead-month,.plan-ahead-section,.plan-visits):not([hidden])~:is(.plan-ahead-section,.plan-visits,.plan-menus):not([hidden]),[data-plan-overview] .plan-ahead-dialog>.plan-ahead-section{border-top:1px solid #e5e8eb;padding-top:10px;margin-top:0;padding-bottom:0}
+/* S489 (Elisabeth 2027-01-01 4:48 PM: 'a lot of vertical room between each of the sections'): they stand close */
+[data-plan-overview] :is(.plan-ahead-dialog,.plan-ahead-form){gap:4px}[data-plan-overview] .plan-ahead-form{margin-top:10px}[data-plan-overview] :is(.plan-ahead-section,.plan-visits) h4{margin:0}[data-plan-overview] .plan-ahead-list:is(div) .plan-name-head,[data-plan-overview] .plan-ahead-list .plan-ahead-row{min-height:48px}[data-plan-overview] .event-menu-new{min-height:44px;padding:4px 0}[data-plan-overview] .plan-ahead-form>p:empty{display:none}
+.plan-day-none{margin:0;padding:4px 20px 12px;text-align:center;font-size:calc(15px * var(--meal-text-factor,1));color:#242424}
 </style></head><body><div id="test-banner" role="banner"><strong>TEST APP — SETUP & INITIAL USE</strong><button id="test-reset" type="button">Reset Test App</button></div><script>
 /* Dedicated test storage: never read or erase production app data. */
 const TEST_PREFIX='mealRotationTestSandboxV1:';
