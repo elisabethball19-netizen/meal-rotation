@@ -3941,6 +3941,11 @@ html{-webkit-tap-highlight-color:transparent}
 .calendar-questions-dialog .calendar-question-day{margin:14px 0 6px;padding:7px 10px;border-radius:8px;font-weight:600;font-size:15px;color:#2b3340;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal{margin:8px 0 0;font-size:16px;overflow-wrap:anywhere}
 .calendar-questions-dialog .calendar-question-meal.calendar-question-bar{margin:12px -24px 10px;padding:12px 24px;font-size:18px;color:#1f2630}/* S486: the day's color, edge to edge */
+/* S495: Scale for a visit's meals */
+.visit-scale-window .visit-scale-all{padding:10px 12px 12px;border-radius:10px;background:#f4f6f5}.visit-scale-window .visit-scale-all>strong{display:block;margin:0 0 8px;font-size:16px}
+.visit-scale-window .visit-scale-pills .recipe-scale-grid{display:flex;gap:6px}.visit-scale-window .visit-scale-pills .recipe-scale-option{flex:1 1 0;min-width:0;min-height:44px;padding:10px 0;font-size:16px}.visit-scale-window .visit-scale-pills .recipe-scale-custom{display:flex;align-items:center;gap:12px;margin:10px 0 0;font-size:16px}.visit-scale-window .visit-scale-pills .recipe-scale-custom input{flex:none;width:7em!important}
+.visit-scale-rows{margin:6px 0 0}.visit-scale-rows .visit-scale-row{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:0;padding:5px 0;border:0;border-top:1px solid #e6e8eb;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;font-size:16px;text-align:left}.visit-scale-rows>.visit-scale-row:first-child{border-top:0}
+.visit-scale-gap{flex:0 0 46px}.visit-scale-name{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}.visit-scale-name small{display:block;margin-top:2px;font-size:12.5px;color:#6b7280}.visit-scale-size{flex:none;white-space:nowrap}.visit-scale-row>svg{flex:0 0 18px;width:18px;height:18px;margin-left:-6px;fill:none;stroke:#555;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.visit-scale-row[aria-expanded=true]>svg{transform:rotate(180deg)}.visit-scale-rows>.visit-scale-pills{padding:2px 0 14px}
 .calendar-questions-dialog .calendar-question-hint{margin:4px 0 2px;font-size:14px}
 .calendar-questions-dialog .calendar-question-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0 6px}/* S462: an icon with its words under it, three to a row */
 .calendar-questions-dialog .calendar-question-links .meal-inline-action{display:flex!important;place-items:initial;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-height:64px;margin:0;padding:8px 2px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#2f3b48;font-size:13px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
@@ -16777,7 +16782,102 @@ function visitScaleBar(planId,group,recipes,open){
  ok.type=x.type='button';ok.className='iconbtn spice-mix-notice-yes';setIconButton(ok,'save','Scale the recipes of '+group.name);ok.onclick=()=>openVisitScale(planId,group,guests,recipes[0],guestScale(null,guests,readTaskCalendar()?.household));x.className='iconbtn spice-mix-tip-close';setIconButton(x,'cancel','Don’t scale for '+group.name);x.onclick=()=>saveVisitScale(planId,group,{multiplier:saved?.multiplier||null,guests});acts.className='spice-mix-tip-actions';acts.append(ok,x);box.append(p,acts);return box;
 }
 function guestScale(meal,guests,household){const home=Number(household)>0?Number(household):Number(meal?.servings)>0?Number(meal.servings):4;return Math.max(1.25,Math.round((home+guests)/home*4)/4)}
+/* S495 (Elisabeth's idea 2027-01-01 4:15 PM Pacific: 'you have five guests coming from (date to date) and then making all the options below plural'; rows as in the other bottom menus and the scale
+   pills, 4:20 PM): a day's note about company opens the whole visit. Its event here ({name,from,to,plan}), or, for one that is no event here (a weekly one), the days in a row Smorgas Chored has it. */
+function visitOn(date,h=readTaskCalendar()){
+ const c=taskCalendarDay(date,h)?.company;if(!c)return null;const g=planNameGroups(eventNamesFor(activePlanId,true)).find(g=>g.name&&date>=g.from&&date<=g.to),name=String(c.name||'').trim();
+ if(g&&eventKind(eventHome(activePlanId,g),g)==='company')return {...g,home:eventHome(activePlanId,g),event:g,id:String(c.id),guests:visitGuests(g)};
+ const same=d=>String(taskCalendarDay(d,h)?.company?.id??'')===String(c.id);let from=date,to=date;for(let n=0;n<PLAN_SPAN_MAX&&same(shiftPlanDate(from,-1));n++)from=shiftPlanDate(from,-1);for(let n=0;n<PLAN_SPAN_MAX&&same(shiftPlanDate(to,1));n++)to=shiftPlanDate(to,1);
+ return {name,from,to,home:activePlanId,event:null,id:String(c.id),guests:visitGuests({from,to})};
+}
+function visitDates(visit){const today=cookingLocalDate(new Date()),out=[];for(let d=visit.from<today?today:visit.from;d<=visit.to;d=shiftPlanDate(d,1))out.push(d);return out}
+// Its meals from today on that have an amount: this and next week's own, the ones planned after them, its breakfasts and lunches, and its recipes without a day.
+function visitMeals(visit){
+ const weeks=[0,1].map(w=>calendarWeekPlan(w)).filter(Boolean),out=[],usual=visit.event&&visitScaleOf(visit.home,visit.event)?.multiplier||1,planId=activePlanId;
+ const byWeek=new Map();for(const {plan,entries,week}of weeks)for(const {day,date}of calendarWeekDays(plan))byWeek.set(date,{plan,week,list:calendarDayEntries(plan,day,entries)});
+ const own=(date,id)=>visitScales().own.get([planId,date,id].join('|'));
+ const main=planDayPart(mealPlans.find(p=>p.id===planId)),parts=dayParts().map(([k])=>k),dated=visit.event?eventDayMeals(visit.home,visit.event):[];
+ for(const date of visitDates(visit))for(const part of parts){
+  if(part===main){const w=byWeek.get(date);
+   if(w)for(const entry of w.list){const meal=entry.meal;if(meal.temporaryMeal||meal.plannedId||meal.leftoversCard||!meals.some(m=>String(m.id)===String(meal.id)))continue;const context=w.week?pendingContext(w.plan,entry):cookingContext(w.plan.id,entry.day,entry.cat,meal,entry.linkedTo);
+    out.push({date,meal,context,own:exactOccurrenceScale(context)??own(date,String(meal.id))??null,follow:all=>Math.max(recipeBaseMultiplier(meal.id,scaleRefDate(context)),all)*leftoverDinners(context)})}
+   else for(const p of plannedMealsFor(planId))if(p.date===date&&p.mealId!=null){const meal=meals.find(m=>String(m.id)===String(p.mealId));out.push({date,meal,planned:p.id,own:Number(p.scale)>0?Number(p.scale):null,follow:all=>Math.max(recipeBaseMultiplier(meal.id),all)})}}
+  else for(const r of dated)if(r.date===date&&r.part===part&&r.mealId!=null)out.push({date,part,meal:meals.find(m=>String(m.id)===String(r.mealId)),dayMeal:r.id,own:Number(r.scale)>0?Number(r.scale):null,follow:all=>all})}
+ if(visit.event)for(const r of tripRecipes(visit.home,visit.event))if(r.mealId!=null)out.push({date:'',meal:meals.find(m=>String(m.id)===String(r.mealId)),recipe:r.id,own:Number(r.scale)>0?Number(r.scale):null,follow:all=>all});
+ return {usual,list:out};
+}
+// Several saves as one Undo step.
+function oneUndoStep(run){
+ const undo=JSON.parse(captureState());undo.plannedMealsUndo=testStorage.getItem(PLANNED_MEALS_KEY);undo.scaleUndo=JSON.parse(JSON.stringify(occurrenceScales));const food=manualGroceryItems(),kept=[...history];
+ const done=run();if(JSON.stringify(manualGroceryItems())!==JSON.stringify(food))undo.manualGroceriesUndo=food;foldUndoSteps(undo,kept);history.splice(0,history.length,...kept);if(done){snapshot(JSON.stringify(undo));finishScheduleChangeUndo(undo)}syncUndoLook();return done;
+}
+function scaleText(value){return formatRecipeQuantity(Math.round(value*1e4)/1e4)+'×'}
+// The sizes of Scale, with the one worked out for the guests among them (in place of ½), and Other for the rest.
+function scalePills(value,guestSize,label,onPick){
+ const box=document.createElement('div'),grid=document.createElement('div'),custom=document.createElement('label'),input=document.createElement('input'),sizes=RECIPE_SCALES.includes(guestSize)||!guestSize?RECIPE_SCALES:[...RECIPE_SCALES.slice(1),guestSize].sort((a,b)=>a-b);box.className='visit-scale-pills';grid.className='recipe-scale-grid';custom.className='recipe-scale-custom';
+ const sync=()=>{for(const b of grid.children)b.setAttribute('aria-pressed',String(Number(b.dataset.multiplier)===Number(input.value)))};
+ for(const size of sizes){const b=document.createElement('button');b.type='button';b.className='recipe-scale-option';b.textContent=scaleText(size);b.dataset.multiplier=String(size);b.setAttribute('aria-label',label+' '+scaleText(size));b.onclick=()=>{input.value=String(size);input.setCustomValidity('');sync();onPick(size)};grid.append(b)}
+ input.type='number';input.inputMode='decimal';input.min='0';input.step='any';input.value=String(value);input.setAttribute('aria-label',label+', other multiplier');input.oninput=()=>{const n=input.value.trim()?Number(input.value):NaN,ok=validRecipeMultiplier(n);input.setCustomValidity(ok?'':'Enter a number greater than zero.');sync();onPick(ok?n:null)};
+ custom.append(document.createTextNode('Other'),input);box.append(grid,custom);sync();return box;
+}
+/* All meals at the top sets every meal; a tap on one meal's amount opens the same sizes under it, and that meal keeps its own. Saved as one Undo step. */
+function openVisitMealScales(visit){
+ if(scaleStorageInvalid||groceryCheckStorageInvalid)return;const {list}=visitMeals(visit),saved=visit.event?visitScaleOf(visit.home,visit.event):null,guestSize=visit.guests?guestScale(null,visit.guests,readTaskCalendar()?.household):null;
+ let all=saved?.multiplier&&(saved.guests===visit.guests||!guestSize)?saved.multiplier:guestSize||1,allTouched=false,open=null;const rows=list.map(item=>({item,own:item.own}));
+ const d=recipeBulkDialog(visit.guests?'Scale for '+calendarGuestText(visit.guests):'Scale meals',null,true);d.panel.classList.add('serving-add-dialog','recipe-scale-window','visit-scale-window');
+ const head=document.createElement('div'),body=document.createElement('div');head.className='visit-scale-all';body.className='visit-scale-rows';
+ const title=document.createElement('strong');title.textContent='All meals';
+ const drawAll=()=>head.replaceChildren(title,scalePills(all??'',guestSize,'All meals',value=>{all=value;allTouched=true;if(value!==null){for(const r of rows)r.own=null;open=null;draw()}}));
+ const draw=()=>{body.replaceChildren();for(const r of rows){const {item}=r,row=document.createElement('button'),name=document.createElement('span'),size=document.createElement('span'),now=()=>r.own===undefined?'':r.own??item.follow(all||1);row.type='button';row.className='visit-scale-row';
+   if(item.date)row.append(planDayChip(item.date));else{const gap=document.createElement('span');gap.className='visit-scale-gap';row.append(gap)}name.className='visit-scale-name';name.textContent=item.meal.name||'Meal';if(item.part||!item.date){const small=document.createElement('small');small.textContent=item.part?dayPartName(item.part):'No day yet';name.append(small)}
+   const write=()=>{const v=now();size.textContent=v===''?'':scaleText(v)};size.className='visit-scale-size';write();row.append(name,size);row.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true">'+appIconSvg.down+'</svg>');const showing=open===r;row.setAttribute('aria-expanded',String(showing));row.setAttribute('aria-label',(item.meal.name||'Meal')+(item.date?', '+planDateLabel(item.date,false):'')+', '+size.textContent+'. Change its amount');row.onclick=()=>{open=showing?null:r;draw();body.querySelector('[aria-expanded=true]')?.nextElementSibling?.scrollIntoView({block:'nearest'})};body.append(row);
+   if(showing)body.append(scalePills(now(),guestSize,item.meal.name||'Meal',value=>{r.own=value??undefined;write()}))}};
+ drawAll();draw();d.panel.append(head,body);
+ servingDialogFooter(d,'Save amounts',()=>{
+  if(all===null||rows.some(r=>r.own===undefined))throw Error('Enter a number greater than zero.');
+  oneUndoStep(()=>{let changed=false;const home=visit.home,plans=new Map(),same=(a,b)=>(a??null)===(b??null);
+   /* without an event here there is nowhere to keep one amount for all, so each meal gets it */const want=r=>r.own??(visit.event?null:r.item.follow(all));
+   for(const r of rows){const {item}=r,value=want(r);if(same(value,item.own))continue;
+    if(item.context){if(value!=null)changed=applyRecipeScale({meal:item.meal,value,context:item.context})&&changed||true;else{const c=item.context;clearOccurrenceScales(x=>x.planId===c.planId&&x.day===c.day&&x.mealId===c.mealId&&!x.parentId&&(x.scaleDate||'')===(c.scaleDate||''));changed=true}
+     const mine=plannedMealsFor(activePlanId).find(p=>p.date===item.date&&String(p.mealId)===String(item.meal.id)&&Number(p.scale)>0);if(mine)plans.set(mine.id,null)}
+    else plans.set(item.planned||item.dayMeal||item.recipe,value)}
+   if(plans.size){const put=x=>{if(!plans.has(x.id))return {...x};const {scale,...rest}=x,value=plans.get(x.id);return value==null?rest:{...rest,scale:value}},kind=visit.event?{name:visit.event.name,dayMeals:eventDayMeals(home,visit.event).map(put),recipes:tripRecipes(home,visit.event).map(put),on:visit.event.to,was:visit.event}:null;
+    if(home!==activePlanId&&savePlannedMeals(activePlanId,plannedMealsFor(activePlanId).map(put)))changed=true;if(savePlannedMeals(home,plannedMealsFor(home).map(put),null,[],kind))changed=true}
+   if(visit.event&&(saved?.multiplier||1)!==all||visit.event&&saved?.guests!==visit.guests&&(allTouched||all!==1)){if(saveVisitScale(home,visit.event,{multiplier:all,guests:visit.guests}))changed=true}
+   if(changed&&typeof clearAllocationMemo==='function')clearAllocationMemo();return changed});
+  d.close();keepPlanCardScroll();renderList({readOnly:true});
+ });
+}
+/* Other dates for a visit: as when they change in Smorgas Chored (applySharedEvent), so its planned meals move along when it keeps its length, and that app gets them too. */
+function changeVisitDates(visit,from,to){
+ const today=cookingLocalDate(new Date()),event=visit.event;if(event.from<today&&from===today)from=event.from;/* it has started: its first day stays */if(from===event.from&&to===event.to)return;
+ for(const plan of mealPlans)for(const g of planNameGroups(planNamesFor(plan.id,true)))if(g.name&&g.from<=to&&g.to>=from&&!(g.name===event.name&&g.from<=event.to&&g.to>=event.from)){showAppMessage('“'+g.name+'” is on some of those days. Choose other dates, or move it first.');return}
+ const list=sharedEntries(),entry=list.find(e=>sharedFits(e,event));if(!entry)return;const now=sharedEventOut(entry);entry.seen=now;
+ oneUndoStep(()=>applySharedEvent(list,entry,{...now,start:from,end:to}));scheduleSharedEvents();keepPlanCardScroll();renderList({readOnly:true});
+}
+function openVisitQuestions(date,visit){
+ const h=readTaskCalendar(),d=taskCalendarDay(date,h),day=planWeekday(date),dates=visitDates(visit),many=visit.from<visit.to,g=visit.guests,label=x=>planDateLabel(x,false),planId=activePlanId;
+ const title=many?(g?'You have '+calendarNumberWord(g)+' '+(g===1?'guest':'guests')+' coming':'You have company')+' from '+label(visit.from)+' to '+label(visit.to)+(visit.name?' ('+visit.name+')':''):calendarDaySentence(day,d);
+ const dialog=compactMealDialog(title,'Company',{sheet:true});dialog.box.classList.add('meal-options-compact','visit-options');dialog.box.querySelector('h3')?.classList.add('meal-options-recipe-title');dialog.box.querySelector('button')?.setAttribute('aria-label','Close company options');
+ const row=(icon,words,action)=>{const b=document.createElement('button');b.type='button';b.className='smallbtn meal-full-action meal-option-row more-option-row';b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+appIconSvg[icon]+'</svg><span class="more-option-text"><span class="more-option-label"></span></span>';b.querySelector('.more-option-label').textContent=words;b.onclick=()=>dialog.run(action);dialog.box.append(b)};
+ const shown=calendarWeekPlan(),{plan,entries,week}=shown,mine=calendarDayEntries(plan,day,entries),amounts=visitMeals(visit).list;
+ row('grocery','Choose snacks',()=>openEventGroceries('company',{tripId:null,visitId:visit.id}));
+ const one=amounts.length===1&&amounts[0].context?amounts[0]:null;/* one meal: the ordinary Scale window */
+ if(one)row('scale','Scale meal',()=>openRecipeScaleWindow({meal:one.meal,context:one.context,current:g?guestScale(one.meal,g,h.household):one.own??one.follow(1),weekDefault:true,title:g?'Scale for '+calendarGuestText(g):null}));else if(amounts.length)row('scale','Scale meals',()=>openVisitMealScales(visit));
+ row('tag',many?'Choose meals':'Choose meal',()=>{
+  const now=x=>{for(const w of [0,1]){const s=calendarWeekPlan(w),on=s&&calendarWeekDays(s.plan).find(y=>y.date===x);if(on){const meal=calendarDayEntries(s.plan,on.day,s.entries)[0]?.meal;return meal&&meals.some(m=>String(m.id)===String(meal.id))?{mealId:String(meal.id)}:null}}return null};
+  const save=picks=>{const draft=plannedMealsFor(planId).map(p=>({...p}));for(const x of picks)putPlannedMeal(draft,x.date,x.value);keepPlanCardScroll();savePlannedMeals(planId,draft)};
+  openPlanMealPicker(planId,date,plannedMealsFor(planId),dates.length>1?save:value=>save([{date,value}]),{company:true,dates,shown:now})});
+ if(visit.event)row('calendar',many?'Change dates':'Change date',()=>openPlanDatePopup({title:many?'Change dates':'Change date',value:visit.from,valueTo:visit.to,range:true,min:cookingLocalDate(new Date()),onPick:(from,to)=>changeVisitDates(visit,from,to)}));
+ /* a busy day too: what its own window offers for that day */
+ if(calendarDayBusy(d))for(const entry of mine.filter(e=>!mealIsEasy(e.meal))){
+  const today=cookingLocalDate(new Date()),all=calendarWeekDays(plan),swap=weekSwapTargets(plan.id,day,entry.cat,entry.meal.id,week).find(t=>{if(t.disabled||!t.entry?.meal||!mealIsEasy(t.entry.meal))return false;const other=all.find(x=>x.day===t.day)?.date,o=taskCalendarDay(other,h);return other>=today&&!o?.trip&&!calendarDayBusy(o)});
+  if(swap)row('repeat','Swap '+day+' with '+(swap.entry.meal.name||'meal')+' ('+swap.day.slice(0,3)+')',()=>applyWeekSwap(plan.id,day,entry.cat,entry.meal,week,swap));
+  row('tag','Easy meal for '+day,()=>openWeekdayMealChooser(day,entry.cat,entry.meal,!!entry.occasional,{suggest:calendarSuggest('easy')}))}
+ centerMoreRows(dialog.box);return dialog;
+}
 function openCalendarQuestions(onlyDate=null){
+ if(onlyDate){const d=taskCalendarDay(onlyDate),visit=d?.company&&!d.trip?visitOn(onlyDate):null;if(visit)return openVisitQuestions(onlyDate,visit)}/* S495 */
  const h=readTaskCalendar(),shown=calendarWeekPlan();if(!h||!shown)return null;const {plan,entries:weekEntries,week}=shown;
  const today=cookingLocalDate(new Date()),allDays=calendarWeekDays(plan),days=allDays.filter(x=>(onlyDate?x.date===onlyDate:x.date>=today)&&calendarDayHasNote(taskCalendarDay(x.date,h)));if(!days.length)return null;
  const one=days.length===1&&onlyDate;
