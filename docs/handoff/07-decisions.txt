@@ -486,8 +486,5 @@ DECISIONS (added 2026-12-12 at her request; one line each: date, decision, WHY. 
 - 2027-01-01 8:18 PM Pacific (Elisabeth's picture) S507: reading photos on the phone. Claude's choice: an amount that can't be read shows as '?' instead of a guess (WHY: a wrong amount is worse than a missing one).
 - 2027-01-01 8:23 PM Pacific (Elisabeth's marked picture) S508: 'Mark <mix> as made' moves from under a recipe's ingredients to above them, to be seen before cooking starts, with the link to the mix at the end of its name. Claude's choice: in split view the list doesn't scroll past it at step 1; from step 2 on it may.
 - 2027-01-01 9:30 PM Pacific (Elisabeth's picture) S508: the link to the mix stands at the right edge of the line, like the links in a mix's Use list, not after the mix's name. The mix's name as underlined text to tap: asked, not built.
-<<<<<<< HEAD
 - 2027-01-01 9:45 PM Pacific (Elisabeth) S511: the selection bars of both apps match, with their icons in the same order. Done ended selecting here but marks tasks done in Smorgas Chored, so here it is now Close.
-=======
 - 2027-01-01 9:49 PM Pacific (Elisabeth) S510: reading a recipe photo with the AI stays available when Ask AI is off in Settings (WHY: a friend has Ask AI off and still uses and likes the grocery photo import). Changes S505, where it followed the switch.
->>>>>>> origin/main
