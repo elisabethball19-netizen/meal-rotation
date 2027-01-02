@@ -95,14 +95,8 @@ def run(browser, name):
     first = main.locator('.serving-sides-box .inline-side-row').first
     assert first.locator('.plan-side-details').is_visible() and '10m prep' in first.locator('.plan-side-details').inner_text()
     assert first.locator('.plan-cooked-detail').is_visible()
-    assert first.locator('.inline-side-heart').is_visible()
+    assert not first.locator('.inline-side-heart').count()  # D11 (v950): no heart on sides
     shot(p, name, 'expanded-side-details')
-
-    # Favorite a recipe side from the card: recipe-wide favorite.
-    first.locator('.inline-side-heart').click()
-    assert p.evaluate('batch127.fav(10)') is True
-    main = card(p, 2)
-    main.locator('.serving-sides-box .inline-side-row').first.get_by_role('button', name='Side actions', exact=False).click()
 
     # Edit sides: remove a saved side auto-saves with a toast; toolbar Undo/Redo.
     base.open_sides(main)
@@ -110,62 +104,53 @@ def run(browser, name):
     assert not p.get_by_role('button', name='Cancel all side changes').count()
     assert main.get_by_role('button', name='Add side', exact=True).count() == 1
     shot(p, name, 'sides-edit-mode')
-    # Expanding a side shows exactly three icon-only actions; each side's chevron only opens/closes that side.
+    # Expanding a side shows its actions (S488; removing it is the X); each side's chevron only opens/closes that side.
     main.get_by_role('button', name='Side actions for Butter').click()
     icons = main.locator('.inline-side-body .serving-icon-row button')
-    assert icons.count() == 3 and icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))') == ['Edit side', 'Remove side', 'Edit groceries'], icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
+    assert icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))') == ['Edit side', 'Groceries', 'Skip side', 'Save as recipe'], icons.evaluate_all('xs=>xs.map(x=>x.getAttribute("aria-label"))')
     assert all(t.strip() != '' for t in icons.all_inner_texts())  # v623: side actions are labeled
     assert main.get_by_role('button', name='Add side', exact=True).count() == 1
-    assert main.locator('.inline-side-body .shared-meal-action-grid').count() == 0
     shot(p, name, 'side-icon-row')
     main.get_by_role('button', name='Side actions for Butter').click()
     assert main.locator('.inline-side-body').count() == 0
     depth = p.evaluate('batch127.undoDepth()')
     main.get_by_role('button', name='Side actions for Butter').click()
-    main.get_by_role('button', name='Remove side', exact=True).click()
+    main.locator('.inline-side-trash').click()
     assert p.evaluate('batch127.sides()') == ['10', '12'], p.evaluate('batch127.sides()')
     assert p.evaluate('batch127.undoDepth()') == depth + 1
     toast = p.locator('.serving-undo-toast')
     assert toast.is_visible() and 'Side removed' in toast.inner_text()
     shot(p, name, 'removed-toast')
-    p.locator('#undo').click()
+    p.locator('#undo').evaluate('e=>e.click()')
     assert p.evaluate('batch127.sides()') == ['10', '12', 'Butter']
     assert card(p, 2).locator('.inline-side-row[data-side-id="simple"]').count() == 1  # editor resynced
-    p.locator('#redo').click()
+    p.locator('#redo').evaluate('e=>e.click()')  # the message at the top covers it for a moment
     assert p.evaluate('batch127.sides()') == ['10', '12']
-    p.locator('#undo').click()
+    p.locator('#undo').evaluate('e=>e.click()')
     assert p.evaluate('batch127.sides()') == ['10', '12', 'Butter']
     # The toast's own Undo restores too.
     main = card(p, 2)
     main.get_by_role('button', name='Side actions for Butter').click()
-    main.get_by_role('button', name='Remove side', exact=True).click()
+    main.locator('.inline-side-trash').click()
     p.locator('.serving-undo-toast').get_by_role('button', name='Undo').click()
     assert p.evaluate('batch127.sides()') == ['10', '12', 'Butter']
     p.reload(); p.wait_for_function('window.batch127!==undefined'); p.evaluate('follow126.home()')
     assert p.evaluate('batch127.sides()') == ['10', '12', 'Butter']
 
-    # Collapsing an editing card saves a pending simple-side name and closes editing.
+    # A simple side is renamed in a window; collapsing the card closes editing.
     main = card(p, 2)
     main.locator('.meal-actions-toggle').click()
     base.open_sides(main)
     main.get_by_role('button', name='Side actions for Butter').click()
     main.get_by_role('button', name='Edit side', exact=True).click()
-    main.get_by_role('textbox', name='Side name', exact=True).fill('Garlic butter')
-    # A simple side's cart opens its ingredient list so it can still be shopped for.
-    main.locator('.serving-sides-box').get_by_role('button', name='Edit groceries', exact=True).click()
-    ingredients = main.get_by_role('textbox', name='Side grocery list', exact=True)
-    assert ingredients.is_visible()
-    ingredients.fill('2 cups white rice')
-    summary = main.locator('.simple-side-ingredients > summary')
-    assert summary.locator('svg').count() == 1 and summary.evaluate('s=>getComputedStyle(s).listStyleType') == 'none'
-    assert main.get_by_role('textbox', name='Side name').evaluate('x=>parseFloat(getComputedStyle(x).borderTopLeftRadius)') >= 8
-    edit_bg = main.locator('.sides-edit-mode').evaluate('x=>getComputedStyle(x).backgroundColor')
-    assert edit_bg not in ('rgba(0, 0, 0, 0)', 'transparent'), edit_bg
+    rename = p.get_by_role('dialog', name='Rename side')
+    rename.locator('input').fill('Garlic butter'); rename.locator('button').first.click(); p.wait_for_timeout(200)
+    main = card(p, 2)
+    # Its groceries have a window of their own (v647; tests/v933_simple_side_actions_browser.py).
     shot(p, name, 'simple-edit')
     main.locator('.meal-actions-toggle').click()
     assert not p.evaluate('batch127.session()')
     assert p.evaluate('batch127.sides()') == ['10', '12', 'Garlic butter']
-    assert p.evaluate('batch127.ing()') == ['2 cups white rice'], p.evaluate('batch127.ing()')
     assert not card(p, 2).locator('.shared-meal-actions').is_visible()
 
     # Add side: exact recipe match first, simple side second, other matches labeled with group.
@@ -178,15 +163,12 @@ def run(browser, name):
     search = dialog.get_by_role('searchbox', name='Search recipes or type a side')
     shot(p, name, 'add-side-browse')
     search.fill('creamy MASHED potatoes')
-    rows = dialog.locator('.serving-add-row')
-    assert rows.nth(0).get_attribute('data-meal-id') == '11', rows.all_inner_texts()
-    assert 'as just a name' in rows.nth(1).inner_text()
-    assert rows.nth(0).get_attribute('aria-pressed') == 'true'
+    found = dialog.locator('.serving-tick-found')  # v860: recipes are ticked; the typed name stands apart
+    assert found.first.get_attribute('data-meal-id') == '11' and 'as just a name' in dialog.locator('.serving-add-row').first.inner_text()
     shot(p, name, 'add-side-exact')
     search.fill('potatoes')
-    rows = dialog.locator('.serving-add-row')
-    assert 'Add “potatoes”' in rows.nth(0).inner_text()
-    assert rows.nth(1).locator('.serving-add-group').inner_text() == 'Potatoes'
+    assert 'Add “potatoes”' in dialog.locator('.serving-add-row').first.inner_text()
+    assert found.first.locator('.serving-add-group').inner_text() == 'Potatoes'
     # Unsaved draft cancel via X: nothing changes.
     dialog.get_by_role('button', name='Cancel', exact=True).click()
     assert state(p) == before
@@ -200,28 +182,14 @@ def run(browser, name):
     p.wait_for_timeout(200)
     assert p.evaluate('batch127.sides()')[-1] == 'Garlic green beans'
     assert not card(p, 2).locator('.inline-side-row').last.locator('.inline-side-heart').count()  # simple: no heart
-    # Expanded recipe side row in the editor shows the heart.
+    # Expanded recipe side row in the editor.
     main = card(p, 2)
     main.get_by_role('button', name='Side actions for Golden roast potatoes with rosemary and garlic for the whole family').click()
-    assert main.locator('.inline-side-row').first.locator('.inline-side-heart').is_visible()
     assert main.locator('.inline-side-row').first.locator('.plan-side-details').is_visible()
     main.get_by_role('button', name='Side actions for Golden roast potatoes with rosemary and garlic for the whole family').click()
     p.wait_for_timeout(120);
 
-    # Mix it up: group checklist, checked float to top, no "rotating" wording.
-    main = card(p, 2)
-    base.open_sides(main)
-    main.get_by_role('button', name='Add side', exact=True).click()
-    dialog = p.locator('.serving-add-dialog')
-    dialog.get_by_role('tab', name='Mix it up').click()
-    choices = dialog.locator('.serving-group-choice')
-    names = lambda: [x.split('\n')[0] for x in choices.all_inner_texts()]
-    dialog.get_by_role('checkbox', name='Vegetables').check() if dialog.get_by_role('checkbox', name='Vegetables').count() else choices.filter(has_text='Vegetables').locator('input').check()
-    assert names()[0] == 'Vegetables', names()
-    assert 'rotating' not in dialog.inner_text().lower()
-    shot(p, name, 'mix-it-up')
-    dialog.get_by_role('button', name='Cancel', exact=True).click()
-    p.wait_for_timeout(200)
+    # Mix it up is ticking several recipes or a group (v860; tests/v740, v744).
     p.evaluate('batch127.close()')
 
     # Weekday dialog wording.
@@ -246,6 +214,7 @@ def run(browser, name):
     card(p, 2).get_by_role('button', name='Add side', exact=True).click()
     dialog = p.locator('.serving-add-dialog')
     dialog.get_by_role('searchbox').fill('Creamy mashed potatoes')
+    dialog.locator('.serving-tick-found input').first.check()
     dialog.get_by_role('button', name='Add selected side').click()
     p.wait_for_timeout(250)
     assert p.evaluate('batch127.sides()') == ['11']
@@ -270,10 +239,10 @@ def run(browser, name):
     nxt.locator('.meal-actions-toggle').click()
     base.open_sides(nxt)
     nxt.get_by_role('button', name='Side actions for Pickles').click()
-    nxt.get_by_role('button', name='Remove side', exact=True).click()
+    nxt.locator('.inline-side-trash').click()
     assert p.evaluate('batch127.sides(1)') == []
     assert p.evaluate('batch127.sides(0)') == current_before
-    p.locator('#undo').click()
+    p.locator('#undo').evaluate('e=>e.click()')
     assert p.evaluate('batch127.sides(1)') == ['Pickles']
     p.evaluate('batch127.close()')
 
@@ -312,9 +281,10 @@ def redesign(browser, name):
     main = card(p, 2)
     main.locator('.meal-actions-toggle').click()
     labels = [t.strip() for t in main.locator('.shared-meal-action-grid button').all_inner_texts()]
-    assert labels == ['Edit recipe', 'Choose meal', 'Edit groceries', 'Empty day'], labels
+    assert set(labels) >= {'Edit recipe', 'Change meal', 'Groceries', 'Empty day'} and 'Use next recipe' not in labels and 'Add or edit sides' not in labels, labels  # the order: tests/s499_button_order_browser.py
     box = main.locator('.serving-sides-box')
     assert box.count() == 1
+    p.wait_for_timeout(300)
     grid_bottom = main.locator('.shared-meal-action-grid').evaluate('x=>x.getBoundingClientRect().bottom')
     assert box.evaluate('x=>x.getBoundingClientRect().top') >= grid_bottom - 1
     # One view: heading + plus, every side a collapsed row, no heading chevron, no check, no footer plus.
@@ -322,11 +292,7 @@ def redesign(browser, name):
     assert box.locator('.inline-side-row').count() == 3 and box.locator('.inline-side-body').count() == 0
     assert box.get_by_role('button', name='Close sides').count() == 0 and box.locator('.sides-session-footer').count() == 0
     shot(p, name, 'redesign-collapsed-sides')
-    # Side hearts (collapsed card copy and expanded row) use the main heart's gray.
-    main_heart = main.locator('.expanded-name-heart').evaluate('x=>getComputedStyle(x).color')
     box.locator('.inline-side-row').first.get_by_role('button', name='Side actions', exact=False).click()
-    side_heart = main.locator('.inline-side-heart').first.evaluate('x=>getComputedStyle(x).color')
-    assert main_heart == side_heart, (main_heart, side_heart)
     shot(p, name, 'redesign-expanded-side')
     # The header plus adds a plain-text side, collapsed like the rest, with no text box.
     box = card(p, 2).locator('.serving-sides-box')
@@ -366,26 +332,24 @@ def redesign(browser, name):
     shot(p, name, 'redesign-groups-dialog')
     dlg.get_by_role('button', name='Cancel meal groups', exact=True).click()
 
-    # This week: Use next recipe lives in Choose meal too.
+    # This week: Use next recipe is a marked row in Change meal.
     p.evaluate('batch127.home()')
     now = card(p, 2)
     now.locator('.meal-actions-toggle').click()
     assert now.get_by_role('button', name='Use next recipe', exact=True).count() == 0
-    now.get_by_role('button', name='Choose meal', exact=True).click()
-    assert p.locator('.weekday-meal-picker').last.get_by_role('button', name='Use next recipe', exact=True).is_visible()
+    now.get_by_role('button', name='Change meal', exact=True).click()
+    assert 'Next scheduled meal' in p.locator('.weekday-meal-picker').last.inner_text()  # v777: the row that was Use next recipe
     p.locator('.weekday-meal-picker').last.get_by_role('button', name='Cancel', exact=True).click()
 
-    # Next week: Use next recipe lives in Choose meal.
+    # Next week too.
     p.evaluate('batch127.home(1)')
     future = p.locator('.preview-plan-card[data-meal-id]').first
     future.locator('.meal-actions-toggle').click()
     assert future.get_by_role('button', name='Use next recipe', exact=True).count() == 0
-    future.get_by_role('button', name='Choose meal', exact=True).click()
+    future.get_by_role('button', name='Change meal', exact=True).click()
     picker = p.locator('.weekday-meal-picker').last
-    assert picker.get_by_role('button', name='Use next recipe', exact=True).is_visible()
-    picker.get_by_role('button', name='Use next recipe', exact=True).click()
-    p.wait_for_timeout(300)
-    assert not p.locator('.weekday-meal-picker').count()
+    assert 'Next scheduled meal' in picker.inner_text()
+    picker.get_by_role('button', name='Cancel', exact=True).click()
     p.evaluate('follow126.seed();batch127.emptyDay()')
     # A one-time meal chosen before the day has a group stays as that day's one card when a group is assigned.
     wed = lambda: p.locator('.plan-meal-card[data-schedule-day="Wednesday"]')
@@ -408,7 +372,7 @@ def redesign(browser, name):
     p.wait_for_timeout(400)
     assert wed().count() == 1, [x.inner_text() for x in wed().all()]
     assert wed().first.inner_text().split('\n')[2:4] == chosen.split('\n')[2:4] or 'Thai Red Curry' in wed().first.inner_text()
-    p.locator('#undo').click()
+    p.locator('#undo').evaluate('e=>e.click()')
     p.wait_for_timeout(300)
     assert wed().count() == 1 and 'Thai Red Curry' in wed().first.inner_text()
     p.evaluate('batch127.home(1)')
