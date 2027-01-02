@@ -89,6 +89,11 @@ def run(b, base, name):
     if p.get_by_text('Not now', exact=True).count(): p.get_by_text('Not now', exact=True).first.click()
     ev("()=>{const n=planNamesFor(activePlanId);delete n['2027-01-12'];writePlanNames(activePlanId,n)}")
 
+    # S496: Coming up after Start next week: a visit is one entry, with the rows of its own window; a busy day in it offers its easy meal there, one outside it stays by itself
+    chored(5, 9, extra={'2027-01-07': {'busy': ['Dentist']}, '2027-01-10': {'busy': ['Piano lessons']}}); ev("()=>{openCalendarQuestions(null)}"); p.wait_for_timeout(400); week = p.locator('.calendar-questions-dialog')
+    assert week.locator('.calendar-question-day').all_inner_texts() == ['You have five guests coming from Tue, Jan 5 to Sat, Jan 9 (Ball family)', 'Sunday is busy with Piano lessons'], week.locator('.calendar-question-day').all_inner_texts()
+    got = week.locator('.calendar-question-rows .more-option-row').all_inner_texts(); assert got[:4] == ['Choose snacks', 'Scale meals', 'Choose meals', 'Change dates'] and not week.get_by_text('Company snacks').count(), got; shot('6-coming-up')
+    week.get_by_role('button', name='Scale meals').click(); p.wait_for_timeout(400); assert rows.count() == 5 and not week.count(); p.go_back(); p.wait_for_timeout(400)
     # one day: the singular words; a busy day too keeps its own choices
     chored(7, 7, 1, extra={'2027-01-07': {'busy': ['Dentist']}, '2027-01-08': {'busy': ['Piano']}}); ask('2027-01-07'); assert sheet.locator('h3').inner_text() == 'You have one guest coming on Thursday (Ball family), and it’s a busy day', sheet.locator('h3').inner_text()
     got = labels(); assert got[:4] == ['Choose snacks', 'Scale meal', 'Choose meal', 'Change date'], got; tap('Scale meal'); assert not win.count() and p.locator('.recipe-scale-window input[type=number]').input_value() == '1.25'; p.go_back(); p.wait_for_timeout(400); ask('2027-01-07'); tap('Choose meal'); assert p.locator('.weekday-meal-picker').count() == 1; p.go_back(); p.wait_for_timeout(400)
