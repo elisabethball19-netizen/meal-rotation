@@ -52,19 +52,20 @@ def run(b, base, name):
     openit = lambda: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), open_add(p))
     save = lambda: (p.get_by_label('Save planned meals').click(), p.wait_for_timeout(400), leave_overview(p))
     field = lambda t: (p.get_by_label('Meal date').fill(t), p.get_by_label('Meal date').press('Enter'), ev('()=>document.activeElement?.blur()'), p.wait_for_timeout(200))
-    day = lambda d: p.locator(f'.plan-ahead-month .plan-ahead-day[data-date="{d}"]').click()
+    day = lambda d: p.locator(f'.plan-date-popup .plan-ahead-day[data-date="{d}"]').click()
     base_state = ev('captureState()')
 
     # --- no Task Planner: no company shortcut; calendar range
     openit = lambda plus=True: (leave_overview(p), tidy(), p.locator('.plan-ahead-open').first.click(), p.wait_for_timeout(250), plus and open_add(p))
     openit(False); assert p.locator('.plan-visit').count() == 0
-    p.get_by_label('Next month').click()  # S464: the month is always there
+    open_add(p); p.get_by_label('Open calendar').last.click(); p.wait_for_timeout(200)  # S485: days are picked in the window of the +
+    p.get_by_label('Next month').last.click()
     day('2027-01-04')
     day('2027-01-09'); shot('calendar')
-    assert p.locator('.plan-ahead-day.in-range').count() == 6
-    day('2027-01-12'); assert p.locator('.plan-ahead-day[aria-pressed=true]').count() == 1, 'a third tap starts over'
+    assert p.locator('.plan-date-popup .plan-ahead-day.in-range').count() == 6
+    day('2027-01-12'); assert p.locator('.plan-date-popup .plan-ahead-day[aria-pressed=true]').count() == 1, 'a third tap starts over'
     day('2027-01-05'); day('2027-01-04'); day('2027-01-09')  # an earlier tap becomes the first day
-    p.wait_for_timeout(200); open_add(p)
+    p.get_by_label('Use this date').first.click(); p.wait_for_timeout(200)
     assert p.get_by_label('Meal date').input_value() == 'Mon, Jan 4 – Sat, Jan 9'
     assert [r[0] for r in rows()] == [f'2027-01-0{n}' for n in range(4, 10)]
     assert not p.get_by_label('Search recipes to plan').is_visible()
