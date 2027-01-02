@@ -3,6 +3,7 @@
 file, each reviewed, saved to a group and found there; the review stays open; phone Back asks before dropping an unsaved import; Cancel import; a failed link;
 the link button inside New recipe; Settings > Import recipes. The website and photo readers are stand-ins. Run: python3 tests/v1007_import_keeps_recipe_browser.py [index.html|meal-rotation-test.html]"""
 import json
+import re
 import sys
 import threading
 from functools import partial
@@ -53,7 +54,7 @@ def run(b, base, name, sample):
         with p.expect_file_chooser() as fc: choose('Recipe file')
         fc.value.set_files({'name': 'a.json', 'mimeType': 'application/json', 'buffer': json.dumps({**FILE, 'name': 'Filed' + page}).encode()}); opened('Filed' + page); save('Filed' + page)
     tab('Recipes'); choose('Photo')
-    with p.expect_file_chooser() as fc: p.get_by_role('button', name='Choose photo').tap()
+    with p.expect_file_chooser() as fc: p.locator('.recipe-import-popup').get_by_role('button', name=re.compile('Choose photo|Read it on this phone')).tap()
     fc.value.set_files({'name': 'a.png', 'mimeType': 'image/png', 'buffer': b'x'}); wait(700); review.tap(); opened('Photo Chicken'); save('Photo Chicken')
     # the link button inside New recipe
     tab('Recipes'); choose('Type it in'); p.get_by_label('Import recipe from a website link').tap(); wait(500); p.locator('[role=dialog] input').last.fill('https://example.com/?n=Inside&ms=300'); p.locator('[role=dialog] input').last.press('Enter'); opened('Inside'); save('Inside')

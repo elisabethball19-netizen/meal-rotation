@@ -1839,7 +1839,7 @@ function makeBottomSheet(box,close){
 }
 /* v812: the one photo icon asks Take photo / Choose photo */
 /* v855 (S198): a centered pop-up with Take photo and Choose photo side by side, each an icon over its label; v857: the camera button reads Open camera (her wording) */
-function openPhotoSourceMenu(onCamera,onGallery){const d=compactMealDialog('Add a photo','Photo source');d.box.classList.add('photo-source-dialog');const row=document.createElement('div');row.className='photo-source-actions';for(const [label,path,action] of [['Open camera','<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',onCamera],['Choose photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',onGallery]]){const b=document.createElement('button');b.type='button';b.className='smallbtn photo-source-action';b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+label+'</span>';b.onclick=()=>d.run(action);row.append(b)}d.box.append(row);return d}
+function openPhotoSourceMenu(onCamera,onGallery,onAsk=null){const d=compactMealDialog('Add a photo','Photo source');d.box.classList.add('photo-source-dialog');const row=document.createElement('div');row.className='photo-source-actions';for(const [label,path,action] of [['Open camera','<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',onCamera],['Choose photo','<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',onGallery]]){const b=document.createElement('button');b.type='button';b.className='smallbtn photo-source-action';b.innerHTML='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg><span>'+label+'</span>';b.onclick=()=>d.run(action);row.append(b)}d.box.append(row);if(onAsk){/* S504 */const ask=compactMealButton(d,'Ask '+aiTargetName()+' to read it',onAsk);ask.classList.add('photo-source-ask')}return d}
 function compactMealButton(dialog,label,action){
  const button=document.createElement('button');button.type='button';button.className='smallbtn meal-full-action';button.textContent=label;button.onclick=()=>dialog.run(action);dialog.box.append(button);return button;
 }
@@ -7863,12 +7863,15 @@ async function prepareIngredientPhotoForOcr(file){
       if((data[i]*.299+data[i+1]*.587+data[i+2]*.114)<105)dark++;
       n++;
     }
-    if(!n||dark/n<.57)return file; // Keep ordinary paper/photos unchanged.
+    /* S504: the reader ignores the turn a phone camera writes in its photos, so a photo from the camera was read lying on its side and came out as
+       stray letters. The browser draws it upright: always hand over that copy, at a size the reader can manage. */
+    const isDark=n&&dark/n>=.57;
     const canvas=document.createElement('canvas');
-    const scale=Math.min(1.5,1900/Math.max(w,h));
+    const scale=isDark?Math.min(1.5,1900/Math.max(w,h)):Math.min(1,2200/Math.min(w,h),4000/Math.max(w,h));
     canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
     const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return file;
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    if(!isDark)return canvas;
     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
     for(let i=0;i<pixels.data.length;i+=4){
       const lum=pixels.data[i]*.299+pixels.data[i+1]*.587+pixels.data[i+2]*.114;
@@ -7881,6 +7884,66 @@ async function prepareIngredientPhotoForOcr(file){
     return canvas;
   }catch(e){return file}
   finally{if(bitmap)bitmap.close()}
+}
+/* S504: under this the reader is guessing (a photo lying on its side scores about 40, a readable page 70 or more) */
+const PHOTO_READ_FLOOR=55;
+function photoUnreadableMessage(){return 'Your phone could not read this photo. Try again closer to the page, straight above it and in good light'+(typeof aiFeaturesOn==='function'&&aiFeaturesOn()?', or ask '+aiTargetName()+' to read it.':', or type the recipe in.')}
+function turnedPhotoCopy(source,quarters){
+  const scale=Math.min(1,1800/Math.max(source.width,source.height)),w=Math.round(source.width*scale),h=Math.round(source.height*scale),side=quarters%2===1;
+  const canvas=document.createElement('canvas');canvas.width=side?h:w;canvas.height=side?w:h;const ctx=canvas.getContext('2d');
+  ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(quarters*Math.PI/2);ctx.drawImage(source,-w/2,-h/2,w,h);return canvas;
+}
+/* S504: the words the reader found, as lines. Two columns side by side (ingredients beside the steps, an ad beside the recipe) are read one after
+   the other instead of across, and lines that are only stray letters (from pictures on the page) are left out. */
+function photoTextFromWords(data){
+  const lines=(data?.lines||[]).map(line=>(line.words||[]).filter(word=>String(word.text||'').trim()&&word.bbox)).filter(words=>words.length);
+  if(!lines.length)return String(data?.text||'');
+  const real=word=>word.confidence>=60&&/[a-z]{3,}/i.test(word.text),good=lines.flat().filter(real);
+  const middle=word=>(word.bbox.y0+word.bbox.y1)/2,right=Math.max(...lines.flat().map(word=>word.bbox.x1)),bottom=Math.max(...lines.flat().map(word=>word.bbox.y1));
+  let gutter=null;
+  if(good.length>=30)for(let lean=-.12;lean<=.121;lean+=.02)for(let at=right*.15;at<right*.85;at+=right*.01){
+    const edge=word=>at+lean*(middle(word)-bottom/2);let crossed=0,before=0;
+    for(const word of good){const x=edge(word);if(word.bbox.x0<x&&word.bbox.x1>x)crossed++;else if(word.bbox.x1<=x)before++}
+    if(crossed>good.length*.02||Math.min(before,good.length-crossed-before)<8)continue;
+    /* only a real gutter: a wide gap in several lines that have words on both sides */
+    let gaps=0,both=0;for(const words of lines){const l=words.filter(word=>real(word)&&(word.bbox.x0+word.bbox.x1)/2<edge(word)),r=words.filter(word=>real(word)&&(word.bbox.x0+word.bbox.x1)/2>=edge(word));if(!l.length||!r.length)continue;both++;if(Math.min(...r.map(word=>word.bbox.x0))-Math.max(...l.map(word=>word.bbox.x1))>1.2*Math.max(...l.map(word=>word.bbox.y1-word.bbox.y0)))gaps++}
+    /* or a clear strip down the page (an ad beside the recipe) */
+    const near=Math.min(...good.map(word=>word.bbox.x1<=edge(word)?edge(word)-word.bbox.x1:word.bbox.x0-edge(word))),tall=good.reduce((sum,word)=>sum+word.bbox.y1-word.bbox.y0,0)/good.length;
+    if((gaps<3||gaps<both*.6)&&!(near>.8*tall))continue;
+    /* an amount column beside the names is one list, not two columns */
+    const sides=[0,1].map(side=>lines.map(words=>words.filter(word=>real(word)&&Number((word.bbox.x0+word.bbox.x1)/2>=edge(word))===side).length).filter(Boolean));if(sides.some(counts=>counts.filter(count=>count>1).length<counts.length*.3))continue;
+    const score=gaps+near/tall-crossed*2;if(!gutter||score>gutter.score)gutter={score,edge};
+  }
+  const keep=words=>words.some(real)||/[a-z]{2}/i.test(words.map(word=>word.text).join(' '))&&words.reduce((sum,word)=>sum+word.confidence,0)/words.length>=70;
+  const write=rows=>rows.filter(words=>words.length&&keep(words)).map(words=>words.map(word=>word.text).join(' ')).join('\n');
+  if(!gutter)return write(lines);
+  const columns=[[],[]];for(const words of lines)for(const side of [0,1]){const part=words.filter(word=>Number((word.bbox.x0+word.bbox.x1)/2>=gutter.edge(word))===side);if(part.length&&keep(part))columns[side].push(part)}
+  /* a title above the first column stays on top */
+  const top=Math.min(...columns[0].map(words=>middle(words[0]))),above=columns[1].filter(words=>middle(words[0])<top);
+  return [write(above),write(columns[0]),write(columns[1].filter(words=>!above.includes(words)))].filter(Boolean).join('\n\f\n');
+}
+/* S504: put the words of a recipe photo under the headings the recipe reader knows, with lines that wrapped on the page joined again. */
+function photoRecipeText(text){
+  const before=[],parts={ingredients:[],steps:[],notes:[]},facts=[];let into=before;
+  const bare=line=>line.replace(/^[^a-z\d]+/i,'').trim(),amount=line=>/^(?:\+\s*)?[\d¼½¾⅓⅔⅛⅜⅝⅞]/.test(cleanPhotoIngredientLine(line));
+  /* no heading for the ingredients: they start at the first line with an amount */
+  const findIngredients=()=>{if(parts.ingredients.length)return;const at=before.findIndex(amount);if(at>=0&&before.slice(at).filter(amount).length>=2)parts.ingredients=before.splice(at)};
+  let turned=false;
+  for(const raw of String(text||'').split(/\r?\n/)){const line=raw.trim(),plain=bare(line);if(raw==='\f'){/* the next column */if(into===before)findIngredients();turned=true;continue}if(!plain)continue;
+    if(turned){turned=false;/* an introduction or an ad beside the list: to the notes, not into the recipe */if(into===parts.ingredients&&!amount(line))into=parts.notes}
+    if(/^(?:ingredients?\b.{0,16}|(?:what )?you(?:'|’)?(?:ll| will)? need\W*|what you need\W*)$/i.test(plain)&&!/^ingredients? (?:for|in|you)\b/i.test(plain)){into=parts.ingredients;continue}
+    if(/^(?:instructions?|directions?|method|preparation|steps|how to (?:make|cook|prepare)(?: it| this)?)\W*$/i.test(plain)){into=parts.steps;continue}
+    if(/^(?:(?:recipe |chef(?:'|’)?s )?notes?|tips?)\W*$/i.test(plain)){into=parts.notes;continue}
+    if(/^(?:equipment|nutrition(?: facts)?|comments|reviews)\W*$/i.test(plain)){into=[];continue}
+    if(/^(?:makes|serves|servings|yield|prep(?: time)?|cook(?: time)?|total(?: time)?)\b\W*(?:about\s+)?\d/i.test(plain)){facts.push(plain.replace(/\s+\/\s+(?=[a-z])/gi,'\n'));continue}
+    into.push(line)}
+  findIngredients();
+  if(!parts.ingredients.length&&!parts.steps.length)return String(text||'').replace(/\f\n?/g,'').trim();
+  const ingredients=[];for(const raw of parts.ingredients){const line=cleanPhotoIngredientLine(raw).replace(/^\+\s*/,'');if(!/[a-z]{2}/i.test(line))continue;const last=ingredients[ingredients.length-1];
+    if(last&&!/:$/.test(last)&&((last.match(/\(/g)||[]).length>(last.match(/\)/g)||[]).length||/(?:\b(?:and|or|of|with|into|freshly|finely|cut)|,)$/i.test(last)))ingredients[ingredients.length-1]=last+' '+line;else ingredients.push(line)}
+  const steps=[];for(const raw of parts.steps){const starts=/^(?:[•●*·©®«»-]|[eo]\s+(?=[A-Z])|\d{1,2}[.)]\s)/.test(raw),line=raw.replace(/^(?:[•●*·©®«»-]+|[eo](?=\s+[A-Z]))\s*/,'').trim(),last=steps[steps.length-1];if(!/[a-z]{2}/i.test(line))continue;if(last&&!starts&&!/[.!?:]$/.test(last))steps[steps.length-1]=last+' '+line;else steps.push(line)}
+  const title=before.filter(line=>/[a-z]{3}/i.test(line)).map(bare).join('\n');
+  return [title,facts.join('\n'),ingredients.length?'Ingredients\n'+ingredients.join('\n'):'',steps.length?'Instructions\n'+steps.join('\n'):'',parts.notes.length?'Notes\n'+parts.notes.join('\n'):''].filter(Boolean).join('\n');
 }
 // A dedicated worker can be terminated if OCR is cancelled or times out.
 async function recognizeIngredientPhoto(file,signal){
@@ -7898,8 +7961,12 @@ async function recognizeIngredientPhoto(file,signal){
   try{
     worker=await ocr.createWorker('eng');
     if(signal.aborted)return '';
-    const result=await worker.recognize(input);
-    return signal.aborted?'':(result?.data?.text||'');
+    let result=await worker.recognize(input);
+    /* S504: a page photographed from above can be saved turned without saying so: try the other ways up before giving up */
+    if(input instanceof HTMLCanvasElement)for(const quarters of [1,3,2]){if(signal.aborted||!String(result?.data?.text||'').trim()||!(result.data.confidence<PHOTO_READ_FLOOR))break;const turned=await worker.recognize(turnedPhotoCopy(input,quarters));if(turned?.data?.confidence>=PHOTO_READ_FLOOR)result=turned}
+    if(signal.aborted)return '';
+    if(String(result?.data?.text||'').trim()&&result.data.confidence<PHOTO_READ_FLOOR)throw Error(photoUnreadableMessage());
+    return photoTextFromWords(result?.data);
   }finally{
     signal.removeEventListener('abort',stopWorker);
     stopWorker();
@@ -7969,6 +8036,8 @@ function cleanPhotoIngredientLine(value){
     if(cleaned===line)break;
     line=cleaned;
   }
+  /* S504: a check box before an amount is also read as '[1', 'L1' or 'ii]' */
+  line=line.replace(/^\[?[1iIlLjJ|]{1,2}[\]:]{1,2}\s+(?=[\d¼½¾⅓⅔⅛⅜⅝⅞])/,'').replace(/^i\s+(?=[\d¼½¾⅓⅔⅛⅜⅝⅞])/,'').replace(/^(?:\[[1lIi|R]?\s*|[iIlLjJ|1]{1,3}\]\s*|(?:L[1J]?|[iIlj|]{2,3}|B[l1]|1(?=\s+\d+\s+(?:cups?|tbsp?|tbs|tsp)\b))\s+)(?=[\d¼½¾⅓⅔⅛⅜⅝⅞])/i,'');
   line=line.replace(/^[()\[\]{}]+\s*/,'').trim();
   // Fix common OCR mistakes such as "3Tbsp.unsalted" and "1cup (235ml.)".
   line=line.replace(/^([Il|])\s+(?=(?:cups?|tbsp\.?|tsp\.?|tablespoons?|teaspoons?|lbs?|pounds?|oz\.?|ounces?|eggs?|cloves?)\b)/i,'1 ');
@@ -8701,9 +8770,10 @@ async function saveWholeImportAsSecondVersion(details,ingredients){
   meals.push(draft);if(!mergeAiReplacement(draft)){meals=meals.filter(x=>x!==draft);persist();return}
   setViewingOtherVersion(original,false);openSavedMealRecipe(original,null,null);showServingUndoToast('Saved as a second version of '+original.name,null,null,undoBase);stackAppToasts?.();
 }
-async function requestRecipePasteText(){
+async function requestRecipePasteText(note=''){
   return new Promise(resolve=>{
     ingredientDialog('Paste recipe',(panel,close)=>{
+      if(note){const hint=document.createElement('p');hint.className='muted';hint.textContent=note;hint.style.margin='0 0 12px';panel.append(hint)}
       const field=document.createElement('textarea');field.rows=8;field.setAttribute('aria-label','Recipe text');field.placeholder='Title: Recipe name\nIngredients\n1 cup rice\nInstructions\nCook the rice.';
       field.style.cssText='display:block;width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccc;border-radius:9px;margin-bottom:15px;font:inherit;font-size:16px;resize:vertical';panel.append(field);
       const ok=document.createElement('button');ok.type='button';ok.className='smallbtn';setIconButton(ok,'save','Import pasted recipe');
@@ -8718,6 +8788,13 @@ async function importWholeRecipeFromPaste(shared=''){
   const text=shared||await requestRecipePasteText();if(!text||editId!==m.id)return;
   let item;try{item=hasSharedLink(text)?await readSharedLink(text):askAiItemFromAnswer(text)}catch(e){await showAppMessage(e.message||'No recipe could be read from that text.');return}
   if(editId!==m.id)return;await applyWholeRecipeImport(item,item.ingredients,'');
+}
+/* S504: her AI reads the photo; the paste window is waiting when she comes back */
+async function importWholeRecipeFromPhotoAi(){
+  let note='';try{note=await sendAiRequest(PHOTO_RECIPE_REQUEST)}catch(_){note='Could not open '+aiTargetName()+'.'}if(note)aiToast(note);
+  const text=await requestRecipePasteText(photoRecipeAskNote());if(!text||editId!==m.id)return;
+  let item;try{item=photoRecipeFromAnswer(text)}catch(e){await showAppMessage(e.message||'No recipe could be read from that text.');return}
+  await applyWholeRecipeImport(item,item.ingredients||[],'');
 }
 async function importWholeRecipeFromLink(url){
   url=url||await requestIngredientSourceUrl('',false,'Import recipe from link');
@@ -8741,9 +8818,9 @@ async function importWholeRecipeFromPhoto(file){
     if(result.timedOut)progress.abort();progress.close();
     if(result.cancelled||editId!==m.id||!ingredientField.isConnected)return;
     if(result.timedOut){await showAppMessage('The photo could not be read in time. Try a closer, clearer photo.');return}
-    const text=String(result.text||'').trim();
+    const text=photoRecipeText(result.text);
     if(result.blank||!text){await showAppMessage('No readable text was found in this photo. Try a clearer photo.');return}
-    const details=extractCompleteRecipe(text)||recipeTextSections(text),ingredients=(details.ingredients||[]).map(cleanPhotoIngredientLine).filter(Boolean);
+    const own=photoRecipeFromText(text),details=own||extractCompleteRecipe(text)||recipeTextSections(text);if(own?.name==='Imported recipe')own.name='';const ingredients=(details.ingredients||[]).map(cleanPhotoIngredientLine).filter(Boolean);
     if(!ingredients.length&&!details.instructions?.some(block=>block.type==='step')){await showAppMessage('No recipe could be read from this photo. Try a clearer photo, or use the buttons beside Ingredients and Steps.');return}
     if(!details.name)details.name=recipeTextTitleGuess(text);
     await applyWholeRecipeImport(details,ingredients,'Recipes read from a photo can have mistakes. Please check the name, ingredients and steps before saving.');
@@ -8751,7 +8828,7 @@ async function importWholeRecipeFromPhoto(file){
     if(!progress.signal.aborted&&editId===m.id)showAppMessage(e.message||'The photo could not be read.');
   }finally{clearTimeout(deadline);progress.close()}
 }
-{const editorRoot=document.querySelector('#editor .editor');if(editorRoot){editorRoot.wholeRecipeImport=(kind,file)=>kind==='link'?importWholeRecipeFromLink(typeof file==='string'?file:''):kind==='paste'?importWholeRecipeFromPaste(typeof file==='string'?file:''):importWholeRecipeFromPhoto(file);/* v874: a shared link or text arrives as a string */editorRoot.wholeRecipeIsEmpty=wholeRecipeIsEmpty}}
+{const editorRoot=document.querySelector('#editor .editor');if(editorRoot){editorRoot.wholeRecipeImport=(kind,file)=>kind==='link'?importWholeRecipeFromLink(typeof file==='string'?file:''):kind==='photo-ai'?importWholeRecipeFromPhotoAi():kind==='paste'?importWholeRecipeFromPaste(typeof file==='string'?file:''):importWholeRecipeFromPhoto(file);/* v874: a shared link or text arrives as a string */editorRoot.wholeRecipeIsEmpty=wholeRecipeIsEmpty}}
 // v436: the 'Import the recipe from this link?' offer on the recipe link box was removed (the Import row covers it).
 async function importFromIngredientPhoto(file){
   if(!file||!file.type.startsWith('image/'))return;
@@ -8936,7 +9013,7 @@ $('cancel').onclick=()=>{mealPersistence.cancelOwner('recipe:'+m.id);rollbackEdi
    const button=document.createElement('button');button.type='button';button.className='ingredient-tool';button.title=title;button.setAttribute('aria-label',title);button.innerHTML=source?($(source)?.innerHTML||''):'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>';
    if(kind==='paste'){button.onclick=()=>root.wholeRecipeImport?.('paste');importRow.append(button);continue}
    if(kind==='link')button.onclick=()=>root.wholeRecipeImport?.('link');
-   else{const mk=cam=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(cam)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};importRow.append(input);return input},gal=mk(false),cam=mk(true);button.onclick=()=>openPhotoSourceMenu(()=>cam.click(),()=>gal.click())}
+   else{const mk=cam=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;if(cam)input.setAttribute('capture','environment');input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)root.wholeRecipeImport?.('photo',file)};importRow.append(input);return input},gal=mk(false),cam=mk(true);button.onclick=()=>openPhotoSourceMenu(()=>cam.click(),()=>gal.click(),typeof aiFeaturesOn==='function'&&aiFeaturesOn()?()=>root.wholeRecipeImport?.('photo-ai'):null)}
    importRow.append(button);
   }
   nameSlot.before(importRow); // v436: above the name - import first, or type a name below
